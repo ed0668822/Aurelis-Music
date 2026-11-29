@@ -344,6 +344,7 @@ fun SettingsScreen(
 
     val replayGenres by AppSettings.replayGenres.collectAsStateWithLifecycle()
     val shareLivePresence by AppSettings.shareLivePresence.collectAsStateWithLifecycle()
+    val shareAccountPresence by AppSettings.shareAccountPresence.collectAsStateWithLifecycle()
 
     // Read here so the row can say "In a party · ABC123" rather than making
     // somebody open the screen to find out whether they are still in one.
@@ -1640,6 +1641,16 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setShareLivePresence(!shareLivePresence) },
+                )
+            }
+            val accountPresenceTitle = stringResource(R.string.share_account_presence)
+            row(accountPresenceTitle, "privacy", "presence", "account") {
+                SettingsRow(
+                    icon = SfIcons.BarChart,
+                    title = accountPresenceTitle,
+                    subtitle = stringResource(R.string.share_account_presence_subtitle),
+                    trailing = { IosSwitch(checked = shareAccountPresence, onCheckedChange = AppSettings::setShareAccountPresence) },
+                    onClick = { AppSettings.setShareAccountPresence(!shareAccountPresence) },
                 )
             }
             val exportDataTitle = stringResource(R.string.export_data)
