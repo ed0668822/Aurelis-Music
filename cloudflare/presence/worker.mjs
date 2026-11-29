@@ -8,6 +8,9 @@ const PRESENCE_PATH = "/v1/presence";
 const STATS_PATH = "/v1/stats/live";
 const STATS_CACHE_SECONDS = 20;
 const MAX_CONNECTIONS = 4096;
+const SESSION_HEADER = "X-Aurelis-Session";
+const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const SESSION_TIMEOUT_MS = 4 * 60 * 1000;
 
 export default {
   async fetch(request, env, ctx) {
@@ -67,22 +70,48 @@ export default {
 };
 
 export class AurelisPresence extends DurableObject {
-  fetch() {
-    if (this.ctx.getWebSockets().length >= MAX_CONNECTIONS) {
+  constructor(ctx, env) {
+    super(ctx, env);
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+  }
+
+  fetch(request) {
+    // Older Android builds omit the session header.
+    const id = request.headers.get(SESSION_HEADER);
+    if (id !== null && !SESSION_ID.test(id)) {
+      return new Response(null, { status: 400 });
+    }
+    const previous = id === null ? [] : this.ctx.getWebSockets(id);
+    if (previous.length === 0 && this.ctx.getWebSockets().length >= MAX_CONNECTIONS) {
       return new Response(null, { status: 503, headers: { "Retry-After": "60" } });
     }
 
     const [client, server] = Object.values(new WebSocketPair());
-    this.ctx.acceptWebSocket(server);
+    if (id === null) {
+      this.ctx.acceptWebSocket(server);
+    } else {
+      this.ctx.acceptWebSocket(server, [id]);
+      server.serializeAttachment(Date.now());
+      for (const socket of previous) {
+        if (socket.readyState === WebSocket.OPEN) socket.close(1000, "Session reconnected");
+      }
+    }
     return new Response(null, { status: 101, webSocket: client });
   }
 
   activeSessions() {
-    return this.ctx.getWebSockets().filter((socket) => socket.readyState === WebSocket.OPEN).length;
+    const cutoff = Date.now() - SESSION_TIMEOUT_MS;
+    return this.ctx.getWebSockets().filter((socket) => {
+      if (socket.readyState !== WebSocket.OPEN) return false;
+      const connectedAt = socket.deserializeAttachment();
+      if (connectedAt == null) return true;
+      const lastPing = this.ctx.getWebSocketAutoResponseTimestamp(socket)?.getTime();
+      return (lastPing ?? connectedAt) > cutoff;
+    }).length;
   }
 
   webSocketMessage(socket) {
-    // The runtime handles protocol pings. There is no application payload.
+    // Cloudflare answers the keepalive before dispatching to the object.
     socket.close(1008, "Presence sockets do not accept messages");
   }
 }

@@ -205,6 +205,7 @@ import com.music.aurelis.ui.screens.AccountAndScrobblingScreen
 import com.music.aurelis.ui.screens.DiscordScreen
 import com.music.aurelis.data.discord.DiscordSocialPresence
 import com.music.aurelis.data.discord.DiscordOAuth
+import com.music.aurelis.data.presence.AndroidPresence
 import com.music.aurelis.ui.screens.EqualizerScreen
 import com.music.aurelis.ui.screens.HistoryScreen
 import com.music.aurelis.ui.screens.LibraryReplayEntry
@@ -523,6 +524,16 @@ class MainActivity : AppCompatActivity() {
      * remote-volume panel; in the background the session takes them. A sheet
      * in a window of its own asks the same through [DacVolumeKeys].
      */
+    override fun onStart() {
+        super.onStart()
+        AndroidPresence.startSession()
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) AndroidPresence.endSession()
+        super.onDestroy()
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean =
         handleDacVolumeKey(event) || super.dispatchKeyEvent(event)
 

@@ -53,7 +53,7 @@ export function dashboard(nonce) {
     <section class="card counter" aria-labelledby="heading">
       <h1 id="heading">Sesiones activas</h1>
       <output class="value" id="count" aria-live="off">—</output>
-      <p class="muted">Sesiones de Aurelis Music con la app visible y el contador activado.</p>
+      <p class="muted">Sesiones activas de Aurelis Music, incluidas las que están en segundo plano con el contador activado.</p>
       <div class="actions">
         <button type="button" id="refresh">Actualizar ahora</button>
         <button type="button" id="pause">Pausar actualización</button>

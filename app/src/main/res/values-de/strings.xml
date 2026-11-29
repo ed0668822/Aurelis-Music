@@ -1590,5 +1590,5 @@
     <string name="best_part_button">Schaltfläche Beste Stelle</string>
     <string name="best_part_button_subtitle">Springt zur meistwiederholten Stelle oder zu einem erkannten Refrain, sofern verfügbar</string>
     <string name="share_live_presence">Meine Sitzung im Live-Zähler berücksichtigen</string>
-    <string name="share_live_presence_subtitle">Stellt eine Verbindung zum Server von Aurelis Music her, solange die App sichtbar ist. Konto, Installations-ID und Hörverlauf werden nicht übertragen.</string>
+    <string name="share_live_presence_subtitle">Stellt eine Verbindung zum Server von Aurelis Music her, solange die App geöffnet ist, auch im Hintergrund. Konto, Installations-ID und Hörverlauf werden nicht übertragen.</string>
 </resources>

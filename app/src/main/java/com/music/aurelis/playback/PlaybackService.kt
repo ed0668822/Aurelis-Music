@@ -147,6 +147,7 @@ import com.music.aurelis.data.model.isUnresolvedSpotify
 import com.music.aurelis.data.scrobbling.LastFM
 import com.music.aurelis.data.scrobbling.ListenBrainzManager
 import com.music.aurelis.data.scrobbling.ScrobbleManager
+import com.music.aurelis.data.presence.AndroidPresence
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.data.settings.AudioQuality
 import com.music.aurelis.data.settings.BitPerfectMode
@@ -8165,6 +8166,7 @@ class PlaybackService : MediaLibraryService() {
      * a foreground-service-backed media session.
      */
     override fun onTaskRemoved(rootIntent: Intent?) {
+        AndroidPresence.endSession()
         super.onTaskRemoved(rootIntent)
         if (AppSettings.stopOnTaskRemoved.value) {
             // A receiver left playing with nothing on the phone to drive it

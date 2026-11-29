@@ -1591,5 +1591,5 @@
     <string name="best_part_button">Bouton Meilleur passage</string>
     <string name="best_part_button_subtitle">Accède au passage le plus réécouté ou à un refrain répété, si disponible</string>
     <string name="share_live_presence">Inclure ma session dans le compteur en direct</string>
-    <string name="share_live_presence_subtitle">Se connecte au serveur d’Aurelis Music lorsque l’application est visible. Votre compte, votre identifiant d’installation et votre historique d’écoute ne sont pas envoyés.</string>
+    <string name="share_live_presence_subtitle">Se connecte au serveur d’Aurelis Music tant que l’application est ouverte, même en arrière-plan. Votre compte, votre identifiant d’installation et votre historique d’écoute ne sont pas envoyés.</string>
 </resources>
