@@ -29,7 +29,6 @@ class AurelisAndroidIdentityContractTest {
             .firstOrNull { it.isFile } ?: error("Missing gradle.properties")
         val properties = root.readText()
         assertTrue(properties.contains("aurelis.abis=arm64-v8a"))
-        assertTrue(properties.contains("aurelis.bundleWear=false"))
         val appBuild = projectFile("build.gradle.kts").readText()
         assertTrue(appBuild.contains("verifyAurelisBuildIdentity"))
         assertTrue(appBuild.contains("supportedAbis"))

@@ -90,7 +90,7 @@ jobs:
       # Compilar primero: aunque fallen los tests, el APK de prueba queda
       # disponible como artefacto independiente para diagnostico.
       - name: Validate identity and build debug APK
-        run: ./gradlew :app:verifyAurelisBuildIdentity :app:assembleDevDebug --build-cache -Paurelis.abis="$ABIS" -Paurelis.bundleWear=false -Paurelis.buildNumber="$GITHUB_RUN_NUMBER"
+        run: ./gradlew :app:verifyAurelisBuildIdentity :app:assembleDevDebug --build-cache -Paurelis.abis="$ABIS" -Paurelis.buildNumber="$GITHUB_RUN_NUMBER"
 
       - name: APK size report
         run: |
@@ -134,7 +134,7 @@ jobs:
           echo "Keystore OK"
 
       - name: Build signed prod release APK
-        run: ./gradlew :app:assembleProdRelease --profile --build-cache -Paurelis.abis="$ABIS" -Paurelis.bundleWear=false -Paurelis.buildNumber="$GITHUB_RUN_NUMBER"
+        run: ./gradlew :app:assembleProdRelease --profile --build-cache -Paurelis.abis="$ABIS" -Paurelis.buildNumber="$GITHUB_RUN_NUMBER"
 
       # Falla si el APK quedó sin firmar o si apksigner no lo da por válido.
       - name: Verify signature
@@ -230,7 +230,6 @@ jobs:
             :app:assembleDevDebugAndroidTest \
             --continue --build-cache \
             -Paurelis.abis="$ABIS" \
-            -Paurelis.bundleWear=false \
             -Paurelis.buildNumber="$GITHUB_RUN_NUMBER"
 
       - name: B20 | Validate lyrics sharing translations
