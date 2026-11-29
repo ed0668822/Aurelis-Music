@@ -266,7 +266,9 @@
     <string name="storage">Storage</string>
     <string name="your_data">Your data</string>
     <string name="share_live_presence">Include my session in the live count</string>
-    <string name="share_live_presence_subtitle">Connects to the Aurelis Music server while the app is open, including in the background. No account, installation ID, or listening history is sent.</string>
+    <string name="share_account_presence">Link my public YouTube profile to usage statistics</string>
+    <string name="share_account_presence_subtitle">Optional. Sends a hash of your public handle to estimate unique profiles across devices. No name, email or credentials are sent. Turning this off stops future sharing; historical aggregates remain.</string>
+    <string name="share_live_presence_subtitle">Connects to the Aurelis Music server while the app is open, including in the background. Sends a persistent random installation ID and session ID to count usage. No listening history is sent.</string>
     <string name="miscellaneous">Miscellaneous</string>
     <string name="lossless_hq_audio">Lossless / HQ Audio</string>
     <string name="on_wifi">On Wi-Fi</string>
