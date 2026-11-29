@@ -703,7 +703,7 @@ object AppSettings {
      */
     val replayGenres = MutableStateFlow(true)
     val shareLivePresence = MutableStateFlow(true)
-    val shareAccountPresence = MutableStateFlow(false)
+    val shareAccountPresence = MutableStateFlow(true)
 
     // ── Library ─────────────────────────────────────────────────────────────
 
@@ -1174,7 +1174,7 @@ object AppSettings {
         spotifySpdcToken.value = prefs.getString(KEY_SPOTIFY_SPDC_TOKEN, "").orEmpty()
         replayGenres.value = prefs.getBoolean(KEY_REPLAY_GENRES, true)
         shareLivePresence.value = prefs.getBoolean(KEY_SHARE_LIVE_PRESENCE, true)
-        shareAccountPresence.value = prefs.getBoolean(KEY_SHARE_ACCOUNT_PRESENCE, false)
+        shareAccountPresence.value = prefs.getBoolean(KEY_SHARE_ACCOUNT_PRESENCE, true)
         filterNonMusicAudio.value = prefs.getBoolean(KEY_FILTER_NON_MUSIC_AUDIO, false)
         localMusicTab.value = prefs.getString(KEY_LOCAL_MUSIC_TAB, "SONGS")
             ?.takeIf { it in setOf("SONGS", "ARTISTS", "ALBUMS", "PLAYLISTS", "FOLDERS") }
