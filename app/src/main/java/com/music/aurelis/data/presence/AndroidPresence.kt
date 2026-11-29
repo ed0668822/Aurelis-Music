@@ -27,12 +27,19 @@ import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import java.util.UUID
+import java.security.MessageDigest
+import java.util.Locale
+import com.music.aurelis.AurelisApplication
+import okhttp3.ConnectionSpec
+import okhttp3.TlsVersion
+import kotlinx.coroutines.flow.flow
 import kotlin.random.Random
 
 internal object AndroidPresence {
     private const val ENDPOINT = "wss://aurelis-presence.ed0668822.workers.dev/v1/presence"
     private const val SESSION_HEADER = "X-Aurelis-Session"
     private const val INSTALL_HEADER = "X-Aurelis-Installation"
+    private const val ACCOUNT_HEADER = "X-Aurelis-Account"
     private const val PING_INTERVAL_MS = 90_000L
     private const val PONG_TIMEOUT_MS = 20_000L
     private const val INITIAL_RETRY_MS = 5_000L
@@ -50,7 +57,9 @@ internal object AndroidPresence {
     }
 
     // This client deliberately has no account cookies or auth interceptors.
-    private val client by lazy { OkHttpClient.Builder().followRedirects(false).build() }
+    private val client by lazy { OkHttpClient.Builder().followRedirects(false).followSslRedirects(false)
+        .connectionSpecs(listOf(ConnectionSpec.Builder(ConnectionSpec.MODERN_TLS)
+            .tlsVersions(TlsVersion.TLS_1_3, TlsVersion.TLS_1_2).build())).build() }
 
     private fun installationId(context: android.content.Context): String? = runCatching {
         val file = AtomicFile(File(context.noBackupFilesDir, "presence-installation-id"))
@@ -63,18 +72,37 @@ internal object AndroidPresence {
         }
     }.getOrNull()
 
+    private fun accountCandidate(): String? = runCatching {
+        val store = AurelisApplication.authStore
+        if (!store.isSignedIn) return null
+        val account = store.activeSession ?: return null
+        val profile = account.profiles.firstOrNull { it.profileId == store.activeProfileId }
+            ?: account.profiles.firstOrNull { it.profileId == account.activeProfileId }
+            ?: account.profiles.singleOrNull() ?: return null
+        val handle = profile.handle.trim().lowercase(Locale.ROOT)
+        if (!handle.startsWith("@") || handle.length !in 3..128 || handle.any { it.isWhitespace() }) return null
+        MessageDigest.getInstance("SHA-256").digest(("aurelis-public-handle-v1:" + handle).toByteArray(Charsets.UTF_8))
+            .joinToString("") { "%02x".format(it.toInt() and 255) }
+    }.getOrNull()
+
     fun install(context: android.content.Context? = null) {
         ProcessLifecycleOwner.get().lifecycleScope.launch {
-            combine(session, AppSettings.shareLivePresence) { id, enabled ->
-                id.takeIf { enabled }
-            }.distinctUntilChanged().collectLatest { id ->
+            val accountUpdates = flow {
+                while (true) {
+                    emit(if (AppSettings.shareAccountPresence.value && AppSettings.shareLivePresence.value) withContext(Dispatchers.IO) { accountCandidate() } else null)
+                    delay(10_000L)
+                }
+            }.distinctUntilChanged()
+            combine(session, AppSettings.shareLivePresence, AppSettings.shareAccountPresence, accountUpdates) { id, enabled, consent, candidate ->
+                id.takeIf { enabled } to candidate.takeIf { consent && enabled }
+            }.distinctUntilChanged().collectLatest { (id, candidate) ->
                 if (id == null) return@collectLatest
 
                 val installation = withContext(Dispatchers.IO) { context?.applicationContext?.let(::installationId) }
                 var retryMs = INITIAL_RETRY_MS
                 while (isActive) {
                     val startedAt = SystemClock.elapsedRealtime()
-                    val retryAfterMs = keepConnectionOpen(id, installation)
+                    val retryAfterMs = keepConnectionOpen(id, installation, candidate)
                     if (SystemClock.elapsedRealtime() - startedAt >= MAX_RETRY_MS) {
                         retryMs = INITIAL_RETRY_MS
                     }
@@ -85,13 +113,16 @@ internal object AndroidPresence {
         }
     }
 
-    private suspend fun keepConnectionOpen(id: String, installation: String?): Long = coroutineScope {
+    private suspend fun keepConnectionOpen(id: String, installation: String?, candidate: String?): Long = coroutineScope {
         val opened = CompletableDeferred<Unit>()
         val disconnected = CompletableDeferred<Long>()
         val pong = Channel<Unit>(Channel.CONFLATED)
         val socket = client.newWebSocket(
             Request.Builder().url(ENDPOINT).header(SESSION_HEADER, id).apply {
-                if (installation != null) header(INSTALL_HEADER, installation)
+                if (installation != null) {
+                    header(INSTALL_HEADER, installation)
+                    if (candidate != null) header(ACCOUNT_HEADER, candidate)
+                }
             }.build(),
             object : WebSocketListener() {
                 override fun onOpen(webSocket: WebSocket, response: Response) {
