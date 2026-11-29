@@ -361,7 +361,7 @@ fun SettingsScreen(
     // result reports itself under the word "Export".
     var exportStatus by remember { mutableStateOf<String?>(null) }
     var importStatus by remember { mutableStateOf<String?>(null) }
-    var confirmImport by remember { mutableStateOf(false) }
+    var pendingImport by remember { mutableStateOf<Backup.BackupFile?>(null) }
     var confirmClearSongCache by remember { mutableStateOf(false) }
     var showPerformanceWarning by remember { mutableStateOf(false) }
     var showPerformanceConfirmation by remember { mutableStateOf(false) }
@@ -412,14 +412,9 @@ fun SettingsScreen(
     ) { source ->
         if (source == null) return@rememberLauncherForActivityResult
         backupScope.launch {
-            importStatus = Backup.importFrom(context, source).fold(
-                onSuccess = {
-                    uiResources.getString(R.string.import_succeeded, context.countOfMonths(it.months), it.from)
-                },
-                onFailure = {
-                    uiResources.getString(R.string.import_failed, it.message ?: uiResources.getString(R.string.unknown_error))
-                },
-            )
+            Backup.preview(context, source).onSuccess { pendingImport = it }.onFailure {
+                importStatus = uiResources.getString(R.string.import_failed, it.message ?: uiResources.getString(R.string.unknown_error))
+            }
         }
     }
     var showListenBrainzTokenDialog by remember { mutableStateOf(false) }
@@ -1662,7 +1657,7 @@ fun SettingsScreen(
                     icon = SfIcons.FileDownload,
                     title = importDataTitle,
                     subtitle = importStatus ?: stringResource(R.string.import_data_subtitle),
-                    onClick = { confirmImport = true },
+                    onClick = { importPicker.launch(arrayOf("application/json", "text/plain", "*/*")) },
                 )
             }
         }
@@ -1911,26 +1906,32 @@ fun SettingsScreen(
         )
     }
 
-    // Asked before the picker opens rather than after a file is chosen: the
-    // thing being confirmed is that this device's own history is about to be
-    // thrown away, and that is true whichever file gets picked.
-    if (confirmImport) {
+    pendingImport?.let { file ->
         AlertDialog(
-            onDismissRequest = { confirmImport = false },
+            onDismissRequest = { pendingImport = null },
             title = { Text(stringResource(R.string.import_backup_title)) },
             text = {
-                Text(stringResource(R.string.import_backup_warning))
+                Text(stringResource(R.string.import_backup_counts, file.listening.size, file.settings.size) + "\n\n" + stringResource(R.string.import_backup_warning))
             },
             confirmButton = {
                 TextButton(onClick = {
-                    confirmImport = false
-                    importPicker.launch(arrayOf("application/json", "text/plain", "*/*"))
+                    pendingImport = null
+                    backupScope.launch {
+                        importStatus = Backup.restore(context, file).fold(
+                            onSuccess = {
+                                uiResources.getString(R.string.import_succeeded, context.countOfMonths(it.months), it.from)
+                            },
+                            onFailure = {
+                                uiResources.getString(R.string.import_failed, it.message ?: uiResources.getString(R.string.unknown_error))
+                            },
+                        )
+                    }
                 }) {
-                    Text(stringResource(R.string.choose_file))
+                    Text(stringResource(R.string.import_data))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { confirmImport = false }) {
+                TextButton(onClick = { pendingImport = null }) {
                     Text(stringResource(R.string.cancel))
                 }
             },

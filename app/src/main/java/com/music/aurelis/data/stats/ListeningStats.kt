@@ -78,6 +78,7 @@ object ListeningStats {
 
     /** Set when [open] has changes not yet on disk. */
     private var dirty = false
+    @Volatile private var generation = 0L
 
     /**
      * Where every write to this folder happens.
@@ -261,22 +262,22 @@ object ListeningStats {
      * than re-serialising a month every time a track ticks over.
      */
     fun flush() {
-        pending()?.let { (key, snapshot) -> writer.launch { write(key, snapshot) } }
+        pending()?.let { (key, snapshot, epoch) -> writer.launch { write(key, snapshot, epoch) } }
     }
 
     /** As [flush], for a caller that is about to read back what it wrote. */
     private suspend fun flushAndAwait() {
-        pending()?.let { (key, snapshot) -> writer.launch { write(key, snapshot) }.join() }
+        pending()?.let { (key, snapshot, epoch) -> writer.launch { write(key, snapshot, epoch) }.join() }
     }
 
     /** The open month as bytes-to-be, or null when nothing has changed. */
-    private fun pending(): Pair<String, StoredBucket>? {
+    private fun pending(): Triple<String, StoredBucket, Long>? {
         if (!ready) return null
         return synchronized(lock) {
             if (!dirty) return null
             val bucket = open ?: return null
             dirty = false
-            bucket.key to bucket.snapshot()
+            Triple(bucket.key, bucket.snapshot(), generation)
         }
     }
 
@@ -292,7 +293,8 @@ object ListeningStats {
      * Written aside and renamed, so a kill mid-write leaves the previous
      * month rather than a truncated one.
      */
-    private suspend fun write(key: String, snapshot: StoredBucket) = writeLock.withLock {
+    private suspend fun write(key: String, snapshot: StoredBucket, epoch: Long) = writeLock.withLock {
+        if (epoch != generation) return@withLock
         runCatching {
             directory.mkdirs()
             val file = File(directory, "$key.json")
@@ -315,7 +317,8 @@ object ListeningStats {
         // has to reach disk before it is dropped on the floor.
         open?.let { previous ->
             val stale = previous.snapshot()
-            writer.launch { write(previous.key, stale) }
+            val epoch = generation
+            writer.launch { write(previous.key, stale, epoch) }
         }
         val loaded = read(key) ?: StoredBucket(month = key)
         return OpenBucket.of(key, loaded).also {
@@ -476,29 +479,27 @@ object ListeningStats {
         return months().mapNotNull { read(it.toString()) }
     }
 
-    /**
-     * Replaces everything held with [buckets].
-     *
-     * A replace rather than a merge, and deliberately so: an import is a restore
-     * onto a new device, and two copies of the same month added together would
-     * silently double every number on the page with no way to tell afterwards.
-     */
-    fun importAll(buckets: List<StoredBucket>) {
-        if (!ready) return
-        synchronized(lock) {
-            open = null
-            dirty = false
-            directory.listFiles()?.forEach { it.delete() }
-            directory.mkdirs()
-            version++
-            cached = null
-            buckets.forEach { bucket ->
-                val key = runCatching { YearMonth.parse(bucket.month).toString() }.getOrNull()
-                    ?: return@forEach
-                runCatching {
-                    File(directory, "$key.json")
-                        .writeText(json.encodeToString(StoredBucket.serializer(), bucket))
-                }.onFailure { Log.w(TAG, "Could not import bucket $key", it) }
+    internal fun transaction(context: Context) = RestoreTransaction(
+        File(context.filesDir, DIRECTORY), File(context.noBackupFilesDir, "listening-restore"),
+    )
+
+    internal suspend fun replaceHistory(install: () -> Unit) {
+        check(ready)
+        writeLock.withLock {
+            synchronized(lock) {
+                // Include the latest playback tick in the rollback directory.
+                open?.let { bucket ->
+                    check(directory.isDirectory || directory.mkdirs())
+                    val temp = File(directory, "restore-current.tmp")
+                    temp.writeText(json.encodeToString(StoredBucket.serializer(), bucket.snapshot()))
+                    check(temp.renameTo(File(directory, "${bucket.key}.json")))
+                }
+                install()
+                generation++
+                open = null
+                dirty = false
+                version++
+                cached = null
             }
         }
     }

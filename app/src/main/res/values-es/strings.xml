@@ -1564,4 +1564,5 @@
     <string name="playlist_on_youtube">En YouTube Music</string>
     <string name="playlist_youtube_requires_connection">Conéctate a Internet para crear una lista en YouTube Music.</string>
     <string name="youtube_liked_music">Me gusta de YouTube Music</string>
+    <string name="import_backup_counts">Esta copia contiene %1$d meses de historial y %2$d ajustes.</string>
 </resources>

@@ -1463,4 +1463,5 @@
     <string name="playlist_on_youtube">On YouTube Music</string>
     <string name="playlist_youtube_requires_connection">Connect to the internet to create a YouTube Music playlist.</string>
     <string name="youtube_liked_music">Liked music on YouTube Music</string>
+    <string name="import_backup_counts">This backup contains %1$d months of history and %2$d settings.</string>
 </resources>

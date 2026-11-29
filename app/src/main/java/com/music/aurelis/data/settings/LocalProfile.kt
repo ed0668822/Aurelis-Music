@@ -103,7 +103,10 @@ object LocalProfile {
     fun exportDisplayName(): String = displayName.value
 
     /** Updates the existing profile during import without touching its image. */
-    fun importDisplayName(name: String) = setName(name)
+    fun importDisplayName(context: Context, name: String) {
+        val editor = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+        check(editor.putString(NAME, name.trim().take(40)).commit()) { "Could not save profile" }
+    }
 
     fun clearPhoto() {
         if (!::application.isInitialized) return

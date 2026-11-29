@@ -2370,10 +2370,10 @@ object AppSettings {
      * file being restored from, and clearing them would sign the user out of
      * services the backup has nothing to say about.
      */
-    fun importPrefs(values: Map<String, Any?>) {
-        if (!this::prefs.isInitialized) return
+    fun importPrefs(context: Context, values: Map<String, Any?>) {
+        val prefs = context.getSharedPreferences("aurelis_settings", Context.MODE_PRIVATE)
         val kept = prefs.all.filterKeys { it in SECRETS || it in DEVICE_LOCAL }
-        prefs.edit().apply {
+        val editor = prefs.edit().apply {
             clear()
             val incoming = values.filterKeys { it !in SECRETS && it !in DEVICE_LOCAL }
             (kept + incoming).forEach { (key, value) ->
@@ -2387,8 +2387,8 @@ object AppSettings {
                     else -> Unit
                 }
             }
-        }.apply()
-        reload()
+        }
+        check(editor.commit()) { "Could not save settings" }
     }
 
     /**

@@ -12,6 +12,11 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.Required
+import java.io.File
+import java.time.YearMonth
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -38,8 +43,7 @@ import java.time.format.DateTimeFormatter
  * comes back a Double and lands in a Float preference as a class-cast crash the
  * first time it is read — weeks later, in a settings screen, with nothing
  * pointing at the import. So each value carries its type and is parsed back into
- * exactly the type it left as, and anything unrecognised is skipped rather than
- * guessed at.
+ * exactly the type it left as. Invalid typed values abort the restore.
  */
 object Backup {
 
@@ -65,58 +69,84 @@ object Backup {
      */
     suspend fun exportTo(context: Context, target: Uri): Result<Int> = withContext(Dispatchers.IO) {
         runCatching {
-            val buckets = ListeningStats.exportAll()
-            val file = BackupFile(
-                versionName = BuildConfig.VERSION_NAME,
-                exportedAt = Instant.now().toString(),
-                settings = AppSettings.exportPrefs().mapNotNull { (key, value) ->
-                    PrefValue.of(value)?.let { key to it }
-                }.toMap(),
-                listening = buckets,
-                localProfileName = LocalProfile.exportDisplayName(),
-            )
-            val text = json.encodeToString(BackupFile.serializer(), file)
-            context.contentResolver.openOutputStream(target, "wt")
-                ?.use { it.write(text.toByteArray()) }
-                ?: error("Couldn't open that file for writing")
-            buckets.size
+            restoreLock.withLock {
+                val buckets = ListeningStats.exportAll()
+                val file = BackupFile(
+                    versionName = BuildConfig.VERSION_NAME,
+                    exportedAt = Instant.now().toString(),
+                    settings = AppSettings.exportPrefs().mapNotNull { (key, value) ->
+                        PrefValue.of(value)?.let { key to it }
+                    }.toMap(),
+                    listening = buckets,
+                    localProfileName = LocalProfile.exportDisplayName(),
+                )
+                val text = json.encodeToString(BackupFile.serializer(), file)
+                context.contentResolver.openOutputStream(target, "wt")
+                    ?.use { it.write(text.toByteArray()) }
+                    ?: error("Couldn't open that file for writing")
+                buckets.size
+            }
         }
     }
 
-    /**
-     * Reads [source] and replaces this device's settings and listening with it.
-     *
-     * Validated before anything is written: a file that isn't one of ours, or is
-     * from a schema this build can't read, is refused whole. A half-applied
-     * import is worse than a refused one — it leaves settings from two devices
-     * mixed together with nothing to say which came from where.
-     */
-    suspend fun importFrom(context: Context, source: Uri): Result<Summary> = withContext(Dispatchers.IO) {
-        runCatching {
-            val text = context.contentResolver.openInputStream(source)
-                ?.use { it.readBytes().decodeToString() }
-                ?: error("Couldn't open that file")
-            val file = runCatching { json.decodeFromString(BackupFile.serializer(), text) }
-                .getOrElse { error("That doesn't look like an Aurelis Music backup") }
-            require(file.app == APP_TAG) { "That backup is from another app" }
-            require(file.version <= SCHEMA_VERSION) {
-                "That backup was written by a newer version of Aurelis"
-            }
+    private val restoreLock = Mutex()
 
-            ListeningStats.importAll(file.listening)
-            AppSettings.importPrefs(file.settings.mapValues { it.value.decoded() })
-            // Null means an older backup without a profile field. Preserve the
-            // current device's profile in that case; never wipe it implicitly.
-            file.localProfileName?.let(LocalProfile::importDisplayName)
-            // Shares AppSettings' preference file, so it has already been
-            // overwritten by the line above — it just doesn't know yet.
-            SearchHistory.reload()
-            Summary(
-                months = file.listening.size,
-                settings = file.settings.size,
-                from = file.versionName,
-                at = file.exportedAt,
-            )
+    internal fun parse(text: String): BackupFile {
+        val file = json.decodeFromString(BackupFile.serializer(), text)
+        require(file.app == APP_TAG && file.version == SCHEMA_VERSION) { "Unsupported backup" }
+        val months = mutableSetOf<YearMonth>()
+        for (bucket in file.listening) {
+            val month = YearMonth.parse(bucket.month)
+            require(month.toString() == bucket.month && months.add(month) && bucket.version == 1) {
+                "Invalid or repeated listening month"
+            }
+            require(bucket.days.all { (day, ms) -> day in 1..month.lengthOfMonth() && ms >= 0 } &&
+                bucket.hours.size == 24 && bucket.hours.all { it >= 0 }) { "Invalid daily or hourly totals" }
+        }
+        file.settings.values.forEach { requireNotNull(it.decoded()) { "Invalid setting value" } }
+        return file
+    }
+
+    suspend fun preview(context: Context, source: Uri): Result<BackupFile> = withContext(Dispatchers.IO) {
+        runCatching {
+            context.contentResolver.openInputStream(source)?.bufferedReader()?.use { parse(it.readText()) }
+                ?: error("Could not open backup")
+        }
+    }
+
+    private fun applySettings(context: Context, file: BackupFile) {
+        AppSettings.importPrefs(context, file.settings.mapValues { requireNotNull(it.value.decoded()) })
+        file.localProfileName?.let { LocalProfile.importDisplayName(context, it) }
+        AppSettings.reload()
+        LocalProfile.reload()
+        SearchHistory.reload()
+    }
+
+    /** Run before opening any preference-backed services after a process death. */
+    fun recover(context: Context) {
+        ListeningStats.transaction(context).recover { applySettings(context, parse(it)) }
+    }
+
+    internal suspend fun restore(context: Context, file: BackupFile): Result<Summary> = withContext(Dispatchers.IO) {
+        runCatching {
+            restoreLock.withLock {
+                val transaction = ListeningStats.transaction(context)
+                transaction.prepare()
+                for (bucket in file.listening) {
+                    val target = File(transaction.staged, "${bucket.month}.json")
+                    target.writeText(json.encodeToString(StoredBucket.serializer(), bucket))
+                }
+                ListeningStats.replaceHistory {
+                    val before = BackupFile(
+                        settings = AppSettings.exportPrefs().mapValues { requireNotNull(PrefValue.of(it.value)) },
+                        localProfileName = LocalProfile.exportDisplayName(),
+                    )
+                    transaction.replace(json.encodeToString(BackupFile.serializer(), before),
+                        { applySettings(context, file) },
+                        { applySettings(context, parse(it)) })
+                }
+                Summary(file.listening.size, file.settings.size, file.versionName, file.exportedAt)
+            }
         }
     }
 
@@ -133,19 +163,19 @@ object Backup {
     /**
      * Bump when the shape below stops being readable by an older build. A file
      * from a *newer* schema is refused rather than partially read; one from an
-     * older schema is read as-is, since every field has a default.
+     * version-one backup may omit optional fields such as the profile name.
      */
     private const val SCHEMA_VERSION = 1
 
     @Serializable
     data class BackupFile(
-        val app: String = APP_TAG,
-        val version: Int = SCHEMA_VERSION,
+        @Required val app: String = APP_TAG,
+        @Required val version: Int = SCHEMA_VERSION,
         /** Which build wrote it — for the reader, not for any logic here. */
         val versionName: String = "",
         val exportedAt: String = "",
-        val settings: Map<String, PrefValue> = emptyMap(),
-        val listening: List<StoredBucket> = emptyList(),
+        @Required val settings: Map<String, PrefValue> = emptyMap(),
+        @Required val listening: List<StoredBucket> = emptyList(),
         // Added in A007. Nullable for backwards-compatible imports of v1 JSON.
         // The local photo stays in Android private backup, not portable JSON.
         val localProfileName: String? = null,
@@ -162,7 +192,7 @@ object Backup {
             BOOLEAN -> value?.toBooleanStrictOrNull()
             INT -> value?.toIntOrNull()
             LONG -> value?.toLongOrNull()
-            FLOAT -> value?.toFloatOrNull()
+            FLOAT -> value?.toFloatOrNull()?.takeIf { it.isFinite() }
             STRING -> value
             STRING_SET -> values.toSet()
             else -> null
