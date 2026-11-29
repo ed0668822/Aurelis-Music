@@ -201,7 +201,7 @@ class AurelisApplication : Application(), SingletonImageLoader.Factory, Configur
         }
         // Initialize LastFM with saved settings if available
         initLastfm()
-        com.music.aurelis.data.presence.AndroidPresence.install()
+        com.music.aurelis.data.presence.AndroidPresence.install(this@AurelisApplication)
         backgroundInit.join()
     }
 
