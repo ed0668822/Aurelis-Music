@@ -1440,5 +1440,8 @@
     <string name="best_part_button">하이라이트 버튼</string>
     <string name="best_part_button_subtitle">확인된 최다 반복 재생 구간 또는 반복 후렴으로 이동합니다</string>
     <string name="share_live_presence">내 세션을 실시간 집계에 포함</string>
-    <string name="share_live_presence_subtitle">앱이 열려 있는 동안에는 백그라운드에서도 Aurelis Music 서버에 연결합니다. 계정 정보, 설치 ID, 청취 기록은 전송되지 않습니다.</string>
+    <string name="share_live_presence_subtitle">앱이 열려 있는 동안 백그라운드에서도 Aurelis Music 서버에 연결합니다. 사용량 집계를 위해 지속적인 무작위 설치 ID와 세션 ID를 전송합니다. 청취 기록은 전송하지 않습니다.</string>
+    <string name="share_account_presence">내 공개 YouTube 프로필을 사용 통계에 연결</string>
+    <string name="share_account_presence_subtitle">선택 사항입니다. 여러 기기에서 고유 프로필 수를 추정하기 위해 공개 핸들의 해시를 전송합니다. 이름, 이메일, 인증 정보는 전송하지 않습니다. 끄면 이후 공유가 중단되며 이전 집계는 유지됩니다.</string>
+    <string name="import_backup_counts">이 백업에는 %1$d개월의 기록과 %2$d개의 설정이 포함되어 있습니다.</string>
 </resources>

@@ -1566,5 +1566,8 @@
     <string name="best_part_button">Tombol Bagian terbaik</string>
     <string name="best_part_button_subtitle">Langsung ke bagian yang paling sering diputar ulang atau refrein berulang, jika tersedia</string>
     <string name="share_live_presence">Sertakan sesi saya dalam hitungan langsung</string>
-    <string name="share_live_presence_subtitle">Terhubung ke server Aurelis Music selama aplikasi terbuka, termasuk saat berjalan di latar belakang. Akun, ID instalasi, dan riwayat mendengarkan tidak dikirim.</string>
+    <string name="share_live_presence_subtitle">Terhubung ke server Aurelis Music selama aplikasi terbuka, termasuk di latar belakang. Mengirim ID instalasi acak yang persisten dan ID sesi untuk menghitung penggunaan. Riwayat mendengarkan tidak dikirim.</string>
+    <string name="share_account_presence">Tautkan profil YouTube publik saya ke statistik penggunaan</string>
+    <string name="share_account_presence_subtitle">Opsional. Mengirim hash dari handle publik Anda untuk memperkirakan profil unik di berbagai perangkat. Nama, email, dan kredensial tidak dikirim. Menonaktifkannya menghentikan pengiriman berikutnya; total historis tetap disimpan.</string>
+    <string name="import_backup_counts">Cadangan ini berisi riwayat %1$d bulan dan %2$d pengaturan.</string>
 </resources>

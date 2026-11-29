@@ -1590,5 +1590,8 @@
     <string name="best_part_button">सर्वश्रेष्ठ भाग बटन</string>
     <string name="best_part_button_subtitle">उपलब्ध होने पर सबसे ज़्यादा दोहराए गए हिस्से या दोहराए गए मुखड़े पर जाएँ</string>
     <string name="share_live_presence">मेरे सत्र को लाइव गिनती में शामिल करें</string>
-    <string name="share_live_presence_subtitle">ऐप खुला रहने पर Aurelis Music के सर्वर से जुड़ता है, तब भी जब ऐप बैकग्राउंड में हो। आपके खाते की जानकारी, इंस्टॉलेशन आईडी और सुनने का इतिहास नहीं भेजा जाता।</string>
+    <string name="share_live_presence_subtitle">ऐप खुला होने पर, बैकग्राउंड में भी, Aurelis Music के सर्वर से जुड़ता है। उपयोग गिनने के लिए स्थायी रैंडम इंस्टॉलेशन आईडी और सत्र आईडी भेजता है। सुनने का इतिहास नहीं भेजा जाता।</string>
+    <string name="share_account_presence">मेरी सार्वजनिक YouTube प्रोफ़ाइल को उपयोग के आँकड़ों से जोड़ें</string>
+    <string name="share_account_presence_subtitle">वैकल्पिक। अलग-अलग डिवाइस पर विशिष्ट प्रोफ़ाइल का अनुमान लगाने के लिए आपके सार्वजनिक हैंडल का हैश भेजता है। नाम, ईमेल या लॉगिन की जानकारी नहीं भेजी जाती। बंद करने पर आगे साझा करना रुक जाता है; पुराने कुल आँकड़े बने रहते हैं।</string>
+    <string name="import_backup_counts">इस बैकअप में %1$d महीनों का इतिहास और %2$d सेटिंग हैं।</string>
 </resources>

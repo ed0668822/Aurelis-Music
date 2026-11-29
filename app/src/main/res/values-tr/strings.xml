@@ -1547,5 +1547,8 @@
     <string name="best_part_button">En iyi bölüm düğmesi</string>
     <string name="best_part_button_subtitle">Varsa en çok tekrar dinlenen bölüme veya yinelenen nakarata atlar</string>
     <string name="share_live_presence">Oturumumu canlı sayaca dahil et</string>
-    <string name="share_live_presence_subtitle">Uygulama açıkken, arka planda da olsa, Aurelis Music sunucusuna bağlanır. Hesap bilgileri, kurulum kimliği ve dinleme geçmişi gönderilmez.</string>
+    <string name="share_live_presence_subtitle">Uygulama açıkken, arka planda da olsa Aurelis Music sunucusuna bağlanır. Kullanımı saymak için kalıcı rastgele kurulum kimliği ve oturum kimliği gönderir. Dinleme geçmişi gönderilmez.</string>
+    <string name="share_account_presence">Herkese açık YouTube profilimi kullanım istatistiklerine bağla</string>
+    <string name="share_account_presence_subtitle">İsteğe bağlı. Farklı cihazlardaki benzersiz profilleri tahmin etmek için herkese açık kullanıcı adının özetini gönderir. Ad, e-posta veya kimlik bilgileri gönderilmez. Kapatıldığında gelecekteki gönderimler durur; geçmiş toplamlar korunur.</string>
+    <string name="import_backup_counts">Bu yedek %1$d aylık geçmiş ve %2$d ayar içeriyor.</string>
 </resources>

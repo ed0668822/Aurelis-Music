@@ -1595,5 +1595,8 @@
     <string name="best_part_button">Botão Melhor trecho</string>
     <string name="best_part_button_subtitle">Pula para o trecho mais reproduzido ou para um refrão repetido, quando disponível</string>
     <string name="share_live_presence">Incluir a minha sessão na contagem em tempo real</string>
-    <string name="share_live_presence_subtitle">Liga-se ao servidor do Aurelis Music enquanto a aplicação está aberta, mesmo em segundo plano. Os dados da conta, o ID de instalação e o histórico de escuta não são enviados.</string>
+    <string name="share_live_presence_subtitle">Liga-se ao servidor Aurelis Music enquanto a aplicação está aberta, mesmo em segundo plano. Envia um ID de instalação aleatório persistente e um ID de sessão para contabilizar a utilização. O histórico de escuta não é enviado.</string>
+    <string name="share_account_presence">Associar o meu perfil público do YouTube às estatísticas de utilização</string>
+    <string name="share_account_presence_subtitle">Opcional. Envia um hash do teu identificador público para estimar perfis únicos em vários dispositivos. Não envia nomes, endereços de e-mail nem credenciais. Desativar impede envios futuros; os totais históricos são mantidos.</string>
+    <string name="import_backup_counts">Esta cópia de segurança contém %1$d meses de histórico e %2$d definições.</string>
 </resources>

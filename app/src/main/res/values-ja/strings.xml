@@ -1567,5 +1567,8 @@
     <string name="best_part_button">ベストパートボタン</string>
     <string name="best_part_button_subtitle">利用可能な場合、最も繰り返し再生された部分や繰り返しのサビにジャンプします</string>
     <string name="share_live_presence">自分のセッションをリアルタイム集計に含める</string>
-    <string name="share_live_presence_subtitle">アプリを開いている間は、バックグラウンドでも Aurelis Music のサーバーに接続します。アカウント情報、インストール ID、再生履歴は送信されません。</string>
+    <string name="share_live_presence_subtitle">アプリを開いている間は、バックグラウンドでも Aurelis Music のサーバーに接続します。利用状況を集計するため、永続的なランダムのインストール ID とセッション ID を送信します。再生履歴は送信しません。</string>
+    <string name="share_account_presence">公開 YouTube プロフィールを利用統計に関連付ける</string>
+    <string name="share_account_presence_subtitle">任意。公開ハンドルのハッシュを送信し、複数の端末にわたる固有プロフィール数を推定します。名前、メールアドレス、認証情報は送信しません。オフにすると以後の送信が停止し、過去の集計値は保持されます。</string>
+    <string name="import_backup_counts">このバックアップには %1$d か月分の履歴と %2$d 件の設定が含まれています。</string>
 </resources>

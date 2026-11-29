@@ -1618,5 +1618,8 @@
     <string name="best_part_button">כפתור הקטע המוצלח ביותר</string>
     <string name="best_part_button_subtitle">מעבר לקטע המושמע שוב הכי הרבה או לפזמון חוזר, אם זמין</string>
     <string name="share_live_presence">לכלול את ההפעלה שלי בספירה בזמן אמת</string>
-    <string name="share_live_presence_subtitle">מתחבר לשרת של Aurelis Music כל עוד האפליקציה פתוחה, גם ברקע. פרטי החשבון, מזהה ההתקנה והיסטוריית ההאזנה אינם נשלחים.</string>
+    <string name="share_live_presence_subtitle">מתחבר לשרת Aurelis Music כשהאפליקציה פתוחה, גם ברקע. שולח מזהה התקנה אקראי קבוע ומזהה הפעלה לספירת השימוש. היסטוריית ההאזנה אינה נשלחת.</string>
+    <string name="share_account_presence">קישור פרופיל YouTube הציבורי שלי לנתוני השימוש</string>
+    <string name="share_account_presence_subtitle">אופציונלי. שולח גיבוב של המזהה הציבורי שלך כדי להעריך פרופילים ייחודיים במכשירים שונים. שמות, כתובות דוא״ל ופרטי התחברות אינם נשלחים. כיבוי האפשרות מפסיק שיתוף עתידי; הסכומים ההיסטוריים נשמרים.</string>
+    <string name="import_backup_counts">גיבוי זה מכיל %1$d חודשי היסטוריה ו-%2$d הגדרות.</string>
 </resources>

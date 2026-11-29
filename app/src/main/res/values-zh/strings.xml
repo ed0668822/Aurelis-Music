@@ -1566,5 +1566,8 @@
     <string name="best_part_button">精彩片段按钮</string>
     <string name="best_part_button_subtitle">跳转到已识别的最多重播片段或重复副歌（如有）</string>
     <string name="share_live_presence">将我的会话计入实时统计</string>
-    <string name="share_live_presence_subtitle">应用打开时会连接 Aurelis Music 服务器，包括在后台运行时。不会发送账号、安装 ID 或收听记录。</string>
+    <string name="share_live_presence_subtitle">应用打开时（包括在后台运行时）连接 Aurelis Music 服务器。发送持久随机安装 ID 和会话 ID 以统计使用情况。不发送收听记录。</string>
+    <string name="share_account_presence">将我的公开 YouTube 个人资料关联到使用统计</string>
+    <string name="share_account_presence_subtitle">可选。发送公开标识符的哈希值，以估算跨设备的唯一个人资料数量。不发送姓名、电子邮件地址或登录凭据。关闭后停止后续发送，历史汇总数据仍会保留。</string>
+    <string name="import_backup_counts">此备份包含 %1$d 个月的历史记录和 %2$d 项设置。</string>
 </resources>

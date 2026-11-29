@@ -1572,5 +1572,8 @@
     <string name="best_part_button">ปุ่มท่อนที่ดีที่สุด</string>
     <string name="best_part_button_subtitle">ข้ามไปยังช่วงที่มีการฟังซ้ำมากที่สุดหรือท่อนฮุกที่ซ้ำกันเมื่อมีข้อมูล</string>
     <string name="share_live_presence">รวมเซสชันของฉันในการนับแบบสด</string>
-    <string name="share_live_presence_subtitle">เชื่อมต่อกับเซิร์ฟเวอร์ Aurelis Music ขณะที่แอปเปิดอยู่ รวมถึงเมื่อทำงานอยู่เบื้องหลัง โดยไม่ส่งข้อมูลบัญชี รหัสการติดตั้ง หรือประวัติการฟัง</string>
+    <string name="share_live_presence_subtitle">เชื่อมต่อกับเซิร์ฟเวอร์ Aurelis Music ขณะที่แอปเปิดอยู่ รวมถึงในเบื้องหลัง ส่งรหัสการติดตั้งแบบสุ่มที่คงอยู่และรหัสเซสชันเพื่อนับการใช้งาน ไม่ส่งประวัติการฟัง</string>
+    <string name="share_account_presence">เชื่อมโยงโปรไฟล์ YouTube สาธารณะของฉันกับสถิติการใช้งาน</string>
+    <string name="share_account_presence_subtitle">ไม่บังคับ ส่งแฮชของแฮนเดิลสาธารณะเพื่อประมาณจำนวนโปรไฟล์ที่ไม่ซ้ำกันในอุปกรณ์ต่าง ๆ ไม่ส่งชื่อ อีเมล หรือข้อมูลเข้าสู่ระบบ เมื่อปิดจะหยุดการส่งข้อมูลในอนาคต โดยยังเก็บยอดรวมย้อนหลังไว้</string>
+    <string name="import_backup_counts">ข้อมูลสำรองนี้มีประวัติ %1$d เดือนและการตั้งค่า %2$d รายการ</string>
 </resources>
