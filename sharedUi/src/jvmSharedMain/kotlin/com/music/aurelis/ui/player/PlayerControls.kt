@@ -1980,20 +1980,11 @@ private fun LosslessOrStats(
         )
         nerdStats != null -> {
             val codec = NerdStats.codecLabel(nerdStats.mimeType)
-            val quality = when {
-                nerdStats.isHiQuality -> stringResource(Res.string.high_quality)
-                nerdStats.isMediumQuality -> stringResource(Res.string.medium_quality)
-                nerdStats.isLowQuality -> stringResource(Res.string.low_quality)
-                else -> null
-            }
-            val label = listOfNotNull(codec, quality).joinToString(" · ")
-            if (label.isNotEmpty()) {
+            if (codec != null) {
                 LosslessLabel(
-                    text = label,
+                    text = codec,
                     animated = true,
-                    iconPainter = rememberVectorPainter(
-                        if (nerdStats.isHiQuality) Icons.Rounded.Headphones else Icons.Rounded.GraphicEq,
-                    ),
+                    iconPainter = rememberVectorPainter(Icons.Rounded.GraphicEq),
                     iconSize = 13.dp,
                     modifier = modifier,
                 )

@@ -89,6 +89,8 @@ private const val TAG = "CanvasArtworkPlayer"
  */
 private const val REPAINT_TIMEOUT_MS = 700L
 
+// Transition snapshots are temporary; cap their longest side on high-density screens.
+private const val MAX_CANVAS_STILL_PX = 1080
 private const val CANVAS_BUFFER_BYTES = 4 * 1024 * 1024
 
 private val mainHandler = Handler(Looper.getMainLooper())
@@ -691,7 +693,12 @@ private fun TextureView.captureAt(
         val right = (frame.width - left).coerceAtLeast(left + 1)
         val bottom = if (alignPortraitTop) contentHeight.toInt().coerceIn(1, frame.height) else
             (frame.height - top).coerceAtLeast(top + 1)
-        Bitmap.createBitmap(frame, left, top, right - left, bottom - top)
+        var cropped: Bitmap? = null
+        try {
+            Bitmap.createBitmap(frame, left, top, right - left, bottom - top).also { cropped = it }
+        } finally {
+            if (cropped !== frame) frame.recycle()
+        }
     }.getOrNull()
 }
 
@@ -719,39 +726,49 @@ private suspend fun TextureView.copyStill(
     val contained = contentMode == CanvasContentMode.FIT_PORTRAIT && clipAspect > 0f && clipAspect < 1f
     val scale = minOf(
         1f,
+        MAX_CANVAS_STILL_PX.toFloat() / maxOf(videoWidth, videoHeight),
         if (contained) {
             width.toFloat() / videoWidth
         } else {
             maxOf(width.toFloat() / videoWidth, height.toFloat() / videoHeight)
         },
     )
-    val bitmap = Bitmap.createBitmap(
-        (videoWidth * scale).roundToInt().coerceAtLeast(1),
-        (videoHeight * scale).roundToInt().coerceAtLeast(1),
-        Bitmap.Config.ARGB_8888,
-    )
-    val result = suspendCancellableCoroutine<Int> { continuation ->
+    val bitmap = try {
+        Bitmap.createBitmap(
+            (videoWidth * scale).roundToInt().coerceAtLeast(1),
+            (videoHeight * scale).roundToInt().coerceAtLeast(1),
+            Bitmap.Config.ARGB_8888,
+        )
+    } catch (_: OutOfMemoryError) {
+        return null
+    }
+    val copied = suspendCancellableCoroutine<Bitmap?> { continuation ->
         val surface = Surface(texture)
         try {
             PixelCopy.request(
                 surface,
                 bitmap,
                 { result ->
-                    // The request may still be using both objects after cancellation.
+                    // PixelCopy owns the bitmap until its callback, even on coroutine cancellation.
                     surface.release()
-                    if (continuation.isActive) continuation.resume(result) else bitmap.recycle()
+                    if (result == PixelCopy.SUCCESS) {
+                        continuation.resume(bitmap) { _, frame, _ -> frame?.recycle() }
+                    } else {
+                        Log.w(TAG, "still copy failed ($result), reading the view instead")
+                        bitmap.recycle()
+                        continuation.resume(null)
+                    }
                 },
                 mainHandler,
             )
         } catch (_: IllegalArgumentException) {
             surface.release()
-            continuation.resume(PixelCopy.ERROR_SOURCE_INVALID)
+            bitmap.recycle()
+            continuation.resume(null)
         }
     }
-    if (result == PixelCopy.SUCCESS) return bitmap
-    Log.w(TAG, "still copy failed ($result), reading the view instead")
-    bitmap.recycle()
-    val fallback = captureAt(maxOf(width, height), clipAspect, contentMode, alignPortraitTop) ?: return null
+    if (copied != null) return copied
+    val fallback = captureAt(MAX_CANVAS_STILL_PX, clipAspect, contentMode, alignPortraitTop) ?: return null
     // getBitmap can return an unchanged, transparent bitmap on copy failure.
     if (fallback.getPixel(fallback.width / 2, fallback.height / 2) ushr 24 == 0) {
         fallback.recycle()
