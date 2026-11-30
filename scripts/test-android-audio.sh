@@ -18,11 +18,14 @@ classes=com.music.aurelis.LocalAutomixAudioInstrumentedTest,com.music.aurelis.Na
 timeout --kill-after=15s 5m ./gradlew :app:connectedDevDebugAndroidTest --build-cache -Paurelis.abis=arm64-v8a \
   "-Pandroid.testInstrumentationRunnerArguments.class=$classes"
 
+adb logcat -d -s AurelisQueueBench:I | tee build/audio-device/queue-benchmark.txt
+
 python3 - <<'PYTHON'
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
 expected = {
+    "measuresStandbyQueuePreparation",
     "localWavCanBeReadAndReplacementGetsANewRevision",
     "savedPairRestoresWhileTheDecoderIsBusy",
     "playbackServiceAdvancesThroughLocalWav",

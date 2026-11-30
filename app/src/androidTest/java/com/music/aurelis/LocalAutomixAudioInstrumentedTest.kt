@@ -5,7 +5,10 @@ package com.music.aurelis
 import android.content.ComponentName
 import android.content.ContextWrapper
 import android.net.Uri
+import android.util.Log
 import android.os.SystemClock
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -46,6 +49,47 @@ import java.util.concurrent.TimeUnit
 @UnstableApi
 @RunWith(AndroidJUnit4::class)
 class LocalAutomixAudioInstrumentedTest {
+    @Test fun measuresStandbyQueuePreparation() = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        withContext(Dispatchers.Main) {
+            val outgoing = ExoPlayer.Builder(context).build()
+            val standby = ExoPlayer.Builder(context).build()
+            try {
+                for (size in listOf(20, 200, 1_000)) {
+                    val queue = List(size) { index ->
+                        MediaItem.Builder().setMediaId("track-$index")
+                            .setUri("file:///music/$index.wav").build()
+                    }
+                    outgoing.setMediaItems(queue)
+                    val copyUs = mutableListOf<Long>()
+                    val installUs = mutableListOf<Long>()
+                    repeat(12) { round ->
+                        standby.clearMediaItems()
+                        val start = SystemClock.elapsedRealtimeNanos()
+                        val items = (0 until outgoing.mediaItemCount).map { outgoing.getMediaItemAt(it) }
+                        val copied = SystemClock.elapsedRealtimeNanos()
+                        standby.setMediaItems(items, 1, 0L)
+                        val installed = SystemClock.elapsedRealtimeNanos()
+                        assertEquals(size, standby.mediaItemCount)
+                        assertEquals("track-1", standby.currentMediaItem?.mediaId)
+                        if (round >= 2) {
+                            copyUs.add((copied - start) / 1000)
+                            installUs.add((installed - copied) / 1000)
+                        }
+                        delay(100)
+                    }
+                    fun median(values: List<Long>): Long = values.sorted().let { (it[4] + it[5]) / 2 }
+                    Log.i("AurelisQueueBench", "tracks=$size samples=${copyUs.size} " +
+                        "copyMedianUs=${median(copyUs)} installMedianUs=${median(installUs)} " +
+                        "copyMaxUs=${copyUs.max()} installMaxUs=${installUs.max()}")
+                }
+            } finally {
+                standby.release()
+                outgoing.release()
+            }
+        }
+    }
+
     @Test fun localWavCanBeReadAndReplacementGetsANewRevision() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val directory = File.createTempFile("automix-test", ".dir", context.cacheDir).apply {
