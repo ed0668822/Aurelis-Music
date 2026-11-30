@@ -665,25 +665,27 @@ object Innertube {
     }
 
     suspend fun search(query: String, params: String? = null, anonymous: Boolean = true): JsonObject =
-        if (anonymous) {
-            postMusicAnonymous("search", region = searchRegion) {
-                put("query", query)
-                params?.let { put("params", it) }
-            }
-        } else {
-            postMusic("search", region = searchRegion) {
-                put("query", query)
-                params?.let { put("params", it) }
-            }
+        postSearch(anonymous) {
+            put("query", query)
+            params?.let { put("params", it) }
         }
 
-    /** The next page of a filtered search result. */
-    suspend fun searchContinuation(token: String): JsonObject = postMusic(
-        endpoint = "search",
+    /** The next page of a search result, with the same account context as its first page. */
+    suspend fun searchContinuation(token: String, anonymous: Boolean): JsonObject = postSearch(
+        anonymous,
         query = mapOf("ctoken" to token, "continuation" to token, "type" to "next"),
-        region = searchRegion,
     ) {
         put("continuation", token)
+    }
+
+    private suspend fun postSearch(
+        anonymous: Boolean,
+        query: Map<String, String> = emptyMap(),
+        bodyExtras: JsonObjectBuilder.() -> Unit,
+    ): JsonObject = if (anonymous) {
+        postMusicAnonymous("search", query, region = searchRegion, bodyExtras = bodyExtras)
+    } else {
+        postMusic("search", query, region = searchRegion, bodyExtras = bodyExtras)
     }
 
     /**
@@ -1235,6 +1237,7 @@ object Innertube {
      */
     private suspend fun postMusicAnonymous(
         endpoint: String,
+        query: Map<String, String> = emptyMap(),
         /** The context's `gl`; null sends none. */
         region: String? = currentRegion,
         bodyExtras: JsonObjectBuilder.() -> Unit,
@@ -1251,6 +1254,7 @@ object Innertube {
                 header("X-YouTube-Client-Version", clientVersion)
                 header("Accept-Language", acceptLanguageHeader)
                 parameter("hl", currentLanguage)
+                query.forEach { (key, value) -> parameter(key, value) }
                 visitorData?.let { header("X-Goog-Visitor-Id", it) }
                 // No Cookie / Authorization headers — anonymous request.
                 setBody(

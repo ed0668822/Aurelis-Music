@@ -341,6 +341,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private data class SearchCacheEntry(
         val rows: List<SearchResult>,
         val continuation: String?,
+        val anonymous: Boolean,
     )
 
     private data class SearchSession(
@@ -348,6 +349,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val requestId: Long,
         val filter: SearchFilter,
         val continuation: String?,
+        val anonymous: Boolean,
     )
 
     private val searchCache = LruCache<String, SearchCacheEntry>(SEARCH_CACHE_ENTRIES)
@@ -2370,7 +2372,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             runAddonSearch(q)
             return
         }
-        runSearch(anonymous = false)
+        runSearch(anonymous = !_signedIn.value)
     }
 
     /**
@@ -2488,8 +2490,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun runSearch(anonymous: Boolean = true) {
-        val query = _query.value
-        if (query.isBlank()) {
+        val query = _query.value.trim()
+        if (query.isEmpty()) {
             // Nothing in flight can still be waiting to overwrite this: the
             // id it would be checked against has already moved past it.
             newestRequestId.incrementAndGet()
@@ -2537,8 +2539,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 // An explicit submit still has to reach the server even when
                 // an anonymous lookup cached the same query: that call is what
                 // records it in the account's history.
-                if (exact != null && request.anonymous) {
-                    searchSession = SearchSession(key, request.requestId, request.filter, exact.continuation)
+                if (exact != null && request.anonymous && exact.anonymous) {
+                    searchSession = SearchSession(key, request.requestId, request.filter, exact.continuation, exact.anonymous)
                     return@collectLatest
                 }
 
@@ -2557,7 +2559,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 if (request.requestId != newestRequestId.get()) return@collectLatest
                 _results.value = result.fold(
                     onSuccess = { page -> published(page, key, request.requestId) },
-                    onFailure = { failure -> UiState.Error(failure.friendly()) },
+                    onFailure = { failure ->
+                        if (exact != null && exact.anonymous) {
+                            searchSession = SearchSession(key, request.requestId, request.filter, exact.continuation, exact.anonymous)
+                            UiState.Success(exact.rows)
+                        } else {
+                            UiState.Error(failure.friendly())
+                        }
+                    },
                 )
             }
     }
@@ -2573,13 +2582,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (_searchLoadingMore.value) return
         _searchLoadingMore.value = true
         viewModelScope.launch {
-            val next = YtMusicRepository.searchContinuation(token, session.filter)
+            val next = YtMusicRepository.searchContinuation(token, session.filter, session.anonymous)
             val stillCurrent = searchSession == session && session.requestId == newestRequestId.get()
             if (stillCurrent) {
                 next.onSuccess { page ->
                     val current = (_results.value as? UiState.Success)?.data.orEmpty()
                     val merged = (current + page.rows).distinctBy(::searchResultKey)
-                    searchCache.put(session.key, SearchCacheEntry(merged, page.continuation))
+                    searchCache.put(session.key, SearchCacheEntry(merged, page.continuation, page.anonymous))
                     searchSession = session.copy(continuation = page.continuation)
                     _results.value = UiState.Success(merged)
                 }
@@ -2669,8 +2678,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     ): UiState<List<SearchResult>> {
         val rows = page.rows
         if (rows.isEmpty()) return UiState.Error(text(R.string.no_results))
-        searchCache.put(key, SearchCacheEntry(rows, page.continuation))
-        searchSession = SearchSession(key, requestId, _filter.value, page.continuation)
+        searchCache.put(key, SearchCacheEntry(rows, page.continuation, page.anonymous))
+        searchSession = SearchSession(key, requestId, _filter.value, page.continuation, page.anonymous)
         prefetchTopResult(rows)
         return UiState.Success(rows)
     }

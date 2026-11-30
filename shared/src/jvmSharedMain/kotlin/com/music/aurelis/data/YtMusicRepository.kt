@@ -28,6 +28,8 @@ import com.music.aurelis.data.model.UserPlaylist
 import com.music.aurelis.data.model.VersionTimeMap
 import com.music.aurelis.data.model.WatchTarget
 import com.music.aurelis.data.sources.TrackMatcher
+import io.ktor.client.plugins.ClientRequestException
+import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -331,6 +333,7 @@ object YtMusicRepository {
     data class SearchPage(
         val rows: List<SearchResult>,
         val continuation: String?,
+        val anonymous: Boolean = true,
     )
 
     /**
@@ -339,23 +342,29 @@ object YtMusicRepository {
      * the listener reaches the end of the list.
      */
     suspend fun searchPage(query: String, filter: SearchFilter, anonymous: Boolean = true): Result<SearchPage> =
-        call("search:${filter.name}") {
-            InnertubeParser.parseSearchPage(
-                Innertube.search(query, filter.params, anonymous),
-                includeVideos = filter == SearchFilter.VIDEOS,
-            ).let { page ->
-                SearchPage(page.rows.distinctBy { it.identityKey() }, page.continuation)
+        call("search:${filter.name}", refreshSessionOnRejection = false) {
+            val response = try {
+                Innertube.search(query, filter.params, anonymous)
+            } catch (failure: ClientRequestException) {
+                val status = failure.response.status
+                // A rejected account session can still search the public catalogue.
+                if (anonymous || (status != HttpStatusCode.Unauthorized && status != HttpStatusCode.Forbidden)) {
+                    throw failure
+                }
+                return@call parseSearchPage(Innertube.search(query, filter.params), filter, anonymous = true)
             }
+            parseSearchPage(response, filter, anonymous)
         }
 
-    /** Fetches the next page of a search only when the result list needs it. */
-    suspend fun searchContinuation(token: String, filter: SearchFilter): Result<SearchPage> = call("search:continuation") {
-        InnertubeParser.parseSearchPage(
-            Innertube.searchContinuation(token),
-            includeVideos = filter == SearchFilter.VIDEOS,
-        ).let { page ->
-            SearchPage(page.rows.distinctBy { it.identityKey() }, page.continuation)
+    /** Uses the same session mode that produced the continuation token. */
+    suspend fun searchContinuation(token: String, filter: SearchFilter, anonymous: Boolean): Result<SearchPage> =
+        call("search:continuation", refreshSessionOnRejection = !anonymous) {
+            parseSearchPage(Innertube.searchContinuation(token, anonymous), filter, anonymous)
         }
+
+    private fun parseSearchPage(response: JsonObject, filter: SearchFilter, anonymous: Boolean): SearchPage {
+        val page = InnertubeParser.parseSearchPage(response, includeVideos = filter == SearchFilter.VIDEOS)
+        return SearchPage(page.rows.distinctBy { it.identityKey() }, page.continuation, anonymous)
     }
 
     /**
@@ -1272,7 +1281,11 @@ object YtMusicRepository {
 
     private const val HISTORY_MEMO_MS = 120_000L
 
-    private suspend fun <T> call(label: String, block: suspend () -> T): Result<T> =
+    private suspend fun <T> call(
+        label: String,
+        refreshSessionOnRejection: Boolean = true,
+        block: suspend () -> T,
+    ): Result<T> =
         withContext(Dispatchers.IO) {
             runCatching { block() }.recoverCatching { failure ->
                 // Context cookies can rotate while a process is alive. Refresh
@@ -1280,7 +1293,7 @@ object YtMusicRepository {
                 val rejected = failure.message?.contains("401") == true ||
                     failure.message?.contains("403") == true ||
                     failure.message?.contains("rejected", true) == true
-                if (!rejected || Innertube.cookie == null) throw failure
+                if (!refreshSessionOnRejection || !rejected || Innertube.cookie == null) throw failure
                 Log.w(TAG, "$label rejected; refreshing active session context once")
                 Innertube.refreshSessionScope()
                 block()
