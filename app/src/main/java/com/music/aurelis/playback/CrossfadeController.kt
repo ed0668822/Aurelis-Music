@@ -3007,38 +3007,34 @@ class CrossfadeController(
      */
     private fun startLoopAlignment(session: LoopMixSession) {
         loopAlignJob = scope.launch {
-            repeat(LOOP_ALIGN_ROUNDS) { round ->
+            // One final measurement window verifies the last correction.
+            for (round in 0..LOOP_ALIGN_ROUNDS) {
+                val now = session.mixSeconds(System.nanoTime(), playing = true)
+                val sampleWindow = LOOP_ALIGN_SAMPLES * LOOP_ALIGN_SAMPLE_MS / 1000.0
+                if (now != null && now + sampleWindow >= session.clock.elementAt) return@launch
                 val samples = ArrayList<Double>(LOOP_ALIGN_SAMPLES)
                 repeat(LOOP_ALIGN_SAMPLES) {
                     session.offsetNow(System.nanoTime())?.let(samples::add)
                     delay(LOOP_ALIGN_SAMPLE_MS)
                 }
-                if (samples.size < LOOP_ALIGN_SAMPLES / 2) return@launch
-                samples.sort()
-                val error = samples[samples.size / 2]
-                val spread = samples.last() - samples.first()
-                Log.d(
-                    TAG,
-                    "loop align $round: incoming ${"%+.2f".format(Locale.ROOT, error * 1000)}ms against the deck " +
-                        "(spread ${"%.2f".format(Locale.ROOT, spread * 1000)}ms)",
-                )
+                val error = LoopMixSession.stableOffset(samples, LOOP_ALIGN_SAMPLES) ?: continue
                 session.recordAligned(error)
-                if (LoopMixSession.aligned(error)) return@launch
-                // A shift lands where the sink is processing, its lead ahead of
-                // what is heard, and runs for as long as it is: both have to
-                // have played out before the next reading means anything.
+                if (LoopMixSession.aligned(error) || round == LOOP_ALIGN_ROUNDS) return@launch
+
                 val port = session.inPort
                 val lead = if (port.processedUs != C.TIME_UNSET && port.positionUs != C.TIME_UNSET) {
                     ((port.processedUs - port.positionUs).coerceAtLeast(0L)) / 1e6
                 } else {
                     1.0
                 }
+                val mixTime = session.mixSeconds(System.nanoTime(), playing = true) ?: continue
+                // Both the queued audio and the correction must finish while the player is muted.
+                val settleSeconds = lead + abs(error) + 0.4
+                if (mixTime + settleSeconds >= session.clock.elementAt ||
+                    port.processedUs / 1e6 + abs(error) >= session.handoverTrack
+                ) return@launch
                 session.correct(error)
-                delay(((lead + abs(error) + 0.4) * 1000).roundToLong().coerceIn(300L, 12_000L))
-            }
-            session.offsetNow(System.nanoTime())?.let {
-                session.recordAligned(it)
-                Log.d(TAG, "loop align: left at ${"%+.2f".format(Locale.ROOT, it * 1000)}ms")
+                delay((settleSeconds * 1000).roundToLong())
             }
         }
     }

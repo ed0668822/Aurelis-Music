@@ -231,6 +231,15 @@ class LoopMixSession private constructor(
         /** Within this, a handover is heard as one sound; past it, the correction runs again. */
         const val ALIGNED_SECONDS = 0.0015
 
+        /** A majority of the planned readings must agree within the alignment tolerance. */
+        internal fun stableOffset(samples: List<Double>, expectedSamples: Int): Double? {
+            val readings = samples.filter { it.isFinite() }.sorted()
+            if (readings.size <= expectedSamples / 2) return null
+            if (readings.last() - readings.first() > 2 * ALIGNED_SECONDS) return null
+            val middle = readings.size / 2
+            return (readings[(readings.size - 1) / 2] + readings[middle]) / 2
+        }
+
         fun aligned(errorSeconds: Double) = abs(errorSeconds) <= ALIGNED_SECONDS
     }
 }
