@@ -700,7 +700,6 @@
         <item quantity="many">%1$d месяцев прослушивания</item>
     </plurals>
     <string name="no_local_albums">Здесь пока ничего нет из альбома или плейлиста. Загрузите полный альбом или плейлист, и он появится здесь.</string>
-    <string name="play_your_replay">Воспроизвести ваш Replay</string>
     <string name="counted_on_device_with_aurelis">Подсчитано на этом устройстве с помощью Aurelis</string>
     <string name="this_month">Этот месяц</string>
     <string name="this_year">Этот год</string>
@@ -1461,7 +1460,7 @@
     <string name="folder">Папка</string>
     <string name="no_local_folders">Нет папок с музыкой</string>
     <string name="offline_playlist_empty">Этот плейлист пока пуст. Добавляйте треки из их меню.</string>
-    <string name="offline_liked_empty">Треки, которые вам понравились на этом устройстве, появятся здесь</string>
+    <string name="offline_liked_empty">Треки, которые вам понравились, появятся здесь</string>
     <string name="saved_on_this_device">Сохранено на этом устройстве</string>
     <string name="direct_source_stream_in_party">Отключено во время вечеринки Listen Together</string>
     <string name="direct_source_stream">Прямой поток из источника</string>

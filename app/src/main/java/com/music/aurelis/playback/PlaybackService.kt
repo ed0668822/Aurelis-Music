@@ -3749,7 +3749,8 @@ class PlaybackService : MediaLibraryService() {
         exoPlayer.addMediaItems(restored)
     }
 
-    private fun toggleFavoriteFromNotification(videoId: String) {
+    private fun toggleFavoriteFromNotification(song: Song) {
+        val videoId = song.videoId
         favoriteActionJob?.cancel()
         val previous = LikeState.overrides.value[videoId] ?: LikeStatus.INDIFFERENT
         val target = if (previous == LikeStatus.LIKE) {
@@ -3760,7 +3761,7 @@ class PlaybackService : MediaLibraryService() {
 
         // Match the player UI: update both surfaces immediately, then reconcile
         // the optimistic state with YouTube in the background.
-        LikeState.set(videoId, target)
+        LikeState.set(videoId, target, song)
         refreshCustomLayouts()
         favoriteActionJob = scope.launch {
             YtMusicRepository.rate(videoId, target)
@@ -9103,7 +9104,7 @@ class PlaybackService : MediaLibraryService() {
                             // reconcile, and the button follows [OfflinePlaylists.liked].
                             OfflinePlaylists.toggleLike(song)
                         } else {
-                            toggleFavoriteFromNotification(item.mediaId)
+                            toggleFavoriteFromNotification(song)
                         }
                     }
                 else -> return Futures.immediateFuture(

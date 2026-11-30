@@ -433,7 +433,7 @@ object AppSettings {
 
     val playbackSpeed = MutableStateFlow(1.0f)
     val themeMode = MutableStateFlow(ThemeMode.SYSTEM)
-    val appFont = MutableStateFlow(AppFont.DEFAULT)
+    val appFont = MutableStateFlow(AppFont.LEGACY)
 
     /** Keep playing similar music once the queue runs out. */
     val autoplay = MutableStateFlow(true)
@@ -1080,8 +1080,8 @@ object AppSettings {
             ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "SYSTEM")
         }.getOrDefault(ThemeMode.SYSTEM)
         appFont.value = runCatching {
-            AppFont.valueOf(prefs.getString(KEY_APP_FONT, null) ?: AppFont.DEFAULT.name)
-        }.getOrDefault(AppFont.DEFAULT)
+            AppFont.valueOf(prefs.getString(KEY_APP_FONT, null) ?: AppFont.LEGACY.name)
+        }.getOrDefault(AppFont.LEGACY)
         autoplay.value = prefs.getBoolean(KEY_AUTOPLAY, true)
         shuffleEnabled.value = prefs.getBoolean(KEY_SHUFFLE_ENABLED, false)
         repeatMode.value = prefs.getInt(KEY_REPEAT_MODE, Player.REPEAT_MODE_OFF)

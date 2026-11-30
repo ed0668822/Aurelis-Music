@@ -672,7 +672,6 @@
         <item quantity="other">%1$d Monate Hörverlauf</item>
     </plurals>
     <string name="no_local_albums">Hier gehört noch nichts zu einem Album oder einer Playlist. Lade ein vollständiges Album oder eine Playlist herunter, dann erscheint es hier.</string>
-    <string name="play_your_replay">Dein Replay abspielen</string>
     <string name="counted_on_device_with_aurelis">Auf diesem Gerät mit Aurelis gezählt</string>
     <string name="this_month">Dieser Monat</string>
     <string name="this_year">Dieses Jahr</string>
@@ -1427,7 +1426,7 @@
     <string name="folder">Ordner</string>
     <string name="no_local_folders">Keine Ordner mit Musik</string>
     <string name="offline_playlist_empty">Diese Playlist ist noch leer. Füge Songs über ihr Menü hinzu.</string>
-    <string name="offline_liked_empty">Songs, die dir auf diesem Gerät gefallen, erscheinen hier</string>
+    <string name="offline_liked_empty">Songs, die dir gefallen, erscheinen hier</string>
     <string name="saved_on_this_device">Auf diesem Gerät gespeichert</string>
     <string name="direct_source_stream_in_party">Während einer Listen Together-Party deaktiviert</string>
     <string name="direct_source_stream">Direkter Quell-Stream</string>

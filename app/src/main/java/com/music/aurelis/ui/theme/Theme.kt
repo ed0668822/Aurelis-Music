@@ -143,7 +143,7 @@ private fun Typography.withFamily(family: FontFamily) = Typography(
 @Composable
 fun AurelisTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    font: AppFont = AppFont.DEFAULT,
+    font: AppFont = AppFont.LEGACY,
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(

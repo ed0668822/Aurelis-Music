@@ -672,7 +672,6 @@
         <item quantity="other">%1$d महीनों का सुनना</item>
     </plurals>
     <string name="no_local_albums">यहां अभी तक कुछ भी किसी एल्बम या प्लेलिस्ट का हिस्सा नहीं है। पूरा एल्बम या प्लेलिस्ट डाउनलोड करें और यह यहां दिखेगा।</string>
-    <string name="play_your_replay">अपना Replay चलाएं</string>
     <string name="counted_on_device_with_aurelis">इस डिवाइस पर Aurelis के साथ गिना गया</string>
     <string name="this_month">इस महीने</string>
     <string name="this_year">इस साल</string>
@@ -1427,7 +1426,7 @@
     <string name="folder">फ़ोल्डर</string>
     <string name="no_local_folders">संगीत वाला कोई फ़ोल्डर नहीं</string>
     <string name="offline_playlist_empty">यह प्लेलिस्ट अभी खाली है। गानों के मेनू से उन्हें जोड़ें।</string>
-    <string name="offline_liked_empty">इस डिवाइस पर पसंद किए गए गाने यहाँ दिखेंगे</string>
+    <string name="offline_liked_empty">पसंद किए गए गाने यहाँ दिखेंगे</string>
     <string name="saved_on_this_device">इस डिवाइस पर सेव किया गया</string>
     <string name="direct_source_stream_in_party">Listen Together पार्टी के दौरान बंद</string>
     <string name="direct_source_stream">स्रोत से सीधी स्ट्रीम</string>

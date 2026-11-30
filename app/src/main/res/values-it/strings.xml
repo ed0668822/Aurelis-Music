@@ -720,7 +720,6 @@
         <item quantity="other">%1$d mesi di ascolto</item>
     </plurals>
     <string name="no_local_albums">Niente qui appartiene ancora a un album o playlist. Scarica un album o una playlist completa e apparirà qui.</string>
-    <string name="play_your_replay">Riproduci il tuo Replay</string>
     <string name="counted_on_device_with_aurelis">Conteggiato su questo dispositivo con Aurelis</string>
     <string name="this_month">Questo mese</string>
     <string name="this_year">Quest\'anno</string>
@@ -1366,7 +1365,7 @@
     <string name="folder">Cartella</string>
     <string name="no_local_folders">Nessuna cartella con musica</string>
     <string name="offline_playlist_empty">Questa playlist è ancora vuota. Aggiungi brani dal loro menu.</string>
-    <string name="offline_liked_empty">I brani che ti piacciono su questo dispositivo compaiono qui</string>
+    <string name="offline_liked_empty">I brani che ti piacciono compaiono qui</string>
     <string name="saved_on_this_device">Salvata su questo dispositivo</string>
     <string name="direct_source_stream_in_party">Disattivato durante una festa Listen Together</string>
     <string name="direct_source_stream">Streaming diretto dalla fonte</string>

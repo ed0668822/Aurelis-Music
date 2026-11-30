@@ -211,7 +211,6 @@ import com.music.aurelis.ui.screens.HistoryScreen
 import com.music.aurelis.ui.screens.LibraryReplayEntry
 import com.music.aurelis.ui.screens.libraryDeviceItems
 import com.music.aurelis.ui.screens.SPOTIFY_BROWSE_ID
-import com.music.aurelis.ui.screens.LibraryLink
 import com.music.aurelis.ui.screens.libraryLinks
 import com.music.aurelis.ui.screens.CACHE_FOLDER_BROWSE_ID
 import com.music.aurelis.ui.screens.ListenTogetherScreen
@@ -1079,7 +1078,14 @@ private fun AurelisApp(
     // surface that draws a heart — the player and the track menu alike.
     val offlineLiked by OfflinePlaylists.liked.collectAsStateWithLifecycle()
     val offlinePlaylists by OfflinePlaylists.playlists.collectAsStateWithLifecycle()
-    val offlinePlaylistGroups = remember(offlinePlaylists) { offlinePlaylists.map { it.toGroup() } }
+    val youtubeFavorites by viewModel.youtubeFavorites.collectAsStateWithLifecycle()
+    val offlinePlaylistGroups = remember(offlinePlaylists, youtubeFavorites) {
+        offlinePlaylists.map { playlist ->
+            val group = playlist.toGroup()
+            if (playlist.isLiked) group.copy(songs = group.songs + youtubeFavorites) else group
+        }
+    }
+    val likedGroup = offlinePlaylistGroups.firstOrNull { OfflinePlaylists.isLikedPage(it.browseId) }
     val likeStatusOf: (Song) -> LikeStatus = { song ->
         val uri = song.localUri
         when {
@@ -1091,7 +1097,7 @@ private fun AurelisApp(
     val toggleLikeOf: (Song) -> Unit = { song ->
         when {
             song.localUri != null -> OfflinePlaylists.toggleLike(song)
-            viewModel.signedIn.value -> viewModel.toggleLike(song.videoId)
+            viewModel.signedIn.value -> viewModel.toggleLike(song)
             else -> com.music.aurelis.data.spotify.LocalPlaylistStore.toggleGuestLike(song, guestLikedTitle)
         }
     }
@@ -1125,11 +1131,15 @@ private fun AurelisApp(
         Downloads.savedReleases()
     }
     // Local lists include files added on this device and existing imports.
-    val localPlaylistItems = (offlinePlaylists.map { Triple(it.browseId, it.title, it.songs) } +
+    val localPlaylistItems = (offlinePlaylistGroups.map { Triple(it.browseId, it.title, it.songs) } +
         localPlaylists.filterNot { it.id == com.music.aurelis.data.spotify.LocalPlaylistStore.GUEST_LIKED_ID }.map { Triple(it.browseId, it.title, it.songs) }).map { (id, title, songs) ->
         ShelfItem(
             title = title,
-            subtitle = stringResource(R.string.local_playlist_subtitle, songs.size),
+            subtitle = if (OfflinePlaylists.isLikedPage(id)) {
+                pluralStringResource(R.plurals.song_count_plural, songs.size, songs.size)
+            } else {
+                stringResource(R.string.local_playlist_subtitle, songs.size)
+            },
             thumbnailUrl = songs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
             videoId = null,
             browseId = id,
@@ -1170,9 +1180,15 @@ private fun AurelisApp(
     }
     LaunchedEffect(topDetail?.browseId, offlinePlaylists) {
         val openPage = topDetail ?: return@LaunchedEffect
-        if (openPage.songs !is UiState.Loading && OfflinePlaylists.isOfflinePlaylist(openPage.browseId)) {
+        if (openPage.songs !is UiState.Loading && OfflinePlaylists.isOfflinePlaylist(openPage.browseId) &&
+            !OfflinePlaylists.isLikedPage(openPage.browseId)
+        ) {
             viewModel.reloadLocalDetail(openPage.browseId)
         }
+    }
+    val openLikedId = topDetail?.takeIf { OfflinePlaylists.isLikedPage(it.browseId) && it.songs !is UiState.Loading }?.browseId
+    LaunchedEffect(openLikedId, likedGroup?.songs) {
+        openLikedId?.let { viewModel.updateLocalDetail(it) }
     }
     LaunchedEffect(localMusicFolderUri, filterNonMusicAudio) {
         val open = topDetail?.browseId
@@ -2392,7 +2408,7 @@ private fun AurelisApp(
             viewModel.openDetail(
                 browseId = id,
                 title = item.title,
-                subtitle = item.subtitle,
+                subtitle = item.subtitle.takeUnless { OfflinePlaylists.isLikedPage(id) }.orEmpty(),
                 thumbnailUrl = item.thumbnailUrl,
             )
         }
@@ -4121,28 +4137,8 @@ private fun AurelisApp(
                                     },
                                     pullState = libraryPull,
                                     contentPadding = listPadding,
-                                    links = listOfNotNull(
-                                        LibraryLink(
-                                            item = ShelfItem(
-                                                title = stringResource(R.string.youtube_liked_music),
-                                                subtitle = "",
-                                                thumbnailUrl = null,
-                                                videoId = null,
-                                                browseId = YtMusicRepository.LIKED_MUSIC,
-                                            ),
-                                            icon = AurelisIcons.Heart,
-                                        ).takeIf { signedIn },
-                                        LibraryLink(
-                                            item = ShelfItem(
-                                                title = guestLikedTitle,
-                                                subtitle = "",
-                                                thumbnailUrl = null,
-                                                videoId = null,
-                                                browseId = com.music.aurelis.data.spotify.LocalPlaylistStore.GUEST_LIKED_BROWSE_ID,
-                                            ),
-                                            icon = AurelisIcons.Heart,
-                                        ).takeIf { !signedIn && guestLikedPlaylist != null },
-                                    ) + libraryLinks(),
+                                    links = libraryLinks(),
+                                    hiddenPlaylistIds = setOf(YtMusicRepository.LIKED_MUSIC, "LM"),
                                     deviceItems = libraryDeviceItems(downloadedReleases),
                                     localPlaylistShelf = HomeShelf(stringResource(R.string.device_playlists), localPlaylistItems),
                                     inlineLocalMusic = localBody,

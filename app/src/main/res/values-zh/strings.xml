@@ -651,7 +651,6 @@
         <item quantity="other">%1$d 个月的收听记录</item>
     </plurals>
     <string name="no_local_albums">这里还没有任何属于专辑或播放列表的内容。下载完整的专辑或播放列表后，它们会显示在这里。</string>
-    <string name="play_your_replay">播放你的 Replay</string>
     <string name="counted_on_device_with_aurelis">由 Aurelis 在此设备上统计</string>
     <string name="this_month">本月</string>
     <string name="this_year">今年</string>
@@ -1403,7 +1402,7 @@
     <string name="folder">文件夹</string>
     <string name="no_local_folders">没有包含音乐的文件夹</string>
     <string name="offline_playlist_empty">此歌单还是空的。可从歌曲菜单中添加。</string>
-    <string name="offline_liked_empty">你在此设备上喜欢的歌曲会显示在这里</string>
+    <string name="offline_liked_empty">你喜欢的歌曲会显示在这里</string>
     <string name="saved_on_this_device">已保存在此设备上</string>
     <string name="direct_source_stream_in_party">在 Listen Together 派对中时关闭</string>
     <string name="direct_source_stream">直接从来源串流</string>

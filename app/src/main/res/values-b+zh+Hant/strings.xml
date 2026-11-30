@@ -650,7 +650,6 @@
         <item quantity="other">%1$d 個月的收聽記錄</item>
     </plurals>
     <string name="no_local_albums">這裡還沒有任何屬於專輯或播放列表的內容。下載完整的專輯或播放列表後，它們會顯示在這裡。</string>
-    <string name="play_your_replay">播放你的 Replay</string>
     <string name="counted_on_device_with_aurelis">由 Aurelis 在此裝置上統計</string>
     <string name="this_month">本月</string>
     <string name="this_year">今年</string>
@@ -1326,7 +1325,7 @@
     <string name="folder">資料夾</string>
     <string name="no_local_folders">沒有包含音樂的資料夾</string>
     <string name="offline_playlist_empty">這個播放清單還是空的。可從歌曲選單中加入。</string>
-    <string name="offline_liked_empty">你在這部裝置上喜歡的歌曲會顯示在這裡</string>
+    <string name="offline_liked_empty">你喜歡的歌曲會顯示在這裡</string>
     <string name="saved_on_this_device">已儲存在這部裝置上</string>
     <string name="direct_source_stream_in_party">在 Listen Together 派對中時關閉</string>
     <string name="search_source_addons">外掛</string>

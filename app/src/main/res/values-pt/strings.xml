@@ -621,7 +621,6 @@
     <string name="unknown_error">erro desconhecido</string>
     <string name="no_listening_history">sem histórico</string>
     <string name="no_local_albums">Nenhum álbum ou playlist ainda. Baixe um álbum e ele aparecerá aqui.</string>
-    <string name="play_your_replay">Tocar seu Replay</string>
     <string name="counted_on_device_with_aurelis">Contabilizado neste dispositivo com Aurelis</string>
     <string name="this_month">Este mês</string>
     <string name="this_year">Este ano</string>
@@ -1432,7 +1431,7 @@
     <string name="folder">Pasta</string>
     <string name="no_local_folders">Nenhuma pasta com música</string>
     <string name="offline_playlist_empty">Esta playlist ainda está vazia. Adicione músicas pelo menu delas.</string>
-    <string name="offline_liked_empty">As músicas que você curtir neste dispositivo aparecem aqui</string>
+    <string name="offline_liked_empty">As músicas que você curtir aparecem aqui</string>
     <string name="saved_on_this_device">Salva neste dispositivo</string>
     <string name="direct_source_stream_in_party">Desativado durante uma festa do Listen Together</string>
     <string name="direct_source_stream">Transmissão direta da fonte</string>

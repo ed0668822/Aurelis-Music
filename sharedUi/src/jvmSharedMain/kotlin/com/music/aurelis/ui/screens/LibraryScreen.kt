@@ -126,6 +126,7 @@ fun LibraryScreen(
     youtubePlaylistTitle: String? = null,
     newPlaylistSubtitle: String? = null,
     localPlaylistShelf: HomeShelf? = null,
+    hiddenPlaylistIds: Set<String> = emptySet(),
 ) {
     val pinnedPlaylists by AppUi.host.pinnedPlaylists.collectAsStateWithLifecycle()
     val onDevice = stringResource(Res.string.on_device)
@@ -168,8 +169,9 @@ fun LibraryScreen(
             val shelves = (state as? UiState.Success)?.data?.shelves.orEmpty()
             val linkedIds = links.mapNotNullTo(HashSet()) { it.item.browseId }
             val playlistShelf = shelves.firstOrNull { it.title == PLAYLISTS } ?: HomeShelf(PLAYLISTS, emptyList())
-            val playlists = playlistShelf.copy(items = playlistShelf.items.filterNot { it.browseId in linkedIds })
-                .pinnedFirst(pinnedPlaylists)
+            val playlists = playlistShelf.copy(
+                items = playlistShelf.items.filterNot { it.browseId in linkedIds || it.browseId in hiddenPlaylistIds },
+            ).pinnedFirst(pinnedPlaylists)
             item(key = "shelf:$PLAYLISTS") {
                 PlaylistShelf(
                     shelf = if (signedIn && youtubePlaylistTitle != null) playlists.copy(title = youtubePlaylistTitle) else playlists,

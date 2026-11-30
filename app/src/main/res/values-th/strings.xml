@@ -680,7 +680,6 @@
         <item quantity="other">ฟังมาแล้ว %1$d เดือน</item>
     </plurals>
     <string name="no_local_albums">ยังไม่มีอะไรที่นี่เป็นของอัลบั้มหรือเพลย์ลิสต์ ดาวน์โหลดอัลบั้มหรือเพลย์ลิสต์ทั้งชุดแล้วจะปรากฏที่นี่</string>
-    <string name="play_your_replay">เล่น Replay ของคุณ</string>
     <string name="counted_on_device_with_aurelis">นับบนอุปกรณ์นี้ด้วย Aurelis</string>
     <string name="this_month">เดือนนี้</string>
     <string name="this_year">ปีนี้</string>
@@ -1409,7 +1408,7 @@
     <string name="folder">โฟลเดอร์</string>
     <string name="no_local_folders">ไม่มีโฟลเดอร์ที่มีเพลง</string>
     <string name="offline_playlist_empty">เพลย์ลิสต์นี้ยังว่างอยู่ เพิ่มเพลงได้จากเมนูของเพลง</string>
-    <string name="offline_liked_empty">เพลงที่คุณถูกใจในอุปกรณ์นี้จะแสดงที่นี่</string>
+    <string name="offline_liked_empty">เพลงที่คุณถูกใจจะแสดงที่นี่</string>
     <string name="saved_on_this_device">บันทึกไว้ในอุปกรณ์นี้</string>
     <string name="direct_source_stream_in_party">ปิดอยู่ขณะอยู่ในปาร์ตี้ Listen Together</string>
     <string name="direct_source_stream">สตรีมตรงจากแหล่งที่มา</string>

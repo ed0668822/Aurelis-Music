@@ -699,7 +699,6 @@
         <item quantity="other">%1$d tháng nghe nhạc</item>
     </plurals>
     <string name="no_local_albums">Chưa có mục nào ở đây thuộc về một album hoặc danh sách phát. Tải xuống toàn bộ album hoặc danh sách phát và nội dung sẽ xuất hiện ở đây.</string>
-    <string name="play_your_replay">Phát Replay của bạn</string>
     <string name="counted_on_device_with_aurelis">Được thống kê trên thiết bị này bằng Aurelis</string>
     <string name="this_month">Tháng này</string>
     <string name="this_year">Năm nay</string>
@@ -1343,7 +1342,7 @@
     <string name="folder">Thư mục</string>
     <string name="no_local_folders">Không có thư mục nào chứa nhạc</string>
     <string name="offline_playlist_empty">Danh sách phát này vẫn trống. Thêm bài hát từ menu của chúng.</string>
-    <string name="offline_liked_empty">Các bài hát bạn thích trên thiết bị này sẽ hiện ở đây</string>
+    <string name="offline_liked_empty">Các bài hát bạn thích sẽ hiện ở đây</string>
     <string name="saved_on_this_device">Đã lưu trên thiết bị này</string>
     <string name="direct_source_stream_in_party">Tắt khi bạn đang trong bữa tiệc Listen Together</string>
     <string name="direct_source_stream">Phát trực tiếp từ nguồn</string>

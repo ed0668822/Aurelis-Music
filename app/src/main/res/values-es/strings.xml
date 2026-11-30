@@ -689,7 +689,6 @@
         <item quantity="other">%1$d meses de reproducciones</item>
     </plurals>
     <string name="no_local_albums">Todavía no hay archivos asociados a un álbum o playlist. Descarga un álbum o una playlist completa para que aparezca aquí.</string>
-    <string name="play_your_replay">Reproducir tu Replay</string>
     <string name="counted_on_device_with_aurelis">Calculado en este dispositivo con Aurelis</string>
     <string name="this_month">Este mes</string>
     <string name="this_year">Este año</string>
@@ -1407,7 +1406,7 @@
     <string name="folder">Carpeta</string>
     <string name="no_local_folders">No hay carpetas con música</string>
     <string name="offline_playlist_empty">Esta lista aún está vacía. Añade canciones desde su menú.</string>
-    <string name="offline_liked_empty">Las canciones que te gusten en este dispositivo aparecerán aquí</string>
+    <string name="offline_liked_empty">Aquí aparecerán las canciones que te gusten</string>
     <string name="saved_on_this_device">Guardada en este dispositivo</string>
     <string name="direct_source_stream_in_party">Desactivado mientras estás en una fiesta de Listen Together</string>
     <string name="direct_source_stream">Transmisión directa desde la fuente</string>

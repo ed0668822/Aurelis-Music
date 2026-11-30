@@ -651,7 +651,6 @@
         <item quantity="other">%1$d bulan mendengarkan</item>
     </plurals>
     <string name="no_local_albums">Belum ada yang termasuk album atau playlist di sini. Unduh album atau playlist lengkap dan akan muncul di sini.</string>
-    <string name="play_your_replay">Putar Replay Anda</string>
     <string name="counted_on_device_with_aurelis">Dihitung di perangkat ini dengan Aurelis</string>
     <string name="this_month">Bulan ini</string>
     <string name="this_year">Tahun ini</string>
@@ -1403,7 +1402,7 @@
     <string name="folder">Folder</string>
     <string name="no_local_folders">Tidak ada folder berisi musik</string>
     <string name="offline_playlist_empty">Playlist ini masih kosong. Tambahkan lagu dari menunya.</string>
-    <string name="offline_liked_empty">Lagu yang kamu sukai di perangkat ini muncul di sini</string>
+    <string name="offline_liked_empty">Lagu yang kamu sukai akan muncul di sini</string>
     <string name="saved_on_this_device">Disimpan di perangkat ini</string>
     <string name="direct_source_stream_in_party">Nonaktif selama kamu dalam pesta Listen Together</string>
     <string name="direct_source_stream">Streaming langsung dari sumber</string>

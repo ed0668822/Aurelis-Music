@@ -626,7 +626,6 @@
     <string name="unknown_error">שגיאה לא ידועה</string>
     <string name="no_listening_history">אין היסטוריית האזנה</string>
     <string name="no_local_albums">שום דבר כאן לא שייך עדיין לאלבום או רשימת השמעה. הורד אלבום מלא או רשימת השמעה והם יופיעו כאן.</string>
-    <string name="play_your_replay">הפעל את ה-Replay שלך</string>
     <string name="counted_on_device_with_aurelis">נספר במכשיר זה עם Aurelis</string>
     <string name="this_month">החודש</string>
     <string name="this_year">השנה</string>
@@ -1455,7 +1454,7 @@
     <string name="folder">תיקייה</string>
     <string name="no_local_folders">אין תיקיות עם מוזיקה</string>
     <string name="offline_playlist_empty">הפלייליסט עדיין ריק. אפשר להוסיף שירים מהתפריט שלהם.</string>
-    <string name="offline_liked_empty">שירים שאהבת במכשיר הזה יופיעו כאן</string>
+    <string name="offline_liked_empty">שירים שאהבת יופיעו כאן</string>
     <string name="saved_on_this_device">נשמר במכשיר הזה</string>
     <string name="direct_source_stream_in_party">כבוי בזמן מסיבת Listen Together</string>
     <string name="direct_source_stream">הזרמה ישירה מהמקור</string>

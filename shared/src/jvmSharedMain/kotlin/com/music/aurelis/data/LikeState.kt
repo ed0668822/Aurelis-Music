@@ -3,6 +3,7 @@
 package com.music.aurelis.data
 
 import com.music.aurelis.data.model.LikeStatus
+import com.music.aurelis.data.model.Song
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,7 +19,13 @@ object LikeState {
     private val _overrides = MutableStateFlow<Map<String, LikeStatus>>(emptyMap())
     val overrides: StateFlow<Map<String, LikeStatus>> = _overrides.asStateFlow()
 
-    fun set(videoId: String, status: LikeStatus) {
+    private val _recentlyLikedSongs = MutableStateFlow<Map<String, Song>>(emptyMap())
+    val recentlyLikedSongs: StateFlow<Map<String, Song>> = _recentlyLikedSongs.asStateFlow()
+
+    fun set(videoId: String, status: LikeStatus, song: Song? = null) {
+        if (status == LikeStatus.LIKE && song != null) {
+            _recentlyLikedSongs.value = (_recentlyLikedSongs.value - videoId) + (videoId to song)
+        }
         _overrides.value += (videoId to status)
     }
 
@@ -45,5 +52,6 @@ object LikeState {
 
     fun clear() {
         _overrides.value = emptyMap()
+        _recentlyLikedSongs.value = emptyMap()
     }
 }

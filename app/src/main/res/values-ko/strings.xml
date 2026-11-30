@@ -907,7 +907,6 @@
         <item quantity="other">%1$d개월 동안 감상</item>
     </plurals>
     <string name="no_local_albums">여기에 앨범이나 재생목록으로 표시할 항목이 없습니다. 앨범이나 재생목록 전체를 다운로드하면 여기에 나타납니다.</string>
-    <string name="play_your_replay">내 리플레이 재생</string>
     <string name="counted_on_device_with_aurelis">Aurelis가 이 기기에서 집계</string>
     <string name="this_month">이번 달</string>
     <string name="replay_this_week">이번 주</string>
@@ -1271,7 +1270,7 @@
     <string name="folder">폴더</string>
     <string name="no_local_folders">음악이 있는 폴더가 없습니다</string>
     <string name="offline_playlist_empty">아직 이 재생목록에 노래가 없습니다. 노래 메뉴에서 추가하세요.</string>
-    <string name="offline_liked_empty">이 기기에서 좋아요한 노래가 여기에 표시됩니다</string>
+    <string name="offline_liked_empty">좋아요한 노래가 여기에 표시됩니다</string>
     <string name="saved_on_this_device">이 기기에 저장됨</string>
     <string name="song_info">노래 정보</string>
     <string name="song_info_album">앨범</string>

@@ -629,7 +629,6 @@
     <string name="unknown_error">nieznany błąd</string>
     <string name="no_listening_history">brak historii odtwarzania</string>
     <string name="no_local_albums">Nic stąd jeszcze nie należy do albumu ani playlisty. Pobierz cały album lub playlistę, a pojawi się tutaj.</string>
-    <string name="play_your_replay">Odtwórz swój Replay</string>
     <string name="counted_on_device_with_aurelis">Obliczono na tym urządzeniu z Aurelis</string>
     <string name="this_month">Ten miesiąc</string>
     <string name="this_year">Ten rok</string>
@@ -1481,7 +1480,7 @@
     <string name="folder">Folder</string>
     <string name="no_local_folders">Brak folderów z muzyką</string>
     <string name="offline_playlist_empty">Ta playlista jest jeszcze pusta. Dodaj utwory z ich menu.</string>
-    <string name="offline_liked_empty">Utwory polubione na tym urządzeniu pojawią się tutaj</string>
+    <string name="offline_liked_empty">Polubione utwory pojawią się tutaj</string>
     <string name="saved_on_this_device">Zapisano na tym urządzeniu</string>
     <string name="direct_source_stream_in_party">Wyłączone podczas imprezy Listen Together</string>
     <string name="direct_source_stream">Bezpośredni strumień ze źródła</string>

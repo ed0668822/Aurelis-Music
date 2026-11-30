@@ -651,7 +651,6 @@
         <item quantity="other">%1$dか月の再生履歴</item>
     </plurals>
     <string name="no_local_albums">ここにはまだアルバムやプレイリストに属するものがありません。完全なアルバムやプレイリストをダウンロードするとここに表示されます。</string>
-    <string name="play_your_replay">あなたのReplayを再生</string>
     <string name="counted_on_device_with_aurelis">Aurelisでこのデバイス内で集計</string>
     <string name="this_month">今月</string>
     <string name="this_year">今年</string>
@@ -1404,7 +1403,7 @@
     <string name="folder">フォルダ</string>
     <string name="no_local_folders">音楽が入ったフォルダはありません</string>
     <string name="offline_playlist_empty">このプレイリストはまだ空です。曲のメニューから追加できます。</string>
-    <string name="offline_liked_empty">このデバイスで高く評価した曲がここに表示されます</string>
+    <string name="offline_liked_empty">高く評価した曲がここに表示されます</string>
     <string name="saved_on_this_device">このデバイスに保存</string>
     <string name="direct_source_stream_in_party">Listen Together パーティー中はオフ</string>
     <string name="direct_source_stream">ソースから直接ストリーミング</string>

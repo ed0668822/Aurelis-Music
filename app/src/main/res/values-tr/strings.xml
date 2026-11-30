@@ -702,7 +702,6 @@
         <item quantity="other">%1$d aylık dinleme</item>
     </plurals>
     <string name="no_local_albums">Burada henüz bir albüme veya çalma listesine ait bir şey yok. Tam bir albüm veya çalma listesi indir, burada görünecek.</string>
-    <string name="play_your_replay">Replay\'ini çal</string>
     <string name="counted_on_device_with_aurelis">Bu cihazda Aurelis ile sayıldı</string>
     <string name="this_month">Bu ay</string>
     <string name="this_year">Bu yıl</string>
@@ -1384,7 +1383,7 @@
     <string name="folder">Klasör</string>
     <string name="no_local_folders">Müzik içeren klasör yok</string>
     <string name="offline_playlist_empty">Bu çalma listesi henüz boş. Şarkıları menülerinden ekleyin.</string>
-    <string name="offline_liked_empty">Bu cihazda beğendiğin şarkılar burada görünür</string>
+    <string name="offline_liked_empty">Beğendiğin şarkılar burada görünür</string>
     <string name="saved_on_this_device">Bu cihaza kaydedildi</string>
     <string name="direct_source_stream_in_party">Listen Together partisi sırasında kapalı</string>
     <string name="direct_source_stream">Doğrudan kaynak akışı</string>

@@ -121,6 +121,7 @@ import com.music.aurelis.ui.screens.CACHE_FOLDER_BROWSE_ID
 import com.music.aurelis.data.LocalGroup
 import com.music.aurelis.data.LocalGroups
 import com.music.aurelis.data.OfflinePlaylists
+import com.music.aurelis.data.spotify.LocalPlaylistStore
 import com.music.aurelis.data.matchesSearch
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
@@ -725,8 +726,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             liked + overrides
         }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
+    val youtubeFavorites: StateFlow<List<Song>> = combine(
+        signedIn, _library, LikeState.overrides, LikeState.recentlyLikedSongs, LocalPlaylistStore.playlists,
+    ) { signedIn, library, overrides, recent, guestPlaylists ->
+        if (signedIn) {
+            val accountLikes = (library as? UiState.Success)?.data?.likedSongs.orEmpty()
+            val newLikes = recent.values.toList().asReversed().filter { overrides[it.videoId] == LikeStatus.LIKE }
+            (newLikes + accountLikes.filter { (overrides[it.videoId] ?: LikeStatus.LIKE) == LikeStatus.LIKE })
+                .distinctBy(Song::videoId)
+        } else {
+            guestPlaylists.firstOrNull { it.id == LocalPlaylistStore.GUEST_LIKED_ID }?.songs.orEmpty()
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     fun likeStatusOf(videoId: String): LikeStatus =
-        likeStatuses.value[videoId] ?: LikeStatus.INDIFFERENT
+        LikeState.overrides.value[videoId] ?: likeStatuses.value[videoId] ?: LikeStatus.INDIFFERENT
 
     /**
      * Sets (or clears) the thumbs rating on [videoId].
@@ -736,13 +750,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * on a round trip before the heart fills reads as the tap not having
      * registered, and people tap again.
      */
-    fun setLike(videoId: String, status: LikeStatus) {
+    private fun setLike(videoId: String, status: LikeStatus, song: Song? = null) {
         if (!requireSignIn()) return
         val previous = likeStatusOf(videoId)
         if (previous == status) return
-        LikeState.set(videoId, status)
+        val listener = feedListener()
+        LikeState.set(videoId, status, song)
         viewModelScope.launch {
-            YtMusicRepository.rate(videoId, status).fold(
+            val result = YtMusicRepository.rate(videoId, status)
+            if (listener != feedListener() || LikeState.overrides.value[videoId] != status) return@launch
+            result.fold(
                 onSuccess = {
                     // Liked Music is now out of date either way.
                     libraryStale = true
@@ -818,9 +835,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** The heart: liked becomes neutral, anything else becomes liked. */
-    fun toggleLike(videoId: String) = setLike(
-        videoId,
-        if (likeStatusOf(videoId) == LikeStatus.LIKE) LikeStatus.INDIFFERENT else LikeStatus.LIKE,
+    fun toggleLike(song: Song) = setLike(
+        song.videoId,
+        if (likeStatusOf(song.videoId) == LikeStatus.LIKE) LikeStatus.INDIFFERENT else LikeStatus.LIKE,
+        song,
     )
 
     /** As [toggleLike], for the thumb-down. */
@@ -3206,13 +3224,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun reloadLocalDetail(browseId: String) {
-        viewModelScope.launch {
-            val state = localPageState(browseId) ?: return@launch
-            _detailStack.value = _detailStack.value.map {
-                if (it.browseId == browseId) {
-                    it.copy(songs = state)
-                } else it
-            }
+        viewModelScope.launch { updateLocalDetail(browseId) }
+    }
+
+    suspend fun updateLocalDetail(browseId: String) {
+        val state = localPageState(browseId) ?: return
+        _detailStack.value = _detailStack.value.map { page ->
+            if (page.browseId == browseId) page.copy(songs = state) else page
         }
     }
 
@@ -3234,8 +3252,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // A playlist deleted while its page was still reachable — from
             // "Playing from", say — is an empty page, not a YouTube lookup.
             val playlist = OfflinePlaylists.get(browseId) ?: return UiState.Error(text(R.string.no_tracks_here))
-            return nonEmpty(LocalMediaRepository.present(context, playlist.songs)) {
-                text(if (playlist.isLiked) R.string.offline_liked_empty else R.string.offline_playlist_empty)
+            val localSongs = LocalMediaRepository.present(context, playlist.songs)
+            return if (playlist.isLiked) {
+                nonEmpty(localSongs + youtubeFavorites.value) { text(R.string.offline_liked_empty) }
+            } else {
+                nonEmpty(localSongs) { text(R.string.offline_playlist_empty) }
             }
         }
         com.music.aurelis.data.spotify.LocalPlaylistStore.getPlaylist(browseId)?.let { playlist ->

@@ -75,8 +75,7 @@ private fun isDarkMode(): Boolean =
     MaterialTheme.colorScheme.background.luminance() < 0.5f
 
 /**
- * The Replay page: four headline cards, four charts and a way to play or share
- * the lot.
+ * The Replay page: four headline cards, four charts and a way to share the lot.
  *
  * ## Two ways in to the same numbers
  *
@@ -139,7 +138,7 @@ fun ReplayScreen(
         val target = when {
             landingPage == ReplayStoryPage.INTRO || landingPage == ReplayStoryPage.MINUTES -> 0
             summary == null || summary.isEmpty -> 0
-            else -> replayChartIndex(summary, landingPage)
+            else -> replayChartIndex(summary, landingPage, state.period == ReplayPeriod.THIS_YEAR)
         }
         listState.scrollToItem(target)
         if (summary != null) landed = true
@@ -298,12 +297,6 @@ fun ReplayScreen(
                             }
                         }
                     }
-                    item("open") {
-                        ReplayActionRow(AurelisIcons.Play, stringResource(R.string.play_your_replay), dark) {
-                            onOpenStory(ReplayStoryPage.INTRO)
-                        }
-                    }
-
                     chart(
                         key = "songs",
                         title = topSongs,
@@ -485,30 +478,23 @@ internal fun ReplayCardRow(
 }
 
 /**
- * Lazy-list index of a chart title after the heading, card row and Replay action.
+ * Lazy-list index of a chart title after the heading, cards and optional annual overview.
  * Each preceding chart contributes its title, visible rows and trailing gap.
  */
-private fun replayChartIndex(summary: ReplaySummary, page: ReplayStoryPage): Int {
+private fun replayChartIndex(summary: ReplaySummary, page: ReplayStoryPage, showAnnualOverview: Boolean): Int {
+    val firstChart = if (showAnnualOverview) 3 else 2
     val songs = summary.songRows(CHART_LENGTH)
     val artists = summary.artistRows(CHART_LENGTH)
     fun span(rows: List<ReplayRow>): Int = if (rows.isEmpty()) 0 else rows.size + 2
 
     return when (page) {
-        ReplayStoryPage.SONGS -> 3
-        ReplayStoryPage.ARTISTS -> 3 + span(songs)
-        ReplayStoryPage.ALBUMS -> 3 + span(songs) + span(artists)
+        ReplayStoryPage.SONGS -> firstChart
+        ReplayStoryPage.ARTISTS -> firstChart + span(songs)
+        ReplayStoryPage.ALBUMS -> firstChart + span(songs) + span(artists)
         else -> 0
     }
 }
 
-/**
- * The two things this page can do, drawn the same way.
- *
- * They sit at either end of it and are the same kind of act — open the Replay,
- * send the Replay — so they have no business looking unalike. The share button
- * used to be a filled red slab, which on a page with no destructive control on
- * it was the loudest thing there and read like one.
- */
 @Composable
 private fun ReplayActionRow(icon: ImageVector, label: String, dark: Boolean, onClick: () -> Unit) {
     val textColor = if (dark) Color.White else Color.Black

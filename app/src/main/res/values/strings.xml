@@ -950,7 +950,6 @@
         <item quantity="other">%1$d months of listening</item>
     </plurals>
     <string name="no_local_albums">Nothing here belongs to an album or playlist yet. Download a complete album or playlist and it will appear here.</string>
-    <string name="play_your_replay">Play your Replay</string>
     <string name="counted_on_device_with_aurelis">Counted on this device with Aurelis</string>
     <string name="this_month">This month</string>
     <string name="replay_this_week">This week</string>
@@ -1293,7 +1292,7 @@
     <string name="folder">Folder</string>
     <string name="no_local_folders">No folders with music in them</string>
     <string name="offline_playlist_empty">Nothing in this playlist yet. Add songs to it from their menu.</string>
-    <string name="offline_liked_empty">Songs you like on this device show up here</string>
+    <string name="offline_liked_empty">Songs you like will appear here</string>
     <string name="saved_on_this_device">Saved on this device</string>
     <string name="spotify_import_empty_playlist">No songs in this playlist</string>
     <string name="spotify_import_language_preference" translatable="false">Language preference</string>
