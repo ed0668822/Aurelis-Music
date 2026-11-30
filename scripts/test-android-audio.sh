@@ -6,11 +6,16 @@ trap 'adb logcat -d -t 3000 > build/audio-device/logcat.txt || true' EXIT
 {
   adb shell getprop ro.product.model
   adb shell getprop ro.build.version.sdk
-  adb shell getprop ro.product.cpu.abi
+  adb shell getprop ro.product.cpu.abilist
 } | tee build/audio-device/device.txt
 
+if ! tr -d '\r' < build/audio-device/device.txt | tail -n 1 | grep -Eq '(^|,)arm64-v8a(,|$)'; then
+  echo "::error::The emulator image does not advertise arm64-v8a support"
+  exit 1
+fi
+
 classes=com.music.aurelis.LocalAutomixAudioInstrumentedTest,com.music.aurelis.NativeAutomixBindingsInstrumentedTest
-./gradlew :app:connectedDevDebugAndroidTest --build-cache -Paurelis.abis=x86_64 \
+timeout --kill-after=15s 5m ./gradlew :app:connectedDevDebugAndroidTest --build-cache -Paurelis.abis=arm64-v8a \
   "-Pandroid.testInstrumentationRunnerArguments.class=$classes"
 
 python3 - <<'PYTHON'

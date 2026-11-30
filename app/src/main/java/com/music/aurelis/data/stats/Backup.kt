@@ -14,7 +14,12 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Required
+import kotlinx.serialization.json.decodeFromStream
+import java.io.FilterInputStream
+import java.io.IOException
+import java.io.InputStream
 import java.io.File
 import java.time.YearMonth
 import java.time.Instant
@@ -91,8 +96,9 @@ object Backup {
 
     private val restoreLock = Mutex()
 
-    internal fun parse(text: String): BackupFile {
-        val file = json.decodeFromString(BackupFile.serializer(), text)
+    internal fun parse(text: String): BackupFile = validate(json.decodeFromString(BackupFile.serializer(), text))
+
+    private fun validate(file: BackupFile): BackupFile {
         require(file.app == APP_TAG && file.version == SCHEMA_VERSION) { "Unsupported backup" }
         val months = mutableSetOf<YearMonth>()
         for (bucket in file.listening) {
@@ -109,8 +115,32 @@ object Backup {
 
     suspend fun preview(context: Context, source: Uri): Result<BackupFile> = withContext(Dispatchers.IO) {
         runCatching {
-            context.contentResolver.openInputStream(source)?.bufferedReader()?.use { parse(it.readText()) }
+            context.contentResolver.openInputStream(source)?.use { parseStream(it) }
                 ?: error("Could not open backup")
+        }
+    }
+
+    @OptIn(ExperimentalSerializationApi::class)
+    internal fun parseStream(input: InputStream, maxBytes: Long = MAX_IMPORT_BYTES): BackupFile =
+        validate(json.decodeFromStream(BackupFile.serializer(), LimitedBackupInput(input, maxBytes)))
+
+    private class LimitedBackupInput(input: InputStream, private var remaining: Long) : FilterInputStream(input) {
+        override fun read(): Int {
+            val value = super.read()
+            if (value != -1) consume(1)
+            return value
+        }
+
+        override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+            val size = minOf(length.toLong(), remaining + 1).toInt()
+            val count = super.read(buffer, offset, size)
+            if (count > 0) consume(count)
+            return count
+        }
+
+        private fun consume(count: Int) {
+            remaining -= count.toLong()
+            if (remaining < 0) throw IOException("Backup exceeds the 32 MiB import limit")
         }
     }
 
@@ -158,6 +188,7 @@ object Backup {
         val at: String,
     )
 
+    private const val MAX_IMPORT_BYTES = 32L * 1024 * 1024
     private const val APP_TAG = "aurelis"
 
     /**

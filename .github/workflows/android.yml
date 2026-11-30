@@ -262,9 +262,9 @@ jobs:
           exit 1
 
   audio_android:
-    name: Audio local y AutoMix · Android 14 (x86_64)
+    name: Audio local y AutoMix · Android 15 (APK ARM64)
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 35
     permissions:
       contents: read
     steps:
@@ -275,21 +275,25 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v6
 
-      - name: Preparar los APK del emulador
-        run: |
-          chmod +x gradlew
-          ./gradlew :app:assembleDevDebug :app:assembleDevDebugAndroidTest --build-cache -Paurelis.abis=x86_64
-
       - name: Habilitar KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+          test -r /dev/kvm && test -w /dev/kvm
+
+      - name: Preparar los APK ARM64
+        timeout-minutes: 22
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDevDebug :app:assembleDevDebugAndroidTest --build-cache -Paurelis.abis=arm64-v8a
 
       - name: Ejecutar las pruebas de audio en el emulador
-        uses: reactivecircus/android-emulator-runner@324029e2f414c084d8b15ba075288885e74aef9c # v2.34.0
+        timeout-minutes: 12
+        uses: reactivecircus/android-emulator-runner@1dcd0090116d15e7c562f8db72807de5e036a4ed # v2.34.0
         with:
-          api-level: 34
+          api-level: 35
+          emulator-boot-timeout: 300
           target: google_apis
           arch: x86_64
           disable-animations: true
@@ -299,7 +303,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: aurelis-audio-android-34-x86_64
+          name: aurelis-audio-android-35-arm64
           path: |
             app/build/outputs/androidTest-results/connected/
             app/build/reports/androidTests/connected/

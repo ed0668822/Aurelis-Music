@@ -29,6 +29,14 @@ class BackupRestoreTest {
         )) assertTrue(invalid, runCatching { Backup.parse(invalid) }.isFailure)
     }
 
+    @Test fun streamedBackupAcceptsExactLimitAndRejectsLargerInput() {
+        val bytes = legacy.encodeToByteArray()
+        val limit = bytes.size.toLong()
+        assertTrue(Backup.parseStream(bytes.inputStream(), limit).listening.isEmpty())
+        assertTrue(runCatching { Backup.parseStream(bytes.inputStream(), limit - 1) }.isFailure)
+        assertTrue(runCatching { Backup.parseStream((legacy + " ").byteInputStream(), limit) }.isFailure)
+    }
+
     private fun populatedHistory() = folder.newFolder("listening").apply {
         File(this, "first.json").writeText("old data")
     }

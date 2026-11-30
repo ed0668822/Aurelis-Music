@@ -14,6 +14,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.OutputStream
 import java.io.InputStream
 import java.security.MessageDigest
 import kotlin.math.max
@@ -57,6 +58,7 @@ object MediaTagger {
      */
     private const val FLAC_HEAD_BYTES = 16 * 1024 * 1024
 
+    private const val MAX_IN_MEMORY_AUDIO_BYTES = 16 * 1024 * 1024
     private const val COPY_BUFFER = 64 * 1024
 
     /**
@@ -214,15 +216,18 @@ object MediaTagger {
         val plain = lyrics?.plain
         val words = lyrics?.enhanced
 
-        // FLAC is the format worth not doing in memory, and the only one that
-        // can be done any other way — see [tagFlacStreaming].
-        if (extension == "flac" &&
+        if (extension == "flac") {
             tagFlacStreaming(context, uri, track, plain, words, artwork)
-        ) {
             return
         }
 
-        val original = readAll(context, uri) ?: return
+        // MP4 and WebM can allocate several copies while rebuilding offsets.
+        // Read one extra byte to detect an oversized file without trusting URI metadata.
+        val original = readPrefix(context, uri, MAX_IN_MEMORY_AUDIO_BYTES + 1) ?: return
+        if (original.size > MAX_IN_MEMORY_AUDIO_BYTES) {
+            Log.w(TAG, "Skipped in-memory $extension tagging for ${track.videoId}: file exceeds 16 MiB")
+            return
+        }
         val tagged = runCatching {
             when (extension) {
                 // Indexed first: a fragmented file saved without a `sidx`
@@ -236,16 +241,6 @@ object MediaTagger {
                     plain,
                     artwork?.bytes,
                     coverIsPng = false,
-                    wordLyrics = words,
-                )
-                "flac" -> FlacTagger.tag(
-                    original,
-                    track.title,
-                    track.artist,
-                    track.albumName,
-                    plain,
-                    artwork?.bytes,
-                    artwork?.mime ?: "image/jpeg",
                     wordLyrics = words,
                 )
                 else -> WebmTagger.tag(
@@ -272,37 +267,10 @@ object MediaTagger {
         // where it matters: it means "don't touch the file that just finished
         // downloading" rather than "these bytes happen to be equal".
         if (tagged === original) return
-        writeAll(context, uri, tagged)
+        rewriteAudio(context, uri) { it.write(tagged) }
     }
 
-    /**
-     * Tag a FLAC without ever holding it in memory.
-     *
-     * The in-memory route below is the general one because MP4 and WebM need it
-     * — an `moov` that grows shifts every `stco` offset after it, and a
-     * `Segment` size has to be rewritten in place — so both taggers have to be
-     * able to reach any byte of the file. FLAC has no such constraint: the
-     * metadata lives in a block chain at the front, nothing addresses itself by
-     * an absolute file offset, and the frames are copied through untouched. So
-     * the only part that has to be *read* is the front of the file, and the rest
-     * is a stream copy.
-     *
-     * That distinction is worth the extra path because FLAC is also the format
-     * this matters for. It is the one a download at the Lossless rung produces,
-     * and a 40MB track through [readAll] plus a tagger's two working copies is
-     * ~120MB of byte arrays for a job whose actual output is a few kilobytes of
-     * text and a cover. On a hi-res file it is enough to fail outright, and the
-     * way it failed was invisible: [OutOfMemoryError] is a [Throwable], the
-     * `runCatching` below catches those, and the download finished untagged with
-     * nothing said. Here the ceiling is the metadata region plus one 64kB
-     * buffer, whatever the track's length.
-     *
-     * @return true when the file has been dealt with — rewritten, or found to
-     *   have nothing to write. False asks the caller to fall back, which happens
-     *   only for a metadata region larger than [FLAC_HEAD_BYTES] or an I/O
-     *   failure, and is safe at any point: the original is untouched until the
-     *   finished copy replaces it in one move.
-     */
+    /** Rewrite only the FLAC metadata and copy the encoded frames in blocks. */
     private fun tagFlacStreaming(
         context: Context,
         uri: Uri,
@@ -310,12 +278,8 @@ object MediaTagger {
         lyrics: String?,
         wordLyrics: String?,
         artwork: Artwork?,
-    ): Boolean {
-        val head = readPrefix(context, uri, FLAC_HEAD_BYTES) ?: return false
-        // Short of the cap means the read hit the end of the file, so this *is*
-        // the whole file and a refusal below is a final answer rather than a
-        // prefix that was cut too fine.
-        val wholeFile = head.size < FLAC_HEAD_BYTES
+    ) {
+        val head = readPrefix(context, uri, FLAC_HEAD_BYTES) ?: return
         val rewrite = FlacTagger.header(
             head,
             track.title,
@@ -325,43 +289,45 @@ object MediaTagger {
             artwork?.bytes,
             artwork?.mime ?: "image/jpeg",
             wordLyrics = wordLyrics,
-        ) ?: return wholeFile
+        ) ?: return
 
-        val temp = File(context.cacheDir, "tagging-${track.videoId.hashCode()}-${System.nanoTime()}.flac")
-        return runCatching {
-            temp.outputStream().buffered().use { sink ->
-                sink.write(rewrite.metadata)
-                openInput(context, uri)?.use { source ->
-                    source.skipFully(rewrite.audioStart.toLong())
-                    source.copyTo(sink, COPY_BUFFER)
-                } ?: error("could not reopen $uri")
-            }
-            replaceWith(context, uri, temp)
-            true
-        }.onFailure {
-            Log.w(TAG, "streaming flac tag failed for ${track.videoId}: ${it.message}")
-            temp.delete()
-        }.getOrDefault(false)
+        rewriteAudio(context, uri) { sink ->
+            sink.write(rewrite.metadata)
+            openInput(context, uri)?.use { source ->
+                source.skipFully(rewrite.audioStart.toLong())
+                source.copyTo(sink, COPY_BUFFER)
+            } ?: error("Could not reopen audio for tagging")
+        }
     }
 
-    /** Move [temp] over whatever [uri] names, leaving nothing behind either way. */
-    private fun replaceWith(context: Context, uri: Uri, temp: File) {
-        if (uri.scheme == "file") {
-            val target = File(requireNotNull(uri.path))
-            // Both live under the app's own data directory, so this is a rename
-            // within one filesystem and the file is never half-replaced.
-            if (temp.renameTo(target)) return
-        }
-        temp.inputStream().use { source ->
-            val sink = if (uri.scheme == "file") {
-                File(requireNotNull(uri.path)).outputStream()
-            } else {
-                context.contentResolver.openOutputStream(uri, "wt")
-                    ?: error("could not open $uri for writing")
+    private fun rewriteAudio(context: Context, uri: Uri, write: (OutputStream) -> Unit) {
+        val target = if (uri.scheme == "file") File(requireNotNull(uri.path)) else null
+        val temp = runCatching {
+            File.createTempFile("aurelis-tags-", ".tmp", target?.parentFile ?: context.cacheDir)
+        }.onFailure { Log.w(TAG, "Could not create tag staging file: ${it.message}") }.getOrNull() ?: return
+        try {
+            temp.outputStream().buffered().use(write)
+            if (target != null) {
+                check(temp.renameTo(target)) { "Could not replace tagged audio" }
+                return
             }
-            sink.use { source.copyTo(it, COPY_BUFFER) }
+        } catch (e: Exception) {
+            temp.delete()
+            Log.w(TAG, "Could not stage audio tags: ${e.message}")
+            return
         }
-        temp.delete()
+
+        // The content URI belongs to a pending MediaStore download. If the
+        // provider fails after truncation, let Downloads abort the pending row.
+        try {
+            temp.inputStream().use { source ->
+                val sink = context.contentResolver.openOutputStream(uri, "wt")
+                    ?: error("Could not open pending audio for writing")
+                sink.use { source.copyTo(it, COPY_BUFFER) }
+            }
+        } finally {
+            temp.delete()
+        }
     }
 
     /** At most [max] bytes from the front of [uri], or null if it can't be read. */
@@ -438,21 +404,4 @@ object MediaTagger {
         )
     }
 
-    private fun readAll(context: Context, uri: Uri): ByteArray? = runCatching {
-        if (uri.scheme == "file") {
-            File(requireNotNull(uri.path)).readBytes()
-        } else {
-            context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-        }
-    }.onFailure { Log.w(TAG, "could not read $uri for tagging: ${it.message}") }.getOrNull()
-
-    private fun writeAll(context: Context, uri: Uri, bytes: ByteArray) {
-        runCatching {
-            if (uri.scheme == "file") {
-                File(requireNotNull(uri.path)).writeBytes(bytes)
-            } else {
-                context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) }
-            }
-        }.onFailure { Log.w(TAG, "could not write tags to $uri: ${it.message}") }
-    }
 }
