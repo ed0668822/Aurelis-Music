@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -68,6 +69,7 @@ import com.music.aurelis.ui.icons.AurelisIcons
 import com.music.aurelis.ui.player.MeshGradientBackground
 import com.music.aurelis.ui.player.rememberArtworkColors
 import com.music.aurelis.ui.theme.AccentRed
+import kotlinx.coroutines.launch
 
 /** Whether the Replay page is being shown in dark mode (vs light). */
 @Composable
@@ -98,7 +100,6 @@ fun ReplayScreen(
     holder: String,
     onPeriodChange: (ReplayPeriod) -> Unit,
     onOpenStory: (ReplayStoryPage) -> Unit,
-    onOpenYearStory: () -> Unit,
     onPlaySong: (Song) -> Unit,
     /**
      * Opens the artist's page. The browse id is null for most rows — an artist
@@ -116,6 +117,8 @@ fun ReplayScreen(
 ) {
     val context = LocalContext.current
     val summary = state.summary
+    val showAnnualOverview = state.period == ReplayPeriod.THIS_YEAR
+    val scope = rememberCoroutineScope()
     val leadArtwork = summary?.songs?.firstOrNull()?.song?.thumbnailUrl
     val palette = rememberArtworkColors(leadArtwork)
     val topSongs = stringResource(R.string.top_songs)
@@ -138,7 +141,7 @@ fun ReplayScreen(
         val target = when {
             landingPage == ReplayStoryPage.INTRO || landingPage == ReplayStoryPage.MINUTES -> 0
             summary == null || summary.isEmpty -> 0
-            else -> replayChartIndex(summary, landingPage, state.period == ReplayPeriod.THIS_YEAR)
+            else -> replayChartIndex(summary, landingPage, showAnnualOverview)
         }
         listState.scrollToItem(target)
         if (summary != null) landed = true
@@ -191,12 +194,18 @@ fun ReplayScreen(
                             cards = summary.cards(context),
                             holder = holder,
                             memberSince = state.memberSince,
-                            onCardClick = onOpenStory,
+                            onCardClick = { page ->
+                                if (showAnnualOverview) {
+                                    scope.launch { listState.scrollToItem(replayChartIndex(summary, page, true)) }
+                                } else {
+                                    onOpenStory(page)
+                                }
+                            },
                         )
                     }
                     // B09: an annual overview comes from the same local statistics as
                     // the shareable story; no separate totals or online profile.
-                    if (state.period == ReplayPeriod.THIS_YEAR) {
+                    if (showAnnualOverview) {
                         item("annual-highlights") {
                             val year = java.time.LocalDate.now().year
                             val annual = summary.annualHighlights(year)
@@ -273,17 +282,6 @@ fun ReplayScreen(
                                         color = textColor,
                                     )
                                 }
-                                Text(
-                                    text = stringResource(R.string.replay_year_watch),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = textColor,
-                                    modifier = Modifier.padding(top = 10.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(textColor.copy(alpha = 0.10f))
-                                        .clickable(onClick = onOpenYearStory)
-                                        .padding(horizontal = 14.dp, vertical = 12.dp),
-                                )
                                 annual.localHighlight?.let { highlight ->
                                     Text(
                                         text = stringResource(R.string.replay_annual_play_local),
@@ -488,6 +486,7 @@ private fun replayChartIndex(summary: ReplaySummary, page: ReplayStoryPage, show
     fun span(rows: List<ReplayRow>): Int = if (rows.isEmpty()) 0 else rows.size + 2
 
     return when (page) {
+        ReplayStoryPage.MINUTES -> if (showAnnualOverview) firstChart - 1 else 0
         ReplayStoryPage.SONGS -> firstChart
         ReplayStoryPage.ARTISTS -> firstChart + span(songs)
         ReplayStoryPage.ALBUMS -> firstChart + span(songs) + span(artists)

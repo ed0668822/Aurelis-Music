@@ -75,9 +75,7 @@ import com.music.aurelis.data.model.CARD_ART_PX
 import com.music.aurelis.data.model.HEADER_ART_PX
 import com.music.aurelis.data.model.ROW_ART_PX
 import com.music.aurelis.data.model.artworkAt
-import com.music.aurelis.data.stats.ReplayYearData
 import com.music.aurelis.data.stats.ReplaySummary
-import com.music.aurelis.data.stats.ReplayPeriod
 import com.music.aurelis.ui.player.MeshGradientBackground
 import com.music.aurelis.ui.player.MeshPalette
 import com.music.aurelis.ui.player.rememberArtworkColors
@@ -129,17 +127,11 @@ fun ReplayStories(
      * was two cards further on than the one on screen.
      */
     paused: Boolean = false,
-    yearData: ReplayYearData? = null,
 ) {
     // A category with nothing in it has no card: an empty page in the middle of
     // a story reads as the app having lost something.
-    val yearStory = remember(yearData) { yearData?.takeUnless { it.isEmpty }?.let(::ReplayYearStoryModel) }
-    val annualMoments = remember(summary, yearStory) {
-        if (summary.period == ReplayPeriod.THIS_YEAR) yearStory?.moments ?: summary.yearMoments() else emptyList()
-    }
-    val pages = remember(summary, annualMoments) {
-        if (annualMoments.isNotEmpty()) annualMoments.map { it.storyPage() }
-        else ReplayStoryPage.ordered.filter { page ->
+    val pages = remember(summary) {
+        ReplayStoryPage.ordered.filter { page ->
             when (page) {
                 ReplayStoryPage.ALBUMS -> summary.albums.isNotEmpty()
                 ReplayStoryPage.GENRES -> summary.genres.isNotEmpty()
@@ -220,8 +212,7 @@ fun ReplayStories(
 
 
     val page = pages.getOrElse(current) { ReplayStoryPage.INTRO }
-    val artwork = yearStory?.clips?.get(annualMoments.getOrNull(current))?.thumbnailUrl
-        ?: summary.storyArtwork(page)
+    val artwork = summary.storyArtwork(page)
     // Rotated per card, so the backdrop is visibly a different colour on every
     // one — see [storyHue].
     val palette = rememberArtworkColors(artwork).rotated(storyHue(page) + current * 19f)
@@ -242,8 +233,6 @@ fun ReplayStories(
         StoryFrame {
             Stage(
                 pages = pages,
-                annualMoments = annualMoments,
-                yearStory = yearStory,
                 pagerState = pagerState,
                 summary = summary,
                 current = current,
@@ -253,7 +242,6 @@ fun ReplayStories(
                 onClose = onClose,
                 onShare = onShare,
                 palette = palette,
-                artwork = artwork,
                 page = page,
             )
         }
@@ -293,8 +281,6 @@ private fun StoryFrame(content: @Composable () -> Unit) {
 @Composable
 private fun Stage(
     pages: List<ReplayStoryPage>,
-    annualMoments: List<ReplayYearMoment>,
-    yearStory: ReplayYearStoryModel?,
     pagerState: PagerState,
     summary: ReplaySummary,
     current: Int,
@@ -304,7 +290,6 @@ private fun Stage(
     onClose: () -> Unit,
     onShare: (ReplayStoryPage) -> Unit,
     palette: MeshPalette,
-    artwork: String?,
     page: ReplayStoryPage,
 ) {
     Box(
@@ -358,22 +343,11 @@ private fun Stage(
         )
 
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { index ->
-            ReplayYearMotion(
+            ReplayStoryMotion(
                 visible = index == current,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                if (annualMoments.isNotEmpty()) {
-                    ReplayYearMomentCard(
-                        moment = annualMoments[index],
-                        summary = summary,
-                        visible = index == current,
-                        progressMs = if (index == current) progress.value * PAGE_MILLIS else 0f,
-                        yearStory = yearStory,
-                        onShare = { onShare(pages[index]) },
-                    )
-                } else {
-                    StoryPage(page = pages[index], summary = summary, onShare = onShare)
-                }
+                StoryPage(page = pages[index], summary = summary, onShare = onShare)
             }
         }
 

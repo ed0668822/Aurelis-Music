@@ -1553,8 +1553,6 @@
     <string name="lyrics_share_preparing">Preparando archivo…</string>
     <string name="lyrics_share_save_failed">No se pudo guardar el archivo en la galería.</string>
     <string name="lyrics_share_send_failed">No se pudo compartir el archivo.</string>
-    <string name="replay_year_months">Tus meses de música</string>
-    <string name="replay_year_watch">Ver tu historia animada del año</string>
     <string name="radio">Radio</string>
     <string name="youtube_premium_audio">Audio de YouTube Premium</string>
     <string name="youtube_premium_audio_subtitle">Solicitar Opus de mayor calidad si tu cuenta conectada lo permite. La calidad real depende del audio disponible.</string>

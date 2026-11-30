@@ -1549,8 +1549,6 @@
     <string name="lyrics_share_save_failed">File tidak dapat disimpan ke galeri.</string>
     <string name="lyrics_share_send_failed">File tidak dapat dibagikan.</string>
     <string name="radio">Radio</string>
-    <string name="replay_year_months">Bulan-bulan musikmu</string>
-    <string name="replay_year_watch">Lihat kisah tahunan animasimu</string>
     <string name="youtube_premium_audio">Audio YouTube Premium</string>
     <string name="youtube_premium_audio_subtitle">Minta Opus berkualitas lebih tinggi jika akun yang masuk mendukungnya. Kualitas sebenarnya bergantung pada stream yang tersedia.</string>
     <string name="youtube_playlists">Playlist YouTube Music</string>

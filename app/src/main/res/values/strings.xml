@@ -1452,8 +1452,6 @@
     <string name="lyrics_share_preparing">Preparing file…</string>
     <string name="lyrics_share_save_failed">Could not save the file to the gallery.</string>
     <string name="lyrics_share_send_failed">Could not share the file.</string>
-    <string name="replay_year_months">Your months in music</string>
-    <string name="replay_year_watch">Watch your animated year story</string>
     <string name="radio">Radio</string>
     <string name="youtube_premium_audio">YouTube Premium audio</string>
     <string name="youtube_premium_audio_subtitle">Request high-quality Opus when your signed-in account supports it. Actual quality depends on the available stream.</string>

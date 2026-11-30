@@ -16,7 +16,7 @@ import androidx.compose.ui.graphics.graphicsLayer
  * cards stay measured and ready but never animate a stale presentation.
  */
 @Composable
-internal fun ReplayYearMotion(
+internal fun ReplayStoryMotion(
     visible: Boolean,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
@@ -24,12 +24,12 @@ internal fun ReplayYearMotion(
     val opacity by animateFloatAsState(
         targetValue = if (visible) 1f else 0.55f,
         animationSpec = tween(310, easing = FastOutSlowInEasing),
-        label = "replayYearOpacity",
+        label = "replayStoryOpacity",
     )
     val vertical by animateFloatAsState(
         targetValue = if (visible) 0f else 0.035f,
         animationSpec = tween(360, easing = FastOutSlowInEasing),
-        label = "replayYearPosition",
+        label = "replayStoryPosition",
     )
     Box(modifier.graphicsLayer {
         alpha = opacity

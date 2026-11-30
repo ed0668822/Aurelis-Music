@@ -1512,8 +1512,6 @@
     <string name="lyrics_share_save_failed">Impossibile salvare il file nella galleria.</string>
     <string name="lyrics_share_send_failed">Impossibile condividere il file.</string>
     <string name="radio">Radio</string>
-    <string name="replay_year_months">I tuoi mesi di musica</string>
-    <string name="replay_year_watch">Guarda la storia animata del tuo anno</string>
     <string name="youtube_premium_audio">Audio YouTube Premium</string>
     <string name="youtube_premium_audio_subtitle">Richiedi Opus di qualità superiore se disponibile per il tuo account connesso. La qualità effettiva dipende dal flusso.</string>
     <string name="youtube_playlists">Playlist di YouTube Music</string>

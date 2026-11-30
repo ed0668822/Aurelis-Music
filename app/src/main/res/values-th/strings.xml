@@ -1555,8 +1555,6 @@
     <string name="lyrics_share_save_failed">บันทึกไฟล์ลงแกลเลอรีไม่ได้</string>
     <string name="lyrics_share_send_failed">แชร์ไฟล์ไม่ได้</string>
     <string name="radio">วิทยุ</string>
-    <string name="replay_year_months">เดือนแห่งเสียงเพลงของคุณ</string>
-    <string name="replay_year_watch">ดูเรื่องราวประจำปีแบบเคลื่อนไหว</string>
     <string name="youtube_premium_audio">เสียง YouTube Premium</string>
     <string name="youtube_premium_audio_subtitle">ขอเสียง Opus คุณภาพสูงกว่าเมื่อบัญชีที่เข้าสู่ระบบรองรับ คุณภาพจริงขึ้นอยู่กับสตรีมที่มีให้</string>
     <string name="youtube_playlists">เพลย์ลิสต์ YouTube Music</string>
