@@ -2,19 +2,33 @@
 
 package com.music.aurelis
 
+import android.content.ComponentName
 import android.content.ContextWrapper
 import android.net.Uri
 import android.os.SystemClock
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.music.aurelis.data.model.Song
+import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.playback.AudioCache
+import com.music.aurelis.playback.PlaybackService
+import com.music.aurelis.playback.toMediaItem
 import com.music.aurelis.playback.smart.AnalysisStore
 import com.music.aurelis.playback.smart.AudioDecoder
 import com.music.aurelis.playback.smart.AutomixAnalysisSource
 import com.music.aurelis.playback.smart.LocalAudioSource
 import com.music.aurelis.playback.smart.TrackAnalysis
 import com.music.aurelis.playback.smart.TrackAnalyzer
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.guava.await
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
@@ -57,6 +71,53 @@ class LocalAutomixAudioInstrumentedTest {
             assertNotEquals(firstRevision, LocalAudioSource.revision(context.contentResolver, uri))
         } finally {
             directory.deleteRecursively()
+        }
+    }
+
+    @Test fun playbackServiceAdvancesThroughLocalWav() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val audio = File.createTempFile("local-playback", ".wav", context.cacheDir)
+        val oldPresence = AppSettings.shareLivePresence.value
+        try {
+            AppSettings.setShareLivePresence(false)
+            audio.writeBytes(wave(8_000 * 10))
+            val uri = Uri.fromFile(audio).toString()
+            val song = Song(uri, "Local playback test", "Aurelis", null, localUri = uri)
+            ActivityScenario.launch(MainActivity::class.java).use {
+                runBlocking {
+                    withContext(Dispatchers.Main) {
+                        val token = SessionToken(context, ComponentName(context, PlaybackService::class.java))
+                        val controller = withTimeout(20_000) {
+                            MediaController.Builder(context, token).buildAsync().await()
+                        }
+                        try {
+                            controller.setMediaItem(song.toMediaItem(), 0L)
+                            controller.prepare()
+                            controller.play()
+                            withTimeout(30_000) {
+                                var firstPosition: Long? = null
+                                while (true) {
+                                    controller.playerError?.let { throw AssertionError("Local WAV failed", it) }
+                                    if (controller.currentMediaItem?.mediaId == uri && controller.isPlaying) {
+                                        val position = controller.currentPosition
+                                        val first = firstPosition
+                                        if (first == null) firstPosition = position
+                                        else if (position - first >= 500) break
+                                    }
+                                    delay(100)
+                                }
+                            }
+                        } finally {
+                            controller.stop()
+                            controller.clearMediaItems()
+                            controller.release()
+                        }
+                    }
+                }
+            }
+        } finally {
+            AppSettings.setShareLivePresence(oldPresence)
+            audio.delete()
         }
     }
 

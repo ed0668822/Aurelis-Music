@@ -526,11 +526,11 @@ class MainActivity : AppCompatActivity() {
      */
     override fun onStart() {
         super.onStart()
-        AndroidPresence.startSession()
+        AndroidPresence.setTaskOpen(true)
     }
 
     override fun onDestroy() {
-        if (isFinishing) AndroidPresence.endSession()
+        if (isFinishing) AndroidPresence.setTaskOpen(false)
         super.onDestroy()
     }
 

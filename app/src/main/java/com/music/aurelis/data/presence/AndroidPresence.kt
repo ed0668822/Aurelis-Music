@@ -47,13 +47,26 @@ internal object AndroidPresence {
 
     private val session = MutableStateFlow<String?>(null)
 
-    // The ID is kept in memory across network changes and backgrounding.
-    fun startSession() {
-        if (session.value == null) session.value = UUID.randomUUID().toString()
+    // Activity and Media3 callbacks update these flags on the main thread.
+    private var taskOpen = false
+    private var playbackActive = false
+
+    fun setTaskOpen(open: Boolean) {
+        taskOpen = open
+        updateSession()
     }
 
-    fun endSession() {
-        session.value = null
+    fun setPlaybackActive(active: Boolean) {
+        playbackActive = active
+        updateSession()
+    }
+
+    private fun updateSession() {
+        if (taskOpen || playbackActive) {
+            if (session.value == null) session.value = UUID.randomUUID().toString()
+        } else {
+            session.value = null
+        }
     }
 
     // This client deliberately has no account cookies or auth interceptors.

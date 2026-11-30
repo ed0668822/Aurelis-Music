@@ -904,7 +904,10 @@ class PlaybackService : MediaLibraryService() {
     private val playbackListener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
             val activePlayer = this@PlaybackService.player ?: return
-            if (player === activePlayer) updateAudioEffectSession(activePlayer)
+            if (player === activePlayer) {
+                updateAudioEffectSession(activePlayer)
+                updatePlaybackPresence(activePlayer)
+            }
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
@@ -8156,6 +8159,13 @@ class PlaybackService : MediaLibraryService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaLibrarySession? =
         mediaSession
 
+    private fun updatePlaybackPresence(player: Player) {
+        AndroidPresence.setPlaybackActive(
+            player.playWhenReady &&
+                (player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING),
+        )
+    }
+
     /**
      * Called by Android when the user swipes this app's task away from the
      * recent apps screen.
@@ -8166,7 +8176,8 @@ class PlaybackService : MediaLibraryService() {
      * a foreground-service-backed media session.
      */
     override fun onTaskRemoved(rootIntent: Intent?) {
-        AndroidPresence.endSession()
+        if (!AppSettings.stopOnTaskRemoved.value) player?.let(::updatePlaybackPresence)
+        AndroidPresence.setTaskOpen(false)
         super.onTaskRemoved(rootIntent)
         if (AppSettings.stopOnTaskRemoved.value) {
             // A receiver left playing with nothing on the phone to drive it
@@ -8183,6 +8194,7 @@ class PlaybackService : MediaLibraryService() {
 
 
     override fun onDestroy() {
+        AndroidPresence.setPlaybackActive(false)
         WearBridge.attachStreams(null)
         WearBridge.releaseSpeaker()
         // Let go of the receiver's player but leave its session alone: a
