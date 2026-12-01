@@ -159,9 +159,13 @@ internal fun LandscapePlayerLayout(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                // The status bar counted whether or not it is showing, so the
-                // layout holds still when the player hides it.
-                .windowInsetsPadding(WindowInsets.safeDrawing.union(stableStatusBarInsets())),
+                // Landscape lyrics reclaim the hidden status bar's space.
+                // Safe drawing still protects the camera cutout and navigation
+                // bar; the artwork backdrop extends behind those insets.
+                .windowInsetsPadding(
+                    if (pane == PlayerPane.Lyrics) WindowInsets.safeDrawing
+                    else WindowInsets.safeDrawing.union(stableStatusBarInsets()),
+                ),
             contentAlignment = Alignment.TopCenter,
         ) {
             val compact = maxHeight < LANDSCAPE_COMPACT_HEIGHT
