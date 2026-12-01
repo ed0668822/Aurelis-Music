@@ -153,6 +153,7 @@ fun HomeScreen(
     favorites: List<Song> = emptyList(),
     libraryShelves: List<HomeShelf> = emptyList(),
     localAlbums: List<ShelfItem> = emptyList(),
+    dailyPicksTaste: DailyPicksTaste = DailyPicksTaste(),
     onPlayFavorites: (List<Song>, String) -> Unit = { _, _ -> },
     /** A Find Your Mood tile, and its name. The shelf is only drawn when this is set. */
     onMoodClick: ((TopPickMood, String) -> Unit)? = null,
@@ -214,6 +215,7 @@ fun HomeScreen(
                         library = libraryShelves,
                         localAlbums = localAlbums,
                         favorites = favorites,
+                        taste = dailyPicksTaste,
                         play = onPlayFavorites,
                         onOpenPick = onItemClick,
                         longPress = onItemLongPress,

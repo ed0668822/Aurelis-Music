@@ -62,6 +62,14 @@ import org.jetbrains.compose.resources.stringResource
 private val chartName = Regex("""\b(top \d+|charts?)\b""", RegexOption.IGNORE_CASE)
 private val PickShape = RoundedCornerShape(20.dp)
 
+/** Ordered listening preferences; calculated on-device by the Android host. */
+data class DailyPicksTaste(
+    val artists: List<String> = emptyList(),
+    val albums: List<String> = emptyList(),
+    val genres: List<String> = emptyList(),
+    val genreMixes: Map<String, List<Song>> = emptyMap(),
+)
+
 private data class DailyPicks(
     val libraryAlbums: List<ShelfItem>,
     val feedAlbums: List<ShelfItem>,
@@ -84,24 +92,53 @@ private fun buildDailyPicks(
     library: List<HomeShelf>,
     localAlbums: List<ShelfItem>,
     day: Long,
+    taste: DailyPicksTaste,
 ): DailyPicks {
     val savedAlbums = library.flatMap { it.items }.filter { it.browseId?.startsWith("MPRE") == true }
-    val owned = byTurns(
-        localAlbums.sortedBy { it.browseId }.shuffled(Random(day)),
-        savedAlbums.distinctBy { it.browseId }.sortedBy { it.browseId }.shuffled(Random(day)),
-    ).take(3)
     val ownedIds = (localAlbums + savedAlbums).mapTo(hashSetOf()) { it.browseId }
+    val shelfContext = feed.flatMap { shelf -> shelf.items.map { it.browseId to (shelf.title + " " + shelf.subtitle) } }
+        .groupBy({ it.first }, { it.second }).mapValues { (_, titles) -> titles.joinToString(" ") }
+    fun ranked(items: List<ShelfItem>): List<ShelfItem> = items
+        .filter { !it.browseId.isNullOrBlank() }.distinctBy { it.browseId }
+        .sortedBy { it.browseId }.shuffled(Random(day))
+        .map { it to dailyPickAffinity(it, shelfContext[it.browseId].orEmpty(), taste) }
+        .sortedByDescending { it.second }.map { it.first }
+    val owned = ranked(localAlbums + savedAlbums).take(3)
     val candidates = feed.asSequence().filterNot { chartName.containsMatchIn(it.title) }
         .flatMap { it.items.asSequence() }
         .filter { item ->
             item.videoId == null && item.browseId !in ownedIds &&
                 !item.thumbnailUrl.isNullOrBlank() && !chartName.containsMatchIn(item.title)
-        }
-        .distinctBy { it.browseId }.sortedBy { it.browseId }.toList()
-    val albums = candidates.filter { it.browseId?.startsWith("MPRE") == true }.shuffled(Random(day))
-    val playlists = candidates.filter { it.browseId?.startsWith("VL") == true }.shuffled(Random(day))
-    val albumCount = minOf(albums.size, maxOf(4, 9 - playlists.size), 9)
-    return DailyPicks(owned, albums.take(albumCount), playlists.take(9 - albumCount))
+        }.toList()
+    val albums = ranked(candidates.filter { it.browseId?.startsWith("MPRE") == true })
+    val playlists = ranked(candidates.filter { it.browseId?.startsWith("VL") == true })
+    val albumCount = minOf(albums.size, maxOf(4, 9 - playlists.size), 6)
+    val chosenPlaylists = playlists.take(9 - albumCount)
+    return DailyPicks(owned, albums.take(9 - chosenPlaylists.size), chosenPlaylists)
+}
+
+private val tasteWords = Regex("[^\\p{L}\\p{N}]+")
+private fun tasteKey(text: String): String = text.lowercase(java.util.Locale.ROOT)
+    .replace(tasteWords, " ").trim()
+
+/** Match complete words (not arbitrary substrings), weighting long-term rank. */
+internal fun dailyPickAffinity(item: ShelfItem, context: String, taste: DailyPicksTaste): Int {
+    val title = tasteKey(item.title)
+    val description = " " + tasteKey(item.title + " " + item.subtitle + " " + context) + " "
+    fun matches(name: String): Boolean {
+        val key = tasteKey(name)
+        return key.length >= 2 && description.contains(" " + key + " ")
+    }
+    val artistScore = taste.artists.take(24).mapIndexed { index, artist ->
+        if (matches(artist)) 72 - index * 2 else 0
+    }.maxOrNull() ?: 0
+    val genreScore = taste.genres.take(12).mapIndexed { index, genre ->
+        if (matches(genre)) 60 - index * 3 else 0
+    }.maxOrNull() ?: 0
+    val albumScore = taste.albums.take(24).mapIndexed { index, album ->
+        if (title.isNotBlank() && title == tasteKey(album)) 90 - index * 2 else 0
+    }.maxOrNull() ?: 0
+    return artistScore + genreScore + albumScore
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -111,13 +148,14 @@ internal fun DailyPicksShelf(
     library: List<HomeShelf>,
     localAlbums: List<ShelfItem>,
     favorites: List<Song>,
+    taste: DailyPicksTaste,
     play: (List<Song>, String) -> Unit,
     onOpenPick: (ShelfItem, String) -> Unit,
     longPress: ((ShelfItem) -> Unit)?,
 ) {
     val day = LocalDate.now().toEpochDay()
-    val picks = remember(feed, library, localAlbums, day) { buildDailyPicks(feed, library, localAlbums, day) }
-    if (favorites.isEmpty() && picks.featured.isEmpty()) return
+    val picks = remember(feed, library, localAlbums, day, taste) { buildDailyPicks(feed, library, localAlbums, day, taste) }
+    if (favorites.isEmpty() && picks.featured.isEmpty() && taste.genreMixes.isEmpty()) return
 
     val sectionTitle = stringResource(Res.string.top_picks_for_you)
     val showAll = stringResource(Res.string.show_all)
@@ -157,6 +195,20 @@ internal fun DailyPicksShelf(
         }
     } else null
 
+    val genreCards: List<@Composable (Dp) -> Unit> = taste.genreMixes.map { (genre, songs) ->
+        val label: @Composable (Dp) -> Unit = { width ->
+            val artistsInMix = remember(songs) {
+                songs.map(Song::artist).filter { it.isNotBlank() }.distinct().take(3).joinToString(", ")
+            }
+            PickBanner(width, genre, madeForYou, artistsInMix, genre.hashCode(), onClick = {
+                expanded = false
+                play(songs, genre)
+            })
+        }
+        label
+    }
+    val mixCards = listOfNotNull(mixCard) + genreCards
+
     Column(Modifier.padding(bottom = 24.dp)) {
         Row(
             Modifier.fillMaxWidth().clickable(onClickLabel = showAll, role = Role.Button) { expanded = true }
@@ -169,7 +221,7 @@ internal fun DailyPicksShelf(
             Icon(AurelisIcons.ChevronRight, contentDescription = null, modifier = Modifier.size(18.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        PicksRow(picks.featured, mixCard, collectionCard)
+        PicksRow(picks.featured, mixCards, collectionCard)
     }
 
     if (expanded) ModalBottomSheet(onDismissRequest = { expanded = false }, sheetMaxWidth = 720.dp) {
@@ -178,7 +230,7 @@ internal fun DailyPicksShelf(
                 Text(sectionTitle, Modifier.padding(horizontal = PAGE_GUTTER).semantics { heading() },
                     style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             }
-            if (mixCard != null) item { PicksRow(emptyList(), mixCard, collectionCard) }
+            if (mixCards.isNotEmpty()) item { PicksRow(emptyList(), mixCards, collectionCard) }
             if (picks.albums.isNotEmpty()) item {
                 PicksGroup(stringResource(Res.string.albums), picks.albums, collectionCard)
             }
@@ -198,20 +250,20 @@ private fun PicksGroup(
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(title, Modifier.padding(horizontal = PAGE_GUTTER).semantics { heading() },
             style = MaterialTheme.typography.titleMedium)
-        PicksRow(cards, mix = null, card = card)
+        PicksRow(cards, mixes = emptyList(), card = card)
     }
 }
 
 @Composable
 private fun PicksRow(
     cards: List<ShelfItem>,
-    mix: (@Composable (Dp) -> Unit)?,
+    mixes: List<@Composable (Dp) -> Unit>,
     card: @Composable (ShelfItem, Dp) -> Unit,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val width = ((maxWidth - PAGE_GUTTER * 2) * 0.84f).coerceIn(1.dp, 290.dp)
         ShelfRow(PaddingValues(horizontal = PAGE_GUTTER), Arrangement.spacedBy(12.dp)) {
-            if (mix != null) item(key = "favorites") { mix(width) }
+            items(mixes.size, key = { "taste-mix-$it" }) { index -> mixes[index](width) }
             items(cards.size, key = { requireNotNull(cards[it].browseId) }) { index ->
                 card(cards[index], width)
             }

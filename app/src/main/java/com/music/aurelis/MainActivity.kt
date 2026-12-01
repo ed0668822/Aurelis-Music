@@ -340,6 +340,9 @@ import androidx.media3.common.Player
 import com.music.aurelis.data.YtMusicRepository
 import com.music.aurelis.data.TopPicks
 import com.music.aurelis.data.stats.ListeningStats
+import com.music.aurelis.ui.screens.DailyPicksTaste
+import com.music.aurelis.data.stats.ReplaySummary
+import com.music.aurelis.data.stats.ArtistFacts
 import com.music.aurelis.data.stats.ReplayPeriod
 import com.music.aurelis.data.model.TopPickMood
 import com.music.aurelis.ui.screens.MoodGridPage
@@ -1392,6 +1395,66 @@ private fun AurelisApp(
             LocalGroups.albumsOf("local:all", songsForPicks, emptyList()).map { album ->
                 ShelfItem(album.title, album.subtitle, album.thumbnailUrl, videoId = null, browseId = album.browseId)
             }
+        }
+    }
+    // Read the complete device listening chart without requesting artist metadata.
+    // Refresh on entry, pull-to-refresh and periodically while Home is visible.
+    val listeningTaste by produceState<ReplaySummary?>(null, currentFeed, appForeground, refreshing, hideTopPicks) {
+        if (hideTopPicks || !appForeground || currentFeed != MainViewModel.Feed.HOME) return@produceState
+        while (true) {
+            value = try {
+                ListeningStats.summary(ReplayPeriod.ALL_TIME, resolveMissingArtistFacts = false)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                value
+            }
+            delay(180_000L)
+        }
+    }
+    val favoriteSongsForPicks = remember(likedGroup, youtubeFavorites) {
+        (likedGroup?.songs.orEmpty() + youtubeFavorites)
+            .distinctBy(Song::videoId).filterNot { it.isUnresolvedSpotify }
+    }
+    val genreFactsRevision by ArtistFacts.revision.collectAsStateWithLifecycle()
+    val dailyPicksTaste by produceState(DailyPicksTaste(), listeningTaste, songsForPicks, favoriteSongsForPicks, genreFactsRevision, hideTopPicks) {
+        value = if (hideTopPicks) DailyPicksTaste() else withContext(Dispatchers.Default) {
+            val history = listeningTaste
+            val knownSongs = (songsForPicks + favoriteSongsForPicks).associateBy(Song::videoId)
+            val youtubeId = Regex("[A-Za-z0-9_-]{11}")
+            val heard = history?.songs.orEmpty().mapNotNull { entry ->
+                knownSongs[entry.song.videoId] ?: entry.song.takeIf {
+                    it.videoId.matches(youtubeId) && !it.isUnresolvedSpotify
+                }
+            }
+            val playable = (heard + favoriteSongsForPicks + songsForPicks)
+                .filterNot { it.isUnresolvedSpotify }.distinctBy(Song::videoId)
+            val genreCache = mutableMapOf<String, List<String>>()
+            fun genresOf(artist: String) = genreCache.getOrPut(artist) { ArtistFacts.genresFor(artist) }
+            val genreScores = linkedMapOf<String, Long>()
+            history?.artists.orEmpty().forEach { artist ->
+                genresOf(artist.title).distinct().forEach { genre ->
+                    genreScores[genre] = (genreScores[genre] ?: 0L) + artist.ms
+                }
+            }
+            favoriteSongsForPicks.forEach { song ->
+                genresOf(song.artist).distinct().forEach { genre ->
+                    genreScores[genre] = (genreScores[genre] ?: 0L) + 60_000L
+                }
+            }
+            val genres = genreScores.entries.sortedByDescending { it.value }.map { it.key }.take(12)
+            val mixes = genres.mapNotNull { genre ->
+                val tracks = playable.filter { song -> genresOf(song.artist).any { it.equals(genre, ignoreCase = true) } }
+                    .take(60)
+                if (tracks.size >= 3) genre to tracks else null
+            }.take(3).toMap()
+            DailyPicksTaste(
+                artists = (history?.artists.orEmpty().map { it.title } + favoriteSongsForPicks.map { it.artist })
+                    .filter { it.isNotBlank() }.distinct().take(24),
+                albums = history?.albums.orEmpty().map { it.title }.take(24),
+                genres = genres,
+                genreMixes = mixes,
+            )
         }
     }
     // The lead shelf is listening history, so opening Home after playing
@@ -3587,10 +3650,8 @@ private fun AurelisApp(
                                 showDailyPicks = !hideTopPicks,
                                 libraryShelves = (libraryState as? UiState.Success)?.data?.shelves.orEmpty(),
                                 localAlbums = localAlbumsForPicks,
-                                favorites = remember(likedGroup, youtubeFavorites) {
-                                    (likedGroup?.songs.orEmpty() + youtubeFavorites)
-                                        .distinctBy(Song::videoId).filterNot { it.isUnresolvedSpotify }
-                                },
+                                favorites = favoriteSongsForPicks,
+                                dailyPicksTaste = dailyPicksTaste,
                                 onPlayFavorites = { songs, label ->
                                     playFrom(songs.shuffled(), 0, QueueSource(label, PlaybackSourceType.HOME))
                                 },

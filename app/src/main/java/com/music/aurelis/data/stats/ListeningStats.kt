@@ -107,6 +107,7 @@ object ListeningStats {
         val facts: Int,
         val day: LocalDate,
         val summary: ReplaySummary,
+        val resolveMissingArtistFacts: Boolean,
     )
 
     fun init(context: Context) {
@@ -336,7 +337,10 @@ object ListeningStats {
      * files, and the one being written to is flushed first so that the page
      * agrees with what has just been playing.
      */
-    suspend fun summary(period: ReplayPeriod): ReplaySummary = withContext(Dispatchers.IO) {
+    suspend fun summary(
+        period: ReplayPeriod,
+        resolveMissingArtistFacts: Boolean = true,
+    ): ReplaySummary = withContext(Dispatchers.IO) {
         flushAndAwait()
         val today = LocalDate.now()
         val facts = ArtistFacts.revision.value
@@ -347,7 +351,8 @@ object ListeningStats {
         // Library tab asks for this, so it is asked often and usually for an
         // answer that has not changed.
         cached?.takeIf {
-            it.period == period && it.version == version && it.facts == facts && it.day == today
+            it.period == period && it.version == version && it.facts == facts && it.day == today &&
+                it.resolveMissingArtistFacts == resolveMissingArtistFacts
         }?.let { return@withContext it.summary }
 
         val merged = MergedBucket()
@@ -366,8 +371,8 @@ object ListeningStats {
                     .forEach { month -> read(month.toString())?.let(merged::add) }
             }
         }
-        merged.toSummary(period, today).also {
-            cached = Cached(period, version, facts, today, it)
+        merged.toSummary(period, today, resolveMissingArtistFacts).also {
+            cached = Cached(period, version, facts, today, it, resolveMissingArtistFacts)
         }
     }
 
@@ -608,7 +613,7 @@ object ListeningStats {
             }
         }
 
-        fun toSummary(period: ReplayPeriod, today: LocalDate): ReplaySummary {
+        fun toSummary(period: ReplayPeriod, today: LocalDate, resolveMissingArtistFacts: Boolean): ReplaySummary {
             // For weekly mode, compute per-entity totals from day-level sub-buckets.
             val weekRange = if (period.needsDayFilter()) period.range(today) else null
 
@@ -731,9 +736,11 @@ object ListeningStats {
             // the page is a second way for these to fill in — the first being
             // playing the music, which is no help to someone who has just
             // installed a build that started collecting them.
-            rankedArtists.take(ARTISTS_TO_RESOLVE)
-                .filter { it.artworkUrl == null || it.browseId == null }
-                .forEach { ArtistFacts.noticed(it.title) }
+            if (resolveMissingArtistFacts) {
+                rankedArtists.take(ARTISTS_TO_RESOLVE)
+                    .filter { it.artworkUrl == null || it.browseId == null }
+                    .forEach { ArtistFacts.noticed(it.title) }
+            }
 
             val rankedGenres = genreMs.entries
                 .sortedByDescending { it.value }
