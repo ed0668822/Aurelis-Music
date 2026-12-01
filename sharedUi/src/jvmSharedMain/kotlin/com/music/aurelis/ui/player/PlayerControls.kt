@@ -9,7 +9,6 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.ui.graphics.Shape
@@ -1983,12 +1982,16 @@ private fun LosslessOrStats(
         nerdStats != null -> {
             val codec = NerdStats.codecLabel(nerdStats.mimeType)
             if (codec != null) {
+                val isOpus = codec == "Opus"
                 LosslessLabel(
                     text = codec,
                     animated = true,
-                    iconPainter = rememberVectorPainter(Icons.Rounded.GraphicEq),
-                    iconSize = 15.dp,
-                    codecWave = true,
+                    iconPainter = if (isOpus) {
+                        painterResource(Res.drawable.ic_opus)
+                    } else {
+                        rememberVectorPainter(Icons.Rounded.GraphicEq)
+                    },
+                    codecWave = !isOpus,
                     modifier = modifier,
                 )
             }
@@ -2005,8 +2008,6 @@ private fun LosslessLabel(
     modifier: Modifier = Modifier,
     /** Fades the whole label in and out, for a state that is still in progress. */
     pulsing: Boolean = false,
-    /** Unspecified draws [iconPainter] at its own size. */
-    iconSize: Dp = Dp.Unspecified,
     codecWave: Boolean = false,
 ) {
     // Only while asked for, and not at all under "Reduce animation": the
@@ -2072,7 +2073,6 @@ private fun LosslessLabel(
                 painter = iconPainter,
                 contentDescription = null,
                 tint = tint,
-                modifier = if (iconSize.isSpecified) Modifier.size(iconSize) else Modifier,
             )
         }
         Spacer(Modifier.width(4.dp))
