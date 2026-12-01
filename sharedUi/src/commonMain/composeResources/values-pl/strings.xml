@@ -290,4 +290,5 @@
     <string name="queue_select_all">Zaznacz wszystko</string>
     <string name="queue_selected_count">Zaznaczono: %1$d</string>
     <string name="queue_undo">Cofnij</string>
+    <string name="daily_favorites_mix">Miks ulubionych</string>
 </resources>

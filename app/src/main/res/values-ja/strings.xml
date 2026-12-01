@@ -1568,4 +1568,8 @@
     <string name="share_account_presence">公開 YouTube プロフィールを利用統計に関連付ける</string>
     <string name="share_account_presence_subtitle">任意。公開ハンドルのハッシュを送信し、複数の端末にわたる固有プロフィール数を推定します。名前、メールアドレス、認証情報は送信しません。オフにすると以後の送信が停止し、過去の集計値は保持されます。</string>
     <string name="import_backup_counts">このバックアップには %1$d か月分の履歴と %2$d 件の設定が含まれています。</string>
+    <string name="clear_automix_analyses">AutoMix の解析結果をすべて削除</string>
+    <string name="clear_automix_description">保存されたビートとトランジションのデータを削除します。曲はライブラリに残ります。</string>
+    <string name="automix_cleared">AutoMix の解析結果を削除しました</string>
+    <string name="automix_clear_error">一部の解析結果を削除できませんでした。もう一度お試しください。</string>
 </resources>

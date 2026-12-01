@@ -1441,4 +1441,8 @@
     <string name="share_account_presence">내 공개 YouTube 프로필을 사용 통계에 연결</string>
     <string name="share_account_presence_subtitle">선택 사항입니다. 여러 기기에서 고유 프로필 수를 추정하기 위해 공개 핸들의 해시를 전송합니다. 이름, 이메일, 인증 정보는 전송하지 않습니다. 끄면 이후 공유가 중단되며 이전 집계는 유지됩니다.</string>
     <string name="import_backup_counts">이 백업에는 %1$d개월의 기록과 %2$d개의 설정이 포함되어 있습니다.</string>
+    <string name="clear_automix_analyses">AutoMix 분석 결과 모두 삭제</string>
+    <string name="clear_automix_description">저장된 비트 및 전환 데이터를 삭제합니다. 음악은 보관함에 그대로 남습니다.</string>
+    <string name="automix_cleared">AutoMix 분석 결과를 삭제했습니다</string>
+    <string name="automix_clear_error">일부 분석 결과를 삭제하지 못했습니다. 다시 시도해 주세요.</string>
 </resources>

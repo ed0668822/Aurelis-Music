@@ -290,4 +290,5 @@
     <string name="queue_select_all">Pilih semua</string>
     <string name="queue_selected_count">%1$d dipilih</string>
     <string name="queue_undo">Urungkan</string>
+    <string name="daily_favorites_mix">Mix favorit</string>
 </resources>

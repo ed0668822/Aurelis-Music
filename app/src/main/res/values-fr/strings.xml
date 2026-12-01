@@ -1592,4 +1592,8 @@
     <string name="share_account_presence">Associer mon profil YouTube public aux statistiques d’utilisation</string>
     <string name="share_account_presence_subtitle">Facultatif. Envoie une empreinte de votre identifiant public pour estimer les profils uniques sur plusieurs appareils. Aucun nom, courriel ni identifiant de connexion ne sont envoyés. La désactivation arrête les futurs envois ; les totaux historiques sont conservés.</string>
     <string name="import_backup_counts">Cette sauvegarde contient %1$d mois d’historique et %2$d paramètres.</string>
+    <string name="clear_automix_analyses">Effacer toutes les analyses AutoMix</string>
+    <string name="clear_automix_description">Efface les données de rythme et de transition enregistrées. Votre musique reste dans votre bibliothèque.</string>
+    <string name="automix_cleared">Analyses AutoMix effacées</string>
+    <string name="automix_clear_error">Certaines analyses n’ont pas pu être effacées. Réessayez.</string>
 </resources>

@@ -1645,4 +1645,8 @@
     <string name="share_account_presence">Powiąż mój publiczny profil YouTube ze statystykami użycia</string>
     <string name="share_account_presence_subtitle">Opcjonalne. Wysyła skrót kryptograficzny publicznego identyfikatora, aby oszacować liczbę unikalnych profili na różnych urządzeniach. Nazwy, adresy e-mail i dane logowania nie są wysyłane. Wyłączenie zatrzymuje przyszłe wysyłanie; historyczne sumy pozostają.</string>
     <string name="import_backup_counts">Ta kopia zapasowa zawiera historię z %1$d mies. oraz %2$d ustawień.</string>
+    <string name="clear_automix_analyses">Usuń wszystkie analizy AutoMix</string>
+    <string name="clear_automix_description">Usuwa zapisane dane o rytmie i przejściach. Muzyka pozostanie w bibliotece.</string>
+    <string name="automix_cleared">Usunięto analizy AutoMix</string>
+    <string name="automix_clear_error">Nie udało się usunąć niektórych analiz. Spróbuj ponownie.</string>
 </resources>

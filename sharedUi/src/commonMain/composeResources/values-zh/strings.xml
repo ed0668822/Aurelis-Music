@@ -291,4 +291,5 @@
     <string name="queue_select_all">全选</string>
     <string name="queue_selected_count">已选择 %1$d 项</string>
     <string name="queue_undo">撤销</string>
+    <string name="daily_favorites_mix">收藏歌曲混音</string>
 </resources>

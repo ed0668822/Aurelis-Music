@@ -291,4 +291,5 @@
     <string name="queue_select_all">Chọn tất cả</string>
     <string name="queue_selected_count">Đã chọn %1$d</string>
     <string name="queue_undo">Hoàn tác</string>
+    <string name="daily_favorites_mix">Bản phối yêu thích</string>
 </resources>

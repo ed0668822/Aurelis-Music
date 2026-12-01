@@ -291,4 +291,5 @@
     <string name="queue_select_all">בחירת הכול</string>
     <string name="queue_selected_count">נבחרו %1$d</string>
     <string name="queue_undo">ביטול פעולה</string>
+    <string name="daily_favorites_mix">מיקס המועדפים</string>
 </resources>

@@ -1507,4 +1507,8 @@
     <string name="share_account_presence">Liên kết hồ sơ YouTube công khai của tôi với thống kê sử dụng</string>
     <string name="share_account_presence_subtitle">Không bắt buộc. Gửi giá trị băm của tên định danh công khai để ước tính hồ sơ duy nhất trên nhiều thiết bị. Không gửi tên, email hoặc thông tin đăng nhập. Tắt tùy chọn sẽ ngừng gửi dữ liệu trong tương lai; số liệu tổng hợp trước đó được giữ lại.</string>
     <string name="import_backup_counts">Bản sao lưu này chứa %1$d tháng lịch sử và %2$d mục cài đặt.</string>
+    <string name="clear_automix_analyses">Xóa tất cả kết quả phân tích AutoMix</string>
+    <string name="clear_automix_description">Xóa dữ liệu nhịp và chuyển bài đã lưu. Nhạc vẫn nằm trong thư viện của bạn.</string>
+    <string name="automix_cleared">Đã xóa kết quả phân tích AutoMix</string>
+    <string name="automix_clear_error">Không thể xóa một số kết quả phân tích. Hãy thử lại.</string>
 </resources>

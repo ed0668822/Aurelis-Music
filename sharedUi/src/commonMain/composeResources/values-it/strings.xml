@@ -290,4 +290,5 @@
     <string name="queue_select_all">Seleziona tutto</string>
     <string name="queue_selected_count">%1$d selezionati</string>
     <string name="queue_undo">Annulla</string>
+    <string name="daily_favorites_mix">Mix dei preferiti</string>
 </resources>

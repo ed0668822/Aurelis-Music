@@ -1573,4 +1573,8 @@
     <string name="share_account_presence">เชื่อมโยงโปรไฟล์ YouTube สาธารณะของฉันกับสถิติการใช้งาน</string>
     <string name="share_account_presence_subtitle">ไม่บังคับ ส่งแฮชของแฮนเดิลสาธารณะเพื่อประมาณจำนวนโปรไฟล์ที่ไม่ซ้ำกันในอุปกรณ์ต่าง ๆ ไม่ส่งชื่อ อีเมล หรือข้อมูลเข้าสู่ระบบ เมื่อปิดจะหยุดการส่งข้อมูลในอนาคต โดยยังเก็บยอดรวมย้อนหลังไว้</string>
     <string name="import_backup_counts">ข้อมูลสำรองนี้มีประวัติ %1$d เดือนและการตั้งค่า %2$d รายการ</string>
+    <string name="clear_automix_analyses">ลบผลการวิเคราะห์ AutoMix ทั้งหมด</string>
+    <string name="clear_automix_description">ลบข้อมูลจังหวะและการเปลี่ยนเพลงที่บันทึกไว้ เพลงของคุณจะยังอยู่ในคลัง</string>
+    <string name="automix_cleared">ลบผลการวิเคราะห์ AutoMix แล้ว</string>
+    <string name="automix_clear_error">ลบผลการวิเคราะห์บางรายการไม่ได้ โปรดลองอีกครั้ง</string>
 </resources>
