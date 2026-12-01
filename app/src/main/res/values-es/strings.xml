@@ -1058,6 +1058,7 @@
     <string name="auto_unavailable_subtitle">Vuelve a abrir la carpeta e inténtalo otra vez</string>
 
     <string name="settings_search_hint">Buscar en ajustes</string>
+    <string name="settings_lyrics">Letras</string>
 
     <string name="settings_search_empty">Ningún ajuste coincide con “%1$s”</string>
 

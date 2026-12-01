@@ -152,6 +152,7 @@ fun HomeScreen(
     showDailyPicks: Boolean = false,
     favorites: List<Song> = emptyList(),
     libraryShelves: List<HomeShelf> = emptyList(),
+    localAlbums: List<ShelfItem> = emptyList(),
     onPlayFavorites: (List<Song>, String) -> Unit = { _, _ -> },
     /** A Find Your Mood tile, and its name. The shelf is only drawn when this is set. */
     onMoodClick: ((TopPickMood, String) -> Unit)? = null,
@@ -209,8 +210,13 @@ fun HomeScreen(
             if (showDailyPicks) {
                 item(key = "daily-picks") {
                     DailyPicksShelf(
-                        (state as? UiState.Success)?.data.orEmpty(), libraryShelves, favorites,
-                        onPlayFavorites, onItemClick, onItemLongPress,
+                        feed = (state as? UiState.Success)?.data.orEmpty(),
+                        library = libraryShelves,
+                        localAlbums = localAlbums,
+                        favorites = favorites,
+                        play = onPlayFavorites,
+                        onOpenPick = onItemClick,
+                        longPress = onItemLongPress,
                     )
                 }
             }

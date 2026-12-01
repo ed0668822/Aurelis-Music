@@ -30,6 +30,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalFocusManager
@@ -64,6 +66,8 @@ fun SearchField(
     /** What the empty field says it is for — the one part that changes per screen. */
     placeholder: String = stringResource(Res.string.search_hint),
     modifier: Modifier = Modifier,
+    fieldHeight: Dp = 46.dp,
+    fieldShape: Shape = RoundedCornerShape(11.dp),
 ) {
     val focusManager = LocalFocusManager.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -82,8 +86,8 @@ fun SearchField(
                 } else {
                     // Fixed height prevents the row from growing when text is entered
                     Modifier
-                        .height(46.dp)
-                        .background(MaterialTheme.colorScheme.surfaceVariant, RoundedCornerShape(11.dp))
+                        .height(fieldHeight)
+                        .background(MaterialTheme.colorScheme.surfaceVariant, fieldShape)
                 },
             )
             // Asymmetric: the magnifier is a button now and wants a real touch

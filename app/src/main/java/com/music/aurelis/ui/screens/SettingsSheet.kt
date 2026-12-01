@@ -20,6 +20,7 @@ import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,7 +32,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -92,6 +95,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -123,6 +127,7 @@ import androidx.compose.ui.input.pointer.positionChanged
 import kotlin.math.abs
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -233,6 +238,7 @@ fun SettingsScreen(
     onOpenSection: (SettingsCategory) -> Unit = {},
     /** Opens a choice with more options than its row can show, as a page. */
     onOpenChoice: (SettingsChoiceKind) -> Unit = {},
+    onClose: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val uiResources = LocalResources.current
@@ -461,49 +467,50 @@ fun SettingsScreen(
         }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(scrollState)
-            .padding(contentPadding),
-    ) {
-        SettingsPageTitle(stringResource(section?.title ?: R.string.settings))
+    SettingsPageLayout(modifier, section, scrollState, contentPadding, onClose) {
         if (section == null) {
             SearchField(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it },
                 onSubmit = {},
                 placeholder = stringResource(R.string.settings_search_hint),
-                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
+                modifier = Modifier
+                    .padding(start = GROUP_INSET, end = GROUP_INSET, bottom = 4.dp)
+                    .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+                fieldHeight = 56.dp,
+                fieldShape = CircleShape,
             )
 
-            SearchableSettingsGroup(search) {
-                val accountTitle = stringResource(R.string.account_integrations)
-                // What the row opens is the scrobbling screen, so the services it
-                // signs into are worth typing at this field even though none of
-                // them is named on the row itself.
-                row(accountTitle, "scrobbling", "last.fm", "listenbrainz") {
-                    val avatarUrl = if (signedIn) account?.thumbnailUrl else localPhoto
-                    SettingsRow(
-                        icon = SfIcons.Person,
-                        iconContent = avatarUrl?.let { url ->
-                            {
-                                AsyncImage(
-                                    model = url,
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.size(ICON_SIZE).clip(CircleShape),
-                                )
-                            }
+            val accountTitle = stringResource(R.string.account_integrations)
+            val profileTitle = if (signedIn) account?.name.orEmpty() else localName
+            val profileSubtitle = if (signedIn) {
+                account?.email?.takeIf { it.isNotBlank() } ?: stringResource(R.string.signed_in)
+            } else {
+                stringResource(R.string.local_profile_title)
+            }
+            val avatarUrl = if (signedIn) account?.thumbnailUrl else localPhoto
+            if (!searching) {
+                SettingsGroup(topSpacing = 18.dp, shape = SettingsCardShape) {
+                    SettingsProfileCard(
+                        title = profileTitle.ifBlank {
+                            if (signedIn) accountTitle else stringResource(R.string.local_profile_title)
                         },
-                        title = accountTitle,
-                        subtitle = (if (signedIn) {
-                            account?.email?.takeIf { it.isNotBlank() }
-                                ?: account?.name?.takeIf { it.isNotBlank() }
-                        } else localName.takeIf { it.isNotBlank() })
-                            ?: stringResource(if (signedIn) R.string.signed_in else R.string.local_profile_optional_sign_in),
+                        subtitle = profileSubtitle.takeIf { signedIn || profileTitle.isNotBlank() },
+                        avatarUrl = avatarUrl,
                         onClick = onAccountScrobbling,
                     )
+                }
+            }
+            SearchableSettingsGroup(search) {
+                if (searching) {
+                    row(accountTitle, profileTitle, profileSubtitle, "profile", "scrobbling", "last.fm", "listenbrainz") {
+                        SettingsRow(
+                            icon = SfIcons.Person,
+                            title = accountTitle,
+                            subtitle = profileTitle.ifBlank { profileSubtitle },
+                            onClick = onAccountScrobbling,
+                        )
+                    }
                 }
                 // Sits with the account rather than with Playback: a party is up to
                 // five signed-in people, and being signed in is the whole of what
@@ -523,6 +530,8 @@ fun SettingsScreen(
                 }
                 }
             }
+
+            if (!searching) SettingsCategoryList(onOpen = onOpenSection)
 
             // The row that used to sit at the top of this group was called
             // "Lossless / HQ Audio" and toggled `SourceRegistry.setModuleEnabled` —
@@ -647,14 +656,9 @@ fun SettingsScreen(
             }
             }
 
-            // The categories, each a page of its own — until there is a query,
-            // when their rows answer here instead (below).
-            if (!searching) {
-                SettingsCategoryList(onOpen = onOpenSection)
-                if (watchAvailable) {
-                    SettingsGroup {
-                        WearOsSettingsRow(onClick = onWearOs)
-                    }
+            if (!searching && watchAvailable) {
+                SettingsGroup(shape = SettingsCardShape) {
+                    WearOsSettingsRow(onClick = onWearOs)
                 }
             }
         }
@@ -1337,6 +1341,9 @@ fun SettingsScreen(
                     }
                 }
             }
+        }
+
+        if (shows(SettingsCategory.LYRICS)) SearchableSettingsGroup(search, header = stringResource(R.string.settings_lyrics)) {
             val syncedLyricsTitle = stringResource(R.string.synced_lyrics)
             // Same reasoning as Animated cover art above: the lyrics source and
             // translation rows are only here while this is on.
@@ -2564,6 +2571,7 @@ private inline fun SearchableSettingsGroup(
         header = header.takeUnless { inPageHeader },
         footer = footer,
         topSpacing = if (inPageHeader) 0.dp else topSpacing,
+        shape = SettingsCardShape,
     ) {
         scope.entries.forEachIndexed { index, entry ->
             when {
@@ -2575,6 +2583,91 @@ private inline fun SearchableSettingsGroup(
             }
             entry.content()
         }
+    }
+}
+
+private val SettingsCardShape = RoundedCornerShape(30.dp)
+private val SettingsPanelShape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)
+
+@Composable
+private fun SettingsPageLayout(
+    modifier: Modifier,
+    section: SettingsCategory?,
+    scrollState: ScrollState,
+    contentPadding: PaddingValues,
+    onClose: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    if (section != null) {
+        Column(modifier.fillMaxWidth().verticalScroll(scrollState).padding(contentPadding)) {
+            SettingsPageTitle(stringResource(section.title))
+            content()
+        }
+        return
+    }
+    Column(
+        modifier.fillMaxSize()
+            .statusBarsPadding()
+            .padding(top = 16.dp)
+            .clip(SettingsPanelShape)
+            .background(MaterialTheme.colorScheme.surface)
+            .navigationBarsPadding(),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.settings),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(
+                onClick = onClose,
+                modifier = Modifier.size(48.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
+                    .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+            ) {
+                Icon(SfIcons.Close, contentDescription = stringResource(R.string.close))
+            }
+        }
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState).padding(bottom = 20.dp)) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun SettingsProfileCard(
+    title: String,
+    subtitle: String?,
+    avatarUrl: String?,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick)
+            .heightIn(min = 104.dp).padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Box(
+            Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(SfIcons.Person, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+            if (!avatarUrl.isNullOrBlank()) {
+                AsyncImage(avatarUrl, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            }
+        }
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) {
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Icon(SfIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
     }
 }
 
@@ -2602,6 +2695,7 @@ internal fun SettingsGroup(
     footer: String? = null,
     /** Room above the card, where there is no [header] to provide it. */
     topSpacing: Dp = 26.dp,
+    shape: RoundedCornerShape = GroupShape,
     content: @Composable () -> Unit,
 ) {
     if (header != null) {
@@ -2623,7 +2717,7 @@ internal fun SettingsGroup(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = GROUP_INSET)
-            .clip(GroupShape)
+            .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceVariant),
     ) {
         content()
@@ -2676,6 +2770,7 @@ internal fun SettingsRow(
     iconContent: (@Composable () -> Unit)? = null,
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    iconTint: Color = MaterialTheme.colorScheme.onBackground,
 ) {
     Row(
         modifier = Modifier
@@ -2692,14 +2787,14 @@ internal fun SettingsRow(
             Icon(
                 painter = iconPainter,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
+                tint = iconTint,
                 modifier = Modifier.size(ICON_SIZE),
             )
         } else if (icon != null) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
+                tint = iconTint,
                 modifier = Modifier.size(ICON_SIZE),
             )
         }
@@ -2942,6 +3037,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
     PLAYBACK(R.string.playback),
     CONTENT_PREFERENCES(R.string.content_preferences),
     APPEARANCE(R.string.appearance),
+    LYRICS(R.string.settings_lyrics),
     PERFORMANCE(R.string.performance),
     LOCAL_MUSIC(R.string.local_music),
     STORAGE(R.string.storage),
@@ -2956,6 +3052,7 @@ enum class SettingsCategory(@param:StringRes val title: Int) {
             PLAYBACK -> SfIcons.PlayCircle
             CONTENT_PREFERENCES -> SfIcons.Video
             APPEARANCE -> SfIcons.Appearance
+            LYRICS -> Icons.AutoMirrored.Rounded.Notes
             PERFORMANCE -> SfIcons.Performance
             LOCAL_MUSIC -> SfIcons.LibraryMusic
             STORAGE -> SfIcons.Storage
@@ -2975,20 +3072,41 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
     FONT(R.string.font),
 }
 
-/** The main page's list of categories: a glyph and a name each, and a chevron into it. */
+private val settingsCategoryGroups = listOf(
+    listOf(SettingsCategory.APPEARANCE, SettingsCategory.PLAYBACK, SettingsCategory.LYRICS),
+    listOf(SettingsCategory.LOCAL_MUSIC, SettingsCategory.DOWNLOADS, SettingsCategory.STORAGE),
+    listOf(SettingsCategory.CONTENT_PREFERENCES, SettingsCategory.PERFORMANCE, SettingsCategory.YOUR_DATA),
+    listOf(SettingsCategory.LANGUAGE, SettingsCategory.MISCELLANEOUS),
+)
+
 @Composable
 private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
-    SettingsGroup {
-        SettingsCategory.entries
-            .filter { it != SettingsCategory.DOWNLOADS || AurelisFeatures.DOWNLOADS_SETTINGS }
-            .forEachIndexed { index, category ->
-            if (index > 0) RowDivider()
-            SettingsRow(
-                icon = category.icon,
-                title = stringResource(category.title),
-                onClick = { onOpen(category) },
-            )
+    for (group in settingsCategoryGroups) {
+        SettingsGroup(topSpacing = 22.dp, shape = SettingsCardShape) {
+            group.filter { it != SettingsCategory.DOWNLOADS || AurelisFeatures.DOWNLOADS_SETTINGS }
+                .forEachIndexed { index, category ->
+                    if (index > 0) RowDivider()
+                    SettingsRow(
+                        icon = category.icon,
+                        title = stringResource(category.title),
+                        onClick = { onOpen(category) },
+                        iconTint = settingsCategoryIconTint(category),
+                    )
+                }
         }
+    }
+}
+
+@Composable
+private fun settingsCategoryIconTint(category: SettingsCategory): Color {
+    val dark = MaterialTheme.colorScheme.surfaceVariant.luminance() < 0.3f
+    return when (category) {
+        SettingsCategory.APPEARANCE -> if (dark) Color(0xFFE292DF) else Color(0xFF913E99)
+        SettingsCategory.PLAYBACK -> if (dark) Color(0xFFA9AAFB) else Color(0xFF5156A7)
+        SettingsCategory.LYRICS -> if (dark) Color(0xFF6DD5DD) else Color(0xFF176E77)
+        SettingsCategory.LOCAL_MUSIC -> if (dark) Color(0xFF7FBEFF) else Color(0xFF275D9E)
+        SettingsCategory.PERFORMANCE -> if (dark) Color(0xFFF2A987) else Color(0xFF90472A)
+        else -> MaterialTheme.colorScheme.primary
     }
 }
 

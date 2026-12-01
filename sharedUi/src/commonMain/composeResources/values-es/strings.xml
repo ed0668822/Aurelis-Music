@@ -214,6 +214,7 @@
     <string name="sign_in_with_google">Iniciar sesión con Google</string>
     <string name="top_picks_for_you">Recomendaciones para ti</string>
     <string name="top_pick_made_for_you">Hecho para ti</string>
+    <string name="top_pick_album">Álbum</string>
     <string name="top_pick_mood_for_you">Música para tu estado de ánimo</string>
     <string name="top_pick_featuring">Con %1$s</string>
     <string name="top_pick_and_similar">%1$s y artistas similares</string>

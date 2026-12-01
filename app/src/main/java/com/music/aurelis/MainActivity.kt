@@ -1376,9 +1376,18 @@ private fun AurelisApp(
         filterNonMusicAudio,
         savedDownloads,
         localReload,
+        hideTopPicks,
     ) {
         if (!canReadLocal) value = null
-        else if (localReload > 0) value = LocalMediaRepository.getLocalMusic(context)
+        else if (localReload > 0 || !hideTopPicks) value = LocalMediaRepository.getLocalMusic(context)
+    }
+    val songsForPicks = deviceSongs.takeUnless { hideTopPicks }.orEmpty()
+    val localAlbumsForPicks by produceState(emptyList<ShelfItem>(), songsForPicks) {
+        value = withContext(Dispatchers.Default) {
+            LocalGroups.albumsOf("local:all", songsForPicks, emptyList()).map { album ->
+                ShelfItem(album.title, album.subtitle, album.thumbnailUrl, videoId = null, browseId = album.browseId)
+            }
+        }
     }
     // The lead shelf is listening history, so opening Home after playing
     // something is exactly when it needs re-fetching.
@@ -3272,6 +3281,7 @@ private fun AurelisApp(
                             // one screen, each showing its own share of the rows.
                             SettingsScreen(
                                 section = (pageRoute as? AppRoute.SettingsSection)?.category,
+                                onClose = goBack,
                                 onOpenSection = { navigator.push(AppRoute.SettingsSection(it)) },
                                 onOpenChoice = { navigator.push(AppRoute.SettingsChoice(it)) },
                                 windowWidth = windowWidth,
@@ -3578,6 +3588,7 @@ private fun AurelisApp(
                                 recentlyPlayedLoading = homeRecentlyPlayedLoading && !hideRecents,
                                 showDailyPicks = !hideTopPicks,
                                 libraryShelves = (libraryState as? UiState.Success)?.data?.shelves.orEmpty(),
+                                localAlbums = localAlbumsForPicks,
                                 favorites = remember(likedGroup, youtubeFavorites) {
                                     (likedGroup?.songs.orEmpty() + youtubeFavorites)
                                         .distinctBy(Song::videoId).filterNot { it.isUnresolvedSpotify }
@@ -4144,7 +4155,7 @@ private fun AurelisApp(
                             (header * fadeRamp)).coerceIn(0f, 1f)
                     }
                 }
-                if (reduceDynamicBlur || !glassActive || !progressiveBlur) {
+                if (route != AppRoute.Settings && (reduceDynamicBlur || !glassActive || !progressiveBlur)) {
                     BottomFadeScrim(
                         pageColor = chromePageColor,
                         modifier = Modifier
@@ -4152,7 +4163,7 @@ private fun AurelisApp(
                             .rotate(180f)
                             .graphicsLayer { alpha = topFadeAlpha },
                     )
-                } else {
+                } else if (route != AppRoute.Settings) {
                     TopFadeBlur(
                         hazeState = hazeState,
                         pageColor = chromePageColor,
@@ -4162,7 +4173,7 @@ private fun AurelisApp(
                     )
                 }
 
-                FrostedTopBar(
+                if (route != AppRoute.Settings) FrostedTopBar(
                     title = when (route) {
                         AppRoute.Spotify -> stringResource(R.string.spotify)
                         AppRoute.Downloads -> stringResource(R.string.downloads)
@@ -4489,7 +4500,7 @@ private fun AurelisApp(
                 )
 
                 // Drawn before the bars so their own glass reads on top of it.
-                BottomFadeScrim(
+                if (route != AppRoute.Settings) BottomFadeScrim(
                     withMiniPlayer = player.song != null,
                     // Not the wash: by the foot of the screen the page has finished
                     // easing out of it and into this, so this is what is actually
@@ -4501,7 +4512,7 @@ private fun AurelisApp(
                 // Whichever bar is drawing reports its height here, for the
                 // guard to read at layout — never in composition, see the guard.
                 val floatingBarsHeight = remember { mutableIntStateOf(0) }
-                FloatingBarsTapGuard(
+                if (route != AppRoute.Settings) FloatingBarsTapGuard(
                     barsHeight = { floatingBarsHeight.intValue },
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
@@ -4522,7 +4533,7 @@ private fun AurelisApp(
                     }
                 }
 
-                if (glassActive) Column(
+                if (route != AppRoute.Settings && glassActive) Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .widthIn(max = FLOATING_BAR_MAX_WIDTH)
@@ -4574,7 +4585,7 @@ private fun AurelisApp(
                         pull = playerSheetMotion.takeIf { !reducePlayerMotion },
                         modifier = Modifier.fillMaxWidth(),
                     )
-                } else Column(
+                } else if (route != AppRoute.Settings) Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         // Capped and centred rather than run to the page's edges
