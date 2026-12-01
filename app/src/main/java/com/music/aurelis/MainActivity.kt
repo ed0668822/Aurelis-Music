@@ -376,6 +376,7 @@ import com.music.aurelis.ui.screens.DetailScreen
 import com.music.aurelis.ui.screens.sortedForDetail
 import com.music.aurelis.ui.screens.ExploreScreen
 import com.music.aurelis.ui.screens.LocalFolder
+import com.music.aurelis.ui.screens.LocalMusicOverview
 import com.music.aurelis.ui.screens.DuplicateReviewSheet
 import com.music.aurelis.ui.screens.libraryGlass
 import com.music.aurelis.ui.screens.LocalFolderState
@@ -3993,19 +3994,22 @@ private fun AurelisApp(
                                 }
                                 val localBody: LazyListScope.() -> Unit = {
                                     item(key = "library-local-heading") {
+                                        Column {
+                                            Text(
+                                                text = localTitle,
+                                                style = MaterialTheme.typography.headlineLarge,
+                                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+                                                    .semantics { heading() },
+                                            )
                                         Column(
                                             modifier = Modifier
                                                 .fillMaxWidth()
-                                                .padding(horizontal = 16.dp, vertical = 14.dp)
+                                                .padding(horizontal = 20.dp, vertical = 6.dp)
                                                 .libraryGlass(animate = glassActive && !reduceDynamicBlur)
-                                                .padding(horizontal = 16.dp, vertical = 18.dp),
+                                                .padding(horizontal = 16.dp, vertical = 14.dp),
                                         ) {
-                                            Text(
-                                                text = localTitle,
-                                                style = MaterialTheme.typography.headlineSmall,
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                                modifier = Modifier.semantics { heading() },
-                                            )
                                             Text(
                                                 text = when {
                                                     !canReadLocal -> stringResource(R.string.storage_required_read)
@@ -4073,6 +4077,18 @@ private fun AurelisApp(
                                                 }) {
                                                     Text(stringResource(R.string.local_music_allow_access))
                                                 }
+                                            }
+                                        }
+                                            if (localReady && localSongs.isNotEmpty()) {
+                                                LocalMusicOverview(
+                                                    songs = localSongs,
+                                                    currentSong = player.song,
+                                                    isPlaying = player.isPlaying,
+                                                    onSongClick = { songs, index -> playFrom(songs, index, localQueueSource) },
+                                                    onSongLongPress = { openSongMenu(it) },
+                                                    onOpenAlbum = folder.onOpenGroup,
+                                                    onAlbumLongPress = folder.onGroupLongPress,
+                                                )
                                             }
                                         }
                                     }

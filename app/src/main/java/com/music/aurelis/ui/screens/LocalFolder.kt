@@ -51,6 +51,7 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +63,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -89,11 +91,14 @@ import com.music.aurelis.ui.components.PAGE_GUTTER
 import com.music.aurelis.ui.components.ROW_DIVIDER_INSET
 import com.music.aurelis.ui.components.SearchPlayingBars
 import com.music.aurelis.ui.components.SongRow
+import com.music.aurelis.ui.components.ShelfRow
 import com.music.aurelis.ui.components.longPressMenuClickable
 import com.music.aurelis.ui.components.rememberRemoteArtworkUrl
 import com.music.aurelis.ui.components.thumbnailBorder
 import com.music.aurelis.ui.icons.AurelisIcons
 import com.music.aurelis.ui.theme.ArtworkPalette
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * What a device folder — Downloads, Local Music, the song cache, a file
@@ -412,6 +417,133 @@ internal fun LazyListScope.localFolderItems(
                 FolderDivider(palette)
             }
         }
+    }
+}
+
+/**
+ * Home-style shelves for the inline device library. Keep the entire overview
+ * inside its existing lazy item so saved row positions and the tabs are stable.
+ * All candidates come from MediaStore; never resolve remote artwork here.
+ */
+@Composable
+internal fun LocalMusicOverview(
+    songs: List<Song>,
+    currentSong: Song?,
+    isPlaying: Boolean,
+    onSongClick: (List<Song>, Int) -> Unit,
+    onSongLongPress: (Song) -> Unit,
+    onOpenAlbum: (LocalGroup) -> Unit,
+    onAlbumLongPress: (LocalGroup) -> Unit,
+) {
+    val recent by produceState(emptyList<Song>(), songs) {
+        value = withContext(Dispatchers.Default) {
+            songs.filter { (it.localDateAddedSeconds ?: 0L) > 0L }
+                .sortedByDescending { it.localDateAddedSeconds ?: 0L }
+                .distinctBy(Song::videoId).take(12)
+        }
+    }
+    val albums by produceState(emptyList<LocalGroup>(), songs) {
+        value = withContext(Dispatchers.Default) {
+            LocalGroups.albumsOf("local:all", songs, emptyList())
+                .sortedByDescending { album -> album.songs.maxOfOrNull { it.localDateAddedSeconds ?: 0L } ?: 0L }
+                .take(12)
+        }
+    }
+    val current = remember(recent, currentSong) { playingRowMatcher(recent, currentSong) }
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp)) {
+        if (recent.isNotEmpty()) {
+            LocalOverviewTitle(stringResource(R.string.sort_date_added_toggle))
+            ShelfRow(PaddingValues(horizontal = PAGE_GUTTER), Arrangement.spacedBy(14.dp)) {
+                itemsIndexed(recent, key = { _, song -> song.videoId }) { index, song ->
+                    LocalOverviewCard(
+                        title = song.title,
+                        subtitle = song.artist,
+                        artwork = song.thumbnailUrl,
+                        icon = Icons.Rounded.MusicNote,
+                        active = current(song),
+                        playing = current(song) && isPlaying,
+                        onClick = { onSongClick(recent, index) },
+                        onLongClick = { onSongLongPress(song) },
+                    )
+                }
+            }
+        }
+        if (albums.isNotEmpty()) {
+            LocalOverviewTitle(stringResource(R.string.albums))
+            ShelfRow(PaddingValues(horizontal = PAGE_GUTTER), Arrangement.spacedBy(14.dp)) {
+                items(albums, key = { it.browseId }) { album ->
+                    LocalOverviewCard(
+                        title = album.title,
+                        subtitle = album.subtitle,
+                        artwork = album.thumbnailUrl,
+                        icon = Icons.Rounded.Album,
+                        onClick = { onOpenAlbum(album) },
+                        onLongClick = { onAlbumLongPress(album) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LocalOverviewTitle(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.SemiBold,
+        color = MaterialTheme.colorScheme.onSurface,
+        modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 12.dp),
+    )
+}
+
+@Composable
+private fun LocalOverviewCard(
+    title: String,
+    subtitle: String,
+    artwork: String?,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    active: Boolean = false,
+    playing: Boolean = false,
+) {
+    val localArt = artwork?.takeIf {
+        it.startsWith("content://") || it.startsWith("file://") ||
+            it.startsWith("android.resource://") || it.startsWith("/")
+    }
+    Column(
+        Modifier.width(140.dp).clip(CARD_SHAPE)
+            .longPressMenuClickable(onClick = onClick, onLongClick = onLongClick),
+    ) {
+        Box(
+            Modifier.fillMaxWidth().aspectRatio(1f).clip(CARD_SHAPE).thumbnailBorder(CARD_SHAPE),
+            contentAlignment = Alignment.Center,
+        ) {
+            CoverPlaceholder(icon, Modifier.fillMaxSize())
+            if (localArt != null) {
+                AsyncImage(
+                    model = localArt,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            if (playing) SearchPlayingBars(Modifier.align(Alignment.Center))
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall,
+            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1, overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
