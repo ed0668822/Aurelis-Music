@@ -35,7 +35,6 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -58,7 +57,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.ContentScale
@@ -85,8 +83,6 @@ import com.music.aurelis.data.listentogether.JamInviteLink
 import com.music.aurelis.data.listentogether.ListenTogether
 import com.music.aurelis.data.listentogether.PartyActivity
 import com.music.aurelis.data.listentogether.PartyMember
-import com.music.aurelis.data.listentogether.ServerConnectionState
-import com.music.aurelis.data.settings.LocalProfile
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -123,9 +119,6 @@ fun ListenTogetherScreen(
 
     val state by ListenTogether.state.collectAsStateWithLifecycle()
     val activity by ListenTogether.activity.collectAsStateWithLifecycle()
-    val serverStatus by ListenTogether.serverConnectionState.collectAsStateWithLifecycle()
-    val localName by LocalProfile.displayName.collectAsStateWithLifecycle()
-    val localPhoto by LocalProfile.photoUri.collectAsStateWithLifecycle()
 
     var codeInput by remember(inviteCode) { mutableStateOf(inviteCode.orEmpty()) }
     var busy by remember { mutableStateOf(false) }
@@ -353,7 +346,6 @@ fun ListenTogetherScreen(
             .padding(contentPadding),
     ) {
         SettingsPageTitle(stringResource(R.string.listen_together))
-        PartyConnectionCard(serverStatus, state)
 
         if (!signedIn) {
             SettingsGroup(footer = stringResource(R.string.listen_together_sign_in_footer), topSpacing = 0.dp) {
@@ -368,9 +360,7 @@ fun ListenTogetherScreen(
 
         if (!state.inParty) {
             PartyLanding(
-                avatarUrl = if (signedIn) ListenTogether.myAvatarUrl() else localPhoto,
-                profileName = if (signedIn) ListenTogether.defaultDisplayName() else localName,
-                signedIn = signedIn,
+                avatarUrl = ListenTogether.myAvatarUrl(),
                 enabled = signedIn && !busy,
                 // The last attempt's message does not belong on the next one.
                 onCreate = {
@@ -569,35 +559,6 @@ private fun CodeCell(
     }
 }
 
-/** Server reachability and session sync are independent; never label a mere ping as sync. */
-@Composable
-private fun PartyConnectionCard(server: ServerConnectionState, state: ListenTogether.State) {
-    val colors = MaterialTheme.colorScheme
-    val (label, tint) = if (state.inParty) {
-        connectionLine(state) to if (state.connection == ListenTogether.Connection.LIVE && state.clockSynced)
-            colors.primary else colors.onSurfaceVariant
-    } else when (server) {
-        is ServerConnectionState.Online -> stringResource(R.string.listen_together_server_online, server.latencyMs) to colors.primary
-        ServerConnectionState.Checking -> stringResource(R.string.listen_together_server_checking) to colors.onSurfaceVariant
-        ServerConnectionState.Offline -> stringResource(R.string.listen_together_server_offline) to colors.error
-    }
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp)
-            .background(colors.surfaceVariant, RoundedCornerShape(18.dp))
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(8.dp).background(tint, CircleShape))
-        Spacer(Modifier.width(10.dp))
-        Text(label, color = tint, style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
-        if (!state.inParty && server == ServerConnectionState.Offline) {
-            TextButton(onClick = { ListenTogether.refreshServerHealth(showChecking = true) }) {
-                Text(stringResource(R.string.retry))
-            }
-        }
-    }
-}
-
 @Composable
 private fun InAParty(
     state: ListenTogether.State,
@@ -609,29 +570,34 @@ private fun InAParty(
     onSetHostOnlyControl: (Boolean) -> Unit,
     onKick: (String) -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(24.dp)
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp)
-            .background(Brush.verticalGradient(listOf(colors.surfaceVariant, colors.surface)), shape)
-            .border(1.dp, colors.outline.copy(alpha = 0.35f), shape)
-            .padding(18.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+    SettingsGroup(
+        header = stringResource(R.string.listen_together_code),
+        footer = stringResource(R.string.listen_together_code_footer),
     ) {
-        Text(stringResource(R.string.listen_together_code), style = MaterialTheme.typography.labelLarge,
-            color = colors.onSurfaceVariant)
-        Text(state.code.orEmpty(), style = MaterialTheme.typography.displaySmall,
-            color = colors.onSurface, letterSpacing = 5.sp, textAlign = TextAlign.Center,
-            modifier = Modifier.padding(vertical = 12.dp))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onCopy, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.copy_code))
-            }
-            OutlinedButton(onClick = onShare, modifier = Modifier.weight(1f)) {
-                Text(stringResource(R.string.share))
-            }
-        }
-        TextButton(onClick = onShareLink) { Text(stringResource(R.string.listen_together_share_link)) }
+        Text(
+            text = state.code.orEmpty(),
+            style = MaterialTheme.typography.displaySmall,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center,
+            // Wide tracking because this is a string to be read out loud and
+            // typed by somebody else, not a word to be scanned.
+            letterSpacing = 8.sp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 18.dp, bottom = 14.dp),
+        )
+        RowDivider()
+        SettingsRow(
+            icon = SfIcons.ContentCopy,
+            title = stringResource(R.string.copy_code),
+            onClick = onCopy,
+        )
+        RowDivider()
+        SettingsRow(
+            icon = SfIcons.Share,
+            title = stringResource(R.string.share),
+            onClick = onShare,
+        )
     }
 
     NowPlayingInTheParty(state)
@@ -682,28 +648,13 @@ private fun InAParty(
         }
     }
 
-    var showQueue by remember(state.code) { mutableStateOf(false) }
-    SettingsGroup(header = stringResource(R.string.queue)) {
+    SettingsGroup {
         SettingsRow(
-            icon = SfIcons.MusicNote,
-            title = stringResource(R.string.queue),
-            subtitle = state.playback.queueLength.toString(),
-            onClick = { showQueue = !showQueue },
+            icon = SfIcons.Logout,
+            title = stringResource(R.string.listen_together_leave),
+            subtitle = stringResource(R.string.listen_together_leave_subtitle),
+            onClick = onLeave,
         )
-        if (showQueue) {
-            state.queue.items.take(50).forEach { item ->
-                RowDivider()
-                SettingsRow(icon = SfIcons.MusicNote, title = item.title.ifBlank { item.videoId },
-                    subtitle = item.artist)
-            }
-        }
-    }
-    OutlinedButton(
-        onClick = onLeave,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
-        shape = RoundedCornerShape(percent = 50),
-    ) {
-        Text(stringResource(R.string.listen_together_leave), color = colors.error)
     }
 }
 
@@ -721,52 +672,41 @@ private fun NowPlayingInTheParty(state: ListenTogether.State) {
     val track = state.playback.track
     var positionMs by remember { mutableLongStateOf(0L) }
 
-    LaunchedEffect(state.playback.seq, state.playback.isPlaying, state.connection) {
-        positionMs = ListenTogether.partyPositionMs() ?: 0L
-        while (state.playback.isPlaying && state.connection == ListenTogether.Connection.LIVE) {
-            delay(500)
+    LaunchedEffect(state.playback.seq, state.playback.isPlaying) {
+        while (true) {
             positionMs = ListenTogether.partyPositionMs() ?: 0L
+            delay(250)
         }
     }
-    val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(24.dp)
-    val duration = track?.durationMs ?: 0L
-    val progress = if (duration > 0L) (positionMs.toFloat() / duration).coerceIn(0f, 1f) else 0f
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 8.dp)
-            .background(Brush.verticalGradient(listOf(colors.surfaceVariant, colors.surface)), shape)
-            .border(1.dp, colors.outline.copy(alpha = 0.3f), shape).padding(16.dp),
-    ) {
-        Text(stringResource(R.string.listen_together_now_playing),
-            style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
-        Spacer(Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(64.dp).clip(RoundedCornerShape(12.dp)).background(colors.surface),
-                contentAlignment = Alignment.Center) {
-                if (track?.thumbnailUrl != null) AsyncImage(model = track.thumbnailUrl, contentDescription = null,
-                    contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
-                else Icon(SfIcons.MusicNote, null, tint = colors.onSurfaceVariant)
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(track?.title?.takeIf { it.isNotBlank() } ?: stringResource(R.string.listen_together_nothing_playing),
-                    style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (!track?.artist.isNullOrBlank()) Text(track?.artist.orEmpty(),
-                    style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        if (track != null) {
-            Spacer(Modifier.height(14.dp))
-            Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape).background(colors.outline.copy(alpha = 0.3f))) {
-                Box(Modifier.fillMaxWidth(progress).height(5.dp).background(colors.primary, CircleShape))
-            }
-            Spacer(Modifier.height(6.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(elapsed(positionMs), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-                if (duration > 0) Text(elapsed(duration), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-            }
-        }
+
+    // Both read before the row is built: they are [stringResource] lookups, and
+    // a composable call belongs at a composable call site rather than buried
+    // inside the string building below it.
+    val connection = connectionLine(state)
+    val nothingPlaying = stringResource(R.string.listen_together_nothing_playing)
+
+    SettingsGroup(header = stringResource(R.string.listen_together_now_playing)) {
+        SettingsRow(
+            icon = SfIcons.MusicNote,
+            title = track?.title?.takeIf { it.isNotBlank() } ?: nothingPlaying,
+            subtitle = if (track == null) {
+                connection
+            } else {
+                buildString {
+                    if (track.artist.isNotBlank()) {
+                        append(track.artist)
+                        append(" · ")
+                    }
+                    append(elapsed(positionMs))
+                    track.durationMs?.let {
+                        append(" / ")
+                        append(elapsed(it))
+                    }
+                    append("\n")
+                    append(connection)
+                }
+            },
+        )
     }
 }
 
