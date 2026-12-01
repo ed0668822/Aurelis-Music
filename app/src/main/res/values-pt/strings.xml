@@ -1596,4 +1596,8 @@
     <string name="share_account_presence">Associar o meu perfil público do YouTube às estatísticas de utilização</string>
     <string name="share_account_presence_subtitle">Opcional. Envia um hash do teu identificador público para estimar perfis únicos em vários dispositivos. Não envia nomes, endereços de e-mail nem credenciais. Desativar impede envios futuros; os totais históricos são mantidos.</string>
     <string name="import_backup_counts">Esta cópia de segurança contém %1$d meses de histórico e %2$d definições.</string>
+    <string name="clear_automix_analyses">Apagar todas as análises do AutoMix</string>
+    <string name="clear_automix_description">Apaga os dados de ritmo e transição guardados. A música permanece na biblioteca.</string>
+    <string name="automix_cleared">Análises do AutoMix apagadas</string>
+    <string name="automix_clear_error">Não foi possível apagar algumas análises. Tente novamente.</string>
 </resources>

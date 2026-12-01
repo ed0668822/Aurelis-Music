@@ -291,4 +291,5 @@
     <string name="queue_select_all">すべて選択</string>
     <string name="queue_selected_count">%1$d件選択</string>
     <string name="queue_undo">元に戻す</string>
+    <string name="daily_favorites_mix">お気に入りミックス</string>
 </resources>

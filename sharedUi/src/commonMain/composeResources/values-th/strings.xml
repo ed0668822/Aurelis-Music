@@ -291,4 +291,5 @@
     <string name="queue_select_all">เลือกทั้งหมด</string>
     <string name="queue_selected_count">เลือกแล้ว %1$d รายการ</string>
     <string name="queue_undo">เลิกทำ</string>
+    <string name="daily_favorites_mix">มิกซ์เพลงโปรด</string>
 </resources>

@@ -1591,4 +1591,8 @@
     <string name="share_account_presence">मेरी सार्वजनिक YouTube प्रोफ़ाइल को उपयोग के आँकड़ों से जोड़ें</string>
     <string name="share_account_presence_subtitle">वैकल्पिक। अलग-अलग डिवाइस पर विशिष्ट प्रोफ़ाइल का अनुमान लगाने के लिए आपके सार्वजनिक हैंडल का हैश भेजता है। नाम, ईमेल या लॉगिन की जानकारी नहीं भेजी जाती। बंद करने पर आगे साझा करना रुक जाता है; पुराने कुल आँकड़े बने रहते हैं।</string>
     <string name="import_backup_counts">इस बैकअप में %1$d महीनों का इतिहास और %2$d सेटिंग हैं।</string>
+    <string name="clear_automix_analyses">AutoMix के सभी विश्लेषण मिटाएँ</string>
+    <string name="clear_automix_description">ताल और ट्रांज़िशन का सहेजा गया डेटा मिट जाएगा। आपका संगीत लाइब्रेरी में रहेगा।</string>
+    <string name="automix_cleared">AutoMix के विश्लेषण मिटा दिए गए</string>
+    <string name="automix_clear_error">कुछ विश्लेषण मिटाए नहीं जा सके। फिर से कोशिश करें।</string>
 </resources>

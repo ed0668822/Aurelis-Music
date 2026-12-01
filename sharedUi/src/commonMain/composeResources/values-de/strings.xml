@@ -290,4 +290,5 @@
     <string name="queue_select_all">Alle auswählen</string>
     <string name="queue_selected_count">%1$d ausgewählt</string>
     <string name="queue_undo">Rückgängig</string>
+    <string name="daily_favorites_mix">Favoriten-Mix</string>
 </resources>

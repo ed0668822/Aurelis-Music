@@ -1567,4 +1567,8 @@
     <string name="share_account_presence">Tautkan profil YouTube publik saya ke statistik penggunaan</string>
     <string name="share_account_presence_subtitle">Opsional. Mengirim hash dari handle publik Anda untuk memperkirakan profil unik di berbagai perangkat. Nama, email, dan kredensial tidak dikirim. Menonaktifkannya menghentikan pengiriman berikutnya; total historis tetap disimpan.</string>
     <string name="import_backup_counts">Cadangan ini berisi riwayat %1$d bulan dan %2$d pengaturan.</string>
+    <string name="clear_automix_analyses">Hapus semua analisis AutoMix</string>
+    <string name="clear_automix_description">Menghapus data ketukan dan transisi yang tersimpan. Musik Anda tetap ada di koleksi.</string>
+    <string name="automix_cleared">Analisis AutoMix dihapus</string>
+    <string name="automix_clear_error">Sebagian analisis gagal dihapus. Coba lagi.</string>
 </resources>

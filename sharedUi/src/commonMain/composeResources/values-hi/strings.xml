@@ -291,4 +291,5 @@
     <string name="queue_select_all">सभी चुनें</string>
     <string name="queue_selected_count">%1$d चुने गए</string>
     <string name="queue_undo">पहले जैसा करें</string>
+    <string name="daily_favorites_mix">पसंदीदा गानों का मिक्स</string>
 </resources>

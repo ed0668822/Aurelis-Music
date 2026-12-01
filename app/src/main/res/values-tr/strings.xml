@@ -1548,4 +1548,8 @@
     <string name="share_account_presence">Herkese açık YouTube profilimi kullanım istatistiklerine bağla</string>
     <string name="share_account_presence_subtitle">İsteğe bağlı. Farklı cihazlardaki benzersiz profilleri tahmin etmek için herkese açık kullanıcı adının özetini gönderir. Ad, e-posta veya kimlik bilgileri gönderilmez. Kapatıldığında gelecekteki gönderimler durur; geçmiş toplamlar korunur.</string>
     <string name="import_backup_counts">Bu yedek %1$d aylık geçmiş ve %2$d ayar içeriyor.</string>
+    <string name="clear_automix_analyses">Tüm AutoMix analizlerini sil</string>
+    <string name="clear_automix_description">Kaydedilen ritim ve geçiş verilerini siler. Müzikleriniz arşivinizde kalır.</string>
+    <string name="automix_cleared">AutoMix analizleri silindi</string>
+    <string name="automix_clear_error">Bazı analizler silinemedi. Tekrar deneyin.</string>
 </resources>

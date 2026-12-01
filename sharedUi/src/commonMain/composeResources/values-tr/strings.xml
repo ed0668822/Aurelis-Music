@@ -291,4 +291,5 @@
     <string name="queue_select_all">Tümünü seç</string>
     <string name="queue_selected_count">%1$d seçildi</string>
     <string name="queue_undo">Geri al</string>
+    <string name="daily_favorites_mix">Favoriler miksi</string>
 </resources>

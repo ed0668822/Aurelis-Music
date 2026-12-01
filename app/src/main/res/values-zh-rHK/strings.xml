@@ -1569,4 +1569,8 @@
     <string name="share_account_presence">將我的公開 YouTube 個人資料連結至使用統計</string>
     <string name="share_account_presence_subtitle">選用。傳送公開識別碼的雜湊值，以估算跨裝置的不重複個人資料數量。不傳送姓名、電子郵件或登入憑證。關閉後停止後續傳送，仍會保留歷史彙總資料。</string>
     <string name="import_backup_counts">此備份包含 %1$d 個月的歷史記錄及 %2$d 項設定。</string>
+    <string name="clear_automix_analyses">清除所有 AutoMix 分析結果</string>
+    <string name="clear_automix_description">清除已儲存的節拍和過場資料。音樂仍會保留在資料庫中。</string>
+    <string name="automix_cleared">已清除 AutoMix 分析結果</string>
+    <string name="automix_clear_error">部分分析結果未能清除，請再試一次。</string>
 </resources>

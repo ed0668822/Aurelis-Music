@@ -1625,4 +1625,8 @@
     <string name="share_account_presence">Связать мой общедоступный профиль YouTube со статистикой использования</string>
     <string name="share_account_presence_subtitle">Необязательно. Отправляет хеш публичного идентификатора для оценки числа уникальных профилей на разных устройствах. Имена, адреса электронной почты и данные для входа не отправляются. Отключение прекращает будущую отправку; исторические итоги сохраняются.</string>
     <string name="import_backup_counts">В резервной копии: история за %1$d мес. и %2$d настроек.</string>
+    <string name="clear_automix_analyses">Удалить все результаты анализа AutoMix</string>
+    <string name="clear_automix_description">Сохранённые данные о ритме и переходах будут удалены. Музыка останется в медиатеке.</string>
+    <string name="automix_cleared">Результаты анализа AutoMix удалены</string>
+    <string name="automix_clear_error">Не удалось удалить некоторые результаты. Попробуйте ещё раз.</string>
 </resources>

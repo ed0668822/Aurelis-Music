@@ -1567,4 +1567,8 @@
     <string name="share_account_presence">将我的公开 YouTube 个人资料关联到使用统计</string>
     <string name="share_account_presence_subtitle">可选。发送公开标识符的哈希值，以估算跨设备的唯一个人资料数量。不发送姓名、电子邮件地址或登录凭据。关闭后停止后续发送，历史汇总数据仍会保留。</string>
     <string name="import_backup_counts">此备份包含 %1$d 个月的历史记录和 %2$d 项设置。</string>
+    <string name="clear_automix_analyses">清除所有 AutoMix 分析结果</string>
+    <string name="clear_automix_description">清除已保存的节拍和过渡数据。音乐仍会保留在资料库中。</string>
+    <string name="automix_cleared">已清除 AutoMix 分析结果</string>
+    <string name="automix_clear_error">部分分析结果未能清除，请重试。</string>
 </resources>

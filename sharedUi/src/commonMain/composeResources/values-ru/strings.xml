@@ -291,4 +291,5 @@
     <string name="queue_select_all">Выбрать всё</string>
     <string name="queue_selected_count">Выбрано: %1$d</string>
     <string name="queue_undo">Отменить действие</string>
+    <string name="daily_favorites_mix">Микс избранного</string>
 </resources>
