@@ -769,6 +769,7 @@
     <string name="listen_together_landing_subtitle">Porque la música suena mejor en compañía. Invita a tus amigos a escuchar y agregar canciones en tiempo real, estén donde estén.</string>
     <string name="listen_together_create_action">Crear una fiesta</string>
     <string name="listen_together_join_existing">Unirse a una existente</string>
+    <string name="listen_together_profile_sharing">Al continuar, tu nombre visible y tu foto de perfil se comparten con la sala.</string>
     <string name="listen_together_create_sheet_subtitle">Elige cómo aparecerás y cuántos pueden unirse.</string>
     <string name="listen_together_creating">Creando…</string>
     <string name="listen_together_joining">Uniéndose…</string>

@@ -61,11 +61,23 @@ export function createService() {
           : {until:now+60000,count:1});
         return json(201,response);
       }
+      const avatar = /^\/api\/parties\/([A-Z0-9]{6})\/avatars\/([0-9a-f-]{36})$/.exec(req.url);
+      if (req.method === 'GET' && avatar) {
+        const photo = rooms.get(avatar[1])?.avatarFor(avatar[2]);
+        check(photo, 'avatar_not_found', 404);
+        res.writeHead(200,{
+          'Content-Type':'image/jpeg',
+          'Content-Length':photo.length,
+          'Cache-Control':'private, no-store',
+          'X-Content-Type-Options':'nosniff',
+        });
+        return res.end(photo);
+      }
       const route = /^\/api\/parties\/([A-Z0-9]{6})\/(join|leave|preview)$/.exec(req.url);
       const party = route && rooms.get(route[1]);
       check(party,'no_such_party',404);
       if (req.method === 'GET' && route[2] === 'preview') {
-        const members = party.members().map(({displayName,avatarUrl,isHost}) => ({displayName,avatarUrl,isHost}));
+        const members = party.members().map(({displayName,isHost}) => ({displayName,isHost}));
         return json(200,{code:party.code, hostName:members.find(m => m.isHost)?.displayName, members,
           memberCount:members.length, maxMembers:party.capacity, isFull:members.length >= party.capacity});
       }

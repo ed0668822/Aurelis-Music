@@ -159,12 +159,6 @@ fun AccountAndScrobblingScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = stringResource(R.string.local_profile_private_photo),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
                 }
                 Icon(
                     SfIcons.ChevronRight, contentDescription = null,

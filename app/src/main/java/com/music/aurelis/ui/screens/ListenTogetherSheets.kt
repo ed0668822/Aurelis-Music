@@ -325,7 +325,7 @@ internal fun CreatePartySheet(
             PillTextField(
                 value = nickname,
                 onValueChange = onNicknameChange,
-                placeholder = stringResource(R.string.listen_together_nickname_hint),
+                placeholder = ListenTogether.defaultDisplayName() ?: stringResource(R.string.listen_together_nickname_hint),
                 container = MaterialTheme.colorScheme.surfaceVariant,
                 enabled = enabled,
                 keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
@@ -363,6 +363,13 @@ internal fun CreatePartySheet(
             }
         }
         Spacer(Modifier.height(24.dp))
+        Text(
+            text = stringResource(R.string.listen_together_profile_sharing),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(12.dp))
         Button(
             onClick = onCreate,
             enabled = enabled && !busy,
@@ -598,13 +605,20 @@ internal fun JoinConfirmSheet(
             PillTextField(
                 value = nickname,
                 onValueChange = onNicknameChange,
-                placeholder = stringResource(R.string.listen_together_nickname_hint),
+                placeholder = ListenTogether.defaultDisplayName() ?: stringResource(R.string.listen_together_nickname_hint),
                 container = MaterialTheme.colorScheme.surfaceVariant,
                 enabled = !busy,
                 keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
             )
         }
         Spacer(Modifier.height(20.dp))
+        Text(
+            text = stringResource(R.string.listen_together_profile_sharing),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(12.dp))
         Button(
             onClick = onJoin,
             enabled = !busy && !preview.isFull,

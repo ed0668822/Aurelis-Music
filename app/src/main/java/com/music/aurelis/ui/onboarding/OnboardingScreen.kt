@@ -382,10 +382,6 @@ private fun LocalPhotoChooser(photoUri: String?, onClick: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.local_profile_change_photo), color = Color.White,
                 style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(3.dp))
-            Text(stringResource(R.string.local_profile_private_photo),
-                color = Color.White.copy(alpha = 0.65f),
-                style = MaterialTheme.typography.bodySmall)
         }
     }
 }

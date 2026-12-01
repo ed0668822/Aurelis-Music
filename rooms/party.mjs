@@ -11,11 +11,26 @@ function track(t) {
   return {videoId:t.videoId, title:t.title ?? '', artist:t.artist ?? '', durationMs:t.durationMs ?? null,
     fromAutoplay:t.fromAutoplay === true};
 }
+const avatarOrigin = 'https://aurelis-listen-together.onrender.com';
+
+function decodeAvatar(encoded) {
+  if (typeof encoded !== 'string' || encoded.length > 13_656 || !/^[A-Za-z0-9+/]+={0,2}$/.test(encoded)) return null;
+  const bytes = Buffer.from(encoded, 'base64');
+  if (bytes.length < 5 || bytes.length > 10_240 || bytes.toString('base64') !== encoded) return null;
+  const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+    && bytes.at(-2) === 0xff && bytes.at(-1) === 0xd9;
+  return jpeg ? bytes : null;
+}
+
 export function identity(body) {
   for (const key of ['userId','deviceId','displayName']) {
     check(typeof body?.[key] === 'string' && body[key].trim() && body[key].length <= 128, 'invalid_identity');
   }
-  return {userId:body.userId, displayName:body.displayName.trim()};
+  return {
+    userId: body.userId,
+    displayName: body.displayName.trim(),
+    avatar: decodeAvatar(body.avatarJpeg),
+  };
 }
 export function send(ws, payload) {
   if (ws?.readyState !== 1) return;
@@ -38,11 +53,24 @@ export class Party {
     check(!(this.blocked.get(deviceId) > Date.now()), 'recently_kicked', 403);
     check(this.slots.size < this.capacity, 'party_full', 409);
     check(!Array.from(this.slots.values()).some(s => s.deviceId === deviceId), 'already_joined', 409);
-    const you = {...person, memberId:randomUUID(), isHost:!this.slots.size, connected:false, joinedAtMs:Date.now(), lastSeenMs:Date.now()};
+    const {avatar, ...profile} = person;
+    const memberId = randomUUID();
+    const you = {
+      ...profile,
+      memberId,
+      avatarUrl: avatar ? `${avatarOrigin}/api/parties/${this.code}/avatars/${memberId}` : null,
+      isHost: !this.slots.size,
+      connected: false,
+      joinedAtMs: Date.now(),
+      lastSeenMs: Date.now(),
+    };
     const token = randomBytes(32).toString('base64url');
-    this.slots.set(token, {you, deviceId, token});
+    this.slots.set(token, {you, deviceId, token, avatar});
     this.membersChanged();
     return {code:this.code, you, token, party:this.snapshot(), serverMs:Date.now()};
+  }
+  avatarFor(memberId) {
+    return Array.from(this.slots.values()).find(slot => slot.you.memberId === memberId)?.avatar;
   }
   members() { return Array.from(this.slots.values(), slot => slot.you); }
   position() {

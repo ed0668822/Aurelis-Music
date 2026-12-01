@@ -3,13 +3,22 @@
 package com.music.aurelis.data.listentogether
 
 import android.content.Context
+import android.graphics.Bitmap
+import android.util.Base64
+import coil3.SingletonImageLoader
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.request.allowHardware
+import coil3.toBitmap
 import android.os.SystemClock
 import android.content.SharedPreferences
 import android.net.ConnectivityManager
 import android.net.Network
 import com.music.aurelis.AurelisApplication
+import com.music.aurelis.R
 import com.music.aurelis.data.DebugLog as Log
 import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.data.settings.LocalProfile
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.engine.okhttp.OkHttp
@@ -50,6 +59,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -57,6 +67,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.coroutines.CoroutineStart
+import java.io.ByteArrayOutputStream
 import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.TimeUnit
@@ -332,6 +343,7 @@ object ListenTogether {
         }
     }
 
+    private lateinit var applicationContext: Context
     private lateinit var prefs: SharedPreferences
 
     @Volatile
@@ -342,7 +354,8 @@ object ListenTogether {
     private var socketJob: Job? = null
 
     fun init(context: Context) {
-        prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        applicationContext = context.applicationContext
+        prefs = applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         // A legacy membership token belongs only to the origin that issued it.
         val sameOrigin = prefs.getString(KEY_MEMBERSHIP_ORIGIN, null) == defaultServer
         val code = prefs.getString(KEY_CODE, null)
@@ -444,6 +457,7 @@ object ListenTogether {
                 who.userId, who.deviceId, who.name,
                 maxMembers = maxMembers,
                 autoplayEnabled = AppSettings.autoplay.value,
+                avatarJpeg = encodeAvatar(who.avatar),
             ),
         )
 
@@ -499,7 +513,7 @@ object ListenTogether {
         refuseIfRecentlyKicked(cleaned)
         val membership = post(
             "$defaultServer/api/parties/$cleaned/join",
-            JoinRequest(who.userId, who.deviceId, who.name),
+            JoinRequest(who.userId, who.deviceId, who.name, avatarJpeg = encodeAvatar(who.avatar)),
         )
 
         withContext(NonCancellable) {
@@ -568,7 +582,7 @@ object ListenTogether {
             val targetJoinResult = runCatching {
                 post(
                     "$defaultServer/api/parties/$cleanedTargetCode/join",
-                    JoinRequest(who.userId, who.deviceId, who.name),
+                    JoinRequest(who.userId, who.deviceId, who.name, avatarJpeg = encodeAvatar(who.avatar)),
                 )
             }
 
@@ -1048,16 +1062,49 @@ object ListenTogether {
         val profile = account.profiles.firstOrNull { it.profileId == account.activeProfileId }
             ?: account.profiles.firstOrNull()
         val name = nickname.trim().takeIf { it.isNotBlank() }
+            ?: LocalProfile.displayName.value.takeIf { it.isNotBlank() }
             ?: profile?.name?.takeIf { it.isNotBlank() }
             ?: account.name.takeIf { it.isNotBlank() }
-            ?: account.email.substringBefore('@').takeIf { it.isNotBlank() }
-            ?: return null
+            ?: applicationContext.getString(R.string.default_replay_holder)
         return Identity(
             userId = sha256("${account.accountId}:${profile?.profileId.orEmpty()}").take(32),
             deviceId = deviceId(),
-            name = name,
-            avatar = profile?.avatar?.takeIf { it.startsWith("http") },
+            name = name.take(80),
+            avatar = LocalProfile.photoUri.value ?: profile?.avatar?.takeIf { it.startsWith("https://") },
         )
+    }
+
+    /** Re-encode the device's own profile photo before it leaves the device. */
+    private suspend fun encodeAvatar(source: String?): String? {
+        if (source == null) return null
+        return withTimeoutOrNull(3_000L) {
+            withContext(Dispatchers.IO) {
+                try {
+                    val request = ImageRequest.Builder(applicationContext)
+                        .data(source)
+                        .size(96)
+                        .allowHardware(false)
+                        .build()
+                    val result = SingletonImageLoader.get(applicationContext).execute(request)
+                    val bitmap = (result as? SuccessResult)?.image?.toBitmap() ?: return@withContext null
+                    val scale = minOf(1f, 96f / maxOf(bitmap.width, bitmap.height))
+                    val resized = Bitmap.createScaledBitmap(
+                        bitmap,
+                        (bitmap.width * scale).toInt().coerceAtLeast(1),
+                        (bitmap.height * scale).toInt().coerceAtLeast(1),
+                        true,
+                    )
+                    val bytes = ByteArrayOutputStream()
+                    if (resized.compress(Bitmap.CompressFormat.JPEG, 75, bytes) && bytes.size() <= 10_240) {
+                        Base64.encodeToString(bytes.toByteArray(), Base64.NO_WRAP)
+                    } else null
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+            }
+        }
     }
 
     // ------------------------------------------------------- recent kicks --
@@ -1128,6 +1175,8 @@ object ListenTogether {
      * — including answering null in the cases a party cannot be joined at all.
      */
     fun myAvatarUrl(): String? = identity()?.avatar
+
+    fun defaultDisplayName(): String? = identity(nickname = "")?.name
 
     /**
      * This install's identity to the party, independent of who is signed in.

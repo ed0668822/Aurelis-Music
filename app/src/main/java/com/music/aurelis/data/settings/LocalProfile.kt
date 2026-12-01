@@ -9,8 +9,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import java.io.File
 
 /**
- * Single, local-only Aurelis identity. Never sends a photo or a name to Google,
- * Spotify, Listen Together, or any online account.
+ * Profile stored on this device. Listen Together can share the selected name and
+ * a small copy of the photo when the user creates or joins a room.
  */
 object LocalProfile {
     private const val PREFS = "aurelis_local_profile"
