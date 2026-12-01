@@ -8,6 +8,7 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -31,17 +32,17 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -79,18 +80,7 @@ internal sealed interface PartySheet {
     data object Invite : PartySheet
 }
 
-/**
- * This device's own face, lit from behind.
- *
- * The glow is the whole of the decoration on the landing screen, and it is one
- * blurred circle rather than a pattern: the listener's picture is the subject,
- * and a field of shapes around it — the obvious thing to reach for — competes
- * with the one element that is actually about them.
- *
- * It breathes on a long, offset pair of animations so the rise and the fade do
- * not turn over together, which is what a single looping scale reads as: a
- * pulse rather than something lit.
- */
+/** Lightweight radial glow and two overlapping identities; no offscreen blur. */
 @Composable
 internal fun GlowingAvatar(
     url: String?,
@@ -98,152 +88,115 @@ internal fun GlowingAvatar(
     size: Dp = 104.dp,
     glow: Color = MaterialTheme.colorScheme.primary,
 ) {
-    val breathe = rememberInfiniteTransition(label = "partyGlow")
-    val spread by breathe.animateFloat(
-        initialValue = 0.92f,
-        targetValue = 1.14f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2_600, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "partyGlowSpread",
-    )
-    val intensity by breathe.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 0.6f,
-        animationSpec = infiniteRepeatable(
-            // Deliberately not the spread's period: equal periods make the
-            // brightest frame always the widest one, which reads as one object
-            // throbbing instead of light moving.
-            animation = tween(3_400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "partyGlowIntensity",
-    )
-
+    val surface = MaterialTheme.colorScheme.surfaceVariant
+    val outline = MaterialTheme.colorScheme.outline
+    val ink = MaterialTheme.colorScheme.onSurface
     Box(
-        modifier = modifier.size(size * 2.1f),
+        modifier = modifier.fillMaxWidth().height(174.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .size(size * 1.75f)
-                .scale(spread)
-                // Blurred as well as faded to transparent: a radial gradient
-                // alone bands visibly on the dark background at this size.
-                //
-                // Unbounded, which is the whole point: the default edge
-                // treatment clips the blur to the layout rectangle, so a glow
-                // that grows past its own box gets a straight edge sliced
-                // across it — a round light inside a visible square, breathing
-                // in and out of its own corners.
-                .blur(28.dp, BlurredEdgeTreatment.Unbounded)
-                .background(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            glow.copy(alpha = intensity),
-                            glow.copy(alpha = intensity * 0.35f),
-                            Color.Transparent,
-                        ),
-                    ),
-                    shape = CircleShape,
-                ),
-        )
-        if (url != null) {
-            AsyncImage(
-                model = url,
-                contentDescription = null,
-                modifier = Modifier
-                    .size(size)
-                    .clip(CircleShape)
-                    .border(2.dp, Color.White.copy(alpha = 0.12f), CircleShape),
-            )
-        } else {
+        Canvas(Modifier.size(174.dp)) {
+            drawCircle(brush = Brush.radialGradient(listOf(glow.copy(alpha = 0.28f), Color.Transparent)))
+            for (fraction in listOf(0.55f, 0.75f, 0.95f)) {
+                drawCircle(glow.copy(alpha = 0.16f), radius = this.size.minDimension * fraction / 2f, style = Stroke(1.dp.toPx()))
+            }
+            for (i in 0..24) {
+                val x = this.size.width * i / 24f
+                val h = (6 + (i * 17 % 23)).dp.toPx()
+                drawLine(glow.copy(alpha = 0.28f), androidx.compose.ui.geometry.Offset(x, center.y - h / 2), androidx.compose.ui.geometry.Offset(x, center.y + h / 2), strokeWidth = 2.dp.toPx())
+            }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
-                modifier = Modifier
-                    .size(size)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .border(2.dp, Color.White.copy(alpha = 0.12f), CircleShape),
+                Modifier.size(size * 0.76f).clip(CircleShape).background(surface)
+                    .border(1.dp, outline, CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    Icons.Rounded.Person,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(size * 0.45f),
-                )
+                if (url != null) {
+                    AsyncImage(model = url, contentDescription = null, contentScale = ContentScale.Crop,
+                        modifier = Modifier.matchParentSize())
+                } else {
+                    Icon(Icons.Rounded.Person, null, tint = ink, modifier = Modifier.size(32.dp))
+                }
+            }
+            Spacer(Modifier.width(8.dp))
+            Box(
+                Modifier.size(size * 0.76f).background(surface.copy(alpha = 0.72f), CircleShape)
+                    .border(1.dp, outline.copy(alpha = 0.65f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text("+", style = MaterialTheme.typography.headlineMedium, color = ink)
             }
         }
     }
 }
 
-/**
- * What the screen is when there is no party yet.
- *
- * Two doors rather than one, and they are not equals: creating is the common
- * case and gets the filled button; joining is what somebody does who already
- * has a code, and a text button is enough for a person who arrived looking for
- * it.
- */
+/** Entry screen: one primary action, one outlined action, and the current identity. */
 @Composable
 internal fun PartyLanding(
     avatarUrl: String?,
+    profileName: String?,
+    signedIn: Boolean,
     enabled: Boolean,
     onCreate: () -> Unit,
     onJoin: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val colors = MaterialTheme.colorScheme
+    val cardShape = RoundedCornerShape(24.dp)
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 28.dp),
+        modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.height(28.dp))
         GlowingAvatar(url = avatarUrl)
-        Spacer(Modifier.height(20.dp))
         Text(
             text = stringResource(R.string.listen_together_landing_title),
-            style = MaterialTheme.typography.headlineMedium.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = 30.sp,
-            ),
-            color = MaterialTheme.colorScheme.onBackground,
+            style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+            color = colors.onBackground,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(8.dp))
         Text(
             text = stringResource(R.string.listen_together_landing_subtitle),
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(28.dp))
-        Button(
-            onClick = onCreate,
-            enabled = enabled,
-            shape = RoundedCornerShape(percent = 50),
-            modifier = Modifier.fillMaxWidth().height(52.dp),
+        Spacer(Modifier.height(20.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(colors.surfaceVariant, colors.surface)), cardShape)
+                .border(1.dp, colors.outline.copy(alpha = 0.32f), cardShape)
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = stringResource(R.string.listen_together_create_action),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
+            Box(Modifier.size(42.dp).clip(CircleShape).background(colors.surface), contentAlignment = Alignment.Center) {
+                if (avatarUrl != null) AsyncImage(model = avatarUrl, contentDescription = null,
+                    contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
+                else Icon(Icons.Rounded.Person, null, tint = colors.onSurface)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(profileName?.takeIf { it.isNotBlank() } ?: stringResource(
+                    if (signedIn) R.string.signed_in else R.string.local_profile_title),
+                    style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(stringResource(if (signedIn) R.string.listen_together_profile else R.string.not_signed_in),
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
         }
-        Spacer(Modifier.height(6.dp))
-        TextButton(
-            onClick = onJoin,
-            enabled = enabled,
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.listen_together_join_existing),
-                style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+        Spacer(Modifier.height(20.dp))
+        Button(onClick = onCreate, enabled = enabled, shape = RoundedCornerShape(percent = 50),
+            modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            Text(stringResource(R.string.listen_together_create_action), style = MaterialTheme.typography.titleMedium)
         }
+        Spacer(Modifier.height(10.dp))
+        OutlinedButton(onClick = onJoin, enabled = enabled, shape = RoundedCornerShape(percent = 50),
+            modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            Text(stringResource(R.string.listen_together_join_existing), style = MaterialTheme.typography.titleMedium)
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(R.string.listen_together_profile_sharing), style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
     }
 }
 
