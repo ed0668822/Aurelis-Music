@@ -27,6 +27,9 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.EnterTransition
@@ -3024,6 +3027,7 @@ private fun AurelisApp(
                 .snapshotBackdropSource(pageBackdrop, floor = MaterialTheme.colorScheme.background),
         ) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
+                val tabDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
                 AnimatedContent(
                     // Whatever is on top of the back stack — see [AppNavigator].
                     targetState = when {
@@ -3034,29 +3038,9 @@ private fun AurelisApp(
                     // A route's entry is copied when the release pages under it
                     // change, which is not a different page.
                     contentKey = { it.key },
-                    // Tabs swap outright; everything else crossfades.
-                    //
-                    // A tab is not a place you travel to — the bar is the whole
-                    // navigation and it carries its own movement — so a fade
-                    // between two of them only ever reads as a stutter. And it
-                    // cannot read as anything else: neither page paints a
-                    // background, so a crossfade dissolves both through to the
-                    // window and the switch dips through a dimmer frame in the
-                    // middle. Pushing a page or raising Settings is a real
-                    // change of context and keeps the fade.
-                    //
-                    // "Show all" swapping with the Library tab underneath it is
-                    // the same case as a tab swap, not a pushed page: it's still
-                    // that tab, just laid out as a grid instead of a row, sharing
-                    // its background rather than painting its own — so this one
-                    // pair gets the tab's no-fade swap too, in both directions, or
-                    // the dip through a dim frame shows up on every hold of a
-                    // card there. A card opened *from* the grid is a real page
-                    // and keeps the fade, same as one opened from the row.
                     transitionSpec = {
                         val initial = initialState
                         val target = targetState
-                        val tabSwap = initial is AppDestination.Tab && target is AppDestination.Tab
                         val libraryTab = AppDestination.Tab(TAB_LIBRARY)
                         fun AppDestination.isShowAll() =
                             (this as? AppDestination.Route)?.entry?.route is AppRoute.LibraryShowAll
@@ -3065,11 +3049,17 @@ private fun AurelisApp(
                         val from = (initial as? AppDestination.Route)?.entry?.route
                         val to = (target as? AppDestination.Route)?.entry?.route
                         when {
-                            tabSwap || libraryShowAllSwap ->
+                            reducePlayerMotion || libraryShowAllSwap ->
                                 EnterTransition.None togetherWith ExitTransition.None
-                            !reducePlayerMotion && from == null && to == AppRoute.Settings ->
+                            initial is AppDestination.Tab && target is AppDestination.Tab -> {
+                                val direction = if (target.index > initial.index) tabDirection else -tabDirection
+                                val enter = slideInHorizontally(tween(240)) { direction * it / 12 } + fadeIn(tween(200))
+                                val exit = slideOutHorizontally(tween(160)) { -direction * it / 16 } + fadeOut(tween(140))
+                                enter togetherWith exit
+                            }
+                            from == null && to == AppRoute.Settings ->
                                 slideInVertically(tween(380)) { it } togetherWith ExitTransition.None
-                            !reducePlayerMotion && from == AppRoute.Settings && to == null ->
+                            from == AppRoute.Settings && to == null ->
                                 (EnterTransition.None togetherWith slideOutVertically(tween(180)) { it })
                                     .apply { targetContentZIndex = -1f }
                             else -> fadeIn(tween(180)) togetherWith fadeOut(tween(180))
