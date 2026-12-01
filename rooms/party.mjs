@@ -51,7 +51,17 @@ export class Party {
   members() { return Array.from(this.slots.values(), slot => slot.you); }
   position() {
     const p = this.playback;
-    return p.positionMs + (p.isPlaying ? Math.max(0, Date.now()-p.anchorMs) : 0);
+    const position = p.positionMs + (p.isPlaying ? Math.max(0, Date.now()-p.anchorMs) : 0);
+    return p.track?.durationMs > 0 ? Math.min(position,p.track.durationMs) : position;
+  }
+  finishLastTrack() {
+    const p = this.playback;
+    const duration = p.track?.durationMs;
+    if (!p.isPlaying || !(duration > 0) || this.queue.index < this.queue.items.length-1 || this.position() < duration) return;
+    p.isPlaying = false;
+    p.positionMs = duration;
+    p.anchorMs = p.updatedAtMs = Date.now();
+    p.seq++;
   }
   state() {
     return {...this.playback, effectivePositionMs:this.position(), queueLength:this.queue.items.length,
@@ -110,16 +120,23 @@ export class Party {
         break;
       case 'setTrack': {
         const song = track(f.track);
-        let i = q.items.findIndex(item => item.videoId === song.videoId);
-        if (i < 0) { q.items = [song]; i = 0; }
-        select(i, f.isPlaying !== false); p.positionMs = f.positionMs ?? 0; q.seq++; break;
+        const matches = q.items.flatMap((item,index) => item.videoId === song.videoId ? [index] : []);
+        const i = matches.reduce((best,index) => best === -1 || Math.abs(index-q.index) < Math.abs(best-q.index) ? index : best,-1);
+        select(i,f.isPlaying !== false);
+        p.track = song;
+        p.isPlaying = f.isPlaying !== false;
+        p.positionMs = f.positionMs ?? 0;
+        q.seq++;
+        break;
       }
       case 'setQueue': {
-        check(Array.isArray(f.queue) && f.queue.length <= 100 && (!f.queue.length || integer(f.queueIndex,0,f.queue.length-1)), 'invalid_queue');
+        check(Array.isArray(f.queue) && f.queue.length <= 100 && integer(f.queueIndex,-1,f.queue.length-1), 'invalid_queue');
         const items = f.queue.map(track);
         q.items = items;
-        q.index = items.length ? f.queueIndex : -1;
-        if (items[q.index]?.videoId !== p.track?.videoId) select(q.index, true);
+        q.index = f.queueIndex;
+        if (p.track && items[q.index]?.videoId !== p.track.videoId) {
+          q.index = items.findIndex(item => item.videoId === p.track.videoId);
+        }
         q.seq++; break;
       }
       case 'queueAdd': {
@@ -135,18 +152,18 @@ export class Party {
         q.items.splice(f.toIndex,0,q.items.splice(f.fromIndex,1)[0]);
         q.index = q.items.indexOf(current); q.seq++; break;
       case 'queueClear':
-        q.items = current ? [current] : []; q.index = current ? 0 : -1; q.seq++; break;
+        q.items.splice(q.index+1);
+        q.seq++; break;
       case 'queueRemove': {
-        const i = q.items.findIndex(song => song.videoId === f.videoId);
-        check(i >= 0,'invalid_track'); q.items.splice(i,1);
-        if (current && !q.items.includes(current)) select(Math.min(i,q.items.length-1));
-        else q.index = q.items.indexOf(current);
+        const i = q.items.findIndex((song,index) => index > q.index && song.videoId === f.videoId);
+        check(i >= 0,'invalid_track');
+        q.items.splice(i,1);
         q.seq++; break;
       }
       case 'next': case 'previous': {
         const i = q.index + (f.action === 'next' ? 1 : -1);
-        if (integer(i,0,q.items.length-1)) { select(i,true); q.seq++; }
-        else { p.isPlaying = false; p.positionMs = 0; p.anchorMs = Date.now(); }
+        check(integer(i,0,q.items.length-1),f.action === 'next' ? 'end_of_queue' : 'start_of_queue');
+        select(i,true); q.seq++;
         break;
       }
       default: check(false,'unknown_action');

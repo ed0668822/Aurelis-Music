@@ -1,1 +1,13 @@
-{"name":"aurelis-listen-together","version":"1.0.0","private":true,"license":"GPL-3.0-only","scripts":{"test":"node --test","start":"node server.mjs"},"dependencies":{"ws":"8.23.1"}}
+{
+  "name": "aurelis-listen-together",
+  "version": "1.0.0",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "test": "node --test",
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "ws": "8.23.1"
+  }
+}

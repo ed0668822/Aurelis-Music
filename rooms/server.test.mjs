@@ -22,7 +22,7 @@ test('dos clientes crean, sincronizan, reconectan y abandonan una sala', {timeou
   assert.equal(created.status,201);
   const host = await created.json();
   const path = '/api/parties/'+host.code;
-  assert.match(await (await fetch(base+'/invite/'+host.code)).text(),new RegExp(host.code));
+  assert.match(await (await fetch(base+'/invite/'+host.code)).text(),new RegExp("aurelis://party/"+host.code));
   assert.equal((await (await fetch(base+path+'/preview')).json()).memberCount,1);
   const guest = await (await post(path+'/join',identity('Prueba B'))).json();
   const open = token => {
@@ -54,6 +54,7 @@ test('dos clientes crean, sincronizan, reconectan y abandonan una sala', {timeou
   await control(b,b,'play',{},m => m.error === 'host_only');
   const queue = [{videoId:'demo-a'},{videoId:'demo-b'}];
   await control(a,b,'setQueue',{queue,queueIndex:0},m => m.queue?.items.length === 2);
+  await control(a,b,'setTrack',{track:queue[0],isPlaying:false},m => m.playback?.track?.videoId === 'demo-a');
   await control(a,b,'play',{},m => m.type === 'state' && m.playback.isPlaying);
   await control(a,b,'pause',{},m => m.type === 'state' && !m.playback.isPlaying);
   await control(a,b,'seek',{positionMs:4000},m => m.playback?.positionMs === 4000);

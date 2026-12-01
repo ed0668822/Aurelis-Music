@@ -17,6 +17,7 @@ async function readBody(request) {
 }
 export function createService() {
   const rooms = new Map();
+  const createAttempts = new Map();
   const sockets = new WebSocketServer({noServer:true, maxPayload:131072});
   const server = http.createServer(async (req,res) => {
     const json = (status,body) => {
@@ -25,21 +26,39 @@ export function createService() {
     };
     try {
       if (req.method === 'GET' && req.url === '/healthz') return json(200,{ok:true});
-      const invite = /^\/invite\/([A-Z0-9]{6})$/.exec(req.url);
+      const invite = /^\/invite\/([A-Z0-9]{6})$/i.exec(req.url);
       if (req.method === 'GET' && invite) {
-        check(rooms.has(invite[1]),'no_such_party',404);
-        res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store'});
-        return res.end('Aurelis Music · Escuchar juntos\nCódigo de sala: '+invite[1]);
+        const code = invite[1].toUpperCase();
+        check(rooms.has(code),'no_such_party',404);
+        res.writeHead(200,{
+          'Content-Type':'text/html; charset=utf-8',
+          'Cache-Control':'no-store',
+          'Content-Security-Policy':"default-src 'none'; base-uri 'none'; frame-ancestors 'none'",
+          'Referrer-Policy':'no-referrer',
+        });
+        return res.end(`<!doctype html><html lang="es"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escuchar juntos · Aurelis Music</title>
+<main><h1>Escuchar juntos</h1><p>Código de sala: <strong>${code}</strong></p>
+<p><a href="aurelis://party/${code}">Abrir en Aurelis Music</a></p>
+<p>También puedes abrir Escuchar juntos en Aurelis e introducir el código.</p></main></html>`);
       }
       if (req.method === 'POST' && req.url === '/api/parties') {
         const body = await readBody(req);
         const person = identity(body);
-        check(rooms.size < 100,'server_full',503);
+        const ip = req.headers['x-forwarded-for']?.split(',').at(-1)?.trim() || req.socket.remoteAddress;
+        const now = Date.now();
+        const attempt = createAttempts.get(ip);
+        check(rooms.size < 50 && (attempt || createAttempts.size < 10000),'server_full',503);
+        check(!attempt || attempt.until <= now || attempt.count < 5,'create_rate_limited',429);
         let code;
         do { code = Array.from({length:6},() => alphabet[randomInt(alphabet.length)]).join(''); } while (rooms.has(code));
         const party = new Party(code,body);
         const response = party.join(person,body.deviceId);
         rooms.set(code,party);
+        createAttempts.set(ip, attempt?.until > now
+          ? {until:attempt.until,count:attempt.count+1}
+          : {until:now+60000,count:1});
         return json(201,response);
       }
       const route = /^\/api\/parties\/([A-Z0-9]{6})\/(join|leave|preview)$/.exec(req.url);
@@ -53,6 +72,7 @@ export function createService() {
       check(req.method === 'POST','method_not_allowed',405);
       if (route[2] === 'join') {
         const body = await readBody(req);
+        check(rooms.get(party.code) === party,'no_such_party',404);
         return json(200,party.join(identity(body),body.deviceId));
       }
       check(route[2] === 'leave','method_not_allowed',405);
@@ -109,13 +129,17 @@ export function createService() {
   });
   const sweep = setInterval(() => {
     const now = Date.now();
+    for (const [ip, attempt] of createAttempts) if (attempt.until <= now) createAttempts.delete(ip);
     for (const party of rooms.values()) {
       for (const [device,until] of party.blocked) if (until <= now) party.blocked.delete(device);
       for (const slot of party.slots.values()) {
         if (now-slot.you.lastSeenMs > (slot.ws ? 120000 : 60000)) party.remove(slot,'expired');
       }
       if (!party.slots.size) rooms.delete(party.code);
-      else party.broadcast({type:'state',playback:party.state()});
+      else {
+        party.finishLastTrack();
+        party.broadcast({type:'state',playback:party.state()});
+      }
     }
   },5000).unref();
   server.on('close',() => { clearInterval(sweep); sockets.close(); });
