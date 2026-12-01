@@ -5,6 +5,14 @@ package com.music.aurelis.ui.player
 import com.music.aurelis.sharedui.resources.*
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -99,8 +107,8 @@ private val LANDSCAPE_GUTTER_COMPACT = 20.dp
 
 /**
  * How the right column hands over between the player, the lyrics and the
- * queue. The left column never moves, so a crossfade is the whole transition —
- * the same page being turned, not a panel being opened.
+ * queue. The left column stays anchored; lyrics use a more expressive transition,
+ * while other panes retain the short crossfade.
  */
 private const val LANDSCAPE_PANE_FADE_IN_MS = 220
 private const val LANDSCAPE_PANE_FADE_IN_DELAY_MS = 90
@@ -153,6 +161,7 @@ internal fun LandscapePlayerLayout(
     queuePane: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     Box(modifier = modifier.fillMaxSize()) {
         background(Modifier.fillMaxSize())
 
@@ -207,12 +216,25 @@ internal fun LandscapePlayerLayout(
                 AnimatedContent(
                     targetState = pane,
                     transitionSpec = {
-                        fadeIn(
-                            tween(
-                                LANDSCAPE_PANE_FADE_IN_MS,
-                                delayMillis = LANDSCAPE_PANE_FADE_IN_DELAY_MS,
-                            ),
-                        ) togetherWith fadeOut(tween(LANDSCAPE_PANE_FADE_OUT_MS))
+                        if (reduceMotion) {
+                            EnterTransition.None togetherWith ExitTransition.None
+                        } else if (initialState == PlayerPane.Lyrics || targetState == PlayerPane.Lyrics) {
+                            val direction = if (targetState == PlayerPane.Lyrics) 1 else -1
+                            val ease = CubicBezierEasing(0.22f, 0.85f, 0.25f, 1f)
+                            (slideInVertically(tween(480, easing = ease)) { direction * it / 5 } +
+                                fadeIn(tween(380, easing = ease)) +
+                                scaleIn(tween(480, easing = ease), initialScale = 0.94f)) togetherWith
+                                (slideOutVertically(tween(420, easing = ease)) { -direction * it / 6 } +
+                                    fadeOut(tween(420, easing = ease)) +
+                                    scaleOut(tween(420, easing = ease), targetScale = 0.96f))
+                        } else {
+                            fadeIn(
+                                tween(
+                                    LANDSCAPE_PANE_FADE_IN_MS,
+                                    delayMillis = LANDSCAPE_PANE_FADE_IN_DELAY_MS,
+                                ),
+                            ) togetherWith fadeOut(tween(LANDSCAPE_PANE_FADE_OUT_MS))
+                        }
                     },
                     contentAlignment = Alignment.Center,
                     modifier = Modifier
