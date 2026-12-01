@@ -101,6 +101,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.painter.Painter
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.vectorResource
 import androidx.compose.ui.layout.layout
@@ -1960,12 +1961,14 @@ private fun LosslessOrStats(
             // Same line Tidal, Qobuz and Apple Music draw it at — see
             // [NerdStats.Snapshot.isHiRes].
             text = stringResource(if (nerdStats.isHiRes) Res.string.hi_res_lossless else Res.string.lossless),
+            iconPainter = painterResource(Res.drawable.ic_lossless),
             animated = true,
             modifier = modifier,
         )
         // Show Dolby Atmos only when confirmed by the current decoded stream.
         nerdStats?.isDolbyAtmos == true -> LosslessLabel(
             text = "Dolby Atmos",
+            iconPainter = painterResource(Res.drawable.ic_dolby_atmos),
             animated = true,
             modifier = modifier,
         )
@@ -1982,11 +1985,12 @@ private fun LosslessOrStats(
     }
 }
 
-/** Text-only quality badge; confirmed formats retain their existing shimmer. */
+/** Quality badge with optional original glyph; codec labels stay text-only. */
 @Composable
 private fun LosslessLabel(
     text: String,
     animated: Boolean,
+    iconPainter: Painter? = null,
     modifier: Modifier = Modifier,
     /** Fades the whole label in and out, for a state that is still in progress. */
     pulsing: Boolean = false,
@@ -2020,6 +2024,14 @@ private fun LosslessLabel(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        if (iconPainter != null) {
+            Icon(
+                painter = iconPainter,
+                contentDescription = null,
+                tint = chromeWhite(if (animated) 0.7f else 0.45f),
+            )
+            Spacer(Modifier.width(4.dp))
+        }
         if (animated) {
             ShimmerText(text = text)
         } else {
