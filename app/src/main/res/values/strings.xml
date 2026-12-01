@@ -1036,7 +1036,7 @@
     <string name="listen_together_landing_subtitle">Because music sounds better together. Invite friends to listen and add songs in real time, wherever they are.</string>
     <string name="listen_together_create_action">Create a party</string>
     <string name="listen_together_join_existing">Join existing</string>
-    <string name="listen_together_profile_sharing" tools:ignore="MissingTranslation">Your displayed name and profile photo are shared with the room when you continue.</string>
+    <string name="listen_together_profile_sharing">Your displayed name and profile photo are shared with the room when you continue.</string>
     <string name="listen_together_create_sheet_subtitle">Pick how you’ll show up, and how many can join.</string>
     <string name="listen_together_creating">Creating…</string>
     <string name="listen_together_joining">Joining…</string>

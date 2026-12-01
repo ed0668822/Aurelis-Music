@@ -658,6 +658,7 @@
 
     <!-- Listen together -->
     <string name="listen_together">Dengar bersama</string>
+    <string name="listen_together_profile_sharing">Jika Anda melanjutkan, nama tampilan dan foto profil Anda akan dibagikan kepada peserta ruang.</string>
     <string name="listen_together_subtitle">Bagikan kode dan putar musik yang sama, serempak</string>
     <string name="listen_together_in_party">Dalam pesta · %1$s</string>
     <string name="listen_together_sign_in_footer">Mendengar bersama butuh akun, supaya semua orang di pesta bisa lihat siapa saja yang ikut.</string>
@@ -1055,6 +1056,7 @@
     <string name="auto_unavailable_subtitle">Buka kembali folder lalu coba lagi</string>
 
     <string name="settings_search_hint">Cari pengaturan</string>
+    <string name="settings_lyrics">Lirik</string>
 
     <string name="settings_search_empty">Tidak ada pengaturan yang cocok dengan “%1$s”</string>
 

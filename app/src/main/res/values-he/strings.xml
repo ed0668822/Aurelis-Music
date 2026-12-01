@@ -704,6 +704,7 @@
 
     <!-- Listen together -->
     <string name="listen_together">להאזין ביחד</string>
+    <string name="listen_together_profile_sharing">אם תמשיכו, השם לתצוגה ותמונת הפרופיל שלכם ישותפו עם משתתפי החדר.</string>
     <string name="listen_together_subtitle">שתפו קוד ונגנו את אותה מוזיקה, יחד</string>
     <string name="listen_together_in_party">במסיבה · %1$s</string>
     <string name="listen_together_sign_in_footer">האזנה משותפת דורשת חשבון, כדי שכל מי שבמסיבה יראה מי עוד נמצא בה.</string>
@@ -1103,6 +1104,7 @@
     <string name="auto_unavailable_subtitle">יש לפתוח שוב את התיקייה ולנסות שנית</string>
 
     <string name="settings_search_hint">חיפוש בהגדרות</string>
+    <string name="settings_lyrics">מילות שירים</string>
 
     <string name="settings_search_empty">אין הגדרות התואמות ל-“%1$s”</string>
 

@@ -679,6 +679,7 @@
 
     <!-- Listen together -->
     <string name="listen_together">Gemeinsam hören</string>
+    <string name="listen_together_profile_sharing">Wenn du fortfährst, werden dein Anzeigename und dein Profilbild mit dem Raum geteilt.</string>
     <string name="listen_together_subtitle">Teile einen Code und hört dieselbe Musik, synchron</string>
     <string name="listen_together_in_party">In einer Party · %1$s</string>
     <string name="listen_together_sign_in_footer">Gemeinsames Hören braucht ein Konto, damit jeder in der Party sieht, wer sonst dabei ist.</string>
@@ -1077,6 +1078,7 @@
     <string name="auto_unavailable_subtitle">Öffne den Ordner erneut und versuche es noch einmal</string>
 
     <string name="settings_search_hint">Einstellungen durchsuchen</string>
+    <string name="settings_lyrics">Liedtexte</string>
 
     <string name="settings_search_empty">Keine Einstellung passt zu „%1$s“</string>
 

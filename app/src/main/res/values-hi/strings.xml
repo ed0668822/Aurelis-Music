@@ -679,6 +679,7 @@
 
     <!-- Listen together -->
     <string name="listen_together">साथ में सुनें</string>
+    <string name="listen_together_profile_sharing">आगे बढ़ने पर आपका दिखने वाला नाम और प्रोफ़ाइल फ़ोटो रूम के सदस्यों के साथ साझा की जाएगी।</string>
     <string name="listen_together_subtitle">एक कोड शेयर करें और एक ही म्यूज़िक, एक साथ सुनें</string>
     <string name="listen_together_in_party">पार्टी में · %1$s</string>
     <string name="listen_together_sign_in_footer">साथ में सुनने के लिए अकाउंट चाहिए, ताकि पार्टी में सबको दिखे कि और कौन है।</string>
@@ -1077,6 +1078,7 @@
     <string name="auto_unavailable_subtitle">फ़ोल्डर फिर से खोलें और कोशिश करें</string>
 
     <string name="settings_search_hint">सेटिंग में खोजें</string>
+    <string name="settings_lyrics">गीत के बोल</string>
 
     <string name="settings_search_empty">“%1$s” से मेल खाने वाली कोई सेटिंग नहीं है</string>
 

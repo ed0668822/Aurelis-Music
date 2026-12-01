@@ -825,6 +825,7 @@
     <string name="auto_unavailable_subtitle">Mở lại thư mục và thử lại</string>
 
     <string name="settings_search_hint">Tìm kiếm trong cài đặt</string>
+    <string name="settings_lyrics">Lời bài hát</string>
 
     <string name="settings_search_empty">Không có cài đặt nào khớp với “%1$s”</string>
 
@@ -1033,6 +1034,7 @@
 
 
     <string name="listen_together">Nghe cùng nhau</string>
+    <string name="listen_together_profile_sharing">Khi tiếp tục, tên hiển thị và ảnh hồ sơ của bạn sẽ được chia sẻ với những người trong phòng.</string>
 
     <string name="listen_together_subtitle">Chia sẻ mã để nghe cùng một bài hát đồng bộ</string>
 

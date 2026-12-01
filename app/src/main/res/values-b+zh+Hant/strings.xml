@@ -657,6 +657,7 @@
 
     <!-- Listen together -->
     <string name="listen_together">一起聽</string>
+    <string name="listen_together_profile_sharing">繼續後，你的顯示名稱和個人資料相片將分享給房間內的成員。</string>
     <string name="listen_together_subtitle">分享一個程式碼，同步播放同一首音樂</string>
     <string name="listen_together_in_party">派對中 · %1$s</string>
     <string name="listen_together_sign_in_footer">一起聽需要賬號，這樣派對裡的每個人都能看到還有誰在。</string>
@@ -1054,6 +1055,7 @@
     <string name="auto_unavailable_subtitle">請重新開啟資料夾並再試一次</string>
 
     <string name="settings_search_hint">搜尋設定</string>
+    <string name="settings_lyrics">歌詞</string>
 
     <string name="settings_search_empty">沒有符合「%1$s」的設定</string>
 

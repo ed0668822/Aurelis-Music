@@ -744,6 +744,7 @@
 
     <!-- Listen together -->
     <string name="listen_together">Ascoltare insieme</string>
+    <string name="listen_together_profile_sharing">Continuando, condividerai il nome visualizzato e la foto del profilo con i partecipanti alla stanza.</string>
     <string name="listen_together_subtitle">Condividi un codice e ascoltate la stessa musica, in sincrono</string>
     <string name="listen_together_in_party">In un party · %1$s</string>
     <string name="listen_together_sign_in_footer">Per ascoltare insieme serve un account, così tutti nel party vedono chi altro c’è.</string>
@@ -1016,6 +1017,7 @@
 
 
     <string name="settings_search_hint">Cerca nelle impostazioni</string>
+    <string name="settings_lyrics">Testi</string>
 
     <string name="settings_search_empty">Nessuna impostazione corrisponde a “%1$s”</string>
 

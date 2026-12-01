@@ -658,6 +658,7 @@
 
     <!-- Listen together -->
     <string name="listen_together">一起听</string>
+    <string name="listen_together_profile_sharing">继续后，你的显示名称和头像将分享给房间内的成员。</string>
     <string name="listen_together_subtitle">分享一个代码，同步播放同一首音乐</string>
     <string name="listen_together_in_party">派对中 · %1$s</string>
     <string name="listen_together_sign_in_footer">一起听需要账号，这样派对里的每个人都能看到还有谁在。</string>
@@ -1055,6 +1056,7 @@
     <string name="auto_unavailable_subtitle">请重新打开文件夹并重试</string>
 
     <string name="settings_search_hint">搜索设置</string>
+    <string name="settings_lyrics">歌词</string>
 
     <string name="settings_search_empty">没有与“%1$s”匹配的设置</string>
 

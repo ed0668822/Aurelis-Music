@@ -707,6 +707,7 @@
 
     <!-- Listen together -->
     <string name="listen_together">Слушать вместе</string>
+    <string name="listen_together_profile_sharing">Если продолжить, ваше отображаемое имя и фото профиля будут видны участникам комнаты.</string>
     <string name="listen_together_subtitle">Поделитесь кодом и слушайте одну музыку синхронно</string>
     <string name="listen_together_in_party">В вечеринке · %1$s</string>
     <string name="listen_together_sign_in_footer">Для совместного прослушивания нужен аккаунт, чтобы все участники видели, кто ещё слушает.</string>
@@ -1107,6 +1108,7 @@
     <string name="auto_unavailable_subtitle">Снова откройте папку и повторите попытку</string>
 
     <string name="settings_search_hint">Поиск по настройкам</string>
+    <string name="settings_lyrics">Тексты песен</string>
 
     <string name="settings_search_empty">Нет настроек по запросу «%1$s»</string>
 

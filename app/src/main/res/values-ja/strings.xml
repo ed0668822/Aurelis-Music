@@ -658,6 +658,7 @@
 
     <!-- Listen together -->
     <string name="listen_together">一緒に聴く</string>
+    <string name="listen_together_profile_sharing">続行すると、表示名とプロフィール写真がルームの参加者に共有されます。</string>
     <string name="listen_together_subtitle">コードを共有して、同じ音楽を同時に再生</string>
     <string name="listen_together_in_party">パーティー中 · %1$s</string>
     <string name="listen_together_sign_in_footer">一緒に聴くにはアカウントが必要です。パーティーの全員が、ほかに誰がいるかを見られるようにするためです。</string>
@@ -1056,6 +1057,7 @@
     <string name="auto_unavailable_subtitle">フォルダーを開き直して再試行してください</string>
 
     <string name="settings_search_hint">設定を検索</string>
+    <string name="settings_lyrics">歌詞</string>
 
     <string name="settings_search_empty">“%1$s”に一致する設定はありません</string>
 

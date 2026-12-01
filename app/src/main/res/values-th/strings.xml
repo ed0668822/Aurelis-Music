@@ -704,6 +704,7 @@
 
     <!-- Listen together -->
     <string name="listen_together">ฟังด้วยกัน</string>
+    <string name="listen_together_profile_sharing">เมื่อดำเนินการต่อ ชื่อที่แสดงและรูปโปรไฟล์ของคุณจะแชร์กับผู้เข้าร่วมในห้อง</string>
     <string name="listen_together_subtitle">แชร์รหัสแล้วเล่นเพลงเดียวกันพร้อมกัน</string>
     <string name="listen_together_in_party">อยู่ในปาร์ตี้ · %1$s</string>
     <string name="listen_together_sign_in_footer">การฟังด้วยกันต้องมีบัญชี เพื่อให้ทุกคนในปาร์ตี้เห็นว่ามีใครอยู่ด้วย</string>
@@ -849,6 +850,7 @@
     <string name="unsubscribe">เลิกติดตาม</string>
 
     <string name="settings_search_hint">ค้นหาการตั้งค่า</string>
+    <string name="settings_lyrics">เนื้อเพลง</string>
 
     <string name="settings_search_empty">ไม่มีการตั้งค่าที่ตรงกับ “%1$s”</string>
 

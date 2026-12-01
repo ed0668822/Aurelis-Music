@@ -680,6 +680,7 @@
 
     <!-- Listen together -->
     <string name="listen_together">Écouter ensemble</string>
+    <string name="listen_together_profile_sharing">En continuant, vous partagez votre nom affiché et votre photo de profil avec le salon.</string>
     <string name="listen_together_subtitle">Partagez un code et écoutez la même musique, en même temps</string>
     <string name="listen_together_in_party">Dans une session · %1$s</string>
     <string name="listen_together_sign_in_footer">L\'écoute commune nécessite un compte, pour que chacun puisse voir qui d\'autre participe.</string>
@@ -1078,6 +1079,7 @@
     <string name="auto_unavailable_subtitle">Rouvrez le dossier et réessayez</string>
 
     <string name="settings_search_hint">Rechercher dans les paramètres</string>
+    <string name="settings_lyrics">Paroles</string>
 
     <string name="settings_search_empty">Aucun paramètre ne correspond à « %1$s »</string>
 

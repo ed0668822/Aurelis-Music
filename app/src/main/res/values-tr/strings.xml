@@ -726,6 +726,7 @@
 
     <!-- Listen together -->
     <string name="listen_together">Birlikte dinle</string>
+    <string name="listen_together_profile_sharing">Devam ettiğinde görünen adın ve profil fotoğrafın odadaki katılımcılarla paylaşılır.</string>
     <string name="listen_together_subtitle">Bir kod paylaş, aynı müziği aynı anda dinleyin</string>
     <string name="listen_together_in_party">Partide · %1$s</string>
     <string name="listen_together_sign_in_footer">Birlikte dinlemek için hesap gerekir; böylece partideki herkes kimlerin olduğunu görür.</string>
@@ -1032,6 +1033,7 @@
     <string name="auto_unavailable_subtitle">Klasörü yeniden açıp tekrar deneyin</string>
 
     <string name="settings_search_hint">Ayarlarda ara</string>
+    <string name="settings_lyrics">Şarkı sözleri</string>
 
     <string name="settings_search_empty">“%1$s” ile eşleşen ayar yok</string>
 

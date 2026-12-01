@@ -684,6 +684,7 @@
 
     <!-- Listen together -->
     <string name="listen_together">Ouvir junto</string>
+    <string name="listen_together_profile_sharing">Ao continuar, seu nome de exibição e sua foto de perfil são compartilhados com a sala.</string>
     <string name="listen_together_subtitle">Compartilhe um código e ouçam a mesma música, em sincronia</string>
     <string name="listen_together_in_party">Em uma festa · %1$s</string>
     <string name="listen_together_sign_in_footer">Ouvir junto precisa de uma conta, para que todos na festa vejam quem mais está ouvindo.</string>
@@ -1082,6 +1083,7 @@
     <string name="auto_unavailable_subtitle">Abra a pasta novamente e tente outra vez</string>
 
     <string name="settings_search_hint">Pesquisar configurações</string>
+    <string name="settings_lyrics">Letras</string>
 
     <string name="settings_search_empty">Nenhuma configuração corresponde a “%1$s”</string>
 
