@@ -8,6 +8,7 @@ package com.music.aurelis.ui.screens
 import com.music.aurelis.ui.icons.SfIcons
 import com.music.aurelis.wear.WatchInstaller
 import android.content.Context
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import android.content.Intent
 import android.media.AudioFormat
@@ -20,7 +21,6 @@ import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,9 +32,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -43,7 +41,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.ScrollState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.Apps
@@ -95,7 +92,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
@@ -157,7 +153,6 @@ import com.music.aurelis.ui.components.PillSegmentedControl
 import com.music.aurelis.ui.components.isGlassSupported
 import com.music.aurelis.ui.components.languageDisplayNameRes
 import com.music.aurelis.ui.components.MessageState
-import com.music.aurelis.ui.components.SearchField
 import com.music.aurelis.ui.components.thumbnailBorder
 import com.music.aurelis.ui.performance.resolvePerformanceRefreshRate
 import com.music.aurelis.ui.performance.supportedPerformanceRefreshRates
@@ -226,7 +221,6 @@ fun SettingsScreen(
     onConfirmBitPerfect: (BitPerfectMode) -> Unit,
     /** Asks before a DAC with no settable volume may play at full scale. */
     onConfirmFixedVolume: () -> Unit,
-    contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     /**
      * The category this page is, or null for the main page — which lists the
@@ -467,19 +461,15 @@ fun SettingsScreen(
         }
     }
 
-    SettingsPageLayout(modifier, section, scrollState, contentPadding, onClose) {
+    SettingsPageLayout(
+        title = stringResource(section?.title ?: R.string.settings),
+        root = section == null,
+        scrollState = scrollState,
+        onNavigateBack = onClose,
+        modifier = modifier,
+    ) {
         if (section == null) {
-            SearchField(
-                query = searchQuery,
-                onQueryChange = { searchQuery = it },
-                onSubmit = {},
-                placeholder = stringResource(R.string.settings_search_hint),
-                modifier = Modifier
-                    .padding(start = GROUP_INSET, end = GROUP_INSET, bottom = 4.dp)
-                    .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
-                fieldHeight = 56.dp,
-                fieldShape = CircleShape,
-            )
+            SettingsSearchBox(searchQuery) { searchQuery = it }
 
             val accountTitle = stringResource(R.string.account_integrations)
             val profileTitle = if (signedIn) account?.name.orEmpty() else localName
@@ -489,8 +479,12 @@ fun SettingsScreen(
                 stringResource(R.string.local_profile_title)
             }
             val avatarUrl = if (signedIn) account?.thumbnailUrl else localPhoto
+            val partyTitle = stringResource(R.string.listen_together)
+            val partyStatus = party.code?.let { stringResource(R.string.listen_together_in_party, it) }
+            val partySize = party.members.size.takeIf { party.inParty && it > 1 }
+            val partyTint = settingsIconColor(0xFFBA68C8, 0xFF6A1B9A)
             if (!searching) {
-                SettingsGroup(topSpacing = 18.dp, shape = SettingsCardShape) {
+                SettingsGroup(topSpacing = 12.dp) {
                     SettingsProfileCard(
                         title = profileTitle.ifBlank {
                             if (signedIn) accountTitle else stringResource(R.string.local_profile_title)
@@ -500,38 +494,44 @@ fun SettingsScreen(
                         onClick = onAccountScrobbling,
                     )
                 }
-            }
-            SearchableSettingsGroup(search) {
-                if (searching) {
-                    row(accountTitle, profileTitle, profileSubtitle, "profile", "scrobbling", "last.fm", "listenbrainz") {
-                        SettingsRow(
-                            icon = SfIcons.Person,
-                            title = accountTitle,
-                            subtitle = profileTitle.ifBlank { profileSubtitle },
-                            onClick = onAccountScrobbling,
+                if (AurelisFeatures.LISTEN_TOGETHER_SETTINGS) {
+                    SettingsGroup(topSpacing = 24.dp) {
+                        SettingsDestination(
+                            icon = R.drawable.settings_listen_together,
+                            tint = partyTint,
+                            title = partyTitle,
+                            status = partyStatus ?: stringResource(R.string.listen_together_subtitle),
+                            badge = partySize?.toString(),
+                            onClick = onListenTogether,
                         )
                     }
                 }
-                // Sits with the account rather than with Playback: a party is up to
-                // five signed-in people, and being signed in is the whole of what
-                // the row needs before it will do anything.
-                if (AurelisFeatures.LISTEN_TOGETHER_SETTINGS) {
-                val listenTogetherTitle = stringResource(R.string.listen_together)
-                row(listenTogetherTitle, "jam", "party", "sync", "friends") {
-                    SettingsRow(
-                        icon = SfIcons.Groups,
-                        title = listenTogetherTitle,
-                        subtitle = party.code?.let {
-                            stringResource(R.string.listen_together_in_party, it)
-                        } ?: stringResource(R.string.listen_together_subtitle),
-                        badge = party.members.size.takeIf { party.inParty && it > 1 }?.toString(),
-                        onClick = onListenTogether,
-                    )
-                }
+                SettingsCategoryList(onOpen = onOpenSection)
+            } else {
+                SearchableSettingsGroup(search, topSpacing = 12.dp) {
+                    row(accountTitle, profileTitle, profileSubtitle, "profile", "scrobbling", "last.fm", "listenbrainz") {
+                        SettingsDestination(
+                            icon = R.drawable.settings_profile,
+                            tint = MaterialTheme.colorScheme.primary,
+                            title = accountTitle,
+                            status = profileTitle.ifBlank { profileSubtitle },
+                            onClick = onAccountScrobbling,
+                        )
+                    }
+                    if (AurelisFeatures.LISTEN_TOGETHER_SETTINGS) {
+                        row(partyTitle, "jam", "party", "sync", "friends") {
+                            SettingsDestination(
+                                icon = R.drawable.settings_listen_together,
+                                tint = partyTint,
+                                title = partyTitle,
+                                status = partyStatus,
+                                badge = partySize?.toString(),
+                                onClick = onListenTogether,
+                            )
+                        }
+                    }
                 }
             }
-
-            if (!searching) SettingsCategoryList(onOpen = onOpenSection)
 
             // The row that used to sit at the top of this group was called
             // "Lossless / HQ Audio" and toggled `SourceRegistry.setModuleEnabled` —
@@ -657,7 +657,7 @@ fun SettingsScreen(
             }
 
             if (!searching && watchAvailable) {
-                SettingsGroup(shape = SettingsCardShape) {
+                SettingsGroup {
                     WearOsSettingsRow(onClick = onWearOs)
                 }
             }
@@ -2570,8 +2570,7 @@ private inline fun SearchableSettingsGroup(
     SettingsGroup(
         header = header.takeUnless { inPageHeader },
         footer = footer,
-        topSpacing = if (inPageHeader) 0.dp else topSpacing,
-        shape = SettingsCardShape,
+        topSpacing = if (inPageHeader) 12.dp else topSpacing,
     ) {
         scope.entries.forEachIndexed { index, entry ->
             when {
@@ -2583,91 +2582,6 @@ private inline fun SearchableSettingsGroup(
             }
             entry.content()
         }
-    }
-}
-
-private val SettingsCardShape = RoundedCornerShape(30.dp)
-private val SettingsPanelShape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp)
-
-@Composable
-private fun SettingsPageLayout(
-    modifier: Modifier,
-    section: SettingsCategory?,
-    scrollState: ScrollState,
-    contentPadding: PaddingValues,
-    onClose: () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    if (section != null) {
-        Column(modifier.fillMaxWidth().verticalScroll(scrollState).padding(contentPadding)) {
-            SettingsPageTitle(stringResource(section.title))
-            content()
-        }
-        return
-    }
-    Column(
-        modifier.fillMaxSize()
-            .statusBarsPadding()
-            .padding(top = 16.dp)
-            .clip(SettingsPanelShape)
-            .background(MaterialTheme.colorScheme.surface)
-            .navigationBarsPadding(),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 16.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.settings),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f),
-            )
-            IconButton(
-                onClick = onClose,
-                modifier = Modifier.size(48.dp).background(MaterialTheme.colorScheme.surfaceVariant, CircleShape)
-                    .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
-            ) {
-                Icon(SfIcons.Close, contentDescription = stringResource(R.string.close))
-            }
-        }
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scrollState).padding(bottom = 20.dp)) {
-            content()
-        }
-    }
-}
-
-@Composable
-private fun SettingsProfileCard(
-    title: String,
-    subtitle: String?,
-    avatarUrl: String?,
-    onClick: () -> Unit,
-) {
-    Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick)
-            .heightIn(min = 104.dp).padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        Box(
-            Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.secondaryContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(SfIcons.Person, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-            if (!avatarUrl.isNullOrBlank()) {
-                AsyncImage(avatarUrl, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            }
-        }
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (subtitle != null) {
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-        }
-        Icon(SfIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
     }
 }
 
@@ -2695,7 +2609,6 @@ internal fun SettingsGroup(
     footer: String? = null,
     /** Room above the card, where there is no [header] to provide it. */
     topSpacing: Dp = 26.dp,
-    shape: RoundedCornerShape = GroupShape,
     content: @Composable () -> Unit,
 ) {
     if (header != null) {
@@ -2713,11 +2626,12 @@ internal fun SettingsGroup(
     } else {
         Spacer(Modifier.height(topSpacing))
     }
+    val sheetStyle = LocalSettingsSheetStyle.current
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = GROUP_INSET)
-            .clip(shape)
+            .clip(if (sheetStyle) SettingsCardShape else GroupShape)
             .background(MaterialTheme.colorScheme.surfaceVariant),
     ) {
         content()
@@ -2738,9 +2652,10 @@ internal fun SettingsGroup(
 
 @Composable
 internal fun RowDivider() {
+    val sheetStyle = LocalSettingsSheetStyle.current
     HorizontalDivider(
-        modifier = Modifier.padding(start = TEXT_INSET),
-        thickness = 0.5.dp,
+        modifier = Modifier.padding(start = TEXT_INSET, end = if (sheetStyle) 16.dp else 0.dp),
+        thickness = if (sheetStyle) 1.dp else 0.5.dp,
         color = MaterialTheme.colorScheme.outline,
     )
 }
@@ -2911,12 +2826,12 @@ internal fun Badge(text: String) {
 
 @Composable
 internal fun Chevron() {
-    Icon(
-        SfIcons.ChevronRight,
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-        modifier = Modifier.size(20.dp),
-    )
+    val tint = MaterialTheme.colorScheme.onSurfaceVariant
+    if (LocalSettingsSheetStyle.current) {
+        SettingsGlyph(R.drawable.settings_next, tint, Modifier.size(18.dp))
+    } else {
+        Icon(SfIcons.ChevronRight, contentDescription = null, tint = tint.copy(alpha = 0.7f), modifier = Modifier.size(20.dp))
+    }
 }
 
 /** A continuous setting: label and current value on one line, track beneath. */
@@ -3032,34 +2947,23 @@ internal fun SegmentedControl(
  * page lists them. Account, Listen Together and Audio quality aren't here:
  * they stay on the main page, where they always were.
  */
-enum class SettingsCategory(@param:StringRes val title: Int) {
-    DOWNLOADS(R.string.downloads),
-    PLAYBACK(R.string.playback),
-    CONTENT_PREFERENCES(R.string.content_preferences),
-    APPEARANCE(R.string.appearance),
-    LYRICS(R.string.settings_lyrics),
-    PERFORMANCE(R.string.performance),
-    LOCAL_MUSIC(R.string.local_music),
-    STORAGE(R.string.storage),
-    YOUR_DATA(R.string.your_data),
-    MISCELLANEOUS(R.string.miscellaneous),
-    LANGUAGE(R.string.language),
-    ;
-
-    val icon: ImageVector
-        get() = when (this) {
-            DOWNLOADS -> SfIcons.Download
-            PLAYBACK -> SfIcons.PlayCircle
-            CONTENT_PREFERENCES -> SfIcons.Video
-            APPEARANCE -> SfIcons.Appearance
-            LYRICS -> Icons.AutoMirrored.Rounded.Notes
-            PERFORMANCE -> SfIcons.Performance
-            LOCAL_MUSIC -> SfIcons.LibraryMusic
-            STORAGE -> SfIcons.Storage
-            YOUR_DATA -> SfIcons.YourData
-            MISCELLANEOUS -> SfIcons.Miscellaneous
-            LANGUAGE -> SfIcons.Language
-        }
+enum class SettingsCategory(
+    @param:StringRes val title: Int,
+    @param:DrawableRes val glyph: Int,
+    val darkIcon: Long,
+    val lightIcon: Long,
+) {
+    DOWNLOADS(R.string.downloads, R.drawable.settings_downloads, 0xFF81C784, 0xFF2E7D32),
+    PLAYBACK(R.string.playback, R.drawable.settings_playback, 0xFF7986CB, 0xFF283593),
+    CONTENT_PREFERENCES(R.string.content_preferences, R.drawable.settings_content, 0xFF4DB6AC, 0xFF00695C),
+    APPEARANCE(R.string.appearance, R.drawable.settings_appearance, 0xFFBA68C8, 0xFF6A1B9A),
+    LYRICS(R.string.settings_lyrics, R.drawable.settings_lyrics, 0xFF4DD0E1, 0xFF00838F),
+    PERFORMANCE(R.string.performance, R.drawable.settings_performance, 0xFFFF8A65, 0xFFD84315),
+    LOCAL_MUSIC(R.string.local_music, R.drawable.settings_library, 0xFF64B5F6, 0xFF1565C0),
+    STORAGE(R.string.storage, R.drawable.settings_storage, 0xFF90A4AE, 0xFF37474F),
+    YOUR_DATA(R.string.your_data, R.drawable.settings_data, 0xFFA1887F, 0xFF4E342E),
+    MISCELLANEOUS(R.string.miscellaneous, R.drawable.settings_misc, 0xFF90A4AE, 0xFF37474F),
+    LANGUAGE(R.string.language, R.drawable.settings_language, 0xFF64B5F6, 0xFF1565C0),
 }
 
 /** The settings whose options are a page of their own — see [SettingsChoicePage]. */
@@ -3082,15 +2986,15 @@ private val settingsCategoryGroups = listOf(
 @Composable
 private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
     for (group in settingsCategoryGroups) {
-        SettingsGroup(topSpacing = 22.dp, shape = SettingsCardShape) {
+        SettingsGroup(topSpacing = 24.dp) {
             group.filter { it != SettingsCategory.DOWNLOADS || AurelisFeatures.DOWNLOADS_SETTINGS }
                 .forEachIndexed { index, category ->
                     if (index > 0) RowDivider()
-                    SettingsRow(
-                        icon = category.icon,
+                    SettingsDestination(
+                        icon = category.glyph,
+                        tint = settingsIconColor(category.darkIcon, category.lightIcon),
                         title = stringResource(category.title),
                         onClick = { onOpen(category) },
-                        iconTint = settingsCategoryIconTint(category),
                     )
                 }
         }
@@ -3098,17 +3002,8 @@ private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
 }
 
 @Composable
-private fun settingsCategoryIconTint(category: SettingsCategory): Color {
-    val dark = MaterialTheme.colorScheme.surfaceVariant.luminance() < 0.3f
-    return when (category) {
-        SettingsCategory.APPEARANCE -> if (dark) Color(0xFFE292DF) else Color(0xFF913E99)
-        SettingsCategory.PLAYBACK -> if (dark) Color(0xFFA9AAFB) else Color(0xFF5156A7)
-        SettingsCategory.LYRICS -> if (dark) Color(0xFF6DD5DD) else Color(0xFF176E77)
-        SettingsCategory.LOCAL_MUSIC -> if (dark) Color(0xFF7FBEFF) else Color(0xFF275D9E)
-        SettingsCategory.PERFORMANCE -> if (dark) Color(0xFFF2A987) else Color(0xFF90472A)
-        else -> MaterialTheme.colorScheme.primary
-    }
-}
+private fun settingsIconColor(dark: Long, light: Long): Color =
+    Color(if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) dark else light)
 
 /**
  * One of [SettingsChoiceKind]'s settings as a page: its options in a card,
@@ -3120,18 +3015,18 @@ private fun settingsCategoryIconTint(category: SettingsCategory): Color {
 fun SettingsChoicePage(
     choice: SettingsChoiceKind,
     onChosen: () -> Unit,
+    onBack: () -> Unit,
     /** Asks before a bit-perfect mode is turned on — see [SettingsScreen]. */
     onConfirmBitPerfect: (BitPerfectMode) -> Unit,
-    contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    Column(
-        modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(contentPadding),
+    SettingsPageLayout(
+        title = stringResource(choice.title),
+        root = false,
+        scrollState = rememberScrollState(),
+        onNavigateBack = onBack,
+        modifier = modifier,
     ) {
-        SettingsPageTitle(stringResource(choice.title))
         when (choice) {
             SettingsChoiceKind.AUDIO_QUALITY_WIFI, SettingsChoiceKind.AUDIO_QUALITY_CELLULAR -> {
                 val wifi = choice == SettingsChoiceKind.AUDIO_QUALITY_WIFI
@@ -3248,7 +3143,7 @@ internal fun <T> ChoiceGroup(
     val haptics = LocalHapticFeedback.current
     // Every page it is the body of leads with its large heading — see
     // [SettingsPageTitle], whose own bottom padding is all the room it needs.
-    SettingsGroup(footer = footer, topSpacing = 0.dp) {
+    SettingsGroup(footer = footer, topSpacing = if (LocalSettingsSheetStyle.current) 12.dp else 0.dp) {
         options.forEachIndexed { index, option ->
             if (index > 0) {
                 HorizontalDivider(

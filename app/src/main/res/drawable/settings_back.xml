@@ -1,0 +1,7 @@
+<!-- Outlines from cupertino_icons 2.0.0, MIT. See settings_cupertino_icons_license. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24"
+    android:autoMirrored="true">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M14.625 4.781Q14.906 4.5 15.516 4.5Q15.938 4.5 16.219 4.781Q16.5 5.062 16.5 5.531Q16.5 5.906 16.219 6.188L10.5 11.906L16.219 17.719Q16.5 18 16.5 18.469Q16.5 18.938 16.219 19.219Q15.938 19.5 15.516 19.5Q14.906 19.5 14.625 19.219L7.734 12.469Q7.5 12.234 7.5 11.953Q7.5 11.766 7.734 11.531Z" />
+</vector>

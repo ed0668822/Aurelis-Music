@@ -27,6 +27,7 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -905,6 +906,7 @@ private fun AurelisApp(
     val detailActiveShelf = artistShelfRoute?.shelf
     /** The route on screen, or null when a release page or a tab is. */
     val route = visibleEntry?.route
+    val settingsSheetVisible = route == AppRoute.Settings || route is AppRoute.SettingsSection || route is AppRoute.SettingsChoice
     /**
      * The release page at the top of its stack, whether or not a route
      * covers it. Most things want [detail] — the one actually on screen.
@@ -3060,10 +3062,17 @@ private fun AurelisApp(
                             (this as? AppDestination.Route)?.entry?.route is AppRoute.LibraryShowAll
                         val libraryShowAllSwap = (initial.isShowAll() && target == libraryTab) ||
                             (target.isShowAll() && initial == libraryTab)
-                        if (tabSwap || libraryShowAllSwap) {
-                            EnterTransition.None togetherWith ExitTransition.None
-                        } else {
-                            fadeIn(tween(180)) togetherWith fadeOut(tween(180))
+                        val from = (initial as? AppDestination.Route)?.entry?.route
+                        val to = (target as? AppDestination.Route)?.entry?.route
+                        when {
+                            tabSwap || libraryShowAllSwap ->
+                                EnterTransition.None togetherWith ExitTransition.None
+                            !reducePlayerMotion && from == null && to == AppRoute.Settings ->
+                                slideInVertically(tween(380)) { it } togetherWith ExitTransition.None
+                            !reducePlayerMotion && from == AppRoute.Settings && to == null ->
+                                (EnterTransition.None togetherWith slideOutVertically(tween(180)) { it })
+                                    .apply { targetContentZIndex = -1f }
+                            else -> fadeIn(tween(180)) togetherWith fadeOut(tween(180))
                         }
                     },
                     modifier = Modifier
@@ -3273,8 +3282,8 @@ private fun AurelisApp(
                             SettingsChoicePage(
                                 choice = pageRoute.choice,
                                 onChosen = { navigator.pop() },
+                                onBack = goBack,
                                 onConfirmBitPerfect = { confirmBitPerfect = it },
-                                contentPadding = listPadding,
                             )
                         } else if (pageRoute == AppRoute.Settings || pageRoute is AppRoute.SettingsSection) {
                             // The main page and every category's page are the
@@ -3308,7 +3317,6 @@ private fun AurelisApp(
                                 onEditSignatureApi = { editingSignatureApi = true },
                                 onConfirmBitPerfect = { confirmBitPerfect = it },
                                 onConfirmFixedVolume = { confirmFixedVolume = true },
-                                contentPadding = listPadding,
                             )
                         } else if (page != null) {
                             // Local Music, Downloads and the other device folders are
@@ -4155,7 +4163,7 @@ private fun AurelisApp(
                             (header * fadeRamp)).coerceIn(0f, 1f)
                     }
                 }
-                if (route != AppRoute.Settings && (reduceDynamicBlur || !glassActive || !progressiveBlur)) {
+                if (!settingsSheetVisible && (reduceDynamicBlur || !glassActive || !progressiveBlur)) {
                     BottomFadeScrim(
                         pageColor = chromePageColor,
                         modifier = Modifier
@@ -4163,7 +4171,7 @@ private fun AurelisApp(
                             .rotate(180f)
                             .graphicsLayer { alpha = topFadeAlpha },
                     )
-                } else if (route != AppRoute.Settings) {
+                } else if (!settingsSheetVisible) {
                     TopFadeBlur(
                         hazeState = hazeState,
                         pageColor = chromePageColor,
@@ -4173,7 +4181,7 @@ private fun AurelisApp(
                     )
                 }
 
-                if (route != AppRoute.Settings) FrostedTopBar(
+                if (!settingsSheetVisible) FrostedTopBar(
                     title = when (route) {
                         AppRoute.Spotify -> stringResource(R.string.spotify)
                         AppRoute.Downloads -> stringResource(R.string.downloads)
@@ -4500,7 +4508,7 @@ private fun AurelisApp(
                 )
 
                 // Drawn before the bars so their own glass reads on top of it.
-                if (route != AppRoute.Settings) BottomFadeScrim(
+                if (!settingsSheetVisible) BottomFadeScrim(
                     withMiniPlayer = player.song != null,
                     // Not the wash: by the foot of the screen the page has finished
                     // easing out of it and into this, so this is what is actually
@@ -4512,7 +4520,7 @@ private fun AurelisApp(
                 // Whichever bar is drawing reports its height here, for the
                 // guard to read at layout — never in composition, see the guard.
                 val floatingBarsHeight = remember { mutableIntStateOf(0) }
-                if (route != AppRoute.Settings) FloatingBarsTapGuard(
+                if (!settingsSheetVisible) FloatingBarsTapGuard(
                     barsHeight = { floatingBarsHeight.intValue },
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
@@ -4533,7 +4541,7 @@ private fun AurelisApp(
                     }
                 }
 
-                if (route != AppRoute.Settings && glassActive) Column(
+                if (!settingsSheetVisible && glassActive) Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .widthIn(max = FLOATING_BAR_MAX_WIDTH)
@@ -4585,7 +4593,7 @@ private fun AurelisApp(
                         pull = playerSheetMotion.takeIf { !reducePlayerMotion },
                         modifier = Modifier.fillMaxWidth(),
                     )
-                } else if (route != AppRoute.Settings) Column(
+                } else if (!settingsSheetVisible) Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         // Capped and centred rather than run to the page's edges
