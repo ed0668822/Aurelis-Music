@@ -1616,4 +1616,6 @@
     <string name="intelligence_neural">神經網路相似度（ONNX）</string>
     <string name="intelligence_neural_description">%1$d 首歌曲具有現有節奏與人聲模型的描述特徵。無須額外模型或解碼。</string>
     <string name="intelligence_neural_training">ARE Neural v2：%1$d 個訓練樣本 · 訓練損失：%2$s</string>
+    <string name="intelligence_training_readiness">神經網路訓練準備狀態</string>
+    <string name="intelligence_training_readiness_description">正向樣本：%1$d · 負向樣本：%2$d。訓練神經網路至少需要兩個正向及兩個負向樣本。在此期間，自適應模型會持續學習。</string>
 </resources>

@@ -1639,4 +1639,6 @@
     <string name="intelligence_neural">Similarité neuronale (ONNX)</string>
     <string name="intelligence_neural_description">%1$d titres avec des descripteurs issus des modèles de rythme et de voix existants. Aucun modèle ni décodage supplémentaire.</string>
     <string name="intelligence_neural_training">ARE Neural v2 : %1$d exemples d’entraînement · Perte d’entraînement : %2$s</string>
+    <string name="intelligence_training_readiness">Préparation du réseau neuronal</string>
+    <string name="intelligence_training_readiness_description">Exemples positifs : %1$d · Exemples négatifs : %2$d. Au moins deux exemples de chaque type sont nécessaires pour entraîner le réseau. En attendant, le modèle adaptatif continue à apprendre.</string>
 </resources>

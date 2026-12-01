@@ -1620,4 +1620,6 @@
     <string name="intelligence_neural">ความคล้ายคลึงเชิงประสาท (ONNX)</string>
     <string name="intelligence_neural_description">%1$d เพลงมีตัวบ่งชี้จากโมเดลจังหวะและเสียงร้องเดิม ไม่เพิ่มโมเดลหรือการถอดรหัส</string>
     <string name="intelligence_neural_training">ARE Neural v2: ตัวอย่างฝึก %1$d รายการ · ค่าความสูญเสียการฝึก: %2$s</string>
+    <string name="intelligence_training_readiness">ความพร้อมในการฝึกโครงข่ายประสาท</string>
+    <string name="intelligence_training_readiness_description">ตัวอย่างเชิงบวก: %1$d · ตัวอย่างเชิงลบ: %2$d ต้องมีตัวอย่างแต่ละประเภทอย่างน้อยสองรายการเพื่อฝึกโครงข่ายประสาท ระหว่างนี้โมเดลปรับตัวจะยังคงเรียนรู้ต่อไป</string>
 </resources>

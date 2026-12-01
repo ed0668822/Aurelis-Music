@@ -1595,4 +1595,6 @@
     <string name="intelligence_neural">Sinirsel benzerlik (ONNX)</string>
     <string name="intelligence_neural_description">%1$d parçada mevcut ritim ve vokal modellerinden tanımlayıcılar var. Ek model veya kod çözme yok.</string>
     <string name="intelligence_neural_training">ARE Neural v2: %1$d eğitim örneği · Eğitim kaybı: %2$s</string>
+    <string name="intelligence_training_readiness">Sinir ağı eğitim hazırlığı</string>
+    <string name="intelligence_training_readiness_description">Olumlu örnekler: %1$d · Olumsuz örnekler: %2$d. Sinir ağını eğitmek için her türden en az iki örnek gerekir. Bu sırada uyarlanabilir model öğrenmeye devam eder.</string>
 </resources>

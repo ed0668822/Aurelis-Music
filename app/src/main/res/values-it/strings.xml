@@ -1577,4 +1577,6 @@
     <string name="intelligence_neural">Somiglianza neurale (ONNX)</string>
     <string name="intelligence_neural_description">%1$d brani con descrittori dei modelli di ritmo e voce esistenti. Nessun modello o decodifica aggiuntivi.</string>
     <string name="intelligence_neural_training">ARE Neural v2: %1$d esempi di addestramento · Perdita di addestramento: %2$s</string>
+    <string name="intelligence_training_readiness">Preparazione della rete neurale</string>
+    <string name="intelligence_training_readiness_description">Esempi positivi: %1$d · Esempi negativi: %2$d. Sono necessari almeno due esempi di ciascun tipo per addestrare la rete neurale. Nel frattempo, il modello adattivo continua a imparare.</string>
 </resources>

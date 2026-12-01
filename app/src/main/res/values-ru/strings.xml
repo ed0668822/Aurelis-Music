@@ -1672,4 +1672,6 @@
     <string name="intelligence_neural">Нейронное сходство (ONNX)</string>
     <string name="intelligence_neural_description">%1$d треков с признаками существующих моделей ритма и вокала. Без дополнительной модели и декодирования.</string>
     <string name="intelligence_neural_training">ARE Neural v2: %1$d обучающих примеров · Потери обучения: %2$s</string>
+    <string name="intelligence_training_readiness">Готовность нейросети к обучению</string>
+    <string name="intelligence_training_readiness_description">Положительные примеры: %1$d · Отрицательные примеры: %2$d. Для обучения нейросети требуется не менее двух примеров каждого типа. Тем временем адаптивная модель продолжает учиться.</string>
 </resources>

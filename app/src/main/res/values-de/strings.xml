@@ -1638,4 +1638,6 @@
     <string name="intelligence_neural">Neuronale Ähnlichkeit (ONNX)</string>
     <string name="intelligence_neural_description">%1$d Titel mit Merkmalen vorhandener Rhythmus- und Gesangsmodelle. Kein zusätzliches Modell oder Dekodieren.</string>
     <string name="intelligence_neural_training">ARE Neural v2: %1$d Trainingsbeispiele · Trainingsverlust: %2$s</string>
+    <string name="intelligence_training_readiness">Bereitschaft für das neuronale Training</string>
+    <string name="intelligence_training_readiness_description">Positive Beispiele: %1$d · Negative Beispiele: %2$d. Zum Trainieren des neuronalen Netzes sind mindestens zwei Beispiele jeder Art erforderlich. In der Zwischenzeit lernt das adaptive Modell weiter.</string>
 </resources>

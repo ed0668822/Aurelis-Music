@@ -1488,4 +1488,6 @@
     <string name="intelligence_neural">신경망 유사도 (ONNX)</string>
     <string name="intelligence_neural_description">기존 리듬 및 보컬 모델의 특징값이 있는 곡 %1$d개. 추가 모델 또는 디코딩 없음.</string>
     <string name="intelligence_neural_training">ARE Neural v2: 학습 예제 %1$d개 · 학습 손실: %2$s</string>
+    <string name="intelligence_training_readiness">신경망 학습 준비 상태</string>
+    <string name="intelligence_training_readiness_description">긍정적 예제: %1$d개 · 부정적 예제: %2$d개. 신경망 학습에는 각 유형의 예제가 최소 2개씩 필요합니다. 그동안에도 적응형 모델은 계속 학습합니다.</string>
 </resources>

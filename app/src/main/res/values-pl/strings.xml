@@ -1692,4 +1692,6 @@
     <string name="intelligence_neural">Podobieństwo neuronowe (ONNX)</string>
     <string name="intelligence_neural_description">%1$d utworów z deskryptorami z istniejących modeli rytmu i wokalu. Bez dodatkowego modelu ani dekodowania.</string>
     <string name="intelligence_neural_training">ARE Neural v2: %1$d przykładów treningowych · Strata treningowa: %2$s</string>
+    <string name="intelligence_training_readiness">Gotowość do treningu sieci neuronowej</string>
+    <string name="intelligence_training_readiness_description">Przykłady pozytywne: %1$d · Przykłady negatywne: %2$d. Do trenowania sieci neuronowej potrzebne są co najmniej dwa przykłady każdego rodzaju. W tym czasie model adaptacyjny nadal się uczy.</string>
 </resources>

@@ -1614,4 +1614,6 @@
     <string name="intelligence_neural">Kemiripan neural (ONNX)</string>
     <string name="intelligence_neural_description">%1$d lagu dengan deskriptor dari model ritme dan vokal yang ada. Tanpa model atau dekode tambahan.</string>
     <string name="intelligence_neural_training">ARE Neural v2: %1$d contoh pelatihan · Loss pelatihan: %2$s</string>
+    <string name="intelligence_training_readiness">Kesiapan pelatihan jaringan saraf</string>
+    <string name="intelligence_training_readiness_description">Contoh positif: %1$d · Contoh negatif: %2$d. Setidaknya diperlukan dua contoh dari setiap jenis untuk melatih jaringan saraf. Sementara itu, model adaptif terus belajar.</string>
 </resources>

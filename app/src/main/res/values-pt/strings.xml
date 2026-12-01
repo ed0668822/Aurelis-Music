@@ -1643,4 +1643,6 @@
     <string name="intelligence_neural">Semelhança neuronal (ONNX)</string>
     <string name="intelligence_neural_description">%1$d faixas com descritores dos modelos de ritmo e voz existentes. Sem modelo ou descodificação adicionais.</string>
     <string name="intelligence_neural_training">ARE Neural v2: %1$d exemplos de treino · Perda de treino: %2$s</string>
+    <string name="intelligence_training_readiness">Preparação da rede neuronal</string>
+    <string name="intelligence_training_readiness_description">Exemplos positivos: %1$d · Exemplos negativos: %2$d. São necessários pelo menos dois exemplos de cada tipo para treinar a rede neuronal. Entretanto, o modelo adaptativo continua a aprender.</string>
 </resources>

@@ -1666,4 +1666,6 @@
     <string name="intelligence_neural">דמיון עצבי (ONNX)</string>
     <string name="intelligence_neural_description">%1$d רצועות עם מאפיינים ממודלי קצב ושירה קיימים. ללא מודל או פענוח נוסף.</string>
     <string name="intelligence_neural_training">ARE Neural v2: %1$d דוגמאות אימון · הפסד אימון: %2$s</string>
+    <string name="intelligence_training_readiness">מוכנות לאימון הרשת העצבית</string>
+    <string name="intelligence_training_readiness_description">דוגמאות חיוביות: %1$d · דוגמאות שליליות: %2$d. לאימון הרשת העצבית נדרשות לפחות שתי דוגמאות מכל סוג. בינתיים המודל המסתגל ממשיך ללמוד.</string>
 </resources>

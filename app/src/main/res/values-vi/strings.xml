@@ -1554,4 +1554,6 @@
     <string name="intelligence_neural">Độ tương đồng nơ-ron (ONNX)</string>
     <string name="intelligence_neural_description">%1$d bài hát có đặc trưng từ mô hình nhịp và giọng hát hiện có. Không thêm mô hình hoặc giải mã.</string>
     <string name="intelligence_neural_training">ARE Neural v2: %1$d mẫu huấn luyện · Mất mát huấn luyện: %2$s</string>
+    <string name="intelligence_training_readiness">Mức độ sẵn sàng huấn luyện mạng nơ-ron</string>
+    <string name="intelligence_training_readiness_description">Mẫu tích cực: %1$d · Mẫu tiêu cực: %2$d. Cần ít nhất hai mẫu mỗi loại để huấn luyện mạng nơ-ron. Trong thời gian đó, mô hình thích ứng vẫn tiếp tục học.</string>
 </resources>

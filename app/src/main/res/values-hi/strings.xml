@@ -1638,4 +1638,6 @@
     <string name="intelligence_neural">न्यूरल समानता (ONNX)</string>
     <string name="intelligence_neural_description">%1$d गीतों में मौजूदा ताल और स्वर मॉडल के वर्णक हैं। अतिरिक्त मॉडल या डिकोडिंग नहीं।</string>
     <string name="intelligence_neural_training">ARE Neural v2: %1$d प्रशिक्षण उदाहरण · प्रशिक्षण लॉस: %2$s</string>
+    <string name="intelligence_training_readiness">न्यूरल नेटवर्क प्रशिक्षण की तैयारी</string>
+    <string name="intelligence_training_readiness_description">सकारात्मक उदाहरण: %1$d · नकारात्मक उदाहरण: %2$d। नेटवर्क को प्रशिक्षित करने के लिए प्रत्येक प्रकार के कम से कम दो उदाहरण आवश्यक हैं। इस बीच अनुकूलनशील मॉडल सीखता रहता है।</string>
 </resources>
