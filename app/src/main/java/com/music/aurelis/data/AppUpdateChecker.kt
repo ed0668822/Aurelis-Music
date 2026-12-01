@@ -21,6 +21,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.Request
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.File
+import java.security.MessageDigest
 
 /**
  * Aurelis ships as a sideloaded APK off GitHub Releases rather than through
@@ -41,6 +42,8 @@ object AppUpdateChecker {
         val apkUrl: String?,
         /** The release's own Markdown body, shown as this update's "what's new". */
         val notes: String?,
+        val sha256: String? = null,
+        val size: Long? = null,
     )
 
     private const val CACHE_SUBDIR = "updates"
@@ -80,10 +83,17 @@ object AppUpdateChecker {
             val tag = release["tag_name"]?.jsonPrimitive?.contentOrNull ?: return@runCatching
             val url = release["html_url"]?.jsonPrimitive?.contentOrNull ?: return@runCatching
             val apkUrl = apkAssetUrl(release, Build.SUPPORTED_ABIS)
+            val asset = release["assets"]?.jsonArray?.filterIsInstance<JsonObject>()?.firstOrNull {
+                apkUrl != null && it["browser_download_url"]?.jsonPrimitive?.contentOrNull == apkUrl
+            }
             val notes = release["body"]?.jsonPrimitive?.contentOrNull
             val latest = tag.removePrefix("v")
             if (isNewer(latest, BuildConfig.VERSION_NAME)) {
-                _available.value = UpdateInfo(latest, url, apkUrl, notes)
+                _available.value = UpdateInfo(
+                    latest, url, apkUrl, notes,
+                    asset?.get("digest")?.jsonPrimitive?.contentOrNull,
+                    asset?.get("size")?.jsonPrimitive?.contentOrNull?.toLongOrNull(),
+                )
             }
         }
     }
@@ -155,36 +165,52 @@ object AppUpdateChecker {
             val dir = File(context.cacheDir, CACHE_SUBDIR).apply { mkdirs() }
             // Drop anything left over from an earlier attempt.
             dir.listFiles()?.forEach { it.delete() }
-            val target = File(dir, "aurelis-${info.version}.apk")
+            val target = File.createTempFile("aurelis-update-", ".apk", dir)
+            var verified = false
+            try {
 
-            val request = Request.Builder().url(url).build()
-            Http.client.newCall(request).execute().use { response ->
-                check(response.isSuccessful) { "Download failed: HTTP ${response.code}" }
-                val body = response.body ?: error("Empty download body")
-                val total = body.contentLength().takeIf { it > 0 }
+                val digest = MessageDigest.getInstance("SHA-256")
+                var readTotal = 0L
+                val request = Request.Builder().url(url).build()
+                Http.client.newCall(request).execute().use { response ->
+                    check(response.isSuccessful) { "Download failed: HTTP ${response.code}" }
+                    val body = response.body ?: error("Empty download body")
+                    val total = body.contentLength().takeIf { it > 0 }
 
-                body.byteStream().use { input ->
-                    target.outputStream().use { output ->
-                        val buffer = ByteArray(64 * 1024)
-                        var readTotal = 0L
-                        while (true) {
-                            if (downloadCancelled) {
-                                _download.value = DownloadState.Idle
-                                return@withContext
-                            }
-                            val read = input.read(buffer)
-                            if (read == -1) break
-                            output.write(buffer, 0, read)
-                            readTotal += read
-                            total?.let {
-                                _download.value =
-                                    DownloadState.Downloading((readTotal.toFloat() / it).coerceIn(0f, 1f))
+                    body.byteStream().use { input ->
+                        target.outputStream().use { output ->
+                            val buffer = ByteArray(64 * 1024)
+                            while (true) {
+                                if (downloadCancelled) {
+                                    _download.value = DownloadState.Idle
+                                    return@withContext
+                                }
+                                val read = input.read(buffer)
+                                if (read == -1) break
+                                output.write(buffer, 0, read)
+                                digest.update(buffer, 0, read)
+                                readTotal += read
+                                total?.let {
+                                    _download.value =
+                                        DownloadState.Downloading((readTotal.toFloat() / it).coerceIn(0f, 1f))
+                                }
                             }
                         }
                     }
                 }
+                check(info.size == null || info.size == readTotal) { "Downloaded APK size mismatch" }
+                val actual = digest.digest().joinToString("") { "%02x".format(it) }
+                check(info.sha256 == null || info.sha256.equals("sha256:$actual", ignoreCase = true)) {
+                    "Downloaded APK failed its SHA-256 check"
+                }
+                check(context.packageManager.getPackageArchiveInfo(target.absolutePath, 0)?.packageName == context.packageName) {
+                    "Downloaded APK package mismatch"
+                }
+                verified = true
+                _download.value = DownloadState.Ready(target)
+            } finally {
+                if (!verified) target.delete()
             }
-            _download.value = DownloadState.Ready(target)
         }.onFailure { error ->
             _download.value = if (downloadCancelled) {
                 DownloadState.Idle

@@ -2,6 +2,7 @@
 
 package com.music.aurelis.data.sources.addon
 
+import com.music.aurelis.auth.EncryptedPrefs
 import android.content.Context
 import android.content.SharedPreferences
 import android.security.keystore.KeyGenParameterSpec
@@ -111,8 +112,8 @@ object AddonAuth {
 
     /** Restores the last token, so a process restart doesn't cost a fresh attestation. */
     fun init(context: Context) {
-        testerPrefs = context.getSharedPreferences("aurelis_tester", Context.MODE_PRIVATE)
-        val p = context.getSharedPreferences("aurelis_addon_auth", Context.MODE_PRIVATE)
+        testerPrefs = EncryptedPrefs.open(context, "aurelis_tester_secure", "aurelis_tester")
+        val p = EncryptedPrefs.open(context, "aurelis_addon_auth_secure", "aurelis_addon_auth")
         prefs = p
         val token = p.getString("token", null)
         val alias = p.getString("alias", null)

@@ -86,7 +86,7 @@ class DspChain(
         transition.process(block)
         // The equaliser leaves its overs in place for the stages after it to
         // see; the loudness stage's limiter is what catches whatever survives.
-        loudness.holdLimiter = equalizer.isShaping
+        loudness.holdLimiter = equalizer.isShaping || spatial.enabled || transition.isFiltering || transition.isEchoing
         loudness.process(block)
     }
 
