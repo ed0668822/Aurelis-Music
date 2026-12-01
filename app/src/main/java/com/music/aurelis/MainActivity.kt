@@ -336,8 +336,8 @@ import com.music.aurelis.ui.icons.AurelisIcons
 import androidx.media3.common.Player
 import com.music.aurelis.data.YtMusicRepository
 import com.music.aurelis.data.TopPicks
-import com.music.aurelis.data.model.TopPick
-import com.music.aurelis.data.model.TopPickKind
+import com.music.aurelis.data.stats.ListeningStats
+import com.music.aurelis.data.stats.ReplayPeriod
 import com.music.aurelis.data.model.TopPickMood
 import com.music.aurelis.ui.screens.MoodGridPage
 import com.music.aurelis.ui.player.NowPlayingScreen
@@ -639,11 +639,6 @@ private fun AurelisApp(
     // app in the background or Now Playing pulled up over the page.
     val appForeground = com.music.aurelis.ui.rememberIsForeground()
     val artworkMotion = appForeground && !showNowPlaying
-    // Top Picks turns over each hour; coming back to the app after a
-    // turn-over is an open too.
-    LaunchedEffect(appForeground) {
-        if (appForeground) viewModel.refreshTopPicksIfStale()
-    }
     // Where the two ends of opening and closing the player meet: the mini
     // player's cover reports itself here, the sheet its offset, and the player
     // flies its artwork between them — see [PlayerDock].
@@ -934,7 +929,6 @@ private fun AurelisApp(
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
     val hideTopPicks by AppSettings.hideTopPicks.collectAsStateWithLifecycle()
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
-    // Only what Home draws: Top Picks reads the unfiltered feed from the view model.
     val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents) {
         val loaded = homeState as? UiState.Success
         if (loaded != null && (hideHomeVideos || hideRecents)) {
@@ -948,8 +942,7 @@ private fun AurelisApp(
     }
     val homeLoadingMore by viewModel.homeLoadingMore.collectAsStateWithLifecycle()
     val homeRecentlyPlayedLoading by viewModel.homeRecentlyPlayedLoading.collectAsStateWithLifecycle()
-    val topPicks by viewModel.topPicks.collectAsStateWithLifecycle()
-    val topPicksLoading by viewModel.topPicksLoading.collectAsStateWithLifecycle()
+
 
     // The top bar's icon is the quiet, always-there nudge; this is the
     // once-per-launch popup version of the same news. `updateDialogShown`
@@ -1885,27 +1878,13 @@ private fun AurelisApp(
             }
         }
     }
-    /**
-     * A Top Picks card: opens the release, or starts the station behind it.
-     *
-     * A station is YouTube Music's own queue for it — the Supermix, the
-     * artist's Mix, a mood playlist's radio — fetched only now, on the tap,
-     * and loaded before the player is touched so a failed request leaves the
-     * current queue playing. It then replaces the queue the way [startRadio]
-     * does, and AutoPlay carries it on past its last track.
-     */
-    val openTopPick: (TopPick, String) -> Unit = { pick, label ->
-        val browseId = pick.browseId
-        if (pick.kind == TopPickKind.LATEST_RELEASE && browseId != null) {
-            viewModel.openDetail(
-                browseId = browseId,
-                title = pick.title,
-                subtitle = pick.artistName.orEmpty(),
-                thumbnailUrl = pick.images.firstOrNull(),
-            )
-        } else if (controller != null && !refusedByHost()) {
+    val playMood: (TopPickMood, String) -> Unit = { mood, label ->
+        if (controller != null && !refusedByHost()) {
             val request = ++playRequestGeneration
             scope.launch {
+                val genres = runCatching { ListeningStats.summary(ReplayPeriod.THIS_MONTH) }
+                    .getOrNull()?.genres.orEmpty().take(3).map { it.title.lowercase(java.util.Locale.ROOT) }
+                val pick = TopPicks.moodStation(mood, (genres + TopPicks.regionHints()).distinct())
                 val songs = TopPicks.queue(pick).getOrNull().orEmpty()
                 if (request != playRequestGeneration) return@launch
                 val activeController = controller ?: return@launch
@@ -1928,18 +1907,6 @@ private fun AurelisApp(
                 activeController.commitRadioQueue()
             }
         }
-    }
-    /**
-     * A Find Your Mood tile, on Home or on its Show all grid: that mood's
-     * station, steered by the same scene words the Mood for You card was
-     * built with.
-     */
-    val playMood: (TopPickMood, String) -> Unit = { mood, title ->
-        val hints = topPicks?.firstOrNull { it.kind == TopPickKind.MOOD }?.hints
-        openTopPick(
-            if (hints != null) TopPicks.moodStation(mood, hints) else TopPicks.moodStation(mood),
-            title,
-        )
     }
     val addToQueue: (Song) -> Unit = { song ->
         scope.launch {
@@ -3617,28 +3584,19 @@ private fun AurelisApp(
                                 onLoadMore = viewModel::loadMoreHome,
                                 loadingMore = homeLoadingMore,
                                 recentlyPlayedLoading = homeRecentlyPlayedLoading && !hideRecents,
-                                topPicks = topPicks,
-                                topPicksLoading = topPicksLoading,
-                                listenerName = account?.name,
-                                // Neither shelf is drawn without its callback.
-                                onTopPickClick = openTopPick.takeUnless { hideTopPicks },
+                                showDailyPicks = !hideTopPicks,
+                                libraryShelves = (libraryState as? UiState.Success)?.data?.shelves.orEmpty(),
+                                favorites = remember(likedGroup, youtubeFavorites) {
+                                    (likedGroup?.songs.orEmpty() + youtubeFavorites)
+                                        .distinctBy(Song::videoId).filterNot { it.isUnresolvedSpotify }
+                                },
+                                onPlayFavorites = { songs, label ->
+                                    playFrom(songs.shuffled(), 0, QueueSource(label, PlaybackSourceType.HOME))
+                                },
                                 onMoodClick = playMood.takeUnless { hideHomeMoods },
                                 onMoodsShowAll = { navigator.push(AppRoute.Moods) },
                                 // Nothing on Home is seen while the greeting covers it.
                                 artworkMotion = artworkMotion && !showDiwali,
-                                onTopPickLongPress = { pick ->
-                                    pick.browseId?.let { browseId ->
-                                        onShelfLongPress(
-                                            ShelfItem(
-                                                title = pick.title,
-                                                subtitle = pick.artistName.orEmpty(),
-                                                thumbnailUrl = pick.images.firstOrNull(),
-                                                videoId = null,
-                                                browseId = browseId,
-                                            ),
-                                        )
-                                    }
-                                },
                             )
                             TAB_EXPLORE -> selectedMoodGenre?.let { category ->
                                 MoodGenrePlaylistsScreen(

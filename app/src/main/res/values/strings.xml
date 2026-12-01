@@ -1463,4 +1463,8 @@
     <string name="playlist_youtube_requires_connection">Connect to the internet to create a YouTube Music playlist.</string>
     <string name="youtube_liked_music">Liked music on YouTube Music</string>
     <string name="import_backup_counts">This backup contains %1$d months of history and %2$d settings.</string>
+    <string name="clear_automix_analyses">Clear all AutoMix analyses</string>
+    <string name="clear_automix_description">Removes saved beat and transition data. Your music stays in your library.</string>
+    <string name="automix_cleared">AutoMix analyses cleared</string>
+    <string name="automix_clear_error">Some analyses could not be cleared. Try again.</string>
 </resources>

@@ -79,7 +79,6 @@ import com.music.aurelis.data.model.ROW_ART_PX
 import com.music.aurelis.data.model.ShelfItem
 import com.music.aurelis.data.model.ShelfLayout
 import com.music.aurelis.data.model.Song
-import com.music.aurelis.data.model.TopPick
 import com.music.aurelis.data.model.TopPickMood
 import com.music.aurelis.data.model.UiState
 import java.util.Locale
@@ -150,17 +149,10 @@ fun HomeScreen(
     recentlyPlayedLoading: Boolean = false,
     currentSong: Song? = null,
     isPlaying: Boolean = false,
-    /**
-     * The "Top Picks for You" row above Recents. Null while it has not been
-     * built yet, empty when there is nothing to pick from. The row is only
-     * drawn by a caller that can act on it, i.e. passes [onTopPickClick].
-     */
-    topPicks: List<TopPick>? = null,
-    topPicksLoading: Boolean = false,
-    /** The signed-in account's name, for the personal station's "Name's Station". */
-    listenerName: String? = null,
-    onTopPickClick: ((TopPick, String) -> Unit)? = null,
-    onTopPickLongPress: ((TopPick) -> Unit)? = null,
+    showDailyPicks: Boolean = false,
+    favorites: List<Song> = emptyList(),
+    libraryShelves: List<HomeShelf> = emptyList(),
+    onPlayFavorites: (List<Song>, String) -> Unit = { _, _ -> },
     /** A Find Your Mood tile, and its name. The shelf is only drawn when this is set. */
     onMoodClick: ((TopPickMood, String) -> Unit)? = null,
     /** Find Your Mood's Show all: every mood and activity. */
@@ -214,17 +206,12 @@ fun HomeScreen(
                     )
                 }
             }
-            if (onTopPickClick != null) {
-                when {
-                    !topPicks.isNullOrEmpty() -> item(key = "top-picks") {
-                        TopPicksShelf(
-                            picks = topPicks,
-                            listenerName = listenerName,
-                            onClick = onTopPickClick,
-                            onLongPress = onTopPickLongPress,
-                        )
-                    }
-                    topPicks == null && topPicksLoading && offlineBanner == null -> topPicksSkeleton()
+            if (showDailyPicks) {
+                item(key = "daily-picks") {
+                    DailyPicksShelf(
+                        (state as? UiState.Success)?.data.orEmpty(), libraryShelves, favorites,
+                        onPlayFavorites, onItemClick, onItemLongPress,
+                    )
                 }
             }
             when (state) {

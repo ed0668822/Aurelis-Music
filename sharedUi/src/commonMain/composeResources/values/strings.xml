@@ -289,4 +289,5 @@
     <string name="best_part">Best Part</string>
     <string name="mixes_none">No mixes yet. Keep listening and YouTube Music will make some for you.</string>
     <string name="mixes_yours">Your Mixes</string>
+    <string name="daily_favorites_mix">Favorites Mix</string>
 </resources>

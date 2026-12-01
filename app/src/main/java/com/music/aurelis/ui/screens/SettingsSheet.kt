@@ -363,6 +363,9 @@ fun SettingsScreen(
     var exportStatus by remember { mutableStateOf<String?>(null) }
     var importStatus by remember { mutableStateOf<String?>(null) }
     var pendingImport by remember { mutableStateOf<Backup.BackupFile?>(null) }
+    var confirmClearAnalyses by remember { mutableStateOf(false) }
+    var clearingAnalyses by remember { mutableStateOf(false) }
+    var analysisRefresh by remember { mutableStateOf(0) }
     var confirmClearSongCache by remember { mutableStateOf(false) }
     var showPerformanceWarning by remember { mutableStateOf(false) }
     var showPerformanceConfirmation by remember { mutableStateOf(false) }
@@ -1519,12 +1522,12 @@ fun SettingsScreen(
         if (shows(SettingsCategory.STORAGE)) SearchableSettingsGroup(search, header = stringResource(R.string.storage)) {
             val automixStorageTitle = stringResource(R.string.automix_storage_title)
             row(automixStorageTitle, "automix", "analysis", "storage", "space") {
-                val usage by produceState<AnalysisStore.StorageUsage?>(null, context) {
+                val usage by produceState<AnalysisStore.StorageUsage?>(null, context, analysisRefresh) {
                     value = withContext(Dispatchers.IO) { AnalysisStore { context.filesDir }.storageUsage() }
                 }
                 val saved = usage
                 SettingsRow(
-                    icon = SfIcons.GraphicEq,
+                    icon = SfIcons.Sliders,
                     title = automixStorageTitle,
                     subtitle = if (saved == null) {
                         stringResource(R.string.automix_storage_loading)
@@ -1542,10 +1545,19 @@ fun SettingsScreen(
                     },
                 )
             }
+            val clearAnalysesTitle = stringResource(R.string.clear_automix_analyses)
+            row(clearAnalysesTitle, "automix", "analysis", "storage") {
+                SettingsRow(
+                    icon = SfIcons.Trash,
+                    title = clearAnalysesTitle,
+                    subtitle = stringResource(R.string.clear_automix_description),
+                    onClick = { if (!clearingAnalyses) confirmClearAnalyses = true },
+                )
+            }
             val songCacheLimitTitle = stringResource(R.string.song_cache_limit)
             row(songCacheLimitTitle, "cache", "space", "unlimited") {
                 SliderRow(
-                    icon = SfIcons.Storage,
+                    icon = SfIcons.Dns,
                     title = songCacheLimitTitle,
                     subtitle = when {
                         cacheUnlimited -> stringResource(R.string.song_cache_unlimited_subtitle)
@@ -1566,7 +1578,7 @@ fun SettingsScreen(
             val clearSongCacheTitle = stringResource(R.string.clear_song_cache)
             row(clearSongCacheTitle, "cache", "free space") {
                 SettingsRow(
-                    icon = SfIcons.DeleteSweep,
+                    icon = SfIcons.MusicNote,
                     title = clearSongCacheTitle,
                     subtitle = stringResource(R.string.clear_song_cache_subtitle),
                     onClick = { confirmClearSongCache = true },
@@ -1575,7 +1587,7 @@ fun SettingsScreen(
             val clearImageCacheTitle = stringResource(R.string.clear_image_cache)
             row(clearImageCacheTitle, "cache", "artwork", "free space") {
                 SettingsRow(
-                    icon = SfIcons.DeleteSweep,
+                    icon = SfIcons.Album,
                     title = clearImageCacheTitle,
                     subtitle = stringResource(R.string.clear_image_cache_subtitle),
                     onClick = {
@@ -1894,6 +1906,33 @@ fun SettingsScreen(
     }
 
     // Everything in the Cached songs folder goes with it, so say so first.
+    if (confirmClearAnalyses) {
+        AlertDialog(
+            onDismissRequest = { confirmClearAnalyses = false },
+            title = { Text(stringResource(R.string.clear_automix_analyses)) },
+            text = { Text(stringResource(R.string.clear_automix_description)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmClearAnalyses = false
+                    clearingAnalyses = true
+                    backupScope.launch {
+                        try {
+                            withContext(Dispatchers.IO) { AnalysisStore { context.filesDir }.clearSavedAnalyses() }
+                            Toast.makeText(context, R.string.automix_cleared, Toast.LENGTH_SHORT).show()
+                        } catch (_: java.io.IOException) {
+                            Toast.makeText(context, R.string.automix_clear_error, Toast.LENGTH_LONG).show()
+                        } finally {
+                            analysisRefresh++
+                            clearingAnalyses = false
+                        }
+                    }
+                }) { Text(stringResource(R.string.clear)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClearAnalyses = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
+    }
     if (confirmClearSongCache) {
         AlertDialog(
             onDismissRequest = { confirmClearSongCache = false },
