@@ -1,0 +1,21 @@
+name: Verify deployed listening rooms
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/listening-rooms.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci --prefix rooms
+      - run: npm test --prefix rooms
+        env:
+          PARTY_TEST_ORIGIN: https://aurelis-listen-together.onrender.com
