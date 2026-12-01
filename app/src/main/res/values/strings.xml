@@ -1469,4 +1469,15 @@
     <string name="clear_automix_description">Removes saved beat and transition data. Your music stays in your library.</string>
     <string name="automix_cleared">AutoMix analyses cleared</string>
     <string name="automix_clear_error">Some analyses could not be cleared. Try again.</string>
+    <string name="intelligence_title" tools:ignore="MissingTranslation">Aurelis Intelligence (AI)</string>
+    <string name="intelligence_beta" tools:ignore="MissingTranslation">Beta</string>
+    <string name="intelligence_description" tools:ignore="MissingTranslation">Adaptive music recommendations. Experimental feature.</string>
+    <string name="intelligence_home" tools:ignore="MissingTranslation">Smart Home picks</string>
+    <string name="intelligence_home_description" tools:ignore="MissingTranslation">Personalize Top Picks and genre mixes using your listening habits.</string>
+    <string name="intelligence_autoplay" tools:ignore="MissingTranslation">Intelligent local AutoPlay</string>
+    <string name="intelligence_autoplay_description" tools:ignore="MissingTranslation">Prioritize similar artists and albums in the local queue.</string>
+    <string name="intelligence_privacy" tools:ignore="MissingTranslation">On-device processing</string>
+    <string name="intelligence_privacy_description" tools:ignore="MissingTranslation">The AI adds no network requests. Existing online music sources and listening history remain unchanged.</string>
+    <string name="intelligence_model" tools:ignore="MissingTranslation">ARE Adaptive v1</string>
+    <string name="intelligence_model_description" tools:ignore="MissingTranslation">Learns from plays and favorites. No neural audio model yet.</string>
 </resources>

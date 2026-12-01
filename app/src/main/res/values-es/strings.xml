@@ -1570,4 +1570,15 @@
     <string name="clear_automix_description">Elimina los datos de ritmo y transiciones guardados. Tu música sigue en la biblioteca.</string>
     <string name="automix_cleared">Se borraron los análisis de AutoMix</string>
     <string name="automix_clear_error">Quedan análisis por borrar. Vuelve a intentarlo.</string>
+    <string name="intelligence_title">Aurelis Intelligence (IA)</string>
+    <string name="intelligence_beta">Beta</string>
+    <string name="intelligence_description">Recomendaciones musicales adaptativas. Función experimental.</string>
+    <string name="intelligence_home">Selecciones inteligentes de Inicio</string>
+    <string name="intelligence_home_description">Personaliza las selecciones y mezclas de géneros según tus escuchas.</string>
+    <string name="intelligence_autoplay">AutoPlay local inteligente</string>
+    <string name="intelligence_autoplay_description">Prioriza artistas y álbumes afines en la cola local.</string>
+    <string name="intelligence_privacy">Procesamiento en el dispositivo</string>
+    <string name="intelligence_privacy_description">La IA no añade solicitudes de red. Las fuentes online y el historial de escucha existentes no cambian.</string>
+    <string name="intelligence_model">ARE Adaptive v1</string>
+    <string name="intelligence_model_description">Aprende de reproducciones y favoritos. Aún sin modelo neuronal de audio.</string>
 </resources>

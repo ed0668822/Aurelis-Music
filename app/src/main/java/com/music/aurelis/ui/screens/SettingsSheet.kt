@@ -309,6 +309,9 @@ fun SettingsScreen(
     val squareVideoThumbnails by AppSettings.squareVideoThumbnails.collectAsStateWithLifecycle()
     val hideRecents by AppSettings.hideRecents.collectAsStateWithLifecycle()
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
+    val intelligenceEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
+    val intelligenceHome by AppSettings.intelligenceHome.collectAsStateWithLifecycle()
+    val intelligenceAutoplay by AppSettings.intelligenceAutoplay.collectAsStateWithLifecycle()
     val hideTopPicks by AppSettings.hideTopPicks.collectAsStateWithLifecycle()
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
     val smartVersionAlignment by AppSettings.smartVersionAlignment.collectAsStateWithLifecycle()
@@ -977,6 +980,69 @@ fun SettingsScreen(
                         onClick = onEqualizer,
                     )
                 }
+            }
+        }
+
+        if (shows(SettingsCategory.INTELLIGENCE)) SearchableSettingsGroup(search, header = stringResource(R.string.intelligence_title)) {
+            val title = stringResource(R.string.intelligence_title)
+            row(title, "ai", "ia", "beta", "recommendations", "machine learning") {
+                SettingsRow(
+                    icon = Icons.Rounded.AutoAwesome,
+                    title = title,
+                    badge = stringResource(R.string.intelligence_beta),
+                    subtitle = stringResource(R.string.intelligence_description),
+                    trailing = {
+                        IosSwitch(checked = intelligenceEnabled, onCheckedChange = AppSettings::setIntelligenceEnabled)
+                    },
+                    onClick = { AppSettings.setIntelligenceEnabled(!intelligenceEnabled) },
+                )
+            }
+            val homeTitle = stringResource(R.string.intelligence_home)
+            row(homeTitle, "ai", "ia", "home", "top picks") {
+                SettingsRow(
+                    icon = Icons.Rounded.LibraryMusic,
+                    title = homeTitle,
+                    subtitle = stringResource(R.string.intelligence_home_description),
+                    enabled = intelligenceEnabled,
+                    trailing = {
+                        IosSwitch(checked = intelligenceHome, onCheckedChange = {
+                            if (intelligenceEnabled) AppSettings.setIntelligenceHome(it)
+                        })
+                    },
+                    onClick = { AppSettings.setIntelligenceHome(!intelligenceHome) },
+                )
+            }
+            val autoplayTitle = stringResource(R.string.intelligence_autoplay)
+            row(autoplayTitle, "ai", "ia", "autoplay", "local") {
+                SettingsRow(
+                    icon = Icons.Rounded.PlaylistPlay,
+                    title = autoplayTitle,
+                    subtitle = stringResource(R.string.intelligence_autoplay_description),
+                    enabled = intelligenceEnabled,
+                    trailing = {
+                        IosSwitch(checked = intelligenceAutoplay, onCheckedChange = {
+                            if (intelligenceEnabled) AppSettings.setIntelligenceAutoplay(it)
+                        })
+                    },
+                    onClick = { AppSettings.setIntelligenceAutoplay(!intelligenceAutoplay) },
+                )
+            }
+            val privacyTitle = stringResource(R.string.intelligence_privacy)
+            row(privacyTitle, "privacy", "privacidad", "offline", "ai", "ia") {
+                SettingsRow(
+                    icon = Icons.Rounded.Storage,
+                    title = privacyTitle,
+                    subtitle = stringResource(R.string.intelligence_privacy_description),
+                )
+            }
+            val modelTitle = stringResource(R.string.intelligence_model)
+            row(modelTitle, "model", "beta", "ai", "ia") {
+                SettingsRow(
+                    icon = Icons.Rounded.GraphicEq,
+                    title = modelTitle,
+                    subtitle = stringResource(R.string.intelligence_model_description),
+                    badge = stringResource(R.string.intelligence_beta),
+                )
             }
         }
 
@@ -2955,6 +3021,7 @@ enum class SettingsCategory(
 ) {
     DOWNLOADS(R.string.downloads, R.drawable.settings_downloads, 0xFF81C784, 0xFF2E7D32),
     PLAYBACK(R.string.playback, R.drawable.settings_playback, 0xFF7986CB, 0xFF283593),
+    INTELLIGENCE(R.string.intelligence_title, R.drawable.settings_intelligence, 0xFFB39DDB, 0xFF5E35B1),
     CONTENT_PREFERENCES(R.string.content_preferences, R.drawable.settings_content, 0xFF4DB6AC, 0xFF00695C),
     APPEARANCE(R.string.appearance, R.drawable.settings_appearance, 0xFFBA68C8, 0xFF6A1B9A),
     LYRICS(R.string.settings_lyrics, R.drawable.settings_lyrics, 0xFF4DD0E1, 0xFF00838F),
@@ -2979,7 +3046,7 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
 private val settingsCategoryGroups = listOf(
     listOf(SettingsCategory.APPEARANCE, SettingsCategory.PLAYBACK, SettingsCategory.LYRICS),
     listOf(SettingsCategory.LOCAL_MUSIC, SettingsCategory.DOWNLOADS, SettingsCategory.STORAGE),
-    listOf(SettingsCategory.CONTENT_PREFERENCES, SettingsCategory.PERFORMANCE, SettingsCategory.YOUR_DATA),
+    listOf(SettingsCategory.INTELLIGENCE, SettingsCategory.CONTENT_PREFERENCES, SettingsCategory.PERFORMANCE, SettingsCategory.YOUR_DATA),
     listOf(SettingsCategory.LANGUAGE, SettingsCategory.MISCELLANEOUS),
 )
 
@@ -2994,6 +3061,7 @@ private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
                         icon = category.glyph,
                         tint = settingsIconColor(category.darkIcon, category.lightIcon),
                         title = stringResource(category.title),
+                        badge = if (category == SettingsCategory.INTELLIGENCE) stringResource(R.string.intelligence_beta) else null,
                         onClick = { onOpen(category) },
                     )
                 }

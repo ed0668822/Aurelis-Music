@@ -12,6 +12,7 @@ import com.music.aurelis.data.LocalMediaRepository
 import com.music.aurelis.data.OfflinePlaylists
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.stats.ListeningStats
+import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.AdaptiveTasteModel
 import com.music.aurelis.intelligence.TasteEvidence
 import kotlinx.coroutines.Dispatchers
@@ -49,10 +50,12 @@ internal object LocalAutoplaySource {
             addAll(mediaCandidates)
         }
         // Refit from persisted evidence on IO, independent of the candidate window.
-        val likedSongs = OfflinePlaylists.playlists.value.asSequence()
-            .filter { it.isLiked }.flatMap { it.songs.asSequence() }.take(500)
-            .map { TasteEvidence(it.artist, it.albumName, favorite = true) }.toList()
-        val taste = AdaptiveTasteModel.fit(ListeningStats.currentMonthTasteEvidence() + likedSongs)
+        val taste = if (AppSettings.intelligenceEnabled.value && AppSettings.intelligenceAutoplay.value) {
+            val likedSongs = OfflinePlaylists.playlists.value.asSequence()
+                .filter { it.isLiked }.flatMap { it.songs.asSequence() }.take(500)
+                .map { TasteEvidence(it.artist, it.albumName, favorite = true) }.toList()
+            AdaptiveTasteModel.fit(ListeningStats.currentMonthTasteEvidence() + likedSongs)
+        } else AdaptiveTasteModel.EMPTY
         val chosen = LocalAutoplayRanker.suggest(
             seed = seed, candidates = pool, existing = existing,
             likedUris = OfflinePlaylists.liked.value,

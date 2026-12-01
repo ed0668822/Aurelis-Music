@@ -343,6 +343,8 @@ import com.music.aurelis.data.YtMusicRepository
 import com.music.aurelis.data.TopPicks
 import com.music.aurelis.data.stats.ListeningStats
 import com.music.aurelis.ui.screens.DailyPicksTaste
+import com.music.aurelis.intelligence.AdaptiveTasteModel
+import com.music.aurelis.intelligence.TasteEvidence
 import com.music.aurelis.data.stats.ReplaySummary
 import com.music.aurelis.data.stats.ArtistFacts
 import com.music.aurelis.data.stats.ReplayPeriod
@@ -936,6 +938,9 @@ private fun AurelisApp(
     val homeState by viewModel.home.collectAsStateWithLifecycle()
     val hideRecents by AppSettings.hideRecents.collectAsStateWithLifecycle()
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
+    val intelligenceEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
+    val intelligenceHome by AppSettings.intelligenceHome.collectAsStateWithLifecycle()
+    val useIntelligenceHome = intelligenceEnabled && intelligenceHome
     val hideTopPicks by AppSettings.hideTopPicks.collectAsStateWithLifecycle()
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
     val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents) {
@@ -1420,9 +1425,16 @@ private fun AurelisApp(
             .distinctBy(Song::videoId).filterNot { it.isUnresolvedSpotify }
     }
     val genreFactsRevision by ArtistFacts.revision.collectAsStateWithLifecycle()
-    val dailyPicksTaste by produceState(DailyPicksTaste(), listeningTaste, songsForPicks, favoriteSongsForPicks, genreFactsRevision, hideTopPicks) {
+    val dailyPicksTaste by produceState(DailyPicksTaste(), listeningTaste, songsForPicks, favoriteSongsForPicks, genreFactsRevision, hideTopPicks, useIntelligenceHome) {
         value = if (hideTopPicks) DailyPicksTaste() else withContext(Dispatchers.Default) {
             val history = listeningTaste
+            val model = if (useIntelligenceHome) {
+                val evidence = history?.songs.orEmpty().asSequence().filter { it.plays > 0 }.take(500)
+                    .map { TasteEvidence(it.song.artist, it.song.albumName, it.plays) }.toList()
+                val favorites = favoriteSongsForPicks.take(500)
+                    .map { TasteEvidence(it.artist, it.albumName, favorite = true) }
+                AdaptiveTasteModel.fit(evidence + favorites)
+            } else AdaptiveTasteModel.EMPTY
             val knownSongs = (songsForPicks + favoriteSongsForPicks).associateBy(Song::videoId)
             val youtubeId = Regex("[A-Za-z0-9_-]{11}")
             val heard = history?.songs.orEmpty().mapNotNull { entry ->
@@ -1447,13 +1459,15 @@ private fun AurelisApp(
             }
             val genres = genreScores.entries.sortedByDescending { it.value }.map { it.key }.take(12)
             val mixes = genres.mapNotNull { genre ->
-                val tracks = playable.filter { song -> genresOf(song.artist).any { it.equals(genre, ignoreCase = true) } }
-                    .take(60)
+                val candidates = playable.filter { song -> genresOf(song.artist).any { it.equals(genre, ignoreCase = true) } }
+                val tracks = (if (useIntelligenceHome) candidates.sortedByDescending { model.boost(it.artist, it.albumName) }
+                    else candidates).take(60)
                 if (tracks.size >= 3) genre to tracks else null
             }.take(3).toMap()
+            val artists = (history?.artists.orEmpty().map { it.title } + favoriteSongsForPicks.map { it.artist })
+                .filter { it.isNotBlank() }.distinct()
             DailyPicksTaste(
-                artists = (history?.artists.orEmpty().map { it.title } + favoriteSongsForPicks.map { it.artist })
-                    .filter { it.isNotBlank() }.distinct().take(24),
+                artists = (if (useIntelligenceHome) artists.sortedByDescending { model.boost(it, null) } else artists).take(24),
                 albums = history?.albums.orEmpty().map { it.title }.take(24),
                 genres = genres,
                 genreMixes = mixes,

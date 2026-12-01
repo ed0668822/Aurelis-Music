@@ -504,6 +504,9 @@ object AppSettings {
     val hideHomeVideos = MutableStateFlow(false)
 
     /** Home's Top Picks for You shelf. */
+    val intelligenceEnabled = MutableStateFlow(true)
+    val intelligenceHome = MutableStateFlow(true)
+    val intelligenceAutoplay = MutableStateFlow(true)
     val hideTopPicks = MutableStateFlow(false)
 
     /** Home's Find Your Mood shelf. Explore's moods are a page the listener opened, so they stay. */
@@ -1106,6 +1109,9 @@ object AppSettings {
         preferMusicOnly.value = prefs.getBoolean(KEY_PREFER_MUSIC_ONLY, false)
         hideRecents.value = prefs.getBoolean(KEY_HIDE_RECENTS, false)
         hideHomeVideos.value = prefs.getBoolean(KEY_HIDE_HOME_VIDEOS, false)
+        intelligenceEnabled.value = prefs.getBoolean(KEY_INTELLIGENCE_ENABLED, true)
+        intelligenceHome.value = prefs.getBoolean(KEY_INTELLIGENCE_HOME, true)
+        intelligenceAutoplay.value = prefs.getBoolean(KEY_INTELLIGENCE_AUTOPLAY, true)
         hideTopPicks.value = prefs.getBoolean(KEY_HIDE_TOP_PICKS, false)
         hideHomeMoods.value = prefs.getBoolean(KEY_HIDE_HOME_MOODS, false)
         squareVideoThumbnails.value = prefs.getBoolean(KEY_SQUARE_VIDEO_THUMBNAILS, false)
@@ -1634,6 +1640,21 @@ object AppSettings {
     fun setHideHomeVideos(value: Boolean) {
         hideHomeVideos.value = value
         prefs.edit().putBoolean(KEY_HIDE_HOME_VIDEOS, value).apply()
+    }
+
+    fun setIntelligenceEnabled(value: Boolean) {
+        intelligenceEnabled.value = value
+        prefs.edit().putBoolean(KEY_INTELLIGENCE_ENABLED, value).apply()
+    }
+
+    fun setIntelligenceHome(value: Boolean) {
+        intelligenceHome.value = value
+        prefs.edit().putBoolean(KEY_INTELLIGENCE_HOME, value).apply()
+    }
+
+    fun setIntelligenceAutoplay(value: Boolean) {
+        intelligenceAutoplay.value = value
+        prefs.edit().putBoolean(KEY_INTELLIGENCE_AUTOPLAY, value).apply()
     }
 
     fun setHideTopPicks(value: Boolean) {
@@ -2518,6 +2539,9 @@ object AppSettings {
     private const val KEY_PREFER_MUSIC_ONLY = "prefer_music_only"
     private const val KEY_HIDE_RECENTS = "hide_recents"
     private const val KEY_HIDE_HOME_VIDEOS = "hide_home_videos"
+    private const val KEY_INTELLIGENCE_ENABLED = "intelligence_enabled"
+    private const val KEY_INTELLIGENCE_HOME = "intelligence_home"
+    private const val KEY_INTELLIGENCE_AUTOPLAY = "intelligence_autoplay"
     private const val KEY_HIDE_TOP_PICKS = "hide_top_picks"
     private const val KEY_HIDE_HOME_MOODS = "hide_home_moods"
     private const val KEY_SQUARE_VIDEO_THUMBNAILS = "square_video_thumbnails"
