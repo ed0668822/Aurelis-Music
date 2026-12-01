@@ -169,12 +169,14 @@ fun LibraryScreen(
             val shelves = (state as? UiState.Success)?.data?.shelves.orEmpty()
             val linkedIds = links.mapNotNullTo(HashSet()) { it.item.browseId }
             val playlistShelf = shelves.firstOrNull { it.title == PLAYLISTS } ?: HomeShelf(PLAYLISTS, emptyList())
+            val localItems = localPlaylistShelf?.items.orEmpty()
+            val remoteItems = playlistShelf.items.filterNot { it.browseId in linkedIds || it.browseId in hiddenPlaylistIds }
             val playlists = playlistShelf.copy(
-                items = playlistShelf.items.filterNot { it.browseId in linkedIds || it.browseId in hiddenPlaylistIds },
+                items = (localItems + remoteItems).distinctBy { it.browseId ?: it.title },
             ).pinnedFirst(pinnedPlaylists)
             item(key = "shelf:$PLAYLISTS") {
                 PlaylistShelf(
-                    shelf = if (signedIn && youtubePlaylistTitle != null) playlists.copy(title = youtubePlaylistTitle) else playlists,
+                    shelf = if (localPlaylistShelf == null && signedIn && youtubePlaylistTitle != null) playlists.copy(title = youtubePlaylistTitle) else playlists,
                     onItemClick = onShelfItemClick,
                     onItemLongPress = onShelfItemLongPress,
                     onNewPlaylist = onNewPlaylist,
@@ -183,16 +185,6 @@ fun LibraryScreen(
                     onShowAll = { onShowAll(playlists) },
                     pinnedPlaylists = pinnedPlaylists,
                 )
-            }
-            if (localPlaylistShelf != null && localPlaylistShelf.items.isNotEmpty()) {
-                item(key = "local-playlists") {
-                    LibraryGridShelf(
-                        shelf = localPlaylistShelf,
-                        onItemClick = onShelfItemClick,
-                        onItemLongPress = onShelfItemLongPress,
-                        onShowAll = { onShowAll(localPlaylistShelf) },
-                    )
-                }
             }
             if (signedIn && !offline) {
                 when (state) {

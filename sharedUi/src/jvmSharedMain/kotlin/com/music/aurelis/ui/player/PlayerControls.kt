@@ -98,6 +98,8 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
@@ -1985,7 +1987,8 @@ private fun LosslessOrStats(
                     text = codec,
                     animated = true,
                     iconPainter = rememberVectorPainter(Icons.Rounded.GraphicEq),
-                    iconSize = 13.dp,
+                    iconSize = 15.dp,
+                    codecWave = true,
                     modifier = modifier,
                 )
             }
@@ -2004,6 +2007,7 @@ private fun LosslessLabel(
     pulsing: Boolean = false,
     /** Unspecified draws [iconPainter] at its own size. */
     iconSize: Dp = Dp.Unspecified,
+    codecWave: Boolean = false,
 ) {
     // Only while asked for, and not at all under "Reduce animation": the
     // label then just holds still, which says "waiting" well enough.
@@ -2038,12 +2042,39 @@ private fun LosslessLabel(
         val tint = chromeWhite(if (animated) 0.7f else 0.45f)
         // At the drawable's own size — the wave is wide, the double-D
         // nearly square, and one box squashed one of them.
-        Icon(
-            painter = iconPainter,
-            contentDescription = null,
-            tint = tint,
-            modifier = if (iconSize.isSpecified) Modifier.size(iconSize) else Modifier,
-        )
+        if (codecWave) {
+            val phase = if (!reduceAnimation) {
+                rememberInfiniteTransition(label = "codecWave").animateFloat(
+                    initialValue = 0f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(tween(1600, easing = LinearEasing)),
+                    label = "codecWavePhase",
+                )
+            } else null
+            Canvas(Modifier.size(width = 19.dp, height = 13.dp)) {
+                val heights = listOf(0.30f, 0.65f, 0.95f, 0.65f, 0.30f)
+                heights.forEachIndexed { index, height ->
+                    val wave = if (phase == null) 1f else
+                        (0.78 + 0.22 * kotlin.math.cos((phase.value * 2 - index * 0.28) * kotlin.math.PI)).toFloat()
+                    val half = size.height * height * wave / 2
+                    val x = size.width * (index + 0.5f) / heights.size
+                    drawLine(
+                        color = tint.copy(alpha = tint.alpha * (0.72f + 0.28f * wave)),
+                        start = Offset(x, center.y - half),
+                        end = Offset(x, center.y + half),
+                        strokeWidth = 1.7.dp.toPx(),
+                        cap = StrokeCap.Round,
+                    )
+                }
+            }
+        } else {
+            Icon(
+                painter = iconPainter,
+                contentDescription = null,
+                tint = tint,
+                modifier = if (iconSize.isSpecified) Modifier.size(iconSize) else Modifier,
+            )
+        }
         Spacer(Modifier.width(4.dp))
         if (animated) {
             ShimmerText(text = text)

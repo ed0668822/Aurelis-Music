@@ -1082,7 +1082,7 @@ private fun AurelisApp(
     val offlinePlaylistGroups = remember(offlinePlaylists, youtubeFavorites) {
         offlinePlaylists.map { playlist ->
             val group = playlist.toGroup()
-            if (playlist.isLiked) group.copy(songs = group.songs + youtubeFavorites) else group
+            if (playlist.isLiked) group.copy(songs = (group.songs + youtubeFavorites).distinctBy { it.localUri ?: it.videoId }) else group
         }
     }
     val likedGroup = offlinePlaylistGroups.firstOrNull { OfflinePlaylists.isLikedPage(it.browseId) }
@@ -4015,21 +4015,20 @@ private fun AurelisApp(
                                 val localBody: LazyListScope.() -> Unit = {
                                     item(key = "library-local-heading") {
                                         Column {
-                                            Text(
-                                                text = localTitle,
-                                                style = MaterialTheme.typography.headlineLarge,
-                                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
-                                                    .semantics { heading() },
-                                            )
                                         Column(
                                             modifier = Modifier
                                                 .fillMaxWidth()
                                                 .padding(horizontal = 20.dp, vertical = 6.dp)
                                                 .libraryGlass(animate = glassActive && !reduceDynamicBlur)
-                                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                                                .padding(horizontal = 20.dp, vertical = 20.dp),
                                         ) {
+                                            Text(
+                                                text = localTitle,
+                                                style = MaterialTheme.typography.headlineLarge,
+                                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.semantics { heading() },
+                                            )
                                             Text(
                                                 text = when {
                                                     !canReadLocal -> stringResource(R.string.storage_required_read)
