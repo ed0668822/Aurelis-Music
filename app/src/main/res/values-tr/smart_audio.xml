@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smart_audio_title">Akıllı ses</string>
+    <string name="intelligence_title">Aurelis Intelligence (YZ)</string>
+    <string name="intelligence_beta">Beta</string>
+    <string name="intelligence_description">Uyarlanabilir müzik önerileri. Deneysel özellik.</string>
+    <string name="intelligence_home">Akıllı ana ekran önerileri</string>
+    <string name="intelligence_home_description">Dinleme alışkanlıklarına göre öne çıkan önerileri ve tür mikslerini kişiselleştirir.</string>
+    <string name="intelligence_autoplay">Akıllı yerel otomatik oynatma</string>
+    <string name="intelligence_autoplay_description">Yerel kuyrukta benzer sanatçılara ve albümlere öncelik verir.</string>
+    <string name="intelligence_privacy">Cihazda işleme</string>
+    <string name="intelligence_privacy_description">YZ ek ağ isteği oluşturmaz. Mevcut çevrim içi müzik kaynakları ve dinleme geçmişi değişmez.</string>
+    <string name="intelligence_model">ARE Adaptive v1</string>
+    <string name="intelligence_model_description">Çalmalardan ve favorilerden öğrenir. Henüz sinir ağı tabanlı ses modeli yok.</string>
+</resources>

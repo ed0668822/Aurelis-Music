@@ -881,63 +881,6 @@ fun SettingsScreen(
                     }
                 }
             }
-            val automixTitle = stringResource(R.string.automix)
-            row(automixTitle, "crossfade", "smart fade", "mix") {
-                BypassedByBitPerfect(bitPerfectReady) {
-                    SettingsRow(
-                        icon = SfIcons.AutoAwesome,
-                        title = automixTitle,
-                        subtitle = if (smartFade) {
-                            stringResource(R.string.automix_enabled_subtitle)
-                        } else {
-                            stringResource(R.string.automix_disabled_subtitle)
-                        },
-                        trailing = {
-                            IosSwitch(
-                                checked = smartFade,
-                                onCheckedChange = AppSettings::setSmartFadeEnabled,
-                            )
-                        },
-                        onClick = { AppSettings.setSmartFadeEnabled(!smartFade) },
-                    )
-                }
-            }
-            // BitChord's original AutoMix artwork preferences. The mini
-            // transition is independent from the expanded player's cover.
-            // Legacy experimental effect values remain readable in settings
-            // storage but no longer appear as controls for the restored engine.
-            if (smartFade) {
-                val artworkTitle = stringResource(R.string.automix_artwork_transition)
-                row(artworkTitle, "automix", "cover", "animation", "artwork") {
-                    SettingsSubRow(
-                        title = artworkTitle,
-                        subtitle = stringResource(R.string.automix_artwork_transition_subtitle),
-                        checked = autoMixArtworkEnabled,
-                        onCheckedChange = AppSettings::setAutoMixArtworkEnabled,
-                    )
-                }
-                val miniArtworkTitle = stringResource(R.string.automix_mini_artwork_transition)
-                row(miniArtworkTitle, "automix", "mini player", "cover") {
-                    SettingsSubRow(
-                        title = miniArtworkTitle,
-                        subtitle = stringResource(R.string.automix_mini_artwork_transition_subtitle),
-                        checked = autoMixMiniArtworkEnabled,
-                        onCheckedChange = AppSettings::setAutoMixMiniArtworkEnabled,
-                    )
-                }
-            }
-            val automixPerformanceTitle = stringResource(R.string.automix_performance)
-            row(automixPerformanceTitle, "cpu", "battery") {
-                BypassedByBitPerfect(bitPerfectReady) {
-                    SettingsRow(
-                        icon = SfIcons.Tune,
-                        title = automixPerformanceTitle,
-                        subtitle = stringResource(R.string.automix_performance_subtitle),
-                        value = automixPerformance.localizedLabel(),
-                        onClick = { onOpenChoice(SettingsChoiceKind.AUTOMIX_PERFORMANCE) },
-                    )
-                }
-            }
             val skipSilenceTitle = stringResource(R.string.skip_silence)
             row(skipSilenceTitle, "silence") {
                 BypassedByBitPerfect(bitPerfectReady) {
@@ -1043,6 +986,66 @@ fun SettingsScreen(
                     subtitle = stringResource(R.string.intelligence_model_description),
                     badge = stringResource(R.string.intelligence_beta),
                 )
+            }
+        }
+
+        if (shows(SettingsCategory.INTELLIGENCE)) SearchableSettingsGroup(search, header = stringResource(R.string.automix)) {
+            val automixTitle = stringResource(R.string.automix)
+            row(automixTitle, "crossfade", "smart fade", "mix") {
+                BypassedByBitPerfect(bitPerfectReady) {
+                    SettingsRow(
+                        icon = SfIcons.Waves,
+                        title = automixTitle,
+                        subtitle = if (smartFade) {
+                            stringResource(R.string.automix_enabled_subtitle)
+                        } else {
+                            stringResource(R.string.automix_disabled_subtitle)
+                        },
+                        trailing = {
+                            IosSwitch(
+                                checked = smartFade,
+                                onCheckedChange = AppSettings::setSmartFadeEnabled,
+                            )
+                        },
+                        onClick = { AppSettings.setSmartFadeEnabled(!smartFade) },
+                    )
+                }
+            }
+            // BitChord's original AutoMix artwork preferences. The mini
+            // transition is independent from the expanded player's cover.
+            // Legacy experimental effect values remain readable in settings
+            // storage but no longer appear as controls for the restored engine.
+            if (smartFade) {
+                val artworkTitle = stringResource(R.string.automix_artwork_transition)
+                row(artworkTitle, "automix", "cover", "animation", "artwork") {
+                    SettingsSubRow(
+                        title = artworkTitle,
+                        subtitle = stringResource(R.string.automix_artwork_transition_subtitle),
+                        checked = autoMixArtworkEnabled,
+                        onCheckedChange = AppSettings::setAutoMixArtworkEnabled,
+                    )
+                }
+                val miniArtworkTitle = stringResource(R.string.automix_mini_artwork_transition)
+                row(miniArtworkTitle, "automix", "mini player", "cover") {
+                    SettingsSubRow(
+                        title = miniArtworkTitle,
+                        subtitle = stringResource(R.string.automix_mini_artwork_transition_subtitle),
+                        checked = autoMixMiniArtworkEnabled,
+                        onCheckedChange = AppSettings::setAutoMixMiniArtworkEnabled,
+                    )
+                }
+            }
+            val automixPerformanceTitle = stringResource(R.string.automix_performance)
+            row(automixPerformanceTitle, "cpu", "battery") {
+                BypassedByBitPerfect(bitPerfectReady) {
+                    SettingsRow(
+                        icon = SfIcons.Tune,
+                        title = automixPerformanceTitle,
+                        subtitle = stringResource(R.string.automix_performance_subtitle),
+                        value = automixPerformance.localizedLabel(),
+                        onClick = { onOpenChoice(SettingsChoiceKind.AUTOMIX_PERFORMANCE) },
+                    )
+                }
             }
         }
 
@@ -3021,7 +3024,7 @@ enum class SettingsCategory(
 ) {
     DOWNLOADS(R.string.downloads, R.drawable.settings_downloads, 0xFF81C784, 0xFF2E7D32),
     PLAYBACK(R.string.playback, R.drawable.settings_playback, 0xFF7986CB, 0xFF283593),
-    INTELLIGENCE(R.string.intelligence_title, R.drawable.settings_intelligence, 0xFFB39DDB, 0xFF5E35B1),
+    INTELLIGENCE(R.string.smart_audio_title, R.drawable.settings_smart_audio, 0xFFB39DDB, 0xFF5E35B1),
     CONTENT_PREFERENCES(R.string.content_preferences, R.drawable.settings_content, 0xFF4DB6AC, 0xFF00695C),
     APPEARANCE(R.string.appearance, R.drawable.settings_appearance, 0xFFBA68C8, 0xFF6A1B9A),
     LYRICS(R.string.settings_lyrics, R.drawable.settings_lyrics, 0xFF4DD0E1, 0xFF00838F),
@@ -3044,9 +3047,9 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
 }
 
 private val settingsCategoryGroups = listOf(
-    listOf(SettingsCategory.APPEARANCE, SettingsCategory.PLAYBACK, SettingsCategory.LYRICS),
+    listOf(SettingsCategory.APPEARANCE, SettingsCategory.PLAYBACK, SettingsCategory.INTELLIGENCE, SettingsCategory.LYRICS),
     listOf(SettingsCategory.LOCAL_MUSIC, SettingsCategory.DOWNLOADS, SettingsCategory.STORAGE),
-    listOf(SettingsCategory.INTELLIGENCE, SettingsCategory.CONTENT_PREFERENCES, SettingsCategory.PERFORMANCE, SettingsCategory.YOUR_DATA),
+    listOf(SettingsCategory.CONTENT_PREFERENCES, SettingsCategory.PERFORMANCE, SettingsCategory.YOUR_DATA),
     listOf(SettingsCategory.LANGUAGE, SettingsCategory.MISCELLANEOUS),
 )
 
@@ -3061,7 +3064,6 @@ private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
                         icon = category.glyph,
                         tint = settingsIconColor(category.darkIcon, category.lightIcon),
                         title = stringResource(category.title),
-                        badge = if (category == SettingsCategory.INTELLIGENCE) stringResource(R.string.intelligence_beta) else null,
                         onClick = { onOpen(category) },
                     )
                 }

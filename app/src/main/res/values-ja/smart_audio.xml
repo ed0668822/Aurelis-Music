@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smart_audio_title">スマートオーディオ</string>
+    <string name="intelligence_title">Aurelis Intelligence (AI)</string>
+    <string name="intelligence_beta">ベータ</string>
+    <string name="intelligence_description">適応型の音楽おすすめ。試験的な機能です。</string>
+    <string name="intelligence_home">ホームのスマートおすすめ</string>
+    <string name="intelligence_home_description">再生履歴の傾向に基づいて、おすすめやジャンルミックスをパーソナライズします。</string>
+    <string name="intelligence_autoplay">スマートローカル自動再生</string>
+    <string name="intelligence_autoplay_description">ローカルキューで似たアーティストやアルバムを優先します。</string>
+    <string name="intelligence_privacy">端末内処理</string>
+    <string name="intelligence_privacy_description">AIによるネットワークリクエストの追加はありません。既存のオンライン音楽ソースと再生履歴は変更されません。</string>
+    <string name="intelligence_model">ARE Adaptive v1</string>
+    <string name="intelligence_model_description">再生とお気に入りから学習します。ニューラル音声モデルはまだありません。</string>
+</resources>

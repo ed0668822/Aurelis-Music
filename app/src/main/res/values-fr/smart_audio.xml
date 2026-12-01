@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smart_audio_title">Audio intelligent</string>
+    <string name="intelligence_title">Aurelis Intelligence (IA)</string>
+    <string name="intelligence_beta">Bêta</string>
+    <string name="intelligence_description">Recommandations musicales adaptatives. Fonction expérimentale.</string>
+    <string name="intelligence_home">Sélections intelligentes de l’accueil</string>
+    <string name="intelligence_home_description">Personnalise les meilleures suggestions et les mixes par genre selon vos habitudes d’écoute.</string>
+    <string name="intelligence_autoplay">Lecture automatique locale intelligente</string>
+    <string name="intelligence_autoplay_description">Privilégie les artistes et albums similaires dans la file locale.</string>
+    <string name="intelligence_privacy">Traitement sur l’appareil</string>
+    <string name="intelligence_privacy_description">L’IA n’ajoute aucune requête réseau. Les sources musicales en ligne existantes et l’historique d’écoute restent inchangés.</string>
+    <string name="intelligence_model">ARE Adaptive v1</string>
+    <string name="intelligence_model_description">Apprend à partir des écoutes et des favoris. Pas encore de modèle audio neuronal.</string>
+</resources>

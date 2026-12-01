@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smart_audio_title">เสียงอัจฉริยะ</string>
+    <string name="intelligence_title">Aurelis Intelligence (AI)</string>
+    <string name="intelligence_beta">เบต้า</string>
+    <string name="intelligence_description">คำแนะนำเพลงแบบปรับตัว ฟีเจอร์ทดลอง</string>
+    <string name="intelligence_home">รายการแนะนำอัจฉริยะบนหน้าหลัก</string>
+    <string name="intelligence_home_description">ปรับรายการแนะนำยอดนิยมและมิกซ์ตามแนวเพลงให้เหมาะกับพฤติกรรมการฟังของคุณ</string>
+    <string name="intelligence_autoplay">เล่นอัตโนมัติในเครื่องแบบอัจฉริยะ</string>
+    <string name="intelligence_autoplay_description">ให้ความสำคัญกับศิลปินและอัลบั้มที่คล้ายกันในคิวภายในเครื่อง</string>
+    <string name="intelligence_privacy">ประมวลผลบนอุปกรณ์</string>
+    <string name="intelligence_privacy_description">AI ไม่เพิ่มคำขอเครือข่าย แหล่งเพลงออนไลน์และประวัติการฟังที่มีอยู่จะไม่เปลี่ยนแปลง</string>
+    <string name="intelligence_model">ARE Adaptive v1</string>
+    <string name="intelligence_model_description">เรียนรู้จากการเล่นเพลงและรายการโปรด ยังไม่มีโมเดลเสียงแบบโครงข่ายประสาท</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smart_audio_title">Умное аудио</string>
+    <string name="intelligence_title">Aurelis Intelligence (ИИ)</string>
+    <string name="intelligence_beta">Бета</string>
+    <string name="intelligence_description">Адаптивные музыкальные рекомендации. Экспериментальная функция.</string>
+    <string name="intelligence_home">Умные подборки на главной</string>
+    <string name="intelligence_home_description">Персонализирует лучшие рекомендации и жанровые миксы по вашим привычкам прослушивания.</string>
+    <string name="intelligence_autoplay">Умное локальное автовоспроизведение</string>
+    <string name="intelligence_autoplay_description">Отдаёт приоритет похожим исполнителям и альбомам в локальной очереди.</string>
+    <string name="intelligence_privacy">Обработка на устройстве</string>
+    <string name="intelligence_privacy_description">ИИ не добавляет сетевых запросов. Существующие онлайн-источники музыки и история прослушивания остаются без изменений.</string>
+    <string name="intelligence_model">ARE Adaptive v1</string>
+    <string name="intelligence_model_description">Учится на прослушиваниях и избранном. Нейросетевой аудиомодели пока нет.</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smart_audio_title">שמע חכם</string>
+    <string name="intelligence_title">Aurelis Intelligence (בינה מלאכותית)</string>
+    <string name="intelligence_beta">בטא</string>
+    <string name="intelligence_description">המלצות מוזיקה מסתגלות. תכונה ניסיונית.</string>
+    <string name="intelligence_home">המלצות חכמות במסך הבית</string>
+    <string name="intelligence_home_description">התאמה אישית של המלצות מובילות ומיקסים לפי ז’אנר על סמך הרגלי ההאזנה שלך.</string>
+    <string name="intelligence_autoplay">הפעלה אוטומטית מקומית חכמה</string>
+    <string name="intelligence_autoplay_description">מתן עדיפות לאמנים ולאלבומים דומים בתור המקומי.</string>
+    <string name="intelligence_privacy">עיבוד במכשיר</string>
+    <string name="intelligence_privacy_description">הבינה המלאכותית אינה מוסיפה בקשות רשת. מקורות המוזיקה המקוונים הקיימים והיסטוריית ההאזנה נותרים ללא שינוי.</string>
+    <string name="intelligence_model">ARE Adaptive v1</string>
+    <string name="intelligence_model_description">למידה מהשמעות וממועדפים. עדיין אין מודל שמע עצבי.</string>
+</resources>

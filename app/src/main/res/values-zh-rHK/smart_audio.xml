@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smart_audio_title">智慧音訊</string>
+    <string name="intelligence_title">Aurelis Intelligence (AI)</string>
+    <string name="intelligence_beta">測試版</string>
+    <string name="intelligence_description">自適應音樂推薦。實驗性功能。</string>
+    <string name="intelligence_home">首頁智慧推薦</string>
+    <string name="intelligence_home_description">根據你的聆聽習慣個人化熱門推薦和曲風混音。</string>
+    <string name="intelligence_autoplay">智慧本機自動播放</string>
+    <string name="intelligence_autoplay_description">優先在本機佇列中播放相似的藝人和專輯。</string>
+    <string name="intelligence_privacy">裝置端處理</string>
+    <string name="intelligence_privacy_description">AI 不會增加網路請求。現有線上音樂來源和聆聽記錄保持不變。</string>
+    <string name="intelligence_model">ARE Adaptive v1</string>
+    <string name="intelligence_model_description">從播放和收藏記錄中學習。目前尚無類神經網路音訊模型。</string>
+</resources>
