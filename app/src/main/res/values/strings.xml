@@ -1479,7 +1479,7 @@
     <string name="intelligence_privacy">On-device processing</string>
     <string name="intelligence_privacy_description">The AI adds no network requests. Existing online music sources and listening history remain unchanged.</string>
     <string name="intelligence_model">ARE Adaptive v1</string>
-    <string name="intelligence_model_description">Learns from plays and favorites. No neural audio model yet.</string>
+    <string name="intelligence_model_description">Learns from plays, ratings and cached AutoMix acoustic features. No new audio model is downloaded.</string>
     <string name="intelligence_knowledge" tools:ignore="MissingTranslation">Learning and knowledge</string>
     <string name="intelligence_learned_counts" tools:ignore="MissingTranslation">Tracks: %1$d · Artists: %2$d\nPlays: %3$d · Likes: %4$d\nEarly skips: %5$d · Dislikes: %6$d</string>
     <string name="intelligence_no_data" tools:ignore="MissingTranslation">No data yet</string>
@@ -1496,4 +1496,13 @@
     <string name="intelligence_clear_description" tools:ignore="MissingTranslation">Reset learned preferences without deleting music or history.</string>
     <string name="intelligence_clear_confirm" tools:ignore="MissingTranslation">Erase all learned preferences and AI counters? This cannot be undone. Your music, favorites and listening history will remain. The AI will learn from new activity.</string>
     <string name="intelligence_cleared" tools:ignore="MissingTranslation">AI memory erased</string>
+    <string name="intelligence_performance" tools:ignore="MissingTranslation">AI performance</string>
+    <string name="intelligence_performance_description" tools:ignore="MissingTranslation">Controls reuse of cached acoustic features. Reduced uses metadata only; battery, memory and thermal limits always apply.</string>
+    <string name="intelligence_mode_auto" tools:ignore="MissingTranslation">Auto</string>
+    <string name="intelligence_mode_reduced" tools:ignore="MissingTranslation">Low</string>
+    <string name="intelligence_mode_balanced" tools:ignore="MissingTranslation">Balanced</string>
+    <string name="intelligence_mode_maximum" tools:ignore="MissingTranslation">Max</string>
+    <string name="intelligence_acoustic" tools:ignore="MissingTranslation">Acoustic learning</string>
+    <string name="intelligence_acoustic_counts" tools:ignore="MissingTranslation">Tracks with acoustic features: %1$d\nMean tempo of positive listening: %2$s</string>
+    <string name="intelligence_bpm" tools:ignore="MissingTranslation">%1$d BPM</string>
 </resources>

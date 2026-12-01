@@ -60,7 +60,11 @@ object ListeningRecorder {
      * clear the thirty-second floor to count as a play.
      */
     @Synchronized
-    fun onSample(song: Song, durationMs: Long) {
+    internal fun onSample(
+        song: Song,
+        durationMs: Long,
+        acousticFor: () -> com.music.aurelis.intelligence.AcousticSignature? = { null },
+    ) {
         val now = System.currentTimeMillis()
         if (song.videoId != currentId) {
             // A new track anchors the clock and contributes nothing yet — see
@@ -86,7 +90,9 @@ object ListeningRecorder {
         val counts = !playCounted && playedThisTrack >= threshold
         if (counts) {
             playCounted = true
-            com.music.aurelis.intelligence.IntelligenceMemory.play(song)
+            if (com.music.aurelis.data.settings.AppSettings.intelligenceEnabled.value) {
+                com.music.aurelis.intelligence.IntelligenceMemory.play(song, acousticFor())
+            }
         }
 
         ListeningStats.record(enriched(song), step, counts)

@@ -163,6 +163,7 @@ import com.music.aurelis.data.scrobbling.LastFM
 import com.music.aurelis.data.listentogether.ListenTogether
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.IntelligenceMemory
+import com.music.aurelis.intelligence.IntelligencePerformanceMode
 import com.music.aurelis.playback.ReplayGainMode
 import com.music.aurelis.data.settings.AurelisFeatures
 import com.music.aurelis.data.settings.LocalProfile
@@ -313,6 +314,7 @@ fun SettingsScreen(
     val intelligenceEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
     val intelligenceHome by AppSettings.intelligenceHome.collectAsStateWithLifecycle()
     val intelligenceAutoplay by AppSettings.intelligenceAutoplay.collectAsStateWithLifecycle()
+    val intelligencePerformance by AppSettings.intelligencePerformance.collectAsStateWithLifecycle()
     val learned by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
     val aiDiagnostics by IntelligenceMemory.diagnostics.collectAsStateWithLifecycle()
     var confirmClearIntelligence by remember { mutableStateOf(false) }
@@ -975,6 +977,23 @@ fun SettingsScreen(
                     onClick = { AppSettings.setIntelligenceAutoplay(!intelligenceAutoplay) },
                 )
             }
+            val performanceTitle = stringResource(R.string.intelligence_performance)
+            row(performanceTitle, "performance", "rendimiento", "acoustic", "ai", "ia") {
+                SettingsRow(icon = Icons.Rounded.GraphicEq, title = performanceTitle,
+                    subtitle = stringResource(R.string.intelligence_performance_description), enabled = intelligenceEnabled)
+                SegmentedControl(
+                    options = listOf(
+                        stringResource(R.string.intelligence_mode_auto),
+                        stringResource(R.string.intelligence_mode_reduced),
+                        stringResource(R.string.intelligence_mode_balanced),
+                        stringResource(R.string.intelligence_mode_maximum),
+                    ),
+                    selectedIndex = IntelligencePerformanceMode.entries.indexOf(intelligencePerformance),
+                    onSelect = { AppSettings.setIntelligencePerformance(IntelligencePerformanceMode.entries[it]) },
+                    enabled = intelligenceEnabled,
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
             val privacyTitle = stringResource(R.string.intelligence_privacy)
             row(privacyTitle, "privacy", "privacidad", "offline", "ai", "ia") {
                 SettingsRow(
@@ -1012,6 +1031,15 @@ fun SettingsScreen(
                     subtitle = stringResource(R.string.intelligence_learned_counts,
                         rows.size, artists.size, rows.sumOf { it.plays }, rows.count { it.rating == 1 },
                         rows.sumOf { it.skips }, rows.count { it.rating == -1 }))
+            }
+            val acousticTitle = stringResource(R.string.intelligence_acoustic)
+            row(acousticTitle, "sound", "audio", "bpm", "acoustic", "acustico") {
+                val signatures = rows.mapNotNull { it.acoustic }
+                val preferredTempo = rows.filter { it.rating != -1 && (it.plays > 0 || it.rating == 1) }
+                    .mapNotNull { it.acoustic?.bpm }.takeIf { it.isNotEmpty() }?.average()
+                val tempoLabel = preferredTempo?.let { stringResource(R.string.intelligence_bpm, it.roundToInt()) } ?: empty
+                SettingsRow(icon = Icons.Rounded.GraphicEq, title = acousticTitle,
+                    subtitle = stringResource(R.string.intelligence_acoustic_counts, signatures.size, tempoLabel))
             }
             val preferred = stringResource(R.string.intelligence_preferred)
             row(preferred, "artists", "artistas", "preferences") {

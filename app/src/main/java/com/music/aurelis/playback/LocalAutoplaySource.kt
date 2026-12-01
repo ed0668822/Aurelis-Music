@@ -15,6 +15,9 @@ import com.music.aurelis.data.stats.ListeningStats
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.AdaptiveTasteModel
 import com.music.aurelis.intelligence.IntelligenceMemory
+import com.music.aurelis.intelligence.AcousticSignature
+import com.music.aurelis.intelligence.AcousticTasteProfile
+import com.music.aurelis.intelligence.IntelligenceBudget
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -38,6 +41,7 @@ internal object LocalAutoplaySource {
         seed: Song,
         existing: List<Song>,
         limit: Int,
+        acousticFor: (Song) -> AcousticSignature? = { null },
         bpmFor: (Song) -> Double?,
     ): List<Song> = withContext(Dispatchers.IO) {
         if (limit <= 0 || seed.localUri.isNullOrBlank()) return@withContext emptyList()
@@ -53,11 +57,18 @@ internal object LocalAutoplaySource {
         val useIntelligence = AppSettings.intelligenceEnabled.value && AppSettings.intelligenceAutoplay.value
         val snapshot = IntelligenceMemory.snapshot.value
         val taste = if (useIntelligence) snapshot.model() else AdaptiveTasteModel.EMPTY
+        val budget = if (useIntelligence) IntelligenceBudget.resolve(context, AppSettings.intelligencePerformance.value)
+            else IntelligenceBudget(0, 0)
+        val acoustic = AcousticTasteProfile.fit(snapshot.tracks.values, budget.examples)
+        val acousticScores = if (acoustic.sampleCount == 0) emptyMap() else pool.asSequence()
+            .filter { !it.localUri.isNullOrBlank() }.distinctBy { it.localUri }.take(budget.candidates)
+            .map { it.localUri.orEmpty() to acoustic.boost(acousticFor(it)) }.toMap()
         val chosen = LocalAutoplayRanker.suggest(
             seed = seed, candidates = pool, existing = existing,
             likedUris = OfflinePlaylists.liked.value,
             playCounts = ListeningStats.currentMonthTrackPlays(limit = 200), limit = limit,
             taste = taste,
+            acousticBoost = { acousticScores[it.localUri.orEmpty()] ?: 0.0 },
             bpmFor = bpmFor,
         )
         // Skip MediaStore rows that have disappeared since the cached lookup.

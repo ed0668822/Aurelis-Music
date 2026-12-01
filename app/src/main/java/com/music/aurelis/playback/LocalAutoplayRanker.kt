@@ -23,6 +23,7 @@ internal object LocalAutoplayRanker {
         playCounts: Map<String, Int>,
         limit: Int,
         taste: AdaptiveTasteModel = AdaptiveTasteModel.EMPTY,
+        acousticBoost: (Song) -> Double = { 0.0 },
         bpmFor: (Song) -> Double? = { null },
     ): List<Song> {
         if (limit <= 0 || seed.localUri.isNullOrBlank()) return emptyList()
@@ -42,7 +43,9 @@ internal object LocalAutoplayRanker {
         val seedBpm = bpmFor(seed)?.takeIf { it in 45.0..230.0 }
         val seedArtist = seed.artist.lowercase().trim()
         val candidateBpms = pool.associateWith(bpmFor)
-        val tasteBoosts = pool.associateWith { taste.boost(it.artist, it.albumName) }
+        val tasteBoosts = pool.associateWith {
+            taste.boost(it.artist, it.albumName) + acousticBoost(it).takeIf(Double::isFinite)?.coerceIn(-10.0, 10.0).orZeroDouble()
+        }
         repeat(minOf(limit, pool.size)) { index ->
             val best = pool.asSequence().filter { it.localUri !in used }.maxByOrNull { song ->
                 val artist = song.artist.lowercase().trim()
@@ -74,5 +77,6 @@ internal object LocalAutoplayRanker {
         return chosen.map { it.asQueueEntry(QueueTier.AUTOPLAY) }
     }
 
+    private fun Double?.orZeroDouble(): Double = this ?: 0.0
     private fun Int?.orZero(): Int = this ?: 0
 }

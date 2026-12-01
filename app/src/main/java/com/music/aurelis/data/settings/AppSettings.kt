@@ -507,6 +507,7 @@ object AppSettings {
     val intelligenceEnabled = MutableStateFlow(true)
     val intelligenceHome = MutableStateFlow(true)
     val intelligenceAutoplay = MutableStateFlow(true)
+    val intelligencePerformance = MutableStateFlow(com.music.aurelis.intelligence.IntelligencePerformanceMode.AUTO)
     val hideTopPicks = MutableStateFlow(false)
 
     /** Home's Find Your Mood shelf. Explore's moods are a page the listener opened, so they stay. */
@@ -1113,6 +1114,9 @@ object AppSettings {
         intelligenceEnabled.value = prefs.getBoolean(KEY_INTELLIGENCE_ENABLED, true)
         intelligenceHome.value = prefs.getBoolean(KEY_INTELLIGENCE_HOME, true)
         intelligenceAutoplay.value = prefs.getBoolean(KEY_INTELLIGENCE_AUTOPLAY, true)
+        intelligencePerformance.value = com.music.aurelis.intelligence.IntelligencePerformanceMode.entries
+            .firstOrNull { it.name == prefs.getString(KEY_INTELLIGENCE_PERFORMANCE, "AUTO") }
+            ?: com.music.aurelis.intelligence.IntelligencePerformanceMode.AUTO
         hideTopPicks.value = prefs.getBoolean(KEY_HIDE_TOP_PICKS, false)
         hideHomeMoods.value = prefs.getBoolean(KEY_HIDE_HOME_MOODS, false)
         squareVideoThumbnails.value = prefs.getBoolean(KEY_SQUARE_VIDEO_THUMBNAILS, false)
@@ -1651,6 +1655,11 @@ object AppSettings {
     fun setIntelligenceHome(value: Boolean) {
         intelligenceHome.value = value
         prefs.edit().putBoolean(KEY_INTELLIGENCE_HOME, value).apply()
+    }
+
+    fun setIntelligencePerformance(value: com.music.aurelis.intelligence.IntelligencePerformanceMode) {
+        intelligencePerformance.value = value
+        prefs.edit().putString(KEY_INTELLIGENCE_PERFORMANCE, value.name).apply()
     }
 
     fun setIntelligenceAutoplay(value: Boolean) {
@@ -2543,6 +2552,7 @@ object AppSettings {
     private const val KEY_INTELLIGENCE_ENABLED = "intelligence_enabled"
     private const val KEY_INTELLIGENCE_HOME = "intelligence_home"
     private const val KEY_INTELLIGENCE_AUTOPLAY = "intelligence_autoplay"
+    private const val KEY_INTELLIGENCE_PERFORMANCE = "intelligence_performance"
     private const val KEY_HIDE_TOP_PICKS = "hide_top_picks"
     private const val KEY_HIDE_HOME_MOODS = "hide_home_moods"
     private const val KEY_SQUARE_VIDEO_THUMBNAILS = "square_video_thumbnails"

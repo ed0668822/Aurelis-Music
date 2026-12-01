@@ -22,6 +22,7 @@ internal data class LearnedTrack(
     val skips: Int = 0,
     val rating: Int = 0,
     val last: Long = 0,
+    val acoustic: AcousticSignature? = null,
 ) {
     fun evidence() = TasteEvidence(artist, album, plays, rating == 1, skips, rating == -1)
 }
@@ -70,7 +71,9 @@ internal object IntelligenceMemory {
         mutableDiagnostics.value = IntelligenceDiagnostics(storageError = damaged)
     }
 
-    fun play(song: Song) = update(song) { it.copy(plays = (it.plays + 1).coerceAtMost(10_000)) }
+    fun play(song: Song, acoustic: AcousticSignature? = null) = update(song) {
+        it.copy(plays = (it.plays + 1).coerceAtMost(10_000), acoustic = acoustic ?: it.acoustic)
+    }
     fun skip(song: Song) = update(song) { it.copy(skips = (it.skips + 1).coerceAtMost(10_000)) }
     fun rate(song: Song, rating: Int) = update(song) { it.copy(rating = rating.coerceIn(-1, 1)) }
 
