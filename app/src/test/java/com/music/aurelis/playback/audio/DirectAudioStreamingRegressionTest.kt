@@ -424,7 +424,8 @@ class DirectAudioStreamingRegressionTest {
             assertEquals("DSP must be Float32", "Float32", result.dsp.format)
             assertEquals("Output must strictly be PCM16 at $rate", PcmEncoding.PCM_16BIT, result.output.encoding)
             assertTrue("Direct must be active at $rate", result.output.isDirect)
-            assertEquals(FallbackReason.NONE, result.output.fallbackReason)
+            // A high-resolution source deliberately reduced to the selected PCM16 depth.
+            assertEquals(FallbackReason.USER_PREFERENCE, result.output.fallbackReason)
         }
     }
 
