@@ -8,7 +8,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.ui.graphics.Shape
@@ -70,7 +69,6 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.CastConnected
 import androidx.compose.material.icons.rounded.DirectionsCar
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Tv
@@ -97,14 +95,11 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
-import androidx.compose.foundation.Canvas
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.vectorResource
@@ -1955,7 +1950,6 @@ private fun LosslessOrStats(
         (stillRacing && nerdStats?.isLossless != true) ||
             (isLoading && losslessRequested && nerdStats == null) -> LosslessLabel(
             text = stringResource(Res.string.upgrading_quality),
-            iconPainter = painterResource(Res.drawable.ic_lossless),
             // Breathes for as long as the search runs: a wait, not a result,
             // and the one badge state that is still going to change.
             pulsing = true,
@@ -1966,32 +1960,21 @@ private fun LosslessOrStats(
             // Same line Tidal, Qobuz and Apple Music draw it at — see
             // [NerdStats.Snapshot.isHiRes].
             text = stringResource(if (nerdStats.isHiRes) Res.string.hi_res_lossless else Res.string.lossless),
-            iconPainter = painterResource(Res.drawable.ic_lossless),
             animated = true,
             modifier = modifier,
         )
-        // BitChord's Dolby icon was removed from Aurelis's UI, although
-        // the original vector asset and the decoder's codec flag remain.
-        // Show it only when the current decoded stream reports that flag.
+        // Show Dolby Atmos only when confirmed by the current decoded stream.
         nerdStats?.isDolbyAtmos == true -> LosslessLabel(
             text = "Dolby Atmos",
             animated = true,
-            iconPainter = painterResource(Res.drawable.ic_dolby_atmos),
             modifier = modifier,
         )
         nerdStats != null -> {
             val codec = NerdStats.codecLabel(nerdStats.mimeType)
             if (codec != null) {
-                val isOpus = codec == "Opus"
                 LosslessLabel(
                     text = codec,
                     animated = true,
-                    iconPainter = if (isOpus) {
-                        painterResource(Res.drawable.ic_opus)
-                    } else {
-                        rememberVectorPainter(Icons.Rounded.GraphicEq)
-                    },
-                    codecWave = !isOpus,
                     modifier = modifier,
                 )
             }
@@ -1999,16 +1982,14 @@ private fun LosslessOrStats(
     }
 }
 
-/** A quality glyph ahead of the status label. */
+/** Text-only quality badge; confirmed formats retain their existing shimmer. */
 @Composable
 private fun LosslessLabel(
     text: String,
     animated: Boolean,
-    iconPainter: Painter,
     modifier: Modifier = Modifier,
     /** Fades the whole label in and out, for a state that is still in progress. */
     pulsing: Boolean = false,
-    codecWave: Boolean = false,
 ) {
     // Only while asked for, and not at all under "Reduce animation": the
     // label then just holds still, which says "waiting" well enough.
@@ -2029,8 +2010,7 @@ private fun LosslessLabel(
     Row(
         // Read in the layer, so a frame of the pulse is a redraw of this one
         // label — no recomposition, no relayout. ModulateAlpha fades each draw
-        // call in place rather than through an offscreen buffer: the glyph and
-        // the word never overlap, so there is nothing a buffer would fix.
+        // call in place rather than through an offscreen buffer.
         modifier = modifier
             .graphicsLayer {
                 alpha = pulse?.value ?: 1f
@@ -2040,42 +2020,6 @@ private fun LosslessLabel(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val tint = chromeWhite(if (animated) 0.7f else 0.45f)
-        // At the drawable's own size — the wave is wide, the double-D
-        // nearly square, and one box squashed one of them.
-        if (codecWave) {
-            val phase = if (!reduceAnimation) {
-                rememberInfiniteTransition(label = "codecWave").animateFloat(
-                    initialValue = 0f,
-                    targetValue = 1f,
-                    animationSpec = infiniteRepeatable(tween(1600, easing = LinearEasing)),
-                    label = "codecWavePhase",
-                )
-            } else null
-            Canvas(Modifier.size(width = 19.dp, height = 13.dp)) {
-                val heights = listOf(0.30f, 0.65f, 0.95f, 0.65f, 0.30f)
-                heights.forEachIndexed { index, height ->
-                    val wave = if (phase == null) 1f else
-                        (0.78 + 0.22 * kotlin.math.cos((phase.value * 2 - index * 0.28) * kotlin.math.PI)).toFloat()
-                    val half = size.height * height * wave / 2
-                    val x = size.width * (index + 0.5f) / heights.size
-                    drawLine(
-                        color = tint.copy(alpha = tint.alpha * (0.72f + 0.28f * wave)),
-                        start = Offset(x, center.y - half),
-                        end = Offset(x, center.y + half),
-                        strokeWidth = 1.7.dp.toPx(),
-                        cap = StrokeCap.Round,
-                    )
-                }
-            }
-        } else {
-            Icon(
-                painter = iconPainter,
-                contentDescription = null,
-                tint = tint,
-            )
-        }
-        Spacer(Modifier.width(4.dp))
         if (animated) {
             ShimmerText(text = text)
         } else {

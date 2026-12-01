@@ -57,6 +57,8 @@ android {
     namespace = "com.music.aurelis"
     // InnerTubeX's AAR requires compiling against 37; targetSdk (runtime behaviour) stays 36.
     compileSdk = 37
+    // Keep CI's validated native toolchain aligned with AGP's required revision.
+    ndkVersion = "28.2.13676358"
 
     defaultConfig {
         applicationId = "com.music.aurelis"

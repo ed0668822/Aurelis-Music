@@ -75,6 +75,9 @@ jobs:
           # de solo lectura y cada build recompilaba más de lo necesario.
           cache-read-only: false
 
+      - name: Prepare validated Android NDK
+        run: bash scripts/prepare-android-ndk.sh
+
       - name: Write local.properties
         env:
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
@@ -202,6 +205,9 @@ jobs:
         with:
           cache-read-only: false
 
+      - name: Prepare validated Android NDK
+        run: bash scripts/prepare-android-ndk.sh
+
       - name: Write optional local integration settings
         env:
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
@@ -271,6 +277,9 @@ jobs:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v6
+
+      - name: Prepare validated Android NDK
+        run: bash scripts/prepare-android-ndk.sh
 
       - name: Preparar aceleración del emulador
         id: kvm
