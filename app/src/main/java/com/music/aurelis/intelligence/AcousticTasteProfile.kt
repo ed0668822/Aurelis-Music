@@ -14,6 +14,7 @@ internal data class AcousticSignature(
     val bpm: Double? = null,
     val dynamics: Double? = null,
     val vocalActivity: Double? = null,
+    val neural: NeuralMusicEmbedding? = null,
 ) {
     companion object {
         fun from(analysis: TrackAnalysis): AcousticSignature? {
@@ -29,8 +30,9 @@ internal data class AcousticSignature(
             } else null
             val vocal = analysis.vocalActivityMask.asSequence().filter { it.isFinite() && it in 0.0..1.0 }
                 .take(240).toList().takeIf { it.size >= 8 }?.average()
-            return if (bpm == null && dynamics == null && vocal == null) null
-                else AcousticSignature(bpm, dynamics, vocal)
+            val neural = NeuralMusicEmbedding.from(analysis)
+            return if (bpm == null && dynamics == null && vocal == null && neural == null) null
+                else AcousticSignature(bpm, dynamics, vocal, neural)
         }
     }
 }
@@ -76,7 +78,13 @@ internal class AcousticTasteProfile private constructor(
             add(a.bpm, b.bpm, 45.0)
             add(a.dynamics, b.dynamics, 0.7)
             add(a.vocalActivity, b.vocalActivity, 0.7)
-            return if (dimensions == 0) null else total / dimensions
+            val scalar = if (dimensions == 0) null else total / dimensions
+            val neural = a.neural?.let { left -> b.neural?.let(left::similarity) }
+            return when {
+                scalar != null && neural != null -> 0.6 * scalar + 0.4 * neural
+                neural != null -> neural
+                else -> scalar
+            }
         }
     }
 }

@@ -26,4 +26,5 @@
     <exclude domain="sharedpref" path="aurelis_last_played.xml" />
     <exclude domain="sharedpref" path="aurelis_bounded_context.xml" />
     <exclude domain="sharedpref" path="aurelis_party_queue_stash.xml" />
+    <exclude domain="sharedpref" path="aurelis_intelligence_memory_v1.xml" />
 </full-backup-content>

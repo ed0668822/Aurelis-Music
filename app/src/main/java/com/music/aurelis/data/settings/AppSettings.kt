@@ -507,6 +507,7 @@ object AppSettings {
     val intelligenceEnabled = MutableStateFlow(true)
     val intelligenceHome = MutableStateFlow(true)
     val intelligenceAutoplay = MutableStateFlow(true)
+    val intelligenceOnlineDiscovery = MutableStateFlow(false)
     val intelligencePerformance = MutableStateFlow(com.music.aurelis.intelligence.IntelligencePerformanceMode.AUTO)
     val hideTopPicks = MutableStateFlow(false)
 
@@ -1114,6 +1115,7 @@ object AppSettings {
         intelligenceEnabled.value = prefs.getBoolean(KEY_INTELLIGENCE_ENABLED, true)
         intelligenceHome.value = prefs.getBoolean(KEY_INTELLIGENCE_HOME, true)
         intelligenceAutoplay.value = prefs.getBoolean(KEY_INTELLIGENCE_AUTOPLAY, true)
+        intelligenceOnlineDiscovery.value = prefs.getBoolean(KEY_INTELLIGENCE_ONLINE_DISCOVERY, false)
         intelligencePerformance.value = com.music.aurelis.intelligence.IntelligencePerformanceMode.entries
             .firstOrNull { it.name == prefs.getString(KEY_INTELLIGENCE_PERFORMANCE, "AUTO") }
             ?: com.music.aurelis.intelligence.IntelligencePerformanceMode.AUTO
@@ -1660,6 +1662,11 @@ object AppSettings {
     fun setIntelligencePerformance(value: com.music.aurelis.intelligence.IntelligencePerformanceMode) {
         intelligencePerformance.value = value
         prefs.edit().putString(KEY_INTELLIGENCE_PERFORMANCE, value.name).apply()
+    }
+
+    fun setIntelligenceOnlineDiscovery(value: Boolean) {
+        intelligenceOnlineDiscovery.value = value
+        prefs.edit().putBoolean(KEY_INTELLIGENCE_ONLINE_DISCOVERY, value).apply()
     }
 
     fun setIntelligenceAutoplay(value: Boolean) {
@@ -2552,6 +2559,7 @@ object AppSettings {
     private const val KEY_INTELLIGENCE_ENABLED = "intelligence_enabled"
     private const val KEY_INTELLIGENCE_HOME = "intelligence_home"
     private const val KEY_INTELLIGENCE_AUTOPLAY = "intelligence_autoplay"
+    private const val KEY_INTELLIGENCE_ONLINE_DISCOVERY = "intelligence_online_discovery"
     private const val KEY_INTELLIGENCE_PERFORMANCE = "intelligence_performance"
     private const val KEY_HIDE_TOP_PICKS = "hide_top_picks"
     private const val KEY_HIDE_HOME_MOODS = "hide_home_moods"

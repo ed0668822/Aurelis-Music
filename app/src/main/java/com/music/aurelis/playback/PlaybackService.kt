@@ -3516,7 +3516,21 @@ class PlaybackService : MediaLibraryService() {
                         ),
                     )
                 } else {
-                    loadAutoplayTracks(existing, seedSong, remaining)
+                    // Only rerank results from an existing online radio request.
+                    // Never match a local file for ARE or change a shared party queue.
+                    loadAutoplayTracks(existing, seedSong, remaining, rankCandidates = { related ->
+                        if (!activeParty.inParty && current.localUri == null && seedSong.localUri == null &&
+                            !radioNeedsYouTubeMatch(seedSong) && AppSettings.intelligenceEnabled.value &&
+                            AppSettings.intelligenceAutoplay.value && AppSettings.intelligenceOnlineDiscovery.value
+                        ) {
+                            val snapshot = com.music.aurelis.intelligence.IntelligenceMemory.snapshot.value
+                            val ranked = com.music.aurelis.intelligence.OnlineDiscoveryRanker.rank(related, snapshot)
+                            com.music.aurelis.intelligence.IntelligenceMemory.evaluated(
+                                snapshot.revision, home = false, candidates = related.size,
+                            )
+                            ranked
+                        } else related
+                    })
                 }
                 val resolved = result.getOrElse {
                     TrackLog.w(

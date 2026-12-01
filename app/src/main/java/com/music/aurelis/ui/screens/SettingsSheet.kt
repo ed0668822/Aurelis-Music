@@ -315,6 +315,7 @@ fun SettingsScreen(
     val intelligenceHome by AppSettings.intelligenceHome.collectAsStateWithLifecycle()
     val intelligenceAutoplay by AppSettings.intelligenceAutoplay.collectAsStateWithLifecycle()
     val intelligencePerformance by AppSettings.intelligencePerformance.collectAsStateWithLifecycle()
+    val intelligenceOnlineDiscovery by AppSettings.intelligenceOnlineDiscovery.collectAsStateWithLifecycle()
     val learned by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
     val aiDiagnostics by IntelligenceMemory.diagnostics.collectAsStateWithLifecycle()
     var confirmClearIntelligence by remember { mutableStateOf(false) }
@@ -977,6 +978,19 @@ fun SettingsScreen(
                     onClick = { AppSettings.setIntelligenceAutoplay(!intelligenceAutoplay) },
                 )
             }
+            val onlineTitle = stringResource(R.string.intelligence_online)
+            row(onlineTitle, "online", "discovery", "youtube", "descubrimiento", "ia", "ai") {
+                SettingsRow(icon = Icons.Rounded.AutoAwesome, title = onlineTitle,
+                    badge = stringResource(R.string.intelligence_beta),
+                    subtitle = stringResource(R.string.intelligence_online_description),
+                    enabled = intelligenceEnabled,
+                    trailing = {
+                        IosSwitch(checked = intelligenceOnlineDiscovery, onCheckedChange = {
+                            if (intelligenceEnabled) AppSettings.setIntelligenceOnlineDiscovery(it)
+                        })
+                    },
+                    onClick = { AppSettings.setIntelligenceOnlineDiscovery(!intelligenceOnlineDiscovery) })
+            }
             val performanceTitle = stringResource(R.string.intelligence_performance)
             row(performanceTitle, "performance", "rendimiento", "acoustic", "ai", "ia") {
                 SettingsRow(icon = Icons.Rounded.GraphicEq, title = performanceTitle,
@@ -1040,6 +1054,12 @@ fun SettingsScreen(
                 val tempoLabel = preferredTempo?.let { stringResource(R.string.intelligence_bpm, it.roundToInt()) } ?: empty
                 SettingsRow(icon = Icons.Rounded.GraphicEq, title = acousticTitle,
                     subtitle = stringResource(R.string.intelligence_acoustic_counts, signatures.size, tempoLabel))
+            }
+            val neuralTitle = stringResource(R.string.intelligence_neural)
+            row(neuralTitle, "onnx", "neural", "embedding", "ia", "ai") {
+                SettingsRow(icon = Icons.Rounded.GraphicEq, title = neuralTitle,
+                    subtitle = stringResource(R.string.intelligence_neural_description,
+                        rows.count { it.acoustic?.neural != null }))
             }
             val preferred = stringResource(R.string.intelligence_preferred)
             row(preferred, "artists", "artistas", "preferences") {

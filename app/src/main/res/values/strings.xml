@@ -1505,4 +1505,8 @@
     <string name="intelligence_acoustic" tools:ignore="MissingTranslation">Acoustic learning</string>
     <string name="intelligence_acoustic_counts" tools:ignore="MissingTranslation">Tracks with acoustic features: %1$d\nMean tempo of positive listening: %2$s</string>
     <string name="intelligence_bpm" tools:ignore="MissingTranslation">%1$d BPM</string>
+    <string name="intelligence_online" tools:ignore="MissingTranslation">Online discovery</string>
+    <string name="intelligence_online_description" tools:ignore="MissingTranslation">Optional local personalization of existing online picks and YouTube Music radio results. Your AI memory is never sent to the provider. No additional requests.</string>
+    <string name="intelligence_neural" tools:ignore="MissingTranslation">Neural similarity (ONNX)</string>
+    <string name="intelligence_neural_description" tools:ignore="MissingTranslation">%1$d tracks with descriptors from existing beat and vocal model outputs. No additional model or audio decode.</string>
 </resources>

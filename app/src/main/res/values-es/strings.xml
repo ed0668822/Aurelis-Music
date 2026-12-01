@@ -1606,4 +1606,8 @@
     <string name="intelligence_acoustic">Aprendizaje acústico</string>
     <string name="intelligence_acoustic_counts">Canciones con datos acústicos: %1$d\nTempo medio de escuchas positivas: %2$s</string>
     <string name="intelligence_bpm">%1$d BPM</string>
+    <string name="intelligence_online">Descubrimiento online</string>
+    <string name="intelligence_online_description">Personalización local opcional de selecciones online y resultados de radio de YouTube Music. No se envía la memoria de IA al proveedor ni se añaden solicitudes.</string>
+    <string name="intelligence_neural">Similitud neuronal (ONNX)</string>
+    <string name="intelligence_neural_description">%1$d canciones con descriptores de las salidas de los modelos de ritmo y voz existentes. Sin modelo ni decodificación adicional.</string>
 </resources>

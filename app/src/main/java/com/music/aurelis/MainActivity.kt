@@ -940,7 +940,9 @@ private fun AurelisApp(
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
     val intelligenceEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
     val intelligenceHome by AppSettings.intelligenceHome.collectAsStateWithLifecycle()
+    val intelligenceOnlineDiscovery by AppSettings.intelligenceOnlineDiscovery.collectAsStateWithLifecycle()
     val useIntelligenceHome = intelligenceEnabled && intelligenceHome
+    val useIntelligenceOnline = useIntelligenceHome && intelligenceOnlineDiscovery
     val intelligenceSnapshot by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
     val hideTopPicks by AppSettings.hideTopPicks.collectAsStateWithLifecycle()
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
@@ -1436,7 +1438,7 @@ private fun AurelisApp(
             .distinctBy(Song::videoId).filterNot { it.isUnresolvedSpotify }
     }
     val genreFactsRevision by ArtistFacts.revision.collectAsStateWithLifecycle()
-    val dailyPicksTaste by produceState(DailyPicksTaste(), listeningTaste, songsForPicks, favoriteSongsForPicks, genreFactsRevision, hideTopPicks, useIntelligenceHome, intelligenceSnapshot) {
+    val dailyPicksTaste by produceState(DailyPicksTaste(), listeningTaste, songsForPicks, favoriteSongsForPicks, genreFactsRevision, hideTopPicks, useIntelligenceHome, useIntelligenceOnline, intelligenceSnapshot) {
         value = if (hideTopPicks) DailyPicksTaste() else withContext(Dispatchers.Default) {
             val history = listeningTaste
             val model = if (useIntelligenceHome) intelligenceSnapshot.model() else AdaptiveTasteModel.EMPTY
@@ -1465,15 +1467,22 @@ private fun AurelisApp(
             val genres = genreScores.entries.sortedByDescending { it.value }.map { it.key }.take(12)
             val mixes = genres.mapNotNull { genre ->
                 val candidates = playable.filter { song -> genresOf(song.artist).any { it.equals(genre, ignoreCase = true) } }
-                val tracks = (if (useIntelligenceHome) candidates.sortedByDescending { model.boost(it.artist, it.albumName) }
-                    else candidates).take(60)
+                val tracks = (if (useIntelligenceHome) {
+                    // Keep the conventional ordering of online items unless explicitly opted in.
+                    if (useIntelligenceOnline) candidates.sortedByDescending { model.boost(it.artist, it.albumName) }
+                    else {
+                        val local = candidates.filter { it.localUri != null }
+                            .sortedByDescending { model.boost(it.artist, it.albumName) }.iterator()
+                        candidates.map { if (it.localUri != null) local.next() else it }
+                    }
+                } else candidates).take(60)
                 if (tracks.size >= 3) genre to tracks else null
             }.take(3).toMap()
             val artists = (history?.artists.orEmpty().map { it.title } + favoriteSongsForPicks.map { it.artist })
                 .filter { it.isNotBlank() }.distinct()
             if (useIntelligenceHome) IntelligenceMemory.evaluated(intelligenceSnapshot.revision, home = true, candidates = playable.size)
             DailyPicksTaste(
-                artists = (if (useIntelligenceHome) artists.sortedByDescending { model.boost(it, null) } else artists).take(24),
+                artists = (if (useIntelligenceOnline) artists.sortedByDescending { model.boost(it, null) } else artists).take(24),
                 albums = history?.albums.orEmpty().map { it.title }.take(24),
                 genres = genres,
                 genreMixes = mixes,
