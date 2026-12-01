@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_profile_title">Müzik profilin</string>
+    <string name="intelligence_profile_summary">Öğrenilen parçalar: %1$d</string>
+    <string name="intelligence_profile_private">Yalnızca bu cihazda saklanır</string>
+    <string name="intelligence_personalization">Kişiselleştirme</string>
+    <string name="intelligence_advanced_title">Gelişmiş ayarlar</string>
+    <string name="intelligence_profile_ready">Hazır</string>
+    <string name="intelligence_profile_albums">Tercih edilen albümler</string>
+    <string name="intelligence_profile_updated">Son güncelleme</string>
+</resources>

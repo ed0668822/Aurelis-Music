@@ -1597,7 +1597,6 @@
     <string name="clear_automix_description">Löscht gespeicherte Beat- und Übergangsdaten. Deine Musik bleibt in deiner Mediathek.</string>
     <string name="automix_cleared">AutoMix-Analysen gelöscht</string>
     <string name="automix_clear_error">Einige Analysen konnten nicht gelöscht werden. Versuche es erneut.</string>
-    <string name="intelligence_title">Aurelis Intelligence (KI)</string>
     <string name="intelligence_beta">Beta</string>
     <string name="intelligence_description">Adaptive Musikempfehlungen. Experimentelle Funktion.</string>
     <string name="intelligence_home">Intelligente Startseiten-Auswahl</string>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_profile_title">내 음악 프로필</string>
+    <string name="intelligence_profile_summary">학습한 곡: %1$d</string>
+    <string name="intelligence_profile_private">이 기기에만 저장됨</string>
+    <string name="intelligence_personalization">개인 맞춤 설정</string>
+    <string name="intelligence_advanced_title">고급 설정</string>
+    <string name="intelligence_profile_ready">준비 완료</string>
+    <string name="intelligence_profile_albums">선호하는 앨범</string>
+    <string name="intelligence_profile_updated">마지막 업데이트</string>
+</resources>

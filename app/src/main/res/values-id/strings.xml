@@ -1573,7 +1573,6 @@
     <string name="clear_automix_description">Menghapus data ketukan dan transisi yang tersimpan. Musik Anda tetap ada di koleksi.</string>
     <string name="automix_cleared">Analisis AutoMix dihapus</string>
     <string name="automix_clear_error">Sebagian analisis gagal dihapus. Coba lagi.</string>
-    <string name="intelligence_title">Aurelis Intelligence (AI)</string>
     <string name="intelligence_beta">Beta</string>
     <string name="intelligence_description">Rekomendasi musik adaptif. Fitur eksperimental.</string>
     <string name="intelligence_home">Pilihan cerdas di Beranda</string>

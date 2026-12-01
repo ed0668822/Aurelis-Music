@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_profile_title">Seu perfil musical</string>
+    <string name="intelligence_profile_summary">Faixas aprendidas: %1$d</string>
+    <string name="intelligence_profile_private">Salvo apenas neste dispositivo</string>
+    <string name="intelligence_personalization">Personalização</string>
+    <string name="intelligence_advanced_title">Configurações avançadas</string>
+    <string name="intelligence_profile_ready">Pronto</string>
+    <string name="intelligence_profile_albums">Álbuns preferidos</string>
+    <string name="intelligence_profile_updated">Última atualização</string>
+</resources>

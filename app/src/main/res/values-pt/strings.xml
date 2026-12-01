@@ -1602,7 +1602,6 @@
     <string name="clear_automix_description">Apaga os dados de ritmo e transição guardados. A música permanece na biblioteca.</string>
     <string name="automix_cleared">Análises do AutoMix apagadas</string>
     <string name="automix_clear_error">Não foi possível apagar algumas análises. Tente novamente.</string>
-    <string name="intelligence_title">Aurelis Intelligence (IA)</string>
     <string name="intelligence_beta">Beta</string>
     <string name="intelligence_description">Recomendações musicais adaptativas. Função experimental.</string>
     <string name="intelligence_home">Sugestões inteligentes na página inicial</string>

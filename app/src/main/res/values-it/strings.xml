@@ -1536,7 +1536,6 @@
     <string name="clear_automix_description">Elimina i dati salvati su ritmo e transizioni. La musica rimane nella tua libreria.</string>
     <string name="automix_cleared">Analisi AutoMix eliminate</string>
     <string name="automix_clear_error">Impossibile eliminare alcune analisi. Riprova.</string>
-    <string name="intelligence_title">Aurelis Intelligence (IA)</string>
     <string name="intelligence_beta">Beta</string>
     <string name="intelligence_description">Consigli musicali adattivi. Funzione sperimentale.</string>
     <string name="intelligence_home">Selezioni intelligenti nella Home</string>

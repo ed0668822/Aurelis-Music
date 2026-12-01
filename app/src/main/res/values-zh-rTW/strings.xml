@@ -1573,7 +1573,6 @@
     <string name="clear_automix_description">清除已儲存的節拍與轉場資料。音樂仍會保留在資料庫中。</string>
     <string name="automix_cleared">已清除 AutoMix 分析結果</string>
     <string name="automix_clear_error">部分分析結果無法清除，請再試一次。</string>
-    <string name="intelligence_title">Aurelis Intelligence（AI）</string>
     <string name="intelligence_beta">測試版</string>
     <string name="intelligence_description">自適應音樂推薦。實驗性功能。</string>
     <string name="intelligence_home">智慧首頁精選</string>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_profile_title">आपकी संगीत प्रोफ़ाइल</string>
+    <string name="intelligence_profile_summary">सीखे गए गाने: %1$d</string>
+    <string name="intelligence_profile_private">केवल इस डिवाइस पर सहेजा गया</string>
+    <string name="intelligence_personalization">वैयक्तिकरण</string>
+    <string name="intelligence_advanced_title">उन्नत सेटिंग</string>
+    <string name="intelligence_profile_ready">तैयार</string>
+    <string name="intelligence_profile_albums">पसंदीदा एल्बम</string>
+    <string name="intelligence_profile_updated">पिछला अपडेट</string>
+</resources>

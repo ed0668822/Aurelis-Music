@@ -1513,7 +1513,6 @@
     <string name="clear_automix_description">Xóa dữ liệu nhịp và chuyển bài đã lưu. Nhạc vẫn nằm trong thư viện của bạn.</string>
     <string name="automix_cleared">Đã xóa kết quả phân tích AutoMix</string>
     <string name="automix_clear_error">Không thể xóa một số kết quả phân tích. Hãy thử lại.</string>
-    <string name="intelligence_title">Aurelis Intelligence (AI)</string>
     <string name="intelligence_beta">Beta</string>
     <string name="intelligence_description">Đề xuất nhạc thích ứng. Tính năng thử nghiệm.</string>
     <string name="intelligence_home">Đề xuất thông minh ở trang chủ</string>

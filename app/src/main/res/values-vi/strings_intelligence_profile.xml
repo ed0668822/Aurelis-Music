@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_profile_title">Hồ sơ âm nhạc của bạn</string>
+    <string name="intelligence_profile_summary">Bài hát đã học: %1$d</string>
+    <string name="intelligence_profile_private">Chỉ lưu trên thiết bị này</string>
+    <string name="intelligence_personalization">Cá nhân hoá</string>
+    <string name="intelligence_advanced_title">Cài đặt nâng cao</string>
+    <string name="intelligence_profile_ready">Sẵn sàng</string>
+    <string name="intelligence_profile_albums">Album ưa thích</string>
+    <string name="intelligence_profile_updated">Cập nhật lần cuối</string>
+</resources>

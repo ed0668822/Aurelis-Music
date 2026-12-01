@@ -1574,7 +1574,6 @@
     <string name="clear_automix_description">保存されたビートとトランジションのデータを削除します。曲はライブラリに残ります。</string>
     <string name="automix_cleared">AutoMix の解析結果を削除しました</string>
     <string name="automix_clear_error">一部の解析結果を削除できませんでした。もう一度お試しください。</string>
-    <string name="intelligence_title">Aurelis Intelligence (AI)</string>
     <string name="intelligence_beta">ベータ</string>
     <string name="intelligence_description">適応型の音楽おすすめ。実験的な機能です。</string>
     <string name="intelligence_home">ホームのスマート選曲</string>

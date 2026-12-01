@@ -1625,7 +1625,6 @@
     <string name="clear_automix_description">נתוני הקצב והמעברים השמורים יימחקו. המוזיקה תישאר בספרייה שלך.</string>
     <string name="automix_cleared">ניתוחי AutoMix נמחקו</string>
     <string name="automix_clear_error">מחיקת חלק מהניתוחים נכשלה. אפשר לנסות שוב.</string>
-    <string name="intelligence_title">Aurelis Intelligence (AI)</string>
     <string name="intelligence_beta">בטא</string>
     <string name="intelligence_description">המלצות מוזיקה מסתגלות. תכונה ניסיונית.</string>
     <string name="intelligence_home">בחירות חכמות במסך הבית</string>

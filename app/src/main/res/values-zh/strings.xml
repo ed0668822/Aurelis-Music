@@ -1573,7 +1573,6 @@
     <string name="clear_automix_description">清除已保存的节拍和过渡数据。音乐仍会保留在资料库中。</string>
     <string name="automix_cleared">已清除 AutoMix 分析结果</string>
     <string name="automix_clear_error">部分分析结果未能清除，请重试。</string>
-    <string name="intelligence_title">Aurelis Intelligence（AI）</string>
     <string name="intelligence_beta">测试版</string>
     <string name="intelligence_description">自适应音乐推荐。实验性功能。</string>
     <string name="intelligence_home">智能首页精选</string>

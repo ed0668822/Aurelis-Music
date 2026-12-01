@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_profile_title">Dein Musikprofil</string>
+    <string name="intelligence_profile_summary">Erlernte Titel: %1$d</string>
+    <string name="intelligence_profile_private">Nur auf diesem Gerät gespeichert</string>
+    <string name="intelligence_personalization">Personalisierung</string>
+    <string name="intelligence_advanced_title">Erweiterte Einstellungen</string>
+    <string name="intelligence_profile_ready">Bereit</string>
+    <string name="intelligence_profile_albums">Bevorzugte Alben</string>
+    <string name="intelligence_profile_updated">Zuletzt aktualisiert</string>
+</resources>

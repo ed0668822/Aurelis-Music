@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_profile_title">あなたの音楽プロフィール</string>
+    <string name="intelligence_profile_summary">学習した曲：%1$d</string>
+    <string name="intelligence_profile_private">この端末にのみ保存</string>
+    <string name="intelligence_personalization">パーソナライズ</string>
+    <string name="intelligence_advanced_title">詳細設定</string>
+    <string name="intelligence_profile_ready">準備完了</string>
+    <string name="intelligence_profile_albums">好みのアルバム</string>
+    <string name="intelligence_profile_updated">最終更新</string>
+</resources>

@@ -1579,7 +1579,6 @@
     <string name="clear_automix_description">ลบข้อมูลจังหวะและการเปลี่ยนเพลงที่บันทึกไว้ เพลงของคุณจะยังอยู่ในคลัง</string>
     <string name="automix_cleared">ลบผลการวิเคราะห์ AutoMix แล้ว</string>
     <string name="automix_clear_error">ลบผลการวิเคราะห์บางรายการไม่ได้ โปรดลองอีกครั้ง</string>
-    <string name="intelligence_title">Aurelis Intelligence (AI)</string>
     <string name="intelligence_beta">เบตา</string>
     <string name="intelligence_description">คำแนะนำเพลงแบบปรับตัว ฟีเจอร์ทดลอง</string>
     <string name="intelligence_home">เพลงแนะนำอัจฉริยะบนหน้าหลัก</string>

@@ -1554,7 +1554,6 @@
     <string name="clear_automix_description">Kaydedilen ritim ve geçiş verilerini siler. Müzikleriniz arşivinizde kalır.</string>
     <string name="automix_cleared">AutoMix analizleri silindi</string>
     <string name="automix_clear_error">Bazı analizler silinemedi. Tekrar deneyin.</string>
-    <string name="intelligence_title">Aurelis Intelligence (YZ)</string>
     <string name="intelligence_beta">Beta</string>
     <string name="intelligence_description">Uyarlanabilir müzik önerileri. Deneysel özellik.</string>
     <string name="intelligence_home">Akıllı ana sayfa seçimleri</string>

@@ -84,6 +84,7 @@ import androidx.compose.material.icons.rounded.WebAssetOff
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material.icons.rounded.Wifi
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
@@ -104,6 +105,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -163,8 +165,6 @@ import com.music.aurelis.data.scrobbling.LastFM
 import com.music.aurelis.data.listentogether.ListenTogether
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.IntelligenceMemory
-import com.music.aurelis.intelligence.IntelligencePerformanceMode
-import com.music.aurelis.intelligence.NeuralPreferenceModel
 import com.music.aurelis.playback.ReplayGainMode
 import com.music.aurelis.data.settings.AurelisFeatures
 import com.music.aurelis.data.settings.LocalProfile
@@ -321,6 +321,22 @@ fun SettingsScreen(
     val aiDiagnostics by IntelligenceMemory.diagnostics.collectAsStateWithLifecycle()
     var confirmClearIntelligence by remember { mutableStateOf(false) }
     var clearingIntelligence by remember { mutableStateOf(false) }
+    var intelligencePage by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(null) }
+    val intelligenceDetailScroll = key(intelligencePage) { rememberScrollState() }
+    val aiState = when {
+        aiDiagnostics.storageError -> R.string.intelligence_storage_error
+        !intelligenceEnabled -> R.string.intelligence_paused
+        learned.tracks.isEmpty() -> R.string.intelligence_waiting
+        else -> R.string.intelligence_profile_ready
+    }
+    val closeIntelligencePage: () -> Unit = {
+        intelligencePage = if (intelligencePage == IntelligenceSettingsPage.DIAGNOSTICS) {
+            IntelligenceSettingsPage.ADVANCED
+        } else null
+    }
+    BackHandler(enabled = intelligencePage != null && !confirmClearIntelligence) {
+        closeIntelligencePage()
+    }
     val hideTopPicks by AppSettings.hideTopPicks.collectAsStateWithLifecycle()
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
     val smartVersionAlignment by AppSettings.smartVersionAlignment.collectAsStateWithLifecycle()
@@ -474,12 +490,32 @@ fun SettingsScreen(
     }
 
     SettingsPageLayout(
-        title = stringResource(section?.title ?: R.string.settings),
-        root = section == null,
-        scrollState = scrollState,
-        onNavigateBack = onClose,
+        title = stringResource(intelligencePage?.title ?: section?.title ?: R.string.settings),
+        root = section == null && intelligencePage == null,
+        scrollState = if (intelligencePage == null) scrollState else intelligenceDetailScroll,
+        onNavigateBack = if (intelligencePage == null) onClose else closeIntelligencePage,
         modifier = modifier,
     ) {
+        when (intelligencePage) {
+            IntelligenceSettingsPage.PROFILE -> {
+                IntelligenceProfileContent(learned, clearingIntelligence) { confirmClearIntelligence = true }
+                return@SettingsPageLayout
+            }
+            IntelligenceSettingsPage.ADVANCED -> {
+                IntelligenceAdvancedContent(
+                    enabled = intelligenceEnabled,
+                    online = intelligenceOnlineDiscovery,
+                    performance = intelligencePerformance,
+                    onDiagnostics = { intelligencePage = IntelligenceSettingsPage.DIAGNOSTICS },
+                )
+                return@SettingsPageLayout
+            }
+            IntelligenceSettingsPage.DIAGNOSTICS -> {
+                IntelligenceDiagnosticsContent(learned, aiDiagnostics, aiState)
+                return@SettingsPageLayout
+            }
+            null -> Unit
+        }
         if (section == null) {
             SettingsSearchBox(searchQuery) { searchQuery = it }
 
@@ -935,177 +971,76 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.INTELLIGENCE)) SearchableSettingsGroup(search, header = stringResource(R.string.intelligence_title)) {
+        if (shows(SettingsCategory.INTELLIGENCE)) {
             val title = stringResource(R.string.intelligence_title)
-            row(title, "ai", "ia", "beta", "recommendations", "machine learning") {
-                SettingsRow(
-                    icon = Icons.Rounded.AutoAwesome,
-                    title = title,
-                    badge = stringResource(R.string.intelligence_beta),
-                    subtitle = stringResource(R.string.intelligence_description),
-                    trailing = {
-                        IosSwitch(checked = intelligenceEnabled, onCheckedChange = AppSettings::setIntelligenceEnabled)
-                    },
-                    onClick = { AppSettings.setIntelligenceEnabled(!intelligenceEnabled) },
-                )
-            }
-            val homeTitle = stringResource(R.string.intelligence_home)
-            row(homeTitle, "ai", "ia", "home", "top picks") {
-                SettingsRow(
-                    icon = Icons.Rounded.LibraryMusic,
-                    title = homeTitle,
-                    subtitle = stringResource(R.string.intelligence_home_description),
-                    enabled = intelligenceEnabled,
-                    trailing = {
-                        IosSwitch(checked = intelligenceHome, onCheckedChange = {
-                            if (intelligenceEnabled) AppSettings.setIntelligenceHome(it)
-                        })
-                    },
-                    onClick = { AppSettings.setIntelligenceHome(!intelligenceHome) },
-                )
-            }
-            val autoplayTitle = stringResource(R.string.intelligence_autoplay)
-            row(autoplayTitle, "ai", "ia", "autoplay", "local") {
-                SettingsRow(
-                    icon = Icons.Rounded.PlaylistPlay,
-                    title = autoplayTitle,
-                    subtitle = stringResource(R.string.intelligence_autoplay_description),
-                    enabled = intelligenceEnabled,
-                    trailing = {
-                        IosSwitch(checked = intelligenceAutoplay, onCheckedChange = {
-                            if (intelligenceEnabled) AppSettings.setIntelligenceAutoplay(it)
-                        })
-                    },
-                    onClick = { AppSettings.setIntelligenceAutoplay(!intelligenceAutoplay) },
-                )
-            }
-            val onlineTitle = stringResource(R.string.intelligence_online)
-            row(onlineTitle, "online", "discovery", "youtube", "descubrimiento", "ia", "ai") {
-                SettingsRow(icon = Icons.Rounded.AutoAwesome, title = onlineTitle,
-                    badge = stringResource(R.string.intelligence_beta),
-                    subtitle = stringResource(R.string.intelligence_online_description),
-                    subtitleMaxLines = Int.MAX_VALUE,
-                    enabled = intelligenceEnabled,
-                    trailing = {
-                        IosSwitch(checked = intelligenceOnlineDiscovery, onCheckedChange = {
-                            if (intelligenceEnabled) AppSettings.setIntelligenceOnlineDiscovery(it)
-                        })
-                    },
-                    onClick = { AppSettings.setIntelligenceOnlineDiscovery(!intelligenceOnlineDiscovery) })
-            }
-            val performanceTitle = stringResource(R.string.intelligence_performance)
-            row(performanceTitle, "performance", "rendimiento", "acoustic", "ai", "ia") {
-                SettingsRow(icon = Icons.Rounded.GraphicEq, title = performanceTitle,
-                    subtitle = stringResource(R.string.intelligence_performance_description), enabled = intelligenceEnabled)
-                SegmentedControl(
-                    options = listOf(
-                        stringResource(R.string.intelligence_mode_auto),
-                        stringResource(R.string.intelligence_mode_reduced),
-                        stringResource(R.string.intelligence_mode_balanced),
-                        stringResource(R.string.intelligence_mode_maximum),
-                    ),
-                    selectedIndex = IntelligencePerformanceMode.entries.indexOf(intelligencePerformance),
-                    onSelect = { AppSettings.setIntelligencePerformance(IntelligencePerformanceMode.entries[it]) },
-                    enabled = intelligenceEnabled,
-                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
-                )
-            }
-            val privacyTitle = stringResource(R.string.intelligence_privacy)
-            row(privacyTitle, "privacy", "privacidad", "offline", "ai", "ia") {
-                SettingsRow(
-                    icon = Icons.Rounded.Storage,
-                    title = privacyTitle,
-                    subtitle = stringResource(R.string.intelligence_privacy_description),
-                )
-            }
-            val modelTitle = stringResource(R.string.intelligence_model)
-            row(modelTitle, "model", "beta", "ai", "ia") {
-                SettingsRow(
-                    icon = Icons.Rounded.GraphicEq,
-                    title = modelTitle,
-                    subtitle = stringResource(R.string.intelligence_model_description),
-                    subtitleMaxLines = Int.MAX_VALUE,
-                    badge = stringResource(R.string.intelligence_beta),
-                )
-            }
-        }
-
-        if (shows(SettingsCategory.INTELLIGENCE)) SearchableSettingsGroup(search, header = stringResource(R.string.intelligence_knowledge)) {
-            val rows = learned.tracks.values
-            val learnedModel = remember(learned) { learned.model() }
-            val artists = remember(learned) {
-                rows.map { it.artist }.filter { it.isNotBlank() }.distinct()
-                    .map { it to learnedModel.boost(it, null) }
-                    .filter { kotlin.math.abs(it.second) > 0.01 }
-                    .sortedByDescending { it.second }
-            }
-            val positive = artists.filter { it.second > 0 }.take(5).joinToString(", ") { it.first }
-            val negative = artists.filter { it.second < 0 }.takeLast(5).reversed().joinToString(", ") { it.first }
-            val empty = stringResource(R.string.intelligence_no_data)
-            val knowledge = stringResource(R.string.intelligence_knowledge)
-            row(knowledge, "learning", "knowledge", "aprendizaje", "ai", "ia") {
-                SettingsRow(icon = Icons.Rounded.BarChart, title = knowledge,
-                    subtitle = stringResource(R.string.intelligence_learned_counts,
-                        rows.size, artists.size, rows.sumOf { it.plays }, rows.count { it.rating == 1 },
-                        rows.sumOf { it.skips }, rows.count { it.rating == -1 }))
-            }
-            val acousticTitle = stringResource(R.string.intelligence_acoustic)
-            row(acousticTitle, "sound", "audio", "bpm", "acoustic", "acustico") {
-                val signatures = rows.mapNotNull { it.acoustic }
-                val preferredTempo = rows.filter { it.rating != -1 && (it.plays > 0 || it.rating == 1) }
-                    .mapNotNull { it.acoustic?.bpm }.takeIf { it.isNotEmpty() }?.average()
-                val tempoLabel = preferredTempo?.let { stringResource(R.string.intelligence_bpm, it.roundToInt()) } ?: empty
-                SettingsRow(icon = Icons.Rounded.GraphicEq, title = acousticTitle,
-                    subtitle = stringResource(R.string.intelligence_acoustic_counts, signatures.size, tempoLabel))
-            }
-            val neuralTitle = stringResource(R.string.intelligence_neural)
-            row(neuralTitle, "onnx", "neural", "embedding", "ia", "ai") {
-                SettingsRow(icon = Icons.Rounded.GraphicEq, title = neuralTitle,
-                    subtitle = stringResource(R.string.intelligence_neural_description,
-                        rows.count { it.acoustic?.neural != null }) + "\n" +
-                        stringResource(R.string.intelligence_neural_training, aiDiagnostics.neuralExamples,
-                            aiDiagnostics.neuralLoss?.let { String.format(java.util.Locale.ROOT, "%.3f", it) } ?: empty) +
-                        "\n" + NeuralPreferenceModel.ARCHITECTURE,
-                    subtitleMaxLines = Int.MAX_VALUE)
-            }
-            val progressTitle = stringResource(R.string.intelligence_training_readiness)
-            row(progressTitle, "training", "learning", "entrenamiento") {
-                val positives = rows.count { it.rating == 1 || (it.rating != -1 && it.plays > it.skips) }
-                val negatives = rows.count { it.rating == -1 || (it.rating != 1 && it.skips >= 2 && it.skips > it.plays) }
-                SettingsRow(icon = Icons.Rounded.BarChart, title = progressTitle,
-                    subtitle = stringResource(R.string.intelligence_training_readiness_description, positives, negatives),
-                    subtitleMaxLines = Int.MAX_VALUE)
-            }
-            val preferred = stringResource(R.string.intelligence_preferred)
-            row(preferred, "artists", "artistas", "preferences") {
-                SettingsRow(icon = Icons.Rounded.LibraryMusic, title = preferred, subtitle = positive.ifBlank { empty })
-            }
-            val avoided = stringResource(R.string.intelligence_avoided)
-            row(avoided, "dislikes", "skip", "artistas") {
-                SettingsRow(icon = Icons.Rounded.MusicOff, title = avoided, subtitle = negative.ifBlank { empty })
-            }
-            val diagnostics = stringResource(R.string.intelligence_diagnostics)
-            row(diagnostics, "status", "diagnostics", "estado", "ai", "ia") {
-                val state = when {
-                    aiDiagnostics.storageError -> R.string.intelligence_storage_error
-                    !intelligenceEnabled -> R.string.intelligence_paused
-                    rows.isEmpty() -> R.string.intelligence_waiting
-                    aiDiagnostics.lastRun == 0L -> R.string.intelligence_ready
-                    else -> R.string.intelligence_observed
+            SearchableSettingsGroup(search, header = title) {
+                row(title, "ai", "ia", "beta", "recommendations", "machine learning") {
+                    SettingsRow(
+                        icon = Icons.Rounded.AutoAwesome,
+                        title = title,
+                        badge = stringResource(R.string.intelligence_beta),
+                        subtitle = stringResource(aiState) + " · " + stringResource(R.string.intelligence_profile_private),
+                        trailing = {
+                            IosSwitch(checked = intelligenceEnabled, onCheckedChange = AppSettings::setIntelligenceEnabled)
+                        },
+                        onClick = { AppSettings.setIntelligenceEnabled(!intelligenceEnabled) },
+                    )
                 }
-                val last = if (aiDiagnostics.lastRun == 0L) empty else
-                    java.text.DateFormat.getDateTimeInstance().format(java.util.Date(aiDiagnostics.lastRun))
-                SettingsRow(icon = Icons.Rounded.GraphicEq, title = diagnostics,
-                    badge = stringResource(state),
-                    subtitle = stringResource(R.string.intelligence_diagnostic_counts,
-                        aiDiagnostics.homeRuns, aiDiagnostics.autoplayRuns, aiDiagnostics.lastCandidates, last))
             }
-            val clear = stringResource(R.string.intelligence_clear)
-            row(clear, "reset", "delete", "borrar", "memoria") {
-                SettingsRow(icon = Icons.Rounded.DeleteSweep, title = clear,
-                    subtitle = stringResource(R.string.intelligence_clear_description),
-                    enabled = !clearingIntelligence, iconTint = MaterialTheme.colorScheme.error,
-                    onClick = { confirmClearIntelligence = true })
+            SearchableSettingsGroup(search, header = stringResource(R.string.intelligence_personalization)) {
+                val homeTitle = stringResource(R.string.intelligence_home)
+                row(homeTitle, "ai", "ia", "home", "top picks") {
+                    SettingsRow(
+                        icon = Icons.Rounded.LibraryMusic,
+                        title = homeTitle,
+                        subtitle = stringResource(R.string.intelligence_home_description),
+                        enabled = intelligenceEnabled,
+                        trailing = {
+                            IosSwitch(checked = intelligenceHome, onCheckedChange = {
+                                if (intelligenceEnabled) AppSettings.setIntelligenceHome(it)
+                            })
+                        },
+                        onClick = { if (intelligenceEnabled) AppSettings.setIntelligenceHome(!intelligenceHome) },
+                    )
+                }
+                val autoplayTitle = stringResource(R.string.intelligence_autoplay)
+                row(autoplayTitle, "ai", "ia", "autoplay", "local") {
+                    SettingsRow(
+                        icon = Icons.Rounded.PlaylistPlay,
+                        title = autoplayTitle,
+                        subtitle = stringResource(R.string.intelligence_autoplay_description),
+                        enabled = intelligenceEnabled,
+                        trailing = {
+                            IosSwitch(checked = intelligenceAutoplay, onCheckedChange = {
+                                if (intelligenceEnabled) AppSettings.setIntelligenceAutoplay(it)
+                            })
+                        },
+                        onClick = { if (intelligenceEnabled) AppSettings.setIntelligenceAutoplay(!intelligenceAutoplay) },
+                    )
+                }
+            }
+            SearchableSettingsGroup(search, topSpacing = 20.dp) {
+                val profileTitle = stringResource(R.string.intelligence_profile_title)
+                row(profileTitle, stringResource(R.string.intelligence_clear),
+                    stringResource(R.string.intelligence_preferred), stringResource(R.string.intelligence_acoustic),
+                    "profile", "learning", "tastes", "gustos", "memoria", "bpm", "ai", "ia") {
+                    SettingsRow(
+                        icon = Icons.Rounded.LibraryMusic,
+                        title = profileTitle,
+                        subtitle = stringResource(R.string.intelligence_profile_summary, learned.tracks.size),
+                        onClick = { intelligencePage = IntelligenceSettingsPage.PROFILE },
+                    )
+                }
+                val advancedTitle = stringResource(R.string.intelligence_advanced_title)
+                row(advancedTitle, stringResource(R.string.intelligence_performance),
+                    stringResource(R.string.intelligence_online), stringResource(R.string.intelligence_diagnostics),
+                    stringResource(R.string.intelligence_training_readiness), "performance", "diagnostics", "onnx", "ai", "ia") {
+                    SettingsRow(
+                        icon = SfIcons.Tune,
+                        title = advancedTitle,
+                        onClick = { intelligencePage = IntelligenceSettingsPage.ADVANCED },
+                    )
+                }
             }
         }
 
@@ -1156,12 +1091,14 @@ fun SettingsScreen(
                 }
             }
             if (intelligenceEnabled) {
-                val acousticTitle = stringResource(R.string.intelligence_acoustic)
-                row(acousticTitle, "automix", "ai", "ia", "bpm") {
-                    SettingsRow(icon = Icons.Rounded.GraphicEq, title = acousticTitle,
-                        subtitle = stringResource(R.string.intelligence_acoustic_counts, learned.tracks.values.count { it.acoustic != null },
-                            learned.tracks.values.mapNotNull { it.acoustic?.bpm }.takeIf { it.isNotEmpty() }?.average()?.let { stringResource(R.string.intelligence_bpm, it.roundToInt()) } ?: stringResource(R.string.intelligence_no_data)),
-                        subtitleMaxLines = Int.MAX_VALUE)
+                val profileTitle = stringResource(R.string.intelligence_profile_title)
+                row(profileTitle, "automix", "ai", "ia", "bpm") {
+                    SettingsRow(
+                        icon = Icons.Rounded.GraphicEq,
+                        title = profileTitle,
+                        subtitle = stringResource(R.string.intelligence_profile_summary, learned.tracks.size),
+                        onClick = { intelligencePage = IntelligenceSettingsPage.PROFILE },
+                    )
                 }
             }
             val automixPerformanceTitle = stringResource(R.string.automix_performance)
@@ -3178,7 +3115,7 @@ enum class SettingsCategory(
 ) {
     DOWNLOADS(R.string.downloads, R.drawable.settings_downloads, 0xFF81C784, 0xFF2E7D32),
     PLAYBACK(R.string.playback, R.drawable.settings_playback, 0xFF7986CB, 0xFF283593),
-    INTELLIGENCE(R.string.smart_audio_title, R.drawable.settings_smart_audio, 0xFFB39DDB, 0xFF5E35B1),
+    INTELLIGENCE(R.string.intelligence_title, R.drawable.settings_smart_audio, 0xFFB39DDB, 0xFF5E35B1),
     CONTENT_PREFERENCES(R.string.content_preferences, R.drawable.settings_content, 0xFF4DB6AC, 0xFF00695C),
     APPEARANCE(R.string.appearance, R.drawable.settings_appearance, 0xFFBA68C8, 0xFF6A1B9A),
     LYRICS(R.string.settings_lyrics, R.drawable.settings_lyrics, 0xFF4DD0E1, 0xFF00838F),

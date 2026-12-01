@@ -1597,7 +1597,6 @@
     <string name="clear_automix_description">ताल और ट्रांज़िशन का सहेजा गया डेटा मिट जाएगा। आपका संगीत लाइब्रेरी में रहेगा।</string>
     <string name="automix_cleared">AutoMix के विश्लेषण मिटा दिए गए</string>
     <string name="automix_clear_error">कुछ विश्लेषण मिटाए नहीं जा सके। फिर से कोशिश करें।</string>
-    <string name="intelligence_title">Aurelis Intelligence (एआई)</string>
     <string name="intelligence_beta">बीटा</string>
     <string name="intelligence_description">अनुकूलनशील संगीत सुझाव। प्रयोगात्मक सुविधा।</string>
     <string name="intelligence_home">होम पर स्मार्ट चयन</string>

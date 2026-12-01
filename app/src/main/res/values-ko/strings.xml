@@ -1447,7 +1447,6 @@
     <string name="clear_automix_description">저장된 비트 및 전환 데이터를 삭제합니다. 음악은 보관함에 그대로 남습니다.</string>
     <string name="automix_cleared">AutoMix 분석 결과를 삭제했습니다</string>
     <string name="automix_clear_error">일부 분석 결과를 삭제하지 못했습니다. 다시 시도해 주세요.</string>
-    <string name="intelligence_title">Aurelis Intelligence (AI)</string>
     <string name="intelligence_beta">베타</string>
     <string name="intelligence_description">적응형 음악 추천. 실험 기능입니다.</string>
     <string name="intelligence_home">홈 스마트 추천</string>

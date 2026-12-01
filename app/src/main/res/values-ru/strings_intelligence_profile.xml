@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_profile_title">Ваш музыкальный профиль</string>
+    <string name="intelligence_profile_summary">Изучено треков: %1$d</string>
+    <string name="intelligence_profile_private">Хранится только на этом устройстве</string>
+    <string name="intelligence_personalization">Персонализация</string>
+    <string name="intelligence_advanced_title">Расширенные настройки</string>
+    <string name="intelligence_profile_ready">Готово</string>
+    <string name="intelligence_profile_albums">Предпочитаемые альбомы</string>
+    <string name="intelligence_profile_updated">Последнее обновление</string>
+</resources>

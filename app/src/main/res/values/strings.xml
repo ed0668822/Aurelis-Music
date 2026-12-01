@@ -1469,7 +1469,7 @@
     <string name="clear_automix_description">Removes saved beat and transition data. Your music stays in your library.</string>
     <string name="automix_cleared">AutoMix analyses cleared</string>
     <string name="automix_clear_error">Some analyses could not be cleared. Try again.</string>
-    <string name="intelligence_title">Aurelis Intelligence (AI)</string>
+    <string name="intelligence_title" translatable="false">Aurelis Intelligence</string>
     <string name="intelligence_beta">Beta</string>
     <string name="intelligence_description">Adaptive music recommendations. Experimental feature.</string>
     <string name="intelligence_home">Smart Home picks</string>

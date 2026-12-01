@@ -1631,7 +1631,6 @@
     <string name="clear_automix_description">Сохранённые данные о ритме и переходах будут удалены. Музыка останется в медиатеке.</string>
     <string name="automix_cleared">Результаты анализа AutoMix удалены</string>
     <string name="automix_clear_error">Не удалось удалить некоторые результаты. Попробуйте ещё раз.</string>
-    <string name="intelligence_title">Aurelis Intelligence (ИИ)</string>
     <string name="intelligence_beta">Бета</string>
     <string name="intelligence_description">Адаптивные музыкальные рекомендации. Экспериментальная функция.</string>
     <string name="intelligence_home">Умные подборки на главной</string>
