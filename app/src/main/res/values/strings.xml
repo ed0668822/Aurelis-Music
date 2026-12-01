@@ -1479,7 +1479,7 @@
     <string name="intelligence_privacy">On-device processing</string>
     <string name="intelligence_privacy_description">The AI adds no network requests. Existing online music sources and listening history remain unchanged.</string>
     <string name="intelligence_model">ARE Adaptive v1</string>
-    <string name="intelligence_model_description">Learns from plays, ratings and cached AutoMix acoustic features. No new audio model is downloaded.</string>
+    <string name="intelligence_model_description">Adaptive model and locally trained neural preference network. Uses cached AutoMix features; no model downloads.</string>
     <string name="intelligence_knowledge" tools:ignore="MissingTranslation">Learning and knowledge</string>
     <string name="intelligence_learned_counts" tools:ignore="MissingTranslation">Tracks: %1$d · Artists: %2$d\nPlays: %3$d · Likes: %4$d\nEarly skips: %5$d · Dislikes: %6$d</string>
     <string name="intelligence_no_data" tools:ignore="MissingTranslation">No data yet</string>
@@ -1509,4 +1509,5 @@
     <string name="intelligence_online_description" tools:ignore="MissingTranslation">Optional local personalization of existing online picks and YouTube Music radio results. Your AI memory is never sent to the provider. No additional requests.</string>
     <string name="intelligence_neural" tools:ignore="MissingTranslation">Neural similarity (ONNX)</string>
     <string name="intelligence_neural_description" tools:ignore="MissingTranslation">%1$d tracks with descriptors from existing beat and vocal model outputs. No additional model or audio decode.</string>
+    <string name="intelligence_neural_training">ARE Neural v2: %1$d training examples · Training loss: %2$s</string>
 </resources>

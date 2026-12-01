@@ -59,21 +59,29 @@ internal object LocalAutoplaySource {
         val taste = if (useIntelligence) snapshot.model() else AdaptiveTasteModel.EMPTY
         val budget = if (useIntelligence) IntelligenceBudget.resolve(context, AppSettings.intelligencePerformance.value)
             else IntelligenceBudget(0, 0)
+        val neural = snapshot.neural(budget.examples)
         val acoustic = AcousticTasteProfile.fit(snapshot.tracks.values, budget.examples)
-        val acousticScores = if (acoustic.sampleCount == 0) emptyMap() else pool.asSequence()
+        val signatures = if (acoustic.sampleCount == 0 && neural == null) emptyMap() else pool.asSequence()
             .filter { !it.localUri.isNullOrBlank() }.distinctBy { it.localUri }.take(budget.candidates)
-            .map { it.localUri.orEmpty() to acoustic.boost(acousticFor(it)) }.toMap()
+            .map { it.localUri.orEmpty() to acousticFor(it) }.toMap()
         val chosen = LocalAutoplayRanker.suggest(
             seed = seed, candidates = pool, existing = existing,
             likedUris = OfflinePlaylists.liked.value,
             playCounts = ListeningStats.currentMonthTrackPlays(limit = 200), limit = limit,
             taste = taste,
-            acousticBoost = { acousticScores[it.localUri.orEmpty()] ?: 0.0 },
+            acousticBoost = { acoustic.boost(signatures[it.localUri.orEmpty()]) },
+            learnedBoost = { song ->
+                if (!useIntelligence) 0.0 else {
+                    val track = snapshot.tracks[song.localUri ?: song.videoId]
+                    (neural?.boost(song.artist, song.albumName, signatures[song.localUri.orEmpty()] ?: track?.acoustic) ?: 0.0) +
+                        if (track?.rating == -1) -60.0 else 0.0
+                }
+            },
             bpmFor = bpmFor,
         )
         // Skip MediaStore rows that have disappeared since the cached lookup.
         val present = LocalMediaRepository.present(context, chosen)
-        if (useIntelligence) IntelligenceMemory.evaluated(snapshot.revision, home = false, candidates = present.size)
+        if (useIntelligence) IntelligenceMemory.evaluated(snapshot.revision, home = false, candidates = present.size, neural = neural)
         present
     }
 

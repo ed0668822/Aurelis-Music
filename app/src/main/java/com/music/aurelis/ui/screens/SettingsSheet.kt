@@ -1059,7 +1059,9 @@ fun SettingsScreen(
             row(neuralTitle, "onnx", "neural", "embedding", "ia", "ai") {
                 SettingsRow(icon = Icons.Rounded.GraphicEq, title = neuralTitle,
                     subtitle = stringResource(R.string.intelligence_neural_description,
-                        rows.count { it.acoustic?.neural != null }))
+                        rows.count { it.acoustic?.neural != null }) + "\n" +
+                        stringResource(R.string.intelligence_neural_training, aiDiagnostics.neuralExamples,
+                            aiDiagnostics.neuralLoss?.let { String.format(java.util.Locale.ROOT, "%.3f", it) } ?: empty))
             }
             val preferred = stringResource(R.string.intelligence_preferred)
             row(preferred, "artists", "artistas", "preferences") {

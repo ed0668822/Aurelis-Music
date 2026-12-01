@@ -944,6 +944,7 @@ private fun AurelisApp(
     val useIntelligenceHome = intelligenceEnabled && intelligenceHome
     val useIntelligenceOnline = useIntelligenceHome && intelligenceOnlineDiscovery
     val intelligenceSnapshot by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
+    val intelligencePerformance by AppSettings.intelligencePerformance.collectAsStateWithLifecycle()
     val hideTopPicks by AppSettings.hideTopPicks.collectAsStateWithLifecycle()
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
     val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents) {
@@ -1438,10 +1439,19 @@ private fun AurelisApp(
             .distinctBy(Song::videoId).filterNot { it.isUnresolvedSpotify }
     }
     val genreFactsRevision by ArtistFacts.revision.collectAsStateWithLifecycle()
-    val dailyPicksTaste by produceState(DailyPicksTaste(), listeningTaste, songsForPicks, favoriteSongsForPicks, genreFactsRevision, hideTopPicks, useIntelligenceHome, useIntelligenceOnline, intelligenceSnapshot) {
+    val dailyPicksTaste by produceState(DailyPicksTaste(), listeningTaste, songsForPicks, favoriteSongsForPicks, genreFactsRevision, hideTopPicks, useIntelligenceHome, useIntelligenceOnline, intelligenceSnapshot, intelligencePerformance) {
         value = if (hideTopPicks) DailyPicksTaste() else withContext(Dispatchers.Default) {
             val history = listeningTaste
             val model = if (useIntelligenceHome) intelligenceSnapshot.model() else AdaptiveTasteModel.EMPTY
+            val neural = if (useIntelligenceHome) intelligenceSnapshot.neural(
+                com.music.aurelis.intelligence.IntelligenceBudget.resolve(context, intelligencePerformance).examples
+            ) else null
+            fun aiScore(song: Song): Double {
+                val learned = intelligenceSnapshot.tracks[song.localUri ?: song.videoId]
+                return model.boost(song.artist, song.albumName) +
+                    (neural?.boost(song.artist, song.albumName, learned?.acoustic) ?: 0.0) +
+                    if (learned?.rating == -1) -60.0 else 0.0
+            }
             val knownSongs = (songsForPicks + favoriteSongsForPicks).associateBy(Song::videoId)
             val youtubeId = Regex("[A-Za-z0-9_-]{11}")
             val heard = history?.songs.orEmpty().mapNotNull { entry ->
@@ -1469,10 +1479,10 @@ private fun AurelisApp(
                 val candidates = playable.filter { song -> genresOf(song.artist).any { it.equals(genre, ignoreCase = true) } }
                 val tracks = (if (useIntelligenceHome) {
                     // Keep the conventional ordering of online items unless explicitly opted in.
-                    if (useIntelligenceOnline) candidates.sortedByDescending { model.boost(it.artist, it.albumName) }
+                    if (useIntelligenceOnline) candidates.sortedByDescending(::aiScore)
                     else {
                         val local = candidates.filter { it.localUri != null }
-                            .sortedByDescending { model.boost(it.artist, it.albumName) }.iterator()
+                            .sortedByDescending(::aiScore).iterator()
                         candidates.map { if (it.localUri != null) local.next() else it }
                     }
                 } else candidates).take(60)
@@ -1480,7 +1490,7 @@ private fun AurelisApp(
             }.take(3).toMap()
             val artists = (history?.artists.orEmpty().map { it.title } + favoriteSongsForPicks.map { it.artist })
                 .filter { it.isNotBlank() }.distinct()
-            if (useIntelligenceHome) IntelligenceMemory.evaluated(intelligenceSnapshot.revision, home = true, candidates = playable.size)
+            if (useIntelligenceHome) IntelligenceMemory.evaluated(intelligenceSnapshot.revision, home = true, candidates = playable.size, neural = neural)
             DailyPicksTaste(
                 artists = (if (useIntelligenceOnline) artists.sortedByDescending { model.boost(it, null) } else artists).take(24),
                 albums = history?.albums.orEmpty().map { it.title }.take(24),

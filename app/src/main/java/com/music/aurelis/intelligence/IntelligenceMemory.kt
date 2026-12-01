@@ -31,7 +31,16 @@ internal data class IntelligenceSnapshot(
     val tracks: Map<String, LearnedTrack> = emptyMap(),
     val revision: Long = 0,
 ) {
-    fun model() = AdaptiveTasteModel.fit(tracks.values.sortedByDescending { it.last }.map { it.evidence() })
+    private val adaptive by lazy { AdaptiveTasteModel.fit(tracks.values.sortedByDescending { it.last }.map { it.evidence() }) }
+    private val balancedNeural by lazy { NeuralPreferenceModel.fit(tracks.values, 48) }
+    private val maximumNeural by lazy { NeuralPreferenceModel.fit(tracks.values, 128) }
+    fun model() = adaptive
+    // Called only from bounded recommendation workers, not the UI/audio thread.
+    fun neural(limit: Int): NeuralPreferenceModel? = when {
+        limit >= 128 -> maximumNeural
+        limit >= 48 -> balancedNeural
+        else -> null
+    }
 }
 
 internal data class IntelligenceDiagnostics(
@@ -40,6 +49,8 @@ internal data class IntelligenceDiagnostics(
     val lastCandidates: Int = 0,
     val lastRun: Long = 0,
     val storageError: Boolean = false,
+    val neuralExamples: Int = 0,
+    val neuralLoss: Double? = null,
 )
 
 /** Separate, bounded, private memory. Never imports listening history after reset. */
@@ -107,7 +118,7 @@ internal object IntelligenceMemory {
     }
 
     @Synchronized
-    fun evaluated(revision: Long, home: Boolean, candidates: Int) {
+    fun evaluated(revision: Long, home: Boolean, candidates: Int, neural: NeuralPreferenceModel? = null) {
         if (!AppSettings.intelligenceEnabled.value || revision != mutableSnapshot.value.revision) return
         if (home && !AppSettings.intelligenceHome.value || !home && !AppSettings.intelligenceAutoplay.value) return
         val old = mutableDiagnostics.value
@@ -116,6 +127,8 @@ internal object IntelligenceMemory {
             autoplayRuns = old.autoplayRuns + if (home) 0 else 1,
             lastCandidates = candidates.coerceAtLeast(0),
             lastRun = System.currentTimeMillis(),
+            neuralExamples = neural?.examples ?: 0,
+            neuralLoss = neural?.trainingLoss,
         )
     }
 

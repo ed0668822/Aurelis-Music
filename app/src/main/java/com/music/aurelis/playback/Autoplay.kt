@@ -114,7 +114,7 @@ suspend fun loadAutoplayTracks(
     existing: List<Song>,
     seedSong: Song,
     limit: Int = MAX_QUEUED_AUTOPLAY,
-    rankCandidates: (List<Song>) -> List<Song> = { it },
+    rankCandidates: suspend (List<Song>) -> List<Song> = { it },
 ): Result<List<Song>> {
     val seed = youtubeSeedFor(seedSong) ?: return Result.success(emptyList())
     // A music video plays on with music videos, as YouTube Music does — unless

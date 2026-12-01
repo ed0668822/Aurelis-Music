@@ -11,12 +11,13 @@ import com.music.aurelis.data.model.Song
  * eligible; direct dislikes receive a stronger penalty than artist affinity.
  */
 internal object OnlineDiscoveryRanker {
-    fun rank(candidates: List<Song>, snapshot: IntelligenceSnapshot): List<Song> {
+    fun rank(candidates: List<Song>, snapshot: IntelligenceSnapshot, neural: NeuralPreferenceModel? = null): List<Song> {
         if (snapshot.tracks.isEmpty()) return candidates
         val model = snapshot.model()
         return candidates.take(250).sortedByDescending { song ->
             val track = snapshot.tracks[song.localUri ?: song.videoId]
             model.boost(song.artist, song.albumName) +
+                (neural?.boost(song.artist, song.albumName, track?.acoustic) ?: 0.0) +
                 when {
                     track?.rating == -1 -> -36.0
                     track == null -> 4.0

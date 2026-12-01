@@ -3523,12 +3523,19 @@ class PlaybackService : MediaLibraryService() {
                             !radioNeedsYouTubeMatch(seedSong) && AppSettings.intelligenceEnabled.value &&
                             AppSettings.intelligenceAutoplay.value && AppSettings.intelligenceOnlineDiscovery.value
                         ) {
-                            val snapshot = com.music.aurelis.intelligence.IntelligenceMemory.snapshot.value
-                            val ranked = com.music.aurelis.intelligence.OnlineDiscoveryRanker.rank(related, snapshot)
-                            com.music.aurelis.intelligence.IntelligenceMemory.evaluated(
-                                snapshot.revision, home = false, candidates = related.size,
-                            )
-                            ranked
+                            withContext(Dispatchers.Default) {
+                                val snapshot = com.music.aurelis.intelligence.IntelligenceMemory.snapshot.value
+                                val budget = com.music.aurelis.intelligence.IntelligenceBudget.resolve(
+                                    this@PlaybackService, AppSettings.intelligencePerformance.value)
+                                val neural = snapshot.neural(budget.examples)
+                                val ranked = com.music.aurelis.intelligence.OnlineDiscoveryRanker.rank(related, snapshot, neural)
+                                com.music.aurelis.intelligence.IntelligenceMemory.evaluated(
+                                    snapshot.revision, home = false, candidates = related.size, neural = neural,
+                                )
+                                if (snapshot.revision == com.music.aurelis.intelligence.IntelligenceMemory.snapshot.value.revision &&
+                                    AppSettings.intelligenceEnabled.value && AppSettings.intelligenceAutoplay.value &&
+                                    AppSettings.intelligenceOnlineDiscovery.value) ranked else related
+                            }
                         } else related
                     })
                 }
