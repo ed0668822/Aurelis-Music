@@ -49,15 +49,16 @@ internal object LocalAutoplayRanker {
                 learnedBoost(it).takeIf(Double::isFinite)?.coerceIn(-72.0, 12.0).orZeroDouble()
         }
         repeat(minOf(limit, pool.size)) { index ->
+            val previousBpm = chosen.lastOrNull()?.let { candidateBpms[it] }?.takeIf { it in 45.0..230.0 } ?: seedBpm
             val best = pool.asSequence().filter { it.localUri !in used }.maxByOrNull { song ->
                 val artist = song.artist.lowercase().trim()
                 val count = playCounts[song.videoId].orZero()
                 val candidateBpm = candidateBpms[song]?.takeIf { it in 45.0..230.0 }
-                val bpmDistance = if (seedBpm != null && candidateBpm != null) {
+                val bpmDistance = if (previousBpm != null && candidateBpm != null) {
                     minOf(
-                        abs(seedBpm - candidateBpm),
-                        abs(seedBpm - candidateBpm * 2.0),
-                        abs(seedBpm * 2.0 - candidateBpm),
+                        abs(previousBpm - candidateBpm),
+                        abs(previousBpm - candidateBpm * 2.0),
+                        abs(previousBpm * 2.0 - candidateBpm),
                     )
                 } else null
                 val bpmAffinity = if (bpmDistance != null) (25.0 - bpmDistance).coerceAtLeast(0.0) else 0.0

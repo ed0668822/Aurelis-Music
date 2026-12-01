@@ -30,6 +30,7 @@ internal data class LearnedTrack(
 internal data class IntelligenceSnapshot(
     val tracks: Map<String, LearnedTrack> = emptyMap(),
     val revision: Long = 0,
+    val resetEpoch: Long = 0,
 ) {
     private val adaptive by lazy { AdaptiveTasteModel.fit(tracks.values.sortedByDescending { it.last }.map { it.evidence() }) }
     private val balancedNeural by lazy { NeuralPreferenceModel.fit(tracks.values, 48) }
@@ -85,6 +86,13 @@ internal object IntelligenceMemory {
     fun play(song: Song, acoustic: AcousticSignature? = null) = update(song) {
         it.copy(plays = (it.plays + 1).coerceAtMost(10_000), acoustic = acoustic ?: it.acoustic)
     }
+    @Synchronized
+    fun enrichAcoustic(song: Song, acoustic: AcousticSignature) {
+        val key = song.localUri ?: song.videoId
+        val existing = mutableSnapshot.value.tracks[key] ?: return
+        if (existing.acoustic == acoustic) return
+        update(song) { it.copy(acoustic = acoustic) }
+    }
     fun skip(song: Song) = update(song) { it.copy(skips = (it.skips + 1).coerceAtMost(10_000)) }
     fun rate(song: Song, rating: Int) = update(song) { it.copy(rating = rating.coerceIn(-1, 1)) }
 
@@ -114,7 +122,7 @@ internal object IntelligenceMemory {
             }
         }
         editor.apply()
-        mutableSnapshot.value = IntelligenceSnapshot(rows.toMap(), old.revision + 1)
+        mutableSnapshot.value = IntelligenceSnapshot(rows.toMap(), old.revision + 1, old.resetEpoch)
     }
 
     @Synchronized
@@ -127,8 +135,8 @@ internal object IntelligenceMemory {
             autoplayRuns = old.autoplayRuns + if (home) 0 else 1,
             lastCandidates = candidates.coerceAtLeast(0),
             lastRun = System.currentTimeMillis(),
-            neuralExamples = neural?.examples ?: 0,
-            neuralLoss = neural?.trainingLoss,
+            neuralExamples = neural?.examples ?: old.neuralExamples,
+            neuralLoss = neural?.trainingLoss ?: old.neuralLoss,
         )
     }
 
@@ -137,7 +145,8 @@ internal object IntelligenceMemory {
     fun clear(): Boolean {
         val store = prefs ?: return false
         val ok = store.edit().clear().commit()
-        mutableSnapshot.value = IntelligenceSnapshot(revision = mutableSnapshot.value.revision + 1)
+        val old = mutableSnapshot.value
+        mutableSnapshot.value = IntelligenceSnapshot(revision = old.revision + 1, resetEpoch = old.resetEpoch + 1)
         mutableDiagnostics.value = IntelligenceDiagnostics(storageError = !ok)
         return ok
     }

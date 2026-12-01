@@ -50,6 +50,11 @@ object ListeningRecorder {
     private var lastSampleAt: Long = 0L
     private var playedThisTrack: Long = 0L
     private var playCounted = false
+    private var aiCounted = false
+    private var aiListened = 0L
+    private var aiEpoch = -1L
+    private var acousticCaptured = false
+    private var lastAcousticAttempt = 0L
     private var samplesSinceFlush = 0
 
     /**
@@ -65,7 +70,7 @@ object ListeningRecorder {
         durationMs: Long,
         acousticFor: () -> com.music.aurelis.intelligence.AcousticSignature? = { null },
     ) {
-        val now = System.currentTimeMillis()
+        val now = android.os.SystemClock.elapsedRealtime()
         if (song.videoId != currentId) {
             // A new track anchors the clock and contributes nothing yet — see
             // the class note on undercounting.
@@ -74,6 +79,14 @@ object ListeningRecorder {
             lastSampleAt = now
             playedThisTrack = 0L
             playCounted = false
+            aiCounted = false
+            aiListened = 0L
+            acousticCaptured = false
+            lastAcousticAttempt = 0L
+            return
+        }
+        if (lastSampleAt == 0L) {
+            lastSampleAt = now
             return
         }
         val step = (now - lastSampleAt).coerceIn(0L, MAX_STEP_MS)
@@ -88,11 +101,36 @@ object ListeningRecorder {
             PLAY_FLOOR_MS
         }
         val counts = !playCounted && playedThisTrack >= threshold
-        if (counts) {
-            playCounted = true
-            if (com.music.aurelis.data.settings.AppSettings.intelligenceEnabled.value) {
-                com.music.aurelis.intelligence.IntelligenceMemory.play(song, acousticFor())
+        if (counts) playCounted = true
+
+        val memory = com.music.aurelis.intelligence.IntelligenceMemory
+        val epoch = memory.snapshot.value.resetEpoch
+        if (epoch != aiEpoch) {
+            aiEpoch = epoch
+            aiCounted = false
+            aiListened = 0L
+            acousticCaptured = false
+            lastAcousticAttempt = 0L
+        }
+        if (com.music.aurelis.data.settings.AppSettings.intelligenceEnabled.value) {
+            aiListened += step
+            if (!aiCounted && aiListened >= intelligenceThreshold(length)) {
+                val signature = acousticFor()
+                memory.play(song, signature)
+                aiCounted = true
+                acousticCaptured = signature != null
+                lastAcousticAttempt = aiListened
+            } else if (aiCounted && !acousticCaptured && aiListened - lastAcousticAttempt >= 20_000L) {
+                // AutoMix may finish analysis after the listening event. Reuse
+                // its cache without adding another play or launching a decode.
+                lastAcousticAttempt = aiListened
+                acousticFor()?.let { signature ->
+                    memory.enrichAcoustic(song, signature)
+                    acousticCaptured = true
+                }
             }
+        } else {
+            aiListened = 0L
         }
 
         ListeningStats.record(enriched(song), step, counts)
@@ -113,9 +151,18 @@ object ListeningRecorder {
     @Synchronized
     fun onUserTransition(nextId: String?) {
         val song = intelligenceSong ?: return
-        if (nextId != null && nextId != currentId && !playCounted && playedThisTrack in 1_000L..29_999L) {
+        if (nextId != null && nextId != currentId && !aiCounted && aiListened in 1_000L..29_999L && aiEpoch == com.music.aurelis.intelligence.IntelligenceMemory.snapshot.value.resetEpoch) {
             com.music.aurelis.intelligence.IntelligenceMemory.skip(song)
         }
+    }
+
+    internal fun intelligenceThreshold(duration: Long): Long =
+        if (duration > 0L) (duration / 5).coerceIn(10_000L, 30_000L) else 20_000L
+
+    @Synchronized
+    fun onPaused() {
+        lastSampleAt = 0L
+        ListeningStats.flush()
     }
 
     @Synchronized
@@ -125,6 +172,11 @@ object ListeningRecorder {
         playedThisTrack = 0L
         playCounted = false
         samplesSinceFlush = 0
+        aiCounted = false
+        aiListened = 0L
+        acousticCaptured = false
+        lastAcousticAttempt = 0L
+        lastSampleAt = 0L
         ListeningStats.flush()
     }
 

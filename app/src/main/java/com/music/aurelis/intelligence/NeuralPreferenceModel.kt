@@ -11,7 +11,7 @@ import kotlin.math.tanh
 import kotlin.random.Random
 
 /**
- * ARE Neural v2: a real, locally trained 78-16-8-1 MLP.
+ * ARE Neural v2: a real, locally trained 78-24-12-1 MLP.
  * Feature hashing for known artist/album IDs, 15 acoustic values and presence
  * masks. Explicit feedback and observed plays/skips only; unobserved tracks
  * are never fabricated as negative labels. Class-balanced weighted BCE,
@@ -38,10 +38,10 @@ internal class NeuralPreferenceModel private constructor(
 
     companion object {
         private const val INPUT = 78
-        private const val H1 = 16
-        private const val H2 = 8
+        private const val H1 = 24
+        private const val H2 = 12
         const val PARAMETERS = INPUT * H1 + H1 + H1 * H2 + H2 + H2 + 1
-        private const val EPOCHS = 12
+        private const val EPOCHS = 16
         private const val LR = 0.025
         private const val L2 = 0.001
 

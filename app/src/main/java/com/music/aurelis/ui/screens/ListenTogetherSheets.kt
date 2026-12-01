@@ -137,7 +137,6 @@ internal fun GlowingAvatar(
                 // that grows past its own box gets a straight edge sliced
                 // across it — a round light inside a visible square, breathing
                 // in and out of its own corners.
-                .blur(28.dp, BlurredEdgeTreatment.Unbounded)
                 .background(
                     brush = Brush.radialGradient(
                         colors = listOf(
@@ -200,9 +199,9 @@ internal fun PartyLanding(
             .padding(horizontal = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.height(28.dp))
-        GlowingAvatar(url = avatarUrl)
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(16.dp))
+        GlowingAvatar(url = avatarUrl, size = 88.dp)
+        Spacer(Modifier.height(12.dp))
         Text(
             text = stringResource(R.string.listen_together_landing_title),
             style = MaterialTheme.typography.headlineMedium.copy(
@@ -219,12 +218,12 @@ internal fun PartyLanding(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(24.dp))
         Button(
             onClick = onCreate,
             enabled = enabled,
             shape = RoundedCornerShape(percent = 50),
-            modifier = Modifier.fillMaxWidth().height(52.dp),
+            modifier = Modifier.fillMaxWidth().height(56.dp),
         ) {
             Text(
                 text = stringResource(R.string.listen_together_create_action),
@@ -232,11 +231,12 @@ internal fun PartyLanding(
                 fontWeight = FontWeight.SemiBold,
             )
         }
-        Spacer(Modifier.height(6.dp))
-        TextButton(
+        Spacer(Modifier.height(12.dp))
+        androidx.compose.material3.OutlinedButton(
             onClick = onJoin,
             enabled = enabled,
-            modifier = Modifier.fillMaxWidth().height(48.dp),
+            shape = RoundedCornerShape(percent = 50),
+            modifier = Modifier.fillMaxWidth().height(52.dp),
         ) {
             Text(
                 text = stringResource(R.string.listen_together_join_existing),

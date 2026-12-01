@@ -1049,7 +1049,7 @@ fun NowPlayingScreen(
     // Reading lyrics sideways automatically hides the status bar, independent
     // of the general player preference. Closing lyrics, rotating back or
     // dismissing the player restores the normal window behavior.
-    val immersiveLandscapeLyrics = sideways && lyricsOpen && !videoMode
+    val immersiveLandscapeLyrics = sideways && !videoMode
     HideStatusBar(hideStatusBar || immersiveLandscapeLyrics)
     val queueSlide = remember { mutableFloatStateOf(0f) }
     // Expensive, song-scoped preparation is deliberately staggered. The small

@@ -172,8 +172,7 @@ internal fun LandscapePlayerLayout(
                 // Safe drawing still protects the camera cutout and navigation
                 // bar; the artwork backdrop extends behind those insets.
                 .windowInsetsPadding(
-                    if (pane == PlayerPane.Lyrics) WindowInsets.safeDrawing
-                    else WindowInsets.safeDrawing.union(stableStatusBarInsets()),
+                    WindowInsets.safeDrawing,
                 ),
             contentAlignment = Alignment.TopCenter,
         ) {

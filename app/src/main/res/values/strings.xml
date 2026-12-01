@@ -1510,4 +1510,6 @@
     <string name="intelligence_neural">Neural similarity (ONNX)</string>
     <string name="intelligence_neural_description">%1$d tracks with descriptors from existing beat and vocal model outputs. No additional model or audio decode.</string>
     <string name="intelligence_neural_training">ARE Neural v2: %1$d training examples · Training loss: %2$s</string>
+    <string name="intelligence_training_readiness">Neural readiness</string>
+    <string name="intelligence_training_readiness_description">Positive: %1$d · Negative: %2$d. At least two of each are needed to train the network. Meanwhile, the adaptive model continues learning.</string>
 </resources>

@@ -983,6 +983,7 @@ fun SettingsScreen(
                 SettingsRow(icon = Icons.Rounded.AutoAwesome, title = onlineTitle,
                     badge = stringResource(R.string.intelligence_beta),
                     subtitle = stringResource(R.string.intelligence_online_description),
+                    subtitleMaxLines = Int.MAX_VALUE,
                     enabled = intelligenceEnabled,
                     trailing = {
                         IosSwitch(checked = intelligenceOnlineDiscovery, onCheckedChange = {
@@ -1022,6 +1023,7 @@ fun SettingsScreen(
                     icon = Icons.Rounded.GraphicEq,
                     title = modelTitle,
                     subtitle = stringResource(R.string.intelligence_model_description),
+                    subtitleMaxLines = Int.MAX_VALUE,
                     badge = stringResource(R.string.intelligence_beta),
                 )
             }
@@ -1061,7 +1063,16 @@ fun SettingsScreen(
                     subtitle = stringResource(R.string.intelligence_neural_description,
                         rows.count { it.acoustic?.neural != null }) + "\n" +
                         stringResource(R.string.intelligence_neural_training, aiDiagnostics.neuralExamples,
-                            aiDiagnostics.neuralLoss?.let { String.format(java.util.Locale.ROOT, "%.3f", it) } ?: empty))
+                            aiDiagnostics.neuralLoss?.let { String.format(java.util.Locale.ROOT, "%.3f", it) } ?: empty),
+                    subtitleMaxLines = Int.MAX_VALUE)
+            }
+            val progressTitle = stringResource(R.string.intelligence_training_readiness)
+            row(progressTitle, "training", "learning", "entrenamiento") {
+                val positives = rows.count { it.rating == 1 || (it.rating != -1 && it.plays > it.skips) }
+                val negatives = rows.count { it.rating == -1 || (it.rating != 1 && it.skips >= 2 && it.skips > it.plays) }
+                SettingsRow(icon = Icons.Rounded.BarChart, title = progressTitle,
+                    subtitle = stringResource(R.string.intelligence_training_readiness_description, positives, negatives),
+                    subtitleMaxLines = Int.MAX_VALUE)
             }
             val preferred = stringResource(R.string.intelligence_preferred)
             row(preferred, "artists", "artistas", "preferences") {
@@ -1140,6 +1151,15 @@ fun SettingsScreen(
                         checked = autoMixMiniArtworkEnabled,
                         onCheckedChange = AppSettings::setAutoMixMiniArtworkEnabled,
                     )
+                }
+            }
+            if (intelligenceEnabled) {
+                val acousticTitle = stringResource(R.string.intelligence_acoustic)
+                row(acousticTitle, "automix", "ai", "ia", "bpm") {
+                    SettingsRow(icon = Icons.Rounded.GraphicEq, title = acousticTitle,
+                        subtitle = stringResource(R.string.intelligence_acoustic_counts, learned.tracks.values.count { it.acoustic != null },
+                            learned.tracks.values.mapNotNull { it.acoustic?.bpm }.takeIf { it.isNotEmpty() }?.average()?.let { stringResource(R.string.intelligence_bpm, it.roundToInt()) } ?: stringResource(R.string.intelligence_no_data)),
+                        subtitleMaxLines = Int.MAX_VALUE)
                 }
             }
             val automixPerformanceTitle = stringResource(R.string.automix_performance)
@@ -2887,6 +2907,7 @@ internal fun SettingsRow(
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     iconTint: Color = MaterialTheme.colorScheme.onBackground,
+    subtitleMaxLines: Int = 5,
 ) {
     Row(
         modifier = Modifier
@@ -2936,7 +2957,7 @@ internal fun SettingsRow(
                     text = subtitle,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 5,
+                    maxLines = subtitleMaxLines,
                 )
             }
         }

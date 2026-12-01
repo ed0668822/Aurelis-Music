@@ -79,7 +79,7 @@ sealed interface ServerConnectionState {
 }
 
 /**
- * Listen together: one party, shared by up to five signed-in devices.
+ * Listen together: one party, shared by signed-in and guest devices.
  *
  * This object is the whole client half of the feature — membership, the socket,
  * the clock, and the controls any member may send. It does **not** touch the
@@ -124,9 +124,8 @@ sealed interface ServerConnectionState {
  *
  * ## Identity
  *
- * Creating or joining requires a signed-in account — that is what puts real
- * names and faces in the member list on every device — and [identity] is where
- * that is enforced on this side. The server cannot verify the claim; what it
+ * Creating or joining uses either the signed-in profile or a per-install
+ * guest identity. The server cannot verify the profile claim; what it
  * can do is refuse anyone without the token it minted, which is why the token
  * is stored and never shown.
  */
@@ -1059,8 +1058,14 @@ object ListenTogether {
      */
     private fun identity(nickname: String = nickname()): Identity? {
         val store = AurelisApplication.authStore
-        if (!store.isSignedIn) return null
-        val account = store.activeSession ?: return null
+        val account = store.activeSession.takeIf { store.isSignedIn }
+        if (account == null) {
+            val device = deviceId()
+            val name = nickname.trim().takeIf { it.isNotBlank() }
+                ?: LocalProfile.displayName.value.takeIf { it.isNotBlank() }
+                ?: applicationContext.getString(R.string.default_replay_holder)
+            return Identity(sha256("guest:$device").take(32), device, name.take(80), LocalProfile.photoUri.value)
+        }
         val profile = account.profiles.firstOrNull { it.profileId == account.activeProfileId }
             ?: account.profiles.firstOrNull()
         val name = nickname.trim().takeIf { it.isNotBlank() }
@@ -1190,6 +1195,7 @@ object ListenTogether {
      * from a sixth device — so it has to survive a sign-out, an account switch
      * and a process death, and must not survive an uninstall.
      */
+    @Synchronized
     private fun deviceId(): String {
         prefs.getString(KEY_DEVICE, null)?.let { return it }
         return UUID.randomUUID().toString().also {

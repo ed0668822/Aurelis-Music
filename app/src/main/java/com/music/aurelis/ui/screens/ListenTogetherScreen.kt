@@ -201,11 +201,10 @@ fun ListenTogetherScreen(
         }
     }
 
-    // A link tap is already an explicit request to join. Signed-out users keep
-    // the populated code while the sign-in page is open.
-    LaunchedEffect(inviteCode, signedIn) {
+    // Guest and account users use the same explicit confirmation sheet.
+    LaunchedEffect(inviteCode) {
         val code = inviteCode ?: return@LaunchedEffect
-        if (!signedIn || busy) return@LaunchedEffect
+        if (busy) return@LaunchedEffect
 
         if (state.code.equals(code, ignoreCase = true)) {
             onInviteHandled()
@@ -243,7 +242,7 @@ fun ListenTogetherScreen(
                     maxMembers = maxMembers,
                     onMaxMembersChange = { maxMembers = it.coerceIn(2, 10) },
                     busy = busy,
-                    enabled = signedIn,
+                    enabled = true,
                     error = failure,
                     onCreate = {
                         busy = true
@@ -269,7 +268,7 @@ fun ListenTogetherScreen(
                         failure = null
                     },
                     busy = busy,
-                    enabled = signedIn,
+                    enabled = true,
                     error = failure,
                     onSubmit = { openPartyPreview(codeInput) },
                 )
@@ -347,21 +346,10 @@ fun ListenTogetherScreen(
     ) {
         SettingsPageTitle(stringResource(R.string.listen_together))
 
-        if (!signedIn) {
-            SettingsGroup(footer = stringResource(R.string.listen_together_sign_in_footer), topSpacing = 0.dp) {
-                SettingsRow(
-                    icon = SfIcons.Login,
-                    title = stringResource(R.string.sign_in),
-                    subtitle = stringResource(R.string.not_signed_in),
-                    onClick = onSignIn,
-                )
-            }
-        }
-
         if (!state.inParty) {
             PartyLanding(
                 avatarUrl = ListenTogether.myAvatarUrl(),
-                enabled = signedIn && !busy,
+                enabled = !busy,
                 // The last attempt's message does not belong on the next one.
                 onCreate = {
                     failure = null
