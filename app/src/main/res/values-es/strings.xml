@@ -1564,4 +1564,8 @@
     <string name="playlist_youtube_requires_connection">Conéctate a Internet para crear una lista en YouTube Music.</string>
     <string name="youtube_liked_music">Me gusta de YouTube Music</string>
     <string name="import_backup_counts">Esta copia contiene %1$d meses de historial y %2$d ajustes.</string>
+    <string name="clear_automix_analyses">Borrar todos los análisis de AutoMix</string>
+    <string name="clear_automix_description">Elimina los datos de ritmo y transiciones guardados. Tu música sigue en la biblioteca.</string>
+    <string name="automix_cleared">Se borraron los análisis de AutoMix</string>
+    <string name="automix_clear_error">Quedan análisis por borrar. Vuelve a intentarlo.</string>
 </resources>

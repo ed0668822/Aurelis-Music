@@ -236,8 +236,8 @@ object SfIcons {
     val Upload: ImageVector by lazy { bold(SfSymbols.Monochrome.SFArrowUpCircle) }
     val Video: ImageVector by lazy { bold(SfSymbols.Monochrome.SFVideo) }
 
-    /** Added to every line, in the symbols' own units: Regular's ~1.7 to Bold's ~2.6. */
-    internal const val BOLD_STROKE = 0.9f
+    /** Added to every line, in the symbols' own units: a modest increase to keep small counters open. */
+    internal const val BOLD_STROKE = 0.6f
 
     /**
      * The port cuts every symbol to its own bounds, so drawn as it comes each one

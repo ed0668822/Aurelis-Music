@@ -86,6 +86,20 @@ class AnalysisStore(
         return StorageUsage(entries.size, entries.sumOf(File::length))
     }
 
+    /** Remove committed analyses and report the actual space left on disk. */
+    fun clearSavedAnalyses(): StorageUsage = synchronized(diskWrites) {
+        if (directory.exists()) {
+            val entries = directory.listFiles() ?: throw java.io.IOException("Cannot read analysis storage")
+            for (entry in entries) {
+                if (entry.isFile && entry.extension == "json" && !entry.delete() && entry.exists()) {
+                    throw java.io.IOException("Cannot delete saved analysis")
+                }
+            }
+        }
+        known.clear()
+        storageUsage()
+    }
+
     /** Reads [trackId]'s stored analysis, or null when there isn't one. */
     fun load(trackId: String): TrackAnalysis? {
         if (trackId.isBlank()) return null
@@ -119,8 +133,8 @@ class AnalysisStore(
      * tempo: a failure is cheap to rediscover and worth rediscovering, since
      * the reason for it is usually missing bytes rather than the track itself.
      */
-    fun save(trackId: String, analysis: TrackAnalysis) {
-        if (trackId.isBlank() || !analysis.isUsable) return
+    fun save(trackId: String, analysis: TrackAnalysis): Unit = synchronized(diskWrites) {
+        if (trackId.isBlank() || !analysis.isUsable) return@synchronized
         runCatching {
             directory.mkdirs()
             val file = File(directory, fileNameFor(trackId))
@@ -333,6 +347,7 @@ class AnalysisStore(
     }
 
     private companion object {
+        private val diskWrites = Any()
         const val DIRECTORY = "smart_analysis"
 
         /**
