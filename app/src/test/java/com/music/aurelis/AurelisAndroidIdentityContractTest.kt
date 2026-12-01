@@ -48,8 +48,10 @@ class AurelisAndroidIdentityContractTest {
         val manifest = projectFile("src/main/AndroidManifest.xml").readText()
         assertTrue(manifest.contains("android:name=\".AurelisApplication\""))
         assertTrue(manifest.contains("android:theme=\"@style/Theme.Aurelis\""))
-        assertFalse("Listen Together routes must stay hidden while the feature is suspended",
-            manifest.contains("android:host=\"party\""))
+        assertTrue("The invite page must be able to open Aurelis",
+            manifest.contains("android:scheme=\"aurelis\" android:host=\"party\" android:pathPrefix=\"/\""))
+        assertTrue("HTTPS party invites must stay on Aurelis's room host",
+            manifest.contains("android:scheme=\"https\" android:host=\"aurelis-listen-together.onrender.com\" android:pathPrefix=\"/invite/\""))
         assertFalse("Do not register BitChord's website as an Aurelis App Link",
             manifest.contains("android:host=\"bitchord.kushagrasingh.in\""))
         assertTrue("The FileProvider must use the active applicationId per flavor",

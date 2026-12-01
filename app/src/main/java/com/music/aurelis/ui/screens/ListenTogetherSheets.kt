@@ -72,14 +72,8 @@ internal sealed interface PartySheet {
     /** Six cells, to look a party up. */
     data object JoinCode : PartySheet
 
-    /**
-     * Who is in the party this device is about to commit a slot to.
-     *
-     * [server] rides along because an invite may point at somebody's own
-     * server, and the join that follows has to go to the same place the
-     * preview came from.
-     */
-    data class Confirm(val preview: PartyPreview, val server: String?) : PartySheet
+    /** Who is in the party this device is about to commit a slot to. */
+    data class Confirm(val preview: PartyPreview) : PartySheet
 
     /** A link and a square, for getting somebody else in. */
     data object Invite : PartySheet

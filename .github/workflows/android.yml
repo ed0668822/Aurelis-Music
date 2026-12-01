@@ -9,7 +9,7 @@ name: Android
 #
 # El firmado necesita estos secrets del repo (Settings > Secrets and variables
 # > Actions): KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
-# Opcionales: LASTFM_API_KEY, LASTFM_SECRET, LISTEN_TOGETHER_SERVER.
+# Opcionales: LASTFM_API_KEY, LASTFM_SECRET.
 on:
   push:
     branches: [main, Aurelis-Music-Redesign]
@@ -34,7 +34,6 @@ jobs:
       KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
-      LISTEN_TOGETHER_SERVER: ${{ secrets.LISTEN_TOGETHER_SERVER }}
     steps:
       - uses: actions/checkout@v6
 
@@ -80,10 +79,9 @@ jobs:
         env:
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
-          LISTEN_TOGETHER_SERVER: ${{ secrets.LISTEN_TOGETHER_SERVER }}
         run: |
-          printf 'LASTFM_API_KEY=%s\nLASTFM_SECRET=%s\nLISTEN_TOGETHER_SERVER=%s\n' \
-            "$LASTFM_API_KEY" "$LASTFM_SECRET" "$LISTEN_TOGETHER_SERVER" > local.properties
+          printf 'LASTFM_API_KEY=%s\nLASTFM_SECRET=%s\n' \
+            "$LASTFM_API_KEY" "$LASTFM_SECRET" > local.properties
 
       - run: chmod +x gradlew
 
@@ -208,10 +206,9 @@ jobs:
         env:
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
-          LISTEN_TOGETHER_SERVER: ${{ secrets.LISTEN_TOGETHER_SERVER }}
         run: |
-          printf 'LASTFM_API_KEY=%s\nLASTFM_SECRET=%s\nLISTEN_TOGETHER_SERVER=%s\n' \
-            "$LASTFM_API_KEY" "$LASTFM_SECRET" "$LISTEN_TOGETHER_SERVER" > local.properties
+          printf 'LASTFM_API_KEY=%s\nLASTFM_SECRET=%s\n' \
+            "$LASTFM_API_KEY" "$LASTFM_SECRET" > local.properties
           chmod +x gradlew
 
       # Run app, shared planner/LoopMix and sharedUi JVM tests, Android Lint and instrumentation compilation in one

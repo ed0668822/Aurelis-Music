@@ -9,17 +9,13 @@ function track(t) {
   for (const field of ['title', 'artist']) check(t[field] == null || typeof t[field] === 'string' && t[field].length <= 512, 'invalid_track');
   check(t.durationMs == null || integer(t.durationMs, 0, Number.MAX_SAFE_INTEGER), 'invalid_duration');
   return {videoId:t.videoId, title:t.title ?? '', artist:t.artist ?? '', durationMs:t.durationMs ?? null,
-    thumbnailUrl: httpsImage(t.thumbnailUrl), fromAutoplay:t.fromAutoplay === true};
-}
-function httpsImage(value) {
-  if (typeof value !== 'string' || value.length > 2048) return null;
-  try { return new URL(value).protocol === 'https:' ? value : null; } catch { return null; }
+    fromAutoplay:t.fromAutoplay === true};
 }
 export function identity(body) {
   for (const key of ['userId','deviceId','displayName']) {
     check(typeof body?.[key] === 'string' && body[key].trim() && body[key].length <= 128, 'invalid_identity');
   }
-  return {userId:body.userId, displayName:body.displayName.trim(), avatarUrl:httpsImage(body.avatarUrl)};
+  return {userId:body.userId, displayName:body.displayName.trim()};
 }
 export function send(ws, payload) {
   if (ws?.readyState !== 1) return;

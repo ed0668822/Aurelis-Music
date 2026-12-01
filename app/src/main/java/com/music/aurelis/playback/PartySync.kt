@@ -758,28 +758,23 @@ class PartySync(
         // the full list is not — it parses a metadata bundle per track — and
         // this runs on every pause and every seek, on a queue that can be
         // hundreds long.
-        val rawLocalItems = (0 until exo.mediaItemCount)
-            .map { exo.getMediaItemAt(it) }
+        val currentItem = exo.currentMediaItem ?: return
+        val currentIndex = exo.currentMediaItemIndex
+        val upcoming = (currentIndex + 1 until exo.mediaItemCount).asSequence()
+            .map(exo::getMediaItemAt)
+            .filter { it.queueTier != QueueTier.CONTEXT }
             .filterNot { it.mediaId.startsWith("content://") || it.mediaId.startsWith("file://") }
-
-        val rawTrackIndex = rawLocalItems.indexOfFirst { it.mediaId == track.videoId }
-        val localItems = if (rawTrackIndex >= 0) {
-            val pastAndCurrent = rawLocalItems.subList(0, rawTrackIndex + 1)
-            val upcoming = rawLocalItems.subList(rawTrackIndex + 1, rawLocalItems.size)
-                .filter { it.queueTier != QueueTier.CONTEXT }
-            pastAndCurrent + upcoming
-        } else {
-            rawLocalItems.filter { it.queueTier != QueueTier.CONTEXT }
-        }
-
-        val localIds = localItems.map { it.mediaId }
-        val trackIndex = localIds.indexOf(track.videoId)
-        val clampedIds = if (trackIndex >= 0) {
-            val upcomingEnd = (trackIndex + 1 + MAX_PARTY_UPCOMING_QUEUE).coerceAtMost(localIds.size)
-            localIds.subList(0, upcomingEnd)
-        } else {
-            localIds.take(1 + MAX_PARTY_UPCOMING_QUEUE)
-        }
+            .take(MAX_PARTY_UPCOMING_QUEUE)
+            .toList()
+        val history = (currentIndex - 1 downTo 0).asSequence()
+            .map(exo::getMediaItemAt)
+            .filterNot { it.mediaId.startsWith("content://") || it.mediaId.startsWith("file://") }
+            .take(MAX_PUBLISHED_QUEUE - 1 - upcoming.size)
+            .toList()
+            .asReversed()
+        val localItems = history + currentItem + upcoming
+        val trackIndex = history.size
+        val clampedIds = localItems.map { it.mediaId }
 
         // Covers the ways a running order changes without the playhead moving —
         // Play next, Add to queue, removing a row, dragging one. Before this,
@@ -804,7 +799,7 @@ class PartySync(
             ListenTogether.setQueue(queue, 0)
             queueControls++
         } else if (clampedIds != partyIds) {
-            val singleMove = if (partyIds.size == clampedIds.size && trackIndex >= 0 && trackIndex < partyIds.size && partyIds[trackIndex] == clampedIds[trackIndex]) {
+            val singleMove = if (partyIds.size == clampedIds.size && partyIndex == trackIndex && partyIds[trackIndex] == clampedIds[trackIndex]) {
                 detectSingleMove(partyIds, clampedIds)
             } else {
                 null
@@ -814,11 +809,7 @@ class PartySync(
                 ListenTogether.queueMove(singleMove.fromIndex, singleMove.toIndex, singleMove.videoId)
                 queueControls++
             } else {
-                val countToTake = clampedIds.size
-                val queue = (0 until countToTake)
-                    .map { localItems[it].toSong() }
-                    .filterNot(Song::isDeviceFile)
-                    .map { it.toPartyTrack(0L) }
+                val queue = localItems.map { it.toSong().toPartyTrack(0L) }
                 ListenTogether.setQueue(queue, trackIndex)
                 queueControls++
             }
@@ -1078,8 +1069,8 @@ class PartySync(
         /** Maximum upcoming tracks in a party queue excluding the currently playing one. */
         const val MAX_PARTY_UPCOMING_QUEUE = 25
 
-        /** The server's own ceiling; publishing more would only be truncated. */
-        const val MAX_PUBLISHED_QUEUE = 1 + MAX_PARTY_UPCOMING_QUEUE
+        /** The room server's total queue capacity, including shared history. */
+        const val MAX_PUBLISHED_QUEUE = 100
     }
 }
 
@@ -1107,7 +1098,6 @@ internal fun Song.toPartyTrack(playerDurationMs: Long): PartyTrack = PartyTrack(
     videoId = videoId,
     title = title,
     artist = artist,
-    thumbnailUrl = thumbnailUrl,
     // The player's own figure when it has one, since it comes from the decoder;
     // otherwise what the row that queued the track claimed.
     durationMs = playerDurationMs.takeIf { it > 0L }

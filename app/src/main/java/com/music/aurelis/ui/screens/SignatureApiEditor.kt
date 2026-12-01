@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
  * The artist-signature API's address, on the card an addon is added with.
  *
  * **Mounted from [MainActivity][com.music.aurelis.MainActivity], not from the
- * settings sheet, and it has to stay that way** — see [PartyServerEditor] for why
+ * settings sheet, and it has to stay that way** — see the root dialog host for why
  * a haze card cannot live inside a screen.
  *
  * Saves only once `GET /v1/health` answers 2xx; saving a blank address forgets

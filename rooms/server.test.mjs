@@ -24,7 +24,8 @@ test('dos clientes crean, sincronizan, reconectan y abandonan una sala', {timeou
   const path = '/api/parties/'+host.code;
   assert.match(await (await fetch(base+'/invite/'+host.code)).text(),new RegExp("aurelis://party/"+host.code));
   assert.equal((await (await fetch(base+path+'/preview')).json()).memberCount,1);
-  const guest = await (await post(path+'/join',identity('Prueba B'))).json();
+  const guest = await (await post(path+'/join',{...identity('Prueba B'),avatarUrl:'https://example.com/avatar'})).json();
+  assert.equal(guest.you.avatarUrl,undefined);
   const open = token => {
     const ws = new WebSocket(base.replace(/^http/,'ws')+'/ws/parties/'+host.code,{headers:{Authorization:'Bearer '+token}});
     t.after(() => ws.terminate());
@@ -52,8 +53,9 @@ test('dos clientes crean, sincronizan, reconectan y abandonan una sala', {timeou
   await frame(fake,m => m.error === 'bad_token');
   await control(a,b,'setHostOnlyControl',{enabled:true},m => m.type === 'members' && m.hostOnlyControl);
   await control(b,b,'play',{},m => m.error === 'host_only');
-  const queue = [{videoId:'demo-a'},{videoId:'demo-b'}];
-  await control(a,b,'setQueue',{queue,queueIndex:0},m => m.queue?.items.length === 2);
+  const queue = [{videoId:'demo-a',thumbnailUrl:'https://example.com/cover'},{videoId:'demo-b'}];
+  const receivedQueue = await control(a,b,'setQueue',{queue,queueIndex:0},m => m.queue?.items.length === 2);
+  assert.equal(receivedQueue.queue.items[0].thumbnailUrl,undefined);
   await control(a,b,'setTrack',{track:queue[0],isPlaying:false},m => m.playback?.track?.videoId === 'demo-a');
   await control(a,b,'play',{},m => m.type === 'state' && m.playback.isPlaying);
   await control(a,b,'pause',{},m => m.type === 'state' && !m.playback.isPlaying);

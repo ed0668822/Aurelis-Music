@@ -8,7 +8,6 @@ import android.content.SharedPreferences
 import android.net.ConnectivityManager
 import android.net.Network
 import com.music.aurelis.AurelisApplication
-import com.music.aurelis.BuildConfig
 import com.music.aurelis.data.DebugLog as Log
 import com.music.aurelis.data.settings.AppSettings
 import io.ktor.client.HttpClient
@@ -58,58 +57,15 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.async
-import java.net.URI
 import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
-sealed interface ServerUrlError {
-    data object Whitespace : ServerUrlError
-    data object InvalidScheme : ServerUrlError
-    data object InvalidHost : ServerUrlError
-    data object InvalidPort : ServerUrlError
-    data object InvalidPath : ServerUrlError
-    data object HasPath : ServerUrlError
-    data object HasQuery : ServerUrlError
-    data object HasFragment : ServerUrlError
-    data object Malformed : ServerUrlError
-}
-
-sealed interface ServerUrlValidationResult {
-    data class Valid(val normalizedUrl: String) : ServerUrlValidationResult
-    data class Invalid(val error: ServerUrlError) : ServerUrlValidationResult
-}
-
 sealed interface ServerConnectionState {
     data object Checking : ServerConnectionState
-    data class DefaultOnline(val latencyMs: Long) : ServerConnectionState
-    data class CustomOnline(val latencyMs: Long) : ServerConnectionState
-    data class CustomFallback(val latencyMs: Long) : ServerConnectionState
+    data class Online(val latencyMs: Long) : ServerConnectionState
     data object Offline : ServerConnectionState
 }
-
-data class ProbeResult(val isOnline: Boolean, val latencyMs: Long = 0L)
-
-val ServerConnectionState.latencyMs: Long?
-    get() = when (this) {
-        is ServerConnectionState.DefaultOnline -> latencyMs
-        is ServerConnectionState.CustomOnline -> latencyMs
-        is ServerConnectionState.CustomFallback -> latencyMs
-        ServerConnectionState.Checking, ServerConnectionState.Offline -> null
-    }
-
-val ServerConnectionState.isFallback: Boolean
-    get() = this is ServerConnectionState.CustomFallback
-
-val ServerConnectionState.health: ListenTogether.Health
-    get() = when (this) {
-        ServerConnectionState.Checking -> ListenTogether.Health.CHECKING
-        is ServerConnectionState.DefaultOnline,
-        is ServerConnectionState.CustomOnline,
-        is ServerConnectionState.CustomFallback -> ListenTogether.Health.ONLINE
-        ServerConnectionState.Offline -> ListenTogether.Health.OFFLINE
-    }
 
 /**
  * Listen together: one party, shared by up to five signed-in devices.
@@ -223,6 +179,7 @@ object ListenTogether {
     }
 
     private val http = HttpClient(OkHttp) {
+        followRedirects = false
         engine {
             config {
                 // Not the shared [Http.client]: that one is tuned for streaming
@@ -230,6 +187,8 @@ object ListenTogether {
                 // merely quiet. A party can sit paused for ten minutes and the
                 // connection is not in trouble — the server's own heartbeat and
                 // the ping below are what say whether it is.
+                followRedirects(false)
+                followSslRedirects(false)
                 readTimeout(0, TimeUnit.MILLISECONDS)
                 connectTimeout(15, TimeUnit.SECONDS)
                 pingInterval(20, TimeUnit.SECONDS)
@@ -259,197 +218,9 @@ object ListenTogether {
     /** Last 100 actions for this app session only. */
     val activity: StateFlow<List<PartyActivity>> = _activity.asStateFlow()
 
-    /**
-     * A server the user has pointed this install at instead of the built-in one.
-     *
-     * Blank means "the one this build ships with", and that address is
-     * deliberately never published — not through this flow, not on screen, and
-     * not in a log. See [redact]. So this is the only server address the app
-     * will ever show back, because it is the only one the user typed.
-     */
-    fun parseAndNormalizeServerUrl(raw: String): ServerUrlValidationResult {
-        val trimmed = raw.trim()
-        if (trimmed.isEmpty()) return ServerUrlValidationResult.Valid("")
-        if (trimmed.any { it.isWhitespace() }) return ServerUrlValidationResult.Invalid(ServerUrlError.Whitespace)
-
-        val candidate = if (trimmed.contains("://")) trimmed else "https://$trimmed"
-
-        val uri = try {
-            URI(candidate)
-        } catch (_: Exception) {
-            val authority = candidate.substringAfter("://").substringBefore("/").substringBefore("?").substringBefore("#")
-            if (authority.isEmpty()) {
-                return ServerUrlValidationResult.Invalid(ServerUrlError.InvalidHost)
-            }
-            val portStr = authority.substringAfterLast(':', "")
-            if (portStr.isNotEmpty() && portStr.all { it.isDigit() }) {
-                val portNum = portStr.toLongOrNull()
-                if (portNum != null && portNum !in 1..65535) {
-                    return ServerUrlValidationResult.Invalid(ServerUrlError.InvalidPort)
-                }
-            }
-            return ServerUrlValidationResult.Invalid(ServerUrlError.InvalidHost)
-        }
-
-        val scheme = uri.scheme?.lowercase() ?: return ServerUrlValidationResult.Invalid(ServerUrlError.InvalidScheme)
-        if (scheme != "http" && scheme != "https") {
-            return ServerUrlValidationResult.Invalid(ServerUrlError.InvalidScheme)
-        }
-
-        if (!uri.rawQuery.isNullOrEmpty() || candidate.contains("?")) {
-            return ServerUrlValidationResult.Invalid(ServerUrlError.HasQuery)
-        }
-
-        if (!uri.rawFragment.isNullOrEmpty() || candidate.contains("#")) {
-            return ServerUrlValidationResult.Invalid(ServerUrlError.HasFragment)
-        }
-
-        val pathSegments = uri.rawPath.orEmpty().split('/').filter { it.isNotEmpty() }
-        for (segment in pathSegments) {
-            if (segment == "." || segment == "..") {
-                return ServerUrlValidationResult.Invalid(ServerUrlError.InvalidPath)
-            }
-        }
-        val canonicalPath = if (pathSegments.isEmpty()) "" else "/" + pathSegments.joinToString("/")
-
-        val port = uri.port
-        if (port != -1 && port !in 1..65535) {
-            return ServerUrlValidationResult.Invalid(ServerUrlError.InvalidPort)
-        }
-        val authority = candidate.substringAfter("://").substringBefore("/").substringBefore("?").substringBefore("#")
-        val portStr = authority.substringAfterLast(':', "")
-        if (portStr.isNotEmpty() && portStr.all { it.isDigit() } && authority.contains(":")) {
-            val portNum = portStr.toLongOrNull()
-            if (portNum != null && portNum !in 1..65535) {
-                return ServerUrlValidationResult.Invalid(ServerUrlError.InvalidPort)
-            }
-        }
-
-        val rawHost = uri.host ?: return ServerUrlValidationResult.Invalid(ServerUrlError.InvalidHost)
-        if (rawHost.isEmpty()) return ServerUrlValidationResult.Invalid(ServerUrlError.InvalidHost)
-
-        val canonicalHost: String = when {
-            rawHost.startsWith("[") && rawHost.endsWith("]") -> {
-                val unbracketed = rawHost.substring(1, rawHost.length - 1)
-                if (!unbracketed.contains(":")) return ServerUrlValidationResult.Invalid(ServerUrlError.InvalidHost)
-                "[${unbracketed.lowercase()}]"
-            }
-            rawHost.contains(":") -> {
-                "[${rawHost.lowercase()}]"
-            }
-            rawHost.equals("localhost", ignoreCase = true) -> {
-                "localhost"
-            }
-            else -> {
-                if (rawHost.length > 253) return ServerUrlValidationResult.Invalid(ServerUrlError.InvalidHost)
-                if (rawHost.startsWith(".") || rawHost.endsWith(".")) {
-                    return ServerUrlValidationResult.Invalid(ServerUrlError.InvalidHost)
-                }
-                val labels = rawHost.split('.')
-                if (labels.size < 2) return ServerUrlValidationResult.Invalid(ServerUrlError.InvalidHost)
-                val labelRegex = Regex("^[a-zA-Z0-9]([a-zA-Z0-9-]*[a-zA-Z0-9])?$")
-                for (label in labels) {
-                    if (label.isEmpty() || label.length > 63 || !label.matches(labelRegex)) {
-                        return ServerUrlValidationResult.Invalid(ServerUrlError.InvalidHost)
-                    }
-                }
-                rawHost.lowercase()
-            }
-        }
-
-        val portSuffix = if (port != -1) ":$port" else ""
-        return ServerUrlValidationResult.Valid("${scheme.lowercase()}://$canonicalHost$portSuffix$canonicalPath")
-    }
-
-    private val _customServer = MutableStateFlow("")
-    val customServerUrl: StateFlow<String> = _customServer.asStateFlow()
-
-    /**
-     * The default party server this build ships pointed at, from `LISTEN_TOGETHER_SERVER`
-     * in `local.properties` or build environment.
-     */
-    val defaultServer: String = when (val res = parseAndNormalizeServerUrl(BuildConfig.LISTEN_TOGETHER_SERVER)) {
-        is ServerUrlValidationResult.Valid -> res.normalizedUrl
-        is ServerUrlValidationResult.Invalid -> error("Invalid BuildConfig.LISTEN_TOGETHER_SERVER: ${BuildConfig.LISTEN_TOGETHER_SERVER}")
-    }
-
-    /**
-     * The dynamic server currently determined to be healthy and available for IDLE operations.
-     * Probes custom server first if configured; falls back to [defaultServer] if custom is down.
-     */
-    private val _effectiveIdleServer = MutableStateFlow(defaultServer)
-    fun effectiveIdleServerBase(): String = _effectiveIdleServer.value
-
-    /**
-     * The server a party switch should target when the invite itself does not
-     * name one.
-     *
-     * [customServer] is `""` when nobody has configured one — not the
-     * default server's address — so a switch with no explicit target (a
-     * typed code, entered while already live in a party) has to fall back to
-     * whichever server idle joins already resolve to. Handed the raw empty
-     * string instead, [switchPartyWithRecovery] treats it as a malformed
-     * target and refuses the switch outright.
-     */
-    fun resolveSwitchTarget(
-        inviteServer: String?,
-        customServer: String,
-        idleServer: String = effectiveIdleServerBase(),
-    ): String = inviteServer ?: customServer.ifBlank { idleServer }
-
-    /**
-     * The actual server hosting the active party session. Non-null while [State.inParty] is true.
-     * Immutable during the party session and never mutated by idle health checks.
-     */
-    @Volatile
-    private var activePartyServerBase: String? = null
-    fun activePartyServerBase(): String? = activePartyServerBase
-
-    /** Whether idle operations are currently falling back to the default server. */
-    val isUsingDefaultFallback: Boolean
-        get() {
-            val configured = _customServer.value
-            return configured.isNotBlank() &&
-                effectiveIdleServerBase() == defaultServer &&
-                configured != defaultServer
-        }
-
-    /** Whether a party can be reached at all — a built-in or a custom address. */
-    val hasServer: Boolean get() = effectiveIdleServerBase().isNotBlank()
-
-    enum class Health { UNKNOWN, CHECKING, ONLINE, OFFLINE }
-
-    data class ServerStatus(
-        val health: Health = Health.UNKNOWN,
-        val latencyMs: Long = 0,
-        val isFallback: Boolean = false,
-    )
-
+    const val defaultServer = JamInvite.ORIGIN
     private val _serverConnectionState = MutableStateFlow<ServerConnectionState>(ServerConnectionState.Checking)
     val serverConnectionState: StateFlow<ServerConnectionState> = _serverConnectionState.asStateFlow()
-
-    private val _serverStatus = MutableStateFlow(ServerStatus())
-    val serverStatus: StateFlow<ServerStatus> = _serverStatus.asStateFlow()
-
-    fun isEligibleForFallback(error: Throwable): Boolean = when (error) {
-        is java.net.UnknownHostException,
-        is java.net.ConnectException,
-        is java.net.NoRouteToHostException,
-        is java.net.PortUnreachableException,
-        is java.net.SocketTimeoutException,
-        is io.ktor.client.plugins.HttpRequestTimeoutException,
-        is io.ktor.client.network.sockets.SocketTimeoutException,
-        is io.ktor.client.network.sockets.ConnectTimeoutException -> true
-        is PartyException -> (error.statusCode ?: 0) in 500..599
-        else -> {
-            val cause = error.cause
-            if (cause != null && cause !== error && isEligibleForFallback(cause)) true
-            else false
-        }
-    }
-
-    const val CUSTOM_SERVER_TIMEOUT_MS = 6_000L
-    const val DEFAULT_SERVER_TIMEOUT_MS = 30_000L
 
     private var isScreenActive: Boolean = false
     private var healthMonitorJob: Job? = null
@@ -514,74 +285,35 @@ object ListenTogether {
         }
     }
 
-    suspend fun resolveServerConnection(
-        customServer: String,
-        defaultServer: String,
-        probeCustom: suspend () -> ProbeResult,
-        probeDefault: suspend () -> ProbeResult,
-    ): Pair<String, ServerConnectionState> {
-        val normCustom = when (val res = parseAndNormalizeServerUrl(customServer)) {
-            is ServerUrlValidationResult.Valid -> res.normalizedUrl
-            is ServerUrlValidationResult.Invalid -> ""
-        }
-        val hasCustom = normCustom.isNotBlank() && normCustom != defaultServer
-
-        return if (hasCustom) {
-            val customProbe = probeCustom()
-            if (customProbe.isOnline) {
-                normCustom to ServerConnectionState.CustomOnline(customProbe.latencyMs)
-            } else {
-                val defaultProbe = probeDefault()
-                if (defaultProbe.isOnline) {
-                    // Invariant: CustomFallback latency is strictly the default server's latency
-                    defaultServer to ServerConnectionState.CustomFallback(defaultProbe.latencyMs)
-                } else {
-                    defaultServer to ServerConnectionState.Offline
-                }
-            }
-        } else {
-            val defaultProbe = probeDefault()
-            if (defaultProbe.isOnline) {
-                defaultServer to ServerConnectionState.DefaultOnline(defaultProbe.latencyMs)
-            } else {
-                defaultServer to ServerConnectionState.Offline
-            }
-        }
-    }
-
-    private suspend fun resolveServerConnectionSerialized(
-        showChecking: Boolean = false,
-        targetGeneration: Long? = null,
-    ): ServerConnectionState {
+    private suspend fun checkServerHealth(showChecking: Boolean, generation: Long) {
         if (showChecking) {
             resolutionMutex.withLock {
-                if (targetGeneration == null || targetGeneration == resolutionGeneration) {
+                if (generation == resolutionGeneration) {
                     _serverConnectionState.value = ServerConnectionState.Checking
-                    _serverStatus.value = ServerStatus(Health.CHECKING)
                 }
             }
         }
 
-        val custom = _customServer.value
-        val (effectiveServer, state) = resolveServerConnection(
-            customServer = custom,
-            defaultServer = defaultServer,
-            probeCustom = { probeHealthWithLatency(custom, CUSTOM_SERVER_TIMEOUT_MS) },
-            probeDefault = { probeHealthWithLatency(defaultServer, DEFAULT_SERVER_TIMEOUT_MS) },
-        )
-
-        resolutionMutex.withLock {
-            if (targetGeneration == null || targetGeneration == resolutionGeneration) {
-                _effectiveIdleServer.value = effectiveServer
-                _serverConnectionState.value = state
-                _serverStatus.value = ServerStatus(
-                    health = state.health,
-                    latencyMs = state.latencyMs ?: 0L,
-                    isFallback = state.isFallback,
-                )
+        val start = clock.nowMs()
+        val online = try {
+            val response = http.get("$defaultServer/healthz") {
+                timeout { requestTimeoutMillis = HEALTH_TIMEOUT_MS }
             }
+            response.status.isSuccess() && response.bodyAsText().contains("\"ok\":true")
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            Log.w(TAG, "health check failed: ${redact(failure.message)}")
+            false
         }
-        return state
+        val result = if (online) {
+            ServerConnectionState.Online((clock.nowMs() - start).coerceAtLeast(0L))
+        } else {
+            ServerConnectionState.Offline
+        }
+        resolutionMutex.withLock {
+            if (generation == resolutionGeneration) _serverConnectionState.value = result
+        }
     }
 
     fun refreshServerHealth(showChecking: Boolean = false) {
@@ -589,73 +321,16 @@ object ListenTogether {
         if (!showChecking && now - lastHealthProbeMs < HEALTH_MIN_GAP_MS) return
         lastHealthProbeMs = now
         scope.launch {
-            val (job, _) = resolutionMutex.withLock {
+            val job = resolutionMutex.withLock {
                 activeResolutionJob?.cancel()
-                val nextGen = ++resolutionGeneration
-                val newJob = scope.async(start = CoroutineStart.LAZY) {
-                    resolveServerConnectionSerialized(showChecking = showChecking, targetGeneration = nextGen)
-                }
-                activeResolutionJob = newJob
-                Pair(newJob, nextGen)
+                val generation = ++resolutionGeneration
+                scope.launch(start = CoroutineStart.LAZY) {
+                    checkServerHealth(showChecking, generation)
+                }.also { activeResolutionJob = it }
             }
             job.start()
         }
     }
-
-    suspend fun probeHealthWithLatency(serverUrl: String, timeoutMs: Long): ProbeResult {
-        val raw = resolveHttpBase(serverUrl)
-        if (raw.isBlank()) return ProbeResult(isOnline = false, latencyMs = 0L)
-        val start = clock.nowMs()
-        val isOnline = runCatching {
-            val response = http.get("$raw/healthz") {
-                timeout { requestTimeoutMillis = timeoutMs }
-            }
-            if (!response.status.isSuccess()) return@runCatching false
-            val body = runCatching { response.bodyAsText() }.getOrDefault("")
-            body.contains("\"ok\":true")
-        }.getOrElse {
-            Log.w(TAG, "health check failed for ${redact(raw)}: ${redact(it.message)}")
-            false
-        }
-        val elapsed = clock.nowMs() - start
-        return ProbeResult(isOnline = isOnline, latencyMs = if (isOnline) elapsed.coerceAtLeast(0L) else 0L)
-    }
-
-    private suspend fun probeHealth(baseUrl: String): Boolean =
-        probeHealthWithLatency(baseUrl, HEALTH_TIMEOUT_MS).isOnline
-
-    data class HealthResolution(
-        val resolvedServer: String,
-        val health: Health,
-        val isFallback: Boolean,
-    )
-
-    suspend fun computeHealthResolution(
-        customServer: String,
-        probeCustom: suspend () -> Boolean,
-        probeDefault: suspend () -> Boolean,
-    ): HealthResolution {
-        val custom = normalizeServerBase(customServer)
-        val hasCustom = custom.isNotBlank() && custom != defaultServer
-        return if (hasCustom) {
-            if (probeCustom()) {
-                HealthResolution(resolvedServer = custom, health = Health.ONLINE, isFallback = false)
-            } else if (probeDefault()) {
-                HealthResolution(resolvedServer = defaultServer, health = Health.ONLINE, isFallback = true)
-            } else {
-                HealthResolution(resolvedServer = defaultServer, health = Health.OFFLINE, isFallback = false)
-            }
-        } else {
-            if (probeDefault()) {
-                HealthResolution(resolvedServer = defaultServer, health = Health.ONLINE, isFallback = false)
-            } else {
-                HealthResolution(resolvedServer = defaultServer, health = Health.OFFLINE, isFallback = false)
-            }
-        }
-    }
-
-    private lateinit var prefs: SharedPreferences
-    private var token: String? = null
 
     @Volatile
     private var session: DefaultClientWebSocketSession? = null
@@ -663,23 +338,20 @@ object ListenTogether {
 
     fun init(context: Context) {
         prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val rawSaved = prefs.getString(KEY_SERVER, null)?.trim().orEmpty()
-        val normalizedSaved = when (val res = parseAndNormalizeServerUrl(rawSaved)) {
-            is ServerUrlValidationResult.Valid -> res.normalizedUrl
-            is ServerUrlValidationResult.Invalid -> ""
-        }
-        _customServer.value = normalizedSaved
-        _effectiveIdleServer.value = if (normalizedSaved.isNotBlank()) {
-            normalizedSaved
-        } else {
-            defaultServer
-        }
-
+        // A legacy membership token belongs only to the origin that issued it.
+        val sameOrigin = prefs.getString(KEY_MEMBERSHIP_ORIGIN, null) == defaultServer
         val code = prefs.getString(KEY_CODE, null)
         val saved = prefs.getString(KEY_TOKEN, null)
-        prefs.edit().remove(KEY_CODE).remove(KEY_TOKEN).apply()
-        if (!code.isNullOrBlank() && !saved.isNullOrBlank()) {
-            releaseStaleSlot(code, saved)
+        prefs.edit()
+            .remove(KEY_LEGACY_SERVER)
+            .remove(KEY_CODE)
+            .remove(KEY_TOKEN)
+            .apply {
+                if (!sameOrigin) remove(KEY_KICKED)
+            }
+            .apply()
+        if (sameOrigin && !code.isNullOrBlank() && !saved.isNullOrBlank()) {
+            releaseSlot(code, saved)
         }
 
         val manager = context.getSystemService(ConnectivityManager::class.java)
@@ -703,7 +375,6 @@ object ListenTogether {
                         }
                         override fun onLost(network: Network) {
                             _serverConnectionState.value = ServerConnectionState.Offline
-                            _serverStatus.value = ServerStatus(Health.OFFLINE)
                         }
                         // onCapabilitiesChanged is deliberately not handled: it fires on
                         // every signal-strength change, and each one used to cost a
@@ -714,9 +385,7 @@ object ListenTogether {
         }
 
         startHealthMonitor()
-        // One resolution per process so create/join targets the right server
-        // (custom vs default fallback) without opening the screen first. The
-        // periodic monitor above is what was draining in #788, not this.
+        // One check per process so the screen has a status when opened.
         refreshServerHealth(showChecking = true)
     }
 
@@ -724,44 +393,17 @@ object ListenTogether {
      * Hands a previous process's slot back, so the others see them leave now
      * rather than when the server's disconnect grace sweeps it.
      */
-    private fun releaseStaleSlotOnServer(serverBase: String, code: String, held: String) {
-        if (serverBase.isBlank() || code.isBlank() || held.isBlank()) return
+    private fun releaseSlot(code: String, held: String) {
+        if (code.isBlank() || held.isBlank()) return
         scope.launch {
             runCatching {
-                http.post("$serverBase/api/parties/$code/leave") {
+                http.post("$defaultServer/api/parties/$code/leave") {
                     header("Authorization", "Bearer $held")
                 }
             }.onFailure { failure ->
                 Log.i(TAG, "stale party slot left to the server's grace: ${redact(failure.message)}")
             }
         }
-    }
-
-    private fun releaseStaleSlot(code: String, held: String) {
-        val server = activePartyServerBase ?: resolveHttpBase(effectiveIdleServerBase())
-        releaseStaleSlotOnServer(server, code, held)
-    }
-
-    /** Points this install at another server, or back at the default one if blank. */
-    suspend fun setCustomServerUrl(normalizedUrl: String): ServerConnectionState {
-        require(parseAndNormalizeServerUrl(normalizedUrl) == ServerUrlValidationResult.Valid(normalizedUrl)) {
-            "setCustomServerUrl accepts only canonical URLs produced by parseAndNormalizeServerUrl"
-        }
-
-        prefs.edit().putString(KEY_SERVER, normalizedUrl).apply()
-        _customServer.value = normalizedUrl
-
-        val (job, _) = resolutionMutex.withLock {
-            activeResolutionJob?.cancel()
-            val nextGen = ++resolutionGeneration
-            val newJob = scope.async(start = CoroutineStart.LAZY) {
-                resolveServerConnectionSerialized(showChecking = true, targetGeneration = nextGen)
-            }
-            activeResolutionJob = newJob
-            Pair(newJob, nextGen)
-        }
-        job.start()
-        return job.await()
     }
 
     /** Whether this device has an account it can jam as. */
@@ -785,53 +427,27 @@ object ListenTogether {
     // ------------------------------------------------------------ joining --
 
     suspend fun createParty(nickname: String = nickname(), maxMembers: Int = 5): Result<String> = switchMutex.withLock {
-        val primary = effectiveIdleServerBase()
-        val primaryNormalized = resolveHttpBase(primary)
-        val attempt = runCatching {
-            doCreateOnServer(primaryNormalized, nickname, maxMembers)
-        }
-
-        if (attempt.isSuccess) {
-            return@withLock Result.success(attempt.getOrThrow())
-        }
-
-        val failure = attempt.exceptionOrNull() ?: return@withLock Result.failure(IllegalStateException("Unknown create failure"))
-
-        if (normalizeServerBase(primary) != defaultServer && isEligibleForFallback(failure)) {
-            Log.w(TAG, "createParty failed on custom server, falling back to default: ${redact(failure.message)}")
-            val fallbackNormalized = resolveHttpBase(defaultServer)
-            val fallbackAttempt = runCatching {
-                doCreateOnServer(fallbackNormalized, nickname, maxMembers)
-            }
-            if (fallbackAttempt.isSuccess) {
-                return@withLock Result.success(fallbackAttempt.getOrThrow())
-            }
-            val fallbackFailure = fallbackAttempt.exceptionOrNull() ?: failure
-            _state.update { it.copy(error = fallbackFailure.displayMessage()) }
-            return@withLock Result.failure(fallbackFailure)
-        }
-
-        _state.update { it.copy(error = failure.displayMessage()) }
-        Result.failure(failure)
+        runCatching { doCreateParty(nickname, maxMembers) }
+            .onFailure { failure -> _state.update { it.copy(error = failure.displayMessage()) } }
     }
 
-    private suspend fun doCreateOnServer(serverBase: String, nickname: String, maxMembers: Int): String {
+    private suspend fun doCreateParty(nickname: String, maxMembers: Int): String {
         val who = identity(nickname) ?: throw PartyException("not_signed_in", "Sign in to listen together.")
-        if (serverBase.isBlank()) throw PartyException("no_server", "Set the party server address first.")
         val membership = post(
-            "$serverBase/api/parties",
+            "$defaultServer/api/parties",
             JoinRequest(
-                who.userId, who.deviceId, who.name, who.avatar, maxMembers,
+                who.userId, who.deviceId, who.name,
+                maxMembers = maxMembers,
                 autoplayEnabled = AppSettings.autoplay.value,
             ),
         )
 
         withContext(NonCancellable) {
-            activePartyServerBase = serverBase
             token = membership.token
             prefs.edit()
                 .putString(KEY_CODE, membership.code)
                 .putString(KEY_TOKEN, membership.token)
+                .putString(KEY_MEMBERSHIP_ORIGIN, defaultServer)
                 .apply()
             clock.reset()
             _state.value = State(
@@ -861,34 +477,32 @@ object ListenTogether {
      * that are intentionally not part of this API.
      */
     suspend fun joinParty(code: String, nickname: String = nickname()): Result<String> = switchMutex.withLock {
-        val targetServer = resolveHttpBase(effectiveIdleServerBase())
         runCatching {
-            doJoinOnServer(targetServer, code, nickname)
+            doJoinParty(code, nickname)
         }.onFailure { failure ->
             Log.w(TAG, "could not enter a party: ${redact(failure.message)}")
             _state.update { it.copy(error = failure.displayMessage()) }
         }
     }
 
-    private suspend fun doJoinOnServer(serverBase: String, code: String, nickname: String): String {
+    private suspend fun doJoinParty(code: String, nickname: String): String {
         val who = identity(nickname) ?: throw PartyException("not_signed_in", "Sign in to listen together.")
-        if (serverBase.isBlank()) throw PartyException("no_server", "Set the party server address first.")
         val cleaned = code.filter { it.isLetterOrDigit() }.uppercase()
         if (cleaned.length != CODE_LENGTH) {
             throw PartyException("bad_code", "A party code is six letters or digits.")
         }
         refuseIfRecentlyKicked(cleaned)
         val membership = post(
-            "$serverBase/api/parties/$cleaned/join",
-            JoinRequest(who.userId, who.deviceId, who.name, who.avatar),
+            "$defaultServer/api/parties/$cleaned/join",
+            JoinRequest(who.userId, who.deviceId, who.name),
         )
 
         withContext(NonCancellable) {
-            activePartyServerBase = serverBase
             token = membership.token
             prefs.edit()
                 .putString(KEY_CODE, membership.code)
                 .putString(KEY_TOKEN, membership.token)
+                .putString(KEY_MEMBERSHIP_ORIGIN, defaultServer)
                 .apply()
             clock.reset()
             _state.value = State(
@@ -910,27 +524,9 @@ object ListenTogether {
      *
      * Architectural contract:
      *
-     * Before successful target `/join`, this method must not mutate the current
-     * party membership, current token, or persisted server preference.
-     *
-     * Phase 1 — Target join (cancellable):
-     * - Target /join is attempted before mutating the current party or
-     *   persisted server preference.
-     * - If the target fails, the current party remains untouched.
-     *
-     * Phase 2 — Local commit (NonCancellable):
-     * - Begins only after the target join succeeds.
-     * - Commits the target server/token and local CONNECTING state.
-     * - Dispatches old-party cleanup asynchronously.
-     * - Target WebSocket establishment occurs outside the commit boundary.
-     *
-     * This API is intentionally separate from [joinParty]. It is the
-     * deep-link transition state machine and may begin from either IDLE
-     * or LIVE. It strictly contacts [targetCustomServer] and NEVER queries
-     * or triggers idle fallback.
+     * Keep the current party until the new server membership has been granted.
      */
     suspend fun switchPartyWithRecovery(
-        targetCustomServer: String,
         targetCode: String,
         nickname: String = nickname(),
     ): SwitchPartyResult = switchMutex.withLock {
@@ -941,24 +537,6 @@ object ListenTogether {
                 } else {
                     SwitchPartyResult.TargetFailedNoParty("Sign in to listen together.")
                 }
-
-            val normTarget = when (val res = parseAndNormalizeServerUrl(targetCustomServer)) {
-                is ServerUrlValidationResult.Valid -> res.normalizedUrl
-                is ServerUrlValidationResult.Invalid -> return@withContext if (_state.value.inParty) {
-                    SwitchPartyResult.TargetFailedRecovered(_state.value.code.orEmpty(), "Target server address is invalid.")
-                } else {
-                    SwitchPartyResult.TargetFailedNoParty("Target server address is invalid.")
-                }
-            }
-
-            val targetBase = resolveHttpBase(normTarget)
-            if (targetBase.isBlank()) {
-                return@withContext if (_state.value.inParty) {
-                    SwitchPartyResult.TargetFailedRecovered(_state.value.code.orEmpty(), "Target server address is invalid or missing.")
-                } else {
-                    SwitchPartyResult.TargetFailedNoParty("Target server address is invalid or missing.")
-                }
-            }
 
             val cleanedTargetCode = targetCode.filter { it.isLetterOrDigit() }.uppercase()
             if (cleanedTargetCode.length != CODE_LENGTH) {
@@ -978,15 +556,14 @@ object ListenTogether {
                 }
             }
 
-            val oldServerBase = activePartyServerBase ?: resolveHttpBase(_customServer.value)
             val oldCode = _state.value.code
             val oldToken = token
 
             // Step 1: Join Target First while old party stays connected & playing
             val targetJoinResult = runCatching {
                 post(
-                    "$targetBase/api/parties/$cleanedTargetCode/join",
-                    JoinRequest(who.userId, who.deviceId, who.name, who.avatar),
+                    "$defaultServer/api/parties/$cleanedTargetCode/join",
+                    JoinRequest(who.userId, who.deviceId, who.name),
                 )
             }
 
@@ -1002,11 +579,10 @@ object ListenTogether {
 
             // Step 2: Target join succeeded! Commit switch & leave old party inside NonCancellable
             withContext(NonCancellable) {
-                // Asynchronously release old party slot on old server
                 if (!oldCode.isNullOrBlank() && !oldToken.isNullOrBlank() &&
-                    (oldServerBase != targetBase || !oldCode.equals(membership.code, ignoreCase = true))
+                    !oldCode.equals(membership.code, ignoreCase = true)
                 ) {
-                    releaseStaleSlotOnServer(oldServerBase, oldCode, oldToken)
+                    releaseSlot(oldCode, oldToken)
                 }
 
                 // Stop old socket
@@ -1014,17 +590,12 @@ object ListenTogether {
                 socketJob = null
                 session = null
 
-                // Commit active party server authority
-                activePartyServerBase = targetBase
-
-                // Commit new server URL setting
-                setCustomServerUrl(normTarget)
-
                 // Commit new party session
                 token = membership.token
                 prefs.edit()
                     .putString(KEY_CODE, membership.code)
                     .putString(KEY_TOKEN, membership.token)
+                    .putString(KEY_MEMBERSHIP_ORIGIN, defaultServer)
                     .apply()
                 clock.reset()
                 _state.value = State(
@@ -1050,17 +621,15 @@ object ListenTogether {
         withContext(Dispatchers.IO) {
             val code = _state.value.code
             val held = token
-            val currentServer = activePartyServerBase ?: resolveHttpBase(effectiveIdleServerBase())
             socketJob?.cancel()
             socketJob = null
             session = null
             clock.reset()
             token = null
-            activePartyServerBase = null
             prefs.edit().remove(KEY_CODE).remove(KEY_TOKEN).apply()
             _state.value = State()
             if (code != null && held != null) {
-                releaseStaleSlotOnServer(currentServer, code, held)
+                releaseSlot(code, held)
             }
         }
     }
@@ -1583,35 +1152,15 @@ object ListenTogether {
      * from is refused here too, so the refusal arrives while the code is still
      * on screen rather than after a confirmation the listener cannot act on.
      */
-    suspend fun previewParty(code: String, server: String? = null): Result<PartyPreview> {
+    suspend fun previewParty(code: String): Result<PartyPreview> {
         val cleaned = code.filter { it.isLetterOrDigit() }.uppercase()
         if (cleaned.length != CODE_LENGTH) {
             return Result.failure(PartyException("bad_code", "A party code is six letters or digits."))
         }
         return runCatching {
             refuseIfRecentlyKicked(cleaned)
-            val base = resolveHttpBase(server ?: effectiveIdleServerBase())
-            if (base.isBlank()) throw PartyException("no_server", "Set the party server address first.")
-            val response = http.get("$base/api/parties/$cleaned/preview")
-            if (!response.status.isSuccess()) {
-                val problem = response.toPartyException()
-                // A server that predates this endpoint is not the same answer
-                // as a code that does not exist, and the two arrive as the same
-                // status. What tells them apart is the body: the handler's own
-                // 404 is JSON with a code in it, while a route the router has
-                // never heard of is answered by the router, in plain text, so
-                // nothing parses and the code falls back to the status.
-                //
-                // Worth the paragraph because the invite in somebody's hand may
-                // point at any server at all — an older deploy, or a copy they
-                // run themselves — and a party that cannot be *looked at* is a
-                // party that cannot be joined. Without a face to show, the
-                // confirmation is still a confirmation.
-                if (problem.statusCode == 404 && problem.code == "http_404") {
-                    return@runCatching PartyPreview(code = cleaned)
-                }
-                throw problem
-            }
+            val response = http.get("$defaultServer/api/parties/$cleaned/preview")
+            if (!response.status.isSuccess()) throw response.toPartyException()
             response.body<PartyPreview>()
         }.onFailure {
             Log.w(TAG, "could not look up a party: ${redact(it.message)}")
@@ -1641,18 +1190,6 @@ object ListenTogether {
         )
     }
 
-    fun normalizeServerBase(value: String): String =
-        value.trim().trimEnd('/')
-
-    /**
-     * Resolves the given custom server (or default server if blank) to a fully qualified HTTP base URL.
-     */
-    private fun resolveHttpBase(server: String): String {
-        val raw = normalizeServerBase(server).ifBlank { defaultServer }
-        if (raw.isBlank()) return ""
-        return if (raw.startsWith("http://") || raw.startsWith("https://")) raw else "https://$raw"
-    }
-
     /**
      * A message with every server address taken out of it.
      *
@@ -1665,11 +1202,8 @@ object ListenTogether {
     private fun redact(text: String?): String {
         var out = text.orEmpty()
         if (out.isEmpty()) return out
-        listOfNotNull(defaultServer, _customServer.value, activePartyServerBase)
-            .filter { it.isNotBlank() }
-            .flatMap { listOf(it, it.substringAfter("://")) }
-            .sortedByDescending(String::length)
-            .forEach { out = out.replace(it, SERVER_PLACEHOLDER, ignoreCase = true) }
+        out = out.replace(defaultServer, SERVER_PLACEHOLDER, ignoreCase = true)
+            .replace(defaultServer.substringAfter("://"), SERVER_PLACEHOLDER, ignoreCase = true)
         return out.replace(ABSOLUTE_URL, SERVER_PLACEHOLDER)
     }
 
@@ -1681,12 +1215,7 @@ object ListenTogether {
         else -> UNREACHABLE
     }
 
-    private fun wsBase(): String {
-        val base = activePartyServerBase ?: effectiveIdleServerBase()
-        return resolveHttpBase(base)
-            .replaceFirst("https://", "wss://")
-            .replaceFirst("http://", "ws://")
-    }
+    private fun wsBase(): String = defaultServer.replaceFirst("https://", "wss://")
 
     private fun sha256(value: String): String = MessageDigest.getInstance("SHA-256")
         .digest(value.toByteArray())
@@ -1696,7 +1225,8 @@ object ListenTogether {
 
     private const val TAG = "ListenTogether"
     private const val PREFS = "aurelis_listen_together"
-    private const val KEY_SERVER = "server_url"
+    private const val KEY_LEGACY_SERVER = "server_url"
+    private const val KEY_MEMBERSHIP_ORIGIN = "membership_origin"
 
     /** What a redacted address reads as. Not a hostname, so it cannot be resolved back. */
     private const val SERVER_PLACEHOLDER = "<party server>"
@@ -1721,5 +1251,5 @@ object ListenTogether {
     // below the poll interval, or the debounce silently stretches the poll.
     private const val HEALTH_MIN_GAP_MS = 5_000L
     private const val REPORT_INTERVAL_MS = 10_000L
-    private const val HEALTH_TIMEOUT_MS = 45_000L
+    private const val HEALTH_TIMEOUT_MS = 30_000L
 }

@@ -240,10 +240,19 @@
                 <data android:host="youtu.be" />
             </intent-filter>
 
-            <!-- A006: Listen Together is suspended in Aurelis local mode.
-                 No public invitation URL or custom party:// style intent is
-                 registered until the feature is enabled. Its Kotlin handlers
-                 remain available for a future opt-in implementation. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="aurelis-listen-together.onrender.com" android:pathPrefix="/invite/" />
+            </intent-filter>
+
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="aurelis" android:host="party" android:pathPrefix="/" />
+            </intent-filter>
 
             <!--
               Share → Aurelis, from YT Music's own share sheet or from

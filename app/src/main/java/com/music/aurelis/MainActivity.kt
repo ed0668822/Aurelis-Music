@@ -214,7 +214,6 @@ import com.music.aurelis.ui.screens.SPOTIFY_BROWSE_ID
 import com.music.aurelis.ui.screens.libraryLinks
 import com.music.aurelis.ui.screens.CACHE_FOLDER_BROWSE_ID
 import com.music.aurelis.ui.screens.ListenTogetherScreen
-import com.music.aurelis.ui.screens.PartyServerEditor
 import com.music.aurelis.ui.screens.SignatureApiEditor
 import com.music.aurelis.ui.screens.SettingsScreen
 import com.music.aurelis.ui.screens.SourceEditorAlert
@@ -725,7 +724,6 @@ private fun AurelisApp(
     var addonLeftOutOfDownload by remember {
         mutableStateOf<Pair<String, SourceRegistry.DownloadExclusion>?>(null)
     }
-    var editingPartyServer by remember { mutableStateOf(false) }
     var editingSignatureApi by remember { mutableStateOf(false) }
     var librarySortMenuOpen by remember { mutableStateOf(false) }
     var showLyricsSources by remember { mutableStateOf(false) }
@@ -986,7 +984,6 @@ private fun AurelisApp(
     val signedIn by viewModel.signedIn.collectAsStateWithLifecycle()
     val incomingJamInvite by JamInviteLink.pending.collectAsStateWithLifecycle()
     var activeJamInviteCode by rememberSaveable { mutableStateOf<String?>(null) }
-    var activeJamInviteServer by rememberSaveable { mutableStateOf<String?>(null) }
 
     // An invite is navigation and an action: reveal the Jam settings page now,
     // then let that page join once an account is available. Keeping the code
@@ -994,7 +991,6 @@ private fun AurelisApp(
     LaunchedEffect(incomingJamInvite) {
         val invite = incomingJamInvite ?: return@LaunchedEffect
         activeJamInviteCode = invite.code
-        activeJamInviteServer = invite.serverUrl
         dismissPlayer()
         replayStory = null
         showReplayShare = false
@@ -3000,7 +2996,6 @@ private fun AurelisApp(
         BackHandler(enabled = editingSource != null) { editingSource = null }
         BackHandler(enabled = choosingSourceQuality != null) { choosingSourceQuality = null }
         BackHandler(enabled = explainingOutdatedAddon != null) { explainingOutdatedAddon = null }
-        BackHandler(enabled = editingPartyServer) { editingPartyServer = false }
         BackHandler(enabled = editingSignatureApi) { editingSignatureApi = false }
 
         // On a tablet the page and the player stand side by side rather than
@@ -3246,17 +3241,14 @@ private fun AurelisApp(
                             ListenTogetherScreen(
                                 signedIn = signedIn,
                                 inviteCode = activeJamInviteCode,
-                                inviteServer = activeJamInviteServer,
                                 onInviteHandled = {
                                     activeJamInviteCode = null
-                                    activeJamInviteServer = null
                                 },
                                 onSignIn = {
                                     navigator.clear()
                                     webSession = WebSessionMode.SIGN_IN
                                 },
                                 contentPadding = listPadding,
-                                onEditServer = { editingPartyServer = true },
                             )
                         } else if (pageRoute == AppRoute.Equalizer) {
                             EqualizerScreen(
@@ -4270,30 +4262,7 @@ private fun AurelisApp(
                                 modifier = Modifier.padding(horizontal = 8.dp),
                             ) {
                                 when (val state = partyServerStatus) {
-                                    is ServerConnectionState.CustomFallback -> {
-                                        Icon(
-                                            Icons.Rounded.CloudOff,
-                                            contentDescription = stringResource(R.string.listen_together_top_bar_fallback, stringResource(R.string.listen_together_ping, state.latencyMs)),
-                                            tint = MaterialTheme.colorScheme.error,
-                                            modifier = Modifier.size(14.dp),
-                                        )
-                                        Spacer(Modifier.width(4.dp))
-                                        Text(
-                                            text = stringResource(R.string.listen_together_ping, state.latencyMs),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.error,
-                                            maxLines = 1,
-                                        )
-                                    }
-                                    is ServerConnectionState.CustomOnline -> {
-                                        Text(
-                                            text = stringResource(R.string.listen_together_ping, state.latencyMs),
-                                            style = MaterialTheme.typography.labelMedium,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            maxLines = 1,
-                                        )
-                                    }
-                                    is ServerConnectionState.DefaultOnline -> {
+                                    is ServerConnectionState.Online -> {
                                         Text(
                                             text = stringResource(R.string.listen_together_ping, state.latencyMs),
                                             style = MaterialTheme.typography.labelMedium,
@@ -6276,16 +6245,6 @@ private fun AurelisApp(
             BackHandler { showSpotifyCanvasAuth = false }
             SpotifyCanvasAuthScreen(
                 onNavigateUp = { showSpotifyCanvasAuth = false }
-            )
-        }
-
-        // At the root with the source editor, and for the same two reasons: it
-        // is a haze card that has to sample the backdrop it is *not* inside,
-        // and a full-window scrim that has to be full-window.
-        if (editingPartyServer) {
-            PartyServerEditor(
-                hazeState = hazeState,
-                onDismiss = { editingPartyServer = false },
             )
         }
 

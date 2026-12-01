@@ -11,7 +11,7 @@ package com.music.aurelis.data.listentogether
  */
 object JamInvite {
 
-    const val ORIGIN = "https://bitchord.kushagrasingh.in"
+    const val ORIGIN = "https://aurelis-listen-together.onrender.com"
 
     /** How many characters a party code carries. */
     const val CODE_LENGTH = 6
