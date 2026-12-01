@@ -1,15 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="smart_audio_title">स्मार्ट ऑडियो</string>
-    <string name="intelligence_title">Aurelis Intelligence (AI)</string>
-    <string name="intelligence_beta">बीटा</string>
-    <string name="intelligence_description">अनुकूलनशील संगीत सुझाव। प्रायोगिक सुविधा।</string>
-    <string name="intelligence_home">होम पर स्मार्ट सुझाव</string>
-    <string name="intelligence_home_description">सुनने की आदतों के आधार पर प्रमुख सुझावों और शैली के मिक्स को व्यक्तिगत बनाएँ।</string>
-    <string name="intelligence_autoplay">स्मार्ट स्थानीय ऑटोप्ले</string>
-    <string name="intelligence_autoplay_description">स्थानीय कतार में मिलते-जुलते कलाकारों और एल्बमों को प्राथमिकता दें।</string>
-    <string name="intelligence_privacy">डिवाइस पर प्रोसेसिंग</string>
-    <string name="intelligence_privacy_description">AI कोई नया नेटवर्क अनुरोध नहीं जोड़ता। मौजूदा ऑनलाइन संगीत स्रोत और सुनने का इतिहास अपरिवर्तित रहते हैं।</string>
-    <string name="intelligence_model">ARE Adaptive v1</string>
-    <string name="intelligence_model_description">प्लेबैक और पसंदीदा गानों से सीखता है। अभी न्यूरल ऑडियो मॉडल नहीं है।</string>
 </resources>

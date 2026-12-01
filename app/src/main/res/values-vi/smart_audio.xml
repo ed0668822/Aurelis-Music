@@ -1,15 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="smart_audio_title">Âm thanh thông minh</string>
-    <string name="intelligence_title">Aurelis Intelligence (AI)</string>
-    <string name="intelligence_beta">Beta</string>
-    <string name="intelligence_description">Đề xuất nhạc thích ứng. Tính năng thử nghiệm.</string>
-    <string name="intelligence_home">Đề xuất thông minh trên Trang chủ</string>
-    <string name="intelligence_home_description">Cá nhân hóa các đề xuất nổi bật và bản phối theo thể loại dựa trên thói quen nghe nhạc của bạn.</string>
-    <string name="intelligence_autoplay">Tự động phát cục bộ thông minh</string>
-    <string name="intelligence_autoplay_description">Ưu tiên nghệ sĩ và album tương tự trong hàng đợi cục bộ.</string>
-    <string name="intelligence_privacy">Xử lý trên thiết bị</string>
-    <string name="intelligence_privacy_description">AI không thêm yêu cầu mạng. Các nguồn nhạc trực tuyến hiện có và lịch sử nghe không thay đổi.</string>
-    <string name="intelligence_model">ARE Adaptive v1</string>
-    <string name="intelligence_model_description">Học từ lượt phát và mục yêu thích. Chưa có mô hình âm thanh nơ-ron.</string>
 </resources>

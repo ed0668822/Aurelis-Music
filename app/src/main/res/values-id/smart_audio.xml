@@ -1,15 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="smart_audio_title">Audio cerdas</string>
-    <string name="intelligence_title">Aurelis Intelligence (AI)</string>
-    <string name="intelligence_beta">Beta</string>
-    <string name="intelligence_description">Rekomendasi musik adaptif. Fitur eksperimental.</string>
-    <string name="intelligence_home">Pilihan cerdas di Beranda</string>
-    <string name="intelligence_home_description">Personalisasi pilihan teratas dan mix genre berdasarkan kebiasaan mendengarkan Anda.</string>
-    <string name="intelligence_autoplay">Putar otomatis lokal cerdas</string>
-    <string name="intelligence_autoplay_description">Prioritaskan artis dan album serupa dalam antrean lokal.</string>
-    <string name="intelligence_privacy">Pemrosesan di perangkat</string>
-    <string name="intelligence_privacy_description">AI tidak menambahkan permintaan jaringan. Sumber musik online yang ada dan riwayat mendengarkan tetap tidak berubah.</string>
-    <string name="intelligence_model">ARE Adaptive v1</string>
-    <string name="intelligence_model_description">Belajar dari pemutaran dan favorit. Belum ada model audio neural.</string>
 </resources>

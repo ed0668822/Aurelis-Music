@@ -69,6 +69,29 @@ class LocaleStringsTest(private val tag: String) {
     }
 
     @Test
+    fun strings_haveNoDuplicateDefinitionsAcrossFiles() {
+        val qualifier = tagToQualifier(tag)
+        val directory = File(resDir, "values-$qualifier")
+        val definitions = mutableMapOf<String, MutableList<String>>()
+        directory.listFiles { file -> file.isFile && file.extension == "xml" }.orEmpty().forEach { file ->
+            val doc = parse(file)
+            for (type in listOf("string", "plurals", "string-array")) {
+                val nodes = doc.getElementsByTagName(type)
+                for (i in 0 until nodes.length) {
+                    val element = nodes.item(i) as Element
+                    val name = element.getAttribute("name")
+                    if (name.isNotEmpty()) {
+                        val resourceType = if (type == "string-array") "array" else type
+                        definitions.getOrPut("$resourceType/$name") { mutableListOf() }.add(file.name)
+                    }
+                }
+            }
+        }
+        val duplicates = definitions.filterValues { it.size > 1 }
+        assertTrue("values-$qualifier contains duplicate resource definitions: $duplicates", duplicates.isEmpty())
+    }
+
+    @Test
     fun strings_containsAllBaseKeys() {
         val qualifier = tagToQualifier(tag)
         val localeFile = File(resDir, "values-$qualifier/strings.xml")
