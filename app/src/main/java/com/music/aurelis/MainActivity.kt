@@ -38,6 +38,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -3112,21 +3114,39 @@ private fun AurelisApp(
                             (target.isShowAll() && initial == libraryTab)
                         val from = (initial as? AppDestination.Route)?.entry?.route
                         val to = (target as? AppDestination.Route)?.entry?.route
+                        val ease = CubicBezierEasing(0.22f, 0.85f, 0.25f, 1f)
+                        val returning = target is AppDestination.Tab ||
+                            (initial is AppDestination.Route && navigator.entries.none { it.id == initial.entry.id })
                         when {
                             reducePlayerMotion || libraryShowAllSwap ->
                                 EnterTransition.None togetherWith ExitTransition.None
                             initial is AppDestination.Tab && target is AppDestination.Tab -> {
                                 val direction = if (target.index > initial.index) tabDirection else -tabDirection
-                                val enter = slideInHorizontally(tween(240)) { direction * it / 12 } + fadeIn(tween(200))
-                                val exit = slideOutHorizontally(tween(160)) { -direction * it / 16 } + fadeOut(tween(140))
+                                val enter = slideInHorizontally(tween(460, easing = ease)) { direction * it / 3 } +
+                                    fadeIn(tween(380, easing = ease)) + scaleIn(tween(460, easing = ease), initialScale = 0.94f)
+                                val exit = slideOutHorizontally(tween(420, easing = ease)) { -direction * it / 4 } +
+                                    fadeOut(tween(420, easing = ease)) + scaleOut(tween(420, easing = ease), targetScale = 0.94f)
                                 enter togetherWith exit
                             }
                             from == null && to == AppRoute.Settings ->
-                                slideInVertically(tween(380)) { it } togetherWith ExitTransition.None
+                                (slideInVertically(tween(500, easing = ease)) { it } +
+                                    fadeIn(tween(400, easing = ease))) togetherWith
+                                    (scaleOut(tween(500, easing = ease), targetScale = 0.92f) +
+                                        fadeOut(tween(500, easing = ease)))
                             from == AppRoute.Settings && to == null ->
-                                (EnterTransition.None togetherWith slideOutVertically(tween(180)) { it })
+                                ((scaleIn(tween(460, easing = ease), initialScale = 0.92f) +
+                                    fadeIn(tween(460, easing = ease))) togetherWith
+                                    slideOutVertically(tween(460, easing = ease)) { it })
                                     .apply { targetContentZIndex = -1f }
-                            else -> fadeIn(tween(180)) togetherWith fadeOut(tween(180))
+                            else -> {
+                                val direction = if (returning) -tabDirection else tabDirection
+                                (slideInHorizontally(tween(450, easing = ease)) { direction * it / 2 } +
+                                    fadeIn(tween(360, easing = ease)) +
+                                    scaleIn(tween(450, easing = ease), initialScale = 0.96f)) togetherWith
+                                    (slideOutHorizontally(tween(420, easing = ease)) { -direction * it / 4 } +
+                                        fadeOut(tween(420, easing = ease)) +
+                                        scaleOut(tween(420, easing = ease), targetScale = 0.96f))
+                            }
                         }
                     },
                     modifier = Modifier
