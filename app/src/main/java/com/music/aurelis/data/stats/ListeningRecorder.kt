@@ -46,6 +46,7 @@ import kotlin.math.min
 object ListeningRecorder {
 
     private var currentId: String? = null
+    private var intelligenceSong: Song? = null
     private var lastSampleAt: Long = 0L
     private var playedThisTrack: Long = 0L
     private var playCounted = false
@@ -65,6 +66,7 @@ object ListeningRecorder {
             // A new track anchors the clock and contributes nothing yet — see
             // the class note on undercounting.
             currentId = song.videoId
+            intelligenceSong = song
             lastSampleAt = now
             playedThisTrack = 0L
             playCounted = false
@@ -82,7 +84,10 @@ object ListeningRecorder {
             PLAY_FLOOR_MS
         }
         val counts = !playCounted && playedThisTrack >= threshold
-        if (counts) playCounted = true
+        if (counts) {
+            playCounted = true
+            com.music.aurelis.intelligence.IntelligenceMemory.play(song)
+        }
 
         ListeningStats.record(enriched(song), step, counts)
 
@@ -100,8 +105,17 @@ object ListeningRecorder {
      * [MAX_STEP_MS] of listening to whatever was on screen when it resumed.
      */
     @Synchronized
+    fun onUserTransition(nextId: String?) {
+        val song = intelligenceSong ?: return
+        if (nextId != null && nextId != currentId && !playCounted && playedThisTrack in 1_000L..29_999L) {
+            com.music.aurelis.intelligence.IntelligenceMemory.skip(song)
+        }
+    }
+
+    @Synchronized
     fun onStopped() {
         currentId = null
+        intelligenceSong = null
         playedThisTrack = 0L
         playCounted = false
         samplesSinceFlush = 0

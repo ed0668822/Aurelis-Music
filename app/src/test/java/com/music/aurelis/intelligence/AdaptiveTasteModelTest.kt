@@ -29,6 +29,12 @@ class AdaptiveTasteModelTest {
         assertTrue(liked.boost("A", null) > often.boost("A", null))
     }
 
+    @Test fun negativeEvidenceLowersAffinityWithoutPenalizingUnknownArtists() {
+        val model = AdaptiveTasteModel.fit(listOf(TasteEvidence("A", null, skips = 3, disliked = true)))
+        assertTrue(model.boost("A", null) < 0.0)
+        assertEquals(0.0, model.boost("B", null), 0.0)
+    }
+
     @Test fun fittingIdenticalEvidenceIsDeterministicAndBounded() {
         val evidence = List(1_100) { TasteEvidence("A", "Album", Int.MAX_VALUE, true) }
         val a = AdaptiveTasteModel.fit(evidence).boost("A", "Album")

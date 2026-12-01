@@ -1480,4 +1480,20 @@
     <string name="intelligence_privacy_description">The AI adds no network requests. Existing online music sources and listening history remain unchanged.</string>
     <string name="intelligence_model">ARE Adaptive v1</string>
     <string name="intelligence_model_description">Learns from plays and favorites. No neural audio model yet.</string>
+    <string name="intelligence_knowledge" tools:ignore="MissingTranslation">Learning and knowledge</string>
+    <string name="intelligence_learned_counts" tools:ignore="MissingTranslation">Tracks: %1$d · Artists: %2$d\nPlays: %3$d · Likes: %4$d\nEarly skips: %5$d · Dislikes: %6$d</string>
+    <string name="intelligence_no_data" tools:ignore="MissingTranslation">No data yet</string>
+    <string name="intelligence_preferred" tools:ignore="MissingTranslation">Preferred artists</string>
+    <string name="intelligence_avoided" tools:ignore="MissingTranslation">Lower affinity artists</string>
+    <string name="intelligence_diagnostics" tools:ignore="MissingTranslation">AI diagnostics</string>
+    <string name="intelligence_storage_error" tools:ignore="MissingTranslation">Storage error</string>
+    <string name="intelligence_paused" tools:ignore="MissingTranslation">Paused</string>
+    <string name="intelligence_waiting" tools:ignore="MissingTranslation">Learning</string>
+    <string name="intelligence_ready" tools:ignore="MissingTranslation">Awaiting recommendations</string>
+    <string name="intelligence_observed" tools:ignore="MissingTranslation">Executed</string>
+    <string name="intelligence_diagnostic_counts" tools:ignore="MissingTranslation">This session — Home: %1$d · AutoPlay: %2$d\nLast candidate/output count: %3$d\nLast run: %4$s</string>
+    <string name="intelligence_clear" tools:ignore="MissingTranslation">Erase AI memory</string>
+    <string name="intelligence_clear_description" tools:ignore="MissingTranslation">Reset learned preferences without deleting music or history.</string>
+    <string name="intelligence_clear_confirm" tools:ignore="MissingTranslation">Erase all learned preferences and AI counters? This cannot be undone. Your music, favorites and listening history will remain. The AI will learn from new activity.</string>
+    <string name="intelligence_cleared" tools:ignore="MissingTranslation">AI memory erased</string>
 </resources>

@@ -11,10 +11,12 @@ internal data class TasteEvidence(
     val album: String?,
     val plays: Int = 0,
     val favorite: Boolean = false,
+    val skips: Int = 0,
+    val disliked: Boolean = false,
 )
 
 /**
- * ARE Adaptive v1: bounded positive-only logistic learning over sparse artist
+ * ARE Adaptive v1: bounded logistic learning over sparse artist
  * and album features. Unknown songs are neutral, not negative examples.
  * Refit from persisted aggregates rather than training twice on the same event.
  * No I/O, network, model download or mutable state shared with playback.
@@ -41,15 +43,18 @@ internal class AdaptiveTasteModel private constructor(
                 val artist = artistKey(row.artist) ?: continue
                 val album = albumKey(artist, row.album)
                 val updates = row.plays.coerceIn(0, 8) + if (row.favorite) 4 else 0
-                repeat(updates) {
+                val negative = row.skips.coerceIn(0, 4) + if (row.disliked) 4 else 0
+                fun update(target: Double, rate: Double) {
                     val a = artists[artist] ?: 0.0
                     val b = album?.let(albums::get) ?: 0.0
-                    val error = 1.0 - sigmoid(a + 0.5 * b)
-                    artists[artist] = (a + 0.35 * (error - 0.04 * a)).coerceIn(0.0, 4.0)
+                    val error = target - sigmoid(a + 0.5 * b)
+                    artists[artist] = (a + rate * (error - 0.04 * a)).coerceIn(-4.0, 4.0)
                     if (album != null) {
-                        albums[album] = (b + 0.35 * (0.5 * error - 0.04 * b)).coerceIn(0.0, 4.0)
+                        albums[album] = (b + rate * (0.5 * error - 0.04 * b)).coerceIn(-4.0, 4.0)
                     }
                 }
+                repeat(updates) { update(1.0, 0.35) }
+                repeat(negative) { update(0.0, if (row.disliked) 0.35 else 0.12) }
             }
             return AdaptiveTasteModel(artists, albums)
         }

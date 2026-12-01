@@ -4097,6 +4097,9 @@ class PlaybackService : MediaLibraryService() {
         // id doesn't change: repeat-one plays the same song again, and without
         // this the second play through is a continuation of the first and is
         // never counted.
+        if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK && !ListenTogether.state.value.inParty) {
+            ListeningRecorder.onUserTransition(mediaItem?.mediaId)
+        }
         ListeningRecorder.onStopped()
         val newSong = mediaItem?.toSong()
         val durationMs = exoPlayer.duration.takeIf { it > 0 }

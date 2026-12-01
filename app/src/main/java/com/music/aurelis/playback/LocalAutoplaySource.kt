@@ -14,7 +14,7 @@ import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.stats.ListeningStats
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.AdaptiveTasteModel
-import com.music.aurelis.intelligence.TasteEvidence
+import com.music.aurelis.intelligence.IntelligenceMemory
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -50,12 +50,9 @@ internal object LocalAutoplaySource {
             addAll(mediaCandidates)
         }
         // Refit from persisted evidence on IO, independent of the candidate window.
-        val taste = if (AppSettings.intelligenceEnabled.value && AppSettings.intelligenceAutoplay.value) {
-            val likedSongs = OfflinePlaylists.playlists.value.asSequence()
-                .filter { it.isLiked }.flatMap { it.songs.asSequence() }.take(500)
-                .map { TasteEvidence(it.artist, it.albumName, favorite = true) }.toList()
-            AdaptiveTasteModel.fit(ListeningStats.currentMonthTasteEvidence() + likedSongs)
-        } else AdaptiveTasteModel.EMPTY
+        val useIntelligence = AppSettings.intelligenceEnabled.value && AppSettings.intelligenceAutoplay.value
+        val snapshot = IntelligenceMemory.snapshot.value
+        val taste = if (useIntelligence) snapshot.model() else AdaptiveTasteModel.EMPTY
         val chosen = LocalAutoplayRanker.suggest(
             seed = seed, candidates = pool, existing = existing,
             likedUris = OfflinePlaylists.liked.value,
@@ -64,7 +61,9 @@ internal object LocalAutoplaySource {
             bpmFor = bpmFor,
         )
         // Skip MediaStore rows that have disappeared since the cached lookup.
-        LocalMediaRepository.present(context, chosen)
+        val present = LocalMediaRepository.present(context, chosen)
+        if (useIntelligence) IntelligenceMemory.evaluated(snapshot.revision, home = false, candidates = present.size)
+        present
     }
 
     private suspend fun refreshIfStale(context: Context, artist: String) {

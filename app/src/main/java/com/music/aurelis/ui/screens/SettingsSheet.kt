@@ -162,6 +162,7 @@ import com.music.aurelis.data.NerdStats
 import com.music.aurelis.data.scrobbling.LastFM
 import com.music.aurelis.data.listentogether.ListenTogether
 import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.playback.ReplayGainMode
 import com.music.aurelis.data.settings.AurelisFeatures
 import com.music.aurelis.data.settings.LocalProfile
@@ -312,6 +313,10 @@ fun SettingsScreen(
     val intelligenceEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
     val intelligenceHome by AppSettings.intelligenceHome.collectAsStateWithLifecycle()
     val intelligenceAutoplay by AppSettings.intelligenceAutoplay.collectAsStateWithLifecycle()
+    val learned by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
+    val aiDiagnostics by IntelligenceMemory.diagnostics.collectAsStateWithLifecycle()
+    var confirmClearIntelligence by remember { mutableStateOf(false) }
+    var clearingIntelligence by remember { mutableStateOf(false) }
     val hideTopPicks by AppSettings.hideTopPicks.collectAsStateWithLifecycle()
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
     val smartVersionAlignment by AppSettings.smartVersionAlignment.collectAsStateWithLifecycle()
@@ -989,7 +994,59 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.INTELLIGENCE)) SearchableSettingsGroup(search, header = stringResource(R.string.automix)) {
+        if (shows(SettingsCategory.INTELLIGENCE)) SearchableSettingsGroup(search, header = stringResource(R.string.intelligence_knowledge)) {
+            val rows = learned.tracks.values
+            val learnedModel = remember(learned) { learned.model() }
+            val artists = remember(learned) {
+                rows.map { it.artist }.filter { it.isNotBlank() }.distinct()
+                    .map { it to learnedModel.boost(it, null) }
+                    .filter { kotlin.math.abs(it.second) > 0.01 }
+                    .sortedByDescending { it.second }
+            }
+            val positive = artists.filter { it.second > 0 }.take(5).joinToString(", ") { it.first }
+            val negative = artists.filter { it.second < 0 }.takeLast(5).reversed().joinToString(", ") { it.first }
+            val empty = stringResource(R.string.intelligence_no_data)
+            val knowledge = stringResource(R.string.intelligence_knowledge)
+            row(knowledge, "learning", "knowledge", "aprendizaje", "ai", "ia") {
+                SettingsRow(icon = Icons.Rounded.BarChart, title = knowledge,
+                    subtitle = stringResource(R.string.intelligence_learned_counts,
+                        rows.size, artists.size, rows.sumOf { it.plays }, rows.count { it.rating == 1 },
+                        rows.sumOf { it.skips }, rows.count { it.rating == -1 }))
+            }
+            val preferred = stringResource(R.string.intelligence_preferred)
+            row(preferred, "artists", "artistas", "preferences") {
+                SettingsRow(icon = Icons.Rounded.LibraryMusic, title = preferred, subtitle = positive.ifBlank { empty })
+            }
+            val avoided = stringResource(R.string.intelligence_avoided)
+            row(avoided, "dislikes", "skip", "artistas") {
+                SettingsRow(icon = Icons.Rounded.MusicOff, title = avoided, subtitle = negative.ifBlank { empty })
+            }
+            val diagnostics = stringResource(R.string.intelligence_diagnostics)
+            row(diagnostics, "status", "diagnostics", "estado", "ai", "ia") {
+                val state = when {
+                    aiDiagnostics.storageError -> R.string.intelligence_storage_error
+                    !intelligenceEnabled -> R.string.intelligence_paused
+                    rows.isEmpty() -> R.string.intelligence_waiting
+                    aiDiagnostics.lastRun == 0L -> R.string.intelligence_ready
+                    else -> R.string.intelligence_observed
+                }
+                val last = if (aiDiagnostics.lastRun == 0L) empty else
+                    java.text.DateFormat.getDateTimeInstance().format(java.util.Date(aiDiagnostics.lastRun))
+                SettingsRow(icon = Icons.Rounded.GraphicEq, title = diagnostics,
+                    badge = stringResource(state),
+                    subtitle = stringResource(R.string.intelligence_diagnostic_counts,
+                        aiDiagnostics.homeRuns, aiDiagnostics.autoplayRuns, aiDiagnostics.lastCandidates, last))
+            }
+            val clear = stringResource(R.string.intelligence_clear)
+            row(clear, "reset", "delete", "borrar", "memoria") {
+                SettingsRow(icon = Icons.Rounded.DeleteSweep, title = clear,
+                    subtitle = stringResource(R.string.intelligence_clear_description),
+                    enabled = !clearingIntelligence, iconTint = MaterialTheme.colorScheme.error,
+                    onClick = { confirmClearIntelligence = true })
+            }
+        }
+
+        if (shows(SettingsCategory.PLAYBACK)) SearchableSettingsGroup(search, header = stringResource(R.string.automix)) {
             val automixTitle = stringResource(R.string.automix)
             row(automixTitle, "crossfade", "smart fade", "mix") {
                 BypassedByBitPerfect(bitPerfectReady) {
@@ -1981,6 +2038,31 @@ fun SettingsScreen(
                     .padding(top = 24.dp, bottom = 8.dp),
             )
         }
+    }
+
+    if (confirmClearIntelligence) {
+        AlertDialog(
+            onDismissRequest = { confirmClearIntelligence = false },
+            title = { Text(stringResource(R.string.intelligence_clear)) },
+            text = { Text(stringResource(R.string.intelligence_clear_confirm)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmClearIntelligence = false
+                    clearingIntelligence = true
+                    backupScope.launch {
+                        try {
+                            val ok = withContext(Dispatchers.IO) { IntelligenceMemory.clear() }
+                            Toast.makeText(context,
+                                if (ok) R.string.intelligence_cleared else R.string.intelligence_storage_error,
+                                Toast.LENGTH_LONG).show()
+                        } finally { clearingIntelligence = false }
+                    }
+                }) { Text(stringResource(R.string.clear), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClearIntelligence = false }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
     }
 
     // Everything in the Cached songs folder goes with it, so say so first.

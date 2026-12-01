@@ -988,6 +988,7 @@ object AppSettings {
             likedTitle = context.getString(com.music.aurelis.R.string.auto_liked),
         )
         readAll()
+        com.music.aurelis.intelligence.IntelligenceMemory.init(context)
         watchConnection(context)
     }
 

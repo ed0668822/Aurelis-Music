@@ -1581,4 +1581,20 @@
     <string name="intelligence_privacy_description">La IA no añade solicitudes de red. Las fuentes online y el historial de escucha existentes no cambian.</string>
     <string name="intelligence_model">ARE Adaptive v1</string>
     <string name="intelligence_model_description">Aprende de reproducciones y favoritos. Aún sin modelo neuronal de audio.</string>
+    <string name="intelligence_knowledge">Aprendizaje y conocimiento</string>
+    <string name="intelligence_learned_counts">Canciones: %1$d · Artistas: %2$d\nEscuchas: %3$d · Likes: %4$d\nSaltos tempranos: %5$d · No me gusta: %6$d</string>
+    <string name="intelligence_no_data">Sin datos todavía</string>
+    <string name="intelligence_preferred">Artistas preferidos</string>
+    <string name="intelligence_avoided">Artistas con menor afinidad</string>
+    <string name="intelligence_diagnostics">Diagnóstico de IA</string>
+    <string name="intelligence_storage_error">Error de almacenamiento</string>
+    <string name="intelligence_paused">En pausa</string>
+    <string name="intelligence_waiting">Aprendiendo</string>
+    <string name="intelligence_ready">Esperando recomendaciones</string>
+    <string name="intelligence_observed">Ejecutado</string>
+    <string name="intelligence_diagnostic_counts">Esta sesión — Inicio: %1$d · AutoPlay: %2$d\nÚltima cantidad de candidatos/resultados: %3$d\nÚltima ejecución: %4$s</string>
+    <string name="intelligence_clear">Borrar memoria de la IA</string>
+    <string name="intelligence_clear_description">Restablece las preferencias aprendidas sin borrar música ni historial.</string>
+    <string name="intelligence_clear_confirm">¿Borrar todas las preferencias aprendidas y contadores de IA? No se puede deshacer. Tu música, favoritos e historial se conservarán. La IA aprenderá de la actividad nueva.</string>
+    <string name="intelligence_cleared">Memoria de IA borrada</string>
 </resources>

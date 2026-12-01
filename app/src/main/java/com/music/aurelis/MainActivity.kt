@@ -344,7 +344,7 @@ import com.music.aurelis.data.TopPicks
 import com.music.aurelis.data.stats.ListeningStats
 import com.music.aurelis.ui.screens.DailyPicksTaste
 import com.music.aurelis.intelligence.AdaptiveTasteModel
-import com.music.aurelis.intelligence.TasteEvidence
+import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.data.stats.ReplaySummary
 import com.music.aurelis.data.stats.ArtistFacts
 import com.music.aurelis.data.stats.ReplayPeriod
@@ -941,6 +941,7 @@ private fun AurelisApp(
     val intelligenceEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
     val intelligenceHome by AppSettings.intelligenceHome.collectAsStateWithLifecycle()
     val useIntelligenceHome = intelligenceEnabled && intelligenceHome
+    val intelligenceSnapshot by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
     val hideTopPicks by AppSettings.hideTopPicks.collectAsStateWithLifecycle()
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
     val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents) {
@@ -1100,10 +1101,20 @@ private fun AurelisApp(
         }
     }
     val toggleLikeOf: (Song) -> Unit = { song ->
+        val intendedRating = if (likeStatusOf(song) == LikeStatus.LIKE) 0 else 1
         when {
-            song.localUri != null -> OfflinePlaylists.toggleLike(song)
-            viewModel.signedIn.value -> viewModel.toggleLike(song)
-            else -> com.music.aurelis.data.spotify.LocalPlaylistStore.toggleGuestLike(song, guestLikedTitle)
+            song.localUri != null -> {
+                val liked = OfflinePlaylists.toggleLike(song)
+                IntelligenceMemory.rate(song, if (liked) 1 else 0)
+            }
+            viewModel.signedIn.value -> {
+                viewModel.toggleLike(song)
+                IntelligenceMemory.rate(song, intendedRating)
+            }
+            else -> {
+                com.music.aurelis.data.spotify.LocalPlaylistStore.toggleGuestLike(song, guestLikedTitle)
+                IntelligenceMemory.rate(song, intendedRating)
+            }
         }
     }
     // Which tracks are being held on YouTube's own upload, so the player's menu
@@ -1425,16 +1436,10 @@ private fun AurelisApp(
             .distinctBy(Song::videoId).filterNot { it.isUnresolvedSpotify }
     }
     val genreFactsRevision by ArtistFacts.revision.collectAsStateWithLifecycle()
-    val dailyPicksTaste by produceState(DailyPicksTaste(), listeningTaste, songsForPicks, favoriteSongsForPicks, genreFactsRevision, hideTopPicks, useIntelligenceHome) {
+    val dailyPicksTaste by produceState(DailyPicksTaste(), listeningTaste, songsForPicks, favoriteSongsForPicks, genreFactsRevision, hideTopPicks, useIntelligenceHome, intelligenceSnapshot) {
         value = if (hideTopPicks) DailyPicksTaste() else withContext(Dispatchers.Default) {
             val history = listeningTaste
-            val model = if (useIntelligenceHome) {
-                val evidence = history?.songs.orEmpty().asSequence().filter { it.plays > 0 }.take(500)
-                    .map { TasteEvidence(it.song.artist, it.song.albumName, it.plays) }.toList()
-                val favorites = favoriteSongsForPicks.take(500)
-                    .map { TasteEvidence(it.artist, it.albumName, favorite = true) }
-                AdaptiveTasteModel.fit(evidence + favorites)
-            } else AdaptiveTasteModel.EMPTY
+            val model = if (useIntelligenceHome) intelligenceSnapshot.model() else AdaptiveTasteModel.EMPTY
             val knownSongs = (songsForPicks + favoriteSongsForPicks).associateBy(Song::videoId)
             val youtubeId = Regex("[A-Za-z0-9_-]{11}")
             val heard = history?.songs.orEmpty().mapNotNull { entry ->
@@ -1466,6 +1471,7 @@ private fun AurelisApp(
             }.take(3).toMap()
             val artists = (history?.artists.orEmpty().map { it.title } + favoriteSongsForPicks.map { it.artist })
                 .filter { it.isNotBlank() }.distinct()
+            if (useIntelligenceHome) IntelligenceMemory.evaluated(intelligenceSnapshot.revision, home = true, candidates = playable.size)
             DailyPicksTaste(
                 artists = (if (useIntelligenceHome) artists.sortedByDescending { model.boost(it, null) } else artists).take(24),
                 albums = history?.albums.orEmpty().map { it.title }.take(24),
@@ -4993,6 +4999,7 @@ private fun AurelisApp(
                 onToggleLike = { toggleLikeOf(song) },
                 onToggleDislike = {
                     val previousStatus = viewModel.toggleDislike(song.videoId)
+                    if (previousStatus != null) IntelligenceMemory.rate(song, if (previousStatus == LikeStatus.DISLIKE) 0 else -1)
                     if (
                         previousStatus != null &&
                         shouldSkipAfterDislike(
