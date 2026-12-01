@@ -332,6 +332,11 @@ object ListenTogether {
         }
     }
 
+    private lateinit var prefs: SharedPreferences
+
+    @Volatile
+    private var token: String? = null
+
     @Volatile
     private var session: DefaultClientWebSocketSession? = null
     private var socketJob: Job? = null
