@@ -5,6 +5,8 @@ package com.music.aurelis.playback
 
 import com.music.aurelis.data.model.QueueTier
 import com.music.aurelis.data.model.Song
+import com.music.aurelis.intelligence.AdaptiveTasteModel
+import com.music.aurelis.intelligence.TasteEvidence
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -72,6 +74,18 @@ class LocalAutoplayRankerTest {
             seed, pool, emptyList(), emptySet(), emptyMap(), 3,
         )
         assertTrue(result.take(2).map { it.artist }.distinct().size == 2)
+    }
+
+    @Test fun learnedTastePromotesUnheardTrackFromPreferredArtist() {
+        val seed = track("seed", "A")
+        val preferred = track("new", "B")
+        val ordinary = track("other", "C")
+        val taste = AdaptiveTasteModel.fit(listOf(TasteEvidence("B", null, 8)))
+        val result = LocalAutoplayRanker.suggest(
+            seed, listOf(ordinary, preferred), emptyList(), emptySet(), emptyMap(), 1,
+            taste = taste,
+        )
+        assertEquals(preferred.localUri, result.first().localUri)
     }
 
     @Test fun noSeedLocalUriMeansNoOfflineRecommendations() {

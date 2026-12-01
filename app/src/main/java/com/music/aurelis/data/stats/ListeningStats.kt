@@ -5,6 +5,7 @@ package com.music.aurelis.data.stats
 import android.content.Context
 import android.util.Log
 import com.music.aurelis.data.model.Song
+import com.music.aurelis.intelligence.TasteEvidence
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -134,6 +135,18 @@ object ListeningStats {
             .sortedByDescending { it.plays }
             .take(limit.coerceIn(0, 500))
             .associate { it.id to it.plays }
+    }
+
+    /** Bounded immutable training snapshot; no metadata lookups or I/O. */
+    internal fun currentMonthTasteEvidence(limit: Int = 500): List<TasteEvidence> = synchronized(lock) {
+        val bucket = open?.takeIf { it.key == YearMonth.now().toString() }
+            ?: return@synchronized emptyList()
+        bucket.tracks.values.asSequence()
+            .filter { it.plays > 0 }
+            .sortedWith(compareByDescending<TrackEntry> { it.plays }.thenBy { it.id })
+            .take(limit.coerceIn(0, 500))
+            .map { TasteEvidence(it.artist, it.album, it.plays) }
+            .toList()
     }
 
     // ── Writing ─────────────────────────────────────────────────────────────

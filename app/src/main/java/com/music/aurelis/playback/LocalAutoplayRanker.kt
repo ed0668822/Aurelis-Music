@@ -6,12 +6,13 @@ package com.music.aurelis.playback
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.model.QueueTier
 import com.music.aurelis.playback.QueueTimeline.asQueueEntry
+import com.music.aurelis.intelligence.AdaptiveTasteModel
 import kotlin.math.abs
 import kotlin.math.ln
 
 /**
  * B07: deterministic, pure ranking of already-known local tracks.
- * No decoding, database queries, network access or model inference.
+ * No decoding, database queries or network access. ARE adds a prefit taste signal.
  */
 internal object LocalAutoplayRanker {
     fun suggest(
@@ -21,6 +22,7 @@ internal object LocalAutoplayRanker {
         likedUris: Set<String>,
         playCounts: Map<String, Int>,
         limit: Int,
+        taste: AdaptiveTasteModel = AdaptiveTasteModel.EMPTY,
         bpmFor: (Song) -> Double? = { null },
     ): List<Song> {
         if (limit <= 0 || seed.localUri.isNullOrBlank()) return emptyList()
@@ -40,6 +42,7 @@ internal object LocalAutoplayRanker {
         val seedBpm = bpmFor(seed)?.takeIf { it in 45.0..230.0 }
         val seedArtist = seed.artist.lowercase().trim()
         val candidateBpms = pool.associateWith(bpmFor)
+        val tasteBoosts = pool.associateWith { taste.boost(it.artist, it.albumName) }
         repeat(minOf(limit, pool.size)) { index ->
             val best = pool.asSequence().filter { it.localUri !in used }.maxByOrNull { song ->
                 val artist = song.artist.lowercase().trim()
@@ -61,7 +64,8 @@ internal object LocalAutoplayRanker {
                 // Stable tie-break avoids always choosing alphabetic first.
                 val rotation = (song.localUri.orEmpty().hashCode() xor
                     seed.videoId.hashCode() xor index).ushr(1) % 1000 / 1000.0
-                favorite + history + artistAffinity + bpmAffinity - varietyPenalty + rotation
+                favorite + history + artistAffinity + bpmAffinity +
+                    tasteBoosts.getValue(song) - varietyPenalty + rotation
             } ?: return chosen.map { it.asQueueEntry(QueueTier.AUTOPLAY) }
             chosen += best
             artistsSelected += best.artist.lowercase().trim()

@@ -12,6 +12,8 @@ import com.music.aurelis.data.LocalMediaRepository
 import com.music.aurelis.data.OfflinePlaylists
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.stats.ListeningStats
+import com.music.aurelis.intelligence.AdaptiveTasteModel
+import com.music.aurelis.intelligence.TasteEvidence
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -29,7 +31,6 @@ internal object LocalAutoplaySource {
     private val mutex = kotlinx.coroutines.sync.Mutex()
     private var cachedAt = 0L
     private var mediaCandidates: List<Song> = emptyList()
-    private var historyCounts: Map<String, Int> = emptyMap()
 
     suspend fun suggestions(
         context: Context,
@@ -47,10 +48,16 @@ internal object LocalAutoplaySource {
             addAll(fromPlaylists)
             addAll(mediaCandidates)
         }
+        // Refit from persisted evidence on IO, independent of the candidate window.
+        val likedSongs = OfflinePlaylists.playlists.value.asSequence()
+            .filter { it.isLiked }.flatMap { it.songs.asSequence() }.take(500)
+            .map { TasteEvidence(it.artist, it.albumName, favorite = true) }.toList()
+        val taste = AdaptiveTasteModel.fit(ListeningStats.currentMonthTasteEvidence() + likedSongs)
         val chosen = LocalAutoplayRanker.suggest(
             seed = seed, candidates = pool, existing = existing,
             likedUris = OfflinePlaylists.liked.value,
-            playCounts = historyCounts, limit = limit,
+            playCounts = ListeningStats.currentMonthTrackPlays(limit = 200), limit = limit,
+            taste = taste,
             bpmFor = bpmFor,
         )
         // Skip MediaStore rows that have disappeared since the cached lookup.
@@ -70,7 +77,6 @@ internal object LocalAutoplaySource {
             }
             candidates.addAll(readBounded(context, null, MAX_MEDIA_ROWS))
             mediaCandidates = candidates.distinctBy { it.localUri }.take(MAX_MEDIA_ROWS)
-            historyCounts = ListeningStats.currentMonthTrackPlays(limit = 200)
             cachedAt = android.os.SystemClock.elapsedRealtime()
         } finally {
             mutex.unlock()
