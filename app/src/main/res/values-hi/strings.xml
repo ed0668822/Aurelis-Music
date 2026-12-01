@@ -1534,10 +1534,10 @@
     <string name="discord_oauth_browser_error">Discord की अनुमति के लिए ब्राउज़र नहीं खुल सका।</string>
     <string name="discord_oauth_failed">Discord की अनुमति रद्द, समाप्त या अमान्य हो गई। फिर से कोशिश करें।</string>
     <string name="discord_oauth_config_error">अनुमति पूरी नहीं हो सकी। Public Client सक्षम करें और Discord डेवलपर पोर्टल में सही रीडायरेक्ट URI जोड़ें।</string>
-    <string name="automix_artwork_transition">AutoMix में एनिमेटेड कवर</string>
-    <string name="automix_artwork_transition_subtitle">ऑडियो बदले बिना AutoMix के दौरान दोनों कवर के बीच सहज बदलाव दिखाएँ।</string>
-    <string name="automix_mini_artwork_transition">मिनी प्लेयर कवर एनिमेट करें</string>
-    <string name="automix_mini_artwork_transition_subtitle">छोटे प्लेयर में भी वही कवर बदलाव दिखाएँ।</string>
+    <string name="automix_artwork_transition">आर्ट ट्रांज़िशन</string>
+    <string name="automix_artwork_transition_subtitle">AutoMix के दौरान गानों के बीच कवर आर्ट को सहजता से मिलाता है।</string>
+    <string name="automix_mini_artwork_transition">मिनी-प्लेयर आर्ट ट्रांज़िशन</string>
+    <string name="automix_mini_artwork_transition_subtitle">AutoMix के दौरान मिनी-प्लेयर में आर्टवर्क ट्रांज़िशन दिखाता है।</string>
     <string name="show_total_duration">गाने की कुल अवधि दिखाएँ</string>
     <string name="show_total_duration_subtitle">प्रगति पट्टी के पास बचे हुए समय के बजाय कुल अवधि दिखाएँ।</string>
     <string name="hide_lyrics_preview">गीत के बोल का पूर्वावलोकन छिपाएँ</string>
@@ -1586,7 +1586,7 @@
     <string name="youtube_liked_music">YouTube Music पर पसंद किए गए गाने</string>
     <string name="replaygain_album_mode">पूरे एल्बम का वॉल्यूम सामान्य करें</string>
     <string name="replaygain_album_mode_subtitle">उपलब्ध होने पर पूरे एल्बम का विश्लेषण करता है; अन्यथा हर ट्रैक का गेन इस्तेमाल करता है</string>
-    <string name="best_part_button">सर्वश्रेष्ठ भाग बटन</string>
+    <string name="best_part_button">बेस्ट पार्ट बटन</string>
     <string name="best_part_button_subtitle">उपलब्ध होने पर सबसे ज़्यादा दोहराए गए हिस्से या दोहराए गए मुखड़े पर जाएँ</string>
     <string name="share_live_presence">मेरे सत्र को लाइव गिनती में शामिल करें</string>
     <string name="share_live_presence_subtitle">ऐप खुला होने पर, बैकग्राउंड में भी, Aurelis Music के सर्वर से जुड़ता है। उपयोग गिनने के लिए स्थायी रैंडम इंस्टॉलेशन आईडी और सत्र आईडी भेजता है। सुनने का इतिहास नहीं भेजा जाता।</string>

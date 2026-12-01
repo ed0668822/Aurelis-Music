@@ -1510,10 +1510,10 @@
     <string name="discord_oauth_browser_error">无法打开浏览器授权 Discord。</string>
     <string name="discord_oauth_failed">Discord 授权已取消、过期或无效。请重试。</string>
     <string name="discord_oauth_config_error">无法完成授权。请在 Discord 开发者门户中启用公开客户端并登记完全一致的重定向 URI。</string>
-    <string name="automix_artwork_transition">AutoMix 动态封面</string>
-    <string name="automix_artwork_transition_subtitle">AutoMix 期间平滑切换两张封面，不改变音频。</string>
-    <string name="automix_mini_artwork_transition">为迷你播放器封面添加动画</string>
-    <string name="automix_mini_artwork_transition_subtitle">在迷你播放器中显示相同的封面过渡效果。</string>
+    <string name="automix_artwork_transition">封面过渡</string>
+    <string name="automix_artwork_transition_subtitle">AutoMix 期间在曲目之间平滑过渡封面。</string>
+    <string name="automix_mini_artwork_transition">迷你播放器封面过渡</string>
+    <string name="automix_mini_artwork_transition_subtitle">AutoMix 期间在迷你播放器中显示封面过渡。</string>
     <string name="show_total_duration">显示歌曲总时长</string>
     <string name="show_total_duration_subtitle">在进度条旁显示歌曲总时长，而非剩余时间。</string>
     <string name="hide_lyrics_preview">隐藏歌词预览</string>

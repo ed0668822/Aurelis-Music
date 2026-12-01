@@ -1491,10 +1491,10 @@
     <string name="discord_oauth_browser_error">Discord yetkilendirmesi için tarayıcı açılamadı.</string>
     <string name="discord_oauth_failed">Discord yetkilendirmesi iptal edildi, süresi doldu veya geçersiz. Yeniden deneyin.</string>
     <string name="discord_oauth_config_error">Yetkilendirme tamamlanamadı. Discord geliştirici portalında Public Client\'ı açın ve tam yönlendirme URI\'sini kaydedin.</string>
-    <string name="automix_artwork_transition">Animasyonlu AutoMix kapakları</string>
-    <string name="automix_artwork_transition_subtitle">AutoMix sırasında sesi değiştirmeden iki kapak arasında yumuşak geçiş yapar.</string>
-    <string name="automix_mini_artwork_transition">MiniPlayer kapağını canlandır</string>
-    <string name="automix_mini_artwork_transition_subtitle">Aynı kapak geçişini küçük oynatıcıda da gösterir.</string>
+    <string name="automix_artwork_transition">Kapak geçişi</string>
+    <string name="automix_artwork_transition_subtitle">AutoMix sırasında parçalar arasında kapakları yumuşakça geçiştirir.</string>
+    <string name="automix_mini_artwork_transition">Mini oynatıcı kapak geçişi</string>
+    <string name="automix_mini_artwork_transition_subtitle">AutoMix sırasında mini oynatıcıda kapak geçişlerini gösterir.</string>
     <string name="show_total_duration">Toplam şarkı süresini göster</string>
     <string name="show_total_duration_subtitle">İlerleme çubuğunda kalan süre yerine şarkının toplam süresini gösterir.</string>
     <string name="hide_lyrics_preview">Şarkı sözü önizlemesini gizle</string>
@@ -1543,7 +1543,7 @@
     <string name="youtube_liked_music">YouTube Music’te beğenilen şarkılar</string>
     <string name="replaygain_album_mode">Albümün tamamını normalleştir</string>
     <string name="replaygain_album_mode_subtitle">Mümkün olduğunda tüm albümü analiz eder; aksi halde her parçanın kazancını kullanır</string>
-    <string name="best_part_button">En iyi bölüm düğmesi</string>
+    <string name="best_part_button">En İyi Kısım düğmesi</string>
     <string name="best_part_button_subtitle">Varsa en çok tekrar dinlenen bölüme veya yinelenen nakarata atlar</string>
     <string name="share_live_presence">Oturumumu canlı sayaca dahil et</string>
     <string name="share_live_presence_subtitle">Uygulama açıkken, arka planda da olsa Aurelis Music sunucusuna bağlanır. Kullanımı saymak için kalıcı rastgele kurulum kimliği ve oturum kimliği gönderir. Dinleme geçmişi gönderilmez.</string>

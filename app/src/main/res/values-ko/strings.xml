@@ -1384,10 +1384,10 @@
     <string name="discord_oauth_browser_error">Discord 인증용 브라우저를 열 수 없습니다.</string>
     <string name="discord_oauth_failed">Discord 인증이 취소되었거나 만료되었거나 유효하지 않습니다. 다시 시도하세요.</string>
     <string name="discord_oauth_config_error">인증을 완료할 수 없습니다. Discord 개발자 포털에서 Public Client를 켜고 정확한 리디렉션 URI를 등록하세요.</string>
-    <string name="automix_artwork_transition">AutoMix 앨범 아트 전환</string>
-    <string name="automix_artwork_transition_subtitle">오디오를 변경하지 않고 AutoMix 중 두 앨범 아트를 부드럽게 전환합니다.</string>
-    <string name="automix_mini_artwork_transition">미니 플레이어 아트 애니메이션</string>
-    <string name="automix_mini_artwork_transition_subtitle">작은 플레이어에서도 동일한 전환을 표시합니다.</string>
+    <string name="automix_artwork_transition">아트 전환</string>
+    <string name="automix_artwork_transition_subtitle">AutoMix 중 곡 사이의 커버 아트를 부드럽게 전환합니다.</string>
+    <string name="automix_mini_artwork_transition">미니 플레이어 아트 전환</string>
+    <string name="automix_mini_artwork_transition_subtitle">AutoMix 중 미니 플레이어에 아트워크 전환을 표시합니다.</string>
     <string name="show_total_duration">전체 곡 길이 표시</string>
     <string name="show_total_duration_subtitle">탐색 막대 옆에 남은 시간 대신 전체 곡 길이를 표시합니다.</string>
     <string name="hide_lyrics_preview">가사 미리보기 숨기기</string>
@@ -1436,7 +1436,7 @@
     <string name="youtube_liked_music">YouTube Music에서 좋아요 표시한 음악</string>
     <string name="replaygain_album_mode">앨범 전체 음량 정규화</string>
     <string name="replaygain_album_mode_subtitle">가능한 경우 앨범 전체를 분석하고, 그렇지 않으면 각 트랙의 게인을 사용합니다</string>
-    <string name="best_part_button">하이라이트 버튼</string>
+    <string name="best_part_button">베스트 파트 버튼</string>
     <string name="best_part_button_subtitle">확인된 최다 반복 재생 구간 또는 반복 후렴으로 이동합니다</string>
     <string name="share_live_presence">내 세션을 실시간 집계에 포함</string>
     <string name="share_live_presence_subtitle">앱이 열려 있는 동안 백그라운드에서도 Aurelis Music 서버에 연결합니다. 사용량 집계를 위해 지속적인 무작위 설치 ID와 세션 ID를 전송합니다. 청취 기록은 전송하지 않습니다.</string>

@@ -1534,10 +1534,10 @@
     <string name="discord_oauth_browser_error">Der Browser für die Discord-Autorisierung konnte nicht geöffnet werden.</string>
     <string name="discord_oauth_failed">Die Discord-Autorisierung wurde abgebrochen, ist abgelaufen oder ungültig. Erneut versuchen.</string>
     <string name="discord_oauth_config_error">Autorisierung fehlgeschlagen. Aktiviere Public Client und hinterlege die exakte Weiterleitungs-URI im Discord-Entwicklerportal.</string>
-    <string name="automix_artwork_transition">Animierte AutoMix-Cover</string>
-    <string name="automix_artwork_transition_subtitle">Blendet beide Cover während AutoMix über, ohne den Ton zu verändern.</string>
-    <string name="automix_mini_artwork_transition">MiniPlayer-Cover animieren</string>
-    <string name="automix_mini_artwork_transition_subtitle">Zeigt denselben Cover-Übergang im kompakten Player.</string>
+    <string name="automix_artwork_transition">Cover-Übergang</string>
+    <string name="automix_artwork_transition_subtitle">Blendet Cover während AutoMix sanft zwischen Titeln über.</string>
+    <string name="automix_mini_artwork_transition">Cover-Übergang im Mini-Player</string>
+    <string name="automix_mini_artwork_transition_subtitle">Zeigt Cover-Übergänge im Mini-Player während AutoMix.</string>
     <string name="show_total_duration">Gesamtdauer anzeigen</string>
     <string name="show_total_duration_subtitle">Zeigt neben der Zeitleiste die Gesamtdauer statt der verbleibenden Zeit.</string>
     <string name="hide_lyrics_preview">Liedtextvorschau ausblenden</string>
@@ -1586,7 +1586,7 @@
     <string name="youtube_liked_music">Songs mit „Gefällt mir“ in YouTube Music</string>
     <string name="replaygain_album_mode">Ganzes Album normalisieren</string>
     <string name="replaygain_album_mode_subtitle">Analysiert nach Möglichkeit das gesamte Album; andernfalls wird die Verstärkung pro Titel verwendet</string>
-    <string name="best_part_button">Schaltfläche Beste Stelle</string>
+    <string name="best_part_button">Schaltfläche „Bester Teil“</string>
     <string name="best_part_button_subtitle">Springt zur meistwiederholten Stelle oder zu einem erkannten Refrain, sofern verfügbar</string>
     <string name="share_live_presence">Meine Sitzung im Live-Zähler berücksichtigen</string>
     <string name="share_live_presence_subtitle">Verbindet sich mit dem Aurelis-Music-Server, solange die App geöffnet ist, auch im Hintergrund. Sendet eine dauerhafte zufällige Installations-ID und eine Sitzungs-ID zur Nutzungsstatistik. Der Hörverlauf wird nicht gesendet.</string>

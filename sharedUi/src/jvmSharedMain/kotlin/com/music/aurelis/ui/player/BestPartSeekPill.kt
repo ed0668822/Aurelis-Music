@@ -26,7 +26,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.produceState
 import com.music.aurelis.data.innertube.MostReplayed
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -98,15 +97,12 @@ internal fun BestPartSeekPill(
     val enabled by PlayerSettings.showBestPart.collectAsStateWithLifecycle()
     if (!enabled) return
 
-    val publicPeak by produceState<Long?>(
-        initialValue = if (isLocal) null else MostReplayed.knownPeak(videoId, durationMs),
-        key1 = videoId,
-        key2 = durationMs,
-        key3 = isLocal,
-    ) {
-        value = if (!isLocal && durationMs >= 60_000L &&
-            MostReplayed.isYouTubeId(videoId)
-        ) MostReplayed.peakFor(videoId, durationMs) else null
+    val canUsePublicPeak = !isLocal && durationMs >= 60_000L && MostReplayed.isYouTubeId(videoId)
+    var publicPeak by remember(videoId, durationMs, canUsePublicPeak) {
+        mutableStateOf(if (canUsePublicPeak) MostReplayed.knownPeak(videoId, durationMs) else null)
+    }
+    LaunchedEffect(videoId, durationMs, canUsePublicPeak) {
+        if (canUsePublicPeak) publicPeak = MostReplayed.peakFor(videoId, durationMs)
     }
     val chorus = remember(lines, durationMs) {
         bestPartChorusStart(lines.orEmpty(), durationMs)
@@ -121,8 +117,9 @@ internal fun BestPartSeekPill(
     LaunchedEffect(reached) {
         if (reached) heard = true
     }
+    val offer = shouldOfferBestPart(target, position.positionMs, mixing, heard, enabled)
     AnimatedVisibility(
-        visible = shouldOfferBestPart(target, position.positionMs, mixing, heard, enabled),
+        visible = offer,
         enter = expandVertically(tween(280)) + fadeIn(tween(280)),
         exit = fadeOut(tween(220)) + shrinkVertically(tween(220)),
     ) {
@@ -139,7 +136,7 @@ internal fun BestPartSeekPill(
                     },
                 )
                 .glassRim(CircleShape)
-                .clickable(role = Role.Button) {
+                .clickable(enabled = offer, role = Role.Button) {
                     val seekTarget = target ?: return@clickable
                     heard = true
                     onSeek(seekTarget)

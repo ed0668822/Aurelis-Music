@@ -25,7 +25,8 @@ fun PrepareAutoMixArtwork(mini: Boolean = false) {
     val feed = PlayerPlatform.host.autoMixVisualState ?: return
     val gate = autoMixArtworkGate(mini)
     val context = LocalPlatformContext.current
-    LaunchedEffect(feed, gate.enabled, gate.skipThrough, context) {
+    val artworkSize = if (mini) ROW_ART_PX else PLAYER_ART_PX
+    LaunchedEffect(feed, gate, context, mini) {
         val launched = mutableSetOf<Long>()
         feed.collect { state ->
             if (state == null || state.phase != AutoMixVisualPhase.ARMED ||
@@ -37,30 +38,18 @@ fun PrepareAutoMixArtwork(mini: Boolean = false) {
             fun valid() = feed.value?.let {
                 it.generation == generation && it.phase != AutoMixVisualPhase.CANCELLED
             } == true
-            if (!mini) launch {
-                val result = runCatching {
-                    loader.execute(
-                        ImageRequest.Builder(context)
-                            .data(raw.artworkAt(PLAYER_ART_PX))
-                            .size(PLAYER_ART_PX)
-                            .build(),
-                    )
-                }.getOrNull()
-                if (result is SuccessResult && valid()) {
-                    AutoMixPreparedCover.retain(generation, result)
-                }
-            }
             launch {
                 val result = runCatching {
                     loader.execute(
                         ImageRequest.Builder(context)
-                            .data(raw.artworkAt(ROW_ART_PX))
-                            .size(ROW_ART_PX)
+                            .data(raw.artworkAt(artworkSize))
+                            .size(artworkSize)
                             .build(),
                     )
                 }.getOrNull()
                 if (result is SuccessResult && valid()) {
-                    AutoMixPreparedCover.retainMini(generation, result)
+                    if (mini) AutoMixPreparedCover.retainMini(generation, result)
+                    else AutoMixPreparedCover.retain(generation, result)
                 }
             }
         }

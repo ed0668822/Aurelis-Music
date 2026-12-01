@@ -1539,10 +1539,10 @@
     <string name="discord_oauth_browser_error">Não foi possível abrir o navegador para autorizar o Discord.</string>
     <string name="discord_oauth_failed">A autorização do Discord foi cancelada, expirou ou é inválida. Tenta novamente.</string>
     <string name="discord_oauth_config_error">Não foi possível concluir a autorização. Ativa o cliente público e regista o URI de retorno exato no portal do Discord.</string>
-    <string name="automix_artwork_transition">Capas animadas no AutoMix</string>
-    <string name="automix_artwork_transition_subtitle">Faz a transição entre as duas capas durante o AutoMix sem alterar o áudio.</string>
-    <string name="automix_mini_artwork_transition">Animar capa do MiniPlayer</string>
-    <string name="automix_mini_artwork_transition_subtitle">Mostra a mesma transição no reprodutor compacto.</string>
+    <string name="automix_artwork_transition">Transição de capa</string>
+    <string name="automix_artwork_transition_subtitle">Funde suavemente as capas entre faixas durante o AutoMix.</string>
+    <string name="automix_mini_artwork_transition">Transição de capa no miniplayer</string>
+    <string name="automix_mini_artwork_transition_subtitle">Mostra transições de capa no miniplayer durante o AutoMix.</string>
     <string name="show_total_duration">Mostrar duração total</string>
     <string name="show_total_duration_subtitle">Mostra a duração completa em vez do tempo restante junto à barra de reprodução.</string>
     <string name="hide_lyrics_preview">Ocultar prévia da letra</string>
@@ -1591,7 +1591,7 @@
     <string name="youtube_liked_music">Músicas curtidas no YouTube Music</string>
     <string name="replaygain_album_mode">Normalizar um álbum inteiro</string>
     <string name="replaygain_album_mode_subtitle">Analisa o álbum inteiro quando disponível; caso contrário, usa o ganho de cada faixa</string>
-    <string name="best_part_button">Botão Melhor trecho</string>
+    <string name="best_part_button">Botão Melhor parte</string>
     <string name="best_part_button_subtitle">Pula para o trecho mais reproduzido ou para um refrão repetido, quando disponível</string>
     <string name="share_live_presence">Incluir a minha sessão na contagem em tempo real</string>
     <string name="share_live_presence_subtitle">Liga-se ao servidor Aurelis Music enquanto a aplicação está aberta, mesmo em segundo plano. Envia um ID de instalação aleatório persistente e um ID de sessão para contabilizar a utilização. O histórico de escuta não é enviado.</string>
