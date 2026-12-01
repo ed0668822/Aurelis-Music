@@ -49,10 +49,15 @@ export class Party {
     this.queue = {seq:0, index:-1, items:[]};
     this.playback = {seq:0, track:null, positionMs:0, anchorMs:Date.now(), isPlaying:false, autoplayEnabled:options.autoplayEnabled === true};
   }
-  join(person, deviceId) {
+  join(person, deviceId, rejoinToken) {
     check(!(this.blocked.get(deviceId) > Date.now()), 'recently_kicked', 403);
+    const existing = Array.from(this.slots.values()).find(slot => slot.deviceId === deviceId);
+    if (existing) {
+      check(this.slots.get(rejoinToken) === existing, 'rejoin_denied', 401);
+      existing.you.lastSeenMs = Date.now();
+      return {code:this.code, you:existing.you, token:existing.token, party:this.snapshot(), serverMs:Date.now()};
+    }
     check(this.slots.size < this.capacity, 'party_full', 409);
-    check(!Array.from(this.slots.values()).some(s => s.deviceId === deviceId), 'already_joined', 409);
     const {avatar, ...profile} = person;
     const memberId = randomUUID();
     const you = {

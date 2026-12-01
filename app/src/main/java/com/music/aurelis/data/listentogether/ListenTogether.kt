@@ -514,6 +514,7 @@ object ListenTogether {
         val membership = post(
             "$defaultServer/api/parties/$cleaned/join",
             JoinRequest(who.userId, who.deviceId, who.name, avatarJpeg = encodeAvatar(who.avatar)),
+            rejoinToken = token.takeIf { _state.value.code == cleaned },
         )
 
         withContext(NonCancellable) {
@@ -583,6 +584,7 @@ object ListenTogether {
                 post(
                     "$defaultServer/api/parties/$cleanedTargetCode/join",
                     JoinRequest(who.userId, who.deviceId, who.name, avatarJpeg = encodeAvatar(who.avatar)),
+                    rejoinToken = token.takeIf { _state.value.code == cleanedTargetCode },
                 )
             }
 
@@ -1224,8 +1226,9 @@ object ListenTogether {
         }
     }
 
-    private suspend fun post(url: String, body: JoinRequest): PartyMembership {
+    private suspend fun post(url: String, body: JoinRequest, rejoinToken: String? = null): PartyMembership {
         val response = http.post(url) {
+            rejoinToken?.let { header("Authorization", "Bearer $it") }
             contentType(ContentType.Application.Json)
             setBody(body)
         }

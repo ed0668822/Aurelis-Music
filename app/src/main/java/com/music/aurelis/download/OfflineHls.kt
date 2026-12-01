@@ -11,6 +11,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.security.MessageDigest
 import java.io.File
 
 /**
@@ -29,7 +30,7 @@ internal object OfflineHls {
         lyrics: LyricsTag.Embeddable?,
         artwork: MediaTagger.Artwork?,
     ): Uri = withContext(Dispatchers.IO) {
-        val root = File(File(context.filesDir, "offline-hls"), id.hashCode().toUInt().toString(16))
+        val root = File(File(context.filesDir, "offline-hls"), offlinePackageDirName(id))
         root.deleteRecursively()
         if (!root.mkdirs()) error("Could not create offline HLS package")
         try {
@@ -80,3 +81,7 @@ internal object OfflineHls {
         }
     }
 }
+
+internal fun offlinePackageDirName(id: String): String = MessageDigest.getInstance("SHA-256")
+    .digest(id.toByteArray(Charsets.UTF_8))
+    .joinToString("") { "%02x".format(it) }

@@ -85,7 +85,7 @@ export function createService() {
       if (route[2] === 'join') {
         const body = await readBody(req);
         check(rooms.get(party.code) === party,'no_such_party',404);
-        return json(200,party.join(identity(body),body.deviceId));
+        return json(200,party.join(identity(body),body.deviceId,bearer(req)));
       }
       check(route[2] === 'leave','method_not_allowed',405);
       const slot = party.slots.get(bearer(req));
