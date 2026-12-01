@@ -6,16 +6,17 @@ package com.music.aurelis.intelligence
 import java.util.Locale
 import kotlin.math.exp
 import kotlin.math.ln
+import kotlin.math.pow
 import kotlin.math.sqrt
 import kotlin.math.tanh
 import kotlin.random.Random
 
 /**
- * ARE Neural v2: a real, locally trained 78-24-12-1 MLP.
+ * ARE Neural v2 Power: a locally trained 78-128-64-32-16-8-1 MLP.
  * Feature hashing for known artist/album IDs, 15 acoustic values and presence
  * masks. Explicit feedback and observed plays/skips only; unobserved tracks
  * are never fabricated as negative labels. Class-balanced weighted BCE,
- * deterministic initialization, clipped logits and L2 regularization.
+ * deterministic Xavier initialization, clipped logits and mini-batch AdamW.
  * Weights live only in the immutable memory snapshot's lazy cache.
  */
 internal class NeuralPreferenceModel private constructor(
@@ -38,11 +39,13 @@ internal class NeuralPreferenceModel private constructor(
 
     companion object {
         private const val INPUT = 78
-        private const val H1 = 24
-        private const val H2 = 12
-        const val PARAMETERS = INPUT * H1 + H1 + H1 * H2 + H2 + H2 + 1
-        private const val EPOCHS = 16
-        private const val LR = 0.025
+        private val LAYER_SIZES = intArrayOf(INPUT, 128, 64, 32, 16, 8, 1)
+        val ARCHITECTURE = LAYER_SIZES.joinToString(" → ")
+        val PARAMETERS = (1 until LAYER_SIZES.size).sumOf { i -> (LAYER_SIZES[i - 1] + 1) * LAYER_SIZES[i] }
+        private const val EPOCHS = 12
+        private const val SMALL_DATA_EPOCHS = 24
+        private const val BATCH_SIZE = 4
+        private const val LR = 0.003
         private const val L2 = 0.001
 
         private data class Example(val row: LearnedTrack, val target: Double, val weight: Double)
@@ -73,9 +76,7 @@ internal class NeuralPreferenceModel private constructor(
             }
             val network = Network()
             val random = Random(1337)
-            repeat(EPOCHS) {
-                for (sample in samples.shuffled(random)) network.train(sample)
-            }
+            network.train(samples, random)
             val loss = samples.map {
                 val p = network.predict(it.x).coerceIn(1e-6, 1.0 - 1e-6)
                 -it.y * ln(p) - (1.0 - it.y) * ln(1.0 - p)
@@ -111,52 +112,92 @@ internal class NeuralPreferenceModel private constructor(
 
     private class Network {
         private val random = Random(71)
-        private fun weights(n: Int, fanIn: Int, fanOut: Int): DoubleArray {
-            val bound = sqrt(6.0 / (fanIn + fanOut))
-            return DoubleArray(n) { random.nextDouble(-bound, bound) }
-        }
-        private val w1 = weights(INPUT * H1, INPUT, H1)
-        private val b1 = DoubleArray(H1)
-        private val w2 = weights(H1 * H2, H1, H2)
-        private val b2 = DoubleArray(H2)
-        private val w3 = weights(H2, H2, 1)
-        private var b3 = 0.0
 
-        private fun hidden(x: DoubleArray, w: DoubleArray, b: DoubleArray): DoubleArray =
-            DoubleArray(b.size) { j ->
-                var sum = b[j]
-                for (i in x.indices) sum += x[i] * w[j * x.size + i]
-                tanh(sum)
+        private class Layer(val input: Int, val output: Int, random: Random) {
+            private val bound = sqrt(6.0 / (input + output))
+            val weights = DoubleArray(input * output) { random.nextDouble(-bound, bound) }
+            val biases = DoubleArray(output)
+
+            fun forward(x: DoubleArray, last: Boolean): DoubleArray = DoubleArray(output) { j ->
+                var sum = biases[j]
+                val offset = j * input
+                for (i in 0 until input) sum += x[i] * weights[offset + i]
+                if (last) sigmoid(sum) else tanh(sum)
             }
+        }
+
+        private class AdamState(size: Int) {
+            val gradient = DoubleArray(size)
+            private val first = DoubleArray(size)
+            private val second = DoubleArray(size)
+
+            fun update(values: DoubleArray, count: Int, correction1: Double, correction2: Double, decay: Double) {
+                for (i in values.indices) {
+                    val g = (gradient[i] / count).coerceIn(-2.0, 2.0)
+                    first[i] = 0.9 * first[i] + 0.1 * g
+                    second[i] = 0.999 * second[i] + 0.001 * g * g
+                    val direction = (first[i] / correction1) / (sqrt(second[i] / correction2) + 1e-8)
+                    values[i] = (values[i] - LR * (direction + decay * values[i])).coerceIn(-3.0, 3.0)
+                    gradient[i] = 0.0
+                }
+            }
+        }
+
+        private val layers = Array(LAYER_SIZES.size - 1) { i ->
+            Layer(LAYER_SIZES[i], LAYER_SIZES[i + 1], random)
+        }
 
         fun predict(x: DoubleArray): Double {
-            val h1 = hidden(x, w1, b1)
-            val h2 = hidden(h1, w2, b2)
-            return sigmoid(b3 + h2.indices.sumOf { w3[it] * h2[it] })
+            var activation = x
+            for (i in layers.indices) activation = layers[i].forward(activation, i == layers.lastIndex)
+            return activation[0]
         }
 
-        fun train(sample: Sample) {
-            val h1 = hidden(sample.x, w1, b1)
-            val h2 = hidden(h1, w2, b2)
-            val output = sigmoid(b3 + h2.indices.sumOf { w3[it] * h2[it] })
-            val d3 = ((output - sample.y) * sample.weight).coerceIn(-2.0, 2.0)
-            val d2 = DoubleArray(H2) { j -> d3 * w3[j] * (1.0 - h2[j] * h2[j]) }
-            val d1 = DoubleArray(H1) { i ->
-                (0 until H2).sumOf { j -> d2[j] * w2[j * H1 + i] } * (1.0 - h1[i] * h1[i])
+        fun train(samples: List<Sample>, random: Random) {
+            // Optimizer state is temporary; cached inference retains only weights and biases.
+            val weightState = layers.map { AdamState(it.weights.size) }
+            val biasState = layers.map { AdamState(it.biases.size) }
+            var step = 0
+            val epochs = if (samples.size <= 16) SMALL_DATA_EPOCHS else EPOCHS
+            repeat(epochs) {
+                for (batch in samples.shuffled(random).chunked(BATCH_SIZE)) {
+                    for (sample in batch) {
+                        val activations = ArrayList<DoubleArray>(layers.size + 1)
+                        activations.add(sample.x)
+                        for (i in layers.indices) {
+                            activations.add(layers[i].forward(activations[i], i == layers.lastIndex))
+                        }
+                        var delta = doubleArrayOf(((activations.last()[0] - sample.y) * sample.weight).coerceIn(-2.0, 2.0))
+                        for (index in layers.indices.reversed()) {
+                            val layer = layers[index]
+                            val previous = activations[index]
+                            val previousDelta = if (index > 0) DoubleArray(layer.input) else null
+                            val wg = weightState[index].gradient
+                            val bg = biasState[index].gradient
+                            for (j in 0 until layer.output) {
+                                val d = delta[j]
+                                bg[j] += d
+                                val offset = j * layer.input
+                                for (i in 0 until layer.input) {
+                                    wg[offset + i] += d * previous[i]
+                                    if (previousDelta != null) previousDelta[i] += d * layer.weights[offset + i]
+                                }
+                            }
+                            if (previousDelta != null) {
+                                for (i in previousDelta.indices) previousDelta[i] *= 1.0 - previous[i] * previous[i]
+                                delta = previousDelta
+                            }
+                        }
+                    }
+                    step++
+                    val correction1 = 1.0 - 0.9.pow(step)
+                    val correction2 = 1.0 - 0.999.pow(step)
+                    for (i in layers.indices) {
+                        weightState[i].update(layers[i].weights, batch.size, correction1, correction2, L2)
+                        biasState[i].update(layers[i].biases, batch.size, correction1, correction2, 0.0)
+                    }
+                }
             }
-            fun adjust(w: DoubleArray, i: Int, gradient: Double) {
-                w[i] = (w[i] - LR * (gradient + L2 * w[i])).coerceIn(-3.0, 3.0)
-            }
-            for (j in 0 until H2) {
-                adjust(w3, j, d3 * h2[j])
-                for (i in 0 until H1) adjust(w2, j * H1 + i, d2[j] * h1[i])
-                b2[j] = (b2[j] - LR * d2[j]).coerceIn(-3.0, 3.0)
-            }
-            for (j in 0 until H1) {
-                for (i in 0 until INPUT) adjust(w1, j * INPUT + i, d1[j] * sample.x[i])
-                b1[j] = (b1[j] - LR * d1[j]).coerceIn(-3.0, 3.0)
-            }
-            b3 = (b3 - LR * d3).coerceIn(-3.0, 3.0)
         }
     }
 }

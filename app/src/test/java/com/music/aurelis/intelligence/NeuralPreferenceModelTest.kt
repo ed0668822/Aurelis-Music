@@ -16,6 +16,17 @@ class NeuralPreferenceModelTest {
         LearnedTrack("B", "B2", skips = 4, acoustic = AcousticSignature(bpm = 185.0, dynamics = 0.9)),
     )
 
+    @Test fun powerArchitectureAndBoundedTraining() {
+        assertEquals("78 → 128 → 64 → 32 → 16 → 8 → 1", NeuralPreferenceModel.ARCHITECTURE)
+        assertEquals(21_121, NeuralPreferenceModel.PARAMETERS)
+        val base = profile()
+        val rows = List(140) { i -> base[i % base.size].copy(last = i.toLong(), album = "album$i") }
+        val maximum = requireNotNull(NeuralPreferenceModel.fit(rows, 128))
+        assertEquals(128, maximum.examples)
+        assertTrue(maximum.trainingLoss.isFinite() && maximum.trainingLoss < kotlin.math.ln(2.0))
+        assertTrue(maximum.boost("A", null) > maximum.boost("B", null))
+    }
+
     @Test fun sparseOrOneSidedEvidenceUsesFallback() {
         assertNull(NeuralPreferenceModel.fit(emptyList(), 48))
         assertNull(NeuralPreferenceModel.fit(profile().take(2), 48))

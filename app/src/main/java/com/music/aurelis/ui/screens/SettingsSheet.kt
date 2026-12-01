@@ -164,6 +164,7 @@ import com.music.aurelis.data.listentogether.ListenTogether
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.intelligence.IntelligencePerformanceMode
+import com.music.aurelis.intelligence.NeuralPreferenceModel
 import com.music.aurelis.playback.ReplayGainMode
 import com.music.aurelis.data.settings.AurelisFeatures
 import com.music.aurelis.data.settings.LocalProfile
@@ -1063,7 +1064,8 @@ fun SettingsScreen(
                     subtitle = stringResource(R.string.intelligence_neural_description,
                         rows.count { it.acoustic?.neural != null }) + "\n" +
                         stringResource(R.string.intelligence_neural_training, aiDiagnostics.neuralExamples,
-                            aiDiagnostics.neuralLoss?.let { String.format(java.util.Locale.ROOT, "%.3f", it) } ?: empty),
+                            aiDiagnostics.neuralLoss?.let { String.format(java.util.Locale.ROOT, "%.3f", it) } ?: empty) +
+                        "\n" + NeuralPreferenceModel.ARCHITECTURE,
                     subtitleMaxLines = Int.MAX_VALUE)
             }
             val progressTitle = stringResource(R.string.intelligence_training_readiness)
