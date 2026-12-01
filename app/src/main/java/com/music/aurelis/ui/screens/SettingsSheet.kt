@@ -483,7 +483,7 @@ fun SettingsScreen(
                 // signs into are worth typing at this field even though none of
                 // them is named on the row itself.
                 row(accountTitle, "scrobbling", "last.fm", "listenbrainz") {
-                    val avatarUrl = account?.thumbnailUrl?.takeIf { signedIn } ?: localPhoto
+                    val avatarUrl = if (signedIn) account?.thumbnailUrl else localPhoto
                     SettingsRow(
                         icon = SfIcons.Person,
                         iconContent = avatarUrl?.let { url ->
@@ -497,8 +497,10 @@ fun SettingsScreen(
                             }
                         },
                         title = accountTitle,
-                        subtitle = account?.email?.takeIf { signedIn && it.isNotBlank() }
-                            ?: localName.takeIf { it.isNotBlank() }
+                        subtitle = (if (signedIn) {
+                            account?.email?.takeIf { it.isNotBlank() }
+                                ?: account?.name?.takeIf { it.isNotBlank() }
+                        } else localName.takeIf { it.isNotBlank() })
                             ?: stringResource(if (signedIn) R.string.signed_in else R.string.local_profile_optional_sign_in),
                         onClick = onAccountScrobbling,
                     )
@@ -2273,6 +2275,7 @@ internal fun AccountCard(
 ) {
     val localAvatar by LocalProfile.photoUri.collectAsStateWithLifecycle()
     val localName by LocalProfile.displayName.collectAsStateWithLifecycle()
+    val avatar = if (signedIn) account?.thumbnailUrl else localAvatar
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -2296,9 +2299,9 @@ internal fun AccountCard(
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if ((signedIn && account?.thumbnailUrl != null) || localAvatar != null) {
+        if (avatar != null) {
             AsyncImage(
-                model = account?.thumbnailUrl?.takeIf { signedIn } ?: localAvatar,
+                model = avatar,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.size(52.dp).clip(CircleShape).thumbnailBorder(CircleShape),
@@ -2321,8 +2324,8 @@ internal fun AccountCard(
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
-                text = (if (signedIn) account?.name else null)
-                    ?: localName.takeIf { it.isNotBlank() }
+                text = (if (signedIn) account?.name?.takeIf { it.isNotBlank() }
+                    else localName.takeIf { it.isNotBlank() })
                     ?: stringResource(if (signedIn) R.string.signed_in else R.string.not_signed_in),
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onBackground,

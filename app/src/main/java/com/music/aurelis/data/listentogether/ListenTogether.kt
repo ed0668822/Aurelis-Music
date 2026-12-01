@@ -1062,7 +1062,6 @@ object ListenTogether {
         val profile = account.profiles.firstOrNull { it.profileId == account.activeProfileId }
             ?: account.profiles.firstOrNull()
         val name = nickname.trim().takeIf { it.isNotBlank() }
-            ?: LocalProfile.displayName.value.takeIf { it.isNotBlank() }
             ?: profile?.name?.takeIf { it.isNotBlank() }
             ?: account.name.takeIf { it.isNotBlank() }
             ?: applicationContext.getString(R.string.default_replay_holder)
@@ -1070,7 +1069,7 @@ object ListenTogether {
             userId = sha256("${account.accountId}:${profile?.profileId.orEmpty()}").take(32),
             deviceId = deviceId(),
             name = name.take(80),
-            avatar = LocalProfile.photoUri.value ?: profile?.avatar?.takeIf { it.startsWith("https://") },
+            avatar = profile?.avatar?.takeIf { it.startsWith("https://") },
         )
     }
 
@@ -1174,7 +1173,11 @@ object ListenTogether {
      * screen shows what will actually be sent rather than a second guess at it
      * — including answering null in the cases a party cannot be joined at all.
      */
-    fun myAvatarUrl(): String? = identity()?.avatar
+    fun myAvatarUrl(): String? = if (AurelisApplication.authStore.isSignedIn) {
+        identity()?.avatar
+    } else {
+        LocalProfile.photoUri.value
+    }
 
     fun defaultDisplayName(): String? = identity(nickname = "")?.name
 

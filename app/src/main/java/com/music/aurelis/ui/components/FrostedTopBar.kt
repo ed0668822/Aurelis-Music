@@ -558,7 +558,7 @@ fun TopBarAccountButton(
                 )
             },
     ) {
-        val photo = account?.thumbnailUrl?.takeIf { signedIn } ?: localPhoto
+        val photo = if (signedIn) account?.thumbnailUrl else localPhoto
         if (photo != null) {
             AsyncImage(
                 model = photo,

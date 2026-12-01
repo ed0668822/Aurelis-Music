@@ -101,10 +101,10 @@ fun AccountAndScrobblingScreen(
     val localPhoto by LocalProfile.photoUri.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val uiResources = LocalResources.current
-    var editingLocalName by remember { mutableStateOf(false) }
-    var draftName by remember { mutableStateOf("") }
+    var editingLocalName by remember(signedIn) { mutableStateOf(false) }
+    var draftName by remember(signedIn) { mutableStateOf("") }
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null && !LocalProfile.setPhoto(context, uri)) {
+        if (!signedIn && uri != null && !LocalProfile.setPhoto(context, uri)) {
             Toast.makeText(context, uiResources.getString(R.string.local_profile_photo_error), Toast.LENGTH_LONG).show()
         }
     }
@@ -117,96 +117,98 @@ fun AccountAndScrobblingScreen(
     ) {
         SettingsPageTitle(stringResource(R.string.account_integrations))
 
-        // The local identity is the primary profile and never depends on Google.
-        SettingsGroup(header = stringResource(R.string.local_profile_title), topSpacing = 0.dp) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { photoPicker.launch("image/*") }
-                    .padding(horizontal = 18.dp, vertical = 18.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
+        // Keep the device profile intact, but expose it only while signed out.
+        if (!signedIn) {
+            SettingsGroup(header = stringResource(R.string.local_profile_title), topSpacing = 0.dp) {
+                Row(
                     modifier = Modifier
-                        .size(70.dp)
-                        .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f), CircleShape)
-                        .padding(3.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-                    contentAlignment = Alignment.Center,
+                        .fillMaxWidth()
+                        .clickable { photoPicker.launch("image/*") }
+                        .padding(horizontal = 18.dp, vertical = 18.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (localPhoto != null) {
-                        AsyncImage(
-                            model = localPhoto,
-                            contentDescription = stringResource(R.string.local_profile_photo),
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                    } else {
-                        Icon(
-                            SfIcons.Person, contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(30.dp),
+                    Box(
+                        modifier = Modifier
+                            .size(70.dp)
+                            .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.65f), CircleShape)
+                            .padding(3.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (localPhoto != null) {
+                            AsyncImage(
+                                model = localPhoto,
+                                contentDescription = stringResource(R.string.local_profile_photo),
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        } else {
+                            Icon(
+                                SfIcons.Person, contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(30.dp),
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(16.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = localName.ifBlank { stringResource(R.string.local_profile_title) },
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.onBackground,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
                     }
-                }
-                Spacer(Modifier.width(16.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        text = localName.ifBlank { stringResource(R.string.local_profile_title) },
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                    Icon(
+                        SfIcons.ChevronRight, contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
                     )
                 }
-                Icon(
-                    SfIcons.ChevronRight, contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            FullWidthDivider()
-            SettingsRow(
-                icon = SfIcons.Person,
-                title = stringResource(R.string.local_profile_edit_name),
-                subtitle = localName,
-                onClick = { draftName = localName; editingLocalName = true },
-            )
-            if (localPhoto != null) {
                 FullWidthDivider()
-                DestructiveRow(
-                    label = stringResource(R.string.local_profile_remove_photo),
-                    onClick = LocalProfile::clearPhoto,
+                SettingsRow(
+                    icon = SfIcons.Person,
+                    title = stringResource(R.string.local_profile_edit_name),
+                    subtitle = localName,
+                    onClick = { draftName = localName; editingLocalName = true },
+                )
+                if (localPhoto != null) {
+                    FullWidthDivider()
+                    DestructiveRow(
+                        label = stringResource(R.string.local_profile_remove_photo),
+                        onClick = LocalProfile::clearPhoto,
+                    )
+                }
+            }
+            if (editingLocalName) {
+                AlertDialog(
+                    onDismissRequest = { editingLocalName = false },
+                    title = { Text(stringResource(R.string.local_profile_edit_name)) },
+                    text = {
+                        OutlinedTextField(
+                            value = draftName,
+                            onValueChange = { draftName = it.take(40) },
+                            singleLine = true,
+                            label = { Text(stringResource(R.string.onboarding_name_hint)) },
+                        )
+                    },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            LocalProfile.setName(draftName)
+                            editingLocalName = false
+                        }, enabled = draftName.isNotBlank()) {
+                            Text(stringResource(R.string.save))
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { editingLocalName = false }) {
+                            Text(stringResource(R.string.cancel))
+                        }
+                    },
                 )
             }
-        }
-        if (editingLocalName) {
-            AlertDialog(
-                onDismissRequest = { editingLocalName = false },
-                title = { Text(stringResource(R.string.local_profile_edit_name)) },
-                text = {
-                    OutlinedTextField(
-                        value = draftName,
-                        onValueChange = { draftName = it.take(40) },
-                        singleLine = true,
-                        label = { Text(stringResource(R.string.onboarding_name_hint)) },
-                    )
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        LocalProfile.setName(draftName)
-                        editingLocalName = false
-                    }, enabled = draftName.isNotBlank()) {
-                        Text(stringResource(R.string.save))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { editingLocalName = false }) {
-                        Text(stringResource(R.string.cancel))
-                    }
-                },
-            )
         }
 
         // Only show an online account card when it is connected; otherwise,
