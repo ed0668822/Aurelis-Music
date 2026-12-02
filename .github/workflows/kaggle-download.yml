@@ -1,0 +1,28 @@
+name: Kaggle private notebook download
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Kaggle owner/aurelis-slug/version
+        required: true
+permissions: {}
+jobs:
+  inspect:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install 'git+https://github.com/Kaggle/kaggle-cli.git@74904f95726eeeea87313d0d9c11a46590657ec8'
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      - env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          REF: ${{ inputs.ref }}
+        run: |
+          set -euo pipefail
+          [[ "$REF" =~ ^[a-zA-Z0-9_-]+/aurelis-[a-z0-9-]+/[1-9][0-9]*$ ]]
+          kaggle kernels status "$REF"
+          kaggle kernels output "$REF" -p "$RUNNER_TEMP/outputs"
+          cd "$RUNNER_TEMP/outputs"
+          find . -type f -exec sha256sum {} + >> "$GITHUB_STEP_SUMMARY"
