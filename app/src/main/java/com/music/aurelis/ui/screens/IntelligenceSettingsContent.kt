@@ -82,9 +82,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 internal enum class IntelligenceSettingsPage(val title: Int) {
-    PROFILE(R.string.intelligence_studio_listening_profile),
+    PROFILE(R.string.intelligence_profile_title),
     ADVANCED(R.string.intelligence_studio_engine),
-    DIAGNOSTICS(R.string.intelligence_studio_engine_status),
+    DIAGNOSTICS(R.string.intelligence_dashboard_diagnostics),
     AUTOMIX(R.string.smart_mix_title),
     AUTOPLAY(R.string.intelligence_autoplay_title),
 }
@@ -92,6 +92,7 @@ internal enum class IntelligenceSettingsPage(val title: Int) {
 @Composable
 internal fun IntelligenceProfileContent(
     snapshot: IntelligenceSnapshot,
+    hasStorageError: Boolean,
     clearing: Boolean,
     displayName: String,
     avatarUrl: String?,
@@ -114,7 +115,6 @@ internal fun IntelligenceProfileContent(
     var detailsExpanded by rememberSaveable(snapshot.resetEpoch) { mutableStateOf(false) }
 
     MusicProfileHeader(displayName, avatarUrl, rows.size, reduceMotion)
-    MusicProfileReplay(reduceMotion, onReplay)
     summary?.let { taste ->
         if (taste.preferred.isNotEmpty() || taste.albums.isNotEmpty()) {
             SettingsGroup(header = stringResource(R.string.intelligence_personalization)) {
@@ -192,10 +192,13 @@ internal fun IntelligenceProfileContent(
             }
         }
     }
-    SettingsGroup {
-        SettingsRow(icon = Icons.Rounded.DeleteSweep, title = stringResource(R.string.intelligence_clear),
-            subtitle = stringResource(R.string.intelligence_clear_description), enabled = !clearing,
-            iconTint = MaterialTheme.colorScheme.error, onClick = onClear)
+    MusicProfileReplay(reduceMotion, onReplay)
+    if (rows.isNotEmpty() || hasStorageError) {
+        SettingsGroup {
+            SettingsRow(icon = Icons.Rounded.DeleteSweep, title = stringResource(R.string.intelligence_clear),
+                subtitle = stringResource(R.string.intelligence_clear_description), enabled = !clearing,
+                iconTint = MaterialTheme.colorScheme.error, onClick = onClear)
+        }
     }
 }
 
@@ -403,26 +406,35 @@ private fun profileMinutes(minutes: Long): String = pluralStringResource(
 )
 
 @Composable
-internal fun IntelligenceAutoPlayContent(intelligenceEnabled: Boolean, autoplayEnabled: Boolean, personalized: Boolean) {
+internal fun IntelligenceAutoPlayContent(modelReady: Boolean, intelligenceEnabled: Boolean, autoplayEnabled: Boolean, personalized: Boolean) {
     SettingsGroup(topSpacing = 12.dp) {
         SettingsRow(
             icon = Icons.Rounded.PlaylistPlay,
             title = stringResource(R.string.intelligence_autoplay_title),
+            subtitle = stringResource(R.string.intelligence_dashboard_autoplay),
             trailing = { IosSwitch(checked = autoplayEnabled, onCheckedChange = AppSettings::setAutoplay) },
             onClick = { AppSettings.setAutoplay(!autoplayEnabled) },
         )
         RowDivider()
-        val available = intelligenceEnabled && autoplayEnabled
-        SettingsRow(
-            icon = Icons.Rounded.AutoAwesome,
-            title = stringResource(R.string.intelligence_autoplay),
-            subtitle = stringResource(R.string.intelligence_autoplay_description),
-            enabled = available,
-            trailing = {
-                IosSwitch(checked = personalized, onCheckedChange = { if (available) AppSettings.setIntelligenceAutoplay(it) })
-            },
-            onClick = { if (available) AppSettings.setIntelligenceAutoplay(!personalized) },
-        )
+        if (!modelReady) {
+            SettingsRow(
+                icon = Icons.Rounded.AutoAwesome,
+                title = stringResource(R.string.intelligence_autoplay),
+                subtitle = stringResource(R.string.intelligence_model_bundled_inactive),
+            )
+        } else {
+            val available = intelligenceEnabled && autoplayEnabled
+            SettingsRow(
+                icon = Icons.Rounded.AutoAwesome,
+                title = stringResource(R.string.intelligence_autoplay),
+                subtitle = stringResource(R.string.intelligence_autoplay_description),
+                enabled = available,
+                trailing = {
+                    IosSwitch(checked = personalized, enabled = available, onCheckedChange = { if (available) AppSettings.setIntelligenceAutoplay(it) })
+                },
+                onClick = if (available) ({ AppSettings.setIntelligenceAutoplay(!personalized) }) else null,
+            )
+        }
     }
 }
 
@@ -546,13 +558,22 @@ internal fun IntelligenceDiagnosticsContent(
     val empty = stringResource(R.string.intelligence_no_data)
     val lastRun = diagnostics.lastRun.takeIf { it > 0L }?.let { DateFormat.getDateTimeInstance().format(Date(it)) } ?: empty
     SettingsGroup(topSpacing = 12.dp) {
-        SettingsRow(icon = Icons.Rounded.BarChart, title = stringResource(state),
-            subtitle = stringResource(R.string.intelligence_diagnostic_counts,
-                diagnostics.homeRuns, diagnostics.autoplayRuns, diagnostics.lastCandidates, lastRun))
+        SettingsRow(
+            icon = Icons.Rounded.GraphicEq,
+            title = stringResource(R.string.intelligence_dashboard_model_name),
+            subtitle = bundledIntelligenceModelLabel() + "\n" +
+                stringResource(R.string.intelligence_dashboard_integrity),
+            subtitleMaxLines = Int.MAX_VALUE,
+        )
         RowDivider()
-        SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_title),
-            subtitle = bundledIntelligenceModelLabel() + "\n" + stringResource(R.string.intelligence_model_bundled_inactive),
-            subtitleMaxLines = Int.MAX_VALUE)
+        SettingsRow(
+            icon = Icons.Rounded.BarChart,
+            title = stringResource(state),
+            subtitle = stringResource(
+                R.string.intelligence_diagnostic_counts,
+                diagnostics.homeRuns, diagnostics.autoplayRuns, diagnostics.lastCandidates, lastRun,
+            ),
+        )
         RowDivider()
         IntelligenceMemoryUsageRow(snapshot)
         RowDivider()

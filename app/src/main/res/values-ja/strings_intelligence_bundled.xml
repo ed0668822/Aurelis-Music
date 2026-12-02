@@ -2,5 +2,12 @@
 <resources>
     <string name="intelligence_model_bundled_description">署名済みのベータ音声モデルはアプリに含まれています。ダウンロードは不要です。</string>
     <string name="intelligence_model_bundled_candidate">この APK に同梱 · v%1$d · %2$s</string>
-    <string name="intelligence_model_bundled_inactive">検証の準備ができています。実行環境が承認されるまで Intelligence は無効です。</string>
+    <string name="intelligence_model_bundled_inactive">このモデルによる楽曲のおすすめはまだ利用できません。</string>
+    <string name="intelligence_dashboard_model_included">モデルを同梱</string>
+    <string name="intelligence_dashboard_playback">再生中の機能</string>
+    <string name="intelligence_dashboard_autoplay">再生キューを延長します。ローカルではライブラリから、オンラインでは関連する曲を追加します。</string>
+    <string name="intelligence_dashboard_automix">同梱のおすすめモデルを使わず、曲と曲を滑らかにつなぎます。</string>
+    <string name="intelligence_dashboard_mixing">ミックス中</string>
+    <string name="intelligence_dashboard_diagnostics">モデルと診断</string>
+    <string name="intelligence_dashboard_integrity">ビルド時に検証済みです。端末上の推論はまだ有効になっていません。</string>
 </resources>

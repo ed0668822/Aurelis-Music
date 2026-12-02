@@ -2,5 +2,12 @@
 <resources>
     <string name="intelligence_model_bundled_description">Model audio Beta yang ditandatangani sudah disertakan dalam aplikasi. Tidak perlu mengunduh.</string>
     <string name="intelligence_model_bundled_candidate">Disertakan dalam APK ini · v%1$d · %2$s</string>
-    <string name="intelligence_model_bundled_inactive">Siap divalidasi. Intelligence tetap nonaktif hingga runtime disetujui.</string>
+    <string name="intelligence_model_bundled_inactive">Rekomendasi musik dari model ini belum tersedia.</string>
+    <string name="intelligence_dashboard_model_included">Model disertakan</string>
+    <string name="intelligence_dashboard_playback">Selama pemutaran</string>
+    <string name="intelligence_dashboard_autoplay">Memperpanjang antrean dari pustaka untuk lagu lokal dan lagu terkait saat memutar secara online.</string>
+    <string name="intelligence_dashboard_automix">Memadukan dua lagu tanpa memakai model rekomendasi yang disertakan.</string>
+    <string name="intelligence_dashboard_mixing">Sedang mencampur</string>
+    <string name="intelligence_dashboard_diagnostics">Model dan diagnostik</string>
+    <string name="intelligence_dashboard_integrity">Terverifikasi saat aplikasi dibangun. Pemrosesan model di perangkat belum diaktifkan.</string>
 </resources>

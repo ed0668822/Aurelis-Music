@@ -2,5 +2,12 @@
 <resources>
     <string name="intelligence_model_bundled_description">Il modello audio beta firmato è incluso nell’app. Non occorre scaricarlo.</string>
     <string name="intelligence_model_bundled_candidate">Incluso in questo APK · v%1$d · %2$s</string>
-    <string name="intelligence_model_bundled_inactive">Pronto per la convalida. Intelligence resta disattivato fino all’approvazione del runtime.</string>
+    <string name="intelligence_model_bundled_inactive">Questo modello non offre ancora consigli musicali.</string>
+    <string name="intelligence_dashboard_model_included">Modello incluso</string>
+    <string name="intelligence_dashboard_playback">Durante la riproduzione</string>
+    <string name="intelligence_dashboard_autoplay">Estende la coda con brani della libreria in locale e brani simili online.</string>
+    <string name="intelligence_dashboard_automix">Mixa due brani senza usare il modello di raccomandazione incluso.</string>
+    <string name="intelligence_dashboard_mixing">Mix in corso</string>
+    <string name="intelligence_dashboard_diagnostics">Modello e diagnostica</string>
+    <string name="intelligence_dashboard_integrity">Verificato in fase di compilazione. Il modello non è ancora eseguibile sul dispositivo.</string>
 </resources>

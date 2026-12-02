@@ -77,6 +77,8 @@ class SettingsNavigationInstrumentedTest {
                     searchLabel = activity.getString(R.string.settings_search_hint)
                     modelLabel = activity.getString(R.string.intelligence_title)
                     bundledDescription = activity.getString(R.string.intelligence_model_bundled_description)
+                    modelIncluded = activity.getString(R.string.intelligence_dashboard_model_included)
+                    recommendationsUnavailable = activity.getString(R.string.intelligence_model_bundled_inactive)
                     downloadLabel = activity.getString(R.string.download_now)
                     backLabel = activity.getString(R.string.back)
                 }
@@ -87,6 +89,8 @@ class SettingsNavigationInstrumentedTest {
                 enterSearch("onnx")
                 click(modelLabel)
                 awaitText(bundledDescription)
+                awaitText(modelIncluded)
+                awaitText(recommendationsUnavailable)
                 assertFalse(hasText(InstrumentationRegistry.getInstrumentation().uiAutomation.rootInActiveWindow, downloadLabel))
                 assertFalse(AppSettings.intelligenceEnabled.value)
                 click(backLabel)
@@ -162,6 +166,8 @@ class SettingsNavigationInstrumentedTest {
 
     private lateinit var modelLabel: String
     private lateinit var bundledDescription: String
+    private lateinit var modelIncluded: String
+    private lateinit var recommendationsUnavailable: String
     private lateinit var downloadLabel: String
     private lateinit var searchLabel: String
     private lateinit var backLabel: String

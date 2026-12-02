@@ -2,5 +2,12 @@
 <resources>
     <string name="intelligence_model_bundled_description">Das signierte Beta-Audiomodell ist in der App enthalten. Kein Download nötig.</string>
     <string name="intelligence_model_bundled_candidate">In dieser APK enthalten · v%1$d · %2$s</string>
-    <string name="intelligence_model_bundled_inactive">Bereit zur Prüfung. Intelligence bleibt bis zur Freigabe der Laufzeit deaktiviert.</string>
+    <string name="intelligence_model_bundled_inactive">Dieses Modell gibt noch keine Musikempfehlungen.</string>
+    <string name="intelligence_dashboard_model_included">Modell enthalten</string>
+    <string name="intelligence_dashboard_playback">Während der Wiedergabe</string>
+    <string name="intelligence_dashboard_autoplay">Erweitert die Warteschlange: bei lokalen Titeln aus deiner Mediathek, online mit ähnlichen Titeln.</string>
+    <string name="intelligence_dashboard_automix">Mischt zwei Titel ineinander, ohne das mitgelieferte Empfehlungsmodell zu verwenden.</string>
+    <string name="intelligence_dashboard_mixing">Übergang läuft</string>
+    <string name="intelligence_dashboard_diagnostics">Modell und Diagnose</string>
+    <string name="intelligence_dashboard_integrity">Beim Erstellen geprüft. Die Modellausführung auf dem Gerät ist noch nicht aktiviert.</string>
 </resources>

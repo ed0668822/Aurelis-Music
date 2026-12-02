@@ -342,7 +342,7 @@ fun SettingsScreen(
         else -> R.string.intelligence_profile_ready
     }
     val closeIntelligencePage: () -> Unit = {
-        intelligencePage = if (intelligencePage == IntelligenceSettingsPage.DIAGNOSTICS) {
+        intelligencePage = if (modelReady && intelligencePage == IntelligenceSettingsPage.DIAGNOSTICS) {
             IntelligenceSettingsPage.ADVANCED
         } else null
     }
@@ -633,6 +633,7 @@ fun SettingsScreen(
             IntelligenceSettingsPage.PROFILE -> {
                 IntelligenceProfileContent(
                     snapshot = learned,
+                    hasStorageError = aiDiagnostics.storageError,
                     clearing = clearingIntelligence,
                     displayName = if (signedIn) account?.name.orEmpty().ifBlank { localName } else localName,
                     avatarUrl = if (signedIn) account?.thumbnailUrl ?: localPhoto else localPhoto,
@@ -663,7 +664,7 @@ fun SettingsScreen(
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.AUTOPLAY -> {
-                IntelligenceAutoPlayContent(intelligenceEnabled, autoplayEnabled, intelligenceAutoplay)
+                IntelligenceAutoPlayContent(modelReady, intelligenceEnabled, autoplayEnabled, intelligenceAutoplay)
                 return@SettingsPageLayout
             }
             null -> Unit
@@ -1126,13 +1127,12 @@ fun SettingsScreen(
         if (shows(SettingsCategory.INTELLIGENCE)) {
             val title = stringResource(R.string.intelligence_title)
             if (section == SettingsCategory.INTELLIGENCE) {
-                IntelligenceModelCard()
+                IntelligenceModelCard(modelReady, aiState)
                 if (modelReady) {
                     SettingsGroup {
                         SettingsRow(
                             iconContent = { IntelligenceEmblem(intelligenceEnabled, reduceAnimation) },
-                            title = title,
-                            subtitle = stringResource(aiState),
+                            title = stringResource(R.string.intelligence_personalization),
                             trailing = {
                                 IosSwitch(checked = intelligenceEnabled, onCheckedChange = AppSettings::setIntelligenceEnabled)
                             },
@@ -1143,7 +1143,7 @@ fun SettingsScreen(
             } else {
                 SearchableSettingsGroup(search, header = title) {
                     val modelTitle = title
-                    row(modelTitle, title, "ia", "ai", "onnx", "beta", "download", "descargar") {
+                    row(modelTitle, title, "ia", "ai", "onnx", "beta") {
                         SettingsRow(
                             iconContent = { IntelligenceEmblem(intelligenceEnabled, reduceAnimation) },
                             title = modelTitle,
@@ -1154,7 +1154,7 @@ fun SettingsScreen(
                 }
             }
             SearchableSettingsGroup(search, topSpacing = 20.dp) {
-                val profileTitle = stringResource(R.string.intelligence_studio_listening_profile)
+                val profileTitle = stringResource(R.string.intelligence_profile_title)
                 row(profileTitle, stringResource(R.string.intelligence_clear),
                     stringResource(R.string.intelligence_preferred), stringResource(R.string.intelligence_acoustic),
                     "profile", "learning", "tastes", "gustos", "memoria", "bpm", "ai", "ia") {
@@ -1165,19 +1165,8 @@ fun SettingsScreen(
                         onClick = { intelligencePage = IntelligenceSettingsPage.PROFILE },
                     )
                 }
-                val advancedTitle = stringResource(R.string.intelligence_studio_engine)
-                row(advancedTitle, stringResource(R.string.intelligence_performance),
-                    stringResource(R.string.intelligence_online), stringResource(R.string.intelligence_studio_engine_status),
-                    stringResource(R.string.intelligence_home), stringResource(R.string.intelligence_library_order),
-                    stringResource(R.string.intelligence_training_readiness), "performance", "diagnostics", "onnx", "ai", "ia") {
-                    SettingsRow(
-                        icon = SfIcons.Tune,
-                        title = advancedTitle,
-                        onClick = { intelligencePage = IntelligenceSettingsPage.ADVANCED },
-                    )
-                }
             }
-            SearchableSettingsGroup(search, header = stringResource(R.string.intelligence_studio_playback)) {
+            SearchableSettingsGroup(search, header = stringResource(R.string.intelligence_dashboard_playback)) {
                 val autoplayTitle = stringResource(R.string.intelligence_autoplay_title)
                 val autoplayPersonalization = stringResource(R.string.intelligence_autoplay)
                 row(autoplayTitle, autoplayPersonalization, "queue", "cola", "autoplay") {
@@ -1185,7 +1174,8 @@ fun SettingsScreen(
                         icon = Icons.Rounded.PlaylistPlay,
                         title = autoplayTitle,
                         value = stringResource(if (autoplayEnabled) R.string.enabled else R.string.off),
-                        subtitle = stringResource(R.string.intelligence_autoplay_description),
+                        subtitle = stringResource(R.string.intelligence_dashboard_autoplay),
+                        subtitleMaxLines = Int.MAX_VALUE,
                         onClick = { intelligencePage = IntelligenceSettingsPage.AUTOPLAY },
                     )
                 }
@@ -1194,12 +1184,39 @@ fun SettingsScreen(
                     stringResource(R.string.automix_artwork_transition),
                     stringResource(R.string.automix_mini_artwork_transition),
                     "automix", "crossfade", "smart fade", "mix", "cpu", "battery") {
+                    val actuallyMixing = if (section == SettingsCategory.INTELLIGENCE) {
+                        AppSettings.smartMixInProgress.collectAsStateWithLifecycle().value
+                    } else false
                     SettingsRow(
                         icon = SfIcons.Waves,
                         title = autoMixTitle,
-                        value = stringResource(if (smartFade) R.string.enabled else R.string.off),
-                        badge = stringResource(R.string.intelligence_beta),
+                        value = stringResource(
+                            when {
+                                actuallyMixing -> R.string.intelligence_dashboard_mixing
+                                smartFade -> R.string.enabled
+                                else -> R.string.off
+                            },
+                        ),
+                        subtitle = stringResource(R.string.intelligence_dashboard_automix) +
+                            "\n" + if (bitPerfectReady) stringResource(R.string.bit_perfect_bypassed_footer)
+                            else automixPerformance.localizedLabel(),
+                        subtitleMaxLines = Int.MAX_VALUE,
                         onClick = { intelligencePage = IntelligenceSettingsPage.AUTOMIX },
+                    )
+                }
+            }
+            SearchableSettingsGroup(search, topSpacing = 20.dp) {
+                val diagnosisTitle = stringResource(R.string.intelligence_dashboard_diagnostics)
+                row(diagnosisTitle, stringResource(R.string.intelligence_studio_engine_status),
+                    stringResource(R.string.intelligence_training_readiness), "diagnostics", "onnx", "ai", "ia") {
+                    SettingsRow(
+                        icon = SfIcons.Tune,
+                        title = diagnosisTitle,
+                        subtitle = stringResource(R.string.intelligence_storage_error).takeIf { aiDiagnostics.storageError },
+                        onClick = {
+                            intelligencePage = if (modelReady) IntelligenceSettingsPage.ADVANCED
+                                else IntelligenceSettingsPage.DIAGNOSTICS
+                        },
                     )
                 }
             }
