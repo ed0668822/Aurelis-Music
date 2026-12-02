@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import com.music.aurelis.ui.components.ShelfRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -125,6 +126,8 @@ fun LibraryScreen(
     newPlaylistSubtitle: String? = null,
     localPlaylistShelf: HomeShelf? = null,
     hiddenPlaylistIds: Set<String> = emptySet(),
+    /** Android local files share the Library scroll instead of opening another page. */
+    inlineLocalMusic: (LazyListScope.() -> Unit)? = null,
 ) {
     val pinnedPlaylists by AppUi.host.pinnedPlaylists.collectAsStateWithLifecycle()
     val onDevice = stringResource(Res.string.on_device)
@@ -204,6 +207,7 @@ fun LibraryScreen(
                         )
                     }
                 }
+            inlineLocalMusic?.invoke(this)
         }
     }
 }

@@ -34,6 +34,7 @@ expected = {
     "optionalDsdAndBitPerfectLibrariesLoad",
     "opensAndClosesSettingsWithLiquidGlass",
     "opensIntelligenceWithoutStartingDownload",
+    "showsLocalMusicInsideLibraryWithoutSecondSearch",
 }
 passed = set()
 for report in Path("app/build/outputs/androidTest-results/connected").rglob("TEST-*.xml"):

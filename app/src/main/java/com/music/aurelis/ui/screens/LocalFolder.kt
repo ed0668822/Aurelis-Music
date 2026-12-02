@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -51,6 +52,7 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material3.Button
@@ -313,6 +315,7 @@ internal fun LazyListScope.localFolderItems(
     onSongLongPress: (Song) -> Unit,
     onSongSwipe: (Song) -> Unit,
     animateLocalItems: Boolean = false,
+    sectionTint: Color = Color.Transparent,
 ) {
     val tabs = folder.tabs
     item(key = "folder-tabs") {
@@ -321,7 +324,9 @@ internal fun LazyListScope.localFolderItems(
             folder.onTabSelected?.invoke(selected)
         }
         if (tabs == LocalFolderTab.DEVICE || tabs == LocalFolderTab.DEVICE_HOME) {
-            LocalMusicCategories(tabs, state.tab, onSelect)
+            Column(Modifier.fillMaxWidth().background(sectionTint)) {
+                LocalMusicCategories(tabs, state.tab, onSelect)
+            }
         } else {
             SegmentedControl(
                 options = tabs.map { it.label() },
@@ -339,14 +344,18 @@ internal fun LazyListScope.localFolderItems(
     if (state.tab == LocalFolderTab.PLAYLISTS && query.isBlank()) {
         folder.onCreatePlaylist?.let { create ->
             item(key = "folder-new-playlist") {
-                NewPlaylistRow(palette, onClick = create)
-                FolderDivider(palette)
+                Column(Modifier.fillMaxWidth().background(sectionTint)) {
+                    NewPlaylistRow(palette, onClick = create)
+                    FolderDivider(palette)
+                }
             }
         }
     }
 
     if (state.tab == LocalFolderTab.PLAYLISTS && query.isBlank() && folder.onCreatePlaylist != null) {
-        item(key = "folder-m3u-actions") { PlaylistFileActions() }
+        item(key = "folder-m3u-actions") {
+            Column(Modifier.fillMaxWidth().background(sectionTint)) { PlaylistFileActions() }
+        }
     }
 
     val grid = folder.viewType == LibraryViewType.GRID
@@ -356,17 +365,19 @@ internal fun LazyListScope.localFolderItems(
     }
     if (empty) {
         item(key = "folder-empty") {
-            MessageState(
-                if (query.isNotBlank()) {
-                    stringResource(R.string.nothing_matches, query)
-                } else if (state.tab == LocalFolderTab.ALBUMS) {
-                    stringResource(R.string.no_local_albums)
-                } else if (state.tab == LocalFolderTab.FOLDERS) {
-                    stringResource(R.string.no_local_folders)
-                } else {
-                    stringResource(R.string.no_tracks_here)
-                },
-            )
+            Column(Modifier.fillMaxWidth().background(sectionTint)) {
+                MessageState(
+                    if (query.isNotBlank()) {
+                        stringResource(R.string.nothing_matches, query)
+                    } else if (state.tab == LocalFolderTab.ALBUMS) {
+                        stringResource(R.string.no_local_albums)
+                    } else if (state.tab == LocalFolderTab.FOLDERS) {
+                        stringResource(R.string.no_local_folders)
+                    } else {
+                        stringResource(R.string.no_tracks_here)
+                    },
+                )
+            }
         }
         return
     }
@@ -389,7 +400,7 @@ internal fun LazyListScope.localFolderItems(
     val isCurrentRow = playingRowMatcher(songs, currentSong)
     when (state.tab) {
         LocalFolderTab.SONGS, LocalFolderTab.HOME -> if (grid) {
-            gridRows(songs.indices.toList(), columns, animateLocalItems, key = { "song-${songs[it].videoId}-$it" }) { index ->
+            gridRows(songs.indices.toList(), columns, animateLocalItems, sectionTint, key = { "song-${songs[it].videoId}-$it" }) { index ->
                 val song = songs[index]
                 SongGridCard(
                     song = song,
@@ -407,7 +418,8 @@ internal fun LazyListScope.localFolderItems(
                     "device-song-${song.localUri}"
                 } else localFolderSongRowKey(index, song)
             }) { index, song ->
-                Column(if (animateLocalItems) Modifier.animateItem() else Modifier) {
+                Column((if (animateLocalItems) Modifier.animateItem() else Modifier)
+                    .fillMaxWidth().background(sectionTint)) {
                     SongRow(
                         song = song,
                         selected = song.videoId in state.selectedIds,
@@ -416,7 +428,7 @@ internal fun LazyListScope.localFolderItems(
                         searchPlayingStyle = true,
                         activeTint = palette.accent,
                         subtitleColor = palette.onBackgroundVariant,
-                        rowBackground = Color.Transparent,
+                        rowBackground = sectionTint,
                         // Every row here is on the device already.
                         downloadedTint = null,
                         onClick = { songClick(index) },
@@ -433,12 +445,13 @@ internal fun LazyListScope.localFolderItems(
         }
 
         LocalFolderTab.ARTISTS -> if (grid) {
-            gridRows(groups, columns, animateLocalItems, key = { it.browseId }) { group ->
+            gridRows(groups, columns, animateLocalItems, sectionTint, key = { it.browseId }) { group ->
                 ArtistGridCard(group, palette, onClick = { groupClick(group) }, onLongPress = { groupHold(group) })
             }
         } else {
             items(groups, key = { it.browseId }) { group ->
-                Column(if (animateLocalItems) Modifier.animateItem() else Modifier) {
+                Column((if (animateLocalItems) Modifier.animateItem() else Modifier)
+                    .fillMaxWidth().background(sectionTint)) {
                     ArtistRow(group, palette, onClick = { groupClick(group) }, onLongPress = { groupHold(group) })
                     FolderDivider(palette)
                 }
@@ -446,7 +459,7 @@ internal fun LazyListScope.localFolderItems(
         }
 
         LocalFolderTab.ALBUMS, LocalFolderTab.PLAYLISTS, LocalFolderTab.FOLDERS -> if (grid) {
-            gridRows(groups, columns, animateLocalItems, key = { it.browseId }) { group ->
+            gridRows(groups, columns, animateLocalItems, sectionTint, key = { it.browseId }) { group ->
                 AlbumGridCard(
                     group = group,
                     palette = palette,
@@ -457,7 +470,8 @@ internal fun LazyListScope.localFolderItems(
             }
         } else {
             items(groups, key = { it.browseId }) { group ->
-                Column(if (animateLocalItems) Modifier.animateItem() else Modifier) {
+                Column((if (animateLocalItems) Modifier.animateItem() else Modifier)
+                    .fillMaxWidth().background(sectionTint)) {
                     AlbumRow(
                         group = group,
                         palette = palette,
@@ -492,6 +506,36 @@ internal fun LocalMusicHomeScreen(
     onSongLongPress: (Song) -> Unit,
     onSongSwipe: (Song) -> Unit,
 ) {
+    val items = rememberLocalMusicItems(
+        deviceSongs, canRead, folder, likedUris, currentSong, isPlaying, palette, columns,
+        onRequestPermission, onPlay, onShuffle, onSongLongPress, onSongSwipe,
+    )
+    LazyColumn(
+        state = listState,
+        contentPadding = contentPadding,
+        modifier = Modifier.fillMaxSize(),
+        content = items,
+    )
+}
+
+/** The same on-device content can be drawn directly in the existing Library lazy list. */
+@Composable
+internal fun rememberLocalMusicItems(
+    deviceSongs: List<Song>?,
+    canRead: Boolean,
+    folder: LocalFolder,
+    likedUris: Set<String>,
+    currentSong: Song?,
+    isPlaying: Boolean,
+    palette: ArtworkPalette,
+    columns: Int,
+    onRequestPermission: () -> Unit,
+    onPlay: (List<Song>, Int) -> Unit,
+    onShuffle: (List<Song>) -> Unit,
+    onSongLongPress: (Song) -> Unit,
+    onSongSwipe: (Song) -> Unit,
+    onSort: (() -> Unit)? = null,
+): LazyListScope.() -> Unit {
     val tab = folder.state.tab
     val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val songs = remember(deviceSongs, folder.sort) {
@@ -507,26 +551,38 @@ internal fun LocalMusicHomeScreen(
                 ?.thumbnailUrl
         }
     }
-    LazyColumn(
-        state = listState,
-        contentPadding = contentPadding,
-        modifier = Modifier.fillMaxSize(),
-    ) {
+    val colors = MaterialTheme.colorScheme
+    val cover = if (canRead && deviceSongs != null && songs.isNotEmpty()) localArtwork(todayCover) else null
+    val coverAccent = rememberArtworkPalette(cover).accent
+    val sectionTint = if (onSort == null) Color.Transparent else
+        coverAccent.copy(alpha = 0.06f).compositeOver(colors.surface)
+    val sectionPalette = if (onSort == null) palette else palette.copy(
+        accent = coverAccent,
+        onBackground = colors.onSurface,
+        onBackgroundVariant = colors.onSurfaceVariant,
+        divider = colors.outlineVariant,
+    )
+
+    return {
         item(key = "local-home-hero") {
             LocalMusicHeader(
                 total = songs.size,
-                cover = todayCover,
+                artwork = cover,
+                accent = coverAccent,
+                sectionTint = sectionTint,
                 canRead = canRead,
                 loading = deviceSongs == null,
                 reduceMotion = reduceMotion,
                 onPlay = { if (songs.isNotEmpty()) onPlay(songs, 0) },
                 onShuffle = { onShuffle(songs) },
                 onRequestPermission = onRequestPermission,
+                onSort = onSort,
             )
         }
         if (canRead && deviceSongs != null) {
             localFolderItems(
-                folder, folder.state, songs, groups, "", columns, palette, currentSong, isPlaying,
+                folder, folder.state, songs, groups, "", columns, sectionPalette, currentSong, isPlaying,
+                sectionTint = sectionTint,
                 onSongClick = onPlay,
                 animateLocalItems = !reduceMotion,
                 onSongLongPress = onSongLongPress,
@@ -534,7 +590,8 @@ internal fun LocalMusicHomeScreen(
             )
             if (tab == LocalFolderTab.HOME) {
                 item(key = "local-home-shelves") {
-                    Column(if (reduceMotion) Modifier else Modifier.animateItem()) {
+                    Column((if (reduceMotion) Modifier else Modifier.animateItem())
+                        .fillMaxWidth().background(sectionTint)) {
                         if (songs.isEmpty()) MessageState(stringResource(R.string.no_tracks_here))
                         else LocalMusicOverview(
                             songs = songs, likedUris = likedUris, currentSong = currentSong, isPlaying = isPlaying,
@@ -551,20 +608,21 @@ internal fun LocalMusicHomeScreen(
 @Composable
 private fun LocalMusicHeader(
     total: Int,
-    cover: String?,
+    artwork: String?,
+    accent: Color,
+    sectionTint: Color,
     canRead: Boolean,
     loading: Boolean,
     reduceMotion: Boolean,
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
     onRequestPermission: () -> Unit,
+    onSort: (() -> Unit)?,
 ) {
     val colors = MaterialTheme.colorScheme
-    val artwork = if (canRead && !loading && total > 0) localArtwork(cover) else null
-    val coverPalette = rememberArtworkPalette(artwork)
-    val heroBackground = coverPalette.accent.copy(alpha = 0.24f).compositeOver(colors.surfaceContainer)
+    val heroBackground = accent.copy(alpha = 0.24f).compositeOver(colors.surfaceContainer)
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
+        Modifier.fillMaxWidth().background(sectionTint).padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(heroBackground)) {
@@ -596,7 +654,18 @@ private fun LocalMusicHeader(
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 22.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
-                Icon(Icons.Rounded.MusicNote, null, tint = colors.onSurface, modifier = Modifier.size(23.dp))
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 23.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Rounded.MusicNote, null, tint = colors.onSurface, modifier = Modifier.size(23.dp))
+                    if (onSort != null && canRead && !loading && total > 0) {
+                        Spacer(Modifier.weight(1f))
+                        IconButton(onClick = onSort) {
+                            Icon(Icons.Rounded.Sort, stringResource(R.string.sort_music), tint = colors.onSurface)
+                        }
+                    }
+                }
                 Text(
                     stringResource(R.string.local_music),
                     style = MaterialTheme.typography.headlineSmall,
@@ -900,6 +969,7 @@ private fun <T> LazyListScope.gridRows(
     items: List<T>,
     columns: Int,
     animateLocalItems: Boolean,
+    sectionTint: Color,
     key: (T) -> Any,
     card: @Composable (T) -> Unit,
 ) {
@@ -908,6 +978,7 @@ private fun <T> LazyListScope.gridRows(
         Row(
             modifier = (if (animateLocalItems) Modifier.animateItem() else Modifier)
                 .fillMaxWidth()
+                .background(sectionTint)
                 .padding(horizontal = PAGE_GUTTER)
                 .padding(bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(LIBRARY_GRID_SPACING),

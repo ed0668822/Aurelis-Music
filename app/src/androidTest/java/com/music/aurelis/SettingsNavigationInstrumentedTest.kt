@@ -104,6 +104,59 @@ class SettingsNavigationInstrumentedTest {
         }
     }
 
+    @Test
+    fun showsLocalMusicInsideLibraryWithoutSecondSearch() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val oldOnboarding = AppSettings.onboardingComplete.value
+        val oldPresence = AppSettings.shareLivePresence.value
+        instrumentation.runOnMainSync {
+            AppSettings.onboardingComplete.value = true
+            AppSettings.shareLivePresence.value = false
+        }
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                lateinit var libraryLabel: String
+                lateinit var localMusicLabel: String
+                scenario.onActivity { activity ->
+                    libraryLabel = activity.getString(R.string.library)
+                    localMusicLabel = activity.getString(R.string.local_music)
+                    laterLabel = activity.getString(R.string.later)
+                }
+                click(libraryLabel)
+                val automation = instrumentation.uiAutomation
+                val deadline = SystemClock.uptimeMillis() + 15_000L
+                do {
+                    val root = automation.rootInActiveWindow
+                    if (hasHeading(root, localMusicLabel)) {
+                        assertFalse(findEditable(root) != null)
+                        return@use
+                    }
+                    scrollForward(root)
+                    SystemClock.sleep(250L)
+                } while (SystemClock.uptimeMillis() < deadline)
+                throw AssertionError("No '$localMusicLabel' heading inside the Library tab")
+            }
+        } finally {
+            instrumentation.runOnMainSync {
+                AppSettings.onboardingComplete.value = oldOnboarding
+                AppSettings.shareLivePresence.value = oldPresence
+            }
+        }
+    }
+
+    private fun hasHeading(node: AccessibilityNodeInfo?, label: String): Boolean {
+        if (node == null || !node.isVisibleToUser) return false
+        return (node.isHeading && node.text?.toString() == label) ||
+            (0 until node.childCount).any { hasHeading(node.getChild(it), label) }
+    }
+
+    private fun scrollForward(node: AccessibilityNodeInfo?): Boolean {
+        if (node == null || !node.isVisibleToUser) return false
+        val scroll = AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD
+        if (node.actionList.contains(scroll) && node.performAction(scroll.id)) return true
+        return (0 until node.childCount).any { scrollForward(node.getChild(it)) }
+    }
+
     private fun assertBundledArtifact() {
         val assets = InstrumentationRegistry.getInstrumentation().targetContext.assets
         val hash = MessageDigest.getInstance("SHA-256")
