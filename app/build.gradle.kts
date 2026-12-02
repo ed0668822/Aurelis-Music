@@ -1,5 +1,6 @@
 // SPDX-FileCopyrightText: © 2026 Aurelis
 
+import java.util.HexFormat
 import java.util.Properties
 import java.io.FileInputStream
 import java.net.HttpURLConnection
@@ -153,7 +154,7 @@ abstract class PrepareBundledIntelligenceModel : DefaultTask() {
                 digest.update(buffer, 0, count)
             }
         }
-        return java.util.HexFormat.of().formatHex(digest.digest()) == sha256.get()
+        return HexFormat.of().formatHex(digest.digest()) == sha256.get()
     }
 }
 
