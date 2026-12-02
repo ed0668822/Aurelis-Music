@@ -92,6 +92,25 @@ class LocaleStringsTest(private val tag: String) {
     }
 
     @Test
+    fun intelligenceStudio_isTranslatedWithMatchingFormats() {
+        val file = "strings_intelligence_studio.xml"
+        val base = parse(File(resDir, "values/$file"))
+        val localeFile = File(resDir, "values-${tagToQualifier(tag)}/$file")
+        assertTrue("Missing Intelligence translations for $tag", localeFile.isFile)
+        val localized = parse(localeFile)
+        assertTrue("Intelligence keys differ for $tag", translatableKeys(base) == translatableKeys(localized))
+        val placeholders = Regex("%[0-9]+\\$[a-z]")
+        fun formats(document: Document): Map<String, Set<String>> {
+            val nodes = document.getElementsByTagName("string")
+            return (0 until nodes.length).associate { index ->
+                val element = nodes.item(index) as Element
+                element.getAttribute("name") to placeholders.findAll(element.textContent).map { it.value }.toSet()
+            }
+        }
+        assertTrue("Intelligence placeholders differ for $tag", formats(base) == formats(localized))
+    }
+
+    @Test
     fun strings_containsAllBaseKeys() {
         val qualifier = tagToQualifier(tag)
         val localeFile = File(resDir, "values-$qualifier/strings.xml")

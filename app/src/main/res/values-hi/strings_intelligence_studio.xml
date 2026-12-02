@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_studio_listening_profile">सुनने की प्रोफ़ाइल</string>
+    <string name="intelligence_studio_engine">इंजन और सेटिंग</string>
+    <string name="intelligence_studio_engine_status">इंजन की स्थिति</string>
+    <string name="intelligence_studio_learning_signals">सीखने के संकेत</string>
+    <string name="intelligence_studio_listening_activity">सुनने की गतिविधि</string>
+    <string name="intelligence_studio_activity_summary">%1$d गाने · %2$d कलाकार · %3$d बार चलाए गए</string>
+    <string name="intelligence_studio_engine_disabled">आपके डिवाइस पर मॉडल की पुष्टि होने तक वैयक्तिकरण बंद रहेगा।</string>
+    <string name="intelligence_studio_playback">प्लेबैक टूल</string>
+    <string name="intelligence_model_card_title">बीटा ऑडियो मॉडल</string>
+    <string name="intelligence_model_card_description">हस्ताक्षरित ऑडियो एनकोडर डाउनलोड करता है। यह अपने आप चालू नहीं होता।</string>
+    <string name="intelligence_model_metered_title">इस कनेक्शन से डाउनलोड करें?</string>
+    <string name="intelligence_model_metered_body">इस कनेक्शन में मोबाइल डेटा लग सकता है। बीटा मॉडल करीब 38 MB का है। वाई-फ़ाई का इंतज़ार करें या इसी कनेक्शन से जारी रखें।</string>
+    <string name="intelligence_model_download_progress">डाउनलोड हो रहा है · %1$d%%</string>
+    <string name="intelligence_model_download_queued">वाई-फ़ाई या इंटरनेट का इंतज़ार</string>
+    <string name="intelligence_model_download_verify">मॉडल की पुष्टि की जा रही है</string>
+    <string name="intelligence_model_failed_network">सर्वर से संपर्क नहीं हो पाया। कनेक्शन जाँचें और फिर कोशिश करें।</string>
+    <string name="intelligence_model_failed_security">कैटलॉग या फ़ाइल की पुष्टि नहीं हो पाई। कुछ भी इंस्टॉल नहीं हुआ।</string>
+    <string name="intelligence_model_failed_storage">जगह खाली करें और फिर डाउनलोड करें।</string>
+    <string name="intelligence_model_failed_empty">इस ऐप के लिए कोई संगत बीटा मॉडल उपलब्ध नहीं है।</string>
+    <string name="intelligence_model_failed_generic">डाउनलोड विफल। फिर कोशिश करें।</string>
+</resources>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_studio_listening_profile">Listening profile</string>
+    <string name="intelligence_studio_engine">Engine and settings</string>
+    <string name="intelligence_studio_engine_status">Engine status</string>
+    <string name="intelligence_studio_learning_signals">Learning signals</string>
+    <string name="intelligence_studio_listening_activity">Listening activity</string>
+    <string name="intelligence_studio_activity_summary">%1$d tracks · %2$d artists · %3$d plays</string>
+    <string name="intelligence_studio_engine_disabled">Personalization stays off until the model can be validated on your device.</string>
+    <string name="intelligence_studio_playback">Playback tools</string>
+    <string name="intelligence_model_card_title">Beta audio model</string>
+    <string name="intelligence_model_card_description">Downloads the signed audio encoder. It is not activated automatically.</string>
+    <string name="intelligence_model_metered_title">Download using this connection?</string>
+    <string name="intelligence_model_metered_body">This connection may use mobile data. The Beta model is about 38 MB. Wait for Wi-Fi or continue with this connection.</string>
+    <string name="intelligence_model_download_progress">Downloading · %1$d%%</string>
+    <string name="intelligence_model_download_queued">Waiting for Wi-Fi or internet</string>
+    <string name="intelligence_model_download_verify">Verifying the model</string>
+    <string name="intelligence_model_failed_network">The download could not reach the server. Check your connection and retry.</string>
+    <string name="intelligence_model_failed_security">The catalog or file could not be verified. Nothing was installed.</string>
+    <string name="intelligence_model_failed_storage">Free up space and try the download again.</string>
+    <string name="intelligence_model_failed_empty">No compatible Beta model is available for this app.</string>
+    <string name="intelligence_model_failed_generic">Download failed. Try again.</string>
+</resources>

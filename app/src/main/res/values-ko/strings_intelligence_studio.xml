@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_studio_listening_profile">청취 프로필</string>
+    <string name="intelligence_studio_engine">엔진 및 설정</string>
+    <string name="intelligence_studio_engine_status">엔진 상태</string>
+    <string name="intelligence_studio_learning_signals">학습 신호</string>
+    <string name="intelligence_studio_listening_activity">청취 활동</string>
+    <string name="intelligence_studio_activity_summary">곡 %1$d개 · 아티스트 %2$d명 · 재생 %3$d회</string>
+    <string name="intelligence_studio_engine_disabled">이 기기에서 모델을 검증할 수 있을 때까지 개인화 기능은 꺼져 있습니다.</string>
+    <string name="intelligence_studio_playback">재생 도구</string>
+    <string name="intelligence_model_card_title">오디오 모델 베타</string>
+    <string name="intelligence_model_card_description">서명된 오디오 인코더를 다운로드합니다. 자동으로 활성화되지 않습니다.</string>
+    <string name="intelligence_model_metered_title">현재 연결로 다운로드할까요?</string>
+    <string name="intelligence_model_metered_body">이 연결은 모바일 데이터를 사용할 수 있습니다. 베타 모델은 약 38 MB입니다. Wi-Fi를 기다리거나 현재 연결로 계속하세요.</string>
+    <string name="intelligence_model_download_progress">다운로드 중 · %1$d%%</string>
+    <string name="intelligence_model_download_queued">Wi-Fi 또는 인터넷 연결 대기 중</string>
+    <string name="intelligence_model_download_verify">모델 검증 중</string>
+    <string name="intelligence_model_failed_network">서버에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.</string>
+    <string name="intelligence_model_failed_security">카탈로그 또는 파일을 검증할 수 없습니다. 설치된 항목은 없습니다.</string>
+    <string name="intelligence_model_failed_storage">공간을 확보하고 다시 다운로드하세요.</string>
+    <string name="intelligence_model_failed_empty">이 앱과 호환되는 베타 모델이 없습니다.</string>
+    <string name="intelligence_model_failed_generic">다운로드에 실패했습니다. 다시 시도하세요.</string>
+</resources>

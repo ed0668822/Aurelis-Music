@@ -34,7 +34,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -44,6 +43,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -54,7 +55,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.work.WorkInfo
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
@@ -73,22 +73,19 @@ import com.music.aurelis.intelligence.IntelligenceSnapshot
 import com.music.aurelis.intelligence.IntelligenceTasteSummary
 import com.music.aurelis.intelligence.NeuralPreferenceModel
 import com.music.aurelis.intelligence.model.ModelDownloadWorker
-import com.music.aurelis.intelligence.model.ModelUpdate
 import com.music.aurelis.ui.components.IosSwitch
 import java.text.DateFormat
 import java.text.NumberFormat
 import kotlinx.coroutines.CancellationException
 import java.util.Date
 import java.util.Locale
-import java.util.UUID
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal enum class IntelligenceSettingsPage(val title: Int) {
-    PROFILE(R.string.intelligence_profile_title),
-    ADVANCED(R.string.intelligence_advanced_title),
-    DIAGNOSTICS(R.string.intelligence_diagnostics),
+    PROFILE(R.string.intelligence_studio_listening_profile),
+    ADVANCED(R.string.intelligence_studio_engine),
+    DIAGNOSTICS(R.string.intelligence_studio_engine_status),
     AUTOMIX(R.string.smart_mix_title),
     AUTOPLAY(R.string.intelligence_autoplay_title),
 }
@@ -100,6 +97,7 @@ internal fun IntelligenceProfileContent(
     displayName: String,
     avatarUrl: String?,
     reduceMotion: Boolean,
+    onReplay: () -> Unit,
     onClear: () -> Unit,
 ) {
     val rows = snapshot.tracks.values
@@ -116,8 +114,8 @@ internal fun IntelligenceProfileContent(
 
     var detailsExpanded by rememberSaveable(snapshot.resetEpoch) { mutableStateOf(false) }
 
-    MusicProfileHeader(displayName, avatarUrl, reduceMotion)
-    MusicProfileReplay(reduceMotion)
+    MusicProfileHeader(displayName, avatarUrl, rows.size, reduceMotion)
+    MusicProfileReplay(reduceMotion, onReplay)
     summary?.let { taste ->
         if (taste.preferred.isNotEmpty() || taste.albums.isNotEmpty()) {
             SettingsGroup(header = stringResource(R.string.intelligence_personalization)) {
@@ -143,23 +141,22 @@ internal fun IntelligenceProfileContent(
     }
     SettingsGroup(header = stringResource(R.string.intelligence_knowledge)) {
         IntelligenceMemoryUsageRow(snapshot)
-        RowDivider()
-        SettingsRow(
-            icon = Icons.Rounded.BarChart,
-            title = stringResource(R.string.intelligence_diagnostics),
-            subtitle = if (rows.isEmpty()) empty else stringResource(R.string.intelligence_profile_summary, rows.size),
-            onClick = summary?.let { { detailsExpanded = !detailsExpanded } },
-            trailing = if (summary == null) null else {
-                {
+        if (summary != null) {
+            RowDivider()
+            SettingsRow(
+                icon = Icons.Rounded.BarChart,
+                title = stringResource(R.string.intelligence_studio_learning_signals),
+                onClick = { detailsExpanded = !detailsExpanded },
+                trailing = {
                     SettingsGlyph(
                         R.drawable.settings_next,
                         MaterialTheme.colorScheme.onSurfaceVariant,
                         Modifier.size(18.dp).graphicsLayer { rotationZ = if (detailsExpanded) -90f else 90f },
                         stringResource(if (detailsExpanded) R.string.less else R.string.more),
                     )
-                }
-            },
-        )
+                },
+            )
+        }
         if (detailsExpanded) summary?.let { taste ->
             RowDivider()
             SettingsRow(
@@ -225,9 +222,18 @@ internal fun IntelligenceEmblem(enabled: Boolean, reduceMotion: Boolean) {
 }
 
 @Composable
-private fun MusicProfileHeader(displayName: String, avatarUrl: String?, reduceMotion: Boolean) {
+private fun MusicProfileHeader(displayName: String, avatarUrl: String?, learnedTracks: Int, reduceMotion: Boolean) {
     val palette = MaterialTheme.colorScheme
     val context = LocalContext.current
+    val violet = Color(0xFF7965EA)
+    val teal = Color(0xFF2EBAA7)
+    val gradient = remember(palette.surfaceContainer) {
+        Brush.linearGradient(listOf(
+            violet.copy(alpha = 0.26f).compositeOver(palette.surfaceContainer),
+            teal.copy(alpha = 0.13f).compositeOver(palette.surfaceContainer),
+            palette.surfaceContainer,
+        ))
+    }
     val motion = remember(reduceMotion) { Animatable(if (reduceMotion) 1f else 0f) }
     LaunchedEffect(motion) {
         if (!reduceMotion) motion.animateTo(1f, animationSpec = tween(330))
@@ -245,13 +251,15 @@ private fun MusicProfileHeader(displayName: String, avatarUrl: String?, reduceMo
                     alpha = motion.value
                     translationY = (1f - motion.value) * 10.dp.toPx()
                 }
-                .background(Brush.horizontalGradient(listOf(palette.primary.copy(alpha = 0.14f), palette.surfaceContainer)))
+                .background(gradient)
                 .padding(horizontal = 20.dp, vertical = 22.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Box(
-                Modifier.size(64.dp).clip(CircleShape).background(palette.primary.copy(alpha = 0.12f)),
+                Modifier.size(66.dp).clip(CircleShape)
+                    .background(Brush.linearGradient(listOf(violet, teal))).padding(2.dp)
+                    .clip(CircleShape).background(palette.surfaceContainer),
                 contentAlignment = Alignment.Center,
             ) {
                 SettingsGlyph(R.drawable.settings_profile, palette.primary, Modifier.size(30.dp))
@@ -270,6 +278,10 @@ private fun MusicProfileHeader(displayName: String, avatarUrl: String?, reduceMo
                     stringResource(R.string.intelligence_profile_private),
                     color = palette.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
                 )
+                Text(
+                    stringResource(R.string.intelligence_profile_summary, learnedTracks),
+                    color = palette.onSurface, style = MaterialTheme.typography.labelMedium,
+                )
             }
         }
     }
@@ -281,52 +293,42 @@ private sealed interface ProfileReplayState {
     data class Ready(val summary: ReplaySummary) : ProfileReplayState
 }
 
-private val musicProfilePeriods = listOf(ReplayPeriod.THIS_MONTH, ReplayPeriod.THIS_YEAR, ReplayPeriod.ALL_TIME)
-
 @Composable
-private fun MusicProfileReplay(reduceMotion: Boolean) {
-    var period by rememberSaveable { mutableStateOf(ReplayPeriod.THIS_MONTH) }
-    val state = key(period) {
-        val result by produceState<ProfileReplayState>(ProfileReplayState.Loading) {
-            try {
-                value = ProfileReplayState.Ready(ListeningStats.summary(period, resolveMissingArtistFacts = false))
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                // A bad Replay bucket should never make the learned profile unusable.
-                value = ProfileReplayState.Unavailable
-            }
+private fun MusicProfileReplay(reduceMotion: Boolean, onReplay: () -> Unit) {
+    val state by produceState<ProfileReplayState>(ProfileReplayState.Loading) {
+        try {
+            value = ProfileReplayState.Ready(ListeningStats.summary(ReplayPeriod.ALL_TIME, resolveMissingArtistFacts = false))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            value = ProfileReplayState.Unavailable
         }
-        result
     }
-    val empty = stringResource(R.string.intelligence_no_data)
     val replay = (state as? ProfileReplayState.Ready)?.summary
-    SettingsGroup(header = stringResource(R.string.replay)) {
-        SegmentedControl(
-            options = listOf(
-                stringResource(R.string.replay_period_monthly),
-                stringResource(R.string.replay_period_yearly),
-                stringResource(R.string.replay_period_lifetime),
-            ),
-            selectedIndex = musicProfilePeriods.indexOf(period),
-            onSelect = { period = musicProfilePeriods[it] },
-            modifier = Modifier.padding(horizontal = ROW_INSET, vertical = 12.dp),
-        )
+    SettingsGroup(header = stringResource(R.string.intelligence_studio_listening_activity)) {
         if (state == ProfileReplayState.Loading) {
-            Box(Modifier.fillMaxWidth().padding(bottom = 18.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxWidth().padding(vertical = 18.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
             }
         } else if (replay == null || replay.totalMs <= 0L) {
-            SettingsRow(title = stringResource(R.string.replay), subtitle = empty)
+            SettingsRow(
+                title = stringResource(R.string.replay_period_lifetime),
+                subtitle = stringResource(if (state == ProfileReplayState.Unavailable) R.string.something_went_wrong else R.string.intelligence_no_data),
+            )
         } else {
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
+                Text(stringResource(R.string.replay_period_lifetime), style = MaterialTheme.typography.labelLarge)
                 Text(
                     text = profileDuration(replay.totalMs),
                     style = MaterialTheme.typography.headlineMedium,
                     color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(R.string.intelligence_studio_activity_summary, replay.distinctSongs, replay.distinctArtists, replay.totalPlays),
+                    style = MaterialTheme.typography.bodyMedium,
                 )
                 Text(
                     text = stringResource(R.string.replay_private_counting),
@@ -342,6 +344,12 @@ private fun MusicProfileReplay(reduceMotion: Boolean) {
                 RowDivider()
                 MusicProfileChart(stringResource(R.string.top_genres), replay.genres, reduceMotion)
             }
+            RowDivider()
+            SettingsRow(
+                icon = Icons.Rounded.BarChart,
+                title = stringResource(R.string.replay),
+                onClick = onReplay,
+            )
         }
     }
 }
@@ -422,91 +430,69 @@ internal fun IntelligenceAutoPlayContent(intelligenceEnabled: Boolean, autoplayE
 @Composable
 internal fun IntelligenceAdvancedContent(
     enabled: Boolean,
+    modelReady: Boolean,
+    personalizeHome: Boolean,
+    personalizeLibrary: Boolean,
     online: Boolean,
     performance: IntelligencePerformanceMode,
     onDiagnostics: () -> Unit,
 ) {
-    SettingsGroup(topSpacing = 12.dp) {
-        SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_performance),
-            subtitle = stringResource(R.string.intelligence_performance_description), enabled = enabled)
-        SegmentedControl(
-            options = listOf(
-                stringResource(R.string.intelligence_mode_auto),
-                stringResource(R.string.intelligence_mode_reduced),
-                stringResource(R.string.intelligence_mode_balanced),
-                stringResource(R.string.intelligence_mode_maximum),
-            ),
-            selectedIndex = performance.ordinal,
-            onSelect = { AppSettings.setIntelligencePerformance(IntelligencePerformanceMode.entries[it]) },
-            enabled = enabled,
-            modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
-        )
-        RowDivider()
-        SettingsRow(icon = Icons.Rounded.AutoAwesome, title = stringResource(R.string.intelligence_online),
-            subtitle = stringResource(R.string.intelligence_online_description), enabled = enabled,
-            subtitleMaxLines = Int.MAX_VALUE,
-            trailing = { IosSwitch(checked = online, onCheckedChange = { if (enabled) AppSettings.setIntelligenceOnlineDiscovery(it) }) },
-            onClick = { if (enabled) AppSettings.setIntelligenceOnlineDiscovery(!online) })
-    }
-    ModelBetaSettings()
-    SettingsGroup {
-        SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_diagnostics), onClick = onDiagnostics)
-    }
-}
-
-@Composable
-private fun ModelBetaSettings() {
-    val context = LocalContext.current.applicationContext
-    val scope = rememberCoroutineScope()
-    var update by remember { mutableStateOf<ModelUpdate?>(null) }
-    var checking by remember { mutableStateOf(false) }
-    var workId by rememberSaveable { mutableStateOf<String?>(null) }
-    val work = remember(context, workId) {
-        workId?.let { ModelDownloadWorker.workInfo(context, UUID.fromString(it)) }
-    }
-    val workState = work?.collectAsStateWithLifecycle(initialValue = null)?.value?.state
-    val busy = workId != null && workState?.isFinished != true
-    val candidate = update as? ModelUpdate.Available
-    val subtitle = when {
-        checking -> stringResource(R.string.checking)
-        workState == WorkInfo.State.RUNNING -> stringResource(R.string.downloading)
-        busy -> stringResource(R.string.intelligence_model_beta_queued)
-        workState == WorkInfo.State.FAILED || workState == WorkInfo.State.CANCELLED ->
-            stringResource(R.string.something_went_wrong)
-        workState == WorkInfo.State.SUCCEEDED ->
-            stringResource(R.string.intelligence_model_pending_validation)
-        candidate != null -> stringResource(
-            R.string.intelligence_model_beta_available, candidate.version, Formatter.formatShortFileSize(context, candidate.bytes),
-        )
-        update == ModelUpdate.NoUpdate -> stringResource(R.string.intelligence_model_beta_no_update)
-        update == ModelUpdate.Unavailable -> stringResource(R.string.something_went_wrong)
-        else -> stringResource(R.string.intelligence_model_beta_manual)
-    }
-    SettingsGroup(header = stringResource(R.string.intelligence_model)) {
-        SettingsRow(
-            icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_model_beta_check),
-            badge = stringResource(R.string.intelligence_beta), subtitle = subtitle,
-            enabled = !checking && !busy, onClick = {
-                checking = true
-                workId = null
-                update = null
-                scope.launch {
-                    try {
-                        update = ModelDownloadWorker.checkForUpdates(context)
-                    } finally {
-                        checking = false
-                    }
-                }
-            },
-        )
-        if (candidate != null && !checking && !busy && workState != WorkInfo.State.SUCCEEDED) {
+    if (modelReady) {
+        SettingsGroup(header = stringResource(R.string.intelligence_personalization), topSpacing = 12.dp) {
+            SettingsRow(
+                icon = Icons.Rounded.LibraryMusic, title = stringResource(R.string.intelligence_home),
+                subtitle = stringResource(R.string.intelligence_home_description), enabled = enabled,
+                trailing = {
+                    IosSwitch(checked = personalizeHome, enabled = enabled, onCheckedChange = AppSettings::setIntelligenceHome)
+                },
+                onClick = if (enabled) ({ AppSettings.setIntelligenceHome(!personalizeHome) }) else null,
+            )
             RowDivider()
             SettingsRow(
-                title = stringResource(R.string.download_now),
-                subtitle = stringResource(R.string.intelligence_model_beta_manual),
-                onClick = { workId = ModelDownloadWorker.download(context, candidate.version).toString() },
+                icon = Icons.Rounded.LibraryMusic, title = stringResource(R.string.intelligence_library_order),
+                subtitle = stringResource(R.string.intelligence_library_order_description), enabled = enabled,
+                trailing = {
+                    IosSwitch(checked = personalizeLibrary, enabled = enabled, onCheckedChange = AppSettings::setIntelligenceLibrary)
+                },
+                onClick = if (enabled) ({ AppSettings.setIntelligenceLibrary(!personalizeLibrary) }) else null,
+            )
+            RowDivider()
+            SettingsRow(
+                icon = Icons.Rounded.AutoAwesome, title = stringResource(R.string.intelligence_online),
+                subtitle = stringResource(R.string.intelligence_online_description), enabled = enabled,
+                subtitleMaxLines = Int.MAX_VALUE,
+                trailing = { IosSwitch(checked = online, enabled = enabled, onCheckedChange = AppSettings::setIntelligenceOnlineDiscovery) },
+                onClick = if (enabled) ({ AppSettings.setIntelligenceOnlineDiscovery(!online) }) else null,
             )
         }
+        SettingsGroup {
+            SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_performance),
+                subtitle = stringResource(R.string.intelligence_performance_description), enabled = enabled)
+            SegmentedControl(
+                options = listOf(
+                    stringResource(R.string.intelligence_mode_auto),
+                    stringResource(R.string.intelligence_mode_reduced),
+                    stringResource(R.string.intelligence_mode_balanced),
+                    stringResource(R.string.intelligence_mode_maximum),
+                ),
+                selectedIndex = performance.ordinal,
+                onSelect = { AppSettings.setIntelligencePerformance(IntelligencePerformanceMode.entries[it]) },
+                enabled = enabled,
+                modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+            )
+        }
+    }
+    SettingsGroup(topSpacing = 12.dp) {
+        if (!modelReady) {
+            SettingsRow(
+                icon = Icons.Rounded.AutoAwesome,
+                title = stringResource(R.string.intelligence_personalization),
+                subtitle = stringResource(R.string.intelligence_studio_engine_disabled),
+                subtitleMaxLines = Int.MAX_VALUE,
+            )
+            RowDivider()
+        }
+        SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_studio_engine_status), onClick = onDiagnostics)
     }
 }
 
@@ -568,10 +554,10 @@ internal fun IntelligenceDiagnosticsContent(
         RowDivider()
         val downloadState = when {
             downloaded != null -> stringResource(R.string.intelligence_model_candidate_version, downloaded ?: 0)
-            ModelDownloadWorker.catalogConfigured -> stringResource(R.string.intelligence_model_beta_manual)
+            ModelDownloadWorker.catalogConfigured -> stringResource(R.string.intelligence_model_card_description)
             else -> stringResource(R.string.intelligence_model_pending_download)
         }
-        SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_model),
+        SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_model_card_title),
             subtitle = downloadState + "\n" + stringResource(R.string.intelligence_model_target),
             subtitleMaxLines = Int.MAX_VALUE)
         RowDivider()

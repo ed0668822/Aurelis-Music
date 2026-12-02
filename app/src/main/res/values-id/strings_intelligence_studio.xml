@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_studio_listening_profile">Profil mendengarkan</string>
+    <string name="intelligence_studio_engine">Mesin dan pengaturan</string>
+    <string name="intelligence_studio_engine_status">Status mesin</string>
+    <string name="intelligence_studio_learning_signals">Sinyal pembelajaran</string>
+    <string name="intelligence_studio_listening_activity">Aktivitas mendengarkan</string>
+    <string name="intelligence_studio_activity_summary">%1$d lagu · %2$d artis · %3$d pemutaran</string>
+    <string name="intelligence_studio_engine_disabled">Personalisasi tetap nonaktif hingga model dapat divalidasi di perangkatmu.</string>
+    <string name="intelligence_studio_playback">Alat pemutaran</string>
+    <string name="intelligence_model_card_title">Model audio Beta</string>
+    <string name="intelligence_model_card_description">Mengunduh enkoder audio bertanda tangan. Model tidak aktif secara otomatis.</string>
+    <string name="intelligence_model_metered_title">Unduh dengan koneksi ini?</string>
+    <string name="intelligence_model_metered_body">Koneksi ini mungkin memakai data seluler. Ukuran model Beta sekitar 38 MB. Tunggu Wi-Fi atau lanjutkan dengan koneksi ini.</string>
+    <string name="intelligence_model_download_progress">Mengunduh · %1$d%%</string>
+    <string name="intelligence_model_download_queued">Menunggu Wi-Fi atau internet</string>
+    <string name="intelligence_model_download_verify">Memverifikasi model</string>
+    <string name="intelligence_model_failed_network">Server tidak dapat dihubungi. Periksa koneksi lalu coba lagi.</string>
+    <string name="intelligence_model_failed_security">Katalog atau berkas tidak dapat diverifikasi. Tidak ada yang dipasang.</string>
+    <string name="intelligence_model_failed_storage">Kosongkan ruang lalu coba unduh lagi.</string>
+    <string name="intelligence_model_failed_empty">Tidak ada model Beta yang kompatibel dengan aplikasi ini.</string>
+    <string name="intelligence_model_failed_generic">Unduhan gagal. Coba lagi.</string>
+</resources>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_studio_listening_profile">Hồ sơ nghe nhạc</string>
+    <string name="intelligence_studio_engine">Bộ máy và cài đặt</string>
+    <string name="intelligence_studio_engine_status">Trạng thái bộ máy</string>
+    <string name="intelligence_studio_learning_signals">Tín hiệu học</string>
+    <string name="intelligence_studio_listening_activity">Hoạt động nghe nhạc</string>
+    <string name="intelligence_studio_activity_summary">%1$d bài · %2$d nghệ sĩ · %3$d lượt phát</string>
+    <string name="intelligence_studio_engine_disabled">Tính năng cá nhân hóa vẫn tắt cho đến khi có thể xác thực mô hình trên thiết bị.</string>
+    <string name="intelligence_studio_playback">Công cụ phát nhạc</string>
+    <string name="intelligence_model_card_title">Mô hình âm thanh beta</string>
+    <string name="intelligence_model_card_description">Tải bộ mã hóa âm thanh đã ký. Mô hình không tự kích hoạt.</string>
+    <string name="intelligence_model_metered_title">Tải xuống qua kết nối này?</string>
+    <string name="intelligence_model_metered_body">Kết nối này có thể dùng dữ liệu di động. Bản beta khoảng 38 MB. Hãy chờ Wi-Fi hoặc tiếp tục qua kết nối này.</string>
+    <string name="intelligence_model_download_progress">Đang tải · %1$d%%</string>
+    <string name="intelligence_model_download_queued">Đang chờ Wi-Fi hoặc kết nối Internet</string>
+    <string name="intelligence_model_download_verify">Đang xác minh mô hình</string>
+    <string name="intelligence_model_failed_network">Không kết nối được với máy chủ. Kiểm tra kết nối rồi thử lại.</string>
+    <string name="intelligence_model_failed_security">Không thể xác minh danh mục hoặc tệp. Chưa cài đặt gì.</string>
+    <string name="intelligence_model_failed_storage">Giải phóng dung lượng rồi tải lại.</string>
+    <string name="intelligence_model_failed_empty">Không có mô hình beta tương thích với ứng dụng này.</string>
+    <string name="intelligence_model_failed_generic">Tải xuống thất bại. Hãy thử lại.</string>
+</resources>

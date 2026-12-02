@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_studio_listening_profile">リスニングプロフィール</string>
+    <string name="intelligence_studio_engine">エンジンと設定</string>
+    <string name="intelligence_studio_engine_status">エンジンの状態</string>
+    <string name="intelligence_studio_learning_signals">学習に使うデータ</string>
+    <string name="intelligence_studio_listening_activity">リスニング履歴</string>
+    <string name="intelligence_studio_activity_summary">%1$d 曲 · %2$d アーティスト · 再生 %3$d 回</string>
+    <string name="intelligence_studio_engine_disabled">この端末でモデルを検証できるまで、パーソナライズは無効のままです。</string>
+    <string name="intelligence_studio_playback">再生ツール</string>
+    <string name="intelligence_model_card_title">ベータ版オーディオモデル</string>
+    <string name="intelligence_model_card_description">署名付きの音声エンコーダーをダウンロードします。自動では有効になりません。</string>
+    <string name="intelligence_model_metered_title">この接続でダウンロードしますか？</string>
+    <string name="intelligence_model_metered_body">モバイルデータを使用する場合があります。ベータ版は約 38 MB です。Wi-Fi を待つか、この接続で続けてください。</string>
+    <string name="intelligence_model_download_progress">ダウンロード中 · %1$d%%</string>
+    <string name="intelligence_model_download_queued">Wi-Fi またはインターネット接続を待機中</string>
+    <string name="intelligence_model_download_verify">モデルを検証中</string>
+    <string name="intelligence_model_failed_network">サーバーに接続できませんでした。接続を確認して再試行してください。</string>
+    <string name="intelligence_model_failed_security">カタログまたはファイルを検証できませんでした。何もインストールされていません。</string>
+    <string name="intelligence_model_failed_storage">空き容量を確保して、再度ダウンロードしてください。</string>
+    <string name="intelligence_model_failed_empty">このアプリに対応するベータ版モデルはありません。</string>
+    <string name="intelligence_model_failed_generic">ダウンロードできませんでした。再試行してください。</string>
+</resources>

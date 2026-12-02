@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_studio_listening_profile">听歌档案</string>
+    <string name="intelligence_studio_engine">引擎与设置</string>
+    <string name="intelligence_studio_engine_status">引擎状态</string>
+    <string name="intelligence_studio_learning_signals">学习信号</string>
+    <string name="intelligence_studio_listening_activity">听歌活动</string>
+    <string name="intelligence_studio_activity_summary">%1$d 首歌曲 · %2$d 位艺人 · %3$d 次播放</string>
+    <string name="intelligence_studio_engine_disabled">在此设备上验证模型之前，个性化功能将保持关闭。</string>
+    <string name="intelligence_studio_playback">播放工具</string>
+    <string name="intelligence_model_card_title">音频模型测试版</string>
+    <string name="intelligence_model_card_description">下载已签名的音频编码器。不会自动启用。</string>
+    <string name="intelligence_model_metered_title">使用当前连接下载？</string>
+    <string name="intelligence_model_metered_body">此连接可能消耗移动数据。测试版模型约 38 MB。请等待 Wi-Fi，或使用当前连接继续。</string>
+    <string name="intelligence_model_download_progress">正在下载 · %1$d%%</string>
+    <string name="intelligence_model_download_queued">正在等待 Wi-Fi 或网络连接</string>
+    <string name="intelligence_model_download_verify">正在验证模型</string>
+    <string name="intelligence_model_failed_network">无法连接服务器。请检查网络后重试。</string>
+    <string name="intelligence_model_failed_security">无法验证目录或文件。未安装任何内容。</string>
+    <string name="intelligence_model_failed_storage">请释放存储空间后重新下载。</string>
+    <string name="intelligence_model_failed_empty">没有与此应用兼容的测试版模型。</string>
+    <string name="intelligence_model_failed_generic">下载失败。请重试。</string>
+</resources>
