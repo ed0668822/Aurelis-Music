@@ -2992,10 +2992,18 @@ private fun AurelisApp(
         if (!navigator.pop() && !viewModel.closeMoodGenre()) selectedTab = TAB_HOME
     }
 
+    // Keep Home's neutral background without changing the palette on other pages.
+    val showingHome = route == null && detail == null && selectedTab == TAB_HOME
+    val pageBackground = if (showingHome) {
+        if (darkTheme) Color.Black else Color.White
+    } else {
+        MaterialTheme.colorScheme.background
+    }
+
     Box(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(pageBackground)
             // Nothing of the page under a portrait player that is fully up:
             // that player is its own window, opaque from edge to edge, and
             // this one drawing on behind it — the page, the glass bar and the
@@ -3044,7 +3052,7 @@ private fun AurelisApp(
         Row(
             Modifier
                 .fillMaxSize()
-                .snapshotBackdropSource(pageBackdrop, floor = MaterialTheme.colorScheme.background),
+                .snapshotBackdropSource(pageBackdrop, floor = pageBackground),
         ) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 val tabDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
@@ -3127,7 +3135,9 @@ private fun AurelisApp(
                             } else {
                                 Modifier
                             },
-                        ),
+                        )
+                        // Also record the Home color in the layer the glass samples.
+                        .then(if (showingHome) Modifier.background(pageBackground) else Modifier),
                     label = "content",
                 ) { destination ->
                     // Every branch below reads `destination` rather than the
@@ -4180,7 +4190,7 @@ private fun AurelisApp(
                 val chromePageColor = if (isDetailVisible) {
                     detailPalette.background
                 } else {
-                    MaterialTheme.colorScheme.background
+                    pageBackground
                 }
                 // Apple's scroll edge: what passes up under the status bar and the
                 // controls is blurred — hardest at the top, none just below the

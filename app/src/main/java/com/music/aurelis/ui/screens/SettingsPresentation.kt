@@ -45,7 +45,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import com.music.aurelis.ui.components.LocalLiquidGlassEnabled
 import com.music.aurelis.ui.components.isGlassSupported
-import com.music.aurelis.ui.components.liquidGlass
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -322,8 +321,25 @@ private fun Modifier.settingsGlass(shape: RoundedCornerShape, button: Boolean = 
     if (!LocalLiquidGlassEnabled.current || !isGlassSupported()) {
         return clip(shape).background(palette.surfaceVariant).border(1.dp, palette.outline, shape)
     }
-    val tint = palette.surfaceVariant.copy(alpha = if (button) 0.84f else 0.92f)
-    return liquidGlass(shape, surfaceTint = tint)
-        .border(1.dp, Brush.linearGradient(listOf(palette.primary.copy(alpha = 0.24f),
-            palette.secondary.copy(alpha = 0.12f))), shape)
+    // Settings is drawn inside the layer that records the page for the floating glass.
+    // Sampling it here would put the recording layer back inside itself.
+    val strength = if (button) 0.16f else 0.10f
+    return clip(shape)
+        .background(palette.surfaceVariant)
+        .background(
+            Brush.linearGradient(
+                listOf(
+                    palette.primary.copy(alpha = strength),
+                    Color.Transparent,
+                    palette.secondary.copy(alpha = strength * 0.6f),
+                ),
+            ),
+        )
+        .border(
+            1.dp,
+            Brush.linearGradient(
+                listOf(palette.primary.copy(alpha = 0.24f), palette.secondary.copy(alpha = 0.12f)),
+            ),
+            shape,
+        )
 }
