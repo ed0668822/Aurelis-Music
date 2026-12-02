@@ -234,7 +234,7 @@ fun GlassNavBar(
                 title = {
                     Text(
                         text = tab.label,
-                        style = tabLabelStyle(),
+                        style = tabLabelStyle(isSelected),
                         color = tint,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

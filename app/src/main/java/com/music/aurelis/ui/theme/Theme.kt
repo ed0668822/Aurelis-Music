@@ -2,6 +2,8 @@
 
 package com.music.aurelis.ui.theme
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.aurelis.data.settings.AppSettings
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -28,25 +30,36 @@ import com.music.aurelis.data.settings.AppFont
 val AccentRed = Color(0xFFFA2D48)
 
 private val DarkColors = darkColorScheme(
-    primary = Color.White,
-    onPrimary = Color.Black,
-    background = Color.Black,
+    primary = Color(0xFFBDA5FF),
+    onPrimary = Color(0xFF28124C),
+    secondary = Color(0xFF58DCC8),
+    onSecondary = Color(0xFF003731),
+    background = Color(0xFF111017),
     onBackground = Color.White,
-    surface = Color(0xFF1C1C1E),
+    surface = Color(0xFF1C1924),
     onSurface = Color.White,
-    surfaceVariant = Color(0xFF2C2C2E),
-    onSurfaceVariant = Color(0xFF98989F),
+    surfaceVariant = Color(0xFF262230),
+    onSurfaceVariant = Color(0xFFC4BDCF),
     outline = Color(0xFF38383A),
 )
 
+private val AmoledColors = DarkColors.copy(
+    background = Color.Black, surface = Color.Black, surfaceDim = Color.Black,
+    surfaceContainerLowest = Color.Black, surfaceContainerLow = Color(0xFF09090B),
+    surfaceContainer = Color(0xFF101014), surfaceVariant = Color(0xFF101014),
+    surfaceContainerHigh = Color(0xFF19181D), surfaceContainerHighest = Color(0xFF232127),
+)
+
 private val LightColors = lightColorScheme(
-    primary = Color.Black,
+    primary = Color(0xFF653DBA),
+    secondary = Color(0xFF006B63),
+    onSecondary = Color.White,
     onPrimary = Color.White,
-    background = Color.White,
+    background = Color(0xFFF8F6FC),
     onBackground = Color.Black,
     surface = Color(0xFFF7F7F9),
     onSurface = Color.Black,
-    surfaceVariant = Color(0xFFF2F2F7),
+    surfaceVariant = Color(0xFFFFFFFF),
     onSurfaceVariant = Color(0xFF6E6E73),
     outline = Color(0xFFE5E5EA),
 )
@@ -148,8 +161,13 @@ fun AurelisTheme(
     font: AppFont = AppFont.LEGACY,
     content: @Composable () -> Unit,
 ) {
+    val amoled = AppSettings.amoledBlack.collectAsStateWithLifecycle().value
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = when {
+            !darkTheme -> LightColors
+            amoled -> AmoledColors
+            else -> DarkColors
+        },
         typography = when (font) {
             AppFont.DEFAULT -> AurelisTypography
             AppFont.LEGACY -> LegacyTypography
