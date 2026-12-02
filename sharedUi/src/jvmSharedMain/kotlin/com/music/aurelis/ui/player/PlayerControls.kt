@@ -517,10 +517,21 @@ internal fun TransportRow(
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     compact: Boolean = false,
+    animationsActive: Boolean = true,
 ) {
     val playSize = if (compact) 58.dp else 74.dp
     val playTouch = if (compact) 76.dp else 92.dp
     val skipSize = if (compact) 44.dp else PLAYER_SKIP_ICON_SIZE
+    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val previousMotion = rememberPlayerSkipMotion(active = animationsActive, reduceMotion = reduceAnimation)
+    val nextMotion = rememberPlayerSkipMotion(active = animationsActive, reduceMotion = reduceAnimation)
+    val playVector = vectorResource(Res.drawable.ic_player_play)
+    val pauseVector = vectorResource(Res.drawable.ic_player_pause)
+    val playPauseMotion = rememberExpandedPlayPauseMotion(
+        isPlaying = isPlaying,
+        active = animationsActive && !isLoading && playVector.root.size > 0 && pauseVector.root.size > 0,
+        reduceMotion = reduceAnimation,
+    )
     Row(
         modifier = Modifier.fillMaxWidth(),
         // SpaceAround, not SpaceEvenly: the outer margins take half a gap, so
@@ -529,7 +540,6 @@ internal fun TransportRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         TransportGlyph(
-            skipDirection = -1,
             icon = Res.drawable.ic_player_previous,
             contentDescription = stringResource(Res.string.widget_previous),
             size = skipSize,
@@ -538,6 +548,8 @@ internal fun TransportRow(
             onClick = onPrevious,
             enabled = previousEnabled,
             haptic = Haptic.SkipPrevious,
+            skipMotion = previousMotion,
+            skipPrevious = true,
         )
         if (isLoading) {
             // Same footprint as the play/pause target — a smaller box here
@@ -557,11 +569,10 @@ internal fun TransportRow(
                 touchSize = playTouch,
                 onClick = onPlayPause,
                 haptic = if (isPlaying) Haptic.Pause else Haptic.Resume,
-                playbackActive = isPlaying,
+                playPauseMotion = playPauseMotion,
             )
         }
         TransportGlyph(
-            skipDirection = 1,
             icon = Res.drawable.ic_player_next,
             contentDescription = stringResource(Res.string.widget_next),
             size = skipSize,
@@ -570,6 +581,7 @@ internal fun TransportRow(
             onClick = onNext,
             enabled = nextEnabled,
             haptic = Haptic.SkipNext,
+            skipMotion = nextMotion,
         )
     }
 }
@@ -901,15 +913,12 @@ private fun TransportGlyph(
     haptic: Haptic = Haptic.Tap,
     /** Vertical squash of the glyph alone; its width and touch box are untouched. */
     heightScale: Float = 1f,
-    skipDirection: Int = 0,
-    /** Playback state is owned by MediaSession, not a local button toggle. */
-    playbackActive: Boolean? = null,
+    skipMotion: PlayerSkipMotion? = null,
+    skipPrevious: Boolean = false,
+    playPauseMotion: ExpandedPlayPauseMotion? = null,
 ) {
     val haptics = rememberHaptics()
-    val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-    val scale = remember { Animatable(1f) }
-    val skipPhase = remember { Animatable(1f) }
+    val interactionSource = remember { MutableInteractionSource() }
     // Faded rather than hidden: the row keeps its shape at the ends of a queue.
     val alpha by animateFloatAsState(
         targetValue = if (enabled) 1f else 0.3f,
@@ -918,119 +927,63 @@ private fun TransportGlyph(
     Box(
         modifier = Modifier
             .size(touchSize)
+            .then(
+                if (skipMotion != null) Modifier.playerSkipPressCircle(
+                    motion = skipMotion,
+                    interactionSource = interactionSource,
+                    enabled = enabled,
+                    tint = Color.White.copy(alpha = alpha),
+                    glyphSize = size,
+                    diameter = PLAYER_PRESS_CIRCLE_DIAMETER,
+                ) else if (playPauseMotion != null) Modifier.expandedPlayPausePressCircle(
+                    motion = playPauseMotion,
+                    interactionSource = interactionSource,
+                    tint = Color.White.copy(alpha = alpha),
+                    glyphSize = size,
+                    diameter = PLAYER_PRESS_CIRCLE_DIAMETER,
+                ) else Modifier,
+            )
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = null,
                 enabled = enabled,
             ) {
                 haptics.play(haptic)
-                if (!reduceMotion) {
-                    scope.launch {
-                        scale.snapTo(0.85f)
-                        scale.animateTo(
-                            1f,
-                            spring(
-                                dampingRatio = Spring.DampingRatioMediumBouncy,
-                                stiffness = Spring.StiffnessMedium,
-                            ),
-                        )
-                    }
-                    if (skipDirection != 0) {
-                        scope.launch {
-                            skipPhase.snapTo(0f)
-                            skipPhase.animateTo(1f, tween(durationMillis = 600))
-                        }
-                    }
-                }
+                skipMotion?.onTap()
+                playPauseMotion?.onTap()
                 onClick()
             },
         contentAlignment = Alignment.Center,
     ) {
-        if (playbackActive != null) {
-            // Apple Music-style compact handoff: two silhouettes scale through
-            // one spring driven by the actual player state, including remote
-            // changes. No optimistic UI flag on a tap or pending media command.
-            val phase by animateFloatAsState(
-                targetValue = if (playbackActive) 1f else 0f,
-                animationSpec = if (reduceMotion) tween(0) else spring(
-                    dampingRatio = 0.72f,
-                    stiffness = 280f,
-                ),
-                label = "aurelisPlayPausePhase",
+        if (skipMotion != null) {
+            PlayerSkipGlyph(
+                motion = skipMotion,
+                contentDescription = contentDescription,
+                tint = Color.White.copy(alpha = alpha),
+                modifier = Modifier
+                    .size(size)
+                    .then(if (heightScale != 1f) Modifier.graphicsLayer { scaleY = heightScale } else Modifier),
+                previous = skipPrevious,
             )
-            val playWeight = (1f - phase).coerceIn(0f, 1f)
-            val pauseWeight = phase.coerceIn(0f, 1f)
-            if (playWeight > 0.001f) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_player_play),
-                    contentDescription = if (playWeight >= 0.5f) contentDescription else null,
-                    tint = Color.White.copy(alpha = alpha),
-                    modifier = Modifier.size(size).graphicsLayer {
-                        this.alpha = playWeight * playWeight * (3f - 2f * playWeight)
-                        val glyphScale = (0.56f + 0.44f * playWeight) * scale.value
-                        scaleX = glyphScale
-                        scaleY = glyphScale * heightScale
-                    },
-                )
-            }
-            if (pauseWeight > 0.001f) {
-                Icon(
-                    painter = painterResource(Res.drawable.ic_player_pause),
-                    contentDescription = if (pauseWeight > 0.5f) contentDescription else null,
-                    tint = Color.White.copy(alpha = alpha),
-                    modifier = Modifier.size(size).graphicsLayer {
-                        this.alpha = pauseWeight * pauseWeight * (3f - 2f * pauseWeight)
-                        val glyphScale = (0.56f + 0.44f * pauseWeight) * scale.value
-                        scaleX = glyphScale
-                        scaleY = glyphScale * heightScale
-                    },
-                )
-            }
-        } else if (skipDirection != 0 && !reduceMotion && skipPhase.value < 1f) {
-            // Two instances of the *same source drawable*, not a different glyph:
-            // the old arrow travels out while the new one travels in. Retaps
-            // retarget a single Animatable, so no unbounded effects accumulate.
-            val p = skipPhase.value.coerceIn(0f, 1f)
-            Box(Modifier.size(touchSize).clipToBounds(), contentAlignment = Alignment.Center) {
-                Icon(
-                    painter = painterResource(icon),
-                    contentDescription = contentDescription,
-                    tint = Color.White.copy(alpha = alpha),
-                    modifier = Modifier.size(size).graphicsLayer {
-                        this.alpha = (1f - p).coerceIn(0f, 1f)
-                        scaleX = scale.value
-                        scaleY = scale.value * heightScale
-                        translationX = -skipDirection * this.size.width * p
-                    },
-                )
-                Icon(
-                    painter = painterResource(icon),
-                    contentDescription = null,
-                    tint = Color.White.copy(alpha = alpha),
-                    modifier = Modifier.size(size).graphicsLayer {
-                        this.alpha = p
-                        scaleX = scale.value
-                        scaleY = scale.value * heightScale
-                        translationX = skipDirection * this.size.width * (1f - p)
-                    },
-                )
-            }
+        } else if (playPauseMotion != null) {
+            ExpandedPlayPauseGlyph(
+                motion = playPauseMotion,
+                interactionSource = interactionSource,
+                playPainter = painterResource(Res.drawable.ic_player_play),
+                pausePainter = painterResource(Res.drawable.ic_player_pause),
+                contentDescription = contentDescription,
+                tint = Color.White.copy(alpha = alpha),
+                modifier = Modifier.size(size),
+            )
         } else {
-            Crossfade(
-                targetState = icon,
-                animationSpec = tween(durationMillis = if (reduceMotion) 0 else 170),
-                label = "transportGlyph",
-            ) { displayed ->
-                Icon(
-                    painter = painterResource(displayed),
-                    contentDescription = contentDescription,
-                    tint = Color.White.copy(alpha = alpha),
-                    modifier = Modifier.size(size).graphicsLayer {
-                        scaleX = scale.value
-                        scaleY = scale.value * heightScale
-                    },
-                )
-            }
+            Icon(
+                painter = painterResource(icon),
+                contentDescription = contentDescription,
+                tint = Color.White.copy(alpha = alpha),
+                modifier = Modifier
+                    .size(size)
+                    .then(if (heightScale != 1f) Modifier.graphicsLayer { scaleY = heightScale } else Modifier),
+            )
         }
     }
 }
@@ -1038,6 +991,9 @@ private fun TransportGlyph(
 /** The skip glyphs' width, and their touch box, beside the larger play button. */
 private val PLAYER_SKIP_ICON_SIZE = 53.dp
 private val PLAYER_SKIP_TOUCH_SIZE = 53.dp
+
+/** Draw-only feedback; hit targets are unchanged. */
+private val PLAYER_PRESS_CIRCLE_DIAMETER = 60.dp
 
 /**
  * The skip glyphs are drawn a little flatter than they are wide, so the pair

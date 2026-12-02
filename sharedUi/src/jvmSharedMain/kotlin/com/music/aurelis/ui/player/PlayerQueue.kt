@@ -7,6 +7,13 @@ import androidx.compose.ui.layout.ContentScale
 import com.music.aurelis.sharedui.resources.*
 import com.music.aurelis.ui.components.ExplicitSongTitle
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -294,6 +301,9 @@ internal fun InlineQueue(
     var selectedKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
     val selectableRows = tracks.user + tracks.context + tracks.autoplay
     val selectedRows = selectableRows.filter { it.key in selectedKeys }
+    LaunchedEffect(controlsLocked) {
+        if (controlsLocked) { selecting = false; selectedKeys = emptySet() }
+    }
     val swipesEnabled = !controlsLocked && !selecting && drag.held == null
     fun resolveSwipeTrack(original: QueueTrack): QueueTrack? {
         val live = latestTracks.history.firstOrNull { it.key == original.key }
@@ -343,20 +353,23 @@ internal fun InlineQueue(
         ?: nowPlaying?.song?.playbackSource?.takeIf { it.isNotBlank() }
         ?: nowPlaying?.song?.albumName?.takeIf { it.isNotBlank() }
 
-    // Keep Now playing in view; history is available by scrolling upwards.
+    // Start at the first upcoming section; current track and history stay accessible above.
     // Include the entry key because trimming history can leave the index unchanged.
     var hasScrolledOnce by remember { mutableStateOf(false) }
     LaunchedEffect(currentIndex, nowPlaying?.key, showHistory) {
-        val nowPlayingRow = if (tracks.history.isEmpty()) 0 else tracks.history.size + 1
-        val scrolledAway = listState.firstVisibleItemIndex != nowPlayingRow || listState.firstVisibleItemScrollOffset != 0
+        val historySlots = if (tracks.history.isEmpty()) 0 else tracks.history.size + 1
+        val hasUpcoming = tracks.user.isNotEmpty() || tracks.context.isNotEmpty() ||
+            tracks.autoplay.isNotEmpty() || autoplayEnabled
+        val target = historySlots + if (nowPlaying != null && hasUpcoming) 2 else 0
+        val scrolledAway = listState.firstVisibleItemIndex != target || listState.firstVisibleItemScrollOffset != 0
         if (drag.held == null && nowPlaying != null && scrolledAway) {
-            if (hasScrolledOnce) {
-                listState.animateScrollToItem(nowPlayingRow)
+            if (hasScrolledOnce && !reduceAnimation) {
+                listState.animateScrollToItem(target)
             } else {
-                listState.scrollToItem(nowPlayingRow)
-                hasScrolledOnce = true
+                listState.scrollToItem(target)
             }
         }
+        hasScrolledOnce = true
     }
 
     Column(modifier.fillMaxWidth()) {
@@ -394,7 +407,12 @@ internal fun InlineQueue(
                 QueueClearButton(MaterialTheme.typography.titleMedium, controlsLocked, onClear)
             }
         }
-        if (selecting) {
+        AnimatedVisibility(
+            visible = selecting && !controlsLocked,
+            enter = if (reduceAnimation) EnterTransition.None else expandVertically() + fadeIn(),
+            exit = if (reduceAnimation) ExitTransition.None else shrinkVertically() + fadeOut(),
+            label = "queue-selection-bar",
+        ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(Res.string.queue_selected_count, selectedRows.size),

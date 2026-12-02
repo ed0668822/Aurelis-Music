@@ -21,6 +21,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import com.music.aurelis.ui.haptics.Haptic
+import com.music.aurelis.ui.haptics.rememberHaptics
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
@@ -112,16 +117,21 @@ internal fun BestPartSeekPill(
     val target = publicPeak ?: chorus
     val reduceBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     var heard by remember(videoId) { mutableStateOf(false) }
-    val reached = target != null &&
-        position.positionMs in (target - 400L)..(target + 20_000L)
+    val reached by remember(target, position) {
+        derivedStateOf { target != null && position.positionMs in (target - 400L)..(target + 20_000L) }
+    }
     LaunchedEffect(reached) {
         if (reached) heard = true
     }
-    val offer = shouldOfferBestPart(target, position.positionMs, mixing, heard, enabled)
+    val offer by remember(target, position, mixing, heard, enabled) {
+        derivedStateOf { shouldOfferBestPart(target, position.positionMs, mixing, heard, enabled) }
+    }
+    val haptics = rememberHaptics()
+    val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     AnimatedVisibility(
         visible = offer,
-        enter = expandVertically(tween(280)) + fadeIn(tween(280)),
-        exit = fadeOut(tween(220)) + shrinkVertically(tween(220)),
+        enter = if (reduceMotion) EnterTransition.None else expandVertically(tween(280)) + fadeIn(tween(280, delayMillis = 140)),
+        exit = if (reduceMotion) ExitTransition.None else fadeOut(tween(280)) + shrinkVertically(tween(280, delayMillis = 140)),
     ) {
         Row(
             modifier = Modifier
@@ -138,6 +148,7 @@ internal fun BestPartSeekPill(
                 .glassRim(CircleShape)
                 .clickable(enabled = offer, role = Role.Button) {
                     val seekTarget = target ?: return@clickable
+                    haptics.play(Haptic.Tap)
                     heard = true
                     onSeek(seekTarget)
                 }
