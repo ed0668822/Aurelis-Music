@@ -116,6 +116,7 @@ internal fun BestPartSeekPill(
     // only provide a repeatable candidate, never an invented heatmap.
     val target = publicPeak ?: chorus
     val reduceBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val autoMixHold = rememberAutoMixFrostHold()
     var heard by remember(videoId) { mutableStateOf(false) }
     val reached by remember(target, position) {
         derivedStateOf { target != null && position.positionMs in (target - 400L)..(target + 20_000L) }
@@ -138,13 +139,7 @@ internal fun BestPartSeekPill(
                 .padding(top = 8.dp)
                 .clip(CircleShape)
                 // Same sampled frost and glass rim as the original player.
-                .then(
-                    if (reduceBlur || mixing || overlayOpen() || hazeState == null) {
-                        Modifier.background(MenuFrostDark.copy(alpha = 0.72f))
-                    } else {
-                        Modifier.liveMenuFrost(hazeState, MenuFrostDark)
-                    },
-                )
+                .glassFrost(hazeState, flat = reduceBlur || mixing || autoMixHold() || overlayOpen())
                 .glassRim(CircleShape)
                 .clickable(enabled = offer, role = Role.Button) {
                     val seekTarget = target ?: return@clickable

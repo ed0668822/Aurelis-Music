@@ -93,6 +93,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.snapshotFlow
@@ -803,6 +804,8 @@ fun NowPlayingScreen(
     onPlayPause: () -> Unit,
     onNext: () -> Unit,
     onPrevious: () -> Unit,
+    previousRestarts: () -> Boolean,
+    currentPlaybackSong: () -> Song?,
     /**
      * A control the host has taken away was reached for anyway.
      *
@@ -935,6 +938,10 @@ fun NowPlayingScreen(
     val syncedLyricsEnabled by PlayerSettings.syncedLyrics.collectAsStateWithLifecycle()
     val hideLyricsPreview by PlayerSettings.hideLyricsPreview.collectAsStateWithLifecycle()
     val reduceCreditsMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val infoScope = rememberCoroutineScope()
+    val infoTransition = remember(infoScope) { SongInfoTransition(infoScope) }
+    SideEffect { infoTransition.observe(song) }
+    DisposableEffect(infoTransition) { onDispose { infoTransition.clear() } }
     val lyricsOffsetMs by PlayerSettings.lyricsOffsetMs.collectAsStateWithLifecycle()
     // A lambda, not a value: read by the lyric strip and panel in scopes of
     // their own, so a tick recomposes them and not the player around them.
@@ -1644,37 +1651,70 @@ fun NowPlayingScreen(
     // screen, the landscape one on the sleeve alone — the right column there is
     // full of horizontal sliders and a lyric list that should not be one stray
     // sideways drag away from changing the song.
-    val skipSwipeGesture = Modifier.pointerInput(showAudioPipeline, showCast, panelScrolling, controlsLocked) {
-        if (showAudioPipeline || showCast || panelScrolling) return@pointerInput
+    val startInfoDrag by rememberUpdatedState {
+        infoTransition.beginDrag(
+            song = song,
+            next = songInfoNeighbour(queue, queueIndex, next = true, available = hasNext && !controlsLocked),
+            // Freeze the preview decision for this gesture, not the transport's
+            // existing release-time restart decision.
+            previous = songInfoNeighbour(
+                queue, queueIndex, next = false,
+                available = !controlsLocked && !previousRestarts(),
+            ),
+        )
+    }
+    val releaseInfoDrag by rememberUpdatedState { total: Float ->
+        val crossed = total <= -swipeThreshold || total >= swipeThreshold
+        when {
+            controlsLocked -> {
+                infoTransition.cancelDrag()
+                if (crossed) onBlockedControl()
+            }
+            total <= -swipeThreshold -> {
+                haptics.play(Haptic.SkipNext)
+                if (reduceCreditsMotion) { infoTransition.clear(); onNext() }
+                else infoTransition.finishDrag(
+                    next = true, currentSong = currentPlaybackSong, canSlide = { true }, action = onNext,
+                )
+            }
+            total >= swipeThreshold -> {
+                haptics.play(Haptic.SkipPrevious)
+                if (reduceCreditsMotion) { infoTransition.clear(); onPrevious() }
+                else infoTransition.finishDrag(
+                    next = false, currentSong = currentPlaybackSong,
+                    canSlide = { !previousRestarts() }, action = onPrevious,
+                )
+            }
+            else -> infoTransition.cancelDrag()
+        }
+    }
+    val skipSwipeGesture = Modifier.pointerInput(showAudioPipeline, showCast, panelScrolling, controlsLocked, queueOpen, reduceCreditsMotion) {
+        if (showAudioPipeline || showCast || panelScrolling || queueOpen) return@pointerInput
         var total = 0f
+        var acceptsDrag = false
         detectHorizontalDragGestures(
-            onDragStart = { total = 0f },
-            onDragCancel = { setSwipeOffset(0f) },
+            onDragStart = {
+                total = 0f
+                acceptsDrag = startInfoDrag()
+            },
+            onDragCancel = {
+                if (!acceptsDrag) return@detectHorizontalDragGestures
+                setSwipeOffset(0f)
+                infoTransition.cancelDrag()
+            },
             onDragEnd = {
-                // The same two buzzes the transport glyphs give, so swiping the
-                // sleeve and tapping skip feel like one gesture with two
-                // spellings.
-                val crossed = total <= -swipeThreshold || total >= swipeThreshold
-                when {
-                    // Still tracks the finger and still springs back, so the
-                    // sleeve does not feel dead — it just says why it did not
-                    // move on.
-                    controlsLocked -> if (crossed) onBlockedControl()
-                    total <= -swipeThreshold -> {
-                        haptics.play(Haptic.SkipNext)
-                        onNext()
-                    }
-                    total >= swipeThreshold -> {
-                        haptics.play(Haptic.SkipPrevious)
-                        onPrevious()
-                    }
-                }
+                if (!acceptsDrag) return@detectHorizontalDragGestures
+                releaseInfoDrag(total)
                 setSwipeOffset(0f)
             },
             onHorizontalDrag = { _, delta ->
+                if (!acceptsDrag) return@detectHorizontalDragGestures
                 total += delta
                 // Damped: it's a hint, not a drag-to-position.
-                setSwipeOffset(total * 0.35f)
+                if (!reduceCreditsMotion) {
+                    setSwipeOffset(total * 0.35f)
+                    infoTransition.dragBy(total)
+                }
             },
         )
     }
@@ -2009,6 +2049,7 @@ fun NowPlayingScreen(
         // glass deck up, so the glyphs blend into the blurred, darkened clip.
         // And off everywhere with "Disable blend effects".
         chrome = !disableBlendEffects && !(landscape && videoMode),
+        softened = !spotifyCanvasPresentation && (playerTheme == PlayerTheme.DEFAULT || playerTheme == PlayerTheme.LEGACY),
         frost = frost,
         live = spotifyCanvasPresentation,
         // Not the host's ⋯ menu: that takes its own still, of everything.
@@ -2239,6 +2280,9 @@ fun NowPlayingScreen(
                             credits = {
                                 LandscapeCredits(
                                     song = song,
+                                    infoTransition = infoTransition,
+                                    hazeState = playerHaze,
+                                    overlayOpen = { overlayOpen.value },
                                     signedIn = signedIn,
                                     likeStatus = likeStatus,
                                     showRevertCue = showRevertCue,
@@ -2388,6 +2432,7 @@ fun NowPlayingScreen(
                         InlineQueue(
                             queue = queue,
                             currentIndex = queueIndex,
+                                    hazeState = playerHaze,
                             autoplayEnabled = autoplayEnabled,
                             controlsLocked = controlsLocked,
                             onJumpTo = onJumpTo,
@@ -3816,41 +3861,10 @@ fun NowPlayingScreen(
                                 // ("… (Live)") dissolves into the new one instead of
                                 // snapping while the rest of the switch moves around
                                 // it.
-                                AnimatedContent(
-                                    targetState = song,
-                                    contentKey = { it.queueEntryId ?: it.videoId },
-                                    transitionSpec = {
-                                        if (reduceCreditsMotion) {
-                                            fadeIn(tween(0)) togetherWith fadeOut(tween(0))
-                                        } else {
-                                            // Animate in the same direction as the real queue handoff.
-                                            // Duplicate recordings are distinguished by queueEntryId.
-                                            val from = queue.indexOfFirst {
-                                                it.videoId == initialState.videoId &&
-                                                    it.queueEntryId == initialState.queueEntryId
-                                            }
-                                            val to = queue.indexOfFirst {
-                                                it.videoId == targetState.videoId &&
-                                                    it.queueEntryId == targetState.queueEntryId
-                                            }
-                                            val direction = songInfoSlideDirection(from, to, queue.size)
-                                            // BitChord-sized travel: use the full text
-                                            // viewport instead of a quarter-width nudge.
-                                            // The gesture itself is still owned by MediaSession.
-                                            slideInHorizontally(tween(280, easing = LinearOutSlowInEasing)) {
-                                                direction * it
-                                            } togetherWith slideOutHorizontally(
-                                                tween(280, easing = LinearOutSlowInEasing),
-                                            ) { -direction * it }
-                                        }
-                                    },
-                                    // Round the fade and the marquee's edge masks, whose
-                                    // layers would otherwise hide the backdrop from it. The
-                                    // title is in it too and stays white: see [additiveChrome].
-                                    modifier = Modifier
-                                        .clipToBounds()
-                                        .additiveChrome(LocalPlayerChrome.current),
-                                    label = "playerCredits",
+                                SlidingSongInfo(
+                                    song = song,
+                                    transition = infoTransition,
+                                    modifier = Modifier.additiveChrome(LocalPlayerChrome.current),
                                 ) { presentedSong ->
                                     var titleOverflowing by remember(
                                         presentedSong.videoId, presentedSong.queueEntryId,
@@ -4109,6 +4123,7 @@ fun NowPlayingScreen(
                                 InlineQueue(
                                     queue = queue,
                                     currentIndex = queueIndex,
+                                    hazeState = playerHaze,
                                     autoplayEnabled = autoplayEnabled,
                                     controlsLocked = controlsLocked,
                                     onJumpTo = onJumpTo,

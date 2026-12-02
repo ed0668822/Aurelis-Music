@@ -82,6 +82,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.derivedStateOf
+import com.music.aurelis.playback.AutoMixVisualPhase
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -224,6 +225,7 @@ internal fun PlayerScrubber(
     centerLabel: @Composable BoxScope.() -> Unit = {},
 ) {
     val shown = shown()
+    val ink = sliderInk()
     val showTotalDuration by PlayerSettings.showTotalDuration.collectAsStateWithLifecycle()
     // Held as a State and read only inside the bar's draw: the blend republishes
     // every fade tick, and collecting it by value here would recompose the
@@ -242,6 +244,10 @@ internal fun PlayerScrubber(
             mixing = mixing,
             mixPulse = mixPulse,
             transitionWindow = transitionWindow,
+            vibrant = ink != null,
+            activeColor = ink?.active ?: Color.White.copy(alpha = 0.92f),
+            inactiveColor = ink?.inactive ?: Color.White.copy(alpha = 0.26f),
+            markerColor = ink?.marker ?: Color.White.copy(alpha = 0.7f),
         )
         Box(
             modifier = Modifier
@@ -589,6 +595,19 @@ internal fun TransportRow(
 /** ThinSlider's fixed touch target at the volume bar's size: 10dp + 22dp. */
 internal val VOLUME_ROW_HEIGHT = 32.dp
 
+/** Adaptive ink for the bright mesh. */
+@Composable
+private fun brightRowInk(): Color = if (LocalChromeSoftened.current) Color(0xFFA2A2A2) else Color(0xFFAAAAAA)
+
+private data class SliderInk(val active: Color, val inactive: Color, val marker: Color)
+
+@Composable
+private fun sliderInk(): SliderInk? {
+    if (!LocalPlayerChrome.current) return null
+    val ink = if (LocalChromeSoftened.current) Color(0xFFA8A8A8) else Color(0xFFB0B0B0)
+    return SliderInk(ink, ink.copy(alpha = 0.6f), ink.copy(alpha = 0.75f))
+}
+
 /** The volume bar between its two speaker glyphs. */
 @Composable
 internal fun VolumeRow(
@@ -601,6 +620,7 @@ internal fun VolumeRow(
     onValueChangeFinished: () -> Unit,
 ) {
     val chrome = LocalPlayerChrome.current
+    val ink = sliderInk()
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -608,7 +628,7 @@ internal fun VolumeRow(
         Icon(
             Icons.AutoMirrored.Rounded.VolumeDown,
             contentDescription = null,
-            tint = if (chrome) VibrantChromeInk else chromeWhite(0.5f),
+            tint = if (chrome) brightRowInk() else chromeWhite(0.5f),
             modifier = Modifier.size(20.dp).vibrantChrome(chrome),
         )
         Spacer(Modifier.width(10.dp))
@@ -618,13 +638,16 @@ internal fun VolumeRow(
             onValueChangeFinished = onValueChangeFinished,
             idleHeight = 6.dp,
             activeHeight = 10.dp,
+            vibrant = ink != null,
+            activeColor = ink?.active ?: Color.White.copy(alpha = 0.92f),
+            inactiveColor = ink?.inactive ?: Color.White.copy(alpha = 0.26f),
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(10.dp))
         Icon(
             Icons.AutoMirrored.Rounded.VolumeUp,
             contentDescription = null,
-            tint = if (chrome) VibrantChromeInk else chromeWhite(0.5f),
+            tint = if (chrome) brightRowInk() else chromeWhite(0.5f),
             modifier = Modifier.size(20.dp).vibrantChrome(chrome),
         )
     }
@@ -861,6 +884,29 @@ internal fun Modifier.glassRim(shape: Shape): Modifier = border(
     shape = shape,
 )
 
+@Composable
+internal fun rememberAutoMixFrostHold(): () -> Boolean {
+    val feed = PlayerPlatform.host.autoMixVisualState ?: return { false }
+    val visual = feed.collectAsStateWithLifecycle()
+    val hold = remember(visual) {
+        derivedStateOf { visual.value?.let { it.mixActive || it.phase == AutoMixVisualPhase.ARMED } == true }
+    }
+    return { hold.value }
+}
+
+/**
+ * Glass's body: the ⋯ menu's frost, blurring the player live under a thin
+ * charcoal slab. [flat] (dynamic blur reduced, or a drawer or the ⋯ menu up
+ * over it, which blur the player live themselves) and a missing [hazeState]
+ * draw the slab alone, thicker, and blur nothing.
+ */
+internal fun Modifier.glassFrost(hazeState: HazeState?, flat: Boolean): Modifier =
+    if (flat || hazeState == null) {
+        background(MenuFrostDark.copy(alpha = GLASS_FALLBACK_ALPHA))
+    } else {
+        liveMenuFrost(hazeState, MenuFrostDark, alpha = 0.38f)
+    }
+
 /**
  * One clipped frost source under the favourite and ⋯ discs.
  * Fall back to a solid slab during active AutoMix or over other dialogs
@@ -874,17 +920,14 @@ internal fun GlassDiscPair(
     content: @Composable RowScope.() -> Unit,
 ) {
     val reduceBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val mixing by PlayerSettings.smartMixInProgress.collectAsStateWithLifecycle()
-    val flat = reduceBlur || mixing || overlayOpen() || hazeState == null
+    val autoMixHold = rememberAutoMixFrostHold()
+    val flat = reduceBlur || autoMixHold() || overlayOpen() || hazeState == null
     Box(modifier) {
         Box(
             Modifier
                 .matchParentSize()
                 .clip(DiscPairShape)
-                .then(
-                    if (flat) Modifier.background(MenuFrostDark.copy(alpha = GLASS_FALLBACK_ALPHA))
-                    else Modifier.liveMenuFrost(hazeState!!, MenuFrostDark),
-                ),
+                .glassFrost(hazeState, flat),
         )
         Row(verticalAlignment = Alignment.CenterVertically, content = content)
     }

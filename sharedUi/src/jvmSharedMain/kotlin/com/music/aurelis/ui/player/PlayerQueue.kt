@@ -17,6 +17,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import dev.chrisbanes.haze.HazeState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
@@ -279,6 +280,7 @@ internal fun InlineQueue(
     onRevealPlayer: () -> Unit = {},
     onHidePlayer: () -> Unit = {},
     modifier: Modifier = Modifier,
+    hazeState: HazeState? = null,
 ) {
     val listState = rememberLazyListState()
     LaunchedEffect(listState) {
@@ -413,7 +415,10 @@ internal fun InlineQueue(
             exit = if (reduceAnimation) ExitTransition.None else shrinkVertically() + fadeOut(),
             label = "queue-selection-bar",
         ) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                Modifier.fillMaxWidth().playerBarSurface(RoundedCornerShape(16.dp), hazeState).padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
                     stringResource(Res.string.queue_selected_count, selectedRows.size),
                     modifier = Modifier.weight(1f),

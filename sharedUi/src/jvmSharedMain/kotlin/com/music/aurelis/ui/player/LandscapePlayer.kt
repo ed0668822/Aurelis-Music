@@ -20,6 +20,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import dev.chrisbanes.haze.HazeState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -497,6 +498,9 @@ internal fun LandscapeMainPane(
 @Composable
 internal fun LandscapeCredits(
     song: Song,
+    infoTransition: SongInfoTransition,
+    hazeState: HazeState? = null,
+    overlayOpen: () -> Boolean = { false },
     signedIn: Boolean,
     likeStatus: LikeStatus,
     /** The menu glyph is briefly the undo arrow after a quality upgrade. */
@@ -509,12 +513,12 @@ internal fun LandscapeCredits(
     modifier: Modifier = Modifier,
 ) {
     Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
-        Crossfade(
-            targetState = song.title to song.artist,
-            animationSpec = tween(durationMillis = 300),
+        SlidingSongInfo(
+            song = song,
+            transition = infoTransition,
             modifier = Modifier.weight(1f).additiveChrome(LocalPlayerChrome.current),
-            label = "landscapeCredits",
-        ) {
+        ) { infoSong ->
+            val song = infoSong
             Column {
                 var titleOverflowing by remember { mutableStateOf(false) }
                 val artistColor = chromeWhite(0.55f)
@@ -547,6 +551,7 @@ internal fun LandscapeCredits(
             }
         }
         Spacer(Modifier.width(10.dp))
+        GlassDiscPair(hazeState = hazeState, overlayOpen = overlayOpen) {
         // Guests' likes are stored locally, just as in the portrait player.
         if (song.localUri != null || song.videoId.isNotBlank()) {
             val liked = likeStatus == LikeStatus.LIKE
@@ -567,6 +572,7 @@ internal fun LandscapeCredits(
             onClick = onOpenMenu,
             modifier = Modifier.menuAnchor(),
         )
+        }
     }
 }
 
