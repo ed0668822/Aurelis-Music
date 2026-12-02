@@ -8,4 +8,5 @@
     <string name="intelligence_profile_ready">Ready</string>
     <string name="intelligence_profile_albums">Preferred albums</string>
     <string name="intelligence_profile_updated">Last updated</string>
+    <string name="intelligence_autoplay_title">AutoPlay</string>
 </resources>

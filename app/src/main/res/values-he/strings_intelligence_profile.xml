@@ -8,4 +8,5 @@
     <string name="intelligence_profile_ready">מוכן</string>
     <string name="intelligence_profile_albums">אלבומים מועדפים</string>
     <string name="intelligence_profile_updated">עדכון אחרון</string>
+    <string name="intelligence_autoplay_title">הפעלה אוטומטית</string>
 </resources>

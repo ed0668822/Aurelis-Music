@@ -3,7 +3,21 @@
 
 package com.music.aurelis.ui.screens
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BarChart
@@ -11,15 +25,38 @@ import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MusicOff
+import androidx.compose.material.icons.rounded.PlaylistPlay
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
 import com.music.aurelis.R
+import com.music.aurelis.data.stats.ListeningStats
+import com.music.aurelis.data.stats.RankedEntry
+import com.music.aurelis.data.stats.ReplayPeriod
+import com.music.aurelis.data.stats.ReplaySummary
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.IntelligenceDiagnostics
 import com.music.aurelis.intelligence.IntelligencePerformanceMode
@@ -28,6 +65,8 @@ import com.music.aurelis.intelligence.IntelligenceTasteSummary
 import com.music.aurelis.intelligence.NeuralPreferenceModel
 import com.music.aurelis.ui.components.IosSwitch
 import java.text.DateFormat
+import java.text.NumberFormat
+import kotlinx.coroutines.CancellationException
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -37,12 +76,17 @@ internal enum class IntelligenceSettingsPage(val title: Int) {
     PROFILE(R.string.intelligence_profile_title),
     ADVANCED(R.string.intelligence_advanced_title),
     DIAGNOSTICS(R.string.intelligence_diagnostics),
+    AUTOMIX(R.string.automix),
+    AUTOPLAY(R.string.intelligence_autoplay_title),
 }
 
 @Composable
 internal fun IntelligenceProfileContent(
     snapshot: IntelligenceSnapshot,
     clearing: Boolean,
+    displayName: String,
+    avatarUrl: String?,
+    reduceMotion: Boolean,
     onClear: () -> Unit,
 ) {
     val rows = snapshot.tracks.values
@@ -57,10 +101,15 @@ internal fun IntelligenceProfileContent(
         computed
     }
 
-    SettingsGroup(topSpacing = 12.dp, footer = stringResource(R.string.intelligence_profile_private)) {
+    MusicProfileHeader(displayName, avatarUrl, reduceMotion)
+    MusicProfileReplay()
+    SettingsGroup(
+        header = stringResource(R.string.intelligence_knowledge),
+        footer = stringResource(R.string.intelligence_profile_private),
+    ) {
         SettingsRow(
             icon = Icons.Rounded.BarChart,
-            title = stringResource(R.string.intelligence_knowledge),
+            title = stringResource(R.string.intelligence_profile_title),
             subtitleMaxLines = Int.MAX_VALUE,
             subtitle = if (rows.isEmpty()) empty else if (summary == null) {
                 stringResource(R.string.intelligence_profile_summary, rows.size)
@@ -99,6 +148,175 @@ internal fun IntelligenceProfileContent(
         SettingsRow(icon = Icons.Rounded.DeleteSweep, title = stringResource(R.string.intelligence_clear),
             subtitle = stringResource(R.string.intelligence_clear_description), enabled = !clearing,
             iconTint = MaterialTheme.colorScheme.error, onClick = onClear)
+    }
+}
+
+@Composable
+private fun MusicProfileHeader(displayName: String, avatarUrl: String?, reduceMotion: Boolean) {
+    val palette = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    val motion = remember(reduceMotion) { Animatable(if (reduceMotion) 1f else 0f) }
+    LaunchedEffect(motion) {
+        if (!reduceMotion) motion.animateTo(1f, animationSpec = tween(330))
+    }
+    val avatar = remember(context, avatarUrl) {
+        avatarUrl?.takeIf { it.isNotBlank() }?.let { url ->
+            // Reuse an existing avatar without contacting a music provider.
+            ImageRequest.Builder(context).data(url).networkCachePolicy(CachePolicy.DISABLED).build()
+        }
+    }
+    SettingsGroup(topSpacing = 12.dp) {
+        Row(
+            modifier = Modifier.fillMaxWidth()
+                .graphicsLayer {
+                    alpha = motion.value
+                    translationY = (1f - motion.value) * 10.dp.toPx()
+                }
+                .background(Brush.horizontalGradient(listOf(palette.primary.copy(alpha = 0.14f), palette.surfaceContainer)))
+                .padding(horizontal = 20.dp, vertical = 22.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Box(
+                Modifier.size(64.dp).clip(CircleShape).background(palette.primary.copy(alpha = 0.12f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                SettingsGlyph(R.drawable.settings_profile, palette.primary, Modifier.size(30.dp))
+                if (avatar != null) {
+                    AsyncImage(avatar, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    displayName.ifBlank { stringResource(R.string.default_replay_holder) },
+                    style = MaterialTheme.typography.titleLarge,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    stringResource(R.string.intelligence_profile_private),
+                    color = palette.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+        }
+    }
+}
+
+private sealed interface ProfileReplayState {
+    data object Loading : ProfileReplayState
+    data object Unavailable : ProfileReplayState
+    data class Ready(val summary: ReplaySummary) : ProfileReplayState
+}
+
+private val musicProfilePeriods = listOf(ReplayPeriod.THIS_MONTH, ReplayPeriod.THIS_YEAR, ReplayPeriod.ALL_TIME)
+
+@Composable
+private fun MusicProfileReplay() {
+    var period by rememberSaveable { mutableStateOf(ReplayPeriod.THIS_MONTH) }
+    val state = key(period) {
+        val result by produceState<ProfileReplayState>(ProfileReplayState.Loading) {
+            try {
+                value = ProfileReplayState.Ready(ListeningStats.summary(period, resolveMissingArtistFacts = false))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // A bad Replay bucket should never make the learned profile unusable.
+                value = ProfileReplayState.Unavailable
+            }
+        }
+        result
+    }
+    val empty = stringResource(R.string.intelligence_no_data)
+    val replay = (state as? ProfileReplayState.Ready)?.summary
+    SettingsGroup(header = stringResource(R.string.replay)) {
+        SegmentedControl(
+            options = listOf(
+                stringResource(R.string.replay_period_monthly),
+                stringResource(R.string.replay_period_yearly),
+                stringResource(R.string.replay_period_lifetime),
+            ),
+            selectedIndex = musicProfilePeriods.indexOf(period),
+            onSelect = { period = musicProfilePeriods[it] },
+            modifier = Modifier.padding(horizontal = ROW_INSET, vertical = 12.dp),
+        )
+        if (state == ProfileReplayState.Loading) {
+            Box(Modifier.fillMaxWidth().padding(bottom = 18.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            }
+        } else if (replay == null || replay.totalMs <= 0L) {
+            SettingsRow(title = stringResource(R.string.replay), subtitle = empty)
+        } else {
+            SettingsRow(
+                icon = Icons.Rounded.BarChart,
+                title = profileMinutes(replay.minutes),
+                subtitle = stringResource(R.string.replay_private_counting),
+            )
+            RowDivider()
+            MusicProfileChart(stringResource(R.string.top_artists), replay.artists, empty)
+            RowDivider()
+            MusicProfileChart(stringResource(R.string.top_genres), replay.genres, empty)
+        }
+    }
+}
+
+@Composable
+private fun MusicProfileChart(title: String, items: List<RankedEntry>, empty: String) {
+    val best = items.take(5)
+    val maximum = best.maxOfOrNull { it.ms }?.coerceAtLeast(1L) ?: 1L
+    val colors = MaterialTheme.colorScheme
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(title, style = MaterialTheme.typography.titleMedium)
+        if (best.isEmpty()) Text(empty, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        best.forEach { entry ->
+            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(entry.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    if (entry.ms >= 60_000L) {
+                        Text(profileMinutes(entry.ms / 60_000L), color = colors.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(colors.primary.copy(alpha = 0.12f))) {
+                    val fraction = (entry.ms.toDouble() / maximum).coerceIn(0.0, 1.0).toFloat()
+                    Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(colors.primary.copy(alpha = 0.82f)))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun profileMinutes(minutes: Long): String = pluralStringResource(
+    R.plurals.replay_minutes_unit,
+    minutes.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(),
+    NumberFormat.getIntegerInstance().format(minutes),
+)
+
+@Composable
+internal fun IntelligenceAutoPlayContent(intelligenceEnabled: Boolean, autoplayEnabled: Boolean, personalized: Boolean) {
+    SettingsGroup(topSpacing = 12.dp) {
+        SettingsRow(
+            icon = Icons.Rounded.PlaylistPlay,
+            title = stringResource(R.string.intelligence_autoplay_title),
+            trailing = { IosSwitch(checked = autoplayEnabled, onCheckedChange = AppSettings::setAutoplay) },
+            onClick = { AppSettings.setAutoplay(!autoplayEnabled) },
+        )
+        RowDivider()
+        val available = intelligenceEnabled && autoplayEnabled
+        SettingsRow(
+            icon = Icons.Rounded.AutoAwesome,
+            title = stringResource(R.string.intelligence_autoplay),
+            subtitle = stringResource(R.string.intelligence_autoplay_description),
+            enabled = available,
+            trailing = {
+                IosSwitch(checked = personalized, onCheckedChange = { if (available) AppSettings.setIntelligenceAutoplay(it) })
+            },
+            onClick = { if (available) AppSettings.setIntelligenceAutoplay(!personalized) },
+        )
     }
 }
 

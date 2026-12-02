@@ -8,4 +8,5 @@
     <string name="intelligence_profile_ready">就緒</string>
     <string name="intelligence_profile_albums">偏好的專輯</string>
     <string name="intelligence_profile_updated">最後更新</string>
+    <string name="intelligence_autoplay_title">自動播放</string>
 </resources>

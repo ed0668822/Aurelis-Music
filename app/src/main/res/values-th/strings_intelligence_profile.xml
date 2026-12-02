@@ -8,4 +8,5 @@
     <string name="intelligence_profile_ready">พร้อมใช้งาน</string>
     <string name="intelligence_profile_albums">อัลบั้มที่ชอบ</string>
     <string name="intelligence_profile_updated">อัปเดตล่าสุด</string>
+    <string name="intelligence_autoplay_title">เล่นอัตโนมัติ</string>
 </resources>

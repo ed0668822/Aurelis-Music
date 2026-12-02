@@ -5,6 +5,7 @@ package com.music.aurelis.intelligence
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.SystemClock
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.settings.AppSettings
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +32,7 @@ internal data class IntelligenceSnapshot(
     val tracks: Map<String, LearnedTrack> = emptyMap(),
     val revision: Long = 0,
     val resetEpoch: Long = 0,
+    val session: IntelligenceSession = IntelligenceSession(),
 ) {
     private val adaptive by lazy { AdaptiveTasteModel.fit(tracks.values.sortedByDescending { it.last }.map { it.evidence() }) }
     private val balancedNeural by lazy { NeuralPreferenceModel.fit(tracks.values, 48) }
@@ -83,25 +85,33 @@ internal object IntelligenceMemory {
         mutableDiagnostics.value = IntelligenceDiagnostics(storageError = damaged)
     }
 
-    fun play(song: Song, acoustic: AcousticSignature? = null) = update(song) {
-        it.copy(plays = (it.plays + 1).coerceAtMost(10_000), acoustic = acoustic ?: it.acoustic)
-    }
+    fun play(song: Song, acoustic: AcousticSignature? = null, expectedEpoch: Long? = null) =
+        update(song, played = true, expectedEpoch = expectedEpoch) {
+            it.copy(plays = (it.plays + 1).coerceAtMost(10_000), acoustic = acoustic ?: it.acoustic)
+        }
     @Synchronized
-    fun enrichAcoustic(song: Song, acoustic: AcousticSignature) {
+    fun enrichAcoustic(song: Song, acoustic: AcousticSignature, expectedEpoch: Long? = null) {
         val key = song.localUri ?: song.videoId
         val existing = mutableSnapshot.value.tracks[key] ?: return
         if (existing.acoustic == acoustic) return
-        update(song) { it.copy(acoustic = acoustic) }
+        update(song, expectedEpoch = expectedEpoch) { it.copy(acoustic = acoustic) }
     }
-    fun skip(song: Song) = update(song) { it.copy(skips = (it.skips + 1).coerceAtMost(10_000)) }
+    fun skip(song: Song, expectedEpoch: Long? = null) =
+        update(song, played = false, expectedEpoch = expectedEpoch) { it.copy(skips = (it.skips + 1).coerceAtMost(10_000)) }
     fun rate(song: Song, rating: Int) = update(song) { it.copy(rating = rating.coerceIn(-1, 1)) }
 
     @Synchronized
-    private fun update(song: Song, change: (LearnedTrack) -> LearnedTrack) {
+    private fun update(
+        song: Song,
+        played: Boolean? = null,
+        expectedEpoch: Long? = null,
+        change: (LearnedTrack) -> LearnedTrack,
+    ) {
         if (!AppSettings.intelligenceEnabled.value) return
         val store = prefs ?: return
         val key = (song.localUri ?: song.videoId).takeIf { it.isNotBlank() } ?: return
         val old = mutableSnapshot.value
+        if (expectedEpoch != null && expectedEpoch != old.resetEpoch) return
         val rows = old.tracks.toMutableMap()
         val before = rows[key] ?: LearnedTrack(song.artist, song.albumName)
         val updated = change(before).copy(
@@ -122,7 +132,21 @@ internal object IntelligenceMemory {
             }
         }
         editor.apply()
-        mutableSnapshot.value = IntelligenceSnapshot(rows.toMap(), old.revision + 1, old.resetEpoch)
+        val session = if (played == null) old.session else {
+            old.session.record(key, song.artist, played, SystemClock.elapsedRealtime())
+        }
+        mutableSnapshot.value = IntelligenceSnapshot(rows.toMap(), old.revision + 1, old.resetEpoch, session)
+    }
+
+    /** Keep learned taste, but invalidate any in-flight listening work when pausing. */
+    @Synchronized
+    fun pauseSession() {
+        val old = mutableSnapshot.value
+        mutableSnapshot.value = old.copy(
+            revision = old.revision + 1,
+            resetEpoch = old.resetEpoch + 1,
+            session = IntelligenceSession(),
+        )
     }
 
     @Synchronized

@@ -8,4 +8,5 @@
     <string name="intelligence_profile_ready">Siap</string>
     <string name="intelligence_profile_albums">Album pilihan</string>
     <string name="intelligence_profile_updated">Terakhir diperbarui</string>
+    <string name="intelligence_autoplay_title">Putar otomatis</string>
 </resources>

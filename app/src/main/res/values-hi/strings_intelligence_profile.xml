@@ -8,4 +8,5 @@
     <string name="intelligence_profile_ready">तैयार</string>
     <string name="intelligence_profile_albums">पसंदीदा एल्बम</string>
     <string name="intelligence_profile_updated">पिछला अपडेट</string>
+    <string name="intelligence_autoplay_title">ऑटोप्ले</string>
 </resources>

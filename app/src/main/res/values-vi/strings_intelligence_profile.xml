@@ -8,4 +8,5 @@
     <string name="intelligence_profile_ready">Sẵn sàng</string>
     <string name="intelligence_profile_albums">Album ưa thích</string>
     <string name="intelligence_profile_updated">Cập nhật lần cuối</string>
+    <string name="intelligence_autoplay_title">Tự động phát (AutoPlay)</string>
 </resources>

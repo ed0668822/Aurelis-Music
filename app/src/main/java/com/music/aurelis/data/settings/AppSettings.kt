@@ -1650,7 +1650,9 @@ object AppSettings {
     }
 
     fun setIntelligenceEnabled(value: Boolean) {
+        val wasEnabled = intelligenceEnabled.value
         intelligenceEnabled.value = value
+        if (wasEnabled && !value) com.music.aurelis.intelligence.IntelligenceMemory.pauseSession()
         prefs.edit().putBoolean(KEY_INTELLIGENCE_ENABLED, value).apply()
     }
 

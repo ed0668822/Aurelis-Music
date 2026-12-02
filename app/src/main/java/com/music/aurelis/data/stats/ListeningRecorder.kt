@@ -116,7 +116,7 @@ object ListeningRecorder {
             aiListened += step
             if (!aiCounted && aiListened >= intelligenceThreshold(length)) {
                 val signature = acousticFor()
-                memory.play(song, signature)
+                memory.play(song, signature, expectedEpoch = aiEpoch)
                 aiCounted = true
                 acousticCaptured = signature != null
                 lastAcousticAttempt = aiListened
@@ -125,7 +125,7 @@ object ListeningRecorder {
                 // its cache without adding another play or launching a decode.
                 lastAcousticAttempt = aiListened
                 acousticFor()?.let { signature ->
-                    memory.enrichAcoustic(song, signature)
+                    memory.enrichAcoustic(song, signature, expectedEpoch = aiEpoch)
                     acousticCaptured = true
                 }
             }
@@ -152,7 +152,7 @@ object ListeningRecorder {
     fun onUserTransition(nextId: String?) {
         val song = intelligenceSong ?: return
         if (nextId != null && nextId != currentId && !aiCounted && aiListened in 1_000L..29_999L && aiEpoch == com.music.aurelis.intelligence.IntelligenceMemory.snapshot.value.resetEpoch) {
-            com.music.aurelis.intelligence.IntelligenceMemory.skip(song)
+            com.music.aurelis.intelligence.IntelligenceMemory.skip(song, expectedEpoch = aiEpoch)
         }
     }
 

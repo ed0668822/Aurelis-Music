@@ -315,6 +315,7 @@ fun SettingsScreen(
     val intelligenceEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
     val intelligenceHome by AppSettings.intelligenceHome.collectAsStateWithLifecycle()
     val intelligenceAutoplay by AppSettings.intelligenceAutoplay.collectAsStateWithLifecycle()
+    val autoplayEnabled by AppSettings.autoplay.collectAsStateWithLifecycle()
     val intelligencePerformance by AppSettings.intelligencePerformance.collectAsStateWithLifecycle()
     val intelligenceOnlineDiscovery by AppSettings.intelligenceOnlineDiscovery.collectAsStateWithLifecycle()
     val learned by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
@@ -489,6 +490,68 @@ fun SettingsScreen(
         }
     }
 
+    val autoMixControls: @Composable (SettingsSearch) -> Unit = { autoMixSearch ->
+        SearchableSettingsGroup(autoMixSearch, header = stringResource(R.string.automix)) {
+            val automixTitle = stringResource(R.string.automix)
+            row(automixTitle, "crossfade", "smart fade", "mix") {
+                BypassedByBitPerfect(bitPerfectReady) {
+                    SettingsRow(
+                        icon = SfIcons.Waves,
+                        title = automixTitle,
+                        subtitle = if (smartFade) {
+                            stringResource(R.string.automix_enabled_subtitle)
+                        } else {
+                            stringResource(R.string.automix_disabled_subtitle)
+                        },
+                        trailing = {
+                            IosSwitch(
+                                checked = smartFade,
+                                onCheckedChange = AppSettings::setSmartFadeEnabled,
+                            )
+                        },
+                        onClick = { AppSettings.setSmartFadeEnabled(!smartFade) },
+                    )
+                }
+            }
+            // BitChord's original AutoMix artwork preferences. The mini
+            // transition is independent from the expanded player's cover.
+            // Legacy experimental effect values remain readable in settings
+            // storage but no longer appear as controls for the restored engine.
+            if (smartFade) {
+                val artworkTitle = stringResource(R.string.automix_artwork_transition)
+                row(artworkTitle, "automix", "cover", "animation", "artwork") {
+                    SettingsSubRow(
+                        title = artworkTitle,
+                        subtitle = stringResource(R.string.automix_artwork_transition_subtitle),
+                        checked = autoMixArtworkEnabled,
+                        onCheckedChange = AppSettings::setAutoMixArtworkEnabled,
+                    )
+                }
+                val miniArtworkTitle = stringResource(R.string.automix_mini_artwork_transition)
+                row(miniArtworkTitle, "automix", "mini player", "cover") {
+                    SettingsSubRow(
+                        title = miniArtworkTitle,
+                        subtitle = stringResource(R.string.automix_mini_artwork_transition_subtitle),
+                        checked = autoMixMiniArtworkEnabled,
+                        onCheckedChange = AppSettings::setAutoMixMiniArtworkEnabled,
+                    )
+                }
+            }
+            val automixPerformanceTitle = stringResource(R.string.automix_performance)
+            row(automixPerformanceTitle, "cpu", "battery") {
+                BypassedByBitPerfect(bitPerfectReady) {
+                    SettingsRow(
+                        icon = SfIcons.Tune,
+                        title = automixPerformanceTitle,
+                        subtitle = stringResource(R.string.automix_performance_subtitle),
+                        value = automixPerformance.localizedLabel(),
+                        onClick = { onOpenChoice(SettingsChoiceKind.AUTOMIX_PERFORMANCE) },
+                    )
+                }
+            }
+        }
+    }
+
     SettingsPageLayout(
         title = stringResource(intelligencePage?.title ?: section?.title ?: R.string.settings),
         root = section == null && intelligencePage == null,
@@ -498,7 +561,14 @@ fun SettingsScreen(
     ) {
         when (intelligencePage) {
             IntelligenceSettingsPage.PROFILE -> {
-                IntelligenceProfileContent(learned, clearingIntelligence) { confirmClearIntelligence = true }
+                IntelligenceProfileContent(
+                    snapshot = learned,
+                    clearing = clearingIntelligence,
+                    displayName = if (signedIn) account?.name.orEmpty().ifBlank { localName } else localName,
+                    avatarUrl = if (signedIn) account?.thumbnailUrl ?: localPhoto else localPhoto,
+                    reduceMotion = reduceAnimation,
+                    onClear = { confirmClearIntelligence = true },
+                )
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.ADVANCED -> {
@@ -512,6 +582,14 @@ fun SettingsScreen(
             }
             IntelligenceSettingsPage.DIAGNOSTICS -> {
                 IntelligenceDiagnosticsContent(learned, aiDiagnostics, aiState)
+                return@SettingsPageLayout
+            }
+            IntelligenceSettingsPage.AUTOMIX -> {
+                autoMixControls(SettingsSearch("", inPage = true))
+                return@SettingsPageLayout
+            }
+            IntelligenceSettingsPage.AUTOPLAY -> {
+                IntelligenceAutoPlayContent(intelligenceEnabled, autoplayEnabled, intelligenceAutoplay)
                 return@SettingsPageLayout
             }
             null -> Unit
@@ -976,7 +1054,7 @@ fun SettingsScreen(
             SearchableSettingsGroup(search, header = title) {
                 row(title, "ai", "ia", "beta", "recommendations", "machine learning") {
                     SettingsRow(
-                        icon = Icons.Rounded.AutoAwesome,
+                        iconPainter = painterResource(R.drawable.settings_intelligence),
                         title = title,
                         badge = stringResource(R.string.intelligence_beta),
                         subtitle = stringResource(aiState) + " · " + stringResource(R.string.intelligence_profile_private),
@@ -1003,19 +1081,24 @@ fun SettingsScreen(
                         onClick = { if (intelligenceEnabled) AppSettings.setIntelligenceHome(!intelligenceHome) },
                     )
                 }
-                val autoplayTitle = stringResource(R.string.intelligence_autoplay)
-                row(autoplayTitle, "ai", "ia", "autoplay", "local") {
+                val autoplayTitle = stringResource(R.string.intelligence_autoplay_title)
+                val autoplayPersonalization = stringResource(R.string.intelligence_autoplay)
+                row(autoplayTitle, autoplayPersonalization, "queue", "cola", "autoplay") {
                     SettingsRow(
                         icon = Icons.Rounded.PlaylistPlay,
                         title = autoplayTitle,
-                        subtitle = stringResource(R.string.intelligence_autoplay_description),
-                        enabled = intelligenceEnabled,
-                        trailing = {
-                            IosSwitch(checked = intelligenceAutoplay, onCheckedChange = {
-                                if (intelligenceEnabled) AppSettings.setIntelligenceAutoplay(it)
-                            })
-                        },
-                        onClick = { if (intelligenceEnabled) AppSettings.setIntelligenceAutoplay(!intelligenceAutoplay) },
+                        onClick = { intelligencePage = IntelligenceSettingsPage.AUTOPLAY },
+                    )
+                }
+                val autoMixTitle = stringResource(R.string.automix)
+                row(autoMixTitle, stringResource(R.string.automix_performance),
+                    stringResource(R.string.automix_artwork_transition),
+                    stringResource(R.string.automix_mini_artwork_transition),
+                    "crossfade", "smart fade", "mix", "cpu", "battery") {
+                    SettingsRow(
+                        icon = SfIcons.Waves,
+                        title = autoMixTitle,
+                        onClick = { intelligencePage = IntelligenceSettingsPage.AUTOMIX },
                     )
                 }
             }
@@ -1044,72 +1127,14 @@ fun SettingsScreen(
             }
         }
 
-        if (shows(SettingsCategory.PLAYBACK)) SearchableSettingsGroup(search, header = stringResource(R.string.automix)) {
-            val automixTitle = stringResource(R.string.automix)
-            row(automixTitle, "crossfade", "smart fade", "mix") {
-                BypassedByBitPerfect(bitPerfectReady) {
+        if (section == SettingsCategory.PLAYBACK) {
+            SearchableSettingsGroup(search) {
+                val autoMixTitle = stringResource(R.string.automix)
+                row(autoMixTitle) {
                     SettingsRow(
                         icon = SfIcons.Waves,
-                        title = automixTitle,
-                        subtitle = if (smartFade) {
-                            stringResource(R.string.automix_enabled_subtitle)
-                        } else {
-                            stringResource(R.string.automix_disabled_subtitle)
-                        },
-                        trailing = {
-                            IosSwitch(
-                                checked = smartFade,
-                                onCheckedChange = AppSettings::setSmartFadeEnabled,
-                            )
-                        },
-                        onClick = { AppSettings.setSmartFadeEnabled(!smartFade) },
-                    )
-                }
-            }
-            // BitChord's original AutoMix artwork preferences. The mini
-            // transition is independent from the expanded player's cover.
-            // Legacy experimental effect values remain readable in settings
-            // storage but no longer appear as controls for the restored engine.
-            if (smartFade) {
-                val artworkTitle = stringResource(R.string.automix_artwork_transition)
-                row(artworkTitle, "automix", "cover", "animation", "artwork") {
-                    SettingsSubRow(
-                        title = artworkTitle,
-                        subtitle = stringResource(R.string.automix_artwork_transition_subtitle),
-                        checked = autoMixArtworkEnabled,
-                        onCheckedChange = AppSettings::setAutoMixArtworkEnabled,
-                    )
-                }
-                val miniArtworkTitle = stringResource(R.string.automix_mini_artwork_transition)
-                row(miniArtworkTitle, "automix", "mini player", "cover") {
-                    SettingsSubRow(
-                        title = miniArtworkTitle,
-                        subtitle = stringResource(R.string.automix_mini_artwork_transition_subtitle),
-                        checked = autoMixMiniArtworkEnabled,
-                        onCheckedChange = AppSettings::setAutoMixMiniArtworkEnabled,
-                    )
-                }
-            }
-            if (intelligenceEnabled) {
-                val profileTitle = stringResource(R.string.intelligence_profile_title)
-                row(profileTitle, "automix", "ai", "ia", "bpm") {
-                    SettingsRow(
-                        icon = Icons.Rounded.GraphicEq,
-                        title = profileTitle,
-                        subtitle = stringResource(R.string.intelligence_profile_summary, learned.tracks.size),
-                        onClick = { intelligencePage = IntelligenceSettingsPage.PROFILE },
-                    )
-                }
-            }
-            val automixPerformanceTitle = stringResource(R.string.automix_performance)
-            row(automixPerformanceTitle, "cpu", "battery") {
-                BypassedByBitPerfect(bitPerfectReady) {
-                    SettingsRow(
-                        icon = SfIcons.Tune,
-                        title = automixPerformanceTitle,
-                        subtitle = stringResource(R.string.automix_performance_subtitle),
-                        value = automixPerformance.localizedLabel(),
-                        onClick = { onOpenChoice(SettingsChoiceKind.AUTOMIX_PERFORMANCE) },
+                        title = autoMixTitle,
+                        onClick = { intelligencePage = IntelligenceSettingsPage.AUTOMIX },
                     )
                 }
             }
@@ -3115,7 +3140,7 @@ enum class SettingsCategory(
 ) {
     DOWNLOADS(R.string.downloads, R.drawable.settings_downloads, 0xFF81C784, 0xFF2E7D32),
     PLAYBACK(R.string.playback, R.drawable.settings_playback, 0xFF7986CB, 0xFF283593),
-    INTELLIGENCE(R.string.intelligence_title, R.drawable.settings_smart_audio, 0xFFB39DDB, 0xFF5E35B1),
+    INTELLIGENCE(R.string.intelligence_title, R.drawable.settings_intelligence, 0xFFB39DDB, 0xFF5E35B1),
     CONTENT_PREFERENCES(R.string.content_preferences, R.drawable.settings_content, 0xFF4DB6AC, 0xFF00695C),
     APPEARANCE(R.string.appearance, R.drawable.settings_appearance, 0xFFBA68C8, 0xFF6A1B9A),
     LYRICS(R.string.settings_lyrics, R.drawable.settings_lyrics, 0xFF4DD0E1, 0xFF00838F),

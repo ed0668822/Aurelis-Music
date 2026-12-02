@@ -8,4 +8,5 @@
     <string name="intelligence_profile_ready">준비 완료</string>
     <string name="intelligence_profile_albums">선호하는 앨범</string>
     <string name="intelligence_profile_updated">마지막 업데이트</string>
+    <string name="intelligence_autoplay_title">자동 재생</string>
 </resources>

@@ -8,4 +8,5 @@
     <string name="intelligence_profile_ready">Готово</string>
     <string name="intelligence_profile_albums">Предпочитаемые альбомы</string>
     <string name="intelligence_profile_updated">Последнее обновление</string>
+    <string name="intelligence_autoplay_title">Автовоспроизведение</string>
 </resources>
