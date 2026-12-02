@@ -33,12 +33,29 @@ jobs:
           cd "$RUNNER_TEMP"
           mkdir -p notebook
           python - <<'PY'
-          import json, os
+          import json, os, re
           from pathlib import Path
           from kaggle import api
-          owner, _ = api._introspect_token(os.environ["KAGGLE_API_TOKEN"])
+          from kaggle.api.kaggle_api_extended import IntrospectTokenRequest
+          from requests.exceptions import HTTPError
+          token = os.environ["KAGGLE_API_TOKEN"].strip()
+          if not re.fullmatch(r"KGAT_[^\s]+", token):
+              raise SystemExit("KAGGLE_TOKEN_FORMAT: expected a raw Kaggle API access token with KGAT_ prefix")
+          request = IntrospectTokenRequest()
+          request.token = token
+          try:
+              with api.build_kaggle_client() as client:
+                  response = client.security.oauth_client.introspect_token(request)
+          except HTTPError as exc:
+              status = exc.response.status_code if exc.response is not None else "unavailable"
+              raise SystemExit(f"KAGGLE_TOKEN_HTTP_{status}") from None
+          except Exception as exc:
+              raise SystemExit(f"KAGGLE_TOKEN_CLIENT_{type(exc).__name__}") from None
+          if not response.active:
+              raise SystemExit("KAGGLE_TOKEN_INACTIVE: Kaggle introspection reported active=false")
+          owner = response.username
           if not owner:
-              raise SystemExit("Kaggle did not confirm an active API token and account. Check KAGGLE_API_TOKEN in Actions secrets.")
+              raise SystemExit("KAGGLE_TOKEN_NO_USERNAME: active response omitted the account")
           slug = "aurelis-v3-preflight-" + os.environ["GITHUB_RUN_ID"]
           ref = f"{owner}/{slug}"
           cell = {"cell_type":"code","execution_count":None,"metadata":{},"outputs":[],
