@@ -36,7 +36,9 @@ jobs:
           import json, os
           from pathlib import Path
           from kaggle import api
-          owner = api.config_values[api.CONFIG_NAME_USER]
+          owner, _ = api._introspect_token(os.environ["KAGGLE_API_TOKEN"])
+          if not owner:
+              raise SystemExit("Kaggle did not confirm an active API token and account. Check KAGGLE_API_TOKEN in Actions secrets.")
           slug = "aurelis-v3-preflight-" + os.environ["GITHUB_RUN_ID"]
           ref = f"{owner}/{slug}"
           cell = {"cell_type":"code","execution_count":None,"metadata":{},"outputs":[],
