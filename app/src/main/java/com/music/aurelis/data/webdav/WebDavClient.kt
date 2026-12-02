@@ -5,6 +5,7 @@ package com.music.aurelis.data.webdav
 import com.music.aurelis.data.Http
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl
 import okhttp3.MediaType
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -15,6 +16,7 @@ import okio.Source
 import okio.buffer
 import okio.source
 import org.w3c.dom.Element
+import org.xml.sax.SAXException
 import java.io.IOException
 import java.io.InputStream
 import java.net.URLDecoder
@@ -32,6 +34,18 @@ import javax.xml.parsers.DocumentBuilderFactory
  * Android.
  */
 object WebDavClient {
+    private const val MAX_XML_BYTES = 4L * 1024 * 1024
+    private const val MAX_DIRECTORIES = 5_000
+    private val xmlDeclarations = Regex("<!\\s*(?:DOCTYPE|ENTITY)\\b", RegexOption.IGNORE_CASE)
+    private val client by lazy {
+        Http.client.newBuilder().followRedirects(false).followSslRedirects(false).build()
+    }
+
+    private fun requestTo(raw: String): Request.Builder {
+        val url = WebDavAuth.safeUrl(raw)
+            ?: throw WebDavException("Use HTTPS for remote WebDAV servers. HTTP is allowed only on the local network.")
+        return Request.Builder().url(url).tag(WebDavAuth.ExplicitAuth::class.java, WebDavAuth.ExplicitAuth)
+    }
 
     data class Entry(
         val url: String,
@@ -54,12 +68,18 @@ object WebDavClient {
         withContext(Dispatchers.IO) {
             runCatching {
                 val target = WebDavConfig.normalizeUrl(url)
-                require(WebDavConfig.isConfigured(target)) { "Enter a http(s) server URL" }
                 val request = propfindRequest(target, depth = "0", username, password)
-                Http.client.newCall(request).execute().use { response ->
-                    if (response.code !in 200..299 && response.code != 207) {
-                        throw WebDavException("Server answered ${response.code}")
+                client.newCall(request).execute().use { response ->
+                    when (response.code) {
+                        207 -> {
+                            val xml = readListing(response.body?.source()) ?: throw WebDavException("Empty WebDAV response")
+                            parseDocument(xml) ?: throw WebDavException("Invalid WebDAV directory response")
+                        }
+                        401, 403 -> throw WebDavException("Authentication failed (HTTP ${response.code})")
+                        in 300..399 -> throw WebDavException("Use the final WebDAV folder URL instead of a redirect")
+                        else -> throw WebDavException("The URL did not return a WebDAV directory (HTTP ${response.code})")
                     }
+                    Unit
                 }
             }
         }
@@ -89,11 +109,12 @@ object WebDavClient {
             val visited = HashSet<String>()
             while (dirs.isNotEmpty() && foundAudio.size < maxFiles) {
                 val dir = dirs.removeFirst()
-                if (!visited.add(dir.lowercase())) continue
+                if (!visited.add(dir.trimEnd('/'))) continue
+                if (visited.size > MAX_DIRECTORIES) throw WebDavException("WebDAV library has too many folders")
                 val entries = propfind(dir, username, password).getOrThrow()
                 for (entry in entries) {
                     if (entry.isCollection) {
-                        if (!visited.contains(entry.url.lowercase())) dirs.add(entry.url)
+                        if (!visited.contains(entry.url.trimEnd('/'))) dirs.add(entry.url)
                     } else {
                         val name = entry.displayName.ifBlank { entry.url }
                         when {
@@ -125,8 +146,7 @@ object WebDavClient {
         username: String,
         password: String,
     ): Request {
-        val builder = Request.Builder()
-            .url(url)
+        val builder = requestTo(url)
             .header("Depth", depth)
             .method("PROPFIND", PROPFIND_BODY)
         WebDavConfig.basicAuthHeader(username, password)?.let { builder.header("Authorization", it) }
@@ -141,9 +161,9 @@ object WebDavClient {
     suspend fun exists(fileUrl: String, username: String, password: String): Result<Boolean> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val builder = Request.Builder().url(fileUrl).head()
+                val builder = requestTo(fileUrl).head()
                 WebDavConfig.basicAuthHeader(username, password)?.let { builder.header("Authorization", it) }
-                Http.client.newCall(builder.build()).execute().use { response ->
+                client.newCall(builder.build()).execute().use { response ->
                     when (response.code) {
                         200 -> true
                         404 -> false
@@ -184,10 +204,10 @@ object WebDavClient {
     ): Result<PutResult> = withContext(Dispatchers.IO) {
         runCatching {
             val body = StreamBody(stream, contentLength, mimeType.toMediaType(), onProgress)
-            val builder = Request.Builder().url(fileUrl).put(body)
+            val builder = requestTo(fileUrl).put(body)
             if (!overwrite) builder.header("If-None-Match", "*")
             WebDavConfig.basicAuthHeader(username, password)?.let { builder.header("Authorization", it) }
-            Http.client.newCall(builder.build()).execute().use { response ->
+            client.newCall(builder.build()).execute().use { response ->
                 when (response.code) {
                     in 200..299 -> PutResult.Uploaded
                     412 -> PutResult.AlreadyExists
@@ -205,9 +225,9 @@ object WebDavClient {
     suspend fun ensureCollection(dirUrl: String, username: String, password: String): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {
-                val builder = Request.Builder().url(dirUrl).method("MKCOL", null)
+                val builder = requestTo(dirUrl).method("MKCOL", null)
                 WebDavConfig.basicAuthHeader(username, password)?.let { builder.header("Authorization", it) }
-                Http.client.newCall(builder.build()).execute().use { response ->
+                client.newCall(builder.build()).execute().use { response ->
                     if (response.code !in 200..299 && response.code != 405) {
                         throw WebDavException("Could not create folder (${response.code})")
                     }
@@ -218,13 +238,13 @@ object WebDavClient {
     private fun propfind(dirUrl: String, username: String, password: String): Result<List<Entry>> {
         return runCatching {
             val request = propfindRequest(dirUrl, depth = "1", username, password)
-            Http.client.newCall(request).execute().use { response ->
+            client.newCall(request).execute().use { response ->
                 if (response.code != 207 && response.code !in 200..299) {
                     throw WebDavException("Listing failed with ${response.code}")
                 }
-                val body = response.body?.string().orEmpty()
-                if (body.isBlank()) return@runCatching emptyList()
-                parseMultistatus(body, dirUrl)
+                val body = readListing(response.body?.source()) ?: return@runCatching emptyList()
+                val document = parseDocument(body) ?: throw WebDavException("Invalid WebDAV directory response")
+                parseEntries(document, dirUrl)
             }
         }
     }
@@ -234,20 +254,41 @@ object WebDavClient {
      * directory it was asked of — the entry the server echoes back for the
      * directory itself is dropped.
      */
-    fun parseMultistatus(xml: String, dirUrl: String): List<Entry> {
-        if (xml.isBlank()) return emptyList()
-        val doc = runCatching {
-            val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
-            factory.newDocumentBuilder().parse(xml.byteInputStream(Charsets.UTF_8))
-        }.getOrNull() ?: return emptyList()
+    private fun readListing(source: okio.BufferedSource?): String? {
+        if (source == null) return null
+        if (source.request(MAX_XML_BYTES + 1)) throw WebDavException("WebDAV directory response is too large")
+        return source.readUtf8().takeIf { it.isNotBlank() }
+    }
+
+    private fun parseDocument(xml: String): org.w3c.dom.Document? {
+        if (xml.isBlank() || xmlDeclarations.containsMatchIn(xml)) return null
+        return runCatching {
+            val factory = DocumentBuilderFactory.newInstance().apply {
+                isNamespaceAware = true
+                isExpandEntityReferences = false
+            }
+            val builder = factory.newDocumentBuilder()
+            builder.setEntityResolver { _, _ -> throw SAXException("External XML entities are disabled") }
+            builder.parse(xml.byteInputStream(Charsets.UTF_8)).takeIf {
+                it.documentElement.localName == "multistatus" && it.documentElement.namespaceURI == "DAV:"
+            }
+        }.getOrNull()
+    }
+
+    fun parseMultistatus(xml: String, dirUrl: String): List<Entry> =
+        parseDocument(xml)?.let { parseEntries(it, dirUrl) }.orEmpty()
+
+    private fun parseEntries(doc: org.w3c.dom.Document, dirUrl: String): List<Entry> {
+        val dir = WebDavAuth.safeUrl(WebDavConfig.normalizeUrl(dirUrl)) ?: return emptyList()
         val responses = doc.getElementsByTagNameNS("*", "response")
         val out = ArrayList<Entry>(responses.length)
         for (i in 0 until responses.length) {
             val node = responses.item(i) as? Element ?: continue
             val href = node.getElementsByTagNameNS("*", "href").item(0)?.textContent?.trim().orEmpty()
             if (href.isEmpty()) continue
-            val url = resolveHref(dirUrl, href)
-            if (isSameUrl(url, dirUrl)) continue
+            val resolved = resolveEntry(dir, href) ?: continue
+            if (resolved.encodedPath.trimEnd('/') == dir.encodedPath.trimEnd('/')) continue
+            val url = resolved.toString()
             val displayName = node.getElementsByTagNameNS("*", "displayname")
                 .item(0)?.textContent?.trim().orEmpty()
                 .ifBlank { decodedName(url) }
@@ -261,27 +302,11 @@ object WebDavClient {
         return out
     }
 
-    fun resolveHref(baseUrl: String, href: String): String {
-        val trimmed = href.trim()
-        if (trimmed.startsWith("http://", ignoreCase = true) ||
-            trimmed.startsWith("https://", ignoreCase = true)
-        ) {
-            return trimmed
-        }
-        val base = WebDavConfig.normalizeUrl(baseUrl)
-        val schemeHost = base.substringBefore('/', "").let {
-            // Keep "https://host" (and port) only.
-            val schemeEnd = base.indexOf("://")
-            if (schemeEnd < 0) return trimmed
-            val pathStart = base.indexOf('/', schemeEnd + 3)
-            if (pathStart < 0) base else base.substring(0, pathStart)
-        }
-        return if (trimmed.startsWith("/")) "$schemeHost$trimmed" else "$base/$trimmed"
-    }
-
-    private fun isSameUrl(a: String, b: String): Boolean {
-        fun norm(u: String) = u.trim().trimEnd('/').lowercase()
-        return norm(a) == norm(b)
+    private fun resolveEntry(dir: HttpUrl, href: String): HttpUrl? {
+        val base = if (dir.encodedPath.endsWith('/')) dir else dir.newBuilder()
+            .addPathSegment("").build()
+        return base.resolve(href)?.let { WebDavAuth.safeUrl(it.toString()) }
+            ?.takeIf { WebDavAuth.isInFolder(dir, it) }
     }
 
     private fun decodedName(url: String): String = runCatching {

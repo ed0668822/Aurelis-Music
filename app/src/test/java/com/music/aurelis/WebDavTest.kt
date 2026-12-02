@@ -3,13 +3,14 @@
 package com.music.aurelis
 
 import com.music.aurelis.data.webdav.update
-import coil3.network.NetworkHeaders
 import com.music.aurelis.data.webdav.WebDavAuth
 import com.music.aurelis.data.webdav.WebDavClient
-import com.music.aurelis.data.webdav.WebDavCoilAuth
 import com.music.aurelis.data.webdav.WebDavConfig
 import com.music.aurelis.data.webdav.WebDavRepository
 import kotlinx.coroutines.runBlocking
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.Assert.assertEquals
@@ -112,62 +113,93 @@ class WebDavTest {
     }
 
     @Test
-    fun resolvesRelativeHrefs() {
-        assertEquals(
-            "https://cloud.example.com/remote.php/dav/files/user/Music/a.mp3",
-            WebDavClient.resolveHref(
-                "https://cloud.example.com/remote.php/dav/files/user/Music",
-                "/remote.php/dav/files/user/Music/a.mp3",
+    fun listingStaysWithinItsDirectory() {
+        val rows = WebDavClient.parseMultistatus(
+            multistatus(
+                file("track%201.mp3", "audio/mpeg").replace("<d:href>/", "<d:href>"),
+                file("music/Album/a.flac", "audio/flac"),
+                file("music/../outside.mp3", "audio/mpeg"),
+                file("musicbox/outside.mp3", "audio/mpeg"),
+                file("https://other.example.com/music/outside.mp3", "audio/mpeg"),
+                file("https://cloud.example.com:8443/music/outside.mp3", "audio/mpeg"),
+                file("http://cloud.example.com/music/outside.mp3", "audio/mpeg"),
+                file("music/part%2Fout.mp3", "audio/mpeg"),
             ),
+            "https://cloud.example.com/music",
         )
-        assertEquals(
-            "https://other.example.com/a.mp3",
-            WebDavClient.resolveHref(
-                "https://cloud.example.com/music",
-                "https://other.example.com/a.mp3",
-            ),
-        )
+        assertEquals(listOf("https://cloud.example.com/music/track%201.mp3", "https://cloud.example.com/music/Album/a.flac"), rows.map { it.url })
     }
 
     @Test
-    fun coilAuth_attachesCredentialOnlyForTheServer() {
+    fun rejectsXmlDtd() {
+        val xml = multistatus(file("track.mp3", "audio/mpeg")).replace(
+            "<d:multistatus",
+            "<!DOCTYPE x [<!ENTITY external SYSTEM \"file:///tmp/not-read\">]><d:multistatus",
+        )
+        assertTrue(WebDavClient.parseMultistatus(xml, "https://cloud.example.com/music").isEmpty())
+    }
+
+    @Test
+    fun basicAuthIsScopedToOriginAndFolder() {
         WebDavAuth.update("https://cloud.example.com/music", "user", "pass")
         try {
-            assertEquals(
-                "Basic dXNlcjpwYXNz",
-                WebDavCoilAuth.authHeaderFor("https://cloud.example.com/Music/Album/cover.jpg"),
-            )
-            // Anything else passes through untouched.
-            assertNull(WebDavCoilAuth.authHeaderFor("https://other.example.com/cover.jpg"))
-            assertNull(WebDavCoilAuth.authHeaderFor("not a url"))
-            assertNull(WebDavCoilAuth.authHeaderFor(null))
-            assertNull(WebDavCoilAuth.authHeaderFor(42))
-            // A request carrying its own credential is never overridden.
-            assertNull(
-                WebDavCoilAuth.authHeaderFor(
-                    "https://cloud.example.com/Music/Album/cover.jpg",
-                    NetworkHeaders.Builder().set("Authorization", "Bearer x").build(),
-                ),
-            )
+            assertEquals("Basic dXNlcjpwYXNz", WebDavAuth.headerFor("https://cloud.example.com/music/Album/cover.jpg".toHttpUrl()))
+            assertNull(WebDavAuth.headerFor("http://cloud.example.com/music/a".toHttpUrl()))
+            assertNull(WebDavAuth.headerFor("https://cloud.example.com:444/music/a".toHttpUrl()))
+            assertNull(WebDavAuth.headerFor("https://cloud.example.com/musicbox/a".toHttpUrl()))
+            assertNull(WebDavAuth.headerFor("https://other.example.com/music/a".toHttpUrl()))
         } finally {
             WebDavAuth.update("", "", "")
         }
     }
 
     @Test
-    fun coilAuth_staysQuietWhenUnconfigured() {
-        WebDavAuth.update("", "", "")
-        assertNull(WebDavCoilAuth.authHeaderFor("https://cloud.example.com/Music/Album/cover.jpg"))
+    fun playbackCredentialsDoNotFollowSameOriginRedirectToAnotherFolder() {
+        MockWebServer().use { server ->
+            server.start()
+            WebDavAuth.update(server.url("/music").toString(), "user", "pass")
+            try {
+                server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", "/other"))
+                server.enqueue(MockResponse().setResponseCode(200))
+                val client = OkHttpClient.Builder().addNetworkInterceptor(WebDavAuth.networkInterceptor).build()
+                client.newCall(Request.Builder().url(server.url("/music/auth")).build()).execute().close()
+                assertNotNull(server.takeRequest().getHeader("Authorization"))
+                assertNull(server.takeRequest().getHeader("Authorization"))
+            } finally {
+                WebDavAuth.update("", "", "")
+            }
+        }
     }
 
     @Test
-    fun authorizesOnlyConfiguredHost() {
-        WebDavAuth.update("https://cloud.example.com/music", "user", "pass")
-        assertTrue(WebDavAuth.shouldAuthorize("cloud.example.com"))
-        assertFalse(WebDavAuth.shouldAuthorize("other.example.com"))
-        assertNotNull(WebDavAuth.authHeader)
-        WebDavAuth.update("", "", "")
-        assertFalse(WebDavAuth.shouldAuthorize("cloud.example.com"))
+    fun connectionTestDoesNotReuseSavedBasicAuthWithEmptyCredentials() = runBlocking {
+        MockWebServer().use { server ->
+            server.start()
+            val url = server.url("/music").toString()
+            WebDavAuth.update(url, "saved-user", "saved-password")
+            try {
+                server.enqueue(MockResponse().setResponseCode(401))
+                assertTrue(WebDavClient.testConnection(url, "", "").isFailure)
+                assertNull(server.takeRequest().getHeader("Authorization"))
+                server.enqueue(MockResponse().setResponseCode(200).setBody("<html>Login</html>"))
+                assertTrue(WebDavClient.testConnection(url, "", "").isFailure)
+                server.enqueue(MockResponse().setResponseCode(207).setBody(multistatus(collection("music"))))
+                assertTrue(WebDavClient.testConnection(url, "", "").isSuccess)
+            } finally {
+                WebDavAuth.update("", "", "")
+            }
+        }
+    }
+
+    @Test
+    fun insecureTransportIsOnlyForLocalEndpoints() {
+        assertTrue(WebDavConfig.isConfigured("http://192.168.1.10:8080/music"))
+        assertTrue(WebDavConfig.isConfigured("http://nas.local/music"))
+        assertFalse(WebDavConfig.isConfigured("http://cloud.example.com/music"))
+        assertFalse(WebDavConfig.isConfigured("ftp://cloud.example.com/music"))
+        assertTrue(WebDavConfig.isConfigured("https://cloud.example.com/100%25%20Music"))
+        assertFalse(WebDavConfig.isConfigured("https://user:password@cloud.example.com/music"))
+        assertFalse(WebDavConfig.isConfigured("https://cloud.example.com/music?access_token=secret"))
     }
 
     @Test
@@ -331,8 +363,8 @@ class WebDavTest {
             server.start()
             val rootXml = multistatus(
                 collection("Music"),
-                file("song.mp3", "audio/mpeg"),
-                file("cover.jpg", "image/jpeg"),
+                file("Music/song.mp3", "audio/mpeg"),
+                file("Music/cover.jpg", "image/jpeg"),
                 collection("Music/Live"),
             )
             val liveXml = multistatus(file("Music/Live/take.flac", "audio/flac"))
@@ -366,7 +398,7 @@ ${rows.joinToString("\n")}
 
     private fun file(href: String, mime: String): String = """
   <d:response>
-    <d:href>/$href</d:href>
+    <d:href>${if (href.startsWith("http")) href else "/$href"}</d:href>
     <d:propstat><d:prop>
       <d:displayname>${href.substringAfterLast('/')}</d:displayname>
       <d:resourcetype/>

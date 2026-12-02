@@ -190,6 +190,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.withContext
 import com.music.aurelis.data.model.durationMillis
 import com.music.aurelis.data.scrobbling.LastFM
+import com.music.aurelis.data.scrobbling.ListenBrainzManager
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.data.settings.BitPerfectMode
 import com.music.aurelis.ui.AddonBlockedAlert
@@ -6100,16 +6101,45 @@ private fun AurelisApp(
         }
 
         if (showListenBrainzLogin) {
-            var tokenInput by remember { mutableStateOf(listenBrainzToken) }
+            var tokenInput by remember { mutableStateOf("") }
+            var loading by remember { mutableStateOf(false) }
+            var error by remember { mutableStateOf<ListenBrainzManager.TokenStatus?>(null) }
             ListenBrainzTokenAlert(
                 hazeState = hazeState,
                 tokenInput = tokenInput,
-                onTokenInputChange = { tokenInput = it },
-                onSave = {
-                    AppSettings.setListenBrainzToken(tokenInput.trim())
-                    showListenBrainzLogin = false
+                onTokenInputChange = { tokenInput = it; error = null },
+                loading = loading,
+                error = error?.let {
+                    uiResources.getString(if (it == ListenBrainzManager.TokenStatus.INVALID) R.string.login_failed else R.string.try_again)
                 },
-                onDismiss = { showListenBrainzLogin = false },
+                onDisconnect = if (listenBrainzToken.isBlank()) null else {
+                    {
+                        AppSettings.setListenBrainzEnabled(false)
+                        AppSettings.setListenBrainzToken("")
+                        showListenBrainzLogin = false
+                    }
+                },
+                onSave = {
+                    if (!loading && tokenInput.isNotBlank()) {
+                        val candidate = tokenInput.trim()
+                        loading = true
+                        error = null
+                        scope.launch {
+                            try {
+                                val status = ListenBrainzManager.validateToken(candidate)
+                                if (status == ListenBrainzManager.TokenStatus.VALID) {
+                                    AppSettings.setListenBrainzToken(candidate)
+                                    AppSettings.setListenBrainzEnabled(true)
+                                    tokenInput = ""
+                                    showListenBrainzLogin = false
+                                } else error = status
+                            } finally {
+                                loading = false
+                            }
+                        }
+                    }
+                },
+                onDismiss = { if (!loading) showListenBrainzLogin = false },
             )
         }
 
@@ -6137,16 +6167,23 @@ private fun AurelisApp(
                             )
                             LastFM.getMobileSession(usernameInput.trim(), passwordInput)
                                 .onSuccess { auth ->
+                                    LastFM.sessionKey = null
+                                    AppSettings.setLastfmSessionKey("")
+                                    AppSettings.setLastfmEndpoint(LastFM.DEFAULT_API_ENDPOINT)
                                     AppSettings.setLastfmSessionKey(auth.session.key)
                                     AppSettings.setLastfmUsername(auth.session.name)
+                                    passwordInput = ""
                                     AppSettings.setLastfmEnabled(true)
                                     showLastfmLogin = false
                                 }
-                                .onFailure { e ->
-                                    lastfmError = e.message ?: uiResources.getString(R.string.login_failed)
+                                .onFailure { failure ->
+                                    if (failure is kotlinx.coroutines.CancellationException) throw failure
+                                    lastfmError = uiResources.getString(R.string.login_failed)
                                 }
-                        } catch (e: Exception) {
-                            lastfmError = e.message ?: uiResources.getString(R.string.login_failed)
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            lastfmError = uiResources.getString(R.string.login_failed)
                         } finally {
                             lastfmLoading = false
                         }
@@ -6192,9 +6229,7 @@ private fun AurelisApp(
                     )
                 },
                 onSave = { (url, username, password) ->
-                    AppSettings.setWebDavUrl(url.trim())
-                    AppSettings.setWebDavUsername(username.trim())
-                    AppSettings.setWebDavPassword(password)
+                    AppSettings.setWebDavConnection(url, username, password)
                     showWebDavEditor = false
                 },
                 onDismiss = { showWebDavEditor = false },

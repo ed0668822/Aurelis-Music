@@ -78,10 +78,10 @@ object WebDavUploads {
 
     suspend fun upload(context: Context, songs: List<Song>): Summary = withContext(Dispatchers.IO) {
         val appContext = context.applicationContext
-        val url = com.music.aurelis.data.settings.AppSettings.webdavUrl.value
-        val username = com.music.aurelis.data.settings.AppSettings.webdavUsername.value
-        val password = com.music.aurelis.data.settings.AppSettings.webdavPassword.value
-        val root = WebDavConfig.normalizeUrl(url)
+        val connection = com.music.aurelis.data.settings.AppSettings.webDavConnection
+        val username = connection.username
+        val password = connection.password
+        val root = WebDavConfig.normalizeUrl(connection.url)
         require(WebDavConfig.isConfigured(root)) { "WebDAV is not configured" }
 
         val queue = songs.filter { isUploadable(it) }

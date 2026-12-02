@@ -13,6 +13,7 @@ import android.webkit.WebViewClient
 import com.music.aurelis.data.DebugLog as Log
 import com.music.aurelis.data.Http
 import com.music.aurelis.data.settings.AppSettings
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -53,13 +54,12 @@ internal object SpotifyToken {
 
     @Volatile private var appContext: Context? = null
 
-    @Volatile private var cachedAccessToken: String? = null
-    @Volatile private var accessTokenExpiresAtMs = 0L
-    @Volatile private var cachedClientId: String? = null
-
+    @Volatile private var cachedAccess: AccessSession? = null
     @Volatile private var cachedSession: SessionInfo? = null
-    @Volatile private var cachedClientToken: String? = null
-    @Volatile private var clientTokenExpiresAtMs = 0L
+    @Volatile private var cachedClient: ClientSession? = null
+
+    private class AccessSession(val cookie: String, val harvested: HarvestedToken)
+    private class ClientSession(val access: AccessSession, val token: String, val expiresAt: Long)
 
     private data class SessionInfo(val clientVersion: String, val deviceId: String)
     private data class HarvestedToken(val token: String, val expiresAt: Long, val clientId: String?)
@@ -69,11 +69,9 @@ internal object SpotifyToken {
     }
 
     fun invalidate() {
-        cachedAccessToken = null
-        accessTokenExpiresAtMs = 0L
-        cachedClientId = null
-        cachedClientToken = null
-        clientTokenExpiresAtMs = 0L
+        cachedAccess = null
+        cachedSession = null
+        cachedClient = null
     }
 
     /**
@@ -91,12 +89,14 @@ internal object SpotifyToken {
         val cookie = AppSettings.spotifySpdcToken.value
         if (cookie.isBlank()) return null
 
-        val now = System.currentTimeMillis()
-        cachedAccessToken?.let { if (now < accessTokenExpiresAtMs - 30_000) return it }
+        fun matchingAccess(): String? = cachedAccess
+            ?.takeIf { it.cookie == cookie && System.currentTimeMillis() < it.harvested.expiresAt - 30_000 }
+            ?.harvested?.token
 
+        matchingAccess()?.let { return it }
         return harvestMutex.withLock {
-            val stillNow = System.currentTimeMillis()
-            cachedAccessToken?.let { if (stillNow < accessTokenExpiresAtMs - 30_000) return@withLock it }
+            if (AppSettings.spotifySpdcToken.value != cookie) return@withLock null
+            matchingAccess()?.let { return@withLock it }
 
             val context = appContext
             if (context == null) {
@@ -110,10 +110,8 @@ internal object SpotifyToken {
                 return@withLock null
             }
 
-            cachedAccessToken = harvested.token
-            accessTokenExpiresAtMs = harvested.expiresAt
-            harvested.clientId?.let { cachedClientId = it }
-            Log.d(TAG, "harvested access token, good until ${java.util.Date(harvested.expiresAt)}")
+            if (AppSettings.spotifySpdcToken.value != cookie) return@withLock null
+            cachedAccess = AccessSession(cookie, harvested)
             harvested.token
         }
     }
@@ -174,8 +172,10 @@ internal object SpotifyToken {
             }
 
             withTimeoutOrNull(HARVEST_TIMEOUT_MS) { deferred.await() }
-        } catch (e: Exception) {
-            Log.w(TAG, "token harvest threw: ${e.message}")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            Log.w(TAG, "Spotify Canvas session unavailable")
             null
         } finally {
             runCatching {
@@ -265,9 +265,10 @@ internal object SpotifyToken {
     @Synchronized
     fun clientToken(): String? {
         val now = System.currentTimeMillis()
-        cachedClientToken?.let { if (now < clientTokenExpiresAtMs - 30_000) return it }
+        val access = cachedAccess?.takeIf { it.cookie == AppSettings.spotifySpdcToken.value } ?: return null
+        cachedClient?.let { if (it.access === access && now < it.expiresAt - 30_000) return it.token }
 
-        val clientId = cachedClientId
+        val clientId = access.harvested.clientId
         if (clientId == null) {
             Log.w(TAG, "no client id yet (access token not minted); skipping client token")
             return null
@@ -307,7 +308,7 @@ internal object SpotifyToken {
                 lastCode = response.code
                 if (response.isSuccessful) response.body?.string() else null
             }
-        }.onFailure { Log.w(TAG, "client-token request threw: ${it.message}") }.getOrNull()
+        }.onFailure { Log.w(TAG, "Spotify client-token request failed") }.getOrNull()
         if (body == null) {
             Log.w(TAG, "client-token request failed, http $lastCode")
             return null
@@ -320,7 +321,7 @@ internal object SpotifyToken {
         }
         val responseType = root["response_type"]?.jsonPrimitive?.contentOrNull
         if (responseType != "RESPONSE_GRANTED_TOKEN_RESPONSE") {
-            Log.w(TAG, "client-token request rejected: $responseType")
+            Log.w(TAG, "Spotify client-token request rejected")
             return null
         }
         val granted = root["granted_token"]?.jsonObject
@@ -332,8 +333,8 @@ internal object SpotifyToken {
         val ttlSeconds = granted["expires_after_seconds"]?.jsonPrimitive?.contentOrNull
             ?.toLongOrNull() ?: 3600L
 
-        cachedClientToken = token
-        clientTokenExpiresAtMs = now + ttlSeconds * 1000
+        if (cachedAccess !== access || access.cookie != AppSettings.spotifySpdcToken.value) return null
+        cachedClient = ClientSession(access, token, now + ttlSeconds * 1000)
         Log.d(TAG, "minted client token, good for ${ttlSeconds}s")
         return token
     }

@@ -192,6 +192,7 @@ object AppSettings {
 
     /** Only for the Discord, WebDAV and SMB secrets — everything else on here is plain prefs. */
     private lateinit var authStore: AuthStore
+    private var spotifySessionPrefs: SharedPreferences? = null
 
     /**
      * Quality ceilings, one per kind of connection — the point of the split is
@@ -985,6 +986,19 @@ object AppSettings {
         prefs = context.getSharedPreferences("aurelis_settings", Context.MODE_PRIVATE)
         LocalProfile.init(context)
         this.authStore = authStore
+        spotifySessionPrefs = com.music.aurelis.auth.EncryptedPrefs.openStrict(context, SPOTIFY_SESSION_PREFS)
+        val legacySpotifySession = prefs.getString(KEY_SPOTIFY_SPDC_TOKEN, null)
+        if (legacySpotifySession != null) {
+            val session = com.music.aurelis.auth.normalizeSpotifySession(legacySpotifySession)
+            runCatching {
+                val secure = spotifySessionPrefs
+                if (session != null && secure != null && secure.getString(KEY_SPOTIFY_SPDC_TOKEN, null) == null) {
+                    secure.edit().putString(KEY_SPOTIFY_SPDC_TOKEN, session).commit()
+                }
+            }
+            // If Keystore is unavailable, ask for the session again rather than keeping it unencrypted.
+            prefs.edit().remove(KEY_SPOTIFY_SPDC_TOKEN).apply()
+        }
         com.music.aurelis.data.spotify.LocalPlaylistStore.init(context)
         com.music.aurelis.data.OfflinePlaylists.init(
             context,
@@ -1167,15 +1181,15 @@ object AppSettings {
         lyricsSources.value = readLyricsSources()
         lyricsSourceOrder.value = readLyricsSourceOrder()
         prioritizeSyllableSync.value = prefs.getBoolean(KEY_PRIORITIZE_SYLLABLE_SYNC, false)
-        paxSenixApiKey.value = prefs.getString(KEY_PAXSENIX_API_KEY, "").orEmpty()
+        paxSenixApiKey.value = authStore.serviceSecret(KEY_PAXSENIX_API_KEY, prefs)
         com.music.aurelis.data.lyrics.PaxSenix.setApiKey(paxSenixApiKey.value)
         audioCacheLimitBytes.value = clampCacheLimit(prefs.getLong(KEY_CACHE_LIMIT, DEFAULT_CACHE_LIMIT_BYTES))
         showCacheFolder.value = prefs.getBoolean(KEY_SHOW_CACHE_FOLDER, false)
         lastfmEnabled.value = prefs.getBoolean(KEY_LASTFM_ENABLED, false)
         lastfmUsername.value = prefs.getString(KEY_LASTFM_USERNAME, "").orEmpty()
-        lastfmSessionKey.value = prefs.getString(KEY_LASTFM_SESSION_KEY, "").orEmpty()
-        lastfmApiKey.value = prefs.getString(KEY_LASTFM_API_KEY, "").orEmpty().ifBlank { BuildConfig.LASTFM_API_KEY }
-        lastfmSecret.value = prefs.getString(KEY_LASTFM_SECRET, "").orEmpty().ifBlank { BuildConfig.LASTFM_SECRET }
+        lastfmSessionKey.value = authStore.serviceSecret(KEY_LASTFM_SESSION_KEY, prefs)
+        lastfmApiKey.value = authStore.serviceSecret(KEY_LASTFM_API_KEY, prefs).ifBlank { BuildConfig.LASTFM_API_KEY }
+        lastfmSecret.value = authStore.serviceSecret(KEY_LASTFM_SECRET, prefs).ifBlank { BuildConfig.LASTFM_SECRET }
         lastfmEndpoint.value = prefs.getString(KEY_LASTFM_ENDPOINT, "").orEmpty()
         lastfmScrobbleEnabled.value = prefs.getBoolean(KEY_LASTFM_SCROBBLE_ENABLED, false)
         lastfmNowPlaying.value = prefs.getBoolean(KEY_LASTFM_NOW_PLAYING, false) && lastfmScrobbleEnabled.value
@@ -1184,9 +1198,9 @@ object AppSettings {
         scrobbleDelayPercent.value = prefs.getFloat(KEY_SCROBBLE_DELAY_PERCENT, 0.5f)
         scrobbleDelaySeconds.value = prefs.getInt(KEY_SCROBBLE_DELAY_SECONDS, 180)
         listenBrainzEnabled.value = prefs.getBoolean(KEY_LISTENBRAINZ_ENABLED, false)
-        listenBrainzToken.value = prefs.getString(KEY_LISTENBRAINZ_TOKEN, "").orEmpty()
+        listenBrainzToken.value = authStore.serviceSecret(KEY_LISTENBRAINZ_TOKEN, prefs)
         listenBrainzPrimaryArtistOnly.value = prefs.getBoolean(KEY_LISTENBRAINZ_PRIMARY_ARTIST_ONLY, false)
-        spotifySpdcToken.value = prefs.getString(KEY_SPOTIFY_SPDC_TOKEN, "").orEmpty()
+        spotifySpdcToken.value = runCatching { spotifySessionPrefs?.getString(KEY_SPOTIFY_SPDC_TOKEN, null) }.getOrNull().orEmpty()
         replayGenres.value = prefs.getBoolean(KEY_REPLAY_GENRES, true)
         shareLivePresence.value = prefs.getBoolean(KEY_SHARE_LIVE_PRESENCE, true)
         shareAccountPresence.value = prefs.getBoolean(KEY_SHARE_ACCOUNT_PRESENCE, true)
@@ -1218,11 +1232,7 @@ object AppSettings {
             smbUsername.value,
             smbPassword.value,
         )
-        com.music.aurelis.data.webdav.WebDavAuth.update(
-            webdavUrl.value,
-            webdavUsername.value,
-            webdavPassword.value,
-        )
+        publishWebDavAuth()
         pinnedPlaylists.value = readPinnedPlaylists()
         // Retire tokens stored by the previous unsupported WebView login.
         if (!authStore.discordToken.isNullOrEmpty()) {
@@ -1868,7 +1878,7 @@ object AppSettings {
     fun setPaxSenixApiKey(value: String) {
         val normalized = com.music.aurelis.data.lyrics.normalizePaxSenixApiKey(value)
         paxSenixApiKey.value = normalized
-        prefs.edit().putString(KEY_PAXSENIX_API_KEY, normalized).apply()
+        authStore.setServiceSecret(KEY_PAXSENIX_API_KEY, normalized, prefs)
         com.music.aurelis.data.lyrics.PaxSenix.setApiKey(normalized)
     }
 
@@ -1967,17 +1977,17 @@ object AppSettings {
 
     fun setLastfmSessionKey(value: String) {
         lastfmSessionKey.value = value
-        prefs.edit().putString(KEY_LASTFM_SESSION_KEY, value).apply()
+        authStore.setServiceSecret(KEY_LASTFM_SESSION_KEY, value, prefs)
     }
 
     fun setLastfmApiKey(value: String) {
         lastfmApiKey.value = value
-        prefs.edit().putString(KEY_LASTFM_API_KEY, value).apply()
+        authStore.setServiceSecret(KEY_LASTFM_API_KEY, value, prefs)
     }
 
     fun setLastfmSecret(value: String) {
         lastfmSecret.value = value
-        prefs.edit().putString(KEY_LASTFM_SECRET, value).apply()
+        authStore.setServiceSecret(KEY_LASTFM_SECRET, value, prefs)
     }
 
     fun setLastfmEndpoint(value: String) {
@@ -1985,10 +1995,19 @@ object AppSettings {
         prefs.edit().putString(KEY_LASTFM_ENDPOINT, value).apply()
     }
 
-    fun setSpotifySpdcToken(value: String) {
-        spotifySpdcToken.value = value
-        prefs.edit().putString(KEY_SPOTIFY_SPDC_TOKEN, value).apply()
+    fun setSpotifySpdcToken(value: String): Boolean {
+        val session = if (value.isBlank()) null else com.music.aurelis.auth.normalizeSpotifySession(value) ?: return false
+        val secure = spotifySessionPrefs ?: return session == null
+        if (!runCatching {
+                secure.edit().also {
+                    if (session == null) it.remove(KEY_SPOTIFY_SPDC_TOKEN)
+                    else it.putString(KEY_SPOTIFY_SPDC_TOKEN, session)
+                }.commit()
+            }.getOrDefault(false)
+        ) return false
+        spotifySpdcToken.value = session.orEmpty()
         SpotifyToken.invalidate()
+        return true
     }
 
     fun setLastfmScrobbleEnabled(value: Boolean) {
@@ -2083,7 +2102,7 @@ object AppSettings {
 
     fun setListenBrainzToken(value: String) {
         listenBrainzToken.value = value
-        prefs.edit().putString(KEY_LISTENBRAINZ_TOKEN, value).apply()
+        authStore.setServiceSecret(KEY_LISTENBRAINZ_TOKEN, value, prefs)
     }
 
     fun setListenBrainzPrimaryArtistOnly(value: Boolean) {
@@ -2249,32 +2268,19 @@ object AppSettings {
         prefs.edit().putString(KEY_LOCAL_MUSIC_FOLDER_URI, value).apply()
     }
 
-    fun setWebDavUrl(value: String) {
-        val normalized = value.trim().trimEnd('/')
-        webdavUrl.value = normalized
-        prefs.edit().putString(KEY_WEBDAV_URL, normalized).apply()
+    fun setWebDavConnection(url: String, username: String, password: String) {
+        val normalizedUrl = com.music.aurelis.data.webdav.WebDavConfig.normalizeUrl(url)
+        val normalizedUser = username.trim()
+        authStore.webdavPassword = password.ifEmpty { null }
+        prefs.edit().putString(KEY_WEBDAV_URL, normalizedUrl)
+            .putString(KEY_WEBDAV_USERNAME, normalizedUser).apply()
+        webdavUrl.value = normalizedUrl
+        webdavUsername.value = normalizedUser
+        webdavPassword.value = password
         publishWebDavAuth()
     }
 
-    fun setWebDavUsername(value: String) {
-        val normalized = value.trim()
-        webdavUsername.value = normalized
-        prefs.edit().putString(KEY_WEBDAV_USERNAME, normalized).apply()
-        publishWebDavAuth()
-    }
-
-    /** Writes through to the encrypted store; pass "" to forget. */
-    fun setWebDavPassword(value: String) {
-        webdavPassword.value = value
-        authStore.webdavPassword = value.ifEmpty { null }
-        publishWebDavAuth()
-    }
-
-    fun clearWebDav() {
-        setWebDavUrl("")
-        setWebDavUsername("")
-        setWebDavPassword("")
-    }
+    fun clearWebDav() = setWebDavConnection("", "", "")
 
     fun setSmbHost(value: String) {
         val normalized = value.trim()
@@ -2330,13 +2336,16 @@ object AppSettings {
         )
     }
 
+    class WebDavConnection(val url: String, val username: String, val password: String)
+
+    @Volatile var webDavConnection = WebDavConnection("", "", "")
+        private set
+
     private fun publishWebDavAuth() {
         if (!this::prefs.isInitialized || !this::authStore.isInitialized) return
-        com.music.aurelis.data.webdav.WebDavAuth.update(
-            webdavUrl.value,
-            webdavUsername.value,
-            webdavPassword.value,
-        )
+        val current = WebDavConnection(webdavUrl.value, webdavUsername.value, webdavPassword.value)
+        com.music.aurelis.data.webdav.WebDavAuth.update(current.url, current.username, current.password)
+        webDavConnection = current
     }
 
     private fun readLocalMusicSort(key: String): LocalMusicSort =
@@ -2652,6 +2661,7 @@ object AppSettings {
     private const val KEY_LISTENBRAINZ_ENABLED = "listenbrainz_enabled"
     private const val KEY_LISTENBRAINZ_TOKEN = "listenbrainz_token"
     private const val KEY_LISTENBRAINZ_PRIMARY_ARTIST_ONLY = "listenbrainz_primary_artist_only"
+    private const val SPOTIFY_SESSION_PREFS = "aurelis_spotify_session_secure"
     private const val KEY_SPOTIFY_SPDC_TOKEN = "spotify_spdc_token"
 
     private const val KEY_DISCORD_USERNAME = "discord_username"

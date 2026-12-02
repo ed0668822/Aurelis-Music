@@ -23,26 +23,10 @@ object WebDavConfig {
     fun normalizeUrl(raw: String): String {
         val trimmed = raw.trim().trimEnd('/')
         if (trimmed.isEmpty()) return ""
-        return if (trimmed.startsWith("http://", ignoreCase = true) ||
-            trimmed.startsWith("https://", ignoreCase = true)
-        ) {
-            trimmed
-        } else {
-            "https://$trimmed"
-        }
+        return if ("://" in trimmed) trimmed else "https://$trimmed"
     }
 
-    fun isConfigured(url: String): Boolean {
-        val normalized = normalizeUrl(url)
-        if (!normalized.startsWith("http://", ignoreCase = true) &&
-            !normalized.startsWith("https://", ignoreCase = true)
-        ) {
-            return false
-        }
-        // "not a url" normalizes to "https://not a url" — only a parseable
-        // host counts as configured.
-        return hostOf(normalized) != null
-    }
+    fun isConfigured(url: String): Boolean = WebDavAuth.safeUrl(normalizeUrl(url)) != null
 
     fun basicAuthHeader(username: String, password: String): String? {
         if (username.isBlank() && password.isBlank()) return null
@@ -51,10 +35,6 @@ object WebDavConfig {
             .encodeToString(credentials.toByteArray(Charsets.UTF_8))
         return "Basic $encoded"
     }
-
-    fun hostOf(url: String): String? = runCatching {
-        java.net.URI(normalizeUrl(url)).host?.lowercase(Locale.ROOT)
-    }.getOrNull()?.takeIf { it.isNotBlank() }
 
     fun isAudioFile(name: String): Boolean {
         val ext = name.substringAfterLast('.', "").lowercase(Locale.ROOT)
@@ -94,4 +74,4 @@ object WebDavConfig {
 
 /** Publishes the saved server's credentials to the shared HTTP client. */
 fun WebDavAuth.update(url: String, username: String, password: String) =
-    update(WebDavConfig.hostOf(url), WebDavConfig.basicAuthHeader(username, password))
+    update(WebDavConfig.normalizeUrl(url), WebDavConfig.basicAuthHeader(username, password))

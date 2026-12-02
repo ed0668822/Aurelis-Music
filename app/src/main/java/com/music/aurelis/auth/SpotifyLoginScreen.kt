@@ -135,13 +135,16 @@ fun SpotifyLoginScreen(
 
                     override fun onPageFinished(view: WebView, url: String?) {
                         canGoBack = view.canGoBack()
-                        if (sent || url?.startsWith("https://open.spotify.com") != true) return
+                        val page = url?.toUri() ?: return
+                        if (sent || page.scheme != "https" || page.host != "open.spotify.com" ||
+                            (page.port != -1 && page.port != 443) || page.userInfo != null
+                        ) return
                         val raw = CookieManager.getInstance().getCookie("https://open.spotify.com") ?: return
                         val token = raw.split(";")
                             .map { it.trim() }
                             .firstOrNull { it.startsWith("sp_dc=") }
                             ?.substringAfter("=")
-                            ?.takeIf { it.isNotBlank() }
+                            ?.let(::normalizeSpotifySession)
                             ?: return
                         sent = true
                         // Hide before handing over, so the web player this

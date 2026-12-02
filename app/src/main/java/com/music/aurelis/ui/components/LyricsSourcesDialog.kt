@@ -209,7 +209,7 @@ fun LyricsSourcesDialog(
     }
 
     if (showPaxSenixKeyDialog) {
-        var input by remember(paxSenixApiKey) { mutableStateOf(paxSenixApiKey) }
+        var input by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showPaxSenixKeyDialog = false },
             title = { Text(stringResource(R.string.paxsenix_api_key)) },
@@ -227,12 +227,18 @@ fun LyricsSourcesDialog(
                 )
             },
             confirmButton = {
-                TextButton(onClick = {
+                TextButton(enabled = input.isNotBlank(), onClick = {
                     AppSettings.setPaxSenixApiKey(input)
                     showPaxSenixKeyDialog = false
                 }) { Text(stringResource(R.string.save)) }
             },
             dismissButton = {
+                if (paxSenixApiKey.isNotBlank()) {
+                    TextButton(onClick = {
+                        AppSettings.setPaxSenixApiKey("")
+                        showPaxSenixKeyDialog = false
+                    }) { Text(stringResource(R.string.disconnect)) }
+                }
                 TextButton(onClick = { showPaxSenixKeyDialog = false }) {
                     Text(stringResource(R.string.cancel))
                 }

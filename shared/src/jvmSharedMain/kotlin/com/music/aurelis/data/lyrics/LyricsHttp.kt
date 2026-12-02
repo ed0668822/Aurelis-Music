@@ -31,12 +31,18 @@ private val client by lazy {
         .build()
 }
 
+private val authenticatedFastClient by lazy {
+    client.newBuilder().followRedirects(false).followSslRedirects(false).build()
+}
+
 // PaxSenix's authenticated routes often have to query an upstream catalogue
 // before answering. Keep the fast deadline for the ordinary providers, but
 // match PaxSenix's own client timeout here so valid requests are not discarded
 // while its backend is still resolving a track.
 private val authenticatedClient by lazy {
     client.newBuilder()
+        .followRedirects(false)
+        .followSslRedirects(false)
         .callTimeout(15, TimeUnit.SECONDS)
         .connectTimeout(10, TimeUnit.SECONDS)
         .build()
@@ -61,6 +67,7 @@ internal fun lyricsGetBearer(url: String, bearer: String): String? = runCatching
         .header("Accept", "application/json, text/plain, */*")
         .header("Authorization", "Bearer $bearer")
         .build()
+    if (!request.url.isHttps || request.url.host != "api.paxsenix.org" || request.url.port != 443) return null
     authenticatedClient.newCall(request).execute().use { response ->
         if (response.isSuccessful) response.body?.string() else null
     }
@@ -71,7 +78,9 @@ internal fun lyricsGetBearer(url: String, bearer: String): String? = runCatching
  * sends alongside one — `amp-api.music.apple.com` answers a token with no
  * `Origin` at all the same way it answers a wrong one, with a 403.
  */
-internal fun lyricsGetAuthorized(url: String, bearer: String): String? = runCatching {
+internal data class AppleLyricsResponse(val status: Int, val body: String?)
+
+internal fun lyricsGetAuthorized(url: String, bearer: String): AppleLyricsResponse? = runCatching {
     val request = Request.Builder().url(url)
         .header("User-Agent", LYRICS_AGENT)
         .header("Accept", "application/json")
@@ -79,7 +88,8 @@ internal fun lyricsGetAuthorized(url: String, bearer: String): String? = runCatc
         .header("Origin", "https://music.apple.com")
         .header("Referer", "https://music.apple.com/")
         .build()
-    client.newCall(request).execute().use { response ->
-        if (response.isSuccessful) response.body?.string() else null
+    if (!request.url.isHttps || request.url.host != "amp-api.music.apple.com" || request.url.port != 443) return null
+    authenticatedFastClient.newCall(request).execute().use { response ->
+        AppleLyricsResponse(response.code, if (response.isSuccessful) response.body?.string() else null)
     }
 }.getOrNull()

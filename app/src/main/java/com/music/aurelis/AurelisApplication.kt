@@ -26,7 +26,7 @@ import com.music.aurelis.ui.player.AndroidPlayerHost
 import com.music.aurelis.ui.player.PlayerPlatform
 import com.music.aurelis.data.canvas.CanvasCache
 import com.music.aurelis.data.smb.SmbCoverFetcher
-import com.music.aurelis.data.webdav.WebDavCoilAuth
+import com.music.aurelis.data.webdav.WebDavAuth
 import com.music.aurelis.data.canvas.SpotifyToken
 import com.music.aurelis.data.spotify.SpotifyLibrary
 import com.music.aurelis.playback.AudioCache
@@ -225,6 +225,7 @@ class AurelisApplication : Application(), SingletonImageLoader.Factory, Configur
                         .build(),
                 )
             }
+            .addNetworkInterceptor(WebDavAuth.networkInterceptor)
             .build()
     }
 
@@ -239,12 +240,7 @@ class AurelisApplication : Application(), SingletonImageLoader.Factory, Configur
      */
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)
-            // Covers on the WebDAV server need the credential or every one
-            // of them 401s — which reads as "this track has no artwork".
-            // Coil's own transport never sees Http.client's interceptor, so
-            // the header is attached per request instead. See WebDavCoilAuth.
             .components {
-                add(WebDavCoilAuth())
                 // Covers filed on the SMB share; anything else falls
                 // through to Coil's own fetchers. See SmbCoverFetcher.
                 add(SmbCoverFetcher.Factory())

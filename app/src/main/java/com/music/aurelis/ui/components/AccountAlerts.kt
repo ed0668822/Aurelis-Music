@@ -70,6 +70,9 @@ fun ListenBrainzTokenAlert(
     hazeState: HazeState,
     tokenInput: String,
     onTokenInputChange: (String) -> Unit,
+    loading: Boolean,
+    error: String?,
+    onDisconnect: (() -> Unit)?,
     onSave: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -97,14 +100,34 @@ fun ListenBrainzTokenAlert(
                 value = tokenInput,
                 onValueChange = onTokenInputChange,
                 placeholder = stringResource(R.string.api_token),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { onSave() }),
+                enabled = !loading,
+                isPassword = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { if (!loading && tokenInput.isNotBlank()) onSave() }),
+            )
+            if (error != null) {
+                Text(error, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        AlertRule()
+        AlertAction(
+            label = stringResource(if (loading) R.string.checking else R.string.save),
+            emphasised = true,
+            onClick = onSave,
+            enabled = !loading && tokenInput.isNotBlank(),
+        )
+        if (onDisconnect != null) {
+            AlertRule()
+            AlertAction(
+                label = stringResource(R.string.disconnect),
+                emphasised = false,
+                onClick = onDisconnect,
+                enabled = !loading,
+                destructive = true,
             )
         }
         AlertRule()
-        AlertAction(label = stringResource(R.string.save), emphasised = true, onClick = onSave)
-        AlertRule()
-        AlertAction(label = stringResource(R.string.cancel), emphasised = false, onClick = onDismiss)
+        AlertAction(label = stringResource(R.string.cancel), emphasised = false, onClick = onDismiss, enabled = !loading)
     }
 }
 

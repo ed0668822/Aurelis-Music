@@ -9,6 +9,7 @@
     <cloud-backup>
         <exclude domain="sharedpref" path="aurelis_discord_oauth.xml" />
         <exclude domain="sharedpref" path="aurelis_auth.xml" />
+        <exclude domain="sharedpref" path="aurelis_spotify_session_secure.xml" />
         <exclude domain="sharedpref" path="aurelis_auth_plain.xml" />
         <exclude domain="sharedpref" path="aurelis_sources.xml" />
         <exclude domain="sharedpref" path="aurelis_sources_plain.xml" />
@@ -28,6 +29,7 @@
     <device-transfer>
         <exclude domain="sharedpref" path="aurelis_discord_oauth.xml" />
         <exclude domain="sharedpref" path="aurelis_auth.xml" />
+        <exclude domain="sharedpref" path="aurelis_spotify_session_secure.xml" />
         <exclude domain="sharedpref" path="aurelis_auth_plain.xml" />
         <exclude domain="sharedpref" path="aurelis_sources.xml" />
         <exclude domain="sharedpref" path="aurelis_sources_plain.xml" />

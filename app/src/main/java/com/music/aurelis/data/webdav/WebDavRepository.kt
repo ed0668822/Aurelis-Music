@@ -22,12 +22,12 @@ object WebDavRepository {
         WebDavConfig.isConfigured(AppSettings.webdavUrl.value)
 
     suspend fun getSongs(): List<Song> = withContext(Dispatchers.IO) {
-        val url = AppSettings.webdavUrl.value
-        if (!WebDavConfig.isConfigured(url)) return@withContext emptyList()
+        val connection = AppSettings.webDavConnection
+        if (!WebDavConfig.isConfigured(connection.url)) return@withContext emptyList()
         val listing = WebDavClient.listLibrary(
-            baseUrl = url,
-            username = AppSettings.webdavUsername.value,
-            password = AppSettings.webdavPassword.value,
+            baseUrl = connection.url,
+            username = connection.username,
+            password = connection.password,
         ).getOrNull() ?: return@withContext emptyList()
         val artByDir = listing.images.groupBy { dirKey(it.url) }
         listing.audio.map { entry ->

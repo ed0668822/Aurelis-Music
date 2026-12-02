@@ -25,6 +25,21 @@ class AuthStore(context: Context) {
     private val prefs: SharedPreferences =
         EncryptedPrefs.open(context, "aurelis_auth", "aurelis_auth_plain")
 
+    /** Move a credential out of the backup-eligible settings file before returning it. */
+    internal fun serviceSecret(key: String, legacy: SharedPreferences): String {
+        val current = prefs.getString(key, null)
+        val old = legacy.getString(key, null)
+        if (old != null && (current != null || prefs.edit().putString(key, old).commit())) {
+            legacy.edit().remove(key).apply()
+        }
+        return current ?: old.orEmpty()
+    }
+
+    internal fun setServiceSecret(key: String, value: String, legacy: SharedPreferences) {
+        prefs.edit().putString(key, value).apply()
+        legacy.edit().remove(key).apply()
+    }
+
     var cookie: String?
         get() = prefs.getString(KEY_COOKIE, null)
         set(value) = prefs.edit().putString(KEY_COOKIE, value).apply()

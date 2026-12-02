@@ -91,7 +91,12 @@ object PaxSenix {
             .addQueryParameter("limit", "10")
             .addQueryParameter("l", "en-US")
             .build()
-        val root = lyricsGetAuthorized(url.toString(), token)
+        val first = lyricsGetAuthorized(url.toString(), token)
+        val response = if (first?.status == 401 || first?.status == 403) {
+            cachedAppleToken.compareAndSet(token, null)
+            appleToken()?.let { lyricsGetAuthorized(url.toString(), it) }
+        } else first
+        val root = response?.body
             ?.let { runCatching { lyricsJson.parseToJsonElement(it) }.getOrNull() }
             ?: return null
         return bestCandidate(root, title, artist, durationMs)?.id

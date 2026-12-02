@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import com.music.aurelis.ui.icons.SfIcons
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -17,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import com.music.aurelis.ui.components.IosSwitch
 import com.music.aurelis.ui.theme.stableStatusBarInsets
@@ -31,8 +33,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.auth.clearSpotifyWebSession
+import com.music.aurelis.auth.normalizeSpotifySession
 import com.music.aurelis.R
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -43,7 +49,8 @@ fun SpotifyCanvasAuthScreen(
     val currentToken by AppSettings.spotifySpdcToken.collectAsStateWithLifecycle()
     val autoHidePlayer by AppSettings.spotifyCanvasAutoHide.collectAsStateWithLifecycle()
     val prioritizeSpotify by AppSettings.prioritizeSpotifyCanvas.collectAsStateWithLifecycle()
-    var tokenInput by remember(currentToken) { mutableStateOf(currentToken) }
+    var tokenInput by remember { mutableStateOf("") }
+    var saveFailed by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -97,20 +104,43 @@ fun SpotifyCanvasAuthScreen(
 
             OutlinedTextField(
                 value = tokenInput,
-                onValueChange = { tokenInput = it },
+                onValueChange = { if (it.length <= 4096) tokenInput = it; saveFailed = false },
                 label = { Text(stringResource(R.string.spdc_token)) },
                 modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
-                singleLine = true
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
+                isError = saveFailed,
+                supportingText = if (saveFailed) {
+                    { Text(stringResource(R.string.unknown_error)) }
+                } else null,
             )
 
             Button(
-                onClick = { 
-                    AppSettings.setSpotifySpdcToken(tokenInput.trim())
-                    onNavigateUp()
+                enabled = normalizeSpotifySession(tokenInput) != null,
+                onClick = {
+                    if (AppSettings.setSpotifySpdcToken(tokenInput)) {
+                        tokenInput = ""
+                        onNavigateUp()
+                    } else saveFailed = true
                 },
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(stringResource(R.string.save))
+            }
+            if (currentToken.isNotBlank()) {
+                OutlinedButton(
+                    onClick = {
+                        if (AppSettings.setSpotifySpdcToken("")) {
+                            tokenInput = ""
+                            runCatching { clearSpotifyWebSession() }
+                            saveFailed = false
+                        } else saveFailed = true
+                    },
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                ) {
+                    Text(stringResource(R.string.spotify_disconnect))
+                }
             }
         }
     }

@@ -66,6 +66,13 @@ object LastFM {
 
     private val client by lazy {
         HttpClient(OkHttp) {
+            followRedirects = false
+            engine {
+                config {
+                    followRedirects(false)
+                    followSslRedirects(false)
+                }
+            }
             install(ContentNegotiation) {
                 json(json)
             }
@@ -88,7 +95,7 @@ object LastFM {
         extra: Map<String, String> = emptyMap(),
         format: String = "json",
     ) {
-        headers.append(HttpHeaders.UserAgent, "Aurelis (https://github.com/kushagrasinghx/BitChord)")
+        headers.append(HttpHeaders.UserAgent, "Aurelis (https://github.com/ed0668822/Aurelis-Music)")
         val paramsForSig =
             mutableMapOf(
                 "method" to method,
@@ -137,11 +144,15 @@ object LastFM {
     suspend fun getMobileSession(
         username: String,
         password: String,
-    ) = runCatching {
-        postAndDecode<Authentication>(
-            method = "auth.getMobileSession",
-            extra = mapOf("username" to username, "password" to password),
-        )
+    ): Result<Authentication> = runCatching {
+        val config = runtimeConfig.copy(endpoint = DEFAULT_API_ENDPOINT, sessionKey = null)
+        json.decodeFromString<Authentication>(
+            postAndRead(
+                method = "auth.getMobileSession",
+                config = config,
+                extra = mapOf("username" to username, "password" to password),
+            ),
+        ).also { require(it.session.key.isNotBlank() && it.session.name.isNotBlank()) }
     }
 
     class LastFmException(
@@ -158,7 +169,7 @@ object LastFM {
     ) = runCatching {
         postAndRead(
             method = "track.updateNowPlaying",
-            sessionKey = requireSessionKey(),
+            useCurrentSession = true,
             extra =
                 buildMap {
                     put("artist", artist)
@@ -180,7 +191,7 @@ object LastFM {
     ) = runCatching {
         postAndRead(
             method = "track.scrobble",
-            sessionKey = requireSessionKey(),
+            useCurrentSession = true,
             extra =
                 buildMap {
                     put("artist[0]", artist)
@@ -251,8 +262,6 @@ object LastFM {
         ).toString()
     }
 
-    private fun requireSessionKey(): String = runtimeConfig.sessionKey ?: throw LastFmException(9, "Session key missing")
-
     private suspend inline fun <reified T> postAndDecode(
         method: String,
         sessionKey: String? = null,
@@ -270,15 +279,21 @@ object LastFM {
         method: String,
         sessionKey: String? = null,
         extra: Map<String, String> = emptyMap(),
+        useCurrentSession: Boolean = false,
+        config: RuntimeConfig = runtimeConfig,
     ): String {
-        val config = runtimeConfig
+        val endpoint = URI(config.endpoint)
+        require(endpoint.scheme == "https" && endpoint.userInfo == null) { "Last.fm requires a safe HTTPS endpoint" }
+        val key = if (useCurrentSession) {
+            config.sessionKey?.takeIf(String::isNotBlank) ?: throw LastFmException(9, "Session key missing")
+        } else sessionKey
         val response =
             client.post(config.endpoint) {
                 lastfmParams(
                     method = method,
                     apiKey = config.apiKey,
                     secret = config.secret,
-                    sessionKey = sessionKey,
+                    sessionKey = key,
                     extra = extra,
                 )
             }
