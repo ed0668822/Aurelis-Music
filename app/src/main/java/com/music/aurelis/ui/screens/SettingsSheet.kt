@@ -168,6 +168,7 @@ import com.music.aurelis.data.scrobbling.LastFM
 import com.music.aurelis.data.listentogether.ListenTogether
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.IntelligenceMemory
+import com.music.aurelis.intelligence.model.ModelDownloadWorker
 import com.music.aurelis.playback.ReplayGainMode
 import com.music.aurelis.data.settings.AurelisFeatures
 import com.music.aurelis.data.settings.LocalProfile
@@ -320,6 +321,8 @@ fun SettingsScreen(
     val hideRecents by AppSettings.hideRecents.collectAsStateWithLifecycle()
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
     val intelligenceEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
+    val downloadedModel by ModelDownloadWorker.downloadedVersion.collectAsStateWithLifecycle()
+    val modelReady = ModelDownloadWorker.runtimeReady
     val intelligenceHome by AppSettings.intelligenceHome.collectAsStateWithLifecycle()
     val intelligenceLibrary by AppSettings.intelligenceLibrary.collectAsStateWithLifecycle()
     val intelligenceAutoplay by AppSettings.intelligenceAutoplay.collectAsStateWithLifecycle()
@@ -334,6 +337,8 @@ fun SettingsScreen(
     val intelligenceDetailScroll = key(intelligencePage) { rememberScrollState() }
     val aiState = when {
         aiDiagnostics.storageError -> R.string.intelligence_storage_error
+        !modelReady && downloadedModel != null -> R.string.intelligence_model_pending_validation
+        !modelReady -> R.string.intelligence_model_pending_download
         !intelligenceEnabled -> R.string.intelligence_paused
         learned.tracks.isEmpty() -> R.string.intelligence_waiting
         else -> R.string.intelligence_profile_ready
@@ -1126,9 +1131,10 @@ fun SettingsScreen(
                         badge = stringResource(R.string.intelligence_beta),
                         subtitle = stringResource(aiState) + " · " + stringResource(R.string.intelligence_profile_private),
                         trailing = {
-                            IosSwitch(checked = intelligenceEnabled, onCheckedChange = AppSettings::setIntelligenceEnabled)
+                            IosSwitch(checked = intelligenceEnabled, enabled = modelReady,
+                                onCheckedChange = AppSettings::setIntelligenceEnabled)
                         },
-                        onClick = { AppSettings.setIntelligenceEnabled(!intelligenceEnabled) },
+                        onClick = if (modelReady) ({ AppSettings.setIntelligenceEnabled(!intelligenceEnabled) }) else null,
                     )
                 }
             }

@@ -505,7 +505,7 @@ object AppSettings {
     val hideHomeVideos = MutableStateFlow(false)
 
     /** Home's Top Picks for You shelf. */
-    val intelligenceEnabled = MutableStateFlow(true)
+    val intelligenceEnabled = MutableStateFlow(false)
     val intelligenceHome = MutableStateFlow(true)
     val intelligenceLibrary = MutableStateFlow(false)
     val intelligenceAutoplay = MutableStateFlow(true)
@@ -1127,7 +1127,8 @@ object AppSettings {
         preferMusicOnly.value = prefs.getBoolean(KEY_PREFER_MUSIC_ONLY, false)
         hideRecents.value = prefs.getBoolean(KEY_HIDE_RECENTS, false)
         hideHomeVideos.value = prefs.getBoolean(KEY_HIDE_HOME_VIDEOS, false)
-        intelligenceEnabled.value = prefs.getBoolean(KEY_INTELLIGENCE_ENABLED, true)
+        intelligenceEnabled.value = com.music.aurelis.intelligence.model.ModelDownloadWorker.runtimeReady &&
+            prefs.getBoolean(KEY_INTELLIGENCE_ENABLED, true)
         intelligenceHome.value = prefs.getBoolean(KEY_INTELLIGENCE_HOME, true)
         intelligenceLibrary.value = prefs.getBoolean(KEY_INTELLIGENCE_LIBRARY, false)
         intelligenceAutoplay.value = prefs.getBoolean(KEY_INTELLIGENCE_AUTOPLAY, true)
@@ -1662,6 +1663,7 @@ object AppSettings {
     }
 
     fun setIntelligenceEnabled(value: Boolean) {
+        if (value && !com.music.aurelis.intelligence.model.ModelDownloadWorker.runtimeReady) return
         val wasEnabled = intelligenceEnabled.value
         intelligenceEnabled.value = value
         if (wasEnabled && !value) com.music.aurelis.intelligence.IntelligenceMemory.pauseSession()

@@ -48,24 +48,33 @@ internal class NeuralPreferenceModel private constructor(
         private const val LR = 0.003
         private const val L2 = 0.001
 
+        const val MIN_EXAMPLES_PER_CLASS = 2
+
+        // Keep diagnostics and training in agreement about what qualifies as evidence.
+        fun evidenceClass(row: LearnedTrack): Int = when {
+            row.rating == -1 -> -1
+            row.rating == 1 -> 1
+            row.plays > 0 && row.plays > row.skips -> 1
+            row.skips >= 2 && row.skips > row.plays -> -1
+            else -> 0
+        }
+
         private data class Example(val row: LearnedTrack, val target: Double, val weight: Double)
         private data class Sample(val x: DoubleArray, val y: Double, val weight: Double)
 
         fun fit(rows: Collection<LearnedTrack>, limit: Int, checkpoint: () -> Unit = {}): NeuralPreferenceModel? {
             if (limit < 4) return null
             val observed = rows.sortedByDescending { it.last }.mapNotNull { row ->
-                when {
-                    row.rating == -1 -> Example(row, 0.0, 2.0)
-                    row.rating == 1 -> Example(row, 1.0, 2.0)
-                    row.plays > 0 && row.plays > row.skips -> Example(row, 1.0, 1.0)
-                    row.skips >= 2 && row.skips > row.plays -> Example(row, 0.0, 0.65)
+                when (evidenceClass(row)) {
+                    -1 -> Example(row, 0.0, if (row.rating == -1) 2.0 else 0.65)
+                    1 -> Example(row, 1.0, if (row.rating == 1) 2.0 else 1.0)
                     else -> null
                 }
             }
             val cap = limit.coerceAtMost(128) / 2
             val positive = observed.filter { it.target == 1.0 }.take(cap)
             val negative = observed.filter { it.target == 0.0 }.take(cap)
-            if (positive.size < 2 || negative.size < 2) return null
+            if (positive.size < MIN_EXAMPLES_PER_CLASS || negative.size < MIN_EXAMPLES_PER_CLASS) return null
             val selected = positive + negative
             val artists = selected.mapNotNull { key(it.row.artist) }.toSet()
             val albums = selected.mapNotNull { albumKey(key(it.row.artist), it.row.album) }.toSet()
