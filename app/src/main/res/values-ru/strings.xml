@@ -1686,4 +1686,20 @@
     <string name="backup_unlock">Разблокировать</string>
     <string name="backup_create_again">Повторите экспорт и введите пароль ещё раз.</string>
     <string name="backup_picker_missing">Средство выбора файлов недоступно.</string>
+    <string name="intelligence_memory_storage">Сохранённая память</string>
+    <string name="intelligence_memory_storage_description">Сохранено треков: %1$d · Примерный объём данных на устройстве: %2$s. Это не расход ОЗУ и не размер модели.</string>
+    <string name="intelligence_memory_signal_counts">Прослушивания: %1$d · Ранние пропуски: %2$d\nОтметки «Нравится»: %3$d · «Не нравится»: %4$d\nАкустические сигнатуры: %5$d</string>
+    <string name="intelligence_profile_training_paused">Обучение приостановлено.</string>
+    <string name="intelligence_profile_training_limited">Нейронное обучение ограничено режимом производительности или состоянием устройства.</string>
+    <string name="intelligence_profile_training_needs_evidence">Продолжается сбор достаточного числа положительных и отрицательных примеров.</string>
+    <string name="intelligence_profile_training_ready">Нейронный профиль готов для текущей памяти.</string>
+    <string name="intelligence_profile_training_previous">Во время обработки новых данных используется предыдущий нейронный профиль.</string>
+    <string name="intelligence_profile_training_adaptive">Адаптивный профиль активен; последнее обучение не дало пригодного нейронного профиля.</string>
+    <string name="intelligence_profile_training_pending">Ожидание следующего фонового обучения.</string>
+    <string name="intelligence_local_architecture">Локальная модель предпочтений: %1$s\nПараметры: %2$,d</string>
+    <string name="intelligence_model_pending_download">Неактивно: нет совместимой модели</string>
+    <string name="intelligence_model_pending_validation">Неактивно: загруженная модель ожидает проверки</string>
+    <string name="intelligence_model_auto_download">Автоматическая загрузка по Wi-Fi после публикации модели</string>
+    <string name="intelligence_model_candidate_version">Модель-кандидат v%1$d загружена. Неактивна.</string>
+    <string name="intelligence_model_target">Цель улучшенного кодировщика: около 10 миллионов параметров в FP32.</string>
 </resources>

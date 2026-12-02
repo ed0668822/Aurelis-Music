@@ -1630,4 +1630,20 @@
     <string name="backup_unlock">解鎖</string>
     <string name="backup_create_again">請重新匯出並再次輸入密語。</string>
     <string name="backup_picker_missing">沒有可用的檔案選擇器。</string>
+    <string name="intelligence_memory_storage">已儲存的記憶</string>
+    <string name="intelligence_memory_storage_description">已保留 %1$d 首歌曲 · 裝置上的預估資料量：%2$s。這不是 RAM 或模型大小。</string>
+    <string name="intelligence_memory_signal_counts">播放：%1$d · 提早跳過：%2$d\n喜歡：%3$d · 不喜歡：%4$d\n聲學特徵簽章：%5$d</string>
+    <string name="intelligence_profile_training_paused">學習已暫停。</string>
+    <string name="intelligence_profile_training_limited">神經網路學習受到效能模式或裝置狀態限制。</string>
+    <string name="intelligence_profile_training_needs_evidence">仍在收集足夠的正面與負面樣本。</string>
+    <string name="intelligence_profile_training_ready">目前記憶的神經網路偏好設定檔已就緒。</string>
+    <string name="intelligence_profile_training_previous">處理新資料時使用先前的神經網路設定檔。</string>
+    <string name="intelligence_profile_training_adaptive">自適應設定檔已啟用；最近一次訓練未產生可用的神經網路設定檔。</string>
+    <string name="intelligence_profile_training_pending">正在等待下一次背景訓練。</string>
+    <string name="intelligence_local_architecture">本機偏好模型：%1$s\n參數：%2$,d</string>
+    <string name="intelligence_model_pending_download">未啟用：沒有可用的相容模型</string>
+    <string name="intelligence_model_pending_validation">未啟用：已下載的模型等待驗證</string>
+    <string name="intelligence_model_auto_download">模型發布時透過 Wi-Fi 自動下載</string>
+    <string name="intelligence_model_candidate_version">已下載候選模型 v%1$d，尚未啟用。</string>
+    <string name="intelligence_model_target">進階編碼器目標：約 1000 萬個 FP32 參數。</string>
 </resources>

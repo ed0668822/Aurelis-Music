@@ -1680,4 +1680,20 @@
     <string name="backup_unlock">פתיחת נעילה</string>
     <string name="backup_create_again">יש לייצא שוב ולהזין מחדש את הביטוי הסודי.</string>
     <string name="backup_picker_missing">לא זמין כלי לבחירת מסמכים.</string>
+    <string name="intelligence_memory_storage">זיכרון שמור</string>
+    <string name="intelligence_memory_storage_description">%1$d רצועות נשמרו · נפח נתונים משוער במכשיר: %2$s. זה אינו נפח RAM או גודל המודל.</string>
+    <string name="intelligence_memory_signal_counts">השמעות: %1$d · דילוגים מוקדמים: %2$d\nאהבתי: %3$d · לא אהבתי: %4$d\nחתימות אקוסטיות: %5$d</string>
+    <string name="intelligence_profile_training_paused">הלמידה מושהית.</string>
+    <string name="intelligence_profile_training_limited">הלמידה העצבית מוגבלת עקב מצב הביצועים או תנאי המכשיר.</string>
+    <string name="intelligence_profile_training_needs_evidence">עדיין נאספות מספיק דוגמאות חיוביות ושליליות.</string>
+    <string name="intelligence_profile_training_ready">הפרופיל העצבי מוכן עבור הזיכרון הנוכחי.</string>
+    <string name="intelligence_profile_training_previous">הפרופיל העצבי הקודם משמש בזמן עיבוד נתונים חדשים.</string>
+    <string name="intelligence_profile_training_adaptive">הפרופיל ההסתגלותי פעיל; האימון האחרון לא יצר פרופיל עצבי שמיש.</string>
+    <string name="intelligence_profile_training_pending">ממתין לאימון הבא ברקע.</string>
+    <string name="intelligence_local_architecture">מודל העדפות מקומי: %1$s\nפרמטרים: %2$,d</string>
+    <string name="intelligence_model_pending_download">לא פעיל: אין מודל תואם זמין</string>
+    <string name="intelligence_model_pending_validation">לא פעיל: המודל שהורד ממתין לאימות</string>
+    <string name="intelligence_model_auto_download">הורדה אוטומטית ב-Wi-Fi בעת פרסום מודל</string>
+    <string name="intelligence_model_candidate_version">מודל מועמד v%1$d הורד. אינו פעיל.</string>
+    <string name="intelligence_model_target">יעד המקודד המתקדם: כ-10 מיליון פרמטרים ב-FP32.</string>
 </resources>

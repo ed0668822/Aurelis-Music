@@ -1652,4 +1652,20 @@
     <string name="backup_unlock">Entsperren</string>
     <string name="backup_create_again">Exportiere erneut und gib die Passphrase noch einmal ein.</string>
     <string name="backup_picker_missing">Keine Dateiauswahl verfügbar.</string>
+    <string name="intelligence_memory_storage">Gespeicherter Lernspeicher</string>
+    <string name="intelligence_memory_storage_description">%1$d Titel gespeichert · %2$s geschätzte Gerätedaten. Dies ist weder der RAM-Verbrauch noch die Modellgröße.</string>
+    <string name="intelligence_memory_signal_counts">Wiedergaben: %1$d · Frühes Überspringen: %2$d\nGefällt mir: %3$d · Gefällt mir nicht: %4$d\nAkustische Signaturen: %5$d</string>
+    <string name="intelligence_profile_training_paused">Das Lernen ist pausiert.</string>
+    <string name="intelligence_profile_training_limited">Das neuronale Lernen ist durch den Leistungsmodus oder Gerätezustand eingeschränkt.</string>
+    <string name="intelligence_profile_training_needs_evidence">Es werden noch ausreichend positive und negative Beispiele gesammelt.</string>
+    <string name="intelligence_profile_training_ready">Das neuronale Profil ist für den aktuellen Speicher bereit.</string>
+    <string name="intelligence_profile_training_previous">Das vorherige neuronale Profil wird verwendet, während neue Daten verarbeitet werden.</string>
+    <string name="intelligence_profile_training_adaptive">Das adaptive Profil ist aktiv; das letzte Training ergab kein nutzbares neuronales Profil.</string>
+    <string name="intelligence_profile_training_pending">Warten auf das nächste Training im Hintergrund.</string>
+    <string name="intelligence_local_architecture">Lokales Präferenzmodell: %1$s\nParameter: %2$,d</string>
+    <string name="intelligence_model_pending_download">Inaktiv: Kein kompatibles Modell verfügbar</string>
+    <string name="intelligence_model_pending_validation">Inaktiv: Heruntergeladenes Modell wartet auf Validierung</string>
+    <string name="intelligence_model_auto_download">Automatischer WLAN-Download bei Veröffentlichung eines Modells</string>
+    <string name="intelligence_model_candidate_version">Kandidat v%1$d heruntergeladen. Nicht aktiv.</string>
+    <string name="intelligence_model_target">Ziel des erweiterten Encoders: etwa 10 Millionen Parameter in FP32.</string>
 </resources>

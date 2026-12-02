@@ -1657,4 +1657,20 @@
     <string name="backup_unlock">Desbloquear</string>
     <string name="backup_create_again">Exporte novamente e digite outra vez a frase secreta.</string>
     <string name="backup_picker_missing">Nenhum seletor de arquivos disponível.</string>
+    <string name="intelligence_memory_storage">Memória guardada</string>
+    <string name="intelligence_memory_storage_description">%1$d faixas guardadas · %2$s de dados estimados no dispositivo. Não é a RAM nem o tamanho do modelo.</string>
+    <string name="intelligence_memory_signal_counts">Reproduções: %1$d · Saltos antecipados: %2$d\nGostos: %3$d · Não gostos: %4$d\nAssinaturas acústicas: %5$d</string>
+    <string name="intelligence_profile_training_paused">A aprendizagem está em pausa.</string>
+    <string name="intelligence_profile_training_limited">A aprendizagem neuronal está limitada pelo modo de desempenho ou pelas condições do dispositivo.</string>
+    <string name="intelligence_profile_training_needs_evidence">Ainda a recolher exemplos positivos e negativos suficientes.</string>
+    <string name="intelligence_profile_training_ready">O perfil neuronal está pronto para a memória atual.</string>
+    <string name="intelligence_profile_training_previous">A utilizar o perfil neuronal anterior enquanto são processados novos dados.</string>
+    <string name="intelligence_profile_training_adaptive">O perfil adaptativo está ativo; o último treino não gerou um perfil neuronal utilizável.</string>
+    <string name="intelligence_profile_training_pending">A aguardar o próximo treino em segundo plano.</string>
+    <string name="intelligence_local_architecture">Modelo local de preferências: %1$s\nParâmetros: %2$,d</string>
+    <string name="intelligence_model_pending_download">Inativo: nenhum modelo compatível disponível</string>
+    <string name="intelligence_model_pending_validation">Inativo: modelo descarregado a aguardar validação</string>
+    <string name="intelligence_model_auto_download">Transferência automática por Wi-Fi quando um modelo for publicado</string>
+    <string name="intelligence_model_candidate_version">Candidato v%1$d descarregado. Não está ativo.</string>
+    <string name="intelligence_model_target">Objetivo do codificador avançado: cerca de 10 milhões de parâmetros em FP32.</string>
 </resources>

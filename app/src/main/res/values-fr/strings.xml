@@ -1653,4 +1653,20 @@
     <string name="backup_unlock">Déverrouiller</string>
     <string name="backup_create_again">Relancez l’exportation et saisissez à nouveau la phrase secrète.</string>
     <string name="backup_picker_missing">Aucun sélecteur de fichiers disponible.</string>
+    <string name="intelligence_memory_storage">Mémoire enregistrée</string>
+    <string name="intelligence_memory_storage_description">%1$d titres conservés · %2$s de données estimées sur l’appareil. Ce n’est ni la RAM ni la taille du modèle.</string>
+    <string name="intelligence_memory_signal_counts">Lectures : %1$d · Sauts précoces : %2$d\nJ’aime : %3$d · Je n’aime pas : %4$d\nSignatures acoustiques : %5$d</string>
+    <string name="intelligence_profile_training_paused">L’apprentissage est suspendu.</string>
+    <string name="intelligence_profile_training_limited">L’apprentissage neuronal est limité par le mode de performance ou les conditions de l’appareil.</string>
+    <string name="intelligence_profile_training_needs_evidence">Collecte en cours d’exemples positifs et négatifs suffisants.</string>
+    <string name="intelligence_profile_training_ready">Le profil neuronal est prêt pour la mémoire actuelle.</string>
+    <string name="intelligence_profile_training_previous">Le profil neuronal précédent est utilisé pendant le traitement des nouvelles données.</string>
+    <string name="intelligence_profile_training_adaptive">Le profil adaptatif est actif ; le dernier entraînement n’a pas produit de profil neuronal utilisable.</string>
+    <string name="intelligence_profile_training_pending">En attente du prochain entraînement en arrière-plan.</string>
+    <string name="intelligence_local_architecture">Modèle local de préférences : %1$s\nParamètres : %2$,d</string>
+    <string name="intelligence_model_pending_download">Inactif : aucun modèle compatible disponible</string>
+    <string name="intelligence_model_pending_validation">Inactif : modèle téléchargé en attente de validation</string>
+    <string name="intelligence_model_auto_download">Téléchargement automatique en Wi-Fi à la publication du modèle</string>
+    <string name="intelligence_model_candidate_version">Candidat v%1$d téléchargé. Inactif.</string>
+    <string name="intelligence_model_target">Objectif de l’encodeur avancé : environ 10 millions de paramètres en FP32.</string>
 </resources>

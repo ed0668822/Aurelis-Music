@@ -1502,4 +1502,20 @@
     <string name="backup_unlock">잠금 해제</string>
     <string name="backup_create_again">다시 내보내고 암호 문구를 재입력하세요.</string>
     <string name="backup_picker_missing">파일 선택 기능을 사용할 수 없습니다.</string>
+    <string name="intelligence_memory_storage">저장된 메모리</string>
+    <string name="intelligence_memory_storage_description">저장된 곡 %1$d개 · 기기 내 예상 데이터 %2$s. RAM 사용량이나 모델 크기가 아닙니다.</string>
+    <string name="intelligence_memory_signal_counts">재생: %1$d · 조기 건너뛰기: %2$d\n좋아요: %3$d · 싫어요: %4$d\n음향 서명: %5$d</string>
+    <string name="intelligence_profile_training_paused">학습이 일시 중지되었습니다.</string>
+    <string name="intelligence_profile_training_limited">성능 모드 또는 기기 상태에 따라 신경망 학습이 제한됩니다.</string>
+    <string name="intelligence_profile_training_needs_evidence">충분한 긍정 및 부정 사례를 수집 중입니다.</string>
+    <string name="intelligence_profile_training_ready">현재 메모리에 대한 신경망 프로필이 준비되었습니다.</string>
+    <string name="intelligence_profile_training_previous">새 데이터를 처리하는 동안 이전 신경망 프로필을 사용합니다.</string>
+    <string name="intelligence_profile_training_adaptive">적응형 프로필이 활성화되어 있습니다. 최근 학습에서 사용 가능한 신경망 프로필을 얻지 못했습니다.</string>
+    <string name="intelligence_profile_training_pending">다음 백그라운드 학습을 기다리는 중입니다.</string>
+    <string name="intelligence_local_architecture">로컬 선호도 모델: %1$s\n매개변수: %2$,d</string>
+    <string name="intelligence_model_pending_download">비활성: 호환 모델 없음</string>
+    <string name="intelligence_model_pending_validation">비활성: 다운로드된 모델의 검증 대기 중</string>
+    <string name="intelligence_model_auto_download">모델이 공개되면 Wi-Fi로 자동 다운로드</string>
+    <string name="intelligence_model_candidate_version">후보 모델 v%1$d 다운로드 완료. 비활성 상태입니다.</string>
+    <string name="intelligence_model_target">고급 인코더 목표: FP32 매개변수 약 1,000만 개.</string>
 </resources>

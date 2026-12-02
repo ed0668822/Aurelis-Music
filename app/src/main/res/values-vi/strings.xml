@@ -1568,4 +1568,20 @@
     <string name="backup_unlock">Mở khóa</string>
     <string name="backup_create_again">Xuất lại và nhập lại cụm mật khẩu.</string>
     <string name="backup_picker_missing">Không có trình chọn tệp.</string>
+    <string name="intelligence_memory_storage">Bộ nhớ đã lưu</string>
+    <string name="intelligence_memory_storage_description">Đã lưu %1$d bài hát · Dữ liệu ước tính trên thiết bị: %2$s. Đây không phải RAM hoặc kích thước mô hình.</string>
+    <string name="intelligence_memory_signal_counts">Lượt phát: %1$d · Bỏ qua sớm: %2$d\nLượt thích: %3$d · Không thích: %4$d\nDấu hiệu âm học: %5$d</string>
+    <string name="intelligence_profile_training_paused">Quá trình học đang tạm dừng.</string>
+    <string name="intelligence_profile_training_limited">Việc học mạng nơ-ron bị giới hạn bởi chế độ hiệu năng hoặc tình trạng thiết bị.</string>
+    <string name="intelligence_profile_training_needs_evidence">Đang thu thập đủ ví dụ tích cực và tiêu cực.</string>
+    <string name="intelligence_profile_training_ready">Hồ sơ mạng nơ-ron đã sẵn sàng cho bộ nhớ hiện tại.</string>
+    <string name="intelligence_profile_training_previous">Sử dụng hồ sơ mạng nơ-ron trước đó khi xử lý dữ liệu mới.</string>
+    <string name="intelligence_profile_training_adaptive">Hồ sơ thích ứng đang hoạt động; lần huấn luyện gần nhất không tạo được hồ sơ mạng nơ-ron khả dụng.</string>
+    <string name="intelligence_profile_training_pending">Đang chờ lần huấn luyện nền tiếp theo.</string>
+    <string name="intelligence_local_architecture">Mô hình sở thích cục bộ: %1$s\nTham số: %2$,d</string>
+    <string name="intelligence_model_pending_download">Không hoạt động: chưa có mô hình tương thích</string>
+    <string name="intelligence_model_pending_validation">Không hoạt động: mô hình đã tải xuống đang chờ xác thực</string>
+    <string name="intelligence_model_auto_download">Tự động tải qua Wi-Fi khi mô hình được công bố</string>
+    <string name="intelligence_model_candidate_version">Đã tải mô hình ứng viên v%1$d. Chưa hoạt động.</string>
+    <string name="intelligence_model_target">Mục tiêu bộ mã hóa nâng cao: khoảng 10 triệu tham số FP32.</string>
 </resources>

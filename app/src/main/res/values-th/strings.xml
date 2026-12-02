@@ -1634,4 +1634,20 @@
     <string name="backup_unlock">ปลดล็อก</string>
     <string name="backup_create_again">ส่งออกอีกครั้งและป้อนรหัสผ่านใหม่</string>
     <string name="backup_picker_missing">ไม่มีตัวเลือกไฟล์ให้ใช้งาน</string>
+    <string name="intelligence_memory_storage">หน่วยความจำที่บันทึกไว้</string>
+    <string name="intelligence_memory_storage_description">เก็บไว้ %1$d เพลง · ข้อมูลโดยประมาณบนอุปกรณ์ %2$s ไม่ใช่ RAM หรือขนาดโมเดล</string>
+    <string name="intelligence_memory_signal_counts">การเล่น: %1$d · การข้ามก่อนเวลา: %2$d\nชอบ: %3$d · ไม่ชอบ: %4$d\nลายเซ็นเสียง: %5$d</string>
+    <string name="intelligence_profile_training_paused">หยุดการเรียนรู้ชั่วคราว</string>
+    <string name="intelligence_profile_training_limited">การเรียนรู้ของโครงข่ายประสาทถูกจำกัดด้วยโหมดประสิทธิภาพหรือสภาพอุปกรณ์</string>
+    <string name="intelligence_profile_training_needs_evidence">กำลังรวบรวมตัวอย่างเชิงบวกและเชิงลบให้เพียงพอ</string>
+    <string name="intelligence_profile_training_ready">โปรไฟล์โครงข่ายประสาทพร้อมใช้งานกับหน่วยความจำปัจจุบัน</string>
+    <string name="intelligence_profile_training_previous">ใช้โปรไฟล์โครงข่ายประสาทเดิมขณะประมวลผลข้อมูลใหม่</string>
+    <string name="intelligence_profile_training_adaptive">โปรไฟล์แบบปรับตัวทำงานอยู่ การฝึกครั้งล่าสุดไม่ได้สร้างโปรไฟล์โครงข่ายประสาทที่ใช้ได้</string>
+    <string name="intelligence_profile_training_pending">รอการฝึกในเบื้องหลังครั้งถัดไป</string>
+    <string name="intelligence_local_architecture">โมเดลความชอบในเครื่อง: %1$s\nพารามิเตอร์: %2$,d</string>
+    <string name="intelligence_model_pending_download">ไม่ทำงาน: ไม่มีโมเดลที่เข้ากันได้</string>
+    <string name="intelligence_model_pending_validation">ไม่ทำงาน: โมเดลที่ดาวน์โหลดรอการตรวจสอบ</string>
+    <string name="intelligence_model_auto_download">ดาวน์โหลดอัตโนมัติผ่าน Wi-Fi เมื่อเผยแพร่โมเดล</string>
+    <string name="intelligence_model_candidate_version">ดาวน์โหลดโมเดลตัวเลือก v%1$d แล้ว ยังไม่ทำงาน</string>
+    <string name="intelligence_model_target">เป้าหมายตัวเข้ารหัสขั้นสูง: ประมาณ 10 ล้านพารามิเตอร์ใน FP32</string>
 </resources>

@@ -1609,4 +1609,20 @@
     <string name="backup_unlock">Kilidi aç</string>
     <string name="backup_create_again">Yeniden dışa aktar ve parolayı tekrar gir.</string>
     <string name="backup_picker_missing">Dosya seçici kullanılamıyor.</string>
+    <string name="intelligence_memory_storage">Kaydedilen bellek</string>
+    <string name="intelligence_memory_storage_description">%1$d parça saklandı · Cihazdaki tahmini veri: %2$s. Bu, RAM veya model boyutu değildir.</string>
+    <string name="intelligence_memory_signal_counts">Oynatmalar: %1$d · Erken atlamalar: %2$d\nBeğeniler: %3$d · Beğenilmeyenler: %4$d\nAkustik imzalar: %5$d</string>
+    <string name="intelligence_profile_training_paused">Öğrenme duraklatıldı.</string>
+    <string name="intelligence_profile_training_limited">Sinirsel öğrenme, performans modu veya cihaz koşulları nedeniyle sınırlıdır.</string>
+    <string name="intelligence_profile_training_needs_evidence">Yeterli olumlu ve olumsuz örnek toplanıyor.</string>
+    <string name="intelligence_profile_training_ready">Sinirsel profil mevcut bellek için hazır.</string>
+    <string name="intelligence_profile_training_previous">Yeni veriler işlenirken önceki sinirsel profil kullanılıyor.</string>
+    <string name="intelligence_profile_training_adaptive">Uyarlanabilir profil etkin; son eğitim kullanılabilir bir sinirsel profil üretmedi.</string>
+    <string name="intelligence_profile_training_pending">Bir sonraki arka plan eğitimi bekleniyor.</string>
+    <string name="intelligence_local_architecture">Yerel tercih modeli: %1$s\nParametreler: %2$,d</string>
+    <string name="intelligence_model_pending_download">Etkin değil: uyumlu model yok</string>
+    <string name="intelligence_model_pending_validation">Etkin değil: indirilen model doğrulama bekliyor</string>
+    <string name="intelligence_model_auto_download">Model yayımlandığında Wi-Fi üzerinden otomatik indirme</string>
+    <string name="intelligence_model_candidate_version">Aday model v%1$d indirildi. Etkin değil.</string>
+    <string name="intelligence_model_target">Gelişmiş kodlayıcı hedefi: FP32 biçiminde yaklaşık 10 milyon parametre.</string>
 </resources>

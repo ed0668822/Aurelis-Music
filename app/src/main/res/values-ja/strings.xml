@@ -1629,4 +1629,20 @@
     <string name="backup_unlock">ロックを解除</string>
     <string name="backup_create_again">もう一度エクスポートし、パスフレーズを入力してください。</string>
     <string name="backup_picker_missing">ファイル選択画面を開けません。</string>
+    <string name="intelligence_memory_storage">保存済みメモリ</string>
+    <string name="intelligence_memory_storage_description">保存済みの曲：%1$d · 端末内データの推定容量：%2$s。RAM やモデルのサイズではありません。</string>
+    <string name="intelligence_memory_signal_counts">再生：%1$d · 早期スキップ：%2$d\n高評価：%3$d · 低評価：%4$d\n音響シグネチャ：%5$d</string>
+    <string name="intelligence_profile_training_paused">学習は一時停止中です。</string>
+    <string name="intelligence_profile_training_limited">パフォーマンスモードや端末の状態によりニューラル学習が制限されています。</string>
+    <string name="intelligence_profile_training_needs_evidence">十分な数の肯定的・否定的な例を収集中です。</string>
+    <string name="intelligence_profile_training_ready">現在のメモリに対応するニューラルプロファイルの準備ができました。</string>
+    <string name="intelligence_profile_training_previous">新しいデータを処理する間、以前のニューラルプロファイルを使用します。</string>
+    <string name="intelligence_profile_training_adaptive">適応型プロファイルが有効です。前回の学習では利用可能なニューラルプロファイルが得られませんでした。</string>
+    <string name="intelligence_profile_training_pending">次のバックグラウンド学習を待機中です。</string>
+    <string name="intelligence_local_architecture">ローカル嗜好モデル：%1$s\nパラメータ：%2$,d</string>
+    <string name="intelligence_model_pending_download">無効：互換性のあるモデルがありません</string>
+    <string name="intelligence_model_pending_validation">無効：ダウンロード済みモデルの検証待ち</string>
+    <string name="intelligence_model_auto_download">モデル公開時に Wi-Fi で自動ダウンロード</string>
+    <string name="intelligence_model_candidate_version">候補モデル v%1$d をダウンロード済み。無効です。</string>
+    <string name="intelligence_model_target">高度なエンコーダーの目標：FP32 で約 1,000 万パラメータ。</string>
 </resources>

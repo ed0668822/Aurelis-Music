@@ -1652,4 +1652,20 @@
     <string name="backup_unlock">अनलॉक करें</string>
     <string name="backup_create_again">फिर से निर्यात करें और पासफ़्रेज़ दोबारा डालें।</string>
     <string name="backup_picker_missing">फ़ाइल चुनने की सुविधा उपलब्ध नहीं है।</string>
+    <string name="intelligence_memory_storage">सहेजी गई मेमोरी</string>
+    <string name="intelligence_memory_storage_description">%1$d ट्रैक सहेजे गए · डिवाइस पर अनुमानित डेटा %2$s। यह RAM या मॉडल का आकार नहीं है।</string>
+    <string name="intelligence_memory_signal_counts">प्ले: %1$d · जल्दी छोड़े गए: %2$d\nपसंद: %3$d · नापसंद: %4$d\nध्वनिक हस्ताक्षर: %5$d</string>
+    <string name="intelligence_profile_training_paused">सीखना रुका हुआ है।</string>
+    <string name="intelligence_profile_training_limited">न्यूरल लर्निंग प्रदर्शन मोड या डिवाइस की स्थिति से सीमित है।</string>
+    <string name="intelligence_profile_training_needs_evidence">पर्याप्त सकारात्मक और नकारात्मक उदाहरण अभी एकत्र किए जा रहे हैं।</string>
+    <string name="intelligence_profile_training_ready">वर्तमान मेमोरी के लिए न्यूरल प्रोफ़ाइल तैयार है।</string>
+    <string name="intelligence_profile_training_previous">नए संकेतों को संसाधित करते समय पिछली न्यूरल प्रोफ़ाइल का उपयोग हो रहा है।</string>
+    <string name="intelligence_profile_training_adaptive">अनुकूली प्रोफ़ाइल सक्रिय है; पिछले प्रशिक्षण से उपयोगी न्यूरल प्रोफ़ाइल नहीं मिली।</string>
+    <string name="intelligence_profile_training_pending">अगले पृष्ठभूमि प्रशिक्षण की प्रतीक्षा है।</string>
+    <string name="intelligence_local_architecture">स्थानीय पसंद मॉडल: %1$s\nपैरामीटर: %2$,d</string>
+    <string name="intelligence_model_pending_download">निष्क्रिय: कोई संगत मॉडल उपलब्ध नहीं है</string>
+    <string name="intelligence_model_pending_validation">निष्क्रिय: डाउनलोड किया गया मॉडल सत्यापन की प्रतीक्षा में है</string>
+    <string name="intelligence_model_auto_download">मॉडल प्रकाशित होने पर Wi-Fi से स्वतः डाउनलोड</string>
+    <string name="intelligence_model_candidate_version">उम्मीदवार मॉडल v%1$d डाउनलोड हुआ। सक्रिय नहीं है।</string>
+    <string name="intelligence_model_target">उन्नत एन्कोडर का लक्ष्य: FP32 में लगभग 1 करोड़ पैरामीटर।</string>
 </resources>

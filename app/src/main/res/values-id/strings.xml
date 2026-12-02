@@ -1628,4 +1628,20 @@
     <string name="backup_unlock">Buka kunci</string>
     <string name="backup_create_again">Ekspor ulang dan masukkan kembali frasa sandi.</string>
     <string name="backup_picker_missing">Tidak ada pemilih dokumen yang tersedia.</string>
+    <string name="intelligence_memory_storage">Memori tersimpan</string>
+    <string name="intelligence_memory_storage_description">%1$d lagu disimpan · %2$s perkiraan data di perangkat. Ini bukan RAM atau ukuran model.</string>
+    <string name="intelligence_memory_signal_counts">Pemutaran: %1$d · Lewati lebih awal: %2$d\nSuka: %3$d · Tidak suka: %4$d\nSidik akustik: %5$d</string>
+    <string name="intelligence_profile_training_paused">Pembelajaran dijeda.</string>
+    <string name="intelligence_profile_training_limited">Pembelajaran neural dibatasi oleh mode performa atau kondisi perangkat.</string>
+    <string name="intelligence_profile_training_needs_evidence">Masih mengumpulkan contoh positif dan negatif yang cukup.</string>
+    <string name="intelligence_profile_training_ready">Profil neural siap untuk memori saat ini.</string>
+    <string name="intelligence_profile_training_previous">Menggunakan profil neural sebelumnya saat bukti baru diproses.</string>
+    <string name="intelligence_profile_training_adaptive">Profil adaptif aktif; pelatihan terakhir tidak menghasilkan profil neural yang dapat digunakan.</string>
+    <string name="intelligence_profile_training_pending">Menunggu pelatihan latar belakang berikutnya.</string>
+    <string name="intelligence_local_architecture">Model preferensi lokal: %1$s\nParameter: %2$,d</string>
+    <string name="intelligence_model_pending_download">Tidak aktif: tidak ada model yang kompatibel</string>
+    <string name="intelligence_model_pending_validation">Tidak aktif: model yang diunduh menunggu validasi</string>
+    <string name="intelligence_model_auto_download">Unduh otomatis melalui Wi-Fi saat model diterbitkan</string>
+    <string name="intelligence_model_candidate_version">Kandidat v%1$d diunduh. Tidak aktif.</string>
+    <string name="intelligence_model_target">Target enkoder lanjutan: sekitar 10 juta parameter dalam FP32.</string>
 </resources>

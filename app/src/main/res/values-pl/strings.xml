@@ -1706,4 +1706,20 @@
     <string name="backup_unlock">Odblokuj</string>
     <string name="backup_create_again">Wyeksportuj ponownie i wpisz hasło jeszcze raz.</string>
     <string name="backup_picker_missing">Narzędzie wyboru plików jest niedostępne.</string>
+    <string name="intelligence_memory_storage">Zapisana pamięć</string>
+    <string name="intelligence_memory_storage_description">Zachowane utwory: %1$d · Szacowane dane na urządzeniu: %2$s. Nie jest to pamięć RAM ani rozmiar modelu.</string>
+    <string name="intelligence_memory_signal_counts">Odtworzenia: %1$d · Wczesne pominięcia: %2$d\nPolubienia: %3$d · Niepolubienia: %4$d\nSygnatury akustyczne: %5$d</string>
+    <string name="intelligence_profile_training_paused">Uczenie jest wstrzymane.</string>
+    <string name="intelligence_profile_training_limited">Uczenie neuronowe jest ograniczone przez tryb wydajności lub stan urządzenia.</string>
+    <string name="intelligence_profile_training_needs_evidence">Trwa zbieranie wystarczającej liczby pozytywnych i negatywnych przykładów.</string>
+    <string name="intelligence_profile_training_ready">Profil neuronowy jest gotowy dla bieżącej pamięci.</string>
+    <string name="intelligence_profile_training_previous">Poprzedni profil neuronowy jest używany podczas przetwarzania nowych danych.</string>
+    <string name="intelligence_profile_training_adaptive">Profil adaptacyjny jest aktywny; ostatnie uczenie nie dało użytecznego profilu neuronowego.</string>
+    <string name="intelligence_profile_training_pending">Oczekiwanie na kolejne uczenie w tle.</string>
+    <string name="intelligence_local_architecture">Lokalny model preferencji: %1$s\nParametry: %2$,d</string>
+    <string name="intelligence_model_pending_download">Nieaktywny: brak zgodnego modelu</string>
+    <string name="intelligence_model_pending_validation">Nieaktywny: pobrany model oczekuje na weryfikację</string>
+    <string name="intelligence_model_auto_download">Automatyczne pobieranie przez Wi-Fi po publikacji modelu</string>
+    <string name="intelligence_model_candidate_version">Pobrano model kandydujący v%1$d. Nieaktywny.</string>
+    <string name="intelligence_model_target">Cel zaawansowanego enkodera: około 10 milionów parametrów FP32.</string>
 </resources>
