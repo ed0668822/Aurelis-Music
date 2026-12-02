@@ -174,10 +174,12 @@ def main():
         info["test"] = metrics(z.cpu().numpy(),labels[test],artists[test])
         baseline = F.normalize(x[test],dim=-1).cpu().numpy()
         info["baseline"] = metrics(baseline,labels[test],artists[test])
+    info["validation_baseline"] = metrics(F.normalize(x[val], dim=-1).cpu().numpy(),labels[val],artists[val])
+    info["best_validation_ndcg10"] = best
     info.update(history=history,peak_allocated_bytes=torch.cuda.max_memory_allocated())
     Path("metrics.json").write_text(json.dumps(info,indent=2))
     print(json.dumps(info))
-    if info["test"]["ndcg10"] > info["baseline"]["ndcg10"]:
+    if best > info["validation_baseline"]["ndcg10"]:
         import onnxruntime as ort
         model = model.cpu()
         example = x[test][:1].cpu()
