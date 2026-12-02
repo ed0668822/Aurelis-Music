@@ -86,7 +86,12 @@ android {
         )
         // Only public distribution endpoints and the public verification key.
         for (name in listOf("MODEL_CATALOG_URL", "MODEL_CATALOG_HOST", "MODEL_ASSET_HOST", "MODEL_SIGNING_PUBLIC_KEY")) {
-            val value = (localProps.getProperty(name) ?: System.getenv(name) ?: "").trim()
+            val default = when (name) {
+                "MODEL_CATALOG_URL" -> "https://aurelis-model-catalog.vercel.app/manifest.json"
+                "MODEL_CATALOG_HOST" -> "aurelis-model-catalog.vercel.app"
+                else -> ""
+            }
+            val value = (localProps.getProperty(name) ?: System.getenv(name) ?: default).trim()
             val escaped = value.replace("\\", "\\\\").replace("\"", "\\\"")
             buildConfigField("String", name, "\"$escaped\"")
         }

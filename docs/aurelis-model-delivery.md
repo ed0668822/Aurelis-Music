@@ -21,8 +21,8 @@ The only public model assets are approved, redistributable release files.
    signing private key outside both Git repositories; keep it separate from
    the APK signing key. The public value is Base64 of the DER SPKI.
 4. Provide only public build config: `MODEL_CATALOG_URL`, `MODEL_CATALOG_HOST`,
-   `MODEL_ASSET_HOST`, `MODEL_SIGNING_PUBLIC_KEY`. Unset values leave network
-   delivery off. Hosts are exact; catalogs and assets must be HTTPS and
+   `MODEL_ASSET_HOST`, `MODEL_SIGNING_PUBLIC_KEY`. Missing signing key or asset host leaves network
+   delivery off; the public catalogue URL defaults to the Aurelis Vercel project. Hosts are exact; catalogs and assets must be HTTPS and
    must not redirect. A missing catalog has no effect on the base app.
 
 Illustrative signed payload shape (use actual byte size and hash):
@@ -45,5 +45,7 @@ sufficient storage, and a non-low battery. Subsequent launches can discover
 a new catalog version. A temporary file must pass the signed size and SHA-256
 before it is stored under the app's no-backup directory. The download path
 does **not** activate the candidate. Activation is separate and must validate
-the actual ONNX runtime contract on the target device. The current on-device
-model remains active, including offline and when distribution is unconfigured.
+the actual ONNX runtime contract on the target device. Intelligence remains inactive, including on upgrades with previously enabled settings,
+until the released encoder has a validated ONNX runtime. The profile and
+download status remain visible. The download is independent of the inactive
+Intelligence switch; normal AutoMix, AutoPlay and lyrics remain available.

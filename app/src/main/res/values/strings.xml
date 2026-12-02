@@ -1536,4 +1536,9 @@
     <string name="backup_unlock">Unlock</string>
     <string name="backup_create_again">Export again and re-enter your passphrase.</string>
     <string name="backup_picker_missing">No document picker is available.</string>
+    <string name="intelligence_model_pending_download">Inactive: no compatible model available</string>
+    <string name="intelligence_model_pending_validation">Inactive: downloaded model pending validation</string>
+    <string name="intelligence_model_auto_download">Automatic download on Wi-Fi when a model is published</string>
+    <string name="intelligence_model_candidate_version">Downloaded candidate v%1$d. Not active.</string>
+    <string name="intelligence_model_target">Advanced encoder target: around 10 million parameters in FP32.</string>
 </resources>

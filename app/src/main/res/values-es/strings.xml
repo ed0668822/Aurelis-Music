@@ -1636,4 +1636,9 @@
     <string name="backup_unlock">Desbloquear</string>
     <string name="backup_create_again">Vuelve a exportar y escribe la frase de nuevo.</string>
     <string name="backup_picker_missing">No hay un selector de archivos disponible.</string>
+    <string name="intelligence_model_pending_download">Inactiva: aún no hay un modelo compatible</string>
+    <string name="intelligence_model_pending_validation">Inactiva: modelo descargado pendiente de validación</string>
+    <string name="intelligence_model_auto_download">Descarga automática por Wi-Fi cuando se publique el modelo</string>
+    <string name="intelligence_model_candidate_version">Candidato descargado v%1$d. No está activo.</string>
+    <string name="intelligence_model_target">Objetivo del modelo avanzado: unos 10 millones de parámetros en FP32.</string>
 </resources>
