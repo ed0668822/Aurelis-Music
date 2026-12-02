@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="amoled_background">純黑（AMOLED）</string>
     <string name="smart_mix_title">智慧混音</string>
 </resources>

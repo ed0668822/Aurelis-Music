@@ -225,7 +225,7 @@ data class LibraryLink(val item: ShelfItem, val icon: ImageVector, val logo: Dra
 private fun LibraryLinkList(links: List<LibraryLink>, onClick: (ShelfItem) -> Unit) {
     Column(
         Modifier.padding(horizontal = PAGE_GUTTER).padding(top = 4.dp, bottom = 22.dp)
-            .clip(RoundedCornerShape(22.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+            .clip(RoundedCornerShape(22.dp)),
     ) {
         links.forEachIndexed { index, link ->
             Row(

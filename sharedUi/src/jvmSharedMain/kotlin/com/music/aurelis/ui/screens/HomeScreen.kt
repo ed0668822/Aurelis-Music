@@ -561,7 +561,6 @@ internal fun SectionHeader(title: String, subtitle: String = "", onShowAll: (() 
                 modifier = Modifier
                     .padding(start = 8.dp)
                     .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
                     .clickable(onClick = onShowAll)
                     .padding(horizontal = 14.dp, vertical = 9.dp),
             )

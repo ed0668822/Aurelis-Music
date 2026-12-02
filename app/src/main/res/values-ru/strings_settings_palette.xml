@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="amoled_background">Чистый чёрный (AMOLED)</string>
     <string name="smart_mix_title">Умное сведение</string>
 </resources>

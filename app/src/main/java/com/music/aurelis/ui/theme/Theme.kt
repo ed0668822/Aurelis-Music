@@ -2,8 +2,6 @@
 
 package com.music.aurelis.ui.theme
 
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.music.aurelis.data.settings.AppSettings
 import android.app.Activity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
@@ -39,13 +37,6 @@ private val DarkColors = darkColorScheme(
     surfaceVariant = Color(0xFF2C2C2E),
     onSurfaceVariant = Color(0xFF98989F),
     outline = Color(0xFF38383A),
-)
-
-private val AmoledColors = DarkColors.copy(
-    background = Color.Black, surface = Color.Black, surfaceDim = Color.Black,
-    surfaceContainerLowest = Color.Black, surfaceContainerLow = Color(0xFF09090B),
-    surfaceContainer = Color(0xFF101014), surfaceVariant = Color(0xFF101014),
-    surfaceContainerHigh = Color(0xFF19181D), surfaceContainerHighest = Color(0xFF232127),
 )
 
 private val LightColors = lightColorScheme(
@@ -157,13 +148,8 @@ fun AurelisTheme(
     font: AppFont = AppFont.LEGACY,
     content: @Composable () -> Unit,
 ) {
-    val amoled = AppSettings.amoledBlack.collectAsStateWithLifecycle().value
     MaterialTheme(
-        colorScheme = when {
-            !darkTheme -> LightColors
-            amoled -> AmoledColors
-            else -> DarkColors
-        },
+        colorScheme = if (darkTheme) DarkColors else LightColors,
         typography = when (font) {
             AppFont.DEFAULT -> AurelisTypography
             AppFont.LEGACY -> LegacyTypography

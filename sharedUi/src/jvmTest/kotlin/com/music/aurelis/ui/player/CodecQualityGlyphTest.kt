@@ -3,23 +3,21 @@
 package com.music.aurelis.ui.player
 
 import kotlin.test.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNull
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class CodecQualityGlyphTest {
     @Test
-    fun recognizedCodecsHaveUnambiguousGlyphs() {
-        assertEquals(CodecQualityGlyph.OPUS, codecQualityGlyph("audio/opus"))
-        assertEquals(CodecQualityGlyph.MP3, codecQualityGlyph(" Audio/MPEG "))
-        assertEquals(CodecQualityGlyph.MP3, codecQualityGlyph("audio/mp3"))
-        assertEquals(CodecQualityGlyph.COMPRESSED, codecQualityGlyph("audio/mp4a-latm; codecs=mp4a.40.2"))
-        assertEquals(CodecQualityGlyph.COMPRESSED, codecQualityGlyph("audio/vorbis"))
+    fun knownCompressedFormatsShareTheOriginalWaveform() {
+        listOf(
+            "audio/opus", " Audio/MPEG ", "audio/mp3", "audio/aac",
+            "audio/mp4a-latm; codecs=mp4a.40.2", "audio/vorbis", "audio/ac3", "audio/eac3", "audio/eac3-joc",
+        ).forEach { assertTrue(usesSharedCodecGlyph(it), it) }
     }
 
     @Test
-    fun unknownMediaAndLosslessFormatsAreNotMislabelled() {
-        listOf(null, "audio/flac", "audio/raw", "audio/alac", "audio/unknown", "video/mpeg", "application/opus").forEach {
-            assertNull(codecQualityGlyph(it))
-        }
+    fun unknownAndLosslessFormatsDoNotEnterTheCompressedBranch() {
+        listOf(null, "", "audio/unknown", "video/mp4", "audio/flac", "audio/raw", "audio/alac")
+            .forEach { assertFalse(usesSharedCodecGlyph(it), it) }
     }
 }

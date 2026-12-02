@@ -5,7 +5,6 @@ package com.music.aurelis.ui.screens
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -162,7 +161,7 @@ internal fun IntelligenceEmblem(enabled: Boolean, reduceMotion: Boolean) {
     }
     Box(
         Modifier.size(44.dp).clip(RoundedCornerShape(15.dp))
-            .background(Brush.linearGradient(listOf(ink.copy(alpha = 0.18f), palette.secondary.copy(alpha = 0.08f)))),
+            .background(ink.copy(alpha = 0.10f)),
         contentAlignment = Alignment.Center,
     ) {
         SettingsGlyph(R.drawable.settings_intelligence, ink, Modifier.size(28.dp).graphicsLayer {
@@ -194,16 +193,16 @@ private fun MusicProfileHeader(displayName: String, avatarUrl: String?, reduceMo
                     alpha = motion.value
                     translationY = (1f - motion.value) * 10.dp.toPx()
                 }
-                .background(Brush.linearGradient(listOf(palette.primary.copy(alpha = 0.20f), palette.surfaceVariant, palette.secondary.copy(alpha = 0.12f))))
+                .background(Brush.horizontalGradient(listOf(palette.primary.copy(alpha = 0.14f), palette.surfaceContainer)))
                 .padding(horizontal = 20.dp, vertical = 22.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Box(
-                Modifier.size(64.dp).border(2.dp, Brush.linearGradient(listOf(palette.primary, palette.secondary)), CircleShape).padding(4.dp).clip(CircleShape).background(palette.primary.copy(alpha = 0.12f)),
+                Modifier.size(64.dp).clip(CircleShape).background(palette.primary.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center,
             ) {
-                SettingsGlyph(R.drawable.settings_intelligence, palette.primary, Modifier.size(30.dp))
+                SettingsGlyph(R.drawable.settings_profile, palette.primary, Modifier.size(30.dp))
                 if (avatar != null) {
                     AsyncImage(avatar, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 }
@@ -308,7 +307,7 @@ private fun MusicProfileChart(title: String, items: List<RankedEntry>, empty: St
                 }
                 Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(colors.primary.copy(alpha = 0.12f))) {
                     val fraction = (entry.ms.toDouble() / maximum).coerceIn(0.0, 1.0).toFloat()
-                    Box(Modifier.fillMaxWidth(fraction * progress.value).fillMaxHeight().background(Brush.horizontalGradient(listOf(colors.primary, colors.secondary))))
+                    Box(Modifier.fillMaxWidth(fraction * progress.value).fillMaxHeight().background(colors.primary.copy(alpha = 0.82f)))
                 }
             }
         }

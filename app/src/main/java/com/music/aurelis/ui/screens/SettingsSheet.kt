@@ -19,8 +19,6 @@ import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.border
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -263,7 +261,6 @@ fun SettingsScreen(
     val nerdStats by AppSettings.showNerdStats.collectAsStateWithLifecycle()
     val showBestPart by AppSettings.showBestPart.collectAsStateWithLifecycle()
     val listenTogetherButton by AppSettings.showListenTogetherButton.collectAsStateWithLifecycle()
-    val amoledBlack by AppSettings.amoledBlack.collectAsStateWithLifecycle()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val disableBlendEffects by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
@@ -505,7 +502,6 @@ fun SettingsScreen(
                         icon = SfIcons.Waves,
                         title = automixTitle,
                         badge = stringResource(R.string.intelligence_beta),
-                        iconTint = MaterialTheme.colorScheme.secondary,
                         subtitle = if (smartFade) {
                             stringResource(R.string.automix_enabled_subtitle)
                         } else {
@@ -1124,7 +1120,6 @@ fun SettingsScreen(
                         icon = Icons.Rounded.PlaylistPlay,
                         title = autoplayTitle,
                         value = stringResource(if (autoplayEnabled) R.string.enabled else R.string.off),
-                        iconTint = MaterialTheme.colorScheme.secondary,
                         subtitle = stringResource(R.string.intelligence_autoplay_description),
                         onClick = { intelligencePage = IntelligenceSettingsPage.AUTOPLAY },
                     )
@@ -1139,7 +1134,6 @@ fun SettingsScreen(
                         title = autoMixTitle,
                         value = stringResource(if (smartFade) R.string.enabled else R.string.off),
                         badge = stringResource(R.string.intelligence_beta),
-                        iconTint = MaterialTheme.colorScheme.secondary,
                         onClick = { intelligencePage = IntelligenceSettingsPage.AUTOMIX },
                     )
                 }
@@ -1178,7 +1172,6 @@ fun SettingsScreen(
                         title = autoMixTitle,
                         value = stringResource(if (smartFade) R.string.enabled else R.string.off),
                         badge = stringResource(R.string.intelligence_beta),
-                        iconTint = MaterialTheme.colorScheme.secondary,
                         onClick = { intelligencePage = IntelligenceSettingsPage.AUTOMIX },
                     )
                 }
@@ -1284,15 +1277,6 @@ fun SettingsScreen(
                     selectedIndex = ThemeMode.entries.indexOf(theme),
                     onSelect = { AppSettings.setThemeMode(ThemeMode.entries[it]) },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
-                )
-            }
-            val amoledTitle = stringResource(R.string.amoled_background)
-            row(amoledTitle, "amoled", "oled") {
-                SettingsRow(
-                    icon = Icons.Rounded.Brightness4,
-                    title = amoledTitle,
-                    trailing = { IosSwitch(checked = amoledBlack, onCheckedChange = AppSettings::setAmoledBlack) },
-                    onClick = { AppSettings.setAmoledBlack(!amoledBlack) },
                 )
             }
             val fontTitle = stringResource(R.string.font)
@@ -2866,21 +2850,12 @@ internal fun SettingsGroup(
         Spacer(Modifier.height(topSpacing))
     }
     val sheetStyle = LocalSettingsSheetStyle.current
-    val shape = if (sheetStyle) SettingsCardShape else GroupShape
-    val palette = MaterialTheme.colorScheme
-    val glass = com.music.aurelis.ui.components.LocalLiquidGlassEnabled.current && isGlassSupported()
-    val glassFinish = if (glass) {
-        Modifier.background(Brush.linearGradient(listOf(
-            palette.primary.copy(alpha = 0.065f), Color.Transparent, palette.secondary.copy(alpha = 0.045f),
-        ))).border(1.dp, palette.primary.copy(alpha = 0.14f), shape)
-    } else Modifier
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = GROUP_INSET)
-            .clip(shape)
-            .background(palette.surfaceVariant)
-            .then(glassFinish),
+            .clip(if (sheetStyle) SettingsCardShape else GroupShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant),
     ) {
         content()
     }
@@ -3062,14 +3037,13 @@ internal fun SettingsSubRow(
 /** Marks the connection whose ceiling is actually in force right now. */
 @Composable
 internal fun Badge(text: String) {
-    val beta = text == stringResource(R.string.intelligence_beta)
     Text(
-        text = text,
+        text = text.uppercase(Locale.ROOT),
         style = MaterialTheme.typography.labelSmall,
-        color = if (beta) settingsIconColor(0xFFFFD18A, 0xFF744500) else MaterialTheme.colorScheme.secondary,
+        color = MaterialTheme.colorScheme.primary,
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (beta) settingsIconColor(0xFF392A16, 0xFFFFE6B7) else MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f))
+            .clip(RoundedCornerShape(5.dp))
+            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
             .padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }

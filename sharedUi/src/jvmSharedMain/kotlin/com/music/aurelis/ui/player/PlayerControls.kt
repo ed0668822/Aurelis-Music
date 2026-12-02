@@ -1977,12 +1977,10 @@ private fun LosslessOrStats(
             if (codec != null) {
                 LosslessLabel(
                     text = codec,
-                    iconPainter = when (codecQualityGlyph(nerdStats.mimeType)) {
-                        CodecQualityGlyph.OPUS -> painterResource(Res.drawable.ic_codec_opus)
-                        CodecQualityGlyph.MP3 -> painterResource(Res.drawable.ic_codec_mp3)
-                        CodecQualityGlyph.COMPRESSED -> painterResource(Res.drawable.ic_codec_compressed)
-                        null -> null
-                    },
+                    // Share the artwork and animation, but keep the actual codec name.
+                    iconPainter = if (usesSharedCodecGlyph(nerdStats.mimeType)) {
+                        painterResource(Res.drawable.ic_lossless)
+                    } else null,
                     animated = true,
                     modifier = modifier,
                 )
