@@ -3161,10 +3161,11 @@ private fun AurelisApp(
                                 EnterTransition.None togetherWith ExitTransition.None
                             initial is AppDestination.Tab && target is AppDestination.Tab -> {
                                 val direction = if (target.index > initial.index) tabDirection else -tabDirection
-                                val enter = slideInHorizontally(tween(460, easing = ease)) { direction * it / 3 } +
-                                    fadeIn(tween(380, easing = ease)) + scaleIn(tween(460, easing = ease), initialScale = 0.94f)
-                                val exit = slideOutHorizontally(tween(420, easing = ease)) { -direction * it / 4 } +
-                                    fadeOut(tween(420, easing = ease)) + scaleOut(tween(420, easing = ease), targetScale = 0.94f)
+                                // A short directional handoff keeps the artwork at its natural size.
+                                val enter = slideInHorizontally(tween(285, easing = ease)) { direction * it / 9 } +
+                                    fadeIn(tween(230, easing = ease))
+                                val exit = slideOutHorizontally(tween(195, easing = ease)) { -direction * it / 14 } +
+                                    fadeOut(tween(165))
                                 enter togetherWith exit
                             }
                             from == null && to == AppRoute.Settings ->

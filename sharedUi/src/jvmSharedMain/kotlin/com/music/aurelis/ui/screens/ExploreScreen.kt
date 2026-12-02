@@ -201,7 +201,7 @@ fun MoodGenreSleeve(
         Box(
             Modifier
                 .matchParentSize()
-                .background(Brush.verticalGradient(0f to Color.Black.copy(alpha = .24f), .62f to Color.Transparent)),
+                .background(Brush.verticalGradient(0f to Color.Transparent, .38f to Color.Black.copy(alpha = .12f), 1f to Color.Black.copy(alpha = .84f))),
         )
         Text(
             text = item.title,
@@ -213,7 +213,7 @@ fun MoodGenreSleeve(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
-                .align(Alignment.TopStart)
+                .align(Alignment.BottomStart)
                 .padding(horizontal = 14.dp, vertical = 12.dp),
         )
     }
