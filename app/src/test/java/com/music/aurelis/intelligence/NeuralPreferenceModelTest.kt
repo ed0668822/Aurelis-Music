@@ -6,6 +6,8 @@ package com.music.aurelis.intelligence
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertThrows
+import java.util.concurrent.CancellationException
 import org.junit.Test
 
 class NeuralPreferenceModelTest {
@@ -43,10 +45,32 @@ class NeuralPreferenceModelTest {
 
     @Test fun deterministicBoundedAndResettable() {
         val snapshot = IntelligenceSnapshot(profile().mapIndexed { i, row -> i.toString() to row }.toMap())
-        val first = requireNotNull(snapshot.neural(48))
+        val first = requireNotNull(NeuralPreferenceModel.fit(snapshot.tracks.values, 48))
         val second = requireNotNull(NeuralPreferenceModel.fit(profile(), 48))
         assertEquals(first.boost("A", "A1"), second.boost("A", "A1"), 0.0)
         assertTrue(first.boost("A", "A1") in -12.0..12.0)
-        assertNull(IntelligenceSnapshot().neural(48))
+        // A read-only ranking path no longer starts training.
+        assertNull(snapshot.neural(48))
+    }
+
+    @Test fun fitHonorsWorkerCancellation() {
+        var checkpoints = 0
+        assertThrows(CancellationException::class.java) {
+            NeuralPreferenceModel.fit(profile(), 48) {
+                if (++checkpoints == 2) throw CancellationException("revision changed")
+            }
+        }
+        assertEquals(2, checkpoints)
+    }
+
+    @Test fun preparedProfileRejectsWrongEpochFutureRevisionAndExcessiveBudget() {
+        val ready = PreparedIntelligenceProfile(5, 12, 48, null, null)
+        val snapshot = IntelligenceSnapshot(mapOf("a" to profile().first()), revision = 13, resetEpoch = 5)
+        assertTrue(ready.usableFor(snapshot, 48))
+        assertTrue(!ready.usableFor(snapshot.copy(resetEpoch = 6), 48))
+        assertTrue(!ready.usableFor(snapshot.copy(revision = 11), 48))
+        assertTrue(!ready.usableFor(snapshot, 0))
+        assertTrue(!ready.copy(examplesBudget = 128).usableFor(snapshot, 48))
+        assertTrue(!ready.usableFor(snapshot.copy(tracks = emptyMap()), 48))
     }
 }

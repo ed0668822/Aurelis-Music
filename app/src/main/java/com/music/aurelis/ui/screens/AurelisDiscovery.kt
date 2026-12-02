@@ -58,6 +58,7 @@ internal fun rememberAurelisDiscovery(
     val useIntelligenceHome = intelligenceEnabled && intelligenceHome
     val useIntelligenceOnline = useIntelligenceHome && intelligenceOnlineDiscovery
     val intelligenceSnapshot by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
+    val preparedProfile by IntelligenceMemory.preparedProfile.collectAsStateWithLifecycle()
     val intelligencePerformance by AppSettings.intelligencePerformance.collectAsStateWithLifecycle()
     val songsForPicks = deviceSongs.takeUnless { hideTopPicks }.orEmpty()
     val localAlbumsForPicks by produceState(emptyList<ShelfItem>(), songsForPicks) {
@@ -91,7 +92,7 @@ internal fun rememberAurelisDiscovery(
     val homeTastePolicy = Triple(useIntelligenceHome, useIntelligenceOnline, intelligenceSnapshot.resetEpoch)
     val preparedHomeTaste by produceState<Pair<Triple<Boolean, Boolean, Long>, DailyPicksTaste>?>(
         null, listeningTaste, songsForPicks, favoriteSongsForPicks, genreFactsRevision, replayGenresAllowed,
-        hideTopPicks, hideHomeVideos, homeTastePolicy, intelligenceSnapshot, intelligencePerformance, homeVisible,
+        hideTopPicks, hideHomeVideos, homeTastePolicy, intelligenceSnapshot, preparedProfile, intelligencePerformance, homeVisible,
     ) {
         if (hideTopPicks || !homeVisible) return@produceState
         val taste = withContext(Dispatchers.Default) {

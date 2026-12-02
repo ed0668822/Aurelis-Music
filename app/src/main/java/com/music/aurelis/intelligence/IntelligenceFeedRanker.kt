@@ -24,6 +24,7 @@ internal object IntelligenceFeedRanker {
         val candidates = songs.asSequence().filter { includeOnline || !it.localUri.isNullOrBlank() }
             .distinctBy { it.key() }.take(LocalMusicIntelligence.MAX_CANDIDATES).toList()
         val byId = candidates.associateBy { it.key() }
+        val rejected = songs.asSequence().map { it.key() }.filter(ranker::isExplicitlyRejected).toSet()
         val ranked = ranker.rank(MusicRankingRequest(
             goal = MusicRankingGoal.HOME,
             candidates = candidates.map { MusicCandidate(it.key(), it.artist, it.albumName) },
@@ -40,6 +41,7 @@ internal object IntelligenceFeedRanker {
             if (ranked.none { it.signals.isNotEmpty() }) emptyMap()
             else ranked.mapIndexed { index, candidate -> candidate.candidate.id to index }.toMap(),
             mix,
+            rejected,
         )
     }
 
@@ -70,10 +72,11 @@ internal object IntelligenceFeedRanker {
 
     /** Keep untouched positions for songs not eligible for the on-device ranker. */
     fun reorderHomeMix(songs: List<Song>, ranking: HomeIntelligenceRanking): List<Song> {
-        if (ranking.orderById.isEmpty()) return songs
-        val ordered = songs.filter { it.key() in ranking.orderById }
+        val eligible = if (ranking.rejectedIds.isEmpty()) songs else songs.filterNot { it.key() in ranking.rejectedIds }
+        if (ranking.orderById.isEmpty()) return eligible
+        val ordered = eligible.filter { it.key() in ranking.orderById }
             .sortedBy { ranking.orderById.getValue(it.key()) }.iterator()
-        return songs.map { if (it.key() in ranking.orderById) ordered.next() else it }
+        return eligible.map { if (it.key() in ranking.orderById) ordered.next() else it }
     }
 
     /**
@@ -87,7 +90,7 @@ internal object IntelligenceFeedRanker {
     ): List<String> {
         if (tracks.isEmpty()) return emptyList()
         val byArtist = mutableMapOf<String, List<String>>()
-        val totals = linkedMapOf<String, GenreEvidence>()
+        val perArtistGenre = linkedMapOf<Pair<String, String>, GenreEvidence>()
         tracks.forEach { track ->
             val artist = intelligenceKey(track.artist) ?: return@forEach
             val margin = (track.plays.coerceIn(0, 5) - track.skips.coerceIn(0, 5))
@@ -108,11 +111,19 @@ internal object IntelligenceFeedRanker {
                 .forEach genre@{ name ->
                     val key = genreKey(name)
                     if (key.isEmpty()) return@genre
-                    val evidence = totals.getOrPut(key) { GenreEvidence(name) }
+                    val evidence = perArtistGenre.getOrPut(artist to key) { GenreEvidence(name) }
                     evidence.positive += positive
                     evidence.negative += negative
                     if (positive > 0) evidence.supportingTracks++
                 }
+        }
+        // A large discography from one artist must not drown out independent votes.
+        val totals = linkedMapOf<String, GenreEvidence>()
+        perArtistGenre.forEach { (artistGenre, votes) ->
+            val genre = totals.getOrPut(artistGenre.second) { GenreEvidence(votes.label) }
+            genre.positive += votes.positive.coerceAtMost(8)
+            genre.negative += votes.negative.coerceAtMost(8)
+            genre.supportingTracks += votes.supportingTracks.coerceAtMost(2)
         }
         return totals.values.asSequence().filter {
             it.positive - it.negative >= 3 && (it.positive >= 4 || it.supportingTracks >= 2)
@@ -164,4 +175,5 @@ internal object IntelligenceFeedRanker {
 internal data class HomeIntelligenceRanking(
     val orderById: Map<String, Int> = emptyMap(),
     val mix: List<Song> = emptyList(),
+    val rejectedIds: Set<String> = emptySet(),
 )

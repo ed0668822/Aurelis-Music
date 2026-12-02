@@ -64,7 +64,13 @@ internal object IntelligenceAutoMix {
             !plan.fadeSeconds.isFinite() || plan.fadeSeconds / plan.beatSeconds < 8.0 ||
             !measured(outgoing) || !measured(incoming)
         ) return 0f
-        return profile.gentleBlend.takeIf(Float::isFinite)?.coerceIn(0f, MAX_EASE) ?: 0f
+        val preference = profile.gentleBlend.takeIf(Float::isFinite)?.coerceIn(0f, MAX_EASE) ?: return 0f
+        // Apply less personalization as the pair approaches either safety limit.
+        val weakerGrid = minOf(outgoing.beatConfidence, incoming.beatConfidence)
+        val gridSupport = ((weakerGrid - MIN_ANALYSIS_CONFIDENCE) / (1.0 - MIN_ANALYSIS_CONFIDENCE))
+            .coerceIn(0.0, 1.0)
+        val voiceSupport = (1.0 - plan.vocalOverlap / MAX_LOW_CONFLICT_OVERLAP).coerceIn(0.0, 1.0)
+        return preference * ((0.5 + 0.5 * gridSupport) * voiceSupport).toFloat()
     }
 
     private fun measured(analysis: TrackAnalysis): Boolean =

@@ -2,6 +2,10 @@
 
 package com.music.aurelis.data.lyrics
 
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.withTimeoutOrNull
+
 /** Local, deterministic assessment of the provider data already available for this recording. */
 internal object LyricsIntelligence {
     internal data class Timing(val textLines: Int, val level: Int, val coverage: Int) {
@@ -32,6 +36,49 @@ internal object LyricsIntelligence {
         return Timing(text.size, level, coverage)
     }
 
+    /**
+     * The same eager, enabled providers have already started. A slow one no longer
+     * blocks a well-timed answer from a lower slot. Once there is decent timing,
+     * give the other requests a short grace period; source order still breaks ties.
+     */
+    suspend fun fromRace(
+        race: List<Pair<LyricsSource, Deferred<LyricsRepository.Result?>>>,
+        durationMs: Long,
+        prioritizeSyllables: Boolean,
+        order: List<LyricsSource>,
+        graceMs: Long = 180L,
+    ): LyricsRepository.Result? {
+        val eager = race.filterNot { it.first == LyricsSource.GENIUS }.map { it.second }
+        val notifications = Channel<Deferred<LyricsRepository.Result?>>(eager.size.coerceAtLeast(1))
+        val handles = eager.map { job -> job.invokeOnCompletion { notifications.trySend(job) } }
+        val answers = mutableListOf<LyricsRepository.Result>()
+        var remaining = eager.size
+        suspend fun collectOne(): LyricsRepository.Result? {
+            remaining--
+            return notifications.receive().await()?.also(answers::add)
+        }
+        try {
+            while (remaining > 0) {
+                val candidate = collectOne() ?: continue
+                val quality = timing(candidate.lines, durationMs)
+                if (quality.timed && quality.coverage >= 1) {
+                    val waitMs = if (prioritizeSyllables && quality.level == 1) graceMs * 3 else graceMs
+                    withTimeoutOrNull(waitMs) { while (remaining > 0) collectOne() }
+                    break
+                }
+            }
+            // Genius is still lazy and runs only as a genuine last resort, never to
+            // compare with a usable answer. Never start a disabled provider.
+            if (answers.none { it.lines.any { line -> line.text.isNotBlank() } }) {
+                race.firstOrNull { it.first == LyricsSource.GENIUS }?.second?.await()?.let(answers::add)
+            }
+        } finally {
+            handles.forEach { it.dispose() }
+            notifications.cancel()
+        }
+        return best(answers, durationMs, prioritizeSyllables, order)
+    }
+
     fun best(
         candidates: List<LyricsRepository.Result>,
         durationMs: Long,
@@ -44,6 +91,8 @@ internal object LyricsIntelligence {
             quality.timed
         }.thenBy { (_, quality) ->
             quality.coverage
+        }.thenBy { (result, quality) ->
+            quality.timed && result.verifiedRecording
         }.thenBy { (_, quality) ->
             if (prioritizeSyllables) quality.level else 0
         }.thenBy { (result, quality) ->

@@ -27,22 +27,26 @@ import com.music.aurelis.intelligence.NeuralPreferenceModel
 import com.music.aurelis.playback.audio.bitperfect.BitPerfectOutput
 import com.music.aurelis.playback.smart.TrackAnalysis
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 /**
  * B08: offline-only input for the existing AutoPlay queue.
  *
- * Queries at most two small, bounded MediaStore result windows, then merges
- * locally persisted playlists. No full-library scan and no PCM/BPM analysis.
- * Cached windows refresh at most once every 15 minutes, never on audio thread.
+ * Mixes recent, seed-artist and rotating MediaStore windows with bounded
+ * playlist candidates. Keyset rotation reaches older songs over time without
+ * a full-library scan, audio decoding or work on the playback thread.
  */
 internal object LocalAutoplaySource {
-    private const val TTL_MS = 15L * 60 * 1000
-    private const val MAX_MEDIA_ROWS = 320
-    private const val MAX_PERSISTED = 500
-    private val mutex = kotlinx.coroutines.sync.Mutex()
-    private var cachedAt = 0L
-    private var mediaCandidates: List<Song> = emptyList()
+    private const val RECENT_TTL_MS = 15L * 60 * 1000
+    private const val ROTATION_TTL_MS = 90_000L
+    private const val ARTIST_COOLDOWN_MS = 45_000L
+    private val mutex = Mutex()
+    private var recent: CachedWindow? = null
+    private var rotating: CachedWindow? = null
+    private var rotationAfterId: Long? = null
+    private var seedArtist: Pair<String, CachedWindow>? = null
 
     suspend fun suggestions(
         context: Context,
@@ -53,10 +57,13 @@ internal object LocalAutoplaySource {
         cachedAnalysisFor: (Song) -> TrackAnalysis?,
     ): LocalAutoplaySuggestions = withContext(Dispatchers.IO) {
         if (limit <= 0 || seed.localUri.isNullOrBlank()) return@withContext LocalAutoplaySuggestions(emptyList())
-        refreshIfStale(context.applicationContext, seed.artist)
-        // Read at most a bounded prefix of the already-in-memory local lists.
-        val pool = OfflinePlaylists.playlists.value.asSequence()
-            .flatMap { it.songs.asSequence() }.take(MAX_PERSISTED).toList() + mediaCandidates
+        val media = mediaWindows(context.applicationContext, seed.artist)
+        val pool = LocalAutoplayCandidatePool.merge(
+            rotating = media.rotating.asSequence(),
+            artist = media.artist.asSequence(),
+            recent = media.recent.asSequence(),
+            playlists = OfflinePlaylists.playlists.value.asSequence().flatMap { it.songs.asSequence() },
+        )
         val liked = OfflinePlaylists.liked.value
         val replayCounts = ListeningStats.currentMonthTrackPlays(limit = 200)
         val analysis = mutableMapOf<Pair<String, String?>, TrackAnalysis>()
@@ -132,45 +139,92 @@ internal object LocalAutoplaySource {
         )
     }
 
-    private suspend fun refreshIfStale(context: Context, artist: String) {
-        val now = android.os.SystemClock.elapsedRealtime()
-        if (now - cachedAt < TTL_MS && cachedAt != 0L) return
-        mutex.lock()
-        try {
-            val recent = android.os.SystemClock.elapsedRealtime()
-            if (recent - cachedAt < TTL_MS && cachedAt != 0L) return
-            val candidates = ArrayList<Song>()
-            if (artist.isNotBlank() && artist != "Unknown Artist") {
-                candidates.addAll(readBounded(context, artist, 96))
-            }
-            candidates.addAll(readBounded(context, null, MAX_MEDIA_ROWS))
-            mediaCandidates = candidates.distinctBy { it.localUri }.take(MAX_MEDIA_ROWS)
-            cachedAt = android.os.SystemClock.elapsedRealtime()
-        } finally {
-            mutex.unlock()
+    private data class CachedWindow(val songs: List<Song>, val checkedAt: Long)
+    private data class MediaWindows(val rotating: List<Song>, val artist: List<Song>, val recent: List<Song>)
+    private data class MediaRow(val id: Long, val song: Song)
+
+    private suspend fun mediaWindows(context: Context, artist: String): MediaWindows = mutex.withLock {
+        if (!LocalMediaRepository.hasStoragePermission(context)) {
+            // Do not surface cached MediaStore rows after the OS revokes access.
+            recent = null
+            rotating = null
+            seedArtist = null
+            rotationAfterId = null
+            return@withLock MediaWindows(emptyList(), emptyList(), emptyList())
         }
+        val now = SystemClock.elapsedRealtime()
+        val oldRecent = recent
+        if (oldRecent == null || now - oldRecent.checkedAt >= RECENT_TTL_MS) {
+            val rows = readBounded(context, LocalAutoplayCandidatePool.RECENT_LIMIT)
+            recent = CachedWindow(rows?.map { it.song } ?: oldRecent?.songs.orEmpty(), now)
+        }
+        val oldRotation = rotating
+        if (oldRotation == null || now - oldRotation.checkedAt >= ROTATION_TTL_MS) {
+            val afterId = rotationAfterId
+            val limit = LocalAutoplayCandidatePool.ROTATING_LIMIT
+            var rows = readBounded(context, limit, ascendingIds = true, afterId = afterId)
+            if (rows != null && rows.isEmpty() && afterId != null) {
+                // A page can end exactly at the final row, or rows can disappear.
+                rows = readBounded(context, limit, ascendingIds = true)
+            }
+            if (rows != null) {
+                rotationAfterId = LocalAutoplayCandidatePool.nextAnchor(rows.size, rows.lastOrNull()?.id)
+            }
+            rotating = CachedWindow(rows?.map { it.song } ?: oldRotation?.songs.orEmpty(), now)
+        }
+        val validArtist = artist.takeUnless { it.isBlank() || it.equals("Unknown Artist", true) || it == "<unknown>" }
+        if (validArtist != null) {
+            val previous = seedArtist
+            val same = validArtist == previous?.first
+            val checkedAt = previous?.second?.checkedAt
+            if (checkedAt == null || now - checkedAt >= (if (same) RECENT_TTL_MS else ARTIST_COOLDOWN_MS)) {
+                val rows = readBounded(context, LocalAutoplayCandidatePool.ARTIST_LIMIT, artist = validArtist)
+                seedArtist = validArtist to CachedWindow(rows?.map { it.song } ?: emptyList(), now)
+            }
+        }
+        MediaWindows(
+            rotating?.songs.orEmpty(),
+            seedArtist?.takeIf { it.first == validArtist }?.second?.songs.orEmpty(),
+            recent?.songs.orEmpty(),
+        )
     }
 
-    private fun readBounded(context: Context, artist: String?, limit: Int): List<Song> {
+    private fun readBounded(
+        context: Context,
+        limit: Int,
+        artist: String? = null,
+        ascendingIds: Boolean = false,
+        afterId: Long? = null,
+    ): List<MediaRow>? {
         val projection = arrayOf(
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.TITLE,
             MediaStore.Audio.Media.ARTIST,
             MediaStore.Audio.Media.ALBUM,
-            MediaStore.Audio.Media.DURATION,
             MediaStore.Audio.Media.DATA,
         )
+        val selection = mutableListOf("${MediaStore.Audio.Media.IS_MUSIC} != 0")
+        val args = mutableListOf<String>()
+        if (artist != null) {
+            selection += "${MediaStore.Audio.Media.ARTIST} = ?"
+            args += artist
+        }
+        if (afterId != null) {
+            selection += "${MediaStore.Audio.Media._ID} > ?"
+            args += afterId.toString()
+        }
         val query = Bundle().apply {
-            putString(ContentResolver.QUERY_ARG_SQL_SELECTION,
-                if (artist != null) "${MediaStore.Audio.Media.IS_MUSIC} != 0 AND ${MediaStore.Audio.Media.ARTIST} = ?"
-                else "${MediaStore.Audio.Media.IS_MUSIC} != 0")
-            if (artist != null) putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, arrayOf(artist))
-            putString(ContentResolver.QUERY_ARG_SQL_SORT_ORDER,
-                "${MediaStore.Audio.Media.DATE_ADDED} DESC")
+            putString(ContentResolver.QUERY_ARG_SQL_SELECTION, selection.joinToString(" AND "))
+            if (args.isNotEmpty()) putStringArray(ContentResolver.QUERY_ARG_SQL_SELECTION_ARGS, args.toTypedArray())
+            putString(
+                ContentResolver.QUERY_ARG_SQL_SORT_ORDER,
+                if (ascendingIds) "${MediaStore.Audio.Media._ID} ASC"
+                else "${MediaStore.Audio.Media.DATE_ADDED} DESC, ${MediaStore.Audio.Media._ID} DESC",
+            )
             putInt(ContentResolver.QUERY_ARG_LIMIT, limit)
         }
-        val result = ArrayList<Song>(limit)
-        runCatching {
+        val result = ArrayList<MediaRow>(limit)
+        return runCatching {
             context.contentResolver.query(
                 MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, projection, query, null,
             )?.use { cursor ->
@@ -179,13 +233,12 @@ internal object LocalAutoplaySource {
                 val artistColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
                 val album = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
                 val data = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
-                val duration = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
                 while (result.size < limit && cursor.moveToNext()) {
                     val row = cursor.getLong(id)
                     val uri = android.content.ContentUris.withAppendedId(
                         MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, row,
                     ).toString()
-                    result += Song(
+                    result += MediaRow(row, Song(
                         videoId = uri,
                         title = cursor.getString(title)?.takeIf { it.isNotBlank() } ?: "Track $row",
                         artist = cursor.getString(artistColumn)?.takeIf { it.isNotBlank() } ?: "Unknown Artist",
@@ -193,11 +246,11 @@ internal object LocalAutoplaySource {
                         albumName = cursor.getString(album),
                         localUri = uri,
                         localPath = cursor.getString(data),
-                    )
+                    ))
                 }
+                result
             }
-        }
-        return result
+        }.getOrNull()
     }
 }
 

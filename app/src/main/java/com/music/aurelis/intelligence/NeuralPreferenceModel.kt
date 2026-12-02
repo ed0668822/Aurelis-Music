@@ -51,7 +51,7 @@ internal class NeuralPreferenceModel private constructor(
         private data class Example(val row: LearnedTrack, val target: Double, val weight: Double)
         private data class Sample(val x: DoubleArray, val y: Double, val weight: Double)
 
-        fun fit(rows: Collection<LearnedTrack>, limit: Int): NeuralPreferenceModel? {
+        fun fit(rows: Collection<LearnedTrack>, limit: Int, checkpoint: () -> Unit = {}): NeuralPreferenceModel? {
             if (limit < 4) return null
             val observed = rows.sortedByDescending { it.last }.mapNotNull { row ->
                 when {
@@ -76,7 +76,7 @@ internal class NeuralPreferenceModel private constructor(
             }
             val network = Network()
             val random = Random(1337)
-            network.train(samples, random)
+            network.train(samples, random, checkpoint)
             val loss = samples.map {
                 val p = network.predict(it.x).coerceIn(1e-6, 1.0 - 1e-6)
                 -it.y * ln(p) - (1.0 - it.y) * ln(1.0 - p)
@@ -153,13 +153,14 @@ internal class NeuralPreferenceModel private constructor(
             return activation[0]
         }
 
-        fun train(samples: List<Sample>, random: Random) {
+        fun train(samples: List<Sample>, random: Random, checkpoint: () -> Unit) {
             // Optimizer state is temporary; cached inference retains only weights and biases.
             val weightState = layers.map { AdamState(it.weights.size) }
             val biasState = layers.map { AdamState(it.biases.size) }
             var step = 0
             val epochs = if (samples.size <= 16) SMALL_DATA_EPOCHS else EPOCHS
             repeat(epochs) {
+                checkpoint()
                 for (batch in samples.shuffled(random).chunked(BATCH_SIZE)) {
                     for (sample in batch) {
                         val activations = ArrayList<DoubleArray>(layers.size + 1)

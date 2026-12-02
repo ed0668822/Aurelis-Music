@@ -8,7 +8,6 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
@@ -70,7 +69,7 @@ import java.util.concurrent.ConcurrentHashMap
 object LyricsRepository {
 
     /** Lyrics, and which source they turned out to come from. */
-    data class Result(val source: LyricsSource, val lines: List<LyricLine>)
+    data class Result(val source: LyricsSource, val lines: List<LyricLine>, val verifiedRecording: Boolean = false)
 
     /**
      * [sources] is the user's pick from Settings; anything not in it is not
@@ -108,6 +107,8 @@ object LyricsRepository {
         onSourceCancelled: ((LyricsSource) -> Unit)? = null,
         /** Rank results from the same enabled providers using local timing checks. */
         intelligentSelection: Boolean = false,
+        /** Delivers the winner before any cancelled network calls finish unwinding. */
+        onAutomaticSelection: ((Result) -> Unit)? = null,
     ): Result? = coroutineScope {
         val sequence = (order + LyricsSource.offered)
             .distinct()
@@ -130,7 +131,6 @@ object LyricsRepository {
         }
         val recording = known ?: hit?.isrc?.takeIf { it.isNotBlank() }
         val documents = SharedDocuments(this)
-        val completed = ConcurrentHashMap<LyricsSource, Result>()
 
         // Genius is a plain text web scraper. To preserve bandwidth and avoid rate-limiting,
         // it starts lazily and is only contacted if all higher-priority synced sources miss.
@@ -149,8 +149,8 @@ object LyricsRepository {
                         recording,
                         hit,
                         documents::get,
-                    )?.let { result(source, it) }
-                    if (intelligentSelection && found != null) completed[source] = found
+                        trustedIsrc = isrc,
+                    )
                     onSourceResult?.invoke(source, found)
                     found
                 } catch (cancelled: CancellationException) {
@@ -165,28 +165,9 @@ object LyricsRepository {
 
         try {
             if (intelligentSelection) {
-                for ((source, job) in racing) {
-                    // Preserve Genius's lazy fallback. Only try it when no other source
-                    // produced readable text; don't add a request to compare providers.
-                    if (source == LyricsSource.GENIUS && completed.values.any { result ->
-                            result.lines.any { !it.text.isBlank() }
-                        }) continue
-                    val found = job.await() ?: continue
-                    val timing = LyricsIntelligence.timing(found.lines, durationMs)
-                    if (timing.timed && timing.coverage >= 1 &&
-                        (!prioritizeSyllableSync || timing.level == 2)
-                    ) {
-                        // Only eager providers already racing, never the lazy scraper.
-                        withTimeoutOrNull(180L) {
-                            racing.filter { (s, pending) -> s != LyricsSource.GENIUS && !pending.isCompleted }
-                                .map { it.second }.joinAll()
-                        }
-                        break
-                    }
-                }
-                return@coroutineScope LyricsIntelligence.best(
-                    sequence.mapNotNull(completed::get), durationMs, prioritizeSyllableSync, sequence,
-                )
+                val winner = LyricsIntelligence.fromRace(racing, durationMs, prioritizeSyllableSync, sequence)
+                winner?.let { onAutomaticSelection?.invoke(it) }
+                return@coroutineScope winner
             }
             var lineSynced: Result? = null
             for ((source, job) in racing) {
@@ -221,17 +202,25 @@ object LyricsRepository {
         hit: BiniLyrics.Hit?,
         /** Fetches a document once per lookup, however many sources want it. */
         get: suspend (String) -> String?,
-    ): List<LyricLine>? {
+        // Never assert that a fuzzy identification or its cache is a verified match.
+        trustedIsrc: String?,
+    ): Result? {
         val found = when (source) {
-            LyricsSource.LRC_RED -> LrcRed.lyrics(title, artist, durationMs, isrc, get)
+            LyricsSource.LRC_RED -> {
+                val match = LrcRed.match(title, artist, durationMs, isrc, get) ?: return null
+                return result(source, match.lines, !trustedIsrc.isNullOrBlank() && match.indexedRecording)
+            }
             LyricsSource.BETTER_LYRICS -> BetterLyrics.lyrics(title, artist, durationMs, album)
             LyricsSource.BETTER_LYRICS_PORTATO -> BetterLyrics.portato(title, artist, durationMs, album)
             LyricsSource.LYRICS_PLUS -> LyricsPlus.lyrics(title, artist, durationMs, album, isrc)
-            LyricsSource.BINI_LYRICS ->
-                (hit?.let { BiniLyrics.lyricsFor(it, get) }
-                    ?: BiniLyrics.lyrics(title, artist, durationMs, album, isrc, get))
-                    ?.also { remember(videoId, it.isrc) }
-                    ?.lines
+            LyricsSource.BINI_LYRICS -> {
+                val match = hit?.let { BiniLyrics.lyricsFor(it, get) }
+                    ?: BiniLyrics.lyrics(title, artist, durationMs, album, isrc, get)
+                    ?: return null
+                remember(videoId, match.isrc)
+                return result(source, match.lines, !trustedIsrc.isNullOrBlank() &&
+                    trustedIsrc.trim().equals(match.isrc?.trim(), ignoreCase = true))
+            }
             LyricsSource.UNISON -> Unison.lyrics(title, artist, durationMs, album)
             LyricsSource.SIMP_MUSIC -> SimpMusicLyrics.lyrics(videoId, durationMs)
             LyricsSource.YOUTUBE_TRANSCRIPT -> YouTubeTranscriptLyrics.lyrics(videoId)
@@ -245,7 +234,7 @@ object LyricsRepository {
             LyricsSource.MEGALOBIZ -> Megalobiz.lyrics(title, artist)
             LyricsSource.GENIUS -> Genius.lyrics(title, artist)
         }
-        return found
+        return found?.let { result(source, it) }
     }
 
     /**
@@ -255,8 +244,8 @@ object LyricsRepository {
      * [TtmlLyrics] knows it structurally — [withBackgroundVocals] leaves that
      * one's own split alone.
      */
-    private fun result(source: LyricsSource, lines: List<LyricLine>) =
-        Result(source, lines.withBackgroundVocals())
+    private fun result(source: LyricsSource, lines: List<LyricLine>, verifiedRecording: Boolean = false) =
+        Result(source, lines.withBackgroundVocals(), verifiedRecording)
 
     /**
      * Longest the lookup will wait to find out which recording this is.

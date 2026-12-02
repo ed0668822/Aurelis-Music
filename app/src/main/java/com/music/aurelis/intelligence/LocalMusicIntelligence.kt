@@ -30,7 +30,7 @@ internal object LocalMusicIntelligence {
             history = tracks,
             taste = if (tracks.isNotEmpty()) snapshot.model() else AdaptiveTasteModel.EMPTY,
             acousticTaste = if (budget.candidates > 0 && tracks.isNotEmpty()) {
-                AcousticTasteProfile.fit(tracks.values, limit = budget.examples)
+                snapshot.acousticTaste(budget.examples)
             } else null,
             neural = if (budget.candidates > 0 && tracks.isNotEmpty()) snapshot.neural(budget.examples) else null,
             session = if (enabled) snapshot.session.recent(nowMs) else emptyList(),
@@ -88,6 +88,8 @@ internal class PreparedMusicRanker internal constructor(
 ) {
     private val sessionById = session.associateBy { it.trackId }
     private val sessionByArtist = session.filter { it.artistKey != null }.groupBy { it.artistKey }
+
+    fun isExplicitlyRejected(trackId: String): Boolean = enabled && history[trackId]?.rating == -1
 
     fun rank(request: MusicRankingRequest): List<RankedMusicCandidate> {
         val limit = request.limit.coerceIn(0, LocalMusicIntelligence.MAX_CANDIDATES)

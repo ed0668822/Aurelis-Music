@@ -59,6 +59,17 @@ class IntelligenceAutoMixTest {
         assertEquals(0f, ease(plan = matchedBlend.copy(blocked = true)), 0f)
     }
 
+    @Test fun trustsCleanerPairsMoreAndLeavesClashingVoicesToThePlanner() {
+        val learned = IntelligenceAutoMixProfile(7, IntelligenceAutoMix.MAX_EASE)
+        fun ease(confidence: Double, overlap: Double) = IntelligenceAutoMix.renderEase(
+            learned, 7, matchedBlend.copy(vocalOverlap = overlap),
+            confident, confident.copy(beatConfidence = confidence),
+        )
+        assertTrue(ease(.85, .03) > ease(.85, .16))
+        assertTrue(ease(.85, .03) > ease(.75, .03))
+        assertEquals(0f, ease(.85, .20), 0f)
+    }
+
     @Test fun easesOnlyTowardExistingFaderAndPreservesEndpoints() {
         val amount = IntelligenceAutoMix.MAX_EASE
         assertEquals(0f, IntelligenceAutoMix.easeFader(0f, 0f, amount), 0f)

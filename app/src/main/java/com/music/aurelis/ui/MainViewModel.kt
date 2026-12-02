@@ -473,6 +473,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 },
                 onSourceCancelled = { source -> providerCancelled(generation, source) },
                 intelligentSelection = intelligentSelection,
+                onAutomaticSelection = { candidate ->
+                    // Display while losing network calls clean up, without stealing a
+                    // newer track or a provider that the listener selected manually.
+                    if (generation == lyricsGeneration && selectedLyricsSource == null &&
+                        (embeddedPlain == null || EmbeddedLyrics.isSynced(candidate.lines))
+                    ) showLyricsResult(candidate)
+                },
             )
             if (generation != lyricsGeneration) return@launch
             val selected = selectedLyricsSource?.let(lyricsProviderResults::get)

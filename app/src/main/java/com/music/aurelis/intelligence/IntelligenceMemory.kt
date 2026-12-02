@@ -8,7 +8,19 @@ import android.content.SharedPreferences
 import android.os.SystemClock
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.settings.AppSettings
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.concurrent.Executors
+import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
@@ -35,15 +47,25 @@ internal data class IntelligenceSnapshot(
     val session: IntelligenceSession = IntelligenceSession(),
 ) {
     private val adaptive by lazy { AdaptiveTasteModel.fit(tracks.values.sortedByDescending { it.last }.map { it.evidence() }) }
-    private val balancedNeural by lazy { NeuralPreferenceModel.fit(tracks.values, 48) }
-    private val maximumNeural by lazy { NeuralPreferenceModel.fit(tracks.values, 128) }
     fun model() = adaptive
-    // Called only from bounded recommendation workers, not the UI/audio thread.
-    fun neural(limit: Int): NeuralPreferenceModel? = when {
-        limit >= 128 -> maximumNeural
-        limit >= 48 -> balancedNeural
-        else -> null
-    }
+    /** A recommendation never fits the network. Before the worker publishes, use saved signals. */
+    fun neural(limit: Int): NeuralPreferenceModel? = IntelligenceMemory.preparedProfile.value
+        ?.takeIf { it.usableFor(this, limit) }?.neural
+    fun acousticTaste(limit: Int): AcousticTasteProfile? = IntelligenceMemory.preparedProfile.value
+        ?.takeIf { it.usableFor(this, limit) }?.acoustic
+}
+
+/** Prepared from immutable evidence. A reset/disable epoch can never reuse older weights. */
+internal data class PreparedIntelligenceProfile(
+    val epoch: Long,
+    val revision: Long,
+    val examplesBudget: Int,
+    val neural: NeuralPreferenceModel?,
+    val acoustic: AcousticTasteProfile?,
+) {
+    fun usableFor(snapshot: IntelligenceSnapshot, limit: Int): Boolean =
+        limit >= 48 && examplesBudget in 48..limit && snapshot.tracks.isNotEmpty() &&
+            epoch == snapshot.resetEpoch && revision <= snapshot.revision
 }
 
 internal data class IntelligenceDiagnostics(
@@ -63,6 +85,8 @@ internal object IntelligenceMemory {
     private val json = Json { ignoreUnknownKeys = true }
     private val mutableSnapshot = MutableStateFlow(IntelligenceSnapshot())
     val snapshot = mutableSnapshot.asStateFlow()
+    private val mutablePreparedProfile = MutableStateFlow<PreparedIntelligenceProfile?>(null)
+    val preparedProfile = mutablePreparedProfile.asStateFlow()
     private val mutableDiagnostics = MutableStateFlow(IntelligenceDiagnostics())
     val diagnostics = mutableDiagnostics.asStateFlow()
 
@@ -83,6 +107,49 @@ internal object IntelligenceMemory {
             1,
         )
         mutableDiagnostics.value = IntelligenceDiagnostics(storageError = damaged)
+        startProfileWorker(context.applicationContext)
+    }
+
+    private fun startProfileWorker(context: Context) {
+        val dispatcher = Executors.newSingleThreadExecutor { job ->
+            Thread({
+                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
+                job.run()
+            }, "Aurelis-PreferenceFit").apply { isDaemon = true }
+        }.asCoroutineDispatcher()
+        CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
+            combine(snapshot, AppSettings.intelligenceEnabled, AppSettings.intelligencePerformance, ::Triple)
+                .collectLatest { (source, enabled, performance) ->
+                    if (!enabled || source.tracks.isEmpty()) return@collectLatest
+                    // Coalesce the several signals from one listen, and don't start more than
+                    // one low-priority fit at a time. Nothing calls this from Play or the UI.
+                    delay(3_000)
+                    val prepared = withContext(dispatcher) {
+                        val budget = IntelligenceBudget.resolve(context, performance)
+                        if (budget.examples < 48) return@withContext null
+                        val fitContext = coroutineContext
+                        PreparedIntelligenceProfile(
+                            source.resetEpoch, source.revision, budget.examples,
+                            NeuralPreferenceModel.fit(source.tracks.values, budget.examples) { fitContext.ensureActive() },
+                            AcousticTasteProfile.fit(source.tracks.values, limit = budget.examples),
+                        )
+                    } ?: return@collectLatest
+                    coroutineContext.ensureActive()
+                    publishPreparedProfile(source, prepared, performance)
+                }
+        }
+    }
+
+    @Synchronized
+    private fun publishPreparedProfile(
+        source: IntelligenceSnapshot,
+        prepared: PreparedIntelligenceProfile,
+        performance: IntelligencePerformanceMode,
+    ) {
+        val current = mutableSnapshot.value
+        if (AppSettings.intelligenceEnabled.value && AppSettings.intelligencePerformance.value == performance &&
+            current.resetEpoch == source.resetEpoch && current.revision == source.revision
+        ) mutablePreparedProfile.value = prepared
     }
 
     fun play(song: Song, acoustic: AcousticSignature? = null, expectedEpoch: Long? = null) =
@@ -141,6 +208,7 @@ internal object IntelligenceMemory {
     /** Keep learned taste, but invalidate any in-flight listening work when pausing. */
     @Synchronized
     fun pauseSession() {
+        mutablePreparedProfile.value = null
         val old = mutableSnapshot.value
         mutableSnapshot.value = old.copy(
             revision = old.revision + 1,
@@ -168,9 +236,10 @@ internal object IntelligenceMemory {
     @Synchronized
     fun clear(): Boolean {
         val store = prefs ?: return false
-        val ok = store.edit().clear().commit()
+        mutablePreparedProfile.value = null
         val old = mutableSnapshot.value
         mutableSnapshot.value = IntelligenceSnapshot(revision = old.revision + 1, resetEpoch = old.resetEpoch + 1)
+        val ok = store.edit().clear().commit()
         mutableDiagnostics.value = IntelligenceDiagnostics(storageError = !ok)
         return ok
     }

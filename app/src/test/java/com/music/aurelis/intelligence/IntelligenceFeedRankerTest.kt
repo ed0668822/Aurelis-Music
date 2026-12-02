@@ -44,6 +44,19 @@ class IntelligenceFeedRankerTest {
         assertEquals(listOf(liked) + likedArtistPeers, mix)
     }
 
+    @Test fun homeGenreMixDoesNotReintroduceExplicitDislikes() {
+        val liked = song("a", "Bright")
+        val rejected = song("b", "Bright")
+        val unranked = song("remote", "Other", false)
+        val snapshot = IntelligenceSnapshot(mapOf(
+            liked.localUri!! to LearnedTrack("Bright", rating = 1),
+            rejected.localUri!! to LearnedTrack("Bright", rating = -1),
+        ))
+        val candidates = listOf(rejected, unranked, liked)
+        val ranking = IntelligenceFeedRanker.home(ranker(snapshot), candidates, false)
+        assertEquals(listOf(unranked, liked), IntelligenceFeedRanker.reorderHomeMix(candidates, ranking))
+    }
+
     @Test fun homeMixSpreadsSimilarlyScoredArtistsButLeavesTheFirstPickIntact() {
         val one = song("one", "First")
         val two = song("two", "First")
@@ -67,6 +80,14 @@ class IntelligenceFeedRankerTest {
             LearnedTrack("South", rating = 1),
         )))
         assertTrue(genres(emptyList()).isEmpty())
+    }
+
+    @Test fun exploreDoesNotLetOneLargeDiscographyOutvoteSeveralFavoriteArtists() {
+        val rows = List(50) { LearnedTrack("One", rating = 1) } +
+            listOf(LearnedTrack("Two", rating = 1), LearnedTrack("Three", rating = 1))
+        assertEquals(listOf("Latin", "Rock"), IntelligenceFeedRanker.preferredGenres(rows) {
+            if (it == "One") listOf("Rock") else listOf("Latin")
+        })
     }
 
     @Test fun exploreFiltersExactGenreCardsWithoutTreatingMoodsAsMusicTaste() {

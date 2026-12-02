@@ -2,6 +2,11 @@
 
 package com.music.aurelis.data.lyrics
 
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -58,4 +63,38 @@ class LyricsIntelligenceTest {
         val b = a.copy(source = LyricsSource.MUSIXMATCH)
         assertEquals(b, LyricsIntelligence.best(listOf(a, b), duration, false, listOf(b.source, a.source)))
     }
+
+    @Test
+    fun verifiedRecordingBeatsFuzzyWordTimingAtComparableCoverage() {
+        val exact = lyrics(LyricsSource.LRC_RED, 2_000, 38_000, 85_000).copy(verifiedRecording = true)
+        val fuzzy = lyrics(LyricsSource.BETTER_LYRICS, 2_000, 38_000, 85_000)
+        val words = fuzzy.copy(lines = fuzzy.lines.map { line ->
+            line.copy(words = listOf(LyricWord(line.timeMs, line.timeMs + 450, line.text)))
+        })
+        assertEquals(exact, LyricsIntelligence.best(listOf(words, exact), duration, true, listOf(words.source, exact.source)))
+    }
+
+    @Test
+    fun slowPriorityProviderCannotBlockAnAlreadyTimedCandidate() = runBlocking {
+        val lyrics = lyrics(LyricsSource.LRCLIB, 2_000, 38_000, 85_000)
+        val slow = CompletableDeferred<LyricsRepository.Result?>()
+        val fast = CompletableDeferred<LyricsRepository.Result?>(lyrics)
+        var geniusStarted = false
+        val genius = async(start = CoroutineStart.LAZY) {
+            geniusStarted = true
+            null
+        }
+        try {
+            val race = listOf(LyricsSource.BETTER_LYRICS to slow, lyrics.source to fast, LyricsSource.GENIUS to genius)
+            val found = withTimeout(1_000) {
+                LyricsIntelligence.fromRace(race, duration, false, race.map { it.first }, graceMs = 5)
+            }
+            assertEquals(lyrics, found)
+            assertFalse(geniusStarted)
+        } finally {
+            slow.cancel()
+            genius.cancel()
+        }
+    }
+
 }
