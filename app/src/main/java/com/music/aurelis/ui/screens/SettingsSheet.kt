@@ -1166,7 +1166,11 @@ fun SettingsScreen(
                     )
                 }
             }
-            SearchableSettingsGroup(search, header = stringResource(R.string.intelligence_dashboard_playback)) {
+            SearchableSettingsGroup(
+                search,
+                header = stringResource(R.string.intelligence_dashboard_playback),
+                showHeaderInPage = true,
+            ) {
                 val autoplayTitle = stringResource(R.string.intelligence_autoplay_title)
                 val autoplayPersonalization = stringResource(R.string.intelligence_autoplay)
                 row(autoplayTitle, autoplayPersonalization, "queue", "cola", "autoplay") {
@@ -2934,6 +2938,7 @@ private inline fun SearchableSettingsGroup(
     header: String? = null,
     footer: String? = null,
     topSpacing: Dp = 26.dp,
+    showHeaderInPage: Boolean = false,
     content: @Composable SettingsGroupScope.() -> Unit,
 ) {
     val scope = SettingsGroupScope(search, header)
@@ -2942,7 +2947,7 @@ private inline fun SearchableSettingsGroup(
     // A category's page is titled by its large heading; the header over its
     // first card would only say the same word again. The card takes the
     // header's place, straight under the heading, as on Account's page.
-    val inPageHeader = header != null && search.inPage
+    val inPageHeader = header != null && search.inPage && !showHeaderInPage
     SettingsGroup(
         header = header.takeUnless { inPageHeader },
         footer = footer,
