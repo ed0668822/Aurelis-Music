@@ -7,7 +7,6 @@ import android.text.format.Formatter
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -52,8 +51,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
@@ -77,6 +74,13 @@ import com.music.aurelis.intelligence.IntelligenceSnapshot
 import com.music.aurelis.intelligence.IntelligenceTasteSummary
 import com.music.aurelis.intelligence.NeuralPreferenceModel
 import com.music.aurelis.ui.components.IosSwitch
+import com.music.aurelis.ui.components.BottomTab
+import com.music.aurelis.ui.components.FloatingBottomBar
+import com.music.aurelis.ui.components.GlassNavBar
+import com.music.aurelis.ui.components.LocalLiquidGlassEnabled
+import com.music.aurelis.ui.components.isGlassSupported
+import com.music.aurelis.ui.components.floatingtabbar.rememberFloatingTabBarScrollConnection
+import dev.chrisbanes.haze.HazeState
 import java.text.DateFormat
 import java.text.NumberFormat
 import kotlinx.coroutines.CancellationException
@@ -611,40 +615,55 @@ internal fun IntelligenceDiagnosticsContent(
 }
 
 
-/** Hub navigation stays outside the scrolling content and reuses existing settings routes. */
+/** Use the app's own floating navigation, without playback accessories. */
 @Composable
 internal fun IntelligenceHubNavigation(
     page: IntelligenceSettingsPage?,
+    hazeState: HazeState,
     onSelect: (IntelligenceSettingsPage?) -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
-    val destinations = listOf(
-        Triple(null, R.string.home, Icons.Rounded.AutoAwesome),
-        Triple(IntelligenceSettingsPage.LEARNING, R.string.intelligence_knowledge, Icons.Rounded.BarChart),
-        Triple(IntelligenceSettingsPage.PROFILE, R.string.intelligence_profile_title, Icons.Rounded.LibraryMusic),
-        Triple(IntelligenceSettingsPage.ADVANCED, R.string.settings, Icons.Rounded.GraphicEq),
-    )
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)
-            .clip(RoundedCornerShape(24.dp)).background(colors.surfaceContainer).padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
-    ) {
-        destinations.forEach { (destination, label, image) ->
-            val selected = page == destination || (page == IntelligenceSettingsPage.DIAGNOSTICS && destination == IntelligenceSettingsPage.ADVANCED)
-            val ink = if (selected) colors.primary else colors.onSurfaceVariant
-            Column(
-                Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
-                    .background(if (selected) colors.primary.copy(alpha = 0.12f) else Color.Transparent)
-                    .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(destination) })
-                    .padding(horizontal = 2.dp, vertical = 9.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Icon(image, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
-                Text(stringResource(label), color = ink, style = MaterialTheme.typography.labelSmall,
-                    textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            }
-        }
+    val destinations = remember {
+        listOf(null, IntelligenceSettingsPage.LEARNING, IntelligenceSettingsPage.PROFILE, IntelligenceSettingsPage.ADVANCED)
+    }
+    val home = stringResource(R.string.home)
+    val learning = stringResource(R.string.intelligence_knowledge)
+    val profile = stringResource(R.string.intelligence_profile_title)
+    val settings = stringResource(R.string.settings)
+    val tabs = remember(home, learning, profile, settings) {
+        listOf(
+            BottomTab(home, Icons.Rounded.AutoAwesome),
+            BottomTab(learning, Icons.Rounded.BarChart),
+            BottomTab(profile, Icons.Rounded.LibraryMusic),
+            BottomTab(settings, Icons.Rounded.GraphicEq),
+        )
+    }
+    val selectedPage = if (page == IntelligenceSettingsPage.DIAGNOSTICS) IntelligenceSettingsPage.ADVANCED else page
+    val selectedIndex = destinations.indexOf(selectedPage).coerceAtLeast(0)
+    val selectTab: (Int) -> Unit = { index ->
+        if (index in destinations.indices) onSelect(destinations[index])
+    }
+
+    if (LocalLiquidGlassEnabled.current && isGlassSupported()) {
+        GlassNavBar(
+            tabs = tabs,
+            selectedIndex = selectedIndex,
+            onTabSelected = selectTab,
+            scrollConnection = rememberFloatingTabBarScrollConnection(),
+            song = null,
+            isPlaying = false,
+            isLoading = false,
+            onPlayPause = {},
+            onNext = {},
+            onPrevious = {},
+            onExpand = {},
+        )
+    } else {
+        FloatingBottomBar(
+            tabs = tabs,
+            selectedIndex = selectedIndex,
+            onTabSelected = selectTab,
+            hazeState = hazeState,
+        )
     }
 }
 

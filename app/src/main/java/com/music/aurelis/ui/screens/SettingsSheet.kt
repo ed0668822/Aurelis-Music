@@ -156,6 +156,7 @@ import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import com.music.aurelis.ui.components.PillSegmentedControl
 import com.music.aurelis.ui.components.isGlassSupported
+import dev.chrisbanes.haze.HazeState
 import com.music.aurelis.ui.components.languageDisplayNameRes
 import com.music.aurelis.ui.components.MessageState
 import com.music.aurelis.ui.components.thumbnailBorder
@@ -619,14 +620,19 @@ fun SettingsScreen(
     LaunchedEffect(entrance) {
         if (!reduceAnimation) entrance.animateTo(1f, tween(if (lightSettingsMotion) 150 else 240))
     }
+    val showIntelligenceNav = section == SettingsCategory.INTELLIGENCE &&
+        intelligencePage != IntelligenceSettingsPage.AUTOMIX &&
+        intelligencePage != IntelligenceSettingsPage.AUTOPLAY
+    val intelligenceNavHaze = remember { HazeState() }
     SettingsPageLayout(
+        floatingFooterHaze = intelligenceNavHaze.takeIf { showIntelligenceNav },
         title = stringResource(intelligencePage?.title ?: section?.title ?: R.string.settings),
         root = section == null && intelligencePage == null,
         scrollState = if (intelligencePage == null) scrollState else intelligenceDetailScroll,
         onNavigateBack = if (intelligencePage == null) onClose else closeIntelligencePage,
         footer = {
-            if (section == SettingsCategory.INTELLIGENCE && intelligencePage != IntelligenceSettingsPage.AUTOMIX && intelligencePage != IntelligenceSettingsPage.AUTOPLAY) {
-                IntelligenceHubNavigation(intelligencePage) { intelligencePage = it }
+            if (showIntelligenceNav) {
+                IntelligenceHubNavigation(intelligencePage, intelligenceNavHaze) { intelligencePage = it }
             }
         },
         modifier = modifier.graphicsLayer {

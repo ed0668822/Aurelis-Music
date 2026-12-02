@@ -36,6 +36,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,6 +48,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -63,6 +67,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.music.aurelis.R
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.ui.components.LocalAppBackdrop
+import com.music.aurelis.ui.components.LocalLiquidGlassEnabled
+import com.music.aurelis.ui.components.isGlassSupported
+import com.music.aurelis.ui.components.backdrop.backdrops.layerBackdrop
+import com.music.aurelis.ui.components.backdrop.backdrops.rememberLayerBackdrop
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 
 internal val LocalSettingsSheetStyle = staticCompositionLocalOf { false }
 internal val SettingsCardShape = RoundedCornerShape(28.dp)
@@ -96,6 +109,7 @@ internal fun SettingsPageLayout(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
     footer: @Composable () -> Unit = {},
+    floatingFooterHaze: HazeState? = null,
     content: @Composable () -> Unit,
 ) {
     val cornerPx = with(LocalDensity.current) { 38.dp.toPx() }
@@ -145,13 +159,47 @@ internal fun SettingsPageLayout(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 SettingsPanelHeader(title, root, onNavigateBack)
-                Column(
-                    Modifier.weight(1f).widthIn(max = 872.dp).fillMaxWidth()
-                        .verticalScroll(scrollState).padding(bottom = 24.dp),
-                ) {
-                    content()
+                if (floatingFooterHaze == null) {
+                    Column(
+                        Modifier.weight(1f).widthIn(max = 872.dp).fillMaxWidth()
+                            .verticalScroll(scrollState).padding(bottom = 24.dp),
+                    ) {
+                        content()
+                    }
+                    footer()
+                } else {
+                    // Sample only the scrolling content, never the parent app
+                    // backdrop which also contains this settings sheet and its bar.
+                    val reduceBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+                    val glass = LocalLiquidGlassEnabled.current && isGlassSupported()
+                    val backdrop = if (glass && !reduceBlur) rememberLayerBackdrop() else null
+                    val density = LocalDensity.current
+                    var footerHeight by remember { mutableIntStateOf(0) }
+                    val reserve = if (footerHeight > 0) with(density) { footerHeight.toDp() } else 90.dp
+                    Box(Modifier.weight(1f).widthIn(max = 872.dp).fillMaxWidth()) {
+                        val source = when {
+                            backdrop != null -> Modifier.layerBackdrop(backdrop)
+                            !glass && !reduceBlur -> Modifier.hazeSource(floatingFooterHaze)
+                            else -> Modifier
+                        }
+                        Box(Modifier.fillMaxSize().then(source).background(sheet)) {
+                            Column(
+                                Modifier.fillMaxSize().verticalScroll(scrollState)
+                                    .padding(bottom = reserve + 16.dp),
+                            ) {
+                                content()
+                            }
+                        }
+                        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                            .onSizeChanged { footerHeight = it.height }) {
+                            if (backdrop != null) {
+                                CompositionLocalProvider(LocalAppBackdrop provides backdrop) { footer() }
+                            } else {
+                                footer()
+                            }
+                        }
+                    }
                 }
-                footer()
             }
         }
     }
