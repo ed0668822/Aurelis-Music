@@ -7,7 +7,7 @@ import android.text.format.Formatter
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -120,7 +120,7 @@ internal fun IntelligenceProfileContent(
     var detailsExpanded by rememberSaveable(snapshot.resetEpoch) { mutableStateOf(true) }
 
     MusicProfileHeader(displayName, avatarUrl, rows.size, reduceMotion)
-    IntelligenceMemoryPanel(snapshot)
+    IntelligenceMemoryPanel(snapshot, compact = false)
     summary?.let { taste ->
         if (taste.preferred.isNotEmpty() || taste.albums.isNotEmpty()) {
             SettingsGroup(header = stringResource(R.string.intelligence_personalization)) {
@@ -231,9 +231,9 @@ internal fun IntelligenceEmblem(enabled: Boolean, reduceMotion: Boolean) {
 private fun MusicProfileHeader(displayName: String, avatarUrl: String?, learnedTracks: Int, reduceMotion: Boolean) {
     val palette = MaterialTheme.colorScheme
     val context = LocalContext.current
-    val violet = Color(0xFF7965EA)
-    val teal = Color(0xFF2EBAA7)
-    val gradient = remember(palette.surfaceContainer) {
+    val violet = palette.primary
+    val teal = palette.tertiary
+    val gradient = remember(palette.surfaceContainer, violet, teal) {
         Brush.linearGradient(listOf(
             violet.copy(alpha = 0.26f).compositeOver(palette.surfaceContainer),
             teal.copy(alpha = 0.13f).compositeOver(palette.surfaceContainer),
@@ -258,7 +258,7 @@ private fun MusicProfileHeader(displayName: String, avatarUrl: String?, learnedT
                     translationY = (1f - motion.value) * 10.dp.toPx()
                 }
                 .background(gradient)
-                .padding(horizontal = 20.dp, vertical = 22.dp),
+                .padding(horizontal = 20.dp, vertical = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -619,7 +619,7 @@ internal fun IntelligenceHubNavigation(
 ) {
     val colors = MaterialTheme.colorScheme
     val destinations = listOf(
-        Triple(null, R.string.intelligence_title, Icons.Rounded.AutoAwesome),
+        Triple(null, R.string.home, Icons.Rounded.AutoAwesome),
         Triple(IntelligenceSettingsPage.LEARNING, R.string.intelligence_knowledge, Icons.Rounded.BarChart),
         Triple(IntelligenceSettingsPage.PROFILE, R.string.intelligence_profile_title, Icons.Rounded.LibraryMusic),
         Triple(IntelligenceSettingsPage.ADVANCED, R.string.settings, Icons.Rounded.GraphicEq),
@@ -635,7 +635,7 @@ internal fun IntelligenceHubNavigation(
             Column(
                 Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
                     .background(if (selected) colors.primary.copy(alpha = 0.12f) else Color.Transparent)
-                    .clickable(role = Role.Tab) { onSelect(destination) }
+                    .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(destination) })
                     .padding(horizontal = 2.dp, vertical = 9.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -651,50 +651,50 @@ internal fun IntelligenceHubNavigation(
 @Composable
 internal fun IntelligenceHubHeader(modelReady: Boolean, state: Int, enabled: Boolean, reduceMotion: Boolean) {
     val colors = MaterialTheme.colorScheme
-    SettingsGroup(topSpacing = 12.dp) {
+    SettingsGroup(topSpacing = 8.dp) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Box(Modifier.size(80.dp).clip(CircleShape).background(colors.primary.copy(alpha = 0.10f)),
-                contentAlignment = Alignment.Center) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 IntelligenceEmblem(enabled && modelReady, reduceMotion)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(if (modelReady) state else R.string.intelligence_dashboard_model_included),
+                        style = MaterialTheme.typography.titleMedium)
+                    Text(bundledIntelligenceModelLabel(), style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant)
+                }
             }
-            Text(stringResource(R.string.intelligence_title), style = MaterialTheme.typography.headlineMedium,
-                textAlign = TextAlign.Center)
-            Text(stringResource(state), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
-                textAlign = TextAlign.Center)
-            IosSwitch(checked = enabled && modelReady, enabled = modelReady,
-                onCheckedChange = AppSettings::setIntelligenceEnabled)
-            Text(stringResource(R.string.intelligence_personalization), style = MaterialTheme.typography.labelMedium,
-                color = colors.onSurfaceVariant)
-            Text(bundledIntelligenceModelLabel(), style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+            if (!modelReady) {
+                Text(stringResource(state), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                Text(stringResource(R.string.intelligence_model_bundled_description),
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
+        }
+        if (modelReady) {
+            RowDivider()
+            SettingsRow(
+                title = stringResource(R.string.intelligence_personalization),
+                trailing = { IosSwitch(checked = enabled, onCheckedChange = AppSettings::setIntelligenceEnabled) },
+                onClick = { AppSettings.setIntelligenceEnabled(!enabled) },
+            )
         }
     }
 }
 
 /** Counts persisted tracks separately from training examples and recorded signals. */
 @Composable
-internal fun IntelligenceMemoryPanel(snapshot: IntelligenceSnapshot) {
+internal fun IntelligenceMemoryPanel(snapshot: IntelligenceSnapshot, compact: Boolean = true) {
     val context = LocalContext.current
-    val colors = MaterialTheme.colorScheme
     val enabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
     val performance by AppSettings.intelligencePerformance.collectAsStateWithLifecycle()
     val prepared by IntelligenceMemory.preparedProfile.collectAsStateWithLifecycle()
     val limit = IntelligenceBudget.resolve(context, performance).examples
     val trained = prepared?.takeIf { enabled && it.usableFor(snapshot, limit) }?.neural
     val rows = snapshot.tracks.values
-    val format = remember { NumberFormat.getIntegerInstance() }
-    SettingsGroup(header = stringResource(R.string.intelligence_knowledge), topSpacing = 16.dp) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(format.format(rows.size), style = MaterialTheme.typography.displayLarge, color = colors.onSurface)
-            Text(stringResource(R.string.intelligence_profile_summary, rows.size),
-                style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-        }
-        RowDivider()
+    SettingsGroup(header = stringResource(R.string.intelligence_knowledge), topSpacing = 12.dp) {
         IntelligenceMemoryUsageRow(snapshot)
+        if (!compact) {
         RowDivider()
         SettingsRow(
             icon = Icons.Rounded.BarChart,
@@ -713,5 +713,6 @@ internal fun IntelligenceMemoryPanel(snapshot: IntelligenceSnapshot) {
                     ?: stringResource(R.string.intelligence_no_data)),
             subtitleMaxLines = Int.MAX_VALUE,
         )
+        }
     }
 }
