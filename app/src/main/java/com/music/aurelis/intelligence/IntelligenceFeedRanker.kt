@@ -29,15 +29,43 @@ internal object IntelligenceFeedRanker {
             candidates = candidates.map { MusicCandidate(it.key(), it.artist, it.albumName) },
             limit = candidates.size,
         ))
-        val mix = ranked.asSequence().filter { result ->
+        val positive = ranked.filter { result ->
             result.confidence != MusicConfidence.NONE && result.score > 0 &&
                 result.signals.none { it.reason == MusicReason.EXPLICIT_RATING && it.points < 0 }
-        }.mapNotNull { byId[it.candidate.id] }.take(HOME_MIX_CAP).toList().takeIf { it.size >= HOME_MIX_MIN }.orEmpty()
+        }
+        val mix = if (positive.size >= HOME_MIX_MIN) {
+            diversifyMix(positive).mapNotNull { byId[it.candidate.id] }
+        } else emptyList()
         return HomeIntelligenceRanking(
             if (ranked.none { it.signals.isNotEmpty() }) emptyMap()
             else ranked.mapIndexed { index, candidate -> candidate.candidate.id to index }.toMap(),
             mix,
         )
+    }
+
+    /**
+     * Join a bounded shortlist with a small penalty for repeating a recent
+     * artist/album. Never promote non-positive candidates or invent variety
+     * when the evidence all points to the same artist.
+     */
+    private fun diversifyMix(ordered: List<RankedMusicCandidate>): List<RankedMusicCandidate> {
+        val pool = ordered.take(HOME_MIX_CAP * 4).toMutableList()
+        val picked = mutableListOf<RankedMusicCandidate>()
+        repeat(minOf(HOME_MIX_CAP, pool.size)) {
+            val recent = picked.takeLast(3).map { it.candidate }
+            val index = pool.indices.maxByOrNull { i ->
+                val item = pool[i].candidate
+                val artist = intelligenceKey(item.artist)
+                val album = intelligenceKey(item.album)
+                val sameArtist = if (artist == null) 0 else recent.count { intelligenceKey(it.artist) == artist }
+                val sameAlbum = if (artist == null || album == null) 0 else recent.count {
+                    intelligenceKey(it.artist) == artist && intelligenceKey(it.album) == album
+                }
+                pool[i].score - sameArtist * 4.0 - sameAlbum * 1.5
+            } ?: return picked
+            picked += pool.removeAt(index)
+        }
+        return picked
     }
 
     /** Keep untouched positions for songs not eligible for the on-device ranker. */

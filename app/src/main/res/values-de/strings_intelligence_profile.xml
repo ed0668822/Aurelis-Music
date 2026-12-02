@@ -9,4 +9,6 @@
     <string name="intelligence_profile_albums">Bevorzugte Alben</string>
     <string name="intelligence_profile_updated">Zuletzt aktualisiert</string>
     <string name="intelligence_autoplay_title">Automatische Wiedergabe</string>
+    <string name="intelligence_library_order">Intelligente Mediatheksortierung</string>
+    <string name="intelligence_library_order_description">Zeigt lokale Titel nach deinem Geschmack an. Die Wiedergabereihenfolge bleibt gleich.</string>
 </resources>

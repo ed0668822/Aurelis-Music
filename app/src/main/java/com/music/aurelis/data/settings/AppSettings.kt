@@ -507,6 +507,7 @@ object AppSettings {
     /** Home's Top Picks for You shelf. */
     val intelligenceEnabled = MutableStateFlow(true)
     val intelligenceHome = MutableStateFlow(true)
+    val intelligenceLibrary = MutableStateFlow(false)
     val intelligenceAutoplay = MutableStateFlow(true)
     val intelligenceOnlineDiscovery = MutableStateFlow(false)
     val intelligencePerformance = MutableStateFlow(com.music.aurelis.intelligence.IntelligencePerformanceMode.AUTO)
@@ -1116,6 +1117,7 @@ object AppSettings {
         hideHomeVideos.value = prefs.getBoolean(KEY_HIDE_HOME_VIDEOS, false)
         intelligenceEnabled.value = prefs.getBoolean(KEY_INTELLIGENCE_ENABLED, true)
         intelligenceHome.value = prefs.getBoolean(KEY_INTELLIGENCE_HOME, true)
+        intelligenceLibrary.value = prefs.getBoolean(KEY_INTELLIGENCE_LIBRARY, false)
         intelligenceAutoplay.value = prefs.getBoolean(KEY_INTELLIGENCE_AUTOPLAY, true)
         intelligenceOnlineDiscovery.value = prefs.getBoolean(KEY_INTELLIGENCE_ONLINE_DISCOVERY, false)
         intelligencePerformance.value = com.music.aurelis.intelligence.IntelligencePerformanceMode.entries
@@ -1666,6 +1668,11 @@ object AppSettings {
     fun setIntelligenceHome(value: Boolean) {
         intelligenceHome.value = value
         prefs.edit().putBoolean(KEY_INTELLIGENCE_HOME, value).apply()
+    }
+
+    fun setIntelligenceLibrary(value: Boolean) {
+        intelligenceLibrary.value = value
+        prefs.edit().putBoolean(KEY_INTELLIGENCE_LIBRARY, value).apply()
     }
 
     fun setIntelligencePerformance(value: com.music.aurelis.intelligence.IntelligencePerformanceMode) {
@@ -2568,6 +2575,7 @@ object AppSettings {
     private const val KEY_HIDE_HOME_VIDEOS = "hide_home_videos"
     private const val KEY_INTELLIGENCE_ENABLED = "intelligence_enabled"
     private const val KEY_INTELLIGENCE_HOME = "intelligence_home"
+    private const val KEY_INTELLIGENCE_LIBRARY = "intelligence_library"
     private const val KEY_INTELLIGENCE_AUTOPLAY = "intelligence_autoplay"
     private const val KEY_INTELLIGENCE_ONLINE_DISCOVERY = "intelligence_online_discovery"
     private const val KEY_INTELLIGENCE_PERFORMANCE = "intelligence_performance"

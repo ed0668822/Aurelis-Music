@@ -9,4 +9,6 @@
     <string name="intelligence_profile_albums">Tercih edilen albümler</string>
     <string name="intelligence_profile_updated">Son güncelleme</string>
     <string name="intelligence_autoplay_title">AutoPlay</string>
+    <string name="intelligence_library_order">Akıllı kitaplık sıralaması</string>
+    <string name="intelligence_library_order_description">Yerel parçaları zevkine göre gösterir. Çalma sırası değişmez.</string>
 </resources>

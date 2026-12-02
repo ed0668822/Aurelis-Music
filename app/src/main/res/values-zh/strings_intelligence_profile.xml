@@ -9,4 +9,6 @@
     <string name="intelligence_profile_albums">偏好的专辑</string>
     <string name="intelligence_profile_updated">最后更新</string>
     <string name="intelligence_autoplay_title">自动播放</string>
+    <string name="intelligence_library_order">智能曲库排序</string>
+    <string name="intelligence_library_order_description">按你的喜好显示本地歌曲，不改变播放顺序。</string>
 </resources>

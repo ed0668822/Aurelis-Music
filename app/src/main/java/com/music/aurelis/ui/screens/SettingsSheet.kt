@@ -319,6 +319,7 @@ fun SettingsScreen(
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
     val intelligenceEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
     val intelligenceHome by AppSettings.intelligenceHome.collectAsStateWithLifecycle()
+    val intelligenceLibrary by AppSettings.intelligenceLibrary.collectAsStateWithLifecycle()
     val intelligenceAutoplay by AppSettings.intelligenceAutoplay.collectAsStateWithLifecycle()
     val autoplayEnabled by AppSettings.autoplay.collectAsStateWithLifecycle()
     val intelligencePerformance by AppSettings.intelligencePerformance.collectAsStateWithLifecycle()
@@ -1097,6 +1098,23 @@ fun SettingsScreen(
                             })
                         },
                         onClick = { if (intelligenceEnabled) AppSettings.setIntelligenceHome(!intelligenceHome) },
+                    )
+                }
+                val libraryTitle = stringResource(R.string.intelligence_library_order)
+                row(libraryTitle, "library", "biblioteca", "local", "sort", "orden") {
+                    SettingsRow(
+                        icon = Icons.Rounded.LibraryMusic,
+                        title = libraryTitle,
+                        subtitle = stringResource(R.string.intelligence_library_order_description),
+                        enabled = intelligenceEnabled,
+                        trailing = {
+                            IosSwitch(checked = intelligenceLibrary, onCheckedChange = {
+                                if (intelligenceEnabled) AppSettings.setIntelligenceLibrary(it)
+                            })
+                        },
+                        onClick = {
+                            if (intelligenceEnabled) AppSettings.setIntelligenceLibrary(!intelligenceLibrary)
+                        },
                     )
                 }
                 val autoplayTitle = stringResource(R.string.intelligence_autoplay_title)

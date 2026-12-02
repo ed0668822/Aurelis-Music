@@ -9,4 +9,6 @@
     <string name="intelligence_profile_albums">Предпочитаемые альбомы</string>
     <string name="intelligence_profile_updated">Последнее обновление</string>
     <string name="intelligence_autoplay_title">Автовоспроизведение</string>
+    <string name="intelligence_library_order">Умная сортировка медиатеки</string>
+    <string name="intelligence_library_order_description">Показывает локальные треки по вашим предпочтениям. Порядок воспроизведения не меняется.</string>
 </resources>

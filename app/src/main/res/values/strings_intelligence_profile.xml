@@ -9,4 +9,6 @@
     <string name="intelligence_profile_albums">Preferred albums</string>
     <string name="intelligence_profile_updated">Last updated</string>
     <string name="intelligence_autoplay_title">AutoPlay</string>
+    <string name="intelligence_library_order">Smart library order</string>
+    <string name="intelligence_library_order_description">Show local songs by taste. Playback order stays the same.</string>
 </resources>

@@ -9,4 +9,6 @@
     <string name="intelligence_profile_albums">Album pilihan</string>
     <string name="intelligence_profile_updated">Terakhir diperbarui</string>
     <string name="intelligence_autoplay_title">Putar otomatis</string>
+    <string name="intelligence_library_order">Urutan pustaka cerdas</string>
+    <string name="intelligence_library_order_description">Tampilkan lagu lokal sesuai selera Anda. Urutan pemutaran tetap sama.</string>
 </resources>

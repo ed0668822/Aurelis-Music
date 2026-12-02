@@ -9,4 +9,6 @@
     <string name="intelligence_profile_albums">선호하는 앨범</string>
     <string name="intelligence_profile_updated">마지막 업데이트</string>
     <string name="intelligence_autoplay_title">자동 재생</string>
+    <string name="intelligence_library_order">라이브러리 스마트 정렬</string>
+    <string name="intelligence_library_order_description">취향에 맞게 로컬 곡을 표시합니다. 재생 순서는 바뀌지 않습니다.</string>
 </resources>

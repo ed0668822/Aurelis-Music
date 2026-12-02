@@ -342,14 +342,6 @@ import androidx.media3.common.Player
 import com.music.aurelis.data.YtMusicRepository
 import com.music.aurelis.data.TopPicks
 import com.music.aurelis.data.stats.ListeningStats
-import com.music.aurelis.ui.screens.DailyPicksTaste
-import com.music.aurelis.intelligence.HomeIntelligenceRanking
-import com.music.aurelis.intelligence.IntelligenceBudget
-import com.music.aurelis.intelligence.IntelligenceFeedRanker
-import com.music.aurelis.intelligence.LocalMusicIntelligence
-import com.music.aurelis.intelligence.IntelligenceMemory
-import com.music.aurelis.data.stats.ReplaySummary
-import com.music.aurelis.data.stats.ArtistFacts
 import com.music.aurelis.data.stats.ReplayPeriod
 import com.music.aurelis.data.model.TopPickMood
 import com.music.aurelis.ui.screens.MoodGridPage
@@ -403,6 +395,8 @@ import com.music.aurelis.data.settings.LocalMusicSort
 import com.music.aurelis.ui.screens.HomeScreen
 import com.music.aurelis.ui.screens.LibraryGridPage
 import com.music.aurelis.ui.screens.LibraryScreen
+import com.music.aurelis.ui.screens.rememberAurelisDiscovery
+import com.music.aurelis.ui.screens.rememberIntelligentLibrarySongs
 import com.music.aurelis.ui.screens.MoodGenrePlaylistsScreen
 import com.music.aurelis.ui.screens.SearchScreen
 import com.music.aurelis.data.settings.SongSort
@@ -941,13 +935,6 @@ private fun AurelisApp(
     val homeState by viewModel.home.collectAsStateWithLifecycle()
     val hideRecents by AppSettings.hideRecents.collectAsStateWithLifecycle()
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
-    val intelligenceEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
-    val intelligenceHome by AppSettings.intelligenceHome.collectAsStateWithLifecycle()
-    val intelligenceOnlineDiscovery by AppSettings.intelligenceOnlineDiscovery.collectAsStateWithLifecycle()
-    val useIntelligenceHome = intelligenceEnabled && intelligenceHome
-    val useIntelligenceOnline = useIntelligenceHome && intelligenceOnlineDiscovery
-    val intelligenceSnapshot by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
-    val intelligencePerformance by AppSettings.intelligencePerformance.collectAsStateWithLifecycle()
     val hideTopPicks by AppSettings.hideTopPicks.collectAsStateWithLifecycle()
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
     val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents) {
@@ -1414,126 +1401,18 @@ private fun AurelisApp(
         if (!canReadLocal) value = null
         else if (localReload > 0 || !hideTopPicks) value = LocalMediaRepository.getLocalMusic(context)
     }
-    val songsForPicks = deviceSongs.takeUnless { hideTopPicks }.orEmpty()
-    val localAlbumsForPicks by produceState(emptyList<ShelfItem>(), songsForPicks) {
-        value = withContext(Dispatchers.Default) {
-            LocalGroups.albumsOf("local:all", songsForPicks, emptyList()).map { album ->
-                ShelfItem(album.title, album.subtitle, album.thumbnailUrl, videoId = null, browseId = album.browseId)
-            }
-        }
-    }
-    // Read the complete device listening chart without requesting artist metadata.
-    // Refresh on entry, pull-to-refresh and periodically while Home is visible.
-    val listeningTaste by produceState<ReplaySummary?>(null, currentFeed, appForeground, refreshing, hideTopPicks) {
-        if (hideTopPicks || !appForeground || currentFeed != MainViewModel.Feed.HOME) return@produceState
-        while (true) {
-            value = try {
-                ListeningStats.summary(ReplayPeriod.ALL_TIME, resolveMissingArtistFacts = false)
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                value
-            }
-            delay(180_000L)
-        }
-    }
-    val favoriteSongsForPicks = remember(likedGroup, youtubeFavorites) {
-        (likedGroup?.songs.orEmpty() + youtubeFavorites)
-            .distinctBy(Song::videoId).filterNot { it.isUnresolvedSpotify }
-    }
-    val genreFactsRevision by ArtistFacts.revision.collectAsStateWithLifecycle()
-    val replayGenresAllowed by AppSettings.replayGenres.collectAsStateWithLifecycle()
-    val homeTastePolicy = Triple(useIntelligenceHome, useIntelligenceOnline, intelligenceSnapshot.resetEpoch)
-    val preparedHomeTaste by produceState<Pair<Triple<Boolean, Boolean, Long>, DailyPicksTaste>?>(
-        null, listeningTaste, songsForPicks, favoriteSongsForPicks, genreFactsRevision, replayGenresAllowed,
-        hideTopPicks, hideHomeVideos, homeTastePolicy, intelligenceSnapshot, intelligencePerformance, currentFeed, appForeground,
-    ) {
-        if (hideTopPicks || !appForeground || currentFeed != MainViewModel.Feed.HOME) return@produceState
-        val taste = withContext(Dispatchers.Default) {
-            val history = listeningTaste
-            val budget = if (useIntelligenceHome) IntelligenceBudget.resolve(context, intelligencePerformance)
-                else IntelligenceBudget(0, 0)
-            val ranker = if (useIntelligenceHome) LocalMusicIntelligence.prepare(
-                intelligenceSnapshot, enabled = true, nowMs = android.os.SystemClock.elapsedRealtime(), budget = budget,
-            ) else null
-            fun songKey(song: Song) = song.localUri?.takeIf { it.isNotBlank() } ?: song.videoId
-            val knownSongs = (songsForPicks + favoriteSongsForPicks).associateBy(::songKey)
-            val youtubeId = Regex("[A-Za-z0-9_-]{11}")
-            val heard = history?.songs.orEmpty().mapNotNull { entry ->
-                knownSongs[songKey(entry.song)] ?: entry.song.takeIf {
-                    it.videoId.matches(youtubeId) && !it.isUnresolvedSpotify
-                }
-            }
-            val playable = (heard + favoriteSongsForPicks + songsForPicks)
-                .filterNot { it.isUnresolvedSpotify }.distinctBy(::songKey)
-            val aiCandidates = if (hideHomeVideos) playable.filterNot { it.isVideo } else playable
-            val ranking = ranker?.let { IntelligenceFeedRanker.home(it, aiCandidates, useIntelligenceOnline) }
-                ?: HomeIntelligenceRanking()
-            val genreCache = mutableMapOf<String, List<String>>()
-            fun genresOf(artist: String) = genreCache.getOrPut(artist) {
-                ArtistFacts.genresFor(ListeningStats.primaryArtist(artist) ?: artist)
-            }
-            val genreScores = linkedMapOf<String, Long>()
-            history?.artists.orEmpty().forEach { artist ->
-                genresOf(artist.title).distinct().forEach { genre ->
-                    genreScores[genre] = (genreScores[genre] ?: 0L) + artist.ms
-                }
-            }
-            favoriteSongsForPicks.forEach { song ->
-                genresOf(song.artist).distinct().forEach { genre ->
-                    genreScores[genre] = (genreScores[genre] ?: 0L) + 60_000L
-                }
-            }
-            val learnedGenres = if (useIntelligenceHome && useIntelligenceOnline) {
-                IntelligenceFeedRanker.preferredGenres(intelligenceSnapshot.tracks.values, ::genresOf)
-            } else emptyList()
-            val genres = (learnedGenres + genreScores.entries.sortedByDescending { it.value }.map { it.key })
-                .distinct().take(12)
-            val mixes = genres.mapNotNull { genre ->
-                val candidates = playable.filter { song -> genresOf(song.artist).any { it.equals(genre, ignoreCase = true) } }
-                val tracks = IntelligenceFeedRanker.reorderHomeMix(candidates, ranking).take(60)
-                if (tracks.size >= 3) genre to tracks else null
-            }.take(3).toMap()
-            val artists = (history?.artists.orEmpty().map { it.title } + favoriteSongsForPicks.map { it.artist })
-                .filter { it.isNotBlank() }.distinct()
-            val model = if (useIntelligenceOnline) intelligenceSnapshot.model() else null
-            if (ranker != null) IntelligenceMemory.evaluated(
-                ranker.sourceRevision, home = true, candidates = ranking.orderById.size,
-                neural = intelligenceSnapshot.neural(budget.examples),
-            )
-            DailyPicksTaste(
-                artists = (if (model == null) artists else artists.sortedByDescending { model.boost(it, null) }).take(24),
-                albums = history?.albums.orEmpty().map { it.title }.take(24),
-                genres = genres,
-                genreMixes = mixes,
-                intelligenceMix = ranking.mix,
-            )
-        }
-        value = homeTastePolicy to taste
-    }
-    val dailyPicksTaste = preparedHomeTaste?.takeIf { it.first == homeTastePolicy }?.second ?: DailyPicksTaste()
-    // Explore reads cached metadata only. Never let a Replay aggregate restore a
-    // genre preference after clearing the independent Intelligence memory.
-    val exploreTastePolicy = Triple(intelligenceEnabled, replayGenresAllowed, intelligenceSnapshot.resetEpoch)
-    val preparedExplore by produceState<Pair<Triple<Boolean, Boolean, Long>, List<String>>?>(
-        null, currentFeed, appForeground, exploreTastePolicy, intelligenceSnapshot, genreFactsRevision,
-    ) {
-        if (!appForeground || currentFeed != MainViewModel.Feed.EXPLORE) return@produceState
-        value = exploreTastePolicy to if (intelligenceEnabled && replayGenresAllowed) {
-            withContext(Dispatchers.Default) {
-                IntelligenceFeedRanker.preferredGenres(intelligenceSnapshot.tracks.values) { artist ->
-                    ArtistFacts.genresFor(ListeningStats.primaryArtist(artist) ?: artist)
-                }
-            }
-        } else emptyList()
-    }
-    val exploreGenres = preparedExplore?.takeIf { it.first == exploreTastePolicy }?.second.orEmpty()
-    val filteredExplore = remember(intelligenceEnabled, exploreState, exploreGenres) {
-        val loaded = exploreState as? UiState.Success
-        if (intelligenceEnabled && loaded != null) {
-            UiState.Success(IntelligenceFeedRanker.filterExplore(loaded.data, exploreGenres))
-        } else exploreState
-    }
+    val discovery = rememberAurelisDiscovery(
+        context = context,
+        homeVisible = currentFeed == MainViewModel.Feed.HOME && appForeground,
+        exploreVisible = currentFeed == MainViewModel.Feed.EXPLORE && appForeground,
+        refreshKey = refreshing,
+        deviceSongs = deviceSongs,
+        localFavorites = likedGroup?.songs.orEmpty(),
+        youtubeFavorites = youtubeFavorites,
+        hideTopPicks = hideTopPicks,
+        hideHomeVideos = hideHomeVideos,
+        exploreState = exploreState,
+    )
     // The lead shelf is listening history, so opening Home after playing
     // something is exactly when it needs re-fetching.
     LaunchedEffect(currentFeed) {
@@ -3745,9 +3624,9 @@ private fun AurelisApp(
                                 recentlyPlayedLoading = homeRecentlyPlayedLoading && !hideRecents,
                                 showDailyPicks = !hideTopPicks,
                                 libraryShelves = (libraryState as? UiState.Success)?.data?.shelves.orEmpty(),
-                                localAlbums = localAlbumsForPicks,
-                                favorites = favoriteSongsForPicks,
-                                dailyPicksTaste = dailyPicksTaste,
+                                localAlbums = discovery.localAlbumsForPicks,
+                                favorites = discovery.favoriteSongsForPicks,
+                                dailyPicksTaste = discovery.dailyPicksTaste,
                                 onPlayFavorites = { songs, label ->
                                     playFrom(songs.shuffled(), 0, QueueSource(label, PlaybackSourceType.HOME))
                                 },
@@ -3795,10 +3674,8 @@ private fun AurelisApp(
                                     contentPadding = listPadding,
                                 )
                             } ?: ExploreScreen(
-                                state = filteredExplore,
-                                emptyMessage = if (intelligenceEnabled) stringResource(
-                                    if (exploreGenres.isEmpty()) R.string.intelligence_no_data else R.string.nothing_to_explore,
-                                ) else null,
+                                state = discovery.filteredExplore,
+                                emptyMessage = discovery.exploreEmptyMessage?.let { stringResource(it) },
                                 offlineBanner = offlineBanner,
                                 listState = exploreListState,
                                 onCategoryClick = viewModel::openMoodGenre,
@@ -4002,6 +3879,9 @@ private fun AurelisApp(
                                 val localSongs = remember(deviceSongs, localMusicSort) {
                                     deviceSongs.orEmpty().sortedForLibrary(localMusicSort)
                                 }
+                                val visibleLocalSongs = if (folderState.tab == LocalFolderTab.SONGS) {
+                                    rememberIntelligentLibrarySongs(localSongs)
+                                } else localSongs
                                 if (showDuplicateReview) {
                                     DuplicateReviewSheet(
                                         songs = localSongs,
@@ -4036,7 +3916,7 @@ private fun AurelisApp(
                                     "local:all", folder, folderState.tab, localSongs, "",
                                 )
                                 val localTab = folderState.tab
-                                val localItemKeys = remember(localTab, localSongs, grouped) {
+                                val localItemKeys = remember(localTab, visibleLocalSongs, grouped) {
                                     buildList {
                                         add("library-local-heading")
                                         add("folder-tabs")
@@ -4045,8 +3925,8 @@ private fun AurelisApp(
                                             add("folder-m3u-actions")
                                         }
                                         when {
-                                            localTab == LocalFolderTab.SONGS && localSongs.isNotEmpty() ->
-                                                localSongs.forEachIndexed { index, song ->
+                                            localTab == LocalFolderTab.SONGS && visibleLocalSongs.isNotEmpty() ->
+                                                visibleLocalSongs.forEachIndexed { index, song ->
                                                     add(localFolderSongRowKey(index, song))
                                                 }
                                             grouped.isNotEmpty() -> grouped.forEach { add(it.browseId) }
@@ -4197,14 +4077,18 @@ private fun AurelisApp(
                                         localFolderItems(
                                             folder = folder,
                                             state = folderState,
-                                            songs = localSongs,
+                                            songs = visibleLocalSongs,
                                             groups = grouped,
                                             query = "",
                                             columns = 2,
                                             palette = detailPalette,
                                             currentSong = player.song,
                                             isPlaying = player.isPlaying,
-                                            onSongClick = { songs, index -> playFrom(songs, index, localQueueSource) },
+                                            onSongClick = { songs, index ->
+                                                val selected = songs.getOrNull(index)
+                                                val originalIndex = selected?.let(localSongs::indexOf) ?: -1
+                                                if (originalIndex >= 0) playFrom(localSongs, originalIndex, localQueueSource)
+                                            },
                                             onSongLongPress = { openSongMenu(it) },
                                             onSongSwipe = onSongSwipe,
                                         )

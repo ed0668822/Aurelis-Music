@@ -9,4 +9,6 @@
     <string name="intelligence_profile_albums">पसंदीदा एल्बम</string>
     <string name="intelligence_profile_updated">पिछला अपडेट</string>
     <string name="intelligence_autoplay_title">ऑटोप्ले</string>
+    <string name="intelligence_library_order">लाइब्रेरी का स्मार्ट क्रम</string>
+    <string name="intelligence_library_order_description">स्थानीय गाने आपकी पसंद के अनुसार दिखें। चलने का क्रम नहीं बदलता।</string>
 </resources>

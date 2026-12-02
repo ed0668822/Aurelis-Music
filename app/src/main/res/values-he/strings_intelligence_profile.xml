@@ -9,4 +9,6 @@
     <string name="intelligence_profile_albums">אלבומים מועדפים</string>
     <string name="intelligence_profile_updated">עדכון אחרון</string>
     <string name="intelligence_autoplay_title">הפעלה אוטומטית</string>
+    <string name="intelligence_library_order">מיון חכם של הספרייה</string>
+    <string name="intelligence_library_order_description">הצגת שירים מקומיים לפי הטעם שלך. סדר ההשמעה לא משתנה.</string>
 </resources>

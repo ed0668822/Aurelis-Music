@@ -44,6 +44,18 @@ class IntelligenceFeedRankerTest {
         assertEquals(listOf(liked) + likedArtistPeers, mix)
     }
 
+    @Test fun homeMixSpreadsSimilarlyScoredArtistsButLeavesTheFirstPickIntact() {
+        val one = song("one", "First")
+        val two = song("two", "First")
+        val three = song("three", "Second")
+        val ranked = listOf(one, two, three)
+        val memory = IntelligenceSnapshot(ranked.associate {
+            it.localUri!! to LearnedTrack(it.artist, rating = 1)
+        })
+        assertEquals(listOf(one, three, two),
+            IntelligenceFeedRanker.home(ranker(memory), ranked, false).mix)
+    }
+
     @Test fun exploreNeedsRepeatedOrExplicitEvidenceAndSubtractsCounterEvidence() {
         val genresByArtist = mapOf("Bright" to listOf("Hip-Hop", "Hip Hop"), "South" to listOf("Latin"))
         fun genres(rows: List<LearnedTrack>) = IntelligenceFeedRanker.preferredGenres(rows) { genresByArtist[it].orEmpty() }

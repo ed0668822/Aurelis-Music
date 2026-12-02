@@ -23,6 +23,10 @@ import com.music.aurelis.data.settings.TrackAnalysisState
 import com.music.aurelis.data.settings.TransitionWindow
 import com.music.aurelis.data.lyrics.LyricLine
 import com.music.aurelis.data.model.QueueEntryIdentity
+import com.music.aurelis.intelligence.IntelligenceAutoMix
+import com.music.aurelis.intelligence.IntelligenceAutoMixProfile
+import com.music.aurelis.intelligence.IntelligenceMemory
+import com.music.aurelis.intelligence.IntelligencePerformanceMode
 import com.music.aurelis.playback.loopmix.LoopMixPort
 import com.music.aurelis.playback.loopmix.LoopMixRenderer
 import com.music.aurelis.playback.loopmix.LoopMixSession
@@ -46,6 +50,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -353,6 +359,8 @@ class CrossfadeController(
     /** Which player this class's own listener is currently attached to. */
     private var listeningTo: ExoPlayer? = null
     private var tickerJob: Job? = null
+    private var intelligenceMixJob: Job? = null
+    @Volatile private var intelligenceMixProfile: IntelligenceAutoMixProfile? = null
 
     /** Length of the transition in flight, in ms. Fixed when it begins. */
     private var fadeMs = 0L
@@ -458,6 +466,7 @@ class CrossfadeController(
         lockPhase: Boolean = false,
         /** The plan's echo time; 0 for no echo out. */
         echoSeconds: Double = 0.0,
+        val intelligenceEase: Float = 0f,
     ) {
         private val grid = if (advanced && beats >= 2.0) beats else 0.0
         val clash = vocalOverlap.coerceIn(0.0, 1.0)
@@ -903,6 +912,17 @@ class CrossfadeController(
     fun start() {
         listenTo(active())
         tickerJob?.cancel()
+        intelligenceMixJob?.cancel()
+        intelligenceMixJob = scope.launch(Dispatchers.Default) {
+            combine(
+                IntelligenceMemory.snapshot, AppSettings.intelligenceEnabled,
+                AppSettings.smartFadeEnabled, AppSettings.intelligencePerformance,
+            ) { snapshot, enabled, autoMix, performance ->
+                snapshot.takeIf { enabled && autoMix && performance != IntelligencePerformanceMode.REDUCED }
+            }.collectLatest { snapshot ->
+                intelligenceMixProfile = snapshot?.let(IntelligenceAutoMix::learn)
+            }
+        }
         tickerJob = scope.launch {
             while (isActive) {
                 tick()
@@ -926,6 +946,9 @@ class CrossfadeController(
         clearAutoMixVisual()
         tickerJob?.cancel()
         tickerJob = null
+        intelligenceMixJob?.cancel()
+        intelligenceMixJob = null
+        intelligenceMixProfile = null
         loopBuildJob?.cancel()
         loopAlignJob?.cancel()
         loopSession?.let {
@@ -1279,6 +1302,12 @@ class CrossfadeController(
             protectedEnd = playableEnd,
         )
         val plan = stabilizeAutoMixTiming(proposed, playableEnd, playbackTime, fallbackSeconds)
+        val intelligenceEase = if (
+            AppSettings.intelligenceEnabled.value && AppSettings.smartFadeEnabled.value &&
+            AppSettings.intelligencePerformance.value != IntelligencePerformanceMode.REDUCED
+        ) IntelligenceAutoMix.renderEase(
+            intelligenceMixProfile, IntelligenceMemory.snapshot.value.revision, plan, currentAnalysis, nextAnalysis,
+        ) else 0f
         // One line per distinct verdict rather than one per 250ms tick, so the
         // log says what the planner decided for this pair without burying it.
         val verdict = "${plan.reason}|${plan.transitionStyle}|fade=${plan.fadeMs}" +
@@ -1298,7 +1327,10 @@ class CrossfadeController(
 
         lastSmartPlan = plan
         lastSmartPlanStartMs = (plan.transitionStart * 1000).roundToLong()
-        publishMixPreview(currentItem, nextItem, duration, nextDuration, currentAnalysis, nextAnalysis, analysisState, plan, advanced)
+        publishMixPreview(
+            currentItem, nextItem, duration, nextDuration, currentAnalysis, nextAnalysis, analysisState, plan, advanced,
+            intelligenceEase,
+        )
 
         // The loop mix first: a pair it can do never reaches the blend below.
         val loop = loopPlanFor(
@@ -1422,12 +1454,12 @@ class CrossfadeController(
             playbackRate = plan.incomingPlaybackRate,
             outgoingRate = plan.outgoingPlaybackRate,
             beatMs = beatMs,
-            renderStyle = renderFor(plan, advanced),
+            renderStyle = renderFor(plan, advanced, intelligenceEase),
             plan = plan,
         )
     }
 
-    private fun renderFor(plan: TransitionPlan, advanced: Boolean) = Render(
+    private fun renderFor(plan: TransitionPlan, advanced: Boolean, intelligenceEase: Float) = Render(
         style = plan.transitionStyle,
         bassSwap = plan.bassSwap,
         bassSwapFraction = plan.bassSwapFraction,
@@ -1438,6 +1470,7 @@ class CrossfadeController(
         beats = if (plan.beatSeconds > 0) plan.fadeSeconds / plan.beatSeconds else 0.0,
         lockPhase = plan.phaseLock,
         echoSeconds = plan.echoSeconds,
+        intelligenceEase = intelligenceEase,
     )
 
     data class AnalysisTarget(val item: MediaItem, val durationMs: Long, val prioritizeHead: Boolean = false)
@@ -2415,6 +2448,7 @@ class CrossfadeController(
         state: SmartAnalysis,
         plan: TransitionPlan,
         advanced: Boolean,
+        intelligenceEase: Float,
     ) {
         if (!AppSettings.mixViewOpen.value || AppSettings.smartMixView.value != null) return
         mixPreviewAt = SystemClock.elapsedRealtime()
@@ -2438,7 +2472,7 @@ class CrossfadeController(
         val ids = currentItem.mediaId to nextItem.mediaId
         val key = "${ids.first}|${ids.second}|${round(outStart * 20)}|${round(outEnd * 20)}|${round(inStart * 20)}|" +
             "$beats|$currentAnalysing|$nextAnalysing|${currentAnalysis.bpm}|${nextAnalysis.bpm}|" +
-            "${currentAnalysis.key}|${nextAnalysis.key}|${plan.transitionStyle}|${plan.bassSwap}"
+            "${currentAnalysis.key}|${nextAnalysis.key}|${plan.transitionStyle}|${plan.bassSwap}|$intelligenceEase"
         if (key == mixPreviewKey && mixPreviewIds == ids && AppSettings.smartMixPreview.value != null) return
         mixPreviewKey = key
 
@@ -2446,7 +2480,7 @@ class CrossfadeController(
         // ride them with. Swapped in and straight back out on this thread:
         // [render] is only read by the blend, and no blend is running while
         // there is a plan to preview.
-        val planned = renderFor(plan, advanced)
+        val planned = renderFor(plan, advanced, intelligenceEase)
         val running = render
         render = planned
         val samples = MIX_VIEW_FADER_POINTS
@@ -3857,7 +3891,10 @@ class CrossfadeController(
             else -> riseGain(progress)
         }
         val vocalSafe = riseGain(progress.pow(VOCAL_SAFE_RISE_SHAPE))
-        return styled + (vocalSafe - styled) * render.clash.toFloat()
+        val blended = styled + (vocalSafe - styled) * render.clash.toFloat()
+        return if (render.intelligenceEase > 0f) {
+            IntelligenceAutoMix.easeFader(blended, riseGain(progress), render.intelligenceEase)
+        } else blended
     }
 
     /**
@@ -3884,7 +3921,10 @@ class CrossfadeController(
             else -> fallGain(progress)
         }
         val vocalSafe = fallGain(progress.pow(VOCAL_SAFE_FALL_SHAPE))
-        return styled + (vocalSafe - styled) * render.clash.toFloat()
+        val blended = styled + (vocalSafe - styled) * render.clash.toFloat()
+        return if (render.intelligenceEase > 0f) {
+            IntelligenceAutoMix.easeFader(blended, fallGain(progress), render.intelligenceEase)
+        } else blended
     }
 
     /** [dj] as far as [Render.holdFaders] allows, the rest of the way back toward [plain]. */

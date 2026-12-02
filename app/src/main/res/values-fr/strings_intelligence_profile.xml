@@ -9,4 +9,6 @@
     <string name="intelligence_profile_albums">Albums préférés</string>
     <string name="intelligence_profile_updated">Dernière mise à jour</string>
     <string name="intelligence_autoplay_title">Lecture automatique</string>
+    <string name="intelligence_library_order">Tri intelligent de la bibliothèque</string>
+    <string name="intelligence_library_order_description">Affiche les titres locaux selon vos goûts. L’ordre de lecture ne change pas.</string>
 </resources>
