@@ -8,18 +8,17 @@ import android.content.SharedPreferences
 import android.os.SystemClock
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.intelligence.runtime.AurelisWorkers
+import com.music.aurelis.intelligence.runtime.IntelligenceWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.util.concurrent.Executors
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
@@ -111,12 +110,6 @@ internal object IntelligenceMemory {
     }
 
     private fun startProfileWorker(context: Context) {
-        val dispatcher = Executors.newSingleThreadExecutor { job ->
-            Thread({
-                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
-                job.run()
-            }, "Aurelis-PreferenceFit").apply { isDaemon = true }
-        }.asCoroutineDispatcher()
         CoroutineScope(SupervisorJob() + Dispatchers.Default).launch {
             combine(snapshot, AppSettings.intelligenceEnabled, AppSettings.intelligencePerformance, ::Triple)
                 .collectLatest { (source, enabled, performance) ->
@@ -124,10 +117,10 @@ internal object IntelligenceMemory {
                     // Coalesce the several signals from one listen, and don't start more than
                     // one low-priority fit at a time. Nothing calls this from Play or the UI.
                     delay(3_000)
-                    val prepared = withContext(dispatcher) {
+                    val prepared = AurelisWorkers.run(IntelligenceWorker.LEARNING) {
                         val budget = IntelligenceBudget.resolve(context, performance)
-                        if (budget.examples < 48) return@withContext null
-                        val fitContext = coroutineContext
+                        if (budget.examples < 48) return@run null
+                        val fitContext = this.coroutineContext
                         PreparedIntelligenceProfile(
                             source.resetEpoch, source.revision, budget.examples,
                             NeuralPreferenceModel.fit(source.tracks.values, budget.examples) { fitContext.ensureActive() },

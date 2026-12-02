@@ -3,6 +3,8 @@
 
 package com.music.aurelis.ui.screens
 
+import com.music.aurelis.intelligence.runtime.AurelisWorkers
+import com.music.aurelis.intelligence.runtime.IntelligenceWorker
 import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,8 +17,6 @@ import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.IntelligenceBudget
 import com.music.aurelis.intelligence.IntelligenceLibraryRanker
 import com.music.aurelis.intelligence.IntelligenceMemory
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 /** Never use this order for saved playlists or to mutate a queue. */
 @Composable
@@ -31,7 +31,7 @@ internal fun rememberIntelligentLibrarySongs(conventional: List<Song>): List<Son
     val context = LocalContext.current.applicationContext
     val ordered = key(conventional, snapshot.resetEpoch, performance) {
         val latest by produceState(conventional, snapshot.revision, preparedProfile) {
-            val ranked = withContext(Dispatchers.Default) {
+            val ranked = AurelisWorkers.run(IntelligenceWorker.LIBRARY) {
                 val budget = IntelligenceBudget.resolve(context, performance)
                 IntelligenceLibraryRanker.rank(conventional, snapshot, budget, SystemClock.elapsedRealtime())
             }

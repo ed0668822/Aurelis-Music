@@ -2,6 +2,8 @@
 
 package com.music.aurelis.ui.screens
 
+import com.music.aurelis.intelligence.runtime.AurelisWorkers
+import com.music.aurelis.intelligence.runtime.IntelligenceWorker
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -95,7 +97,7 @@ internal fun rememberAurelisDiscovery(
         hideTopPicks, hideHomeVideos, homeTastePolicy, intelligenceSnapshot, preparedProfile, intelligencePerformance, homeVisible,
     ) {
         if (hideTopPicks || !homeVisible) return@produceState
-        val taste = withContext(Dispatchers.Default) {
+        val computeTaste = {
             val history = listeningTaste
             val budget = if (useIntelligenceHome) IntelligenceBudget.resolve(context, intelligencePerformance)
                 else IntelligenceBudget(0, 0)
@@ -161,6 +163,11 @@ internal fun rememberAurelisDiscovery(
                 intelligenceMix = ranking.mix,
             )
         }
+        val taste = if (useIntelligenceHome) {
+            AurelisWorkers.run(IntelligenceWorker.RECOMMENDATIONS) { computeTaste() }
+        } else {
+            withContext(Dispatchers.Default) { computeTaste() }
+        }
         value = homeTastePolicy to taste
     }
     val dailyPicksTaste = preparedHomeTaste?.takeIf { it.first == homeTastePolicy }?.second ?: DailyPicksTaste()
@@ -172,7 +179,7 @@ internal fun rememberAurelisDiscovery(
     ) {
         if (!exploreVisible) return@produceState
         value = exploreTastePolicy to if (intelligenceEnabled && replayGenresAllowed) {
-            withContext(Dispatchers.Default) {
+            AurelisWorkers.run(IntelligenceWorker.LIBRARY) {
                 IntelligenceFeedRanker.preferredGenres(intelligenceSnapshot.tracks.values) { artist ->
                     ArtistFacts.genresFor(ListeningStats.primaryArtist(artist) ?: artist)
                 }

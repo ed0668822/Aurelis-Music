@@ -20,6 +20,8 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.SystemClock
 import com.music.aurelis.data.TelemetryProvenance
+import com.music.aurelis.intelligence.runtime.AurelisWorkers
+import com.music.aurelis.intelligence.runtime.IntelligenceWorker
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import android.util.Log
@@ -3516,7 +3518,7 @@ class PlaybackService : MediaLibraryService() {
                             !radioNeedsYouTubeMatch(seedSong) && AppSettings.intelligenceEnabled.value &&
                             AppSettings.intelligenceAutoplay.value && AppSettings.intelligenceOnlineDiscovery.value
                         ) {
-                            withContext(Dispatchers.Default) {
+                            AurelisWorkers.run(IntelligenceWorker.AUTOPLAY) {
                                 val snapshot = com.music.aurelis.intelligence.IntelligenceMemory.snapshot.value
                                 val budget = com.music.aurelis.intelligence.IntelligenceBudget.resolve(
                                     this@PlaybackService, AppSettings.intelligencePerformance.value)

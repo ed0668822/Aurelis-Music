@@ -46,6 +46,8 @@ import com.music.aurelis.playback.smart.autoMixTimingIsSafe
 import com.music.aurelis.playback.smart.stabilizeAutoMixTiming
 import com.music.aurelis.playback.smart.echoTailSeconds
 import com.music.aurelis.playback.smart.planTransition
+import com.music.aurelis.intelligence.runtime.AurelisWorkers
+import com.music.aurelis.intelligence.runtime.IntelligenceWorker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -920,7 +922,10 @@ class CrossfadeController(
             ) { snapshot, enabled, autoMix, performance ->
                 snapshot.takeIf { enabled && autoMix && performance != IntelligencePerformanceMode.REDUCED }
             }.collectLatest { snapshot ->
-                intelligenceMixProfile = snapshot?.let(IntelligenceAutoMix::learn)
+                val learned = snapshot?.let { source ->
+                    AurelisWorkers.run(IntelligenceWorker.AUTOMIX) { IntelligenceAutoMix.learn(source) }
+                }
+                intelligenceMixProfile = learned
             }
         }
         tickerJob = scope.launch {

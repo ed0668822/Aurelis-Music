@@ -2,6 +2,8 @@
 
 package com.music.aurelis.data.lyrics
 
+import com.music.aurelis.intelligence.runtime.AurelisWorkers
+import com.music.aurelis.intelligence.runtime.IntelligenceWorker
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withTimeoutOrNull
@@ -60,7 +62,7 @@ internal object LyricsIntelligence {
         try {
             while (remaining > 0) {
                 val candidate = collectOne() ?: continue
-                val quality = timing(candidate.lines, durationMs)
+                val quality = AurelisWorkers.run(IntelligenceWorker.LYRICS) { timing(candidate.lines, durationMs) }
                 if (quality.timed && quality.coverage >= 1) {
                     val waitMs = if (prioritizeSyllables && quality.level == 1) graceMs * 3 else graceMs
                     withTimeoutOrNull(waitMs) { while (remaining > 0) collectOne() }
@@ -76,7 +78,7 @@ internal object LyricsIntelligence {
             handles.forEach { it.dispose() }
             notifications.cancel()
         }
-        return best(answers, durationMs, prioritizeSyllables, order)
+        return AurelisWorkers.run(IntelligenceWorker.PROVIDERS) { best(answers, durationMs, prioritizeSyllables, order) }
     }
 
     fun best(

@@ -26,6 +26,8 @@ import com.music.aurelis.intelligence.MusicReason
 import com.music.aurelis.intelligence.NeuralPreferenceModel
 import com.music.aurelis.playback.audio.bitperfect.BitPerfectOutput
 import com.music.aurelis.playback.smart.TrackAnalysis
+import com.music.aurelis.intelligence.runtime.AurelisWorkers
+import com.music.aurelis.intelligence.runtime.IntelligenceWorker
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -88,8 +90,7 @@ internal object LocalAutoplaySource {
         val shortlist = pool.asSequence().filter { !it.localUri.isNullOrBlank() && it.localUri !in excluded }
             .distinctBy { it.localUri }.take(LocalMusicIntelligence.MAX_CANDIDATES).toList()
 
-        val (personalized, neural) = withContext(Dispatchers.Default) {
-            val ranker = LocalMusicIntelligence.prepare(snapshot, true, SystemClock.elapsedRealtime(), budget)
+        val (candidates, currentAcoustic) = AurelisWorkers.run(IntelligenceWorker.ACOUSTICS) {
             val candidates = shortlist.mapIndexed { index, song ->
                 val signature = if (index < budget.candidates) cached(song)?.let(AcousticSignature::from) else null
                 MusicCandidate(song.localUri.orEmpty(), song.artist, song.albumName, signature)
@@ -97,6 +98,10 @@ internal object LocalAutoplaySource {
             val currentAcoustic = if (policy.autoMix && !current.isVideoOrigin && budget.candidates > 0) {
                 cached(current)?.let(AcousticSignature::from)
             } else null
+            candidates to currentAcoustic
+        }
+        val (personalized, neural) = AurelisWorkers.run(IntelligenceWorker.AUTOPLAY) {
+            val ranker = LocalMusicIntelligence.prepare(snapshot, true, SystemClock.elapsedRealtime(), budget)
             val ranking = ranker.rank(MusicRankingRequest(
                 MusicRankingGoal.AUTOPLAY, candidates, excluded, currentAcoustic, candidates.size,
             ))
