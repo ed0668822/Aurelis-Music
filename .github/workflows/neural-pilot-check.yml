@@ -1,0 +1,24 @@
+name: Neural pilot CPU checks
+on:
+  pull_request:
+    paths:
+      - 'training/**'
+      - '.github/workflows/*kaggle*.yml'
+      - '.github/workflows/neural-pilot-check.yml'
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.12'
+      - run: |
+          python -m compileall -q training
+          pip install -r training/configs/pilot-requirements.txt
+          if ! command -v ffmpeg; then sudo apt-get update -qq && sudo apt-get install -y ffmpeg; fi
+          python training/datasets/fma.py --per-genre 1
+          python training/preprocessing/features.py
