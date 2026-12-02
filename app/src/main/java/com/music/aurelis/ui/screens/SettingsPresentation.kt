@@ -95,14 +95,16 @@ internal fun SettingsPageLayout(
     scrollState: ScrollState,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier,
+    footer: @Composable () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     val cornerPx = with(LocalDensity.current) { 38.dp.toPx() }
     val panelShape = remember(cornerPx) { sheetShape(cornerPx) }
     val base = MaterialTheme.colorScheme
     val dark = base.background.luminance() < 0.5f
-    val sheet = if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
-    val card = if (dark) Color(0xFF2C2C2E) else Color.White
+    val amoled = dark && base.surface == Color(0xFF080808)
+    val sheet = if (amoled) Color.Black else if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+    val card = if (amoled) Color(0xFF121212) else if (dark) Color(0xFF2C2C2E) else Color.White
     val text = if (dark) Color.White else Color.Black
     val secondary = if (dark) Color(0xFF98989F) else Color(0xFF6C6C70)
     val blue = if (dark) Color(0xFF0A84FF) else Color(0xFF0071E3)
@@ -149,6 +151,7 @@ internal fun SettingsPageLayout(
                 ) {
                     content()
                 }
+                footer()
             }
         }
     }

@@ -288,6 +288,7 @@ fun SettingsScreen(
     val lyricsSources by AppSettings.lyricsSources.collectAsStateWithLifecycle()
     val translationLanguage by AppSettings.translationLanguage.collectAsStateWithLifecycle()
     val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
+    val amoledPalette by AppSettings.amoledPalette.collectAsStateWithLifecycle()
     val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
     val sessionId by AppSettings.audioSessionId.collectAsStateWithLifecycle()
     val outputPcmMode by AppSettings.outputPcmMode.collectAsStateWithLifecycle()
@@ -623,6 +624,11 @@ fun SettingsScreen(
         root = section == null && intelligencePage == null,
         scrollState = if (intelligencePage == null) scrollState else intelligenceDetailScroll,
         onNavigateBack = if (intelligencePage == null) onClose else closeIntelligencePage,
+        footer = {
+            if (section == SettingsCategory.INTELLIGENCE && intelligencePage != IntelligenceSettingsPage.AUTOMIX && intelligencePage != IntelligenceSettingsPage.AUTOPLAY) {
+                IntelligenceHubNavigation(intelligencePage) { intelligencePage = it }
+            }
+        },
         modifier = modifier.graphicsLayer {
             val startAlpha = if (lightSettingsMotion) 0.84f else 0.70f
             alpha = startAlpha + entrance.value * (1f - startAlpha)
@@ -653,6 +659,10 @@ fun SettingsScreen(
                     performance = intelligencePerformance,
                     onDiagnostics = { intelligencePage = IntelligenceSettingsPage.DIAGNOSTICS },
                 )
+                return@SettingsPageLayout
+            }
+            IntelligenceSettingsPage.LEARNING -> {
+                IntelligenceDiagnosticsContent(learned, aiDiagnostics, aiState)
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.DIAGNOSTICS -> {
@@ -1127,18 +1137,14 @@ fun SettingsScreen(
         if (shows(SettingsCategory.INTELLIGENCE)) {
             val title = stringResource(R.string.intelligence_title)
             if (section == SettingsCategory.INTELLIGENCE) {
-                IntelligenceModelCard(modelReady, aiState)
-                if (modelReady) {
-                    SettingsGroup {
-                        SettingsRow(
-                            iconContent = { IntelligenceEmblem(intelligenceEnabled, reduceAnimation) },
-                            title = stringResource(R.string.intelligence_personalization),
-                            trailing = {
-                                IosSwitch(checked = intelligenceEnabled, onCheckedChange = AppSettings::setIntelligenceEnabled)
-                            },
-                            onClick = { AppSettings.setIntelligenceEnabled(!intelligenceEnabled) },
-                        )
-                    }
+                IntelligenceHubHeader(modelReady, aiState, intelligenceEnabled, reduceAnimation)
+                IntelligenceMemoryPanel(learned)
+                SettingsGroup(topSpacing = 12.dp) {
+                    SettingsRow(
+                        icon = Icons.Rounded.BarChart,
+                        title = stringResource(R.string.intelligence_studio_learning_signals),
+                        onClick = { intelligencePage = IntelligenceSettingsPage.LEARNING },
+                    )
                 }
             } else {
                 SearchableSettingsGroup(search, header = title) {
@@ -1340,6 +1346,14 @@ fun SettingsScreen(
                     selectedIndex = ThemeMode.entries.indexOf(theme),
                     onSelect = { AppSettings.setThemeMode(ThemeMode.entries[it]) },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
+            row("AMOLED", "palette", "black", "oled") {
+                SettingsRow(
+                    icon = Icons.Rounded.Brightness4,
+                    title = "AMOLED",
+                    trailing = { IosSwitch(checked = amoledPalette, onCheckedChange = AppSettings::setAmoledPalette) },
+                    onClick = { AppSettings.setAmoledPalette(!amoledPalette) },
                 )
             }
             val fontTitle = stringResource(R.string.font)

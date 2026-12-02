@@ -455,6 +455,7 @@ class MainActivity : AppCompatActivity() {
         MusicLink.consume(intent)
         setContent {
             val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
+            val amoledPalette by AppSettings.amoledPalette.collectAsStateWithLifecycle()
             val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
             val highPerformance by AppSettings.highPerformanceMode.collectAsStateWithLifecycle()
             val liquidGlassEnabled by AppSettings.liquidGlass.collectAsStateWithLifecycle()
@@ -469,7 +470,7 @@ class MainActivity : AppCompatActivity() {
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-            AurelisTheme(darkTheme = darkTheme, font = appFont) {
+            AurelisTheme(darkTheme = darkTheme, font = appFont, amoled = amoledPalette) {
                 // The glass surfaces sample this layer, and a layer records only
                 // what is drawn into it — which, for Aurelis, is a page that
                 // paints no background of its own. Everywhere a page is not

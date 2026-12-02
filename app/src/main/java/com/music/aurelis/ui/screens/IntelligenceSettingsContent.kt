@@ -7,6 +7,7 @@ import android.text.format.Formatter
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,6 +52,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
@@ -83,6 +87,7 @@ import kotlinx.coroutines.withContext
 
 internal enum class IntelligenceSettingsPage(val title: Int) {
     PROFILE(R.string.intelligence_profile_title),
+    LEARNING(R.string.intelligence_knowledge),
     ADVANCED(R.string.intelligence_studio_engine),
     DIAGNOSTICS(R.string.intelligence_dashboard_diagnostics),
     AUTOMIX(R.string.smart_mix_title),
@@ -112,9 +117,10 @@ internal fun IntelligenceProfileContent(
         computed
     }
 
-    var detailsExpanded by rememberSaveable(snapshot.resetEpoch) { mutableStateOf(false) }
+    var detailsExpanded by rememberSaveable(snapshot.resetEpoch) { mutableStateOf(true) }
 
     MusicProfileHeader(displayName, avatarUrl, rows.size, reduceMotion)
+    IntelligenceMemoryPanel(snapshot)
     summary?.let { taste ->
         if (taste.preferred.isNotEmpty() || taste.albums.isNotEmpty()) {
             SettingsGroup(header = stringResource(R.string.intelligence_personalization)) {
@@ -138,10 +144,8 @@ internal fun IntelligenceProfileContent(
             }
         }
     }
-    SettingsGroup(header = stringResource(R.string.intelligence_knowledge)) {
-        IntelligenceMemoryUsageRow(snapshot)
+    if (summary != null) SettingsGroup(header = stringResource(R.string.intelligence_knowledge)) {
         if (summary != null) {
-            RowDivider()
             SettingsRow(
                 icon = Icons.Rounded.BarChart,
                 title = stringResource(R.string.intelligence_studio_learning_signals),
@@ -603,5 +607,111 @@ internal fun IntelligenceDiagnosticsContent(
                     NeuralPreferenceModel.PARAMETERS,
                 ),
             subtitleMaxLines = Int.MAX_VALUE)
+    }
+}
+
+
+/** Hub navigation stays outside the scrolling content and reuses existing settings routes. */
+@Composable
+internal fun IntelligenceHubNavigation(
+    page: IntelligenceSettingsPage?,
+    onSelect: (IntelligenceSettingsPage?) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val destinations = listOf(
+        Triple(null, R.string.intelligence_title, Icons.Rounded.AutoAwesome),
+        Triple(IntelligenceSettingsPage.LEARNING, R.string.intelligence_knowledge, Icons.Rounded.BarChart),
+        Triple(IntelligenceSettingsPage.PROFILE, R.string.intelligence_profile_title, Icons.Rounded.LibraryMusic),
+        Triple(IntelligenceSettingsPage.ADVANCED, R.string.settings, Icons.Rounded.GraphicEq),
+    )
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)
+            .clip(RoundedCornerShape(24.dp)).background(colors.surfaceContainer).padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        destinations.forEach { (destination, label, image) ->
+            val selected = page == destination || (page == IntelligenceSettingsPage.DIAGNOSTICS && destination == IntelligenceSettingsPage.ADVANCED)
+            val ink = if (selected) colors.primary else colors.onSurfaceVariant
+            Column(
+                Modifier.weight(1f).clip(RoundedCornerShape(20.dp))
+                    .background(if (selected) colors.primary.copy(alpha = 0.12f) else Color.Transparent)
+                    .clickable(role = Role.Tab) { onSelect(destination) }
+                    .padding(horizontal = 2.dp, vertical = 9.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Icon(image, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
+                Text(stringResource(label), color = ink, style = MaterialTheme.typography.labelSmall,
+                    textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun IntelligenceHubHeader(modelReady: Boolean, state: Int, enabled: Boolean, reduceMotion: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    SettingsGroup(topSpacing = 12.dp) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(Modifier.size(80.dp).clip(CircleShape).background(colors.primary.copy(alpha = 0.10f)),
+                contentAlignment = Alignment.Center) {
+                IntelligenceEmblem(enabled && modelReady, reduceMotion)
+            }
+            Text(stringResource(R.string.intelligence_title), style = MaterialTheme.typography.headlineMedium,
+                textAlign = TextAlign.Center)
+            Text(stringResource(state), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center)
+            IosSwitch(checked = enabled && modelReady, enabled = modelReady,
+                onCheckedChange = AppSettings::setIntelligenceEnabled)
+            Text(stringResource(R.string.intelligence_personalization), style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurfaceVariant)
+            Text(bundledIntelligenceModelLabel(), style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant, textAlign = TextAlign.Center)
+        }
+    }
+}
+
+/** Counts persisted tracks separately from training examples and recorded signals. */
+@Composable
+internal fun IntelligenceMemoryPanel(snapshot: IntelligenceSnapshot) {
+    val context = LocalContext.current
+    val colors = MaterialTheme.colorScheme
+    val enabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
+    val performance by AppSettings.intelligencePerformance.collectAsStateWithLifecycle()
+    val prepared by IntelligenceMemory.preparedProfile.collectAsStateWithLifecycle()
+    val limit = IntelligenceBudget.resolve(context, performance).examples
+    val trained = prepared?.takeIf { enabled && it.usableFor(snapshot, limit) }?.neural
+    val rows = snapshot.tracks.values
+    val format = remember { NumberFormat.getIntegerInstance() }
+    SettingsGroup(header = stringResource(R.string.intelligence_knowledge), topSpacing = 16.dp) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(format.format(rows.size), style = MaterialTheme.typography.displayLarge, color = colors.onSurface)
+            Text(stringResource(R.string.intelligence_profile_summary, rows.size),
+                style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        }
+        RowDivider()
+        IntelligenceMemoryUsageRow(snapshot)
+        RowDivider()
+        SettingsRow(
+            icon = Icons.Rounded.BarChart,
+            title = stringResource(R.string.intelligence_studio_learning_signals),
+            subtitle = stringResource(R.string.intelligence_memory_signal_counts,
+                rows.sumOf { it.plays }, rows.sumOf { it.skips }, rows.count { it.rating == 1 },
+                rows.count { it.rating == -1 }, rows.count { it.acoustic != null }),
+            subtitleMaxLines = Int.MAX_VALUE,
+        )
+        RowDivider()
+        SettingsRow(
+            icon = Icons.Rounded.GraphicEq,
+            title = stringResource(R.string.intelligence_neural),
+            subtitle = stringResource(R.string.intelligence_neural_training, trained?.examples ?: 0,
+                trained?.trainingLoss?.let { String.format(Locale.ROOT, "%.3f", it) }
+                    ?: stringResource(R.string.intelligence_no_data)),
+            subtitleMaxLines = Int.MAX_VALUE,
+        )
     }
 }

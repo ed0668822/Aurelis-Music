@@ -39,6 +39,17 @@ private val DarkColors = darkColorScheme(
     outline = Color(0xFF38383A),
 )
 
+private val AmoledColors = DarkColors.copy(
+    surface = Color(0xFF080808),
+    surfaceVariant = Color(0xFF121212),
+    surfaceContainer = Color(0xFF121212),
+    surfaceContainerLow = Color(0xFF080808),
+    surfaceContainerLowest = Color.Black,
+    surfaceContainerHigh = Color(0xFF181818),
+    surfaceContainerHighest = Color(0xFF202020),
+    outline = Color(0xFF303030),
+)
+
 private val LightColors = lightColorScheme(
     primary = Color.Black,
     onPrimary = Color.White,
@@ -146,10 +157,11 @@ private fun Typography.withFamily(family: FontFamily) = Typography(
 fun AurelisTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     font: AppFont = AppFont.LEGACY,
+    amoled: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = if (darkTheme) (if (amoled) AmoledColors else DarkColors) else LightColors,
         typography = when (font) {
             AppFont.DEFAULT -> AurelisTypography
             AppFont.LEGACY -> LegacyTypography
