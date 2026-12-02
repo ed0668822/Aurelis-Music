@@ -175,9 +175,7 @@ private fun captureFrom(
         val config = raw.parseConfig()
         val manager = CookieManager.getInstance()
         val cookies = manager.getCookie(MUSIC_ORIGIN)
-        val loggedIn = config?.get("loggedIn").let {
-            it is JsonPrimitive && !it.isString && it.content == "true"
-        }
+        val loggedIn = YtMusicLoginStatus.isSignedIn(config?.get("loggedIn"))
         if (config == null || !loggedIn || cookies == null || !AuthStore.hasApiSid(cookies)) {
             Log.w(TAG, "confirmation requested before the page exposed a signed-in identity")
             onUnavailable()
@@ -218,7 +216,7 @@ private const val YTCFG_PROBE = """
       return (value === undefined || value === null || value === '') ? null : String(value);
     };
     return {
-      loggedIn: window.ytcfg.get('LOGGED_IN') === true,
+      loggedIn: window.ytcfg.get('LOGGED_IN'),
       pageId: get('DELEGATED_SESSION_ID'),
       dataSyncId: get('DATASYNC_ID'),
       authUser: get('SESSION_INDEX'),
