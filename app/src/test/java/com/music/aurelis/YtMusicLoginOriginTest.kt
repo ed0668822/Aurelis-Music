@@ -18,6 +18,28 @@ class YtMusicLoginOriginTest {
     }
 
     @Test
+    fun youtubeSessionHandshakeCanNavigateButCannotConfirmAProfile() {
+        for (url in listOf(
+            "https://accounts.youtube.com/accounts/SetSID",
+            "https://accounts.youtube.com/SetSID",
+            "https://ACCOUNTS.YOUTUBE.COM:443/accounts/SetSID?hl=en",
+        )) {
+            assertTrue(url, YtMusicLoginOrigin.isAllowed(url))
+            assertFalse(url, YtMusicLoginOrigin.isMusic(url))
+        }
+        for (url in listOf(
+            "https://accounts.youtube.com/accounts/other",
+            "https://accounts.youtube.com/accounts/SetSID/other",
+            "https://accounts.youtube.com.example.org/accounts/SetSID",
+            "https://example.org@accounts.youtube.com/accounts/SetSID",
+            "https://accounts.youtube.com:444/accounts/SetSID",
+            "http://accounts.youtube.com/accounts/SetSID",
+        )) {
+            assertFalse(url, YtMusicLoginOrigin.isAllowed(url))
+        }
+    }
+
+    @Test
     fun similarAndNonHttpsUrlsCannotNavigateOrConfirm() {
         for (url in listOf(
             null,
