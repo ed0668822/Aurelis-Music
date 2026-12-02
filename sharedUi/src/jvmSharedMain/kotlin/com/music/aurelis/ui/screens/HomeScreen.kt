@@ -559,11 +559,8 @@ internal fun SectionHeader(title: String, subtitle: String = "", onShowAll: (() 
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
-                    .padding(start = 8.dp)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f))
                     .clickable(onClick = onShowAll)
-                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                    .padding(start = 12.dp, top = 4.dp, bottom = 4.dp),
             )
         }
     }

@@ -30,16 +30,14 @@ import com.music.aurelis.data.settings.AppFont
 val AccentRed = Color(0xFFFA2D48)
 
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFFBDA5FF),
-    onPrimary = Color(0xFF28124C),
-    secondary = Color(0xFF58DCC8),
-    onSecondary = Color(0xFF003731),
-    background = Color(0xFF111017),
+    primary = Color.White,
+    onPrimary = Color.Black,
+    background = Color.Black,
     onBackground = Color.White,
-    surface = Color(0xFF1C1924),
+    surface = Color(0xFF1C1C1E),
     onSurface = Color.White,
-    surfaceVariant = Color(0xFF262230),
-    onSurfaceVariant = Color(0xFFC4BDCF),
+    surfaceVariant = Color(0xFF2C2C2E),
+    onSurfaceVariant = Color(0xFF98989F),
     outline = Color(0xFF38383A),
 )
 
@@ -51,15 +49,13 @@ private val AmoledColors = DarkColors.copy(
 )
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF653DBA),
-    secondary = Color(0xFF006B63),
-    onSecondary = Color.White,
+    primary = Color.Black,
     onPrimary = Color.White,
-    background = Color(0xFFF8F6FC),
+    background = Color.White,
     onBackground = Color.Black,
     surface = Color(0xFFF7F7F9),
     onSurface = Color.Black,
-    surfaceVariant = Color(0xFFFFFFFF),
+    surfaceVariant = Color(0xFFF2F2F7),
     onSurfaceVariant = Color(0xFF6E6E73),
     outline = Color(0xFFE5E5EA),
 )

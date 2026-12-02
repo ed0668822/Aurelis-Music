@@ -18,10 +18,6 @@ import android.text.format.Formatter
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
-import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.border
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -560,23 +556,12 @@ fun SettingsScreen(
         }
     }
 
-    val lightSettingsMotion = glassPerformance || reduceDynamicBlur
-    val entrance = remember(section, intelligencePage, reduceAnimation, lightSettingsMotion) {
-        Animatable(if (reduceAnimation) 1f else 0f)
-    }
-    LaunchedEffect(entrance) {
-        if (!reduceAnimation) entrance.animateTo(1f, tween(if (lightSettingsMotion) 150 else 240))
-    }
     SettingsPageLayout(
         title = stringResource(intelligencePage?.title ?: section?.title ?: R.string.settings),
         root = section == null && intelligencePage == null,
         scrollState = if (intelligencePage == null) scrollState else intelligenceDetailScroll,
         onNavigateBack = if (intelligencePage == null) onClose else closeIntelligencePage,
-        modifier = modifier.graphicsLayer {
-            val startAlpha = if (lightSettingsMotion) 0.84f else 0.70f
-            alpha = startAlpha + entrance.value * (1f - startAlpha)
-            translationY = if (lightSettingsMotion) 0f else (1f - entrance.value) * 8.dp.toPx()
-        },
+        modifier = modifier,
     ) {
         when (intelligencePage) {
             IntelligenceSettingsPage.PROFILE -> {
@@ -2866,21 +2851,12 @@ internal fun SettingsGroup(
         Spacer(Modifier.height(topSpacing))
     }
     val sheetStyle = LocalSettingsSheetStyle.current
-    val shape = if (sheetStyle) SettingsCardShape else GroupShape
-    val palette = MaterialTheme.colorScheme
-    val glass = com.music.aurelis.ui.components.LocalLiquidGlassEnabled.current && isGlassSupported()
-    val glassFinish = if (glass) {
-        Modifier.background(Brush.linearGradient(listOf(
-            palette.primary.copy(alpha = 0.065f), Color.Transparent, palette.secondary.copy(alpha = 0.045f),
-        ))).border(1.dp, palette.primary.copy(alpha = 0.14f), shape)
-    } else Modifier
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = GROUP_INSET)
-            .clip(shape)
-            .background(palette.surfaceVariant)
-            .then(glassFinish),
+            .clip(if (sheetStyle) SettingsCardShape else GroupShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant),
     ) {
         content()
     }
