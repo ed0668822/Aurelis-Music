@@ -4,8 +4,9 @@ name: Android
 # - Se reutilizan checkout, JDK, SDK opcional, runner y cache Gradle.
 # - La APK Debug se publica antes de validar la firma de Release.
 # - B13 valida el mismo commit en paralelo; no usa la APK firmada ni los artefactos del otro trabajo.
-#   - aurelis-prueba-debug      APK dev/debug de PRUEBA (clave de depuración)
-#   - aurelis-firmado-release   APK prod/release FIRMADO con tu clave
+#   - Aurelis Music Debug.apk      APK dev/debug de PRUEBA (clave de depuración)
+#   - Aurelis Music V<version>.apk APK prod/release FIRMADO con tu clave
+#   - Ambas APK se entregan directamente, sin archivo ZIP externo.
 #
 # El firmado necesita estos secrets del repo (Settings > Secrets and variables
 # > Actions): KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
@@ -99,14 +100,20 @@ jobs:
           ls -l --block-size=M *.apk
           echo "APKs generados: $(ls *.apk | wc -l)"
 
+      - name: Name test APK for distribution
+        run: |
+          debug_dir=app/build/outputs/apk/dev/debug
+          element=$(jq -ce '.elements | select(length == 1) | .[0]' "$debug_dir/output-metadata.json")
+          apk=$(jq -er '.outputFile' <<< "$element")
+          mkdir -p build/distribution/debug
+          cp -- "$debug_dir/$apk" "build/distribution/debug/Aurelis Music Debug.apk"
+
       - name: Upload test APK
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
-          name: aurelis-prueba-debug
-          path: app/build/outputs/apk/dev/debug/*.apk
+          path: build/distribution/debug/Aurelis Music Debug.apk
+          archive: false
           if-no-files-found: error
-          # Los APK ya están comprimidos; recomprimirlos retrasa su entrega.
-          compression-level: 0
 
       # Falla antes de compilar si falta la firma.
       - name: Check signing secrets
@@ -168,12 +175,11 @@ jobs:
           cp -- "$release_dir/$apk" "build/distribution/signed/Aurelis Music V${version}.apk"
 
       - name: Upload signed APK
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
-          name: aurelis-firmado-release
           path: build/distribution/signed/*.apk
+          archive: false
           if-no-files-found: error
-          compression-level: 0
 
       - name: Remove signing files
         if: always()
