@@ -46,6 +46,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -101,47 +103,84 @@ internal fun IntelligenceProfileContent(
         computed
     }
 
+    var detailsExpanded by rememberSaveable(snapshot.resetEpoch) { mutableStateOf(false) }
+
     MusicProfileHeader(displayName, avatarUrl, reduceMotion)
     MusicProfileReplay(reduceMotion)
-    SettingsGroup(
-        header = stringResource(R.string.intelligence_knowledge),
-        footer = stringResource(R.string.intelligence_profile_private),
-    ) {
-        SettingsRow(
-            icon = Icons.Rounded.BarChart,
-            title = stringResource(R.string.intelligence_profile_title),
-            subtitleMaxLines = Int.MAX_VALUE,
-            subtitle = if (rows.isEmpty()) empty else if (summary == null) {
-                stringResource(R.string.intelligence_profile_summary, rows.size)
-            } else {
-                stringResource(
-                    R.string.intelligence_learned_counts, rows.size, summary.artists,
-                    rows.sumOf { it.plays }, rows.count { it.rating == 1 },
-                    rows.sumOf { it.skips }, rows.count { it.rating == -1 },
-                )
-            },
-        )
-        summary?.updatedAt?.let {
-            RowDivider()
-            SettingsRow(title = stringResource(R.string.intelligence_profile_updated),
-                subtitle = DateFormat.getDateTimeInstance().format(Date(it)))
+    summary?.let { taste ->
+        if (taste.preferred.isNotEmpty() || taste.albums.isNotEmpty()) {
+            SettingsGroup(header = stringResource(R.string.intelligence_personalization)) {
+                if (taste.preferred.isNotEmpty()) {
+                    SettingsRow(
+                        icon = Icons.Rounded.LibraryMusic,
+                        title = stringResource(R.string.intelligence_preferred),
+                        subtitle = taste.preferred.joinToString("\n"),
+                        subtitleMaxLines = Int.MAX_VALUE,
+                    )
+                }
+                if (taste.albums.isNotEmpty()) {
+                    if (taste.preferred.isNotEmpty()) RowDivider()
+                    SettingsRow(
+                        icon = Icons.Rounded.LibraryMusic,
+                        title = stringResource(R.string.intelligence_profile_albums),
+                        subtitle = taste.albums.joinToString("\n") { (album, artist) -> "$album · $artist" },
+                        subtitleMaxLines = Int.MAX_VALUE,
+                    )
+                }
+            }
         }
     }
-    summary?.let {
-        val tempo = it.meanBpm?.let { bpm -> stringResource(R.string.intelligence_bpm, bpm) } ?: empty
-        SettingsGroup(header = stringResource(R.string.intelligence_personalization)) {
-            SettingsRow(icon = Icons.Rounded.LibraryMusic, title = stringResource(R.string.intelligence_preferred),
-                subtitle = it.preferred.joinToString("\n").ifEmpty { empty })
+    SettingsGroup(header = stringResource(R.string.intelligence_knowledge)) {
+        SettingsRow(
+            icon = Icons.Rounded.BarChart,
+            title = stringResource(R.string.intelligence_diagnostics),
+            subtitle = if (rows.isEmpty()) empty else stringResource(R.string.intelligence_profile_summary, rows.size),
+            onClick = summary?.let { { detailsExpanded = !detailsExpanded } },
+            trailing = if (summary == null) null else {
+                {
+                    SettingsGlyph(
+                        R.drawable.settings_next,
+                        MaterialTheme.colorScheme.onSurfaceVariant,
+                        Modifier.size(18.dp).graphicsLayer { rotationZ = if (detailsExpanded) -90f else 90f },
+                        stringResource(if (detailsExpanded) R.string.less else R.string.more),
+                    )
+                }
+            },
+        )
+        if (detailsExpanded) summary?.let { taste ->
             RowDivider()
-            SettingsRow(icon = Icons.Rounded.MusicOff, title = stringResource(R.string.intelligence_avoided),
-                subtitle = it.lowerAffinity.joinToString("\n").ifEmpty { empty })
+            SettingsRow(
+                title = stringResource(R.string.intelligence_profile_title),
+                subtitle = stringResource(
+                    R.string.intelligence_learned_counts, rows.size, taste.artists,
+                    rows.sumOf { it.plays }, rows.count { it.rating == 1 },
+                    rows.sumOf { it.skips }, rows.count { it.rating == -1 },
+                ),
+                subtitleMaxLines = Int.MAX_VALUE,
+            )
+            if (taste.lowerAffinity.isNotEmpty()) {
+                RowDivider()
+                SettingsRow(
+                    icon = Icons.Rounded.MusicOff,
+                    title = stringResource(R.string.intelligence_avoided),
+                    subtitle = taste.lowerAffinity.joinToString("\n"),
+                    subtitleMaxLines = Int.MAX_VALUE,
+                )
+            }
             RowDivider()
-            SettingsRow(icon = Icons.Rounded.LibraryMusic, title = stringResource(R.string.intelligence_profile_albums),
-                subtitle = it.albums.joinToString("\n") { (album, artist) -> "$album · $artist" }.ifEmpty { empty },
-                subtitleMaxLines = Int.MAX_VALUE)
-            RowDivider()
-            SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_acoustic),
-                subtitle = stringResource(R.string.intelligence_acoustic_counts, it.acousticTracks, tempo))
+            val tempo = taste.meanBpm?.let { stringResource(R.string.intelligence_bpm, it) } ?: empty
+            SettingsRow(
+                icon = Icons.Rounded.GraphicEq,
+                title = stringResource(R.string.intelligence_acoustic),
+                subtitle = stringResource(R.string.intelligence_acoustic_counts, taste.acousticTracks, tempo),
+            )
+            taste.updatedAt?.let {
+                RowDivider()
+                SettingsRow(
+                    title = stringResource(R.string.intelligence_profile_updated),
+                    subtitle = DateFormat.getDateTimeInstance().format(Date(it)),
+                )
+            }
         }
     }
     SettingsGroup {
@@ -267,21 +306,35 @@ private fun MusicProfileReplay(reduceMotion: Boolean) {
         } else if (replay == null || replay.totalMs <= 0L) {
             SettingsRow(title = stringResource(R.string.replay), subtitle = empty)
         } else {
-            SettingsRow(
-                icon = Icons.Rounded.BarChart,
-                title = profileMinutes(replay.minutes),
-                subtitle = stringResource(R.string.replay_private_counting),
-            )
-            RowDivider()
-            MusicProfileChart(stringResource(R.string.top_artists), replay.artists, empty, reduceMotion)
-            RowDivider()
-            MusicProfileChart(stringResource(R.string.top_genres), replay.genres, empty, reduceMotion)
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = profileDuration(replay.totalMs),
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(R.string.replay_private_counting),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (replay.artists.isNotEmpty()) {
+                RowDivider()
+                MusicProfileChart(stringResource(R.string.top_artists), replay.artists, reduceMotion)
+            }
+            if (replay.genres.isNotEmpty()) {
+                RowDivider()
+                MusicProfileChart(stringResource(R.string.top_genres), replay.genres, reduceMotion)
+            }
         }
     }
 }
 
 @Composable
-private fun MusicProfileChart(title: String, items: List<RankedEntry>, empty: String, reduceMotion: Boolean) {
+private fun MusicProfileChart(title: String, items: List<RankedEntry>, reduceMotion: Boolean) {
     val progress = remember(items, reduceMotion) { Animatable(if (reduceMotion) 1f else 0f) }
     LaunchedEffect(progress) {
         if (!reduceMotion) progress.animateTo(1f, tween(420))
@@ -293,17 +346,18 @@ private fun MusicProfileChart(title: String, items: List<RankedEntry>, empty: St
         Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(title, style = MaterialTheme.typography.titleMedium)
-        if (best.isEmpty()) Text(empty, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         best.forEach { entry ->
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(entry.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (entry.ms >= 60_000L) {
-                        Text(profileMinutes(entry.ms / 60_000L), color = colors.onSurfaceVariant,
-                            style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+                    Text(
+                        profileDuration(entry.ms),
+                        color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                    )
                 }
                 Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(colors.primary.copy(alpha = 0.12f))) {
                     val fraction = (entry.ms.toDouble() / maximum).coerceIn(0.0, 1.0).toFloat()
@@ -312,6 +366,13 @@ private fun MusicProfileChart(title: String, items: List<RankedEntry>, empty: St
             }
         }
     }
+}
+
+@Composable
+private fun profileDuration(milliseconds: Long): String {
+    val seconds = (milliseconds / 1_000L).coerceAtLeast(0L)
+    return if (seconds < 60L) stringResource(R.string.seconds_short, seconds)
+    else profileMinutes(seconds / 60L)
 }
 
 @Composable
