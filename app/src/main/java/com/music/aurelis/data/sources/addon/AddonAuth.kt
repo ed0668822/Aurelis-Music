@@ -17,6 +17,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -62,6 +63,8 @@ object AddonAuth {
     private const val TAG = "Aurelis Music"
     private const val KEYSTORE = "AndroidKeyStore"
     private const val ALIAS_PREFIX = "aurelis_addon_auth_"
+    private const val ISSUER_KEY = "issuer"
+    private const val NO_ISSUER = "This addon requires an authentication server, but none is configured in Aurelis"
 
     /** Refreshed this long before expiry, so an in-flight search never carries a token about to lapse. */
     private const val REFRESH_BEFORE_MS = 5 * 60_000L
@@ -107,14 +110,36 @@ object AddonAuth {
     @Volatile
     internal var testHeaders: (suspend (host: String, rejectedToken: String?) -> Map<String, String>)? = null
 
+    @Volatile
+    internal var testServerUrl: String? = null
+
+    private val serverUrl: String?
+        get() = issuerUrl(testServerUrl ?: BuildConfig.ADDON_AUTH_URL)
+
+    internal fun issuerUrl(raw: String): String? =
+        raw.toHttpUrlOrNull()
+            ?.takeIf { it.isHttps && it.username.isEmpty() && it.password.isEmpty() && it.query == null && it.fragment == null }
+            ?.toString()?.trimEnd('/')
+
     /** `host|tokenHash` to (made at, header value). */
     private val proofs = ConcurrentHashMap<String, Pair<Long, String>>()
 
     /** Restores the last token, so a process restart doesn't cost a fresh attestation. */
     fun init(context: Context) {
-        testerPrefs = EncryptedPrefs.open(context, "aurelis_tester_secure", "aurelis_tester")
+        val issuer = serverUrl ?: return
+        val tester = EncryptedPrefs.open(context, "aurelis_tester_secure", "aurelis_tester")
+        if (tester.getString(ISSUER_KEY, null) != issuer) {
+            tester.edit().remove(TESTER_KEY).putString(ISSUER_KEY, issuer).apply()
+        }
+        testerPrefs = tester
         val p = EncryptedPrefs.open(context, "aurelis_addon_auth_secure", "aurelis_addon_auth")
         prefs = p
+        // Tokens and tester credentials from another or an unknown issuer cannot migrate.
+        if (p.getString(ISSUER_KEY, null) != issuer) {
+            p.getString("alias", null)?.takeIf { it.startsWith(ALIAS_PREFIX) }?.let(::deleteKey)
+            p.edit().clear().apply()
+            return
+        }
         val token = p.getString("token", null)
         val alias = p.getString("alias", null)
         val expiresAt = p.getLong("expiresAt", 0L)
@@ -138,8 +163,9 @@ object AddonAuth {
     suspend fun headersFor(host: String, rejectedToken: String? = null): Map<String, String> {
         val normalized = normalizeHost(host)
         testHeaders?.let { return it(normalized, rejectedToken) }
+        val issuer = serverUrl ?: throw AddonException(NO_ISSUER)
         repeat(2) {
-            val current = session(rejectedToken)
+            val current = session(rejectedToken, issuer)
             try {
                 return mapOf(TOKEN_HEADER to current.token, PROOF_HEADER to proof(current, normalized))
             } catch (e: KeyGone) {
@@ -160,7 +186,9 @@ object AddonAuth {
      * would only re-throw this, and a resolve tries several queries per source,
      * so the same refusal filled the log a dozen times per track.
      */
-    fun standingRefusal(): String? = refusal?.takeIf { it.untilMs > System.currentTimeMillis() }?.message
+    fun standingRefusal(): String? =
+        refusal?.takeIf { it.untilMs > System.currentTimeMillis() }?.message
+            ?: NO_ISSUER.takeIf { testHeaders == null && serverUrl == null }
 
     /** JVM tests only: a refusal as [session] would record it, without attesting. */
     internal fun refuseForTest(message: String?, transient: Boolean = false) {
@@ -211,13 +239,13 @@ object AddonAuth {
     private fun usable(s: Session?, rejectedToken: String?): Session? =
         s?.takeIf { it.token != rejectedToken && it.expiresAtMs - REFRESH_BEFORE_MS > System.currentTimeMillis() }
 
-    private suspend fun session(rejectedToken: String?): Session {
+    private suspend fun session(rejectedToken: String?, issuer: String): Session {
         usable(session, rejectedToken)?.let { return it }
         return mutex.withLock {
             usable(session, rejectedToken)?.let { return@withLock it }
             refusal?.takeIf { it.untilMs > System.currentTimeMillis() }?.raise()
             val fresh = try {
-                attest()
+                attest(issuer)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: AttestRefused) {
@@ -235,6 +263,7 @@ object AddonAuth {
             session = fresh
             proofs.clear()
             prefs?.edit()
+                ?.putString(ISSUER_KEY, issuer)
                 ?.putString("token", fresh.token)
                 ?.putString("alias", fresh.alias)
                 ?.putLong("expiresAt", fresh.expiresAtMs)
@@ -271,8 +300,7 @@ object AddonAuth {
 
     @Serializable private data class ServiceError(val error: String = "", val message: String = "")
 
-    private suspend fun attest(): Session = withContext(Dispatchers.IO) {
-        val base = BuildConfig.ADDON_AUTH_URL
+    private suspend fun attest(base: String): Session = withContext(Dispatchers.IO) {
         val started = System.currentTimeMillis()
         val challenge = json.decodeFromString<ChallengeResponse>(call(Request.Builder().url("$base/v1/challenge").build()))
         // NTP-style midpoint: the proof's timestamp is checked against the addon's
@@ -404,6 +432,10 @@ object AddonAuth {
     }
 
     private val client: OkHttpClient by lazy {
-        Http.client.newBuilder().callTimeout(20, TimeUnit.SECONDS).build()
+        Http.client.newBuilder()
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .callTimeout(20, TimeUnit.SECONDS)
+            .build()
     }
 }

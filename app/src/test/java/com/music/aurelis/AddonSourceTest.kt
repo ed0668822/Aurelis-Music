@@ -76,6 +76,7 @@ class AddonSourceTest {
         DeviceCodecs.forced = null
         AppSettings.dolbyAtmos.value = true
         AddonAuth.testHeaders = null
+        AddonAuth.testServerUrl = null
         AddonAuth.refuseForTest(null)
     }
 
@@ -218,6 +219,47 @@ class AddonSourceTest {
         route("/search", json("""{"tracks":[{"id":"t1","title":"S","artist":"A"}]}"""))
 
         assertEquals(1, source().search("S", 10, false, null).size)
+    }
+
+    @Test
+    fun `protected addons report the missing issuer without trying search or stream`() = runBlocking {
+        AddonAuth.testHeaders = null
+        AddonAuth.testServerUrl = ""
+        route("/manifest.json", manifest())
+        val source = source()
+
+        val health = source.health()
+        assertTrue("expected Rejected, got $health", health is SourceHealth.Rejected)
+        assertTrue((health as SourceHealth.Rejected).reason.contains("none is configured"))
+        assertTrue(source.search("S", 10, false, null).isEmpty())
+        assertNull(source.stream("t1", StreamRequest.Lossless))
+        assertEquals(listOf("/manifest.json"), synchronized(seen) { seen.map { it.requestUrl?.encodedPath } }.distinct())
+    }
+
+    @Test
+    fun `open addons still search and stream without an issuer or Aurelis credentials`() = runBlocking {
+        AddonAuth.testHeaders = null
+        AddonAuth.testServerUrl = ""
+        route("/manifest.json", outdatedManifest())
+        route("/search", json("""{"tracks":[{"id":"t1","title":"S","artist":"A"}]}"""))
+        route("/stream/t1", json("""{"url":"https://cdn/a.flac"}"""))
+        val source = source()
+
+        assertTrue(source.health() is SourceHealth.Ok)
+        assertEquals(1, source.search("S", 10, false, null).size)
+        assertNotNull(source.stream("t1", StreamRequest.Lossless))
+        assertTrue(synchronized(seen) {
+            seen.none { it.getHeader(AddonAuth.TOKEN_HEADER) != null || it.getHeader(AddonAuth.PROOF_HEADER) != null }
+        })
+    }
+
+    @Test
+    fun `an explicitly configured issuer must use HTTPS without embedded credentials`() {
+        assertNull(AddonAuth.issuerUrl(""))
+        assertNull(AddonAuth.issuerUrl("http://example.org"))
+        assertNull(AddonAuth.issuerUrl("https://user:password@example.org"))
+        assertNull(AddonAuth.issuerUrl("https://example.org?token=x"))
+        assertEquals("https://auth.example.org/addons", AddonAuth.issuerUrl("https://auth.example.org/addons/"))
     }
 
     /** The sources screen and the add dialog both read this, so the auth service's reason has to reach it. */
