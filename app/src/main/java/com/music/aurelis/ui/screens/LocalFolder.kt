@@ -2,7 +2,13 @@
 
 package com.music.aurelis.ui.screens
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.border
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -39,6 +45,15 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -62,6 +77,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -280,16 +298,20 @@ internal fun LazyListScope.localFolderItems(
 ) {
     val tabs = folder.tabs
     item(key = "folder-tabs") {
-        SegmentedControl(
-            options = tabs.map { it.label() },
-            selectedIndex = tabs.indexOf(state.tab).coerceAtLeast(0),
-            onSelect = { index ->
-                val selected = tabs[index]
-                state.tab = selected
-                folder.onTabSelected?.invoke(selected)
-            },
-            modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 14.dp),
-        )
+        val onSelect: (LocalFolderTab) -> Unit = { selected ->
+            state.tab = selected
+            folder.onTabSelected?.invoke(selected)
+        }
+        if (tabs == LocalFolderTab.DEVICE) {
+            LocalMusicCategories(tabs, state.tab, onSelect)
+        } else {
+            SegmentedControl(
+                options = tabs.map { it.label() },
+                selectedIndex = tabs.indexOf(state.tab).coerceAtLeast(0),
+                onSelect = { index -> onSelect(tabs[index]) },
+                modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 14.dp),
+            )
+        }
     }
 
     // Ahead of the list rather than in the top bar: making a playlist is the
@@ -420,6 +442,182 @@ internal fun LazyListScope.localFolderItems(
     }
 }
 
+
+/** Dedicated device-library header. Local URIs only; no network or artwork-derived theme. */
+@Composable
+internal fun LocalMusicHeader(
+    songs: List<Song>,
+    canRead: Boolean,
+    loading: Boolean,
+    animateGlass: Boolean,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onPlay: () -> Unit,
+    onShuffle: () -> Unit,
+    onDuplicates: () -> Unit,
+    onRequestPermission: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val covers = remember(songs) {
+        songs.asSequence().mapNotNull { localArtwork(it.thumbnailUrl) }.distinct().take(4).toList()
+    }
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 8.dp)
+            .libraryGlass(animate = animateGlass).padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f)) {
+                Icon(Icons.Rounded.MusicNote, null, tint = colors.primary, modifier = Modifier.size(24.dp))
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    stringResource(R.string.local_music),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.onSurface,
+                    modifier = Modifier.semantics { heading() },
+                )
+                Text(
+                    text = when {
+                        !canRead -> stringResource(R.string.storage_required_read)
+                        loading -> stringResource(R.string.local_music_loading)
+                        else -> pluralStringResource(R.plurals.song_count_plural, songs.size, songs.size)
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+            }
+            if (canRead && !loading) {
+                Box(
+                    Modifier.size(92.dp).clip(RoundedCornerShape(18.dp))
+                        .background(colors.surfaceContainerHighest),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (covers.isEmpty()) {
+                        CoverPlaceholder(Icons.Rounded.MusicNote, Modifier.fillMaxSize())
+                    } else {
+                        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            repeat(2) { row ->
+                                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    repeat(2) { col ->
+                                        val cover = covers.getOrNull(row * 2 + col)
+                                        Box(Modifier.weight(1f).fillMaxSize()) {
+                                            CoverPlaceholder(Icons.Rounded.MusicNote, Modifier.fillMaxSize())
+                                            if (cover != null) {
+                                                AsyncImage(
+                                                    model = cover.artworkAt(ROW_ART_PX),
+                                                    contentDescription = null,
+                                                    contentScale = ContentScale.Crop,
+                                                    modifier = Modifier.fillMaxSize(),
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        when {
+            !canRead -> Button(onClick = onRequestPermission) {
+                Text(stringResource(R.string.local_music_allow_access))
+            }
+            loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
+            else -> {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = onPlay, enabled = songs.isNotEmpty(), modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text(stringResource(R.string.play))
+                    }
+                    OutlinedButton(onClick = onShuffle, enabled = songs.isNotEmpty(), modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Rounded.Shuffle, null, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text(stringResource(R.string.shuffle))
+                    }
+                }
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    shape = RoundedCornerShape(18.dp),
+                    label = { Text(stringResource(R.string.search)) },
+                    leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                    trailingIcon = if (query.isNotEmpty()) {
+                        { IconButton(onClick = { onQueryChange("") }) {
+                            Icon(Icons.Rounded.Close, stringResource(R.string.clear))
+                        } }
+                    } else null,
+                )
+                TextButton(onClick = onDuplicates, enabled = songs.isNotEmpty()) {
+                    Icon(Icons.Rounded.ContentCopy, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.local_music_find_duplicates))
+                }
+            }
+        }
+    }
+}
+
+private fun localArtwork(artwork: String?): String? = artwork?.takeIf {
+    it.startsWith("content://") || it.startsWith("file://") ||
+        it.startsWith("android.resource://") || it.startsWith("/")
+}
+
+@Composable
+private fun LocalMusicCategories(
+    tabs: List<LocalFolderTab>,
+    selected: LocalFolderTab,
+    onSelect: (LocalFolderTab) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup()
+            .padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        tabs.forEach { tab ->
+            val active = tab == selected
+            val fill by animateColorAsState(
+                if (active) colors.primaryContainer else colors.surfaceContainer,
+                label = "local category fill",
+            )
+            val tint by animateColorAsState(
+                if (active) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                label = "local category tint",
+            )
+            val shape = RoundedCornerShape(18.dp)
+            Row(
+                Modifier.clip(shape).background(fill)
+                    .border(1.dp, if (active) colors.primary.copy(alpha = 0.45f) else colors.outlineVariant, shape)
+                    .selectable(selected = active, role = Role.Tab, onClick = { onSelect(tab) })
+                    .padding(horizontal = 14.dp, vertical = 13.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    when (tab) {
+                        LocalFolderTab.SONGS -> Icons.Rounded.MusicNote
+                        LocalFolderTab.ARTISTS -> Icons.Rounded.Person
+                        LocalFolderTab.ALBUMS -> Icons.Rounded.Album
+                        LocalFolderTab.PLAYLISTS -> Icons.AutoMirrored.Rounded.QueueMusic
+                        LocalFolderTab.FOLDERS -> Icons.Rounded.Folder
+                    },
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(19.dp),
+                )
+                Text(tab.label(), color = tint, style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal)
+            }
+        }
+    }
+}
+
 /**
  * Home-style shelves for the inline device library. Keep the entire overview
  * inside its existing lazy item so saved row positions and the tabs are stable.
@@ -493,7 +691,7 @@ private fun LocalOverviewTitle(title: String) {
         style = MaterialTheme.typography.titleMedium,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 12.dp),
+        modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 12.dp).semantics { heading() },
     )
 }
 
@@ -508,28 +706,39 @@ private fun LocalOverviewCard(
     active: Boolean = false,
     playing: Boolean = false,
 ) {
-    val localArt = artwork?.takeIf {
-        it.startsWith("content://") || it.startsWith("file://") ||
-            it.startsWith("android.resource://") || it.startsWith("/")
-    }
+    val localArt = localArtwork(artwork)
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(20.dp)
     Column(
-        Modifier.width(140.dp).clip(CARD_SHAPE)
-            .longPressMenuClickable(onClick = onClick, onLongClick = onLongClick),
+        Modifier.width(156.dp).clip(shape)
+            .background(if (active) colors.primaryContainer.copy(alpha = 0.55f) else colors.surfaceContainer)
+            .longPressMenuClickable(onClick = onClick, onLongClick = onLongClick)
+            .padding(8.dp),
     ) {
         Box(
-            Modifier.fillMaxWidth().aspectRatio(1f).clip(CARD_SHAPE).thumbnailBorder(CARD_SHAPE),
+            Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)),
             contentAlignment = Alignment.Center,
         ) {
             CoverPlaceholder(icon, Modifier.fillMaxSize())
             if (localArt != null) {
                 AsyncImage(
-                    model = localArt,
+                    model = localArt.artworkAt(CARD_ART_PX),
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
-            if (playing) SearchPlayingBars(Modifier.align(Alignment.Center))
+            if (active) {
+                Box(
+                    Modifier.align(Alignment.BottomEnd).padding(7.dp).size(34.dp)
+                        .clip(CircleShape).background(colors.primaryContainer),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (playing) SearchPlayingBars(Modifier.align(Alignment.Center))
+                    else Icon(Icons.Rounded.GraphicEq, stringResource(R.string.now_playing),
+                        tint = colors.onPrimaryContainer, modifier = Modifier.size(20.dp))
+                }
+            }
         }
         Spacer(Modifier.height(8.dp))
         Text(

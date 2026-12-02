@@ -378,8 +378,8 @@ import com.music.aurelis.ui.screens.sortedForDetail
 import com.music.aurelis.ui.screens.ExploreScreen
 import com.music.aurelis.ui.screens.LocalFolder
 import com.music.aurelis.ui.screens.LocalMusicOverview
+import com.music.aurelis.ui.screens.LocalMusicHeader
 import com.music.aurelis.ui.screens.DuplicateReviewSheet
-import com.music.aurelis.ui.screens.libraryGlass
 import com.music.aurelis.ui.screens.LocalFolderState
 import com.music.aurelis.ui.screens.LocalFolderTab
 import com.music.aurelis.ui.screens.rememberLocalFolderGroups
@@ -3888,12 +3888,20 @@ private fun AurelisApp(
                                     ActivityResultContracts.RequestPermission(),
                                 ) { granted -> canReadLocal = granted }
                                 val folderState = inlineLocalFolder
+                                var localQuery by remember { mutableStateOf("") }
+                                val normalizedLocalQuery = localQuery.trim()
                                 val localSongs = remember(deviceSongs, localMusicSort) {
                                     deviceSongs.orEmpty().sortedForLibrary(localMusicSort)
                                 }
-                                val visibleLocalSongs = if (folderState.tab == LocalFolderTab.SONGS) {
+                                val orderedLocalSongs = if (folderState.tab == LocalFolderTab.SONGS) {
                                     rememberIntelligentLibrarySongs(localSongs)
                                 } else localSongs
+                                val visibleLocalSongs = remember(orderedLocalSongs, normalizedLocalQuery) {
+                                    if (normalizedLocalQuery.isBlank()) orderedLocalSongs else orderedLocalSongs.filter {
+                                        it.title.contains(normalizedLocalQuery, ignoreCase = true) ||
+                                            it.artist.contains(normalizedLocalQuery, ignoreCase = true)
+                                    }
+                                }
                                 if (showDuplicateReview) {
                                     DuplicateReviewSheet(
                                         songs = localSongs,
@@ -3925,14 +3933,14 @@ private fun AurelisApp(
                                     onTabSelected = { AppSettings.setLocalMusicTab(it.name) },
                                 )
                                 val grouped = rememberLocalFolderGroups(
-                                    "local:all", folder, folderState.tab, localSongs, "",
+                                    "local:all", folder, folderState.tab, localSongs, normalizedLocalQuery,
                                 )
                                 val localTab = folderState.tab
-                                val localItemKeys = remember(localTab, visibleLocalSongs, grouped) {
+                                val localItemKeys = remember(localTab, visibleLocalSongs, grouped, normalizedLocalQuery) {
                                     buildList {
                                         add("library-local-heading")
                                         add("folder-tabs")
-                                        if (localTab == LocalFolderTab.PLAYLISTS) {
+                                        if (localTab == LocalFolderTab.PLAYLISTS && normalizedLocalQuery.isBlank()) {
                                             add("folder-new-playlist")
                                             add("folder-m3u-actions")
                                         }
@@ -3952,8 +3960,8 @@ private fun AurelisApp(
                                 val localReady = canReadLocal && deviceSongs != null
                                 val waitingForPosition = pendingPosition != null && canReadLocal && !localReady
                                 val libraryVisible = currentFeed == MainViewModel.Feed.LIBRARY
-                                LaunchedEffect(libraryVisible, localReady, localTab, localItemKeys) {
-                                    if (!libraryVisible || !localReady) return@LaunchedEffect
+                                LaunchedEffect(libraryVisible, localReady, localTab, localItemKeys, normalizedLocalQuery) {
+                                    if (!libraryVisible || !localReady || normalizedLocalQuery.isNotBlank()) return@LaunchedEffect
                                     if (!localPositionRestored) {
                                         if (pendingPosition != null) {
                                             // Local Music is the tail of this list. Resolve its saved key
@@ -3989,90 +3997,31 @@ private fun AurelisApp(
                                 val localBody: LazyListScope.() -> Unit = {
                                     item(key = "library-local-heading") {
                                         Column {
-                                        Column(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(horizontal = 20.dp, vertical = 6.dp)
-                                                .libraryGlass(animate = glassActive && !reduceDynamicBlur)
-                                                .padding(horizontal = 20.dp, vertical = 20.dp),
-                                        ) {
-                                            Text(
-                                                text = localTitle,
-                                                style = MaterialTheme.typography.headlineLarge,
-                                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                                modifier = Modifier.semantics { heading() },
-                                            )
-                                            Text(
-                                                text = when {
-                                                    !canReadLocal -> stringResource(R.string.storage_required_read)
-                                                    deviceSongs == null -> stringResource(R.string.local_music_loading)
-                                                    else -> pluralStringResource(
-                                                        R.plurals.song_count_plural, localSongs.size, localSongs.size,
-                                                    )
+                                            LocalMusicHeader(
+                                                songs = localSongs,
+                                                canRead = canReadLocal,
+                                                loading = deviceSongs == null,
+                                                animateGlass = glassActive && !reduceDynamicBlur,
+                                                query = localQuery,
+                                                onQueryChange = { localQuery = it },
+                                                onPlay = { if (localSongs.isNotEmpty()) playFrom(localSongs, 0, localQueueSource) },
+                                                onShuffle = {
+                                                    if (localSongs.isNotEmpty()) {
+                                                        QueueShuffle.enableForNextQueue()
+                                                        playFrom(localSongs, localSongs.indices.random(), localQueueSource)
+                                                    }
                                                 },
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
-                                            )
-                                            if (canReadLocal && deviceSongs == null) {
-                                                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                                            } else if (canReadLocal) {
-                                                Row(
-                                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                                ) {
-                                                    Button(
-                                                        onClick = {
-                                                            playFrom(localSongs, 0, localQueueSource)
-                                                        },
-                                                        enabled = localSongs.isNotEmpty(),
-                                                        modifier = Modifier.weight(1f),
-                                                    ) {
-                                                        Icon(Icons.Rounded.PlayArrow, contentDescription = null)
-                                                        Spacer(Modifier.width(6.dp))
-                                                        Text(stringResource(R.string.play))
-                                                    }
-                                                    OutlinedButton(
-                                                        onClick = {
-                                                            QueueShuffle.enableForNextQueue()
-                                                            playFrom(localSongs, localSongs.indices.random(), localQueueSource)
-                                                        },
-                                                        enabled = localSongs.isNotEmpty(),
-                                                        modifier = Modifier.weight(1f),
-                                                    ) {
-                                                        Icon(Icons.Rounded.Shuffle, contentDescription = null)
-                                                        Spacer(Modifier.width(6.dp))
-                                                        Text(stringResource(R.string.shuffle))
-                                                    }
-                                                }
-                                                TextButton(
-                                                    onClick = { showDuplicateReview = true },
-                                                    enabled = localSongs.isNotEmpty(),
-                                                    modifier = Modifier
-                                                        .padding(top = 4.dp)
-                                                        .align(Alignment.CenterHorizontally),
-                                                ) {
-                                                    Icon(
-                                                        Icons.Rounded.ContentCopy,
-                                                        contentDescription = null,
-                                                        modifier = Modifier.size(18.dp),
-                                                    )
-                                                    Spacer(Modifier.width(8.dp))
-                                                    Text(stringResource(R.string.local_music_find_duplicates))
-                                                }
-                                            } else {
-                                                Button(onClick = {
+                                                onDuplicates = { showDuplicateReview = true },
+                                                onRequestPermission = {
                                                     requestLocalPermission.launch(
                                                         if (Build.VERSION.SDK_INT >= 33)
                                                             Manifest.permission.READ_MEDIA_AUDIO
                                                         else Manifest.permission.READ_EXTERNAL_STORAGE,
                                                     )
-                                                }) {
-                                                    Text(stringResource(R.string.local_music_allow_access))
-                                                }
-                                            }
-                                        }
-                                            if (localReady && localSongs.isNotEmpty()) {
+                                                },
+                                            )
+                                            if (localReady && localSongs.isNotEmpty() &&
+                                                localTab == LocalFolderTab.SONGS && normalizedLocalQuery.isBlank()) {
                                                 LocalMusicOverview(
                                                     songs = localSongs,
                                                     currentSong = player.song,
@@ -4091,15 +4040,19 @@ private fun AurelisApp(
                                             state = folderState,
                                             songs = visibleLocalSongs,
                                             groups = grouped,
-                                            query = "",
+                                            query = normalizedLocalQuery,
                                             columns = 2,
                                             palette = detailPalette,
                                             currentSong = player.song,
                                             isPlaying = player.isPlaying,
                                             onSongClick = { songs, index ->
-                                                val selected = songs.getOrNull(index)
-                                                val originalIndex = selected?.let(localSongs::indexOf) ?: -1
-                                                if (originalIndex >= 0) playFrom(localSongs, originalIndex, localQueueSource)
+                                                if (normalizedLocalQuery.isNotBlank()) {
+                                                    if (index in songs.indices) playFrom(songs, index, localQueueSource)
+                                                } else {
+                                                    val selected = songs.getOrNull(index)
+                                                    val originalIndex = selected?.let(localSongs::indexOf) ?: -1
+                                                    if (originalIndex >= 0) playFrom(localSongs, originalIndex, localQueueSource)
+                                                }
                                             },
                                             onSongLongPress = { openSongMenu(it) },
                                             onSongSwipe = onSongSwipe,
