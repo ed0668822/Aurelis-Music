@@ -1489,4 +1489,17 @@
     <string name="intelligence_neural_training">ARE Neural v2: 학습 예제 %1$d개 · 학습 손실: %2$s</string>
     <string name="intelligence_training_readiness">신경망 학습 준비 상태</string>
     <string name="intelligence_training_readiness_description">긍정적 예제: %1$d개 · 부정적 예제: %2$d개. 신경망 학습에는 각 유형의 예제가 최소 2개씩 필요합니다. 그동안에도 적응형 모델은 계속 학습합니다.</string>
+    <string name="backup_encrypted_subtitle">암호화된 백업을 Google Drive 또는 파일에 저장합니다.</string>
+    <string name="backup_restore_subtitle">암호화된 백업이나 이전 Aurelis 백업을 엽니다.</string>
+    <string name="backup_protect_title">백업 보호</string>
+    <string name="backup_unlock_title">백업 잠금 해제</string>
+    <string name="backup_password_warning">12자 이상의 암호 문구를 사용하세요. Aurelis는 이를 저장하지 않으며, 잊어버리면 복원할 수 없습니다. 다음 단계에서 Drive 또는 로컬 폴더를 선택하세요.</string>
+    <string name="backup_unlock_hint">이 백업을 만들 때 사용한 암호 문구를 입력하세요.</string>
+    <string name="backup_unlock_failed">암호 문구가 잘못되었거나 파일이 손상되었습니다.</string>
+    <string name="backup_passphrase">암호 문구</string>
+    <string name="backup_confirm_passphrase">암호 문구 다시 입력</string>
+    <string name="backup_choose_location">저장 위치 선택</string>
+    <string name="backup_unlock">잠금 해제</string>
+    <string name="backup_create_again">다시 내보내고 암호 문구를 재입력하세요.</string>
+    <string name="backup_picker_missing">파일 선택 기능을 사용할 수 없습니다.</string>
 </resources>

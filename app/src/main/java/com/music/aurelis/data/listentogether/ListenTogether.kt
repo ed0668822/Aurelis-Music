@@ -16,6 +16,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import com.music.aurelis.AurelisApplication
 import com.music.aurelis.R
+import com.music.aurelis.auth.EncryptedPrefs
 import com.music.aurelis.data.DebugLog as Log
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.data.settings.LocalProfile
@@ -344,6 +345,31 @@ object ListenTogether {
 
     private lateinit var applicationContext: Context
     private lateinit var prefs: SharedPreferences
+    private var membershipPrefs: SharedPreferences? = null
+
+    private fun keepMembership(membership: PartyMembership) {
+        // A live room can still work if this device cannot persist its token securely.
+        runCatching {
+            membershipPrefs?.edit()
+                ?.putString(KEY_CODE, membership.code)
+                ?.putString(KEY_TOKEN, membership.token)
+                ?.putString(KEY_MEMBERSHIP_ORIGIN, defaultServer)
+                ?.apply()
+        }
+    }
+
+    private fun takeStoredMembership(store: SharedPreferences?): Pair<String, String>? = runCatching {
+        store ?: return@runCatching null
+        val sameOrigin = store.getString(KEY_MEMBERSHIP_ORIGIN, null) == defaultServer
+        val code = store.getString(KEY_CODE, null)
+        val saved = store.getString(KEY_TOKEN, null)
+        store.edit().remove(KEY_CODE).remove(KEY_TOKEN).apply()
+        if (sameOrigin && code != null && ROOM_CODE.matches(code) && !saved.isNullOrBlank()) {
+            code to saved
+        } else {
+            null
+        }
+    }.getOrNull()
 
     @Volatile
     private var token: String? = null
@@ -355,21 +381,20 @@ object ListenTogether {
     fun init(context: Context) {
         applicationContext = context.applicationContext
         prefs = applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        // A legacy membership token belongs only to the origin that issued it.
-        val sameOrigin = prefs.getString(KEY_MEMBERSHIP_ORIGIN, null) == defaultServer
-        val code = prefs.getString(KEY_CODE, null)
-        val saved = prefs.getString(KEY_TOKEN, null)
+        membershipPrefs = EncryptedPrefs.openStrict(applicationContext, MEMBERSHIP_PREFS)
+        // Clear the legacy cleartext token as well as the saved encrypted token.
+        // A previous session can only be released at the origin that issued it.
+        val legacyOrigin = prefs.getString(KEY_MEMBERSHIP_ORIGIN, null)
+        val legacy = takeStoredMembership(prefs)
+        val stored = takeStoredMembership(membershipPrefs)
         prefs.edit()
             .remove(KEY_LEGACY_SERVER)
-            .remove(KEY_CODE)
-            .remove(KEY_TOKEN)
+            .remove(KEY_MEMBERSHIP_ORIGIN)
             .apply {
-                if (!sameOrigin) remove(KEY_KICKED)
+                if (legacyOrigin != null && legacyOrigin != defaultServer) remove(KEY_KICKED)
             }
             .apply()
-        if (sameOrigin && !code.isNullOrBlank() && !saved.isNullOrBlank()) {
-            releaseSlot(code, saved)
-        }
+        (stored ?: legacy)?.let { (code, saved) -> releaseSlot(code, saved) }
 
         val manager = context.getSystemService(ConnectivityManager::class.java)
         if (manager != null) {
@@ -418,7 +443,7 @@ object ListenTogether {
                     header("Authorization", "Bearer $held")
                 }
             }.onFailure { failure ->
-                Log.i(TAG, "stale party slot left to the server's grace: ${redact(failure.message)}")
+                Log.i(TAG, "stale party slot left to the server's grace: ${failure.javaClass.simpleName}")
             }
         }
     }
@@ -462,11 +487,7 @@ object ListenTogether {
 
         withContext(NonCancellable) {
             token = membership.token
-            prefs.edit()
-                .putString(KEY_CODE, membership.code)
-                .putString(KEY_TOKEN, membership.token)
-                .putString(KEY_MEMBERSHIP_ORIGIN, defaultServer)
-                .apply()
+            keepMembership(membership)
             clock.reset()
             _state.value = State(
                 code = membership.code,
@@ -518,11 +539,7 @@ object ListenTogether {
 
         withContext(NonCancellable) {
             token = membership.token
-            prefs.edit()
-                .putString(KEY_CODE, membership.code)
-                .putString(KEY_TOKEN, membership.token)
-                .putString(KEY_MEMBERSHIP_ORIGIN, defaultServer)
-                .apply()
+            keepMembership(membership)
             clock.reset()
             _state.value = State(
                 code = membership.code,
@@ -612,11 +629,7 @@ object ListenTogether {
 
                 // Commit new party session
                 token = membership.token
-                prefs.edit()
-                    .putString(KEY_CODE, membership.code)
-                    .putString(KEY_TOKEN, membership.token)
-                    .putString(KEY_MEMBERSHIP_ORIGIN, defaultServer)
-                    .apply()
+                keepMembership(membership)
                 clock.reset()
                 _state.value = State(
                     code = membership.code,
@@ -646,7 +659,7 @@ object ListenTogether {
             session = null
             clock.reset()
             token = null
-            prefs.edit().remove(KEY_CODE).remove(KEY_TOKEN).apply()
+            runCatching { membershipPrefs?.edit()?.remove(KEY_CODE)?.remove(KEY_TOKEN)?.apply() }
             _state.value = State()
             if (code != null && held != null) {
                 releaseSlot(code, held)
@@ -1006,8 +1019,9 @@ object ListenTogether {
             "error" -> {
                 val reason = frame["error"]?.jsonPrimitive?.content
                 val message = frame["message"]?.jsonPrimitive?.content
-                Log.w(TAG, "party server refused a frame: $reason ${redact(message)}")
-                _state.update { it.copy(error = message) }
+                val safeMessage = message?.let(::redact)
+                Log.w(TAG, "party server refused a frame: ${redact(reason)} $safeMessage")
+                _state.update { it.copy(error = safeMessage) }
                 // These two are terminal, and the reconnect loop cannot learn
                 // that on its own — it would keep dialling a party that no
                 // longer knows this device for as long as the app is open. The
@@ -1268,6 +1282,7 @@ object ListenTogether {
     private fun redact(text: String?): String {
         var out = text.orEmpty()
         if (out.isEmpty()) return out
+        token?.takeIf { it.isNotBlank() }?.let { out = out.replace(it, "<party token>") }
         out = out.replace(defaultServer, SERVER_PLACEHOLDER, ignoreCase = true)
             .replace(defaultServer.substringAfter("://"), SERVER_PLACEHOLDER, ignoreCase = true)
         return out.replace(ABSOLUTE_URL, SERVER_PLACEHOLDER)
@@ -1291,6 +1306,8 @@ object ListenTogether {
 
     private const val TAG = "ListenTogether"
     private const val PREFS = "aurelis_listen_together"
+    private const val MEMBERSHIP_PREFS = "aurelis_listen_membership_secure"
+    private val ROOM_CODE = Regex("[A-Z0-9]{6}")
     private const val KEY_LEGACY_SERVER = "server_url"
     private const val KEY_MEMBERSHIP_ORIGIN = "membership_origin"
 

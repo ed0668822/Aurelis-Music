@@ -1616,4 +1616,17 @@
     <string name="intelligence_neural_training">ARE Neural v2: 学習例 %1$d 件 · 学習損失: %2$s</string>
     <string name="intelligence_training_readiness">ニューラルネットワークの学習準備</string>
     <string name="intelligence_training_readiness_description">肯定的な学習例：%1$d 件 · 否定的な学習例：%2$d 件。ネットワークの学習には、それぞれ少なくとも2件の例が必要です。その間も適応型モデルは学習を続けます。</string>
+    <string name="backup_encrypted_subtitle">暗号化したバックアップを Google ドライブまたはファイルに保存します。</string>
+    <string name="backup_restore_subtitle">暗号化したバックアップ、または以前の Aurelis バックアップを開きます。</string>
+    <string name="backup_protect_title">バックアップを保護</string>
+    <string name="backup_unlock_title">バックアップのロックを解除</string>
+    <string name="backup_password_warning">12 文字以上のパスフレーズを使用してください。Aurelis には保存されず、忘れると復元できません。次の画面でドライブか端末のフォルダを選んでください。</string>
+    <string name="backup_unlock_hint">作成時に設定したパスフレーズを入力してください。</string>
+    <string name="backup_unlock_failed">パスフレーズが違うか、ファイルが破損しています。</string>
+    <string name="backup_passphrase">パスフレーズ</string>
+    <string name="backup_confirm_passphrase">パスフレーズを再入力</string>
+    <string name="backup_choose_location">保存先を選択</string>
+    <string name="backup_unlock">ロックを解除</string>
+    <string name="backup_create_again">もう一度エクスポートし、パスフレーズを入力してください。</string>
+    <string name="backup_picker_missing">ファイル選択画面を開けません。</string>
 </resources>

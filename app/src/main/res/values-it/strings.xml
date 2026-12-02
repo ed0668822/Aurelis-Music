@@ -1578,4 +1578,17 @@
     <string name="intelligence_neural_training">ARE Neural v2: %1$d esempi di addestramento · Perdita di addestramento: %2$s</string>
     <string name="intelligence_training_readiness">Preparazione della rete neurale</string>
     <string name="intelligence_training_readiness_description">Esempi positivi: %1$d · Esempi negativi: %2$d. Sono necessari almeno due esempi di ciascun tipo per addestrare la rete neurale. Nel frattempo, il modello adattivo continua a imparare.</string>
+    <string name="backup_encrypted_subtitle">Salva un backup cifrato in Google Drive o in File.</string>
+    <string name="backup_restore_subtitle">Apri un backup cifrato o un precedente backup di Aurelis.</string>
+    <string name="backup_protect_title">Proteggi il backup</string>
+    <string name="backup_unlock_title">Sblocca il backup</string>
+    <string name="backup_password_warning">Usa una frase segreta di almeno 12 caratteri. Aurelis non la conserva e senza di essa non potrai ripristinare il backup. Poi scegli Drive o una cartella locale.</string>
+    <string name="backup_unlock_hint">Inserisci la frase segreta usata per creare questo backup.</string>
+    <string name="backup_unlock_failed">La frase segreta è errata o il file è danneggiato.</string>
+    <string name="backup_passphrase">Frase segreta</string>
+    <string name="backup_confirm_passphrase">Ripeti la frase segreta</string>
+    <string name="backup_choose_location">Scegli dove salvare</string>
+    <string name="backup_unlock">Sblocca</string>
+    <string name="backup_create_again">Esporta di nuovo e reinserisci la frase segreta.</string>
+    <string name="backup_picker_missing">Nessun selettore di documenti disponibile.</string>
 </resources>

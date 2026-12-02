@@ -2456,6 +2456,18 @@ object AppSettings {
         KEY_LISTENBRAINZ_TOKEN,
         KEY_SPOTIFY_SPDC_TOKEN,
         KEY_PAXSENIX_API_KEY,
+        // Connection details stay paired with this device's saved credentials.
+        KEY_LASTFM_ENDPOINT,
+        KEY_LASTFM_USERNAME,
+        KEY_WEBDAV_URL,
+        KEY_WEBDAV_USERNAME,
+        KEY_SMB_HOST,
+        KEY_SMB_SHARE,
+        KEY_SMB_BASE_PATH,
+        KEY_SMB_USERNAME,
+        KEY_DISCORD_USERNAME,
+        KEY_DISCORD_NAME,
+        KEY_DISCORD_AVATAR,
     )
 
     /**
@@ -2473,6 +2485,8 @@ object AppSettings {
         "downloaded_tracks",
         "downloaded_tracks_metadata",
         "downloaded_collections",
+        "search_history",
+        "addon_search_history",
         KEY_LOCAL_MUSIC_FOLDER_URI,
         KEY_LAST_VERSION_CODE,
         KEY_ONBOARDING_COMPLETE,

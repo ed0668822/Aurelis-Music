@@ -1693,4 +1693,17 @@
     <string name="intelligence_neural_training">ARE Neural v2: %1$d przykładów treningowych · Strata treningowa: %2$s</string>
     <string name="intelligence_training_readiness">Gotowość do treningu sieci neuronowej</string>
     <string name="intelligence_training_readiness_description">Przykłady pozytywne: %1$d · Przykłady negatywne: %2$d. Do trenowania sieci neuronowej potrzebne są co najmniej dwa przykłady każdego rodzaju. W tym czasie model adaptacyjny nadal się uczy.</string>
+    <string name="backup_encrypted_subtitle">Zapisz zaszyfrowaną kopię w Dysku Google lub aplikacji Pliki.</string>
+    <string name="backup_restore_subtitle">Otwórz zaszyfrowaną lub starszą kopię Aurelis.</string>
+    <string name="backup_protect_title">Zabezpiecz kopię zapasową</string>
+    <string name="backup_unlock_title">Odblokuj kopię zapasową</string>
+    <string name="backup_password_warning">Użyj hasła składającego się z co najmniej 12 znaków. Aurelis go nie zapisuje, a bez niego nie przywrócisz kopii. Następnie wybierz Dysk lub folder lokalny.</string>
+    <string name="backup_unlock_hint">Wpisz hasło użyte przy tworzeniu kopii.</string>
+    <string name="backup_unlock_failed">Hasło jest nieprawidłowe lub plik jest uszkodzony.</string>
+    <string name="backup_passphrase">Hasło kopii</string>
+    <string name="backup_confirm_passphrase">Powtórz hasło</string>
+    <string name="backup_choose_location">Wybierz miejsce zapisu</string>
+    <string name="backup_unlock">Odblokuj</string>
+    <string name="backup_create_again">Wyeksportuj ponownie i wpisz hasło jeszcze raz.</string>
+    <string name="backup_picker_missing">Narzędzie wyboru plików jest niedostępne.</string>
 </resources>

@@ -1615,4 +1615,17 @@
     <string name="intelligence_neural_training">ARE Neural v2: %1$d contoh pelatihan · Loss pelatihan: %2$s</string>
     <string name="intelligence_training_readiness">Kesiapan pelatihan jaringan saraf</string>
     <string name="intelligence_training_readiness_description">Contoh positif: %1$d · Contoh negatif: %2$d. Setidaknya diperlukan dua contoh dari setiap jenis untuk melatih jaringan saraf. Sementara itu, model adaptif terus belajar.</string>
+    <string name="backup_encrypted_subtitle">Simpan cadangan terenkripsi ke Google Drive atau File.</string>
+    <string name="backup_restore_subtitle">Buka cadangan terenkripsi atau cadangan Aurelis lama.</string>
+    <string name="backup_protect_title">Lindungi cadangan</string>
+    <string name="backup_unlock_title">Buka kunci cadangan</string>
+    <string name="backup_password_warning">Gunakan frasa sandi minimal 12 karakter. Aurelis tidak menyimpannya. Tanpanya, cadangan tidak dapat dipulihkan. Selanjutnya, pilih Drive atau folder lokal.</string>
+    <string name="backup_unlock_hint">Masukkan frasa sandi yang digunakan saat membuat cadangan ini.</string>
+    <string name="backup_unlock_failed">Frasa sandi salah atau berkas rusak.</string>
+    <string name="backup_passphrase">Frasa sandi</string>
+    <string name="backup_confirm_passphrase">Ulangi frasa sandi</string>
+    <string name="backup_choose_location">Pilih lokasi penyimpanan</string>
+    <string name="backup_unlock">Buka kunci</string>
+    <string name="backup_create_again">Ekspor ulang dan masukkan kembali frasa sandi.</string>
+    <string name="backup_picker_missing">Tidak ada pemilih dokumen yang tersedia.</string>
 </resources>

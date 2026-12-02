@@ -1639,4 +1639,17 @@
     <string name="intelligence_neural_training">ARE Neural v2: %1$d प्रशिक्षण उदाहरण · प्रशिक्षण लॉस: %2$s</string>
     <string name="intelligence_training_readiness">न्यूरल नेटवर्क प्रशिक्षण की तैयारी</string>
     <string name="intelligence_training_readiness_description">सकारात्मक उदाहरण: %1$d · नकारात्मक उदाहरण: %2$d। नेटवर्क को प्रशिक्षित करने के लिए प्रत्येक प्रकार के कम से कम दो उदाहरण आवश्यक हैं। इस बीच अनुकूलनशील मॉडल सीखता रहता है।</string>
+    <string name="backup_encrypted_subtitle">एन्क्रिप्ट किया गया बैकअप Google Drive या फ़ाइलें ऐप में सहेजें।</string>
+    <string name="backup_restore_subtitle">एन्क्रिप्ट किया गया बैकअप या Aurelis का पुराना बैकअप खोलें।</string>
+    <string name="backup_protect_title">बैकअप सुरक्षित करें</string>
+    <string name="backup_unlock_title">बैकअप अनलॉक करें</string>
+    <string name="backup_password_warning">कम से कम 12 वर्णों का पासफ़्रेज़ रखें। Aurelis इसे सहेजता नहीं है। इसके बिना बैकअप बहाल नहीं होगा। अगले चरण में Drive या कोई स्थानीय फ़ोल्डर चुनें।</string>
+    <string name="backup_unlock_hint">इस बैकअप को बनाते समय इस्तेमाल किया गया पासफ़्रेज़ डालें।</string>
+    <string name="backup_unlock_failed">पासफ़्रेज़ गलत है या फ़ाइल खराब है।</string>
+    <string name="backup_passphrase">पासफ़्रेज़</string>
+    <string name="backup_confirm_passphrase">पासफ़्रेज़ दोहराएँ</string>
+    <string name="backup_choose_location">सहेजने की जगह चुनें</string>
+    <string name="backup_unlock">अनलॉक करें</string>
+    <string name="backup_create_again">फिर से निर्यात करें और पासफ़्रेज़ दोबारा डालें।</string>
+    <string name="backup_picker_missing">फ़ाइल चुनने की सुविधा उपलब्ध नहीं है।</string>
 </resources>

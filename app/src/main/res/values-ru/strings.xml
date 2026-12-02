@@ -1673,4 +1673,17 @@
     <string name="intelligence_neural_training">ARE Neural v2: %1$d обучающих примеров · Потери обучения: %2$s</string>
     <string name="intelligence_training_readiness">Готовность нейросети к обучению</string>
     <string name="intelligence_training_readiness_description">Положительные примеры: %1$d · Отрицательные примеры: %2$d. Для обучения нейросети требуется не менее двух примеров каждого типа. Тем временем адаптивная модель продолжает учиться.</string>
+    <string name="backup_encrypted_subtitle">Сохраните зашифрованную копию на Google Диске или в приложении «Файлы».</string>
+    <string name="backup_restore_subtitle">Откройте зашифрованную или старую копию Aurelis.</string>
+    <string name="backup_protect_title">Защитить резервную копию</string>
+    <string name="backup_unlock_title">Разблокировать резервную копию</string>
+    <string name="backup_password_warning">Используйте пароль длиной не менее 12 символов. Aurelis его не сохраняет, а без него восстановить копию нельзя. Затем выберите Диск или локальную папку.</string>
+    <string name="backup_unlock_hint">Введите пароль, заданный при создании копии.</string>
+    <string name="backup_unlock_failed">Неверный пароль или файл повреждён.</string>
+    <string name="backup_passphrase">Пароль копии</string>
+    <string name="backup_confirm_passphrase">Повторите пароль</string>
+    <string name="backup_choose_location">Выбрать место сохранения</string>
+    <string name="backup_unlock">Разблокировать</string>
+    <string name="backup_create_again">Повторите экспорт и введите пароль ещё раз.</string>
+    <string name="backup_picker_missing">Средство выбора файлов недоступно.</string>
 </resources>

@@ -1596,4 +1596,17 @@
     <string name="intelligence_neural_training">ARE Neural v2: %1$d eğitim örneği · Eğitim kaybı: %2$s</string>
     <string name="intelligence_training_readiness">Sinir ağı eğitim hazırlığı</string>
     <string name="intelligence_training_readiness_description">Olumlu örnekler: %1$d · Olumsuz örnekler: %2$d. Sinir ağını eğitmek için her türden en az iki örnek gerekir. Bu sırada uyarlanabilir model öğrenmeye devam eder.</string>
+    <string name="backup_encrypted_subtitle">Şifrelenmiş yedeği Google Drive veya Dosyalar ortamına kaydet.</string>
+    <string name="backup_restore_subtitle">Şifrelenmiş veya önceki bir Aurelis yedeğini aç.</string>
+    <string name="backup_protect_title">Yedeği koru</string>
+    <string name="backup_unlock_title">Yedeğin kilidini aç</string>
+    <string name="backup_password_warning">En az 12 karakterlik bir parola kullan. Aurelis bu parolayı saklamaz ve parola olmadan yedeği geri yükleyemezsin. Sonraki adımda Drive veya yerel bir klasör seç.</string>
+    <string name="backup_unlock_hint">Bu yedeği oluştururken kullandığın parolayı gir.</string>
+    <string name="backup_unlock_failed">Parola yanlış veya dosya hasarlı.</string>
+    <string name="backup_passphrase">Yedek parolası</string>
+    <string name="backup_confirm_passphrase">Parolayı tekrarla</string>
+    <string name="backup_choose_location">Kayıt konumunu seç</string>
+    <string name="backup_unlock">Kilidi aç</string>
+    <string name="backup_create_again">Yeniden dışa aktar ve parolayı tekrar gir.</string>
+    <string name="backup_picker_missing">Dosya seçici kullanılamıyor.</string>
 </resources>

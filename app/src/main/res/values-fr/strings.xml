@@ -1640,4 +1640,17 @@
     <string name="intelligence_neural_training">ARE Neural v2 : %1$d exemples d’entraînement · Perte d’entraînement : %2$s</string>
     <string name="intelligence_training_readiness">Préparation du réseau neuronal</string>
     <string name="intelligence_training_readiness_description">Exemples positifs : %1$d · Exemples négatifs : %2$d. Au moins deux exemples de chaque type sont nécessaires pour entraîner le réseau. En attendant, le modèle adaptatif continue à apprendre.</string>
+    <string name="backup_encrypted_subtitle">Enregistrer une sauvegarde chiffrée dans Google Drive ou Fichiers.</string>
+    <string name="backup_restore_subtitle">Ouvrir une sauvegarde chiffrée ou une ancienne sauvegarde Aurelis.</string>
+    <string name="backup_protect_title">Protéger la sauvegarde</string>
+    <string name="backup_unlock_title">Déverrouiller la sauvegarde</string>
+    <string name="backup_password_warning">Utilisez une phrase secrète contenant au moins 12 caractères. Aurelis ne la conserve pas. Sans elle, la sauvegarde ne pourra pas être restaurée. Choisissez ensuite Drive ou un dossier local.</string>
+    <string name="backup_unlock_hint">Saisissez la phrase secrète utilisée pour créer cette sauvegarde.</string>
+    <string name="backup_unlock_failed">La phrase secrète est incorrecte ou le fichier est endommagé.</string>
+    <string name="backup_passphrase">Phrase secrète</string>
+    <string name="backup_confirm_passphrase">Répéter la phrase secrète</string>
+    <string name="backup_choose_location">Choisir où enregistrer</string>
+    <string name="backup_unlock">Déverrouiller</string>
+    <string name="backup_create_again">Relancez l’exportation et saisissez à nouveau la phrase secrète.</string>
+    <string name="backup_picker_missing">Aucun sélecteur de fichiers disponible.</string>
 </resources>

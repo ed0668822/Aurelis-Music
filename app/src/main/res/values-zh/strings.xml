@@ -1615,4 +1615,17 @@
     <string name="intelligence_neural_training">ARE Neural v2：%1$d 个训练样本 · 训练损失：%2$s</string>
     <string name="intelligence_training_readiness">神经网络训练准备状态</string>
     <string name="intelligence_training_readiness_description">正向样本：%1$d · 负向样本：%2$d。训练神经网络至少需要两个正向和两个负向样本。在此期间，自适应模型会继续学习。</string>
+    <string name="backup_encrypted_subtitle">将加密备份保存到 Google 云端硬盘或文件应用。</string>
+    <string name="backup_restore_subtitle">打开加密备份或旧版 Aurelis 备份。</string>
+    <string name="backup_protect_title">保护备份</string>
+    <string name="backup_unlock_title">解锁备份</string>
+    <string name="backup_password_warning">请使用至少 12 个字符的密码短语。Aurelis 不会保存它，忘记后将无法恢复备份。下一步请选择云端硬盘或本地文件夹。</string>
+    <string name="backup_unlock_hint">输入创建此备份时使用的密码短语。</string>
+    <string name="backup_unlock_failed">密码短语错误或文件已损坏。</string>
+    <string name="backup_passphrase">密码短语</string>
+    <string name="backup_confirm_passphrase">再次输入密码短语</string>
+    <string name="backup_choose_location">选择保存位置</string>
+    <string name="backup_unlock">解锁</string>
+    <string name="backup_create_again">请重新导出并再次输入密码短语。</string>
+    <string name="backup_picker_missing">没有可用的文件选择器。</string>
 </resources>

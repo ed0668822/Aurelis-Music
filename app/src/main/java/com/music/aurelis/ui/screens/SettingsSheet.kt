@@ -103,6 +103,7 @@ import com.music.aurelis.ui.components.IosSwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -183,6 +184,10 @@ import com.music.aurelis.data.settings.ThemeMode
 import com.music.aurelis.data.settings.AppFont
 import com.music.aurelis.data.settings.PlayerTheme
 import com.music.aurelis.data.stats.Backup
+import com.music.aurelis.data.stats.BackupEncryption
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import com.music.aurelis.playback.AudioCache
 import com.music.aurelis.playback.smart.AnalysisStore
 import com.music.aurelis.ui.player.fullBleedArtworkAvailable
@@ -402,6 +407,41 @@ fun SettingsScreen(
     var showPerformanceWarning by remember { mutableStateOf(false) }
     var showPerformanceConfirmation by remember { mutableStateOf(false) }
     val backupScope = rememberCoroutineScope()
+    var backupBusy by remember { mutableStateOf(false) }
+    var requestBackupPassword by remember { mutableStateOf(false) }
+    var pendingExportPassword by remember { mutableStateOf<CharArray?>(null) }
+    var encryptedImport by remember { mutableStateOf<Uri?>(null) }
+    val exportPassword = pendingExportPassword
+    DisposableEffect(exportPassword) {
+        onDispose { exportPassword?.fill('\u0000') }
+    }
+
+    fun readBackup(source: Uri, password: CharArray? = null) {
+        backupBusy = true
+        importStatus = null
+        backupScope.launch {
+            try {
+                Backup.preview(context, source, password).fold(
+                    onSuccess = { pendingImport = it },
+                    onFailure = { error ->
+                        when (error) {
+                            is BackupEncryption.PasswordRequired -> encryptedImport = source
+                            is BackupEncryption.AuthenticationFailed -> {
+                                importStatus = uiResources.getString(R.string.backup_unlock_failed)
+                                encryptedImport = source
+                            }
+                            else -> importStatus = uiResources.getString(
+                                R.string.import_failed, error.message ?: uiResources.getString(R.string.unknown_error),
+                            )
+                        }
+                    },
+                )
+            } finally {
+                password?.fill('\u0000')
+                backupBusy = false
+            }
+        }
+    }
 
     val batterySettingsLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -429,29 +469,41 @@ fun SettingsScreen(
      * arrives with the document they picked.
      */
     val exportPicker = rememberLauncherForActivityResult(
-        ActivityResultContracts.CreateDocument("application/json"),
+        ActivityResultContracts.CreateDocument("application/octet-stream"),
     ) { target ->
-        if (target == null) return@rememberLauncherForActivityResult
+        val password = pendingExportPassword?.takeIf { target != null }?.copyOf()
+        pendingExportPassword?.fill('\u0000')
+        pendingExportPassword = null
+        if (target == null) {
+            backupBusy = false
+            return@rememberLauncherForActivityResult
+        }
+        if (password == null) {
+            backupBusy = false
+            exportStatus = uiResources.getString(R.string.backup_create_again)
+            return@rememberLauncherForActivityResult
+        }
         backupScope.launch {
-            exportStatus = Backup.exportTo(context, target).fold(
-                onSuccess = { months ->
-                    uiResources.getString(R.string.export_succeeded, context.countOfMonths(months))
-                },
-                onFailure = {
-                    uiResources.getString(R.string.export_failed, it.message ?: uiResources.getString(R.string.unknown_error))
-                },
-            )
+            try {
+                exportStatus = Backup.exportTo(context, target, password).fold(
+                    onSuccess = { months ->
+                        uiResources.getString(R.string.export_succeeded, context.countOfMonths(months))
+                    },
+                    onFailure = {
+                        uiResources.getString(R.string.export_failed, it.message ?: uiResources.getString(R.string.unknown_error))
+                    },
+                )
+            } finally {
+                password.fill('\u0000')
+                backupBusy = false
+            }
         }
     }
     val importPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
     ) { source ->
-        if (source == null) return@rememberLauncherForActivityResult
-        backupScope.launch {
-            Backup.preview(context, source).onSuccess { pendingImport = it }.onFailure {
-                importStatus = uiResources.getString(R.string.import_failed, it.message ?: uiResources.getString(R.string.unknown_error))
-            }
-        }
+        backupBusy = false
+        if (source != null) readBackup(source)
     }
     var showListenBrainzTokenDialog by remember { mutableStateOf(false) }
     var showLastfmLoginDialog by remember { mutableStateOf(false) }
@@ -1873,12 +1925,13 @@ fun SettingsScreen(
                 )
             }
             val exportDataTitle = stringResource(R.string.export_data)
-            row(exportDataTitle, "backup") {
+            row(exportDataTitle, "backup", "drive", "google") {
                 SettingsRow(
                     icon = SfIcons.FileUpload,
                     title = exportDataTitle,
-                    subtitle = exportStatus ?: stringResource(R.string.export_data_subtitle),
-                    onClick = { exportPicker.launch(Backup.suggestedName()) },
+                    subtitle = exportStatus ?: stringResource(R.string.backup_encrypted_subtitle),
+                    enabled = !backupBusy,
+                    onClick = { requestBackupPassword = true },
                 )
             }
             val importDataTitle = stringResource(R.string.import_data)
@@ -1886,8 +1939,17 @@ fun SettingsScreen(
                 SettingsRow(
                     icon = SfIcons.FileDownload,
                     title = importDataTitle,
-                    subtitle = importStatus ?: stringResource(R.string.import_data_subtitle),
-                    onClick = { importPicker.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                    subtitle = importStatus ?: stringResource(R.string.backup_restore_subtitle),
+                    enabled = !backupBusy,
+                    onClick = {
+                        backupBusy = true
+                        try {
+                            importPicker.launch(arrayOf("*/*"))
+                        } catch (_: android.content.ActivityNotFoundException) {
+                            backupBusy = false
+                            importStatus = uiResources.getString(R.string.backup_picker_missing)
+                        }
+                    },
                 )
             }
         }
@@ -2188,6 +2250,38 @@ fun SettingsScreen(
         )
     }
 
+    if (requestBackupPassword) {
+        BackupPasswordDialog(
+            exporting = true,
+            onDismiss = { requestBackupPassword = false },
+            onConfirm = { passphrase ->
+                requestBackupPassword = false
+                backupBusy = true
+                exportStatus = null
+                pendingExportPassword = passphrase
+                try {
+                    exportPicker.launch(Backup.suggestedName())
+                } catch (_: android.content.ActivityNotFoundException) {
+                    passphrase.fill('\u0000')
+                    pendingExportPassword = null
+                    backupBusy = false
+                    exportStatus = uiResources.getString(R.string.backup_picker_missing)
+                }
+            },
+        )
+    }
+    encryptedImport?.let { source ->
+        BackupPasswordDialog(
+            exporting = false,
+            unlockError = importStatus,
+            onDismiss = { encryptedImport = null },
+            onConfirm = { passphrase ->
+                encryptedImport = null
+                readBackup(source, passphrase)
+            },
+        )
+    }
+
     pendingImport?.let { file ->
         AlertDialog(
             onDismissRequest = { pendingImport = null },
@@ -2379,6 +2473,58 @@ fun SettingsScreen(
         )
     }
 
+}
+
+@Composable
+private fun BackupPasswordDialog(
+    exporting: Boolean,
+    unlockError: String? = null,
+    onDismiss: () -> Unit,
+    onConfirm: (CharArray) -> Unit,
+) {
+    // Do not save the password in the activity state or the app's preferences.
+    var password by remember { mutableStateOf("") }
+    var confirmation by remember { mutableStateOf("") }
+    val inputOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(if (exporting) R.string.backup_protect_title else R.string.backup_unlock_title)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(unlockError ?: stringResource(if (exporting) R.string.backup_password_warning else R.string.backup_unlock_hint))
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { if (it.length <= 128) password = it },
+                    label = { Text(stringResource(R.string.backup_passphrase)) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = inputOptions,
+                )
+                if (exporting) OutlinedTextField(
+                    value = confirmation,
+                    onValueChange = { if (it.length <= 128) confirmation = it },
+                    label = { Text(stringResource(R.string.backup_confirm_passphrase)) },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = inputOptions,
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = if (exporting) password.length >= 12 && password.isNotBlank() && password == confirmation else password.isNotEmpty(),
+                onClick = {
+                    val passphrase = password.toCharArray()
+                    password = ""
+                    confirmation = ""
+                    onConfirm(passphrase)
+                },
+            ) {
+                Text(stringResource(if (exporting) R.string.backup_choose_location else R.string.backup_unlock))
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
 }
 
 /** "3 months of listening" — the unit a backup is actually measured in. */

@@ -1555,4 +1555,17 @@
     <string name="intelligence_neural_training">ARE Neural v2: %1$d mẫu huấn luyện · Mất mát huấn luyện: %2$s</string>
     <string name="intelligence_training_readiness">Mức độ sẵn sàng huấn luyện mạng nơ-ron</string>
     <string name="intelligence_training_readiness_description">Mẫu tích cực: %1$d · Mẫu tiêu cực: %2$d. Cần ít nhất hai mẫu mỗi loại để huấn luyện mạng nơ-ron. Trong thời gian đó, mô hình thích ứng vẫn tiếp tục học.</string>
+    <string name="backup_encrypted_subtitle">Lưu bản sao lưu mã hóa vào Google Drive hoặc ứng dụng Tệp.</string>
+    <string name="backup_restore_subtitle">Mở bản sao lưu mã hóa hoặc bản sao lưu Aurelis cũ.</string>
+    <string name="backup_protect_title">Bảo vệ bản sao lưu</string>
+    <string name="backup_unlock_title">Mở khóa bản sao lưu</string>
+    <string name="backup_password_warning">Hãy dùng cụm mật khẩu ít nhất 12 ký tự. Aurelis không lưu mật khẩu này và bạn sẽ không thể khôi phục bản sao lưu nếu quên. Tiếp theo, chọn Drive hoặc thư mục cục bộ.</string>
+    <string name="backup_unlock_hint">Nhập cụm mật khẩu dùng khi tạo bản sao lưu này.</string>
+    <string name="backup_unlock_failed">Cụm mật khẩu không đúng hoặc tệp đã hỏng.</string>
+    <string name="backup_passphrase">Cụm mật khẩu</string>
+    <string name="backup_confirm_passphrase">Nhập lại cụm mật khẩu</string>
+    <string name="backup_choose_location">Chọn nơi lưu</string>
+    <string name="backup_unlock">Mở khóa</string>
+    <string name="backup_create_again">Xuất lại và nhập lại cụm mật khẩu.</string>
+    <string name="backup_picker_missing">Không có trình chọn tệp.</string>
 </resources>

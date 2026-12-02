@@ -38,6 +38,21 @@ internal object EncryptedPrefs {
     fun open(context: Context, name: String, plainName: String): SharedPreferences =
         opened.getOrPut(name) { resolve(context.applicationContext, name, plainName) }
 
+    /** For ephemeral credentials: a missing Keystore means no persistence, not plaintext. */
+    fun openStrict(context: Context, name: String): SharedPreferences? {
+        val app = context.applicationContext
+        return runCatching { create(app, name) }.getOrElse { failure ->
+            if (isUnverifiable(failure) &&
+                app.getSharedPreferences(name, Context.MODE_PRIVATE).contains(KEYSET_ENTRY)
+            ) {
+                app.deleteSharedPreferences(name)
+                runCatching { create(app, name) }.getOrNull()
+            } else {
+                null
+            }
+        }
+    }
+
     private fun resolve(context: Context, name: String, plainName: String): SharedPreferences {
         val encrypted = try {
             create(context, name)

@@ -1667,4 +1667,17 @@
     <string name="intelligence_neural_training">ARE Neural v2: %1$d דוגמאות אימון · הפסד אימון: %2$s</string>
     <string name="intelligence_training_readiness">מוכנות לאימון הרשת העצבית</string>
     <string name="intelligence_training_readiness_description">דוגמאות חיוביות: %1$d · דוגמאות שליליות: %2$d. לאימון הרשת העצבית נדרשות לפחות שתי דוגמאות מכל סוג. בינתיים המודל המסתגל ממשיך ללמוד.</string>
+    <string name="backup_encrypted_subtitle">שמירת גיבוי מוצפן ב-Google Drive או ביישום הקבצים.</string>
+    <string name="backup_restore_subtitle">פתיחת גיבוי מוצפן או גיבוי ישן של Aurelis.</string>
+    <string name="backup_protect_title">הגנה על הגיבוי</string>
+    <string name="backup_unlock_title">פתיחת נעילת הגיבוי</string>
+    <string name="backup_password_warning">יש להשתמש בביטוי סודי בן 12 תווים לפחות. Aurelis לא שומר אותו, ובלעדיו לא ניתן לשחזר את הגיבוי. בשלב הבא יש לבחור ב-Drive או בתיקייה מקומית.</string>
+    <string name="backup_unlock_hint">יש להזין את הביטוי הסודי ששימש ליצירת הגיבוי.</string>
+    <string name="backup_unlock_failed">הביטוי הסודי שגוי או שהקובץ פגום.</string>
+    <string name="backup_passphrase">ביטוי סודי</string>
+    <string name="backup_confirm_passphrase">הזנה חוזרת של הביטוי הסודי</string>
+    <string name="backup_choose_location">בחירת מיקום שמירה</string>
+    <string name="backup_unlock">פתיחת נעילה</string>
+    <string name="backup_create_again">יש לייצא שוב ולהזין מחדש את הביטוי הסודי.</string>
+    <string name="backup_picker_missing">לא זמין כלי לבחירת מסמכים.</string>
 </resources>

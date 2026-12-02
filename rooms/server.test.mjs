@@ -70,7 +70,13 @@ test('dos clientes crean, sincronizan, reconectan y abandonan una sala', {timeou
   await control(a,b,'play',{},m => m.type === 'state' && m.playback.isPlaying);
   await control(a,b,'pause',{},m => m.type === 'state' && !m.playback.isPlaying);
   await control(a,b,'seek',{positionMs:4000},m => m.playback?.positionMs === 4000);
-  await control(a,b,'next',{},m => m.playback?.track?.videoId === 'demo-b');
+  const hostSwitched = frame(a, m => m.type === 'state' && m.playback?.track?.videoId === 'demo-b');
+  const guestSwitched = await control(a,b,'next',{},m => m.type === 'state' && m.playback?.track?.videoId === 'demo-b');
+  const hostState = (await hostSwitched).playback;
+  const guestState = guestSwitched.playback;
+  for (const key of ['seq','queueSeq','queueIndex','positionMs','anchorMs','isPlaying']) {
+    assert.equal(hostState[key], guestState[key], 'host and guest share '+key);
+  }
   b.close(); await once(b,'close');
   const back = open(guest.token);
   await frame(back,m => m.type === 'welcome' && m.party.queue.index === 1);

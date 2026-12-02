@@ -1615,4 +1615,17 @@
     <string name="intelligence_neural_training">ARE Neural v2：%1$d 個訓練樣本 · 訓練損失：%2$s</string>
     <string name="intelligence_training_readiness">神經網路訓練準備狀態</string>
     <string name="intelligence_training_readiness_description">正向樣本：%1$d · 負向樣本：%2$d。訓練神經網路至少需要兩個正向及兩個負向樣本。在此期間，自適應模型會持續學習。</string>
+    <string name="backup_encrypted_subtitle">將加密備份儲存到 Google 雲端硬碟或「檔案」應用程式。</string>
+    <string name="backup_restore_subtitle">開啟加密備份或舊版 Aurelis 備份。</string>
+    <string name="backup_protect_title">保護備份</string>
+    <string name="backup_unlock_title">解鎖備份</string>
+    <string name="backup_password_warning">請使用至少 12 個字元的密語。Aurelis 不會儲存它，忘記後將無法還原備份。下一步請選擇雲端硬碟或本機資料夾。</string>
+    <string name="backup_unlock_hint">輸入建立此備份時使用的密語。</string>
+    <string name="backup_unlock_failed">密語不正確或檔案已損毀。</string>
+    <string name="backup_passphrase">密語</string>
+    <string name="backup_confirm_passphrase">再次輸入密語</string>
+    <string name="backup_choose_location">選擇儲存位置</string>
+    <string name="backup_unlock">解鎖</string>
+    <string name="backup_create_again">請重新匯出並再次輸入密語。</string>
+    <string name="backup_picker_missing">沒有可用的檔案選擇器。</string>
 </resources>

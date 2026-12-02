@@ -1512,4 +1512,17 @@
     <string name="intelligence_neural_training">ARE Neural v2: %1$d training examples · Training loss: %2$s</string>
     <string name="intelligence_training_readiness">Neural readiness</string>
     <string name="intelligence_training_readiness_description">Positive: %1$d · Negative: %2$d. At least two of each are needed to train the network. Meanwhile, the adaptive model continues learning.</string>
+    <string name="backup_encrypted_subtitle">Save an encrypted backup to Google Drive or Files.</string>
+    <string name="backup_restore_subtitle">Open an encrypted backup or an older Aurelis backup.</string>
+    <string name="backup_protect_title">Protect your backup</string>
+    <string name="backup_unlock_title">Unlock your backup</string>
+    <string name="backup_password_warning">Use a passphrase with at least 12 characters. Aurelis does not keep it, and you cannot recover this backup without it. Choose Drive or a local folder in the next step.</string>
+    <string name="backup_unlock_hint">Enter the passphrase you used to create this backup.</string>
+    <string name="backup_unlock_failed">The passphrase is incorrect or the file is damaged.</string>
+    <string name="backup_passphrase">Passphrase</string>
+    <string name="backup_confirm_passphrase">Repeat passphrase</string>
+    <string name="backup_choose_location">Choose where to save</string>
+    <string name="backup_unlock">Unlock</string>
+    <string name="backup_create_again">Export again and re-enter your passphrase.</string>
+    <string name="backup_picker_missing">No document picker is available.</string>
 </resources>

@@ -8,6 +8,7 @@ import com.music.aurelis.BuildConfig
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.data.settings.LocalProfile
 import com.music.aurelis.data.settings.SearchHistory
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
@@ -17,6 +18,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Required
 import kotlinx.serialization.json.decodeFromStream
+import kotlinx.serialization.json.encodeToStream
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
@@ -27,7 +29,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
- * The whole of what this app knows about you, as one JSON file you own.
+ * Your portable settings and listening history, in a file you own.
  *
  * Two errands, and they are the same errand: moving to a new phone, and being
  * able to see what is being kept. Everything Replay counts lives only on this
@@ -58,11 +60,13 @@ object Backup {
         prettyPrint = true
     }
 
-    /** A suggested filename, dated so successive exports don't collide. */
+    private val compactJson = Json(json) { prettyPrint = false }
+
+    /** A suggested filename for an encrypted backup. */
     fun suggestedName(): String =
         "aurelis-backup-${DateTimeFormatter.ofPattern("yyyy-MM-dd").format(
             Instant.now().atZone(ZoneId.systemDefault()),
-        )}.json"
+        )}.aurelisbackup"
 
     /**
      * Writes a backup to [target], a document the user picked.
@@ -72,7 +76,8 @@ object Backup {
      * has no path to and no permission for. The picker grants access to that one
      * document and nothing else, which is the correct amount.
      */
-    suspend fun exportTo(context: Context, target: Uri): Result<Int> = withContext(Dispatchers.IO) {
+    @OptIn(ExperimentalSerializationApi::class)
+    suspend fun exportTo(context: Context, target: Uri, password: CharArray): Result<Int> = withContext(Dispatchers.IO) {
         runCatching {
             restoreLock.withLock {
                 val buckets = ListeningStats.exportAll()
@@ -85,13 +90,16 @@ object Backup {
                     listening = buckets,
                     localProfileName = LocalProfile.exportDisplayName(),
                 )
-                val text = json.encodeToString(BackupFile.serializer(), file)
+                require(password.size in 12..128) { "Invalid backup passphrase length" }
                 context.contentResolver.openOutputStream(target, "wt")
-                    ?.use { it.write(text.toByteArray()) }
-                    ?: error("Couldn't open that file for writing")
+                    ?.buffered()?.use { out ->
+                        BackupEncryption.encrypt(out, password, MAX_ENCRYPTED_PLAINTEXT_BYTES) { plaintext ->
+                            compactJson.encodeToStream(BackupFile.serializer(), file, plaintext)
+                        }
+                    } ?: error("Couldn't open that file for writing")
                 buckets.size
             }
-        }
+        }.onFailure { if (it is CancellationException) throw it }
     }
 
     private val restoreLock = Mutex()
@@ -113,10 +121,30 @@ object Backup {
         return file
     }
 
-    suspend fun preview(context: Context, source: Uri): Result<BackupFile> = withContext(Dispatchers.IO) {
-        runCatching {
-            context.contentResolver.openInputStream(source)?.use { parseStream(it) }
-                ?: error("Could not open backup")
+    suspend fun preview(context: Context, source: Uri, password: CharArray? = null): Result<BackupFile> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                context.contentResolver.openInputStream(source)?.use { parseDocument(it, password) }
+                    ?: error("Could not open backup")
+            }.onFailure { if (it is CancellationException) throw it }
+        }
+
+    internal fun parseDocument(input: InputStream, password: CharArray? = null): BackupFile {
+        val buffered = input.buffered()
+        buffered.mark(8)
+        val encrypted = BackupEncryption.hasMagic(buffered)
+        buffered.reset()
+        if (!encrypted) {
+            // A file unlocked with a password must still be encrypted if the provider changed it.
+            if (password != null) throw BackupEncryption.AuthenticationFailed()
+            return parseStream(buffered)
+        }
+        val passphrase = password ?: throw BackupEncryption.PasswordRequired()
+        val plaintext = BackupEncryption.decrypt(buffered, passphrase, MAX_ENCRYPTED_PLAINTEXT_BYTES)
+        return try {
+            parseStream(plaintext.inputStream())
+        } finally {
+            plaintext.fill(0)
         }
     }
 
@@ -188,6 +216,9 @@ object Backup {
         val at: String,
     )
 
+    // AEAD must authenticate the entire archive before the preview parses it.
+    // Limit new encrypted archives separately without changing legacy JSON compatibility.
+    private const val MAX_ENCRYPTED_PLAINTEXT_BYTES = 16 * 1024 * 1024
     private const val MAX_IMPORT_BYTES = 32L * 1024 * 1024
     private const val APP_TAG = "aurelis"
 

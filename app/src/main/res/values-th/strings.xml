@@ -1621,4 +1621,17 @@
     <string name="intelligence_neural_training">ARE Neural v2: ตัวอย่างฝึก %1$d รายการ · ค่าความสูญเสียการฝึก: %2$s</string>
     <string name="intelligence_training_readiness">ความพร้อมในการฝึกโครงข่ายประสาท</string>
     <string name="intelligence_training_readiness_description">ตัวอย่างเชิงบวก: %1$d · ตัวอย่างเชิงลบ: %2$d ต้องมีตัวอย่างแต่ละประเภทอย่างน้อยสองรายการเพื่อฝึกโครงข่ายประสาท ระหว่างนี้โมเดลปรับตัวจะยังคงเรียนรู้ต่อไป</string>
+    <string name="backup_encrypted_subtitle">บันทึกข้อมูลสำรองที่เข้ารหัสไปยัง Google Drive หรือแอปไฟล์</string>
+    <string name="backup_restore_subtitle">เปิดข้อมูลสำรองที่เข้ารหัสหรือข้อมูลสำรอง Aurelis รุ่นเก่า</string>
+    <string name="backup_protect_title">ปกป้องข้อมูลสำรอง</string>
+    <string name="backup_unlock_title">ปลดล็อกข้อมูลสำรอง</string>
+    <string name="backup_password_warning">ใช้รหัสผ่านอย่างน้อย 12 อักขระ Aurelis จะไม่เก็บรหัสนี้และจะกู้คืนข้อมูลสำรองไม่ได้หากไม่มีรหัส จากนั้นเลือก Drive หรือโฟลเดอร์ในเครื่อง</string>
+    <string name="backup_unlock_hint">ป้อนรหัสผ่านที่ใช้สร้างข้อมูลสำรองนี้</string>
+    <string name="backup_unlock_failed">รหัสผ่านไม่ถูกต้องหรือไฟล์เสียหาย</string>
+    <string name="backup_passphrase">รหัสผ่านข้อมูลสำรอง</string>
+    <string name="backup_confirm_passphrase">ป้อนรหัสผ่านอีกครั้ง</string>
+    <string name="backup_choose_location">เลือกที่บันทึก</string>
+    <string name="backup_unlock">ปลดล็อก</string>
+    <string name="backup_create_again">ส่งออกอีกครั้งและป้อนรหัสผ่านใหม่</string>
+    <string name="backup_picker_missing">ไม่มีตัวเลือกไฟล์ให้ใช้งาน</string>
 </resources>
