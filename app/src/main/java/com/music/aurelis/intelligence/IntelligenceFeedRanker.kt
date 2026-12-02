@@ -143,6 +143,10 @@ internal object IntelligenceFeedRanker {
         }.sortedBy { section -> weights.getValue(genreKey(section.items.first().title)) }
     }
 
+    /** A new profile or an unmatched catalogue must not hide the normal Explore page. */
+    fun exploreOrFallback(sections: List<MoodGenreSection>, genres: List<String>): List<MoodGenreSection> =
+        filterExplore(sections, genres).ifEmpty { sections }
+
     private data class GenreEvidence(
         val label: String,
         var positive: Int = 0,
@@ -150,7 +154,7 @@ internal object IntelligenceFeedRanker {
         var supportingTracks: Int = 0,
     )
 
-    private fun genreKey(name: String): String {
+    internal fun genreKey(name: String): String {
         val key = Normalizer.normalize(name, Normalizer.Form.NFKD).lowercase(Locale.ROOT)
             .replace(DIACRITICS, "").replace("&", " and ").replace(SEPARATORS, " ").trim()
         return GENRE_ALIASES[key] ?: key

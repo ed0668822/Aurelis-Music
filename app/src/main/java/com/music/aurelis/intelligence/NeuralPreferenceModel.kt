@@ -99,6 +99,8 @@ internal class NeuralPreferenceModel private constructor(
                 acoustic?.dynamics, acoustic?.vocalActivity) +
                 (acoustic?.neural?.values?.take(12).orEmpty())
             for ((i, value) in values.withIndex()) {
+                // The beat detector's confidence is not an audio preference.
+                if (i >= 3 && NeuralMusicEmbedding.isBeatConfidence(i - 3)) continue
                 if (value != null && value.isFinite() && value in 0.0..1.0) {
                     x[48 + i] = 2.0 * value - 1.0
                     x[63 + i] = 1.0

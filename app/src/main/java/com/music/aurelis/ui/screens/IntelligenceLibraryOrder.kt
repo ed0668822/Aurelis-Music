@@ -27,9 +27,10 @@ internal fun rememberIntelligentLibrarySongs(conventional: List<Song>): List<Son
 
     val snapshot by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
     val performance by AppSettings.intelligencePerformance.collectAsStateWithLifecycle()
+    val preparedProfile by IntelligenceMemory.preparedProfile.collectAsStateWithLifecycle()
     val context = LocalContext.current.applicationContext
     val ordered = key(conventional, snapshot.resetEpoch, performance) {
-        val latest by produceState(conventional, snapshot.revision) {
+        val latest by produceState(conventional, snapshot.revision, preparedProfile) {
             val ranked = withContext(Dispatchers.Default) {
                 val budget = IntelligenceBudget.resolve(context, performance)
                 IntelligenceLibraryRanker.rank(conventional, snapshot, budget, SystemClock.elapsedRealtime())

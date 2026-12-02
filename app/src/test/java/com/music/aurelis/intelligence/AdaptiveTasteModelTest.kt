@@ -42,4 +42,23 @@ class AdaptiveTasteModelTest {
         assertEquals(a, b, 0.0)
         assertTrue(a in 0.0..18.0)
     }
+
+    @Test fun equalPositiveAndNegativeEvidenceDoesNotFavorTheLastUpdate() {
+        val mixed = TasteEvidence("A", null, plays = 4, disliked = true)
+        assertEquals(0.0, AdaptiveTasteModel.fit(listOf(mixed)).boost("A", null), 1e-10)
+    }
+
+    @Test fun theSameRetainedRowsProduceTheSameModelInAnyOrder() {
+        val rows = listOf(
+            TasteEvidence("A", "First", plays = 4),
+            TasteEvidence("A", "Second", disliked = true),
+            TasteEvidence("A", "First", skips = 3),
+        )
+        val forward = AdaptiveTasteModel.fit(rows)
+        val reversed = AdaptiveTasteModel.fit(rows.reversed())
+        for (album in listOf(null, "First", "Second")) {
+            assertEquals(forward.boost("A", album), reversed.boost("A", album), 0.0)
+        }
+        assertTrue(forward.boost("A", "First") > forward.boost("A", "Second"))
+    }
 }
