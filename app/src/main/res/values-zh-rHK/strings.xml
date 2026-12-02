@@ -1646,4 +1646,9 @@
     <string name="intelligence_model_auto_download">模型發布時透過 Wi-Fi 自動下載</string>
     <string name="intelligence_model_candidate_version">已下載候選模型 v%1$d，尚未啟用。</string>
     <string name="intelligence_model_target">進階編碼器目標：約 1000 萬個 FP32 參數。</string>
+    <string name="intelligence_model_beta_check">檢查模型更新</string>
+    <string name="intelligence_model_beta_available">Beta v%1$d 可用 · %2$s</string>
+    <string name="intelligence_model_beta_no_update">沒有新模型</string>
+    <string name="intelligence_model_beta_queued">正在等待 Wi-Fi、電量和儲存空間</string>
+    <string name="intelligence_model_beta_manual">可選擇透過 Wi-Fi 下載 Beta 版。模型仍維持停用。</string>
 </resources>

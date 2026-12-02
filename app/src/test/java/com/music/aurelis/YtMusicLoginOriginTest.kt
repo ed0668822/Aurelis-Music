@@ -23,14 +23,18 @@ class YtMusicLoginOriginTest {
             "https://accounts.youtube.com/accounts/SetSID",
             "https://accounts.youtube.com/SetSID",
             "https://ACCOUNTS.YOUTUBE.COM:443/accounts/SetSID?hl=en",
+            "https://accounts.youtube.com/accounts/",
+            "https://consent.google.com/",
+            "https://consent.youtube.com/",
+            "https://myaccount.google.com/",
         )) {
             assertTrue(url, YtMusicLoginOrigin.isAllowed(url))
             assertFalse(url, YtMusicLoginOrigin.isMusic(url))
         }
         for (url in listOf(
-            "https://accounts.youtube.com/accounts/other",
-            "https://accounts.youtube.com/accounts/SetSID/other",
             "https://accounts.youtube.com.example.org/accounts/SetSID",
+            "https://consent.google.com.example.org/",
+            "https://www.google.com/",
             "https://example.org@accounts.youtube.com/accounts/SetSID",
             "https://accounts.youtube.com:444/accounts/SetSID",
             "http://accounts.youtube.com/accounts/SetSID",

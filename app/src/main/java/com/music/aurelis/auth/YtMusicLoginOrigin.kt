@@ -8,16 +8,16 @@ import java.util.Locale
 /** Exact HTTPS origins that may own the top-level login page. */
 internal object YtMusicLoginOrigin {
     private const val MUSIC_HOST = "music.youtube.com"
-    private val allowed = setOf(MUSIC_HOST, "accounts.google.com", "www.youtube.com", "youtube.com")
+    private val allowed = setOf(
+        MUSIC_HOST, "accounts.google.com", "accounts.youtube.com", "www.youtube.com", "youtube.com",
+        "consent.google.com", "consent.youtube.com", "myaccount.google.com",
+    )
 
     fun isAllowed(url: String?): Boolean {
         val uri = trustedUri(url) ?: return false
-        val host = uri.host?.lowercase(Locale.ROOT)
-        if (host in allowed) return true
-        // Google's sign-in can hand off to this YouTube endpoint to establish
-        // the YouTube session before returning to music.youtube.com.
-        return host == "accounts.youtube.com" &&
-            (uri.rawPath == "/accounts/SetSID" || uri.rawPath == "/SetSID")
+        // Use exact account/consent hosts, not a path list: Google can select
+        // another verification or handoff page. Only Music can confirm a session.
+        return uri.host.lowercase(Locale.ROOT) in allowed
     }
 
     fun isMusic(url: String?): Boolean = trustedUri(url)?.host.equals(MUSIC_HOST, ignoreCase = true)

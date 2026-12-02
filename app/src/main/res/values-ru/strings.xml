@@ -1702,4 +1702,9 @@
     <string name="intelligence_model_auto_download">Автоматическая загрузка по Wi-Fi после публикации модели</string>
     <string name="intelligence_model_candidate_version">Модель-кандидат v%1$d загружена. Неактивна.</string>
     <string name="intelligence_model_target">Цель улучшенного кодировщика: около 10 миллионов параметров в FP32.</string>
+    <string name="intelligence_model_beta_check">Проверить обновления модели</string>
+    <string name="intelligence_model_beta_available">Доступна бета-версия %1$d · %2$s</string>
+    <string name="intelligence_model_beta_no_update">Новой модели нет</string>
+    <string name="intelligence_model_beta_queued">Ожидание Wi-Fi, заряда и свободного места</string>
+    <string name="intelligence_model_beta_manual">Бета-версию можно скачать по Wi-Fi. Модель останется неактивной.</string>
 </resources>

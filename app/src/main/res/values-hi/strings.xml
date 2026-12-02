@@ -1668,4 +1668,9 @@
     <string name="intelligence_model_auto_download">मॉडल प्रकाशित होने पर Wi-Fi से स्वतः डाउनलोड</string>
     <string name="intelligence_model_candidate_version">उम्मीदवार मॉडल v%1$d डाउनलोड हुआ। सक्रिय नहीं है।</string>
     <string name="intelligence_model_target">उन्नत एन्कोडर का लक्ष्य: FP32 में लगभग 1 करोड़ पैरामीटर।</string>
+    <string name="intelligence_model_beta_check">मॉडल के अपडेट देखें</string>
+    <string name="intelligence_model_beta_available">बीटा v%1$d उपलब्ध है · %2$s</string>
+    <string name="intelligence_model_beta_no_update">कोई नया मॉडल उपलब्ध नहीं है</string>
+    <string name="intelligence_model_beta_queued">वाई-फ़ाई, बैटरी और स्टोरेज की प्रतीक्षा</string>
+    <string name="intelligence_model_beta_manual">वाई-फ़ाई से वैकल्पिक बीटा डाउनलोड। मॉडल निष्क्रिय रहेगा।</string>
 </resources>

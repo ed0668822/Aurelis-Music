@@ -34,6 +34,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
@@ -53,6 +54,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.work.WorkInfo
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
@@ -71,13 +73,16 @@ import com.music.aurelis.intelligence.IntelligenceSnapshot
 import com.music.aurelis.intelligence.IntelligenceTasteSummary
 import com.music.aurelis.intelligence.NeuralPreferenceModel
 import com.music.aurelis.intelligence.model.ModelDownloadWorker
+import com.music.aurelis.intelligence.model.ModelUpdate
 import com.music.aurelis.ui.components.IosSwitch
 import java.text.DateFormat
 import java.text.NumberFormat
 import kotlinx.coroutines.CancellationException
 import java.util.Date
 import java.util.Locale
+import java.util.UUID
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal enum class IntelligenceSettingsPage(val title: Int) {
@@ -443,8 +448,65 @@ internal fun IntelligenceAdvancedContent(
             trailing = { IosSwitch(checked = online, onCheckedChange = { if (enabled) AppSettings.setIntelligenceOnlineDiscovery(it) }) },
             onClick = { if (enabled) AppSettings.setIntelligenceOnlineDiscovery(!online) })
     }
+    ModelBetaSettings()
     SettingsGroup {
         SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_diagnostics), onClick = onDiagnostics)
+    }
+}
+
+@Composable
+private fun ModelBetaSettings() {
+    val context = LocalContext.current.applicationContext
+    val scope = rememberCoroutineScope()
+    var update by remember { mutableStateOf<ModelUpdate?>(null) }
+    var checking by remember { mutableStateOf(false) }
+    var workId by rememberSaveable { mutableStateOf<String?>(null) }
+    val work = remember(context, workId) {
+        workId?.let { ModelDownloadWorker.workInfo(context, UUID.fromString(it)) }
+    }
+    val workState = work?.collectAsStateWithLifecycle(initialValue = null)?.value?.state
+    val busy = workId != null && workState?.isFinished != true
+    val candidate = update as? ModelUpdate.Available
+    val subtitle = when {
+        checking -> stringResource(R.string.checking)
+        workState == WorkInfo.State.RUNNING -> stringResource(R.string.downloading)
+        busy -> stringResource(R.string.intelligence_model_beta_queued)
+        workState == WorkInfo.State.FAILED || workState == WorkInfo.State.CANCELLED ->
+            stringResource(R.string.something_went_wrong)
+        workState == WorkInfo.State.SUCCEEDED ->
+            stringResource(R.string.intelligence_model_pending_validation)
+        candidate != null -> stringResource(
+            R.string.intelligence_model_beta_available, candidate.version, Formatter.formatShortFileSize(context, candidate.bytes),
+        )
+        update == ModelUpdate.NoUpdate -> stringResource(R.string.intelligence_model_beta_no_update)
+        update == ModelUpdate.Unavailable -> stringResource(R.string.something_went_wrong)
+        else -> stringResource(R.string.intelligence_model_beta_manual)
+    }
+    SettingsGroup(header = stringResource(R.string.intelligence_model)) {
+        SettingsRow(
+            icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_model_beta_check),
+            badge = stringResource(R.string.intelligence_beta), subtitle = subtitle,
+            enabled = !checking && !busy, onClick = {
+                checking = true
+                workId = null
+                update = null
+                scope.launch {
+                    try {
+                        update = ModelDownloadWorker.checkForUpdates(context)
+                    } finally {
+                        checking = false
+                    }
+                }
+            },
+        )
+        if (candidate != null && !checking && !busy && workState != WorkInfo.State.SUCCEEDED) {
+            RowDivider()
+            SettingsRow(
+                title = stringResource(R.string.download_now),
+                subtitle = stringResource(R.string.intelligence_model_beta_manual),
+                onClick = { workId = ModelDownloadWorker.download(context, candidate.version).toString() },
+            )
+        }
     }
 }
 
@@ -506,7 +568,7 @@ internal fun IntelligenceDiagnosticsContent(
         RowDivider()
         val downloadState = when {
             downloaded != null -> stringResource(R.string.intelligence_model_candidate_version, downloaded ?: 0)
-            ModelDownloadWorker.catalogConfigured -> stringResource(R.string.intelligence_model_auto_download)
+            ModelDownloadWorker.catalogConfigured -> stringResource(R.string.intelligence_model_beta_manual)
             else -> stringResource(R.string.intelligence_model_pending_download)
         }
         SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_model),

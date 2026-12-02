@@ -6,6 +6,7 @@ package com.music.aurelis.intelligence.model
 import android.content.Context
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
+import androidx.work.workDataOf
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
@@ -17,6 +18,7 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
+import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -26,6 +28,12 @@ import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
+internal sealed interface ModelUpdate {
+    data object NoUpdate : ModelUpdate
+    data object Unavailable : ModelUpdate
+    data class Available(val version: Int, val bytes: Long) : ModelUpdate
+}
+
 /** Downloads a signed candidate, but does not activate an unbenchmarked encoder. */
 class ModelDownloadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
@@ -34,30 +42,15 @@ class ModelDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
         val root = File(applicationContext.noBackupFilesDir, "aurelis_models")
         var partial: File? = null
         try {
-            val manifest = client.newCall(Request.Builder().url(BuildConfig.MODEL_CATALOG_URL).build())
-                .execute().use { response ->
-                    if (response.code == 404 || response.code == 204) return@withContext Result.success()
-                    if (!response.isSuccessful) return@withContext fallback(response.code)
-                    val body = response.body ?: return@withContext Result.failure()
-                    // Read at most the declared application cap, irrespective of the server's length.
-                    val bytes = body.byteStream().use { stream ->
-                        val buf = ByteArray(ModelManifest.MAX_MANIFEST_BYTES + 1)
-                        var offset = 0
-                        while (offset < buf.size) {
-                            val count = stream.read(buf, offset, buf.size - offset)
-                            if (count < 0) break
-                            offset += count
-                        }
-                        buf.copyOf(offset)
-                    }
-                    ModelManifest.verify(bytes, BuildConfig.MODEL_SIGNING_PUBLIC_KEY,
-                        BuildConfig.MODEL_ASSET_HOST, BuildConfig.VERSION_CODE)
-                } ?: return@withContext Result.failure()
+            val manifest = fetchManifest() ?: return@withContext Result.failure()
+            if (manifest.version != inputData.getInt(KEY_REQUESTED_VERSION, -1)) {
+                return@withContext Result.failure()
+            }
 
             val installed = File(root, "candidate.onnx")
             val version = pref.getInt(KEY_VERSION, 0)
             if (manifest.version < version) return@withContext Result.failure()
-            if (manifest.version == version && installed.length() == manifest.bytes) {
+            if (manifest.version == version && matches(installed, manifest)) {
                 mutableDownloadedVersion.value = version
                 return@withContext Result.success()
             }
@@ -97,6 +90,8 @@ class ModelDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
             pref.edit().putInt(KEY_VERSION, manifest.version).apply()
             mutableDownloadedVersion.value = manifest.version
             Result.success()
+        } catch (failure: CatalogResponseException) {
+            fallback(failure.code)
         } catch (_: IOException) {
             if (runAttemptCount < 3) Result.retry() else Result.failure()
         } finally {
@@ -110,6 +105,7 @@ class ModelDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
     companion object {
         private const val PREFS = "aurelis_model_catalog"
         private const val KEY_VERSION = "downloaded_version"
+        private const val KEY_REQUESTED_VERSION = "requested_version"
         private const val WORK = "aurelis-advanced-model"
         private val mutableDownloadedVersion = MutableStateFlow<Int?>(null)
         internal val downloadedVersion = mutableDownloadedVersion.asStateFlow()
@@ -128,18 +124,79 @@ class ModelDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
                 .callTimeout(8, TimeUnit.MINUTES).readTimeout(20, TimeUnit.SECONDS).build()
         }
 
-        internal fun schedule(context: Context) {
-            if (!configured) return
+        private class CatalogResponseException(val code: Int) : IOException()
+
+        private fun fetchManifest(): ModelManifest? {
+            return client.newBuilder().callTimeout(15, TimeUnit.SECONDS).build()
+                .newCall(Request.Builder().url(BuildConfig.MODEL_CATALOG_URL).build())
+                .execute().use { response ->
+                    if (!response.isSuccessful || response.code == 204) throw CatalogResponseException(response.code)
+                    val body = response.body ?: return null
+                    // Read at most the application cap, irrespective of the server's length.
+                    val bytes = body.byteStream().use { stream ->
+                        val buffer = ByteArray(ModelManifest.MAX_MANIFEST_BYTES + 1)
+                        var offset = 0
+                        while (offset < buffer.size) {
+                            val count = stream.read(buffer, offset, buffer.size - offset)
+                            if (count < 0) break
+                            offset += count
+                        }
+                        buffer.copyOf(offset)
+                    }
+                    ModelManifest.verify(bytes, BuildConfig.MODEL_SIGNING_PUBLIC_KEY,
+                        BuildConfig.MODEL_ASSET_HOST, BuildConfig.VERSION_CODE)
+                }
+        }
+
+        private fun matches(file: File, manifest: ModelManifest): Boolean {
+            if (!file.isFile || file.length() != manifest.bytes) return false
+            val hash = MessageDigest.getInstance("SHA-256")
+            file.inputStream().use { input ->
+                val buffer = ByteArray(64 * 1024)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    hash.update(buffer, 0, read)
+                }
+            }
+            return hash.digest().joinToString("") { "%02x".format(it.toInt() and 255) } == manifest.sha256
+        }
+
+        internal suspend fun checkForUpdates(context: Context): ModelUpdate = withContext(Dispatchers.IO) {
+            if (!configured) return@withContext ModelUpdate.Unavailable
+            try {
+                val manifest = fetchManifest() ?: return@withContext ModelUpdate.Unavailable
+                val previous = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_VERSION, 0)
+                val candidate = File(context.noBackupFilesDir, "aurelis_models/candidate.onnx")
+                when {
+                    manifest.version < previous -> ModelUpdate.Unavailable
+                    manifest.version == previous && matches(candidate, manifest) -> ModelUpdate.NoUpdate
+                    else -> ModelUpdate.Available(manifest.version, manifest.bytes)
+                }
+            } catch (failure: CatalogResponseException) {
+                if (failure.code == 404 || failure.code == 204) ModelUpdate.NoUpdate else ModelUpdate.Unavailable
+            } catch (_: IOException) {
+                ModelUpdate.Unavailable
+            }
+        }
+
+        internal fun restoreDownloadedVersion(context: Context) {
             val previous = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_VERSION, 0)
             if (previous > 0 && File(context.noBackupFilesDir, "aurelis_models/candidate.onnx").isFile) {
                 mutableDownloadedVersion.value = previous
             }
-            // On first launch (installation alone cannot run this worker). No mobile-data downloads.
+        }
+
+        internal fun workInfo(context: Context, id: UUID) = WorkManager.getInstance(context).getWorkInfoByIdFlow(id)
+
+        internal fun download(context: Context, version: Int): UUID {
             val request = OneTimeWorkRequestBuilder<ModelDownloadWorker>()
+                .setInputData(workDataOf(KEY_REQUESTED_VERSION to version))
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.UNMETERED)
                     .setRequiresStorageNotLow(true).setRequiresBatteryNotLow(true).build())
                 .build()
-            WorkManager.getInstance(context).enqueueUniqueWork(WORK, ExistingWorkPolicy.KEEP, request)
+            WorkManager.getInstance(context).enqueueUniqueWork(WORK, ExistingWorkPolicy.REPLACE, request)
+            return request.id
         }
     }
 }

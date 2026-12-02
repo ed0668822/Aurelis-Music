@@ -1669,4 +1669,9 @@
     <string name="intelligence_model_auto_download">Téléchargement automatique en Wi-Fi à la publication du modèle</string>
     <string name="intelligence_model_candidate_version">Candidat v%1$d téléchargé. Inactif.</string>
     <string name="intelligence_model_target">Objectif de l’encodeur avancé : environ 10 millions de paramètres en FP32.</string>
+    <string name="intelligence_model_beta_check">Rechercher des mises à jour du modèle</string>
+    <string name="intelligence_model_beta_available">Bêta v%1$d disponible · %2$s</string>
+    <string name="intelligence_model_beta_no_update">Aucun nouveau modèle disponible</string>
+    <string name="intelligence_model_beta_queued">En attente de Wi-Fi, de batterie et de stockage</string>
+    <string name="intelligence_model_beta_manual">Téléchargement bêta facultatif en Wi-Fi. Le modèle reste inactif.</string>
 </resources>

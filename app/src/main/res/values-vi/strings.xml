@@ -1584,4 +1584,9 @@
     <string name="intelligence_model_auto_download">Tự động tải qua Wi-Fi khi mô hình được công bố</string>
     <string name="intelligence_model_candidate_version">Đã tải mô hình ứng viên v%1$d. Chưa hoạt động.</string>
     <string name="intelligence_model_target">Mục tiêu bộ mã hóa nâng cao: khoảng 10 triệu tham số FP32.</string>
+    <string name="intelligence_model_beta_check">Kiểm tra bản cập nhật mô hình</string>
+    <string name="intelligence_model_beta_available">Đã có bản beta v%1$d · %2$s</string>
+    <string name="intelligence_model_beta_no_update">Không có mô hình mới</string>
+    <string name="intelligence_model_beta_queued">Đang chờ Wi-Fi, pin và bộ nhớ</string>
+    <string name="intelligence_model_beta_manual">Tùy chọn tải bản beta qua Wi-Fi. Mô hình vẫn chưa được kích hoạt.</string>
 </resources>

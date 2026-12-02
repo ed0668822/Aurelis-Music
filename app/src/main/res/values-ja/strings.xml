@@ -1645,4 +1645,9 @@
     <string name="intelligence_model_auto_download">モデル公開時に Wi-Fi で自動ダウンロード</string>
     <string name="intelligence_model_candidate_version">候補モデル v%1$d をダウンロード済み。無効です。</string>
     <string name="intelligence_model_target">高度なエンコーダーの目標：FP32 で約 1,000 万パラメータ。</string>
+    <string name="intelligence_model_beta_check">モデルの更新を確認</string>
+    <string name="intelligence_model_beta_available">ベータ版 v%1$d が利用可能 · %2$s</string>
+    <string name="intelligence_model_beta_no_update">新しいモデルはありません</string>
+    <string name="intelligence_model_beta_queued">Wi-Fi、バッテリー、空き容量を確認中</string>
+    <string name="intelligence_model_beta_manual">Wi-Fi 経由でベータ版を任意でダウンロードできます。モデルは無効のままです。</string>
 </resources>

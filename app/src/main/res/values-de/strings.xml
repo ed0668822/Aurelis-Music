@@ -1668,4 +1668,9 @@
     <string name="intelligence_model_auto_download">Automatischer WLAN-Download bei Veröffentlichung eines Modells</string>
     <string name="intelligence_model_candidate_version">Kandidat v%1$d heruntergeladen. Nicht aktiv.</string>
     <string name="intelligence_model_target">Ziel des erweiterten Encoders: etwa 10 Millionen Parameter in FP32.</string>
+    <string name="intelligence_model_beta_check">Nach Modellupdates suchen</string>
+    <string name="intelligence_model_beta_available">Beta v%1$d verfügbar · %2$s</string>
+    <string name="intelligence_model_beta_no_update">Kein neues Modell verfügbar</string>
+    <string name="intelligence_model_beta_queued">Warten auf WLAN, Akku und Speicherplatz</string>
+    <string name="intelligence_model_beta_manual">Optionaler Beta-Download über WLAN. Das Modell bleibt inaktiv.</string>
 </resources>

@@ -1673,4 +1673,9 @@
     <string name="intelligence_model_auto_download">Transferência automática por Wi-Fi quando um modelo for publicado</string>
     <string name="intelligence_model_candidate_version">Candidato v%1$d descarregado. Não está ativo.</string>
     <string name="intelligence_model_target">Objetivo do codificador avançado: cerca de 10 milhões de parâmetros em FP32.</string>
+    <string name="intelligence_model_beta_check">Procurar atualizações do modelo</string>
+    <string name="intelligence_model_beta_available">Beta v%1$d disponível · %2$s</string>
+    <string name="intelligence_model_beta_no_update">Nenhum modelo novo disponível</string>
+    <string name="intelligence_model_beta_queued">A aguardar Wi-Fi, bateria e espaço</string>
+    <string name="intelligence_model_beta_manual">Transferência opcional da beta por Wi-Fi. O modelo continua inativo.</string>
 </resources>

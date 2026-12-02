@@ -1641,4 +1641,9 @@
     <string name="intelligence_model_auto_download">Descarga automática por Wi-Fi cuando se publique el modelo</string>
     <string name="intelligence_model_candidate_version">Candidato descargado v%1$d. No está activo.</string>
     <string name="intelligence_model_target">Objetivo del modelo avanzado: unos 10 millones de parámetros en FP32.</string>
+    <string name="intelligence_model_beta_check">Buscar actualizaciones del modelo</string>
+    <string name="intelligence_model_beta_available">Beta v%1$d disponible · %2$s</string>
+    <string name="intelligence_model_beta_no_update">No hay un modelo nuevo</string>
+    <string name="intelligence_model_beta_queued">En espera de Wi-Fi, batería y espacio</string>
+    <string name="intelligence_model_beta_manual">Descarga Beta opcional por Wi-Fi. El modelo seguirá inactivo.</string>
 </resources>

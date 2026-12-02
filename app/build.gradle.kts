@@ -87,8 +87,10 @@ android {
         // Only public distribution endpoints and the public verification key.
         for (name in listOf("MODEL_CATALOG_URL", "MODEL_CATALOG_HOST", "MODEL_ASSET_HOST", "MODEL_SIGNING_PUBLIC_KEY")) {
             val default = when (name) {
-                "MODEL_CATALOG_URL" -> "https://aurelis-model-catalog.vercel.app/manifest.json"
+                "MODEL_CATALOG_URL" -> "https://aurelis-model-catalog.vercel.app/aurelis-music/beta/manifest.json"
                 "MODEL_CATALOG_HOST" -> "aurelis-model-catalog.vercel.app"
+                "MODEL_ASSET_HOST" -> "3xgw9rgxhqmc3cof.public.blob.vercel-storage.com"
+                "MODEL_SIGNING_PUBLIC_KEY" -> "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEOUejXOabbF3We6Gk0fLLIKw/vQIzRh3n1XQOiLu+9iYnCZXuL0G5CGPGw15Pk34HO+9sYgZzNngb1IXoXXMwKw=="
                 else -> ""
             }
             val value = (localProps.getProperty(name) ?: System.getenv(name) ?: default).trim()

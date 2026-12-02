@@ -1644,4 +1644,9 @@
     <string name="intelligence_model_auto_download">Unduh otomatis melalui Wi-Fi saat model diterbitkan</string>
     <string name="intelligence_model_candidate_version">Kandidat v%1$d diunduh. Tidak aktif.</string>
     <string name="intelligence_model_target">Target enkoder lanjutan: sekitar 10 juta parameter dalam FP32.</string>
+    <string name="intelligence_model_beta_check">Periksa pembaruan model</string>
+    <string name="intelligence_model_beta_available">Beta v%1$d tersedia · %2$s</string>
+    <string name="intelligence_model_beta_no_update">Tidak ada model baru</string>
+    <string name="intelligence_model_beta_queued">Menunggu Wi-Fi, baterai, dan penyimpanan</string>
+    <string name="intelligence_model_beta_manual">Unduhan Beta opsional lewat Wi-Fi. Model tetap nonaktif.</string>
 </resources>

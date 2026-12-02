@@ -1696,4 +1696,9 @@
     <string name="intelligence_model_auto_download">הורדה אוטומטית ב-Wi-Fi בעת פרסום מודל</string>
     <string name="intelligence_model_candidate_version">מודל מועמד v%1$d הורד. אינו פעיל.</string>
     <string name="intelligence_model_target">יעד המקודד המתקדם: כ-10 מיליון פרמטרים ב-FP32.</string>
+    <string name="intelligence_model_beta_check">בדיקה אם יש עדכון למודל</string>
+    <string name="intelligence_model_beta_available">גרסת בטא %1$d זמינה · %2$s</string>
+    <string name="intelligence_model_beta_no_update">אין מודל חדש זמין</string>
+    <string name="intelligence_model_beta_queued">בהמתנה ל-Wi-Fi, לסוללה ולשטח אחסון</string>
+    <string name="intelligence_model_beta_manual">הורדת בטא אופציונלית ב-Wi-Fi. המודל נשאר לא פעיל.</string>
 </resources>

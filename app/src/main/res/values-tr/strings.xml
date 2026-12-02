@@ -1625,4 +1625,9 @@
     <string name="intelligence_model_auto_download">Model yayımlandığında Wi-Fi üzerinden otomatik indirme</string>
     <string name="intelligence_model_candidate_version">Aday model v%1$d indirildi. Etkin değil.</string>
     <string name="intelligence_model_target">Gelişmiş kodlayıcı hedefi: FP32 biçiminde yaklaşık 10 milyon parametre.</string>
+    <string name="intelligence_model_beta_check">Model güncellemelerini denetle</string>
+    <string name="intelligence_model_beta_available">Beta v%1$d mevcut · %2$s</string>
+    <string name="intelligence_model_beta_no_update">Yeni model yok</string>
+    <string name="intelligence_model_beta_queued">Wi-Fi, pil ve depolama bekleniyor</string>
+    <string name="intelligence_model_beta_manual">Beta isteğe bağlı olarak Wi-Fi üzerinden indirilir. Model devre dışı kalır.</string>
 </resources>

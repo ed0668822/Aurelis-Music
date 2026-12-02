@@ -1644,4 +1644,9 @@
     <string name="intelligence_model_auto_download">模型发布时通过 Wi-Fi 自动下载</string>
     <string name="intelligence_model_candidate_version">已下载候选模型 v%1$d，尚未启用。</string>
     <string name="intelligence_model_target">高级编码器目标：约 1000 万个 FP32 参数。</string>
+    <string name="intelligence_model_beta_check">检查模型更新</string>
+    <string name="intelligence_model_beta_available">Beta v%1$d 可用 · %2$s</string>
+    <string name="intelligence_model_beta_no_update">没有新模型</string>
+    <string name="intelligence_model_beta_queued">正在等待 Wi-Fi、电量和存储空间</string>
+    <string name="intelligence_model_beta_manual">可选择通过 Wi-Fi 下载 Beta 版。模型仍保持停用。</string>
 </resources>

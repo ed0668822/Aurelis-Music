@@ -1518,4 +1518,9 @@
     <string name="intelligence_model_auto_download">모델이 공개되면 Wi-Fi로 자동 다운로드</string>
     <string name="intelligence_model_candidate_version">후보 모델 v%1$d 다운로드 완료. 비활성 상태입니다.</string>
     <string name="intelligence_model_target">고급 인코더 목표: FP32 매개변수 약 1,000만 개.</string>
+    <string name="intelligence_model_beta_check">모델 업데이트 확인</string>
+    <string name="intelligence_model_beta_available">베타 v%1$d 사용 가능 · %2$s</string>
+    <string name="intelligence_model_beta_no_update">새 모델이 없습니다</string>
+    <string name="intelligence_model_beta_queued">Wi-Fi, 배터리 및 저장 공간 대기 중</string>
+    <string name="intelligence_model_beta_manual">Wi-Fi로 베타를 선택해 다운로드할 수 있습니다. 모델은 비활성 상태로 유지됩니다.</string>
 </resources>

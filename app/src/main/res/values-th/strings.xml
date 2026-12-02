@@ -1650,4 +1650,9 @@
     <string name="intelligence_model_auto_download">ดาวน์โหลดอัตโนมัติผ่าน Wi-Fi เมื่อเผยแพร่โมเดล</string>
     <string name="intelligence_model_candidate_version">ดาวน์โหลดโมเดลตัวเลือก v%1$d แล้ว ยังไม่ทำงาน</string>
     <string name="intelligence_model_target">เป้าหมายตัวเข้ารหัสขั้นสูง: ประมาณ 10 ล้านพารามิเตอร์ใน FP32</string>
+    <string name="intelligence_model_beta_check">ตรวจสอบการอัปเดตโมเดล</string>
+    <string name="intelligence_model_beta_available">เบต้า v%1$d พร้อมให้ดาวน์โหลด · %2$s</string>
+    <string name="intelligence_model_beta_no_update">ไม่มีโมเดลใหม่</string>
+    <string name="intelligence_model_beta_queued">กำลังรอ Wi-Fi แบตเตอรี่ และพื้นที่จัดเก็บ</string>
+    <string name="intelligence_model_beta_manual">เลือกดาวน์โหลดเบต้าผ่าน Wi-Fi ได้ โมเดลจะยังไม่เปิดใช้งาน</string>
 </resources>

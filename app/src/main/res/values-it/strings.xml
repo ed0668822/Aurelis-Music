@@ -1607,4 +1607,9 @@
     <string name="intelligence_model_auto_download">Download automatico tramite Wi-Fi alla pubblicazione di un modello</string>
     <string name="intelligence_model_candidate_version">Candidato v%1$d scaricato. Non attivo.</string>
     <string name="intelligence_model_target">Obiettivo del codificatore avanzato: circa 10 milioni di parametri in FP32.</string>
+    <string name="intelligence_model_beta_check">Cerca aggiornamenti del modello</string>
+    <string name="intelligence_model_beta_available">Beta v%1$d disponibile · %2$s</string>
+    <string name="intelligence_model_beta_no_update">Nessun nuovo modello disponibile</string>
+    <string name="intelligence_model_beta_queued">In attesa di Wi-Fi, batteria e spazio</string>
+    <string name="intelligence_model_beta_manual">Download beta facoltativo tramite Wi-Fi. Il modello resta inattivo.</string>
 </resources>
