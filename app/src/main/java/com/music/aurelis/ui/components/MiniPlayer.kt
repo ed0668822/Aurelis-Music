@@ -7,7 +7,10 @@ import com.music.aurelis.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -31,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +45,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.input.pointer.PointerInputChange
@@ -383,6 +389,11 @@ fun MiniPlayer(
     PrepareAutoMixArtwork(mini = true)
     val haptics = rememberHaptics()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val highlight = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) {
+        Color.White.copy(alpha = 0.17f)
+    } else {
+        Color.Black.copy(alpha = 0.11f)
+    }
     val nextMotion = rememberPlayerSkipMotion(active = animationsActive, reduceMotion = reduceAnimation)
     val playPauseMotion = rememberPlayerPlayPauseMotion(
         isPlaying = isPlaying,
@@ -422,7 +433,7 @@ fun MiniPlayer(
                     )
                 },
             )
-            .border(0.5.dp, Color.White.copy(alpha = 0.10f), shape)
+            .border(0.5.dp, highlight, shape)
             // Deliberately silent: the whole bar is the target, so it catches
             // stray taps meant for the page behind it, and the sheet rising is
             // its own confirmation. The glyphs on it still buzz.
@@ -442,6 +453,7 @@ fun MiniPlayer(
             val showsPicture = song.isVideo && MusicOnlyPlayback.showsPicture(song.videoId)
             val artWidth by animateDpAsState(
                 targetValue = if (showsPicture && !VideoThumbnails.square) VIDEO_ART_WIDTH else 40.dp,
+                animationSpec = if (reduceAnimation || !animationsActive) snap() else tween(220),
                 label = "miniArtWidth",
             )
             Box(
@@ -467,7 +479,7 @@ fun MiniPlayer(
                 }
             }
             Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).miniMetadataMotion(song, reduceAnimation || !animationsActive)) {
                 // The badge in the artist line's colour and a long line faded
                 // out at its end, as on the glass bar's mini player.
                 ExplicitSongTitle(
@@ -531,6 +543,31 @@ fun MiniPlayer(
                 )
             }
         }
+    }
+}
+
+/**
+ * A short reveal of the new metadata. Keeping one text tree avoids duplicated
+ * TalkBack announcements and avoids measuring two mini players during a skip.
+ */
+@Composable
+internal fun Modifier.miniMetadataMotion(song: Song, reduced: Boolean): Modifier {
+    val key = Triple(song.videoId, song.title, song.artist)
+    val alpha = remember { Animatable(1f) }
+    val previous = remember { arrayOf(key) }
+    LaunchedEffect(key, reduced) {
+        val changed = previous[0] != key
+        previous[0] = key
+        if (reduced || !changed) {
+            alpha.snapTo(1f)
+        } else {
+            alpha.snapTo(0.62f)
+            alpha.animateTo(1f, tween(215))
+        }
+    }
+    return graphicsLayer {
+        this.alpha = if (reduced) 1f else alpha.value
+        compositingStrategy = CompositingStrategy.ModulateAlpha
     }
 }
 

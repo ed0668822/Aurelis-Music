@@ -3494,27 +3494,23 @@ class PlaybackService : MediaLibraryService() {
                 }
                 // A local file must stay local: no YouTube radio/search requests,
                 // no whole-library audio analysis, and no shared-party queue edits.
-                val result = if (!activeParty.inParty && current.localUri != null) {
-                    Result.success(
-                        LocalAutoplaySource.suggestions(
-                            context = this@PlaybackService,
-                            seed = seedSong,
-                            existing = existing,
-                            limit = remaining,
-                            acousticFor = { song ->
-                                song.localUri?.let { localUri ->
-                                    val uri = Uri.parse(resolvePlaybackUri(localUri, song.localPath))
-                                    com.music.aurelis.intelligence.AcousticSignature.from(trackAnalyzer.analysisFor(song.videoId, uri))
-                                }
-                            },
-                            bpmFor = { song ->
-                                song.localUri?.let { localUri ->
-                                    val uri = Uri.parse(resolvePlaybackUri(localUri, song.localPath))
-                                    trackAnalyzer.analysisFor(song.videoId, uri).bpm.takeIf { it in 45.0..230.0 }
-                                }
-                            },
-                        ),
+                val localSuggestions = if (!activeParty.inParty && current.localUri != null) {
+                    LocalAutoplaySource.suggestions(
+                        context = this@PlaybackService,
+                        seed = seedSong,
+                        current = current,
+                        existing = existing,
+                        limit = remaining,
+                        cachedAnalysisFor = { song ->
+                            song.localUri?.let { localUri ->
+                                val uri = Uri.parse(resolvePlaybackUri(localUri, song.localPath))
+                                trackAnalyzer.analysisFor(song.videoId, uri)
+                            }
+                        },
                     )
+                } else null
+                val result = if (localSuggestions != null) {
+                    Result.success(localSuggestions.baseline)
                 } else {
                     // Only rerank results from an existing online radio request.
                     // Never match a local file for ARE or change a shared party queue.
@@ -3539,7 +3535,7 @@ class PlaybackService : MediaLibraryService() {
                         } else related
                     })
                 }
-                val resolved = result.getOrElse {
+                val fallback = result.getOrElse {
                     TrackLog.w(
                         "Aurelis Music",
                         "notification autoplay failed: ${it.message}",
@@ -3552,9 +3548,17 @@ class PlaybackService : MediaLibraryService() {
                 if (!autoplayEnabled(latestParty) ||
                     latestPlayer.repeatMode == Player.REPEAT_MODE_ALL ||
                     latestPlayer.currentMediaItem?.mediaId != current.videoId ||
+                    (localSuggestions != null && latestParty.inParty) ||
                     (latestParty.inParty && autoplaySupplierId(latestParty) != latestParty.you?.memberId)
                 ) {
                     return@launch
+                }
+                val livePolicy = if (localSuggestions != null) LocalAutoplaySource.policy() else null
+                val resolved = localSuggestions?.select(livePolicy) ?: fallback
+                if (localSuggestions != null && livePolicy != null && localSuggestions.usesPersonalization(livePolicy)) {
+                    com.music.aurelis.intelligence.IntelligenceMemory.evaluated(
+                        livePolicy.revision, home = false, candidates = resolved.size, neural = localSuggestions.neural,
+                    )
                 }
                 if (resolved.isNotEmpty()) {
                     if (latestParty.inParty) {

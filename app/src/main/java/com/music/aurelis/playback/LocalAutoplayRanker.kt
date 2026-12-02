@@ -26,6 +26,8 @@ internal object LocalAutoplayRanker {
         acousticBoost: (Song) -> Double = { 0.0 },
         learnedBoost: (Song) -> Double = { 0.0 },
         bpmFor: (Song) -> Double? = { null },
+        intelligenceScores: Map<String, Double> = emptyMap(),
+        dislikedUris: Set<String> = emptySet(),
     ): List<Song> {
         if (limit <= 0 || seed.localUri.isNullOrBlank()) return emptyList()
         val excluded = existing.mapNotNullTo(HashSet()) { it.localUri }
@@ -46,11 +48,18 @@ internal object LocalAutoplayRanker {
         val candidateBpms = pool.associateWith(bpmFor)
         val tasteBoosts = pool.associateWith {
             taste.boost(it.artist, it.albumName) + acousticBoost(it).takeIf(Double::isFinite)?.coerceIn(-10.0, 10.0).orZeroDouble() +
-                learnedBoost(it).takeIf(Double::isFinite)?.coerceIn(-72.0, 12.0).orZeroDouble()
+                learnedBoost(it).takeIf(Double::isFinite)?.coerceIn(-72.0, 12.0).orZeroDouble() +
+                intelligenceScores[it.localUri]?.takeIf(Double::isFinite)?.coerceIn(-96.0, 72.0).orZeroDouble()
         }
         repeat(minOf(limit, pool.size)) { index ->
             val previousBpm = chosen.lastOrNull()?.let { candidateBpms[it] }?.takeIf { it in 45.0..230.0 } ?: seedBpm
-            val best = pool.asSequence().filter { it.localUri !in used }.maxByOrNull { song ->
+            val available = pool.asSequence().filter { it.localUri !in used }
+            // Avoid explicit dislikes whenever alternatives remain. Don't let the
+            // heuristic signals bury a deliberate rating under numeric boosts.
+            val selectable = if (dislikedUris.isNotEmpty() && available.any { it.localUri !in dislikedUris }) {
+                available.filter { it.localUri !in dislikedUris }
+            } else available
+            val best = selectable.maxByOrNull { song ->
                 val artist = song.artist.lowercase().trim()
                 val count = playCounts[song.videoId].orZero()
                 val candidateBpm = candidateBpms[song]?.takeIf { it in 45.0..230.0 }

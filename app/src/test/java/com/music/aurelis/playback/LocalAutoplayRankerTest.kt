@@ -6,6 +6,7 @@ package com.music.aurelis.playback
 import com.music.aurelis.data.model.QueueTier
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.intelligence.AdaptiveTasteModel
+import com.music.aurelis.intelligence.IntelligencePerformanceMode
 import com.music.aurelis.intelligence.TasteEvidence
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -95,4 +96,47 @@ class LocalAutoplayRankerTest {
             emptySet(), emptyMap(), 2,
         ).isEmpty())
     }
+
+    @Test fun intelligenceReranksOnlyGeneratedAutoplayAndKeepsQueueExclusions() {
+        val seed = track("seed", "A")
+        val manual = track("manual", "B")
+        val alreadyQueued = listOf(manual)
+        val preferred = track("preferred", "C")
+        val alternative = track("alternative", "A")
+        val result = LocalAutoplayRanker.suggest(
+            seed, listOf(manual, alternative, preferred), alreadyQueued,
+            emptySet(), emptyMap(), 2,
+            intelligenceScores = mapOf(manual.localUri!! to 100.0, preferred.localUri!! to 40.0),
+        )
+        assertEquals(listOf(preferred.localUri, alternative.localUri), result.map { it.localUri })
+        assertEquals(listOf(manual), alreadyQueued)
+        assertTrue(result.all { it.queueTier == QueueTier.AUTOPLAY })
+    }
+
+    @Test fun explicitDislikeWaitsBehindAnyOtherwiseEligibleSong() {
+        val seed = track("seed", "A")
+        val disliked = track("disliked", "A")
+        val alternative = track("alternative", "B")
+        val dislike = requireNotNull(disliked.localUri)
+        val result = LocalAutoplayRanker.suggest(
+            seed, listOf(disliked, alternative), emptyList(),
+            setOf(dislike), mapOf(disliked.videoId to 100), 2,
+            intelligenceScores = mapOf(dislike to 70.0),
+            dislikedUris = setOf(dislike),
+        )
+        assertEquals(listOf(alternative.localUri, dislike), result.map { it.localUri })
+    }
+
+    @Test fun staleSettingsOrMemoryRevisionFallBackBeforeQueueAppend() {
+        val original = LocalAutoplayPolicy(7, IntelligencePerformanceMode.BALANCED, autoMix = true)
+        val ordinary = listOf(track("ordinary", "A"))
+        val personalized = listOf(track("smart", "B"))
+        val result = LocalAutoplaySuggestions(ordinary, personalized, original)
+        assertEquals(personalized, result.select(original))
+        assertEquals(ordinary, result.select(null))
+        assertEquals(ordinary, result.select(original.copy(revision = 8)))
+        assertEquals(ordinary, result.select(original.copy(autoMix = false)))
+        assertEquals(ordinary, result.select(original.copy(performance = IntelligencePerformanceMode.REDUCED)))
+    }
+
 }

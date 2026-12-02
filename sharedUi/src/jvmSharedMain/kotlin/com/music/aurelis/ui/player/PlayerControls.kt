@@ -1977,6 +1977,12 @@ private fun LosslessOrStats(
             if (codec != null) {
                 LosslessLabel(
                     text = codec,
+                    iconPainter = when (codecQualityGlyph(nerdStats.mimeType)) {
+                        CodecQualityGlyph.OPUS -> painterResource(Res.drawable.ic_codec_opus)
+                        CodecQualityGlyph.MP3 -> painterResource(Res.drawable.ic_codec_mp3)
+                        CodecQualityGlyph.COMPRESSED -> painterResource(Res.drawable.ic_codec_compressed)
+                        null -> null
+                    },
                     animated = true,
                     modifier = modifier,
                 )
@@ -1985,7 +1991,7 @@ private fun LosslessOrStats(
     }
 }
 
-/** Quality badge with optional original glyph; codec labels stay text-only. */
+/** Quality badge with a format glyph when the decoded format is recognized. */
 @Composable
 private fun LosslessLabel(
     text: String,

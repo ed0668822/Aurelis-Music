@@ -7,17 +7,25 @@ import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
 import android.os.Bundle
+import android.os.SystemClock
 import android.provider.MediaStore
 import com.music.aurelis.data.LocalMediaRepository
 import com.music.aurelis.data.OfflinePlaylists
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.stats.ListeningStats
 import com.music.aurelis.data.settings.AppSettings
-import com.music.aurelis.intelligence.AdaptiveTasteModel
 import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.intelligence.AcousticSignature
-import com.music.aurelis.intelligence.AcousticTasteProfile
 import com.music.aurelis.intelligence.IntelligenceBudget
+import com.music.aurelis.intelligence.IntelligencePerformanceMode
+import com.music.aurelis.intelligence.LocalMusicIntelligence
+import com.music.aurelis.intelligence.MusicCandidate
+import com.music.aurelis.intelligence.MusicRankingGoal
+import com.music.aurelis.intelligence.MusicRankingRequest
+import com.music.aurelis.intelligence.MusicReason
+import com.music.aurelis.intelligence.NeuralPreferenceModel
+import com.music.aurelis.playback.audio.bitperfect.BitPerfectOutput
+import com.music.aurelis.playback.smart.TrackAnalysis
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -39,50 +47,89 @@ internal object LocalAutoplaySource {
     suspend fun suggestions(
         context: Context,
         seed: Song,
+        current: Song,
         existing: List<Song>,
         limit: Int,
-        acousticFor: (Song) -> AcousticSignature? = { null },
-        bpmFor: (Song) -> Double?,
-    ): List<Song> = withContext(Dispatchers.IO) {
-        if (limit <= 0 || seed.localUri.isNullOrBlank()) return@withContext emptyList()
+        cachedAnalysisFor: (Song) -> TrackAnalysis?,
+    ): LocalAutoplaySuggestions = withContext(Dispatchers.IO) {
+        if (limit <= 0 || seed.localUri.isNullOrBlank()) return@withContext LocalAutoplaySuggestions(emptyList())
         refreshIfStale(context.applicationContext, seed.artist)
         // Read at most a bounded prefix of the already-in-memory local lists.
-        val fromPlaylists = OfflinePlaylists.playlists.value.asSequence()
-            .flatMap { it.songs.asSequence() }.take(MAX_PERSISTED).toList()
-        val pool = buildList {
-            addAll(fromPlaylists)
-            addAll(mediaCandidates)
+        val pool = OfflinePlaylists.playlists.value.asSequence()
+            .flatMap { it.songs.asSequence() }.take(MAX_PERSISTED).toList() + mediaCandidates
+        val liked = OfflinePlaylists.liked.value
+        val replayCounts = ListeningStats.currentMonthTrackPlays(limit = 200)
+        val analysis = mutableMapOf<Pair<String, String?>, TrackAnalysis>()
+        fun cached(song: Song): TrackAnalysis? {
+            val key = song.videoId to song.localUri
+            return analysis[key] ?: cachedAnalysisFor(song)?.also { analysis[key] = it }
         }
-        // Refit from persisted evidence on IO, independent of the candidate window.
-        val useIntelligence = AppSettings.intelligenceEnabled.value && AppSettings.intelligenceAutoplay.value
-        val snapshot = IntelligenceMemory.snapshot.value
-        val taste = if (useIntelligence) snapshot.model() else AdaptiveTasteModel.EMPTY
-        val budget = if (useIntelligence) IntelligenceBudget.resolve(context, AppSettings.intelligencePerformance.value)
-            else IntelligenceBudget(0, 0)
-        val neural = snapshot.neural(budget.examples)
-        val acoustic = AcousticTasteProfile.fit(snapshot.tracks.values, budget.examples)
-        val signatures = if (acoustic.sampleCount == 0 && neural == null) emptyMap() else pool.asSequence()
-            .filter { !it.localUri.isNullOrBlank() }.distinctBy { it.localUri }.take(budget.candidates)
-            .map { it.localUri.orEmpty() to acousticFor(it) }.toMap()
-        val chosen = LocalAutoplayRanker.suggest(
-            seed = seed, candidates = pool, existing = existing,
-            likedUris = OfflinePlaylists.liked.value,
-            playCounts = ListeningStats.currentMonthTrackPlays(limit = 200), limit = limit,
-            taste = taste,
-            acousticBoost = { acoustic.boost(signatures[it.localUri.orEmpty()]) },
-            learnedBoost = { song ->
-                if (!useIntelligence) 0.0 else {
-                    val track = snapshot.tracks[song.localUri ?: song.videoId]
-                    (neural?.boost(song.artist, song.albumName, signatures[song.localUri.orEmpty()] ?: track?.acoustic) ?: 0.0) +
-                        if (track?.rating == -1) -60.0 else 0.0
-                }
-            },
-            bpmFor = bpmFor,
+        fun bpm(song: Song) = cached(song)?.bpm?.takeIf { it in 45.0..230.0 }
+
+        val baseline = LocalAutoplayRanker.suggest(
+            seed, pool, existing, liked, replayCounts, limit, bpmFor = ::bpm,
         )
-        // Skip MediaStore rows that have disappeared since the cached lookup.
-        val present = LocalMediaRepository.present(context, chosen)
-        if (useIntelligence) IntelligenceMemory.evaluated(snapshot.revision, home = false, candidates = present.size, neural = neural)
-        present
+        val policy = policy() ?: return@withContext LocalAutoplaySuggestions(LocalMediaRepository.present(context, baseline))
+        val snapshot = IntelligenceMemory.snapshot.value
+        if (snapshot.revision != policy.revision) {
+            return@withContext LocalAutoplaySuggestions(LocalMediaRepository.present(context, baseline))
+        }
+        val budget = IntelligenceBudget.resolve(context, policy.performance)
+        val excluded = existing.mapNotNullTo(HashSet()) { it.localUri }
+        seed.localUri?.let(excluded::add)
+        current.localUri?.let(excluded::add)
+        val shortlist = pool.asSequence().filter { !it.localUri.isNullOrBlank() && it.localUri !in excluded }
+            .distinctBy { it.localUri }.take(LocalMusicIntelligence.MAX_CANDIDATES).toList()
+
+        val (personalized, neural) = withContext(Dispatchers.Default) {
+            val ranker = LocalMusicIntelligence.prepare(snapshot, true, SystemClock.elapsedRealtime(), budget)
+            val candidates = shortlist.mapIndexed { index, song ->
+                val signature = if (index < budget.candidates) cached(song)?.let(AcousticSignature::from) else null
+                MusicCandidate(song.localUri.orEmpty(), song.artist, song.albumName, signature)
+            }
+            val currentAcoustic = if (policy.autoMix && !current.isVideoOrigin && budget.candidates > 0) {
+                cached(current)?.let(AcousticSignature::from)
+            } else null
+            val ranking = ranker.rank(MusicRankingRequest(
+                MusicRankingGoal.AUTOPLAY, candidates, excluded, currentAcoustic, candidates.size,
+            ))
+            // No learned evidence (or usable transition hint): preserve today's
+            // behavior. Otherwise, use the model rather than double-counting
+            // its listening input with the Replay aggregates.
+            val hasTransitionHints = ranking.any { candidate ->
+                candidate.signals.any { it.reason == MusicReason.TRANSITION_FIT }
+            }
+            val chosen = if (ranking.none { it.signals.isNotEmpty() }) baseline else {
+                LocalAutoplayRanker.suggest(
+                    seed, shortlist, existing, liked, emptyMap(), limit,
+                    bpmFor = if (hasTransitionHints) ({ null }) else ::bpm,
+                    intelligenceScores = ranking.associate { it.candidate.id to it.score },
+                    dislikedUris = shortlist.mapNotNullTo(HashSet()) { song ->
+                        song.localUri?.takeIf { snapshot.tracks[it]?.rating == -1 }
+                    },
+                )
+            }
+            chosen to snapshot.neural(budget.examples)
+        }
+
+        // Check file presence once for the two bounded lists. The caller still
+        // revalidates the setting and snapshot immediately before queuing.
+        val stillPresent = LocalMediaRepository.present(context, (baseline + personalized).distinctBy { it.localUri })
+            .mapNotNullTo(HashSet()) { it.localUri }
+        LocalAutoplaySuggestions(
+            baseline.filter { it.localUri in stillPresent },
+            personalized.filter { it.localUri in stillPresent },
+            policy, neural,
+        )
+    }
+
+    fun policy(): LocalAutoplayPolicy? {
+        if (!AppSettings.intelligenceEnabled.value || !AppSettings.intelligenceAutoplay.value) return null
+        return LocalAutoplayPolicy(
+            IntelligenceMemory.snapshot.value.revision,
+            AppSettings.intelligencePerformance.value,
+            AppSettings.smartFadeEnabled.value && !BitPerfectOutput.status.value.active,
+        )
     }
 
     private suspend fun refreshIfStale(context: Context, artist: String) {
@@ -152,4 +199,22 @@ internal object LocalAutoplaySource {
         }
         return result
     }
+}
+
+internal data class LocalAutoplayPolicy(
+    val revision: Long,
+    val performance: IntelligencePerformanceMode,
+    val autoMix: Boolean,
+)
+
+internal data class LocalAutoplaySuggestions(
+    val baseline: List<Song>,
+    val personalized: List<Song> = baseline,
+    val policy: LocalAutoplayPolicy? = null,
+    val neural: NeuralPreferenceModel? = null,
+) {
+    fun usesPersonalization(livePolicy: LocalAutoplayPolicy?) = policy != null && livePolicy == policy
+
+    fun select(livePolicy: LocalAutoplayPolicy?): List<Song> =
+        if (usesPersonalization(livePolicy)) personalized else baseline
 }

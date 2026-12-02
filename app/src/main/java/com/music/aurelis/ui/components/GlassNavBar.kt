@@ -15,6 +15,8 @@ import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -47,6 +49,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,6 +61,7 @@ import com.music.aurelis.R
 import com.music.aurelis.data.model.ROW_ART_PX
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.model.artworkAt
+import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.ui.components.floatingtabbar.FloatingTabBar
 import com.music.aurelis.ui.components.floatingtabbar.FloatingTabBarDefaults
 import com.music.aurelis.ui.components.floatingtabbar.FloatingTabBarScrollConnection
@@ -64,6 +69,9 @@ import com.music.aurelis.ui.haptics.Haptic
 import com.music.aurelis.ui.haptics.rememberHaptics
 import com.music.aurelis.playback.MusicOnlyPlayback
 import com.music.aurelis.ui.player.PlayerDock
+import com.music.aurelis.ui.player.PlayerPlayPauseGlyph
+import com.music.aurelis.ui.player.rememberPlayerPlayPauseMotion
+import com.music.aurelis.ui.player.rememberPlayerSkipMotion
 import com.music.aurelis.ui.player.AndroidMusicVideo
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.ui.layout.ContentScale
@@ -282,11 +290,16 @@ private fun GlassNowPlaying(
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
+    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val glassPerformance by AppSettings.glassPerformance.collectAsStateWithLifecycle()
+    val reduceEffects = reduceAnimation || glassPerformance
+    val nextMotion = rememberPlayerSkipMotion(active = !isInline, reduceMotion = reduceEffects)
+    val playMotion = rememberPlayerPlayPauseMotion(isPlaying, active = !isLoading, reduceMotion = reduceEffects)
     val pressSource = remember { MutableInteractionSource() }
     val isPressed by pressSource.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
-        targetValue = if (isPressed) 1.04f else 1f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
+        targetValue = if (isPressed && !reduceEffects) 1.04f else 1f,
+        animationSpec = if (reduceEffects) snap() else spring(stiffness = Spring.StiffnessMediumLow),
         label = "accessoryPressScale",
     )
 
@@ -361,6 +374,7 @@ private fun GlassNowPlaying(
             val showsPicture = song.isVideo && MusicOnlyPlayback.showsPicture(song.videoId)
             val artWidth by animateDpAsState(
                 targetValue = if (showsPicture && !VideoThumbnails.square) ACCESSORY_ART_SIZE * (16f / 9f) else ACCESSORY_ART_SIZE,
+                animationSpec = if (reduceEffects) snap() else tween(220),
                 label = "glassMiniArtWidth",
             )
             Box(
@@ -393,7 +407,7 @@ private fun GlassNowPlaying(
             // small, openly spaced type (see [ACCESSORY_TITLE_SIZE]). The inline
             // row shares its width with the selected tab, so
             // a long line fades out at its end, as Apple's does.
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).miniMetadataMotion(song, reduceEffects)) {
                 val secondary = contentColor.copy(alpha = 0.7f)
                 ExplicitSongTitle(
                     song = song,
@@ -420,12 +434,17 @@ private fun GlassNowPlaying(
                 IconButton(
                     onClick = {
                         haptics.play(if (isPlaying) Haptic.Pause else Haptic.Resume)
+                        playMotion.onTap()
                         onPlayPause()
                     },
                     modifier = Modifier.size(glyphSlot),
                 ) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                    PlayerPlayPauseGlyph(
+                        motion = playMotion,
+                        play = Icons.Rounded.PlayArrow,
+                        pause = Icons.Rounded.Pause,
+                        playPainter = rememberVectorPainter(Icons.Rounded.PlayArrow),
+                        pausePainter = rememberVectorPainter(Icons.Rounded.Pause),
                         contentDescription = stringResource(if (isPlaying) R.string.pause else R.string.play),
                         tint = contentColor,
                         modifier = Modifier.size(glyphSize),
@@ -441,12 +460,14 @@ private fun GlassNowPlaying(
                 IconButton(
                     onClick = {
                         haptics.play(Haptic.SkipNext)
+                        nextMotion.onTap()
                         onNext()
                     },
                     enabled = !controlsLocked,
                     modifier = Modifier.size(glyphSlot),
                 ) {
                     MiniPlayerNextGlyph(
+                        motion = nextMotion,
                         tint = contentColor.copy(alpha = if (controlsLocked) 0.3f else 1f),
                     )
                 }

@@ -559,11 +559,12 @@ fun SettingsScreen(
         }
     }
 
-    val entrance = remember(section, intelligencePage, reduceAnimation) {
+    val lightSettingsMotion = glassPerformance || reduceDynamicBlur
+    val entrance = remember(section, intelligencePage, reduceAnimation, lightSettingsMotion) {
         Animatable(if (reduceAnimation) 1f else 0f)
     }
     LaunchedEffect(entrance) {
-        if (!reduceAnimation) entrance.animateTo(1f, tween(240))
+        if (!reduceAnimation) entrance.animateTo(1f, tween(if (lightSettingsMotion) 150 else 240))
     }
     SettingsPageLayout(
         title = stringResource(intelligencePage?.title ?: section?.title ?: R.string.settings),
@@ -571,8 +572,9 @@ fun SettingsScreen(
         scrollState = if (intelligencePage == null) scrollState else intelligenceDetailScroll,
         onNavigateBack = if (intelligencePage == null) onClose else closeIntelligencePage,
         modifier = modifier.graphicsLayer {
-            alpha = 0.70f + entrance.value * 0.30f
-            translationY = (1f - entrance.value) * 8.dp.toPx()
+            val startAlpha = if (lightSettingsMotion) 0.84f else 0.70f
+            alpha = startAlpha + entrance.value * (1f - startAlpha)
+            translationY = if (lightSettingsMotion) 0f else (1f - entrance.value) * 8.dp.toPx()
         },
     ) {
         when (intelligencePage) {
