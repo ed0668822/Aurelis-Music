@@ -31,7 +31,7 @@ internal fun rememberIntelligentLibrarySongs(conventional: List<Song>): List<Son
     val context = LocalContext.current.applicationContext
     val ordered = key(conventional, snapshot.resetEpoch, performance) {
         val latest by produceState(conventional, snapshot.revision, preparedProfile) {
-            val ranked = AurelisWorkers.run(IntelligenceWorker.LIBRARY) {
+            val ranked = AurelisWorkers.run(IntelligenceWorker.RECOMMENDATIONS) {
                 val budget = IntelligenceBudget.resolve(context, performance)
                 IntelligenceLibraryRanker.rank(conventional, snapshot, budget, SystemClock.elapsedRealtime())
             }

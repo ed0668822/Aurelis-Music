@@ -18,9 +18,9 @@ import kotlin.test.assertTrue
 
 class AurelisWorkersTest {
     @Test
-    fun eightRolesCanRunWithoutOverlappingTasksInTheSameRole() = runBlocking {
+    fun sixRolesCanRunWithoutOverlappingTasksInTheSameRole() = runBlocking {
         val workers = IntelligenceWorker.entries
-        assertEquals(8, AurelisWorkers.MAX_WORKERS)
+        assertEquals(6, AurelisWorkers.MAX_WORKERS)
         assertEquals(AurelisWorkers.MAX_WORKERS, workers.size)
         val allFirstTasksEntered = CountDownLatch(workers.size)
         val release = CountDownLatch(1)
@@ -50,12 +50,12 @@ class AurelisWorkersTest {
         }
         try {
             assertTrue(withContext(Dispatchers.IO) { allFirstTasksEntered.await(3, TimeUnit.SECONDS) })
-            assertEquals(8, active.get())
+            assertEquals(6, active.get())
         } finally {
             release.countDown()
         }
         tasks.forEach { it.await() }
-        assertEquals(8, peak.get())
+        assertEquals(6, peak.get())
     }
 
     @Test

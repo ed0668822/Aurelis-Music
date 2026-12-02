@@ -90,7 +90,7 @@ internal object LocalAutoplaySource {
         val shortlist = pool.asSequence().filter { !it.localUri.isNullOrBlank() && it.localUri !in excluded }
             .distinctBy { it.localUri }.take(LocalMusicIntelligence.MAX_CANDIDATES).toList()
 
-        val (candidates, currentAcoustic) = AurelisWorkers.run(IntelligenceWorker.ACOUSTICS) {
+        val (candidates, currentAcoustic) = AurelisWorkers.run(IntelligenceWorker.AUTOMIX) {
             val candidates = shortlist.mapIndexed { index, song ->
                 val signature = if (index < budget.candidates) cached(song)?.let(AcousticSignature::from) else null
                 MusicCandidate(song.localUri.orEmpty(), song.artist, song.albumName, signature)

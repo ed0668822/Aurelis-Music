@@ -179,7 +179,7 @@ internal fun rememberAurelisDiscovery(
     ) {
         if (!exploreVisible) return@produceState
         value = exploreTastePolicy to if (intelligenceEnabled && replayGenresAllowed) {
-            AurelisWorkers.run(IntelligenceWorker.LIBRARY) {
+            AurelisWorkers.run(IntelligenceWorker.RECOMMENDATIONS) {
                 IntelligenceFeedRanker.preferredGenres(intelligenceSnapshot.tracks.values) { artist ->
                     ArtistFacts.genresFor(ListeningStats.primaryArtist(artist) ?: artist)
                 }

@@ -22,22 +22,21 @@ a language model, or a policy that changes permissions or shares listening data.
 
 ## CPU workers and model-size target
 
-Aurelis Intelligence runs its CPU scoring on at most eight background worker
-threads per process. The independent roles are learning, recommendations,
-AutoPlay scoring, AutoMix profile preparation, lyric timing validation, lyric
-provider selection, library/Explore ranking, and cached acoustic features.
-One task runs per role at a time. Normal streaming requests, decoding, current
-ONNX analyzers and the realtime playback path are not moved into this pool.
+Aurelis Intelligence runs its CPU scoring on at most six background worker
+threads per process. The roles are learning, recommendations (including
+Inicio, Explorar and Biblioteca), AutoPlay scoring, AutoMix preparation and
+cached acoustic features, lyric timing validation, and lyric provider
+selection. One task runs per role at a time. Normal streaming requests,
+decoding, current ONNX analyzers and realtime playback stay outside this pool.
 No worker enables new network sources or replaces user preferences. The
 provider worker chooses only among the lyric sources already enabled.
 
-A future pretrained audio encoder around 20 million parameters is a target,
-not the active preference model. At that size, raw weights are about 80 MB
-in FP32, 40 MB in FP16 or 20 MB in INT8, excluding tensors and runtime memory.
-Keep the small personal model local; only ship a larger encoder after checking
-training/data and distribution rights, ranking quality, cold start, latency,
-peak memory, thermal behavior and playback stability. Validate INT8 against
-an FP32 baseline. Benchmark execution providers per device before selecting
-one automatically; retain the existing CPU path if an accelerated option
-fails to initialize or is slower. A new encoder cannot fetch audio from
-additional providers without separate authorization and integration.
+The future audio encoder target is approximately **15 million parameters in
+FP32**. This is a design target, not the active preference model. FP32 weights
+at that size take about 60 MB (57.2 MiB), before tensors and runtime memory.
+The small preference model stays local and is trained separately. A larger
+encoder must pass checks for model/data distribution rights, ranking quality,
+cold start, latency, peak memory, thermal behavior and playback stability
+before shipping. Benchmark available execution providers per device, with a
+CPU fallback. A new encoder cannot fetch audio from additional providers
+without separate authorization and integration.

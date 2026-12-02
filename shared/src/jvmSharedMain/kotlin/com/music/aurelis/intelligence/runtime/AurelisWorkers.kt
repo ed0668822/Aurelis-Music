@@ -14,11 +14,16 @@ import kotlinx.coroutines.withContext
 
 /** Separate queues for pure CPU work. Fetching, decoding and realtime audio do not run here. */
 enum class IntelligenceWorker {
-    LEARNING, RECOMMENDATIONS, AUTOPLAY, AUTOMIX, LYRICS, PROVIDERS, LIBRARY, ACOUSTICS,
+    LEARNING,
+    RECOMMENDATIONS, // Inicio, Explorar and Biblioteca share ranking capacity.
+    AUTOPLAY,
+    AUTOMIX, // Mix preference and cached acoustic features; no audio decoding.
+    LYRICS,
+    PROVIDERS,
 }
 
 object AurelisWorkers {
-    const val MAX_WORKERS = 8
+    const val MAX_WORKERS = 6
 
     private val nextThread = AtomicInteger()
     private val dispatcher = ThreadPoolExecutor(
