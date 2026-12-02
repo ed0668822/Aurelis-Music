@@ -37,24 +37,44 @@ internal class AdaptiveTasteModel private constructor(
         val EMPTY = AdaptiveTasteModel(emptyMap(), emptyMap())
 
         fun fit(evidence: List<TasteEvidence>): AdaptiveTasteModel {
-            val artists = HashMap<String, Double>()
-            val albums = HashMap<Pair<String, String>, Double>()
+            // Combine positive and negative evidence before updating. The same
+            // retained rows must give the same fit, irrespective of their order.
+            data class Counts(var positive: Int = 0, var negative: Int = 0) {
+                val total: Int get() = positive + negative
+            }
+            val groups = sortedMapOf<String, MutableMap<String, Counts>>()
             for (row in evidence.take(1_000)) {
                 val artist = artistKey(row.artist) ?: continue
-                val album = albumKey(artist, row.album)
-                val updates = row.plays.coerceIn(0, 8) + if (row.favorite) 4 else 0
-                val negative = row.skips.coerceIn(0, 4) + if (row.disliked) 4 else 0
-                fun update(target: Double, rate: Double) {
-                    val a = artists[artist] ?: 0.0
-                    val b = album?.let(albums::get) ?: 0.0
-                    val error = target - sigmoid(a + 0.5 * b)
-                    artists[artist] = (a + rate * (error - 0.04 * a)).coerceIn(-4.0, 4.0)
-                    if (album != null) {
-                        albums[album] = (b + rate * (0.5 * error - 0.04 * b)).coerceIn(-4.0, 4.0)
+                val album = albumKey(artist, row.album)?.second.orEmpty()
+                val positive = (row.plays.coerceIn(0, 8) + if (row.favorite) 4 else 0) * 35
+                val negative = (row.skips.coerceIn(0, 4) + if (row.disliked) 4 else 0) *
+                    (if (row.disliked) 35 else 12)
+                if (positive == 0 && negative == 0) continue
+                val counts = groups.getOrPut(artist) { sortedMapOf() }.getOrPut(album) { Counts() }
+                counts.positive += positive
+                counts.negative += negative
+            }
+            val artists = HashMap<String, Double>()
+            val albums = HashMap<Pair<String, String>, Double>()
+            for ((artist, rows) in groups) {
+                val total = rows.values.sumOf { it.total }.coerceAtLeast(560)
+                val albumWeights = rows.keys.filter { it.isNotEmpty() }.associateWith { 0.0 }.toMutableMap()
+                var weight = 0.0
+                repeat(12) {
+                    var artistGradient = 0.0
+                    for ((album, counts) in rows) {
+                        val albumWeight = albumWeights[album] ?: 0.0
+                        val error = counts.positive - counts.total * sigmoid(weight + 0.5 * albumWeight)
+                        artistGradient += error
+                        if (album.isNotEmpty()) {
+                            val step = 0.5 * error / counts.total.coerceAtLeast(560) - 0.04 * albumWeight
+                            albumWeights[album] = (albumWeight + 0.8 * step).coerceIn(-4.0, 4.0)
+                        }
                     }
+                    weight = (weight + 0.8 * (artistGradient / total - 0.04 * weight)).coerceIn(-4.0, 4.0)
                 }
-                repeat(updates) { update(1.0, 0.35) }
-                repeat(negative) { update(0.0, if (row.disliked) 0.35 else 0.12) }
+                artists[artist] = weight
+                albumWeights.forEach { (album, value) -> albums[artist to album] = value }
             }
             return AdaptiveTasteModel(artists, albums)
         }

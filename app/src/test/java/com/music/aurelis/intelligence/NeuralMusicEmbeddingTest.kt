@@ -34,4 +34,21 @@ class NeuralMusicEmbeddingTest {
         assertNull(NeuralMusicEmbedding(List(12) { null }).similarity(NeuralMusicEmbedding(List(12) { 0.0 })))
         assertNull(NeuralMusicEmbedding(listOf(0.0)).similarity(NeuralMusicEmbedding(List(12) { 0.0 })))
     }
+
+    @Test fun confidenceIsNotAMusicalMatchAndSparseOverlapCannotScoreOne() {
+        fun descriptor(vararg slots: Pair<Int, Double>) =
+            NeuralMusicEmbedding(MutableList<Double?>(12) { null }.apply {
+                slots.forEach { (index, value) -> this[index] = value }
+            })
+        val confidenceOnly = descriptor(3 to 0.9, 7 to 0.9)
+        assertNull(confidenceOnly.similarity(confidenceOnly))
+        val sparse = descriptor(8 to 0.2, 9 to 0.1)
+        assertEquals(0.5, sparse.similarity(sparse)!!, 0.0)
+    }
+
+    @Test fun halfTimeHelpsButExactTempoStillWins() {
+        assertTrue(musicalTempoSimilarity(70.0, 140.0) > musicalTempoSimilarity(70.0, 105.0))
+        assertTrue(musicalTempoSimilarity(70.0, 140.0) < musicalTempoSimilarity(70.0, 70.0))
+        assertEquals(musicalTempoSimilarity(70.0, 140.0), musicalTempoSimilarity(140.0, 70.0), 1e-10)
+    }
 }

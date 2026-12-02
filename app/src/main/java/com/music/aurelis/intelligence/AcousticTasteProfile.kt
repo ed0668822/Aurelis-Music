@@ -60,8 +60,12 @@ internal class AcousticTasteProfile private constructor(
         fun fit(rows: Collection<LearnedTrack>, limit: Int = 64): AcousticTasteProfile {
             val examples = rows.asSequence().sortedByDescending { it.last }.mapNotNull { row ->
                 val signature = row.acoustic ?: return@mapNotNull null
-                val weight = row.plays.coerceIn(0, 4) + (if (row.rating == 1) 3.0 else 0.0) -
-                    row.skips.coerceIn(0, 4) * 0.5 - (if (row.rating == -1) 4.0 else 0.0)
+                val observed = row.plays.coerceIn(0, 4) - row.skips.coerceIn(0, 4) * 0.5
+                val weight = when (row.rating) {
+                    1 -> 3.0 + observed.coerceAtLeast(0.0)
+                    -1 -> -4.0 + observed.coerceAtMost(0.0)
+                    else -> observed
+                }
                 if (abs(weight) < 0.01) null else signature to weight
             }.take(limit.coerceIn(0, 128)).toList()
             return AcousticTasteProfile(examples)
@@ -75,7 +79,12 @@ internal class AcousticTasteProfile private constructor(
                 total += (1.0 - abs(x - y) / range).coerceIn(0.0, 1.0)
                 dimensions++
             }
-            add(a.bpm, b.bpm, 45.0)
+            val aBpm = a.bpm?.takeIf { it in 45.0..230.0 }
+            val bBpm = b.bpm?.takeIf { it in 45.0..230.0 }
+            if (aBpm != null && bBpm != null) {
+                total += musicalTempoSimilarity(aBpm, bBpm)
+                dimensions++
+            }
             add(a.dynamics, b.dynamics, 0.7)
             add(a.vocalActivity, b.vocalActivity, 0.7)
             val scalar = if (dimensions == 0) null else total / dimensions

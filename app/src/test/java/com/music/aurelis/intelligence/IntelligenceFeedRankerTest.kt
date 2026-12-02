@@ -101,4 +101,14 @@ class IntelligenceFeedRankerTest {
         assertEquals(5, original.single().items.size)
         assertTrue(IntelligenceFeedRanker.filterExplore(original, emptyList()).isEmpty())
     }
+
+    @Test fun exploreKeepsTheCatalogueUntilAPreferenceMatches() {
+        val rock = MoodGenre("Rock", "genre", "rock")
+        val latin = MoodGenre("Música latina", "genre", "latin")
+        val catalogue = listOf(MoodGenreSection("Catalogue", listOf(rock, latin)))
+        assertEquals(catalogue, IntelligenceFeedRanker.exploreOrFallback(catalogue, emptyList()))
+        assertEquals(catalogue, IntelligenceFeedRanker.exploreOrFallback(catalogue, listOf("Jazz")))
+        assertEquals(listOf(latin), IntelligenceFeedRanker.exploreOrFallback(catalogue, listOf("Latin")).single().items)
+        assertEquals(IntelligenceFeedRanker.genreKey("Música electrónica"), IntelligenceFeedRanker.genreKey("Electronic"))
+    }
 }

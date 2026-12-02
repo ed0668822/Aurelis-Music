@@ -161,7 +161,7 @@ internal object IntelligenceMemory {
         val key = song.localUri ?: song.videoId
         val existing = mutableSnapshot.value.tracks[key] ?: return
         if (existing.acoustic == acoustic) return
-        update(song, expectedEpoch = expectedEpoch) { it.copy(acoustic = acoustic) }
+        update(song, expectedEpoch = expectedEpoch, refreshInteraction = false) { it.copy(acoustic = acoustic) }
     }
     fun skip(song: Song, expectedEpoch: Long? = null) =
         update(song, played = false, expectedEpoch = expectedEpoch) { it.copy(skips = (it.skips + 1).coerceAtMost(10_000)) }
@@ -172,6 +172,7 @@ internal object IntelligenceMemory {
         song: Song,
         played: Boolean? = null,
         expectedEpoch: Long? = null,
+        refreshInteraction: Boolean = true,
         change: (LearnedTrack) -> LearnedTrack,
     ) {
         if (!AppSettings.intelligenceEnabled.value) return
@@ -182,7 +183,8 @@ internal object IntelligenceMemory {
         val rows = old.tracks.toMutableMap()
         val before = rows[key] ?: LearnedTrack(song.artist, song.albumName)
         val updated = change(before).copy(
-            artist = song.artist, album = song.albumName ?: before.album, last = System.currentTimeMillis(),
+            artist = song.artist, album = song.albumName ?: before.album,
+            last = if (refreshInteraction) System.currentTimeMillis() else before.last,
         )
         val editor = store.edit()
         if (updated.plays == 0 && updated.skips == 0 && updated.rating == 0) {
@@ -227,8 +229,8 @@ internal object IntelligenceMemory {
             autoplayRuns = old.autoplayRuns + if (home) 0 else 1,
             lastCandidates = candidates.coerceAtLeast(0),
             lastRun = System.currentTimeMillis(),
-            neuralExamples = neural?.examples ?: old.neuralExamples,
-            neuralLoss = neural?.trainingLoss ?: old.neuralLoss,
+            neuralExamples = neural?.examples ?: 0,
+            neuralLoss = neural?.trainingLoss,
         )
     }
 

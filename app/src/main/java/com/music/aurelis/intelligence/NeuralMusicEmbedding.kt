@@ -7,6 +7,7 @@ import com.music.aurelis.playback.smart.BeatSide
 import com.music.aurelis.playback.smart.TrackAnalysis
 import kotlinx.serialization.Serializable
 import kotlin.math.abs
+import kotlin.math.log2
 import kotlin.math.sqrt
 
 /**
@@ -21,18 +22,37 @@ internal data class NeuralMusicEmbedding(val values: List<Double?>) {
         if (values.size != SIZE || other.values.size != SIZE) return null
         var distance = 0.0
         var overlap = 0
+        var totalWeight = 0.0
         for (i in 0 until SIZE) {
-            val a = values[i] ?: continue
-            val b = other.values[i] ?: continue
-            if (!a.isFinite() || !b.isFinite() || a !in 0.0..1.0 || b !in 0.0..1.0) continue
-            distance += (a - b) * (a - b)
+            // These slots describe detector reliability, not the music.
+            if (isBeatConfidence(i)) continue
+            val a = values.validAt(i) ?: continue
+            val b = other.values.validAt(i) ?: continue
+            val error = if (i == 0 || i == 4) {
+                1.0 - musicalTempoSimilarity(45.0 + 185.0 * a, 45.0 + 185.0 * b)
+            } else abs(a - b)
+            val weight = when (i) {
+                in 0..2 -> minOf(values.validAt(3) ?: 0.5, other.values.validAt(3) ?: 0.5)
+                in 4..6 -> minOf(values.validAt(7) ?: 0.5, other.values.validAt(7) ?: 0.5)
+                else -> 1.0
+            }
+            if (weight <= 0.0) continue
+            distance += weight * error * error
+            totalWeight += weight
             overlap++
         }
-        return if (overlap < 2) null else (1.0 - sqrt(distance / overlap)).coerceIn(0.0, 1.0)
+        if (overlap < 2 || totalWeight <= 0.0) return null
+        val coverage = (overlap / 4.0).coerceAtMost(1.0)
+        return coverage * (1.0 - sqrt(distance / totalWeight)).coerceIn(0.0, 1.0)
     }
+
+    private fun List<Double?>.validAt(index: Int): Double? =
+        this[index]?.takeIf { it.isFinite() && it in 0.0..1.0 }
 
     companion object {
         const val SIZE = 12
+
+        internal fun isBeatConfidence(index: Int): Boolean = index == 3 || index == 7
 
         private fun rhythm(side: BeatSide?): List<Double?> {
             if (side == null || !side.confidence.isFinite() || side.confidence < 0.35 ||
@@ -63,7 +83,17 @@ internal data class NeuralMusicEmbedding(val values: List<Double?>) {
                     voice.zipWithNext { a, b -> abs(a - b) }.average().coerceIn(0.0, 1.0))
             } else List<Double?>(4) { null }
             val values = rhythm(analysis.headBeats) + rhythm(analysis.tailBeats) + vocal
-            return if (values.count { it != null } < 2) null else NeuralMusicEmbedding(values)
+            val available = values.indices.count { !isBeatConfidence(it) && values[it] != null }
+            return if (available < 2) null else NeuralMusicEmbedding(values)
         }
     }
+}
+
+/** Half/double time is plausible, but weaker than a direct tempo match. */
+internal fun musicalTempoSimilarity(a: Double, b: Double): Double {
+    if (a !in 45.0..230.0 || b !in 45.0..230.0) return 0.0
+    val interval = abs(log2(a / b))
+    val direct = (1.0 - interval / 0.45).coerceIn(0.0, 1.0)
+    val octave = 0.78 * (1.0 - abs(interval - 1.0) / 0.24).coerceIn(0.0, 1.0)
+    return maxOf(direct, octave)
 }

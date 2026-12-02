@@ -134,9 +134,15 @@ internal fun rememberAurelisDiscovery(
                 IntelligenceFeedRanker.preferredGenres(intelligenceSnapshot.tracks.values, ::genresOf)
             } else emptyList()
             val genres = (learnedGenres + genreScores.entries.sortedByDescending { it.value }.map { it.key })
-                .distinct().take(12)
+                .distinctBy(IntelligenceFeedRanker::genreKey).take(12)
+            val genreKeysByArtist = mutableMapOf<String, Set<String>>()
             val mixes = genres.mapNotNull { genre ->
-                val candidates = playable.filter { song -> genresOf(song.artist).any { it.equals(genre, ignoreCase = true) } }
+                val key = IntelligenceFeedRanker.genreKey(genre)
+                val candidates = playable.filter { song ->
+                    key in genreKeysByArtist.getOrPut(song.artist) {
+                        genresOf(song.artist).mapTo(hashSetOf(), IntelligenceFeedRanker::genreKey)
+                    }
+                }
                 val tracks = IntelligenceFeedRanker.reorderHomeMix(candidates, ranking).take(60)
                 if (tracks.size >= 3) genre to tracks else null
             }.take(3).toMap()
@@ -177,7 +183,7 @@ internal fun rememberAurelisDiscovery(
     val filteredExplore = remember(intelligenceEnabled, exploreState, exploreGenres) {
         val loaded = exploreState as? UiState.Success
         if (intelligenceEnabled && loaded != null) {
-            UiState.Success(IntelligenceFeedRanker.filterExplore(loaded.data, exploreGenres))
+            UiState.Success(IntelligenceFeedRanker.exploreOrFallback(loaded.data, exploreGenres))
         } else exploreState
     }
     return AurelisDiscoveryState(
