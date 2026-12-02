@@ -3,7 +3,7 @@ name: Android
 # Compila Debug y Release en un solo trabajo y entrega las APK por separado:
 # - Se reutilizan checkout, JDK, SDK opcional, runner y cache Gradle.
 # - La APK Debug se publica antes de validar la firma de Release.
-# - Las regresiones y Lint se ejecutan despues, en B13.
+# - B13 valida el mismo commit en paralelo; no usa la APK firmada ni los artefactos del otro trabajo.
 #   - aurelis-prueba-debug      APK dev/debug de PRUEBA (clave de depuración)
 #   - aurelis-firmado-release   APK prod/release FIRMADO con tu clave
 #
@@ -190,7 +190,6 @@ jobs:
 
   estabilidad:
     name: B13 | Lint y pruebas adicionales
-    needs: [compilacion]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
