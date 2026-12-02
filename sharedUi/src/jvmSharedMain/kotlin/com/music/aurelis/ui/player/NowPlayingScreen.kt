@@ -1046,9 +1046,9 @@ fun NowPlayingScreen(
     var lyricsOpen by remember {
         mutableStateOf(restoredPlayerScreen == LastPlayerScreen.LYRICS)
     }
-    // Reading lyrics sideways automatically hides the status bar, independent
-    // of the general player preference. Closing lyrics, rotating back or
-    // dismissing the player restores the normal window behavior.
+    // Keep the landscape audio viewport stable while opening and closing
+    // lyrics. Changing the status inset mid-transition would remeasure both
+    // panes and cut the motion short; portrait uses the user's normal setting.
     val immersiveLandscapeLyrics = sideways && !videoMode
     HideStatusBar(hideStatusBar || immersiveLandscapeLyrics)
     val queueSlide = remember { mutableFloatStateOf(0f) }
@@ -1937,6 +1937,11 @@ fun NowPlayingScreen(
     // The sleeve, drawn over the faded player while it docks — see the sleeve.
     val sleeveLayer = rememberGraphicsLayer()
 
+    // The branch changes immediately on rotation, but the same player and
+    // panel state survive. Animate only the incoming layout's draw layer:
+    // keeping two full players would duplicate Canvas/video and lyric work.
+    val viewportMotion = rememberPlayerViewportMotion(sideways, reduceCreditsMotion || videoMode)
+
     // The player's own end of the docking, for whichever shape it takes: where
     // it sits on screen, the fade, and the artwork drawn over that fade.
     val dockHost: Modifier = Modifier
@@ -1986,6 +1991,7 @@ fun NowPlayingScreen(
         // bigger and higher than the bar's. One step of 255 is nothing to
         // look at and keeps the subtree drawing.
         .graphicsLayer { alpha = if (docking()) dockFade().coerceAtLeast(DOCK_FADE_FLOOR) else 1f }
+        .then(viewportMotion)
 
     // The ⋯ menu's frost for the drawers and popups over the player — see
     // [FrostedPlayerFrame], which records the player for it and draws them
@@ -2139,8 +2145,8 @@ fun NowPlayingScreen(
                             isPlaying = isPlaying,
                             onCanvasRenderedChange = { canvasRendered = it },
                             // A clip decoding behind a player on its way to the
-                            // bar is work nobody sees — see [dockMoving].
-                            pausedForTransition = dockMoving || overlayOpen.value,
+                            // bar or behind full-screen lyrics is work nobody sees.
+                            pausedForTransition = dockMoving || overlayOpen.value || lyricsOpen,
                             sleeveShape = landscapeArtShape,
                             // Let go of on the way to the mini player, whose
                             // cover sits flat in its bar.
@@ -2304,6 +2310,10 @@ fun NowPlayingScreen(
                                 }
                             },
                         )
+                    },
+                    onCloseLyrics = {
+                        if (lyricPicker.picking) lyricPicker.cancel()
+                        closeLyrics()
                     },
                     lyricsPane = {
                         LandscapeLyricsPane(

@@ -164,6 +164,8 @@ fun HomeScreen(
     /** Whether the Top Picks and mood artwork may animate — see [LocalArtworkMotion]. */
     artworkMotion: Boolean = true,
     offlineBanner: (@Composable () -> Unit)? = null,
+    intelligenceMixTitle: String? = null,
+    onPlayIntelligenceMix: ((List<Song>, String) -> Unit)? = null,
 ) {
     // Top Picks' pictures and motion wait for the feed — see LocalArtworkImages.
     val feedReady = state !is UiState.Loading
@@ -221,6 +223,8 @@ fun HomeScreen(
                         play = onPlayFavorites,
                         onOpenPick = onItemClick,
                         longPress = onItemLongPress,
+                        intelligenceMixTitle = intelligenceMixTitle,
+                        playIntelligence = onPlayIntelligenceMix,
                     )
                 }
             }

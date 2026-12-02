@@ -5,13 +5,14 @@ package com.music.aurelis.ui.player
 import com.music.aurelis.sharedui.resources.*
 
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -40,11 +41,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -57,11 +61,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -107,8 +115,8 @@ private val LANDSCAPE_GUTTER_COMPACT = 20.dp
 
 /**
  * How the right column hands over between the player, the lyrics and the
- * queue. The left column stays anchored; lyrics use a more expressive transition,
- * while other panes retain the short crossfade.
+ * queue. The left column stays anchored. Lyrics use their own full-window
+ * surface; switching between the two base panes stays a short crossfade.
  */
 private const val LANDSCAPE_PANE_FADE_IN_MS = 220
 private const val LANDSCAPE_PANE_FADE_IN_DELAY_MS = 90
@@ -133,9 +141,9 @@ private val LANDSCAPE_HANDLE_STRIP = 24.dp
  * Two columns of equal width. The left one is the same in every state: the
  * sleeve, and under it the lyrics / output / queue row with the output name —
  * the controls for *which* of the three the right column shows. The right one
- * is that one thing: the credits and transport, the lyric sheet or the queue.
- * Nothing else is drawn twice and nothing moves between columns, so opening
- * the lyrics or the queue is only ever the right column's page being turned.
+ * is either the credits and transport or the queue. Lyrics take over both
+ * columns temporarily, with the same artwork backdrop and a dedicated close
+ * action. Keep the base artwork mounted so closing lyrics doesn't reload it.
  *
  * Purely the arrangement. Every slot is built by [NowPlayingScreen], which is
  * where the state behind all of them lives — the same state the portrait
@@ -158,11 +166,19 @@ internal fun LandscapePlayerLayout(
     /** Credits and transport. [compact] is a phone-height window. */
     mainPane: @Composable (compact: Boolean) -> Unit,
     lyricsPane: @Composable () -> Unit,
+    onCloseLyrics: () -> Unit,
     queuePane: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val reduceMotion by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
-    Box(modifier = modifier.fillMaxSize()) {
+    val lyricsFocused = pane == PlayerPane.Lyrics
+    val ease = remember { CubicBezierEasing(0.22f, 0.85f, 0.25f, 1f) }
+    val controlsAlpha by animateFloatAsState(
+        targetValue = if (lyricsFocused) 0f else 1f,
+        animationSpec = if (reduceMotion) snap() else tween(260, easing = ease),
+        label = "landscapeBaseUnderLyrics",
+    )
+    Box(modifier = modifier.fillMaxSize().clipToBounds()) {
         background(Modifier.fillMaxSize())
 
         BoxWithConstraints(
@@ -183,6 +199,12 @@ internal fun LandscapePlayerLayout(
                 modifier = Modifier
                     .widthIn(max = LANDSCAPE_PLAYER_MAX_WIDTH)
                     .fillMaxSize()
+                    .graphicsLayer {
+                        alpha = controlsAlpha
+                        translationY = if (reduceMotion) 0f else -(1f - controlsAlpha) * 10.dp.toPx()
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    }
+                    .then(if (lyricsFocused) Modifier.clearAndSetSemantics {} else Modifier)
                     .padding(
                         top = LANDSCAPE_HANDLE_STRIP,
                         bottom = if (compact) 8.dp else 20.dp,
@@ -213,19 +235,10 @@ internal fun LandscapePlayerLayout(
                 }
 
                 AnimatedContent(
-                    targetState = pane,
+                    targetState = if (pane == PlayerPane.Queue) PlayerPane.Queue else PlayerPane.Main,
                     transitionSpec = {
                         if (reduceMotion) {
                             EnterTransition.None togetherWith ExitTransition.None
-                        } else if (initialState == PlayerPane.Lyrics || targetState == PlayerPane.Lyrics) {
-                            val direction = if (targetState == PlayerPane.Lyrics) 1 else -1
-                            val ease = CubicBezierEasing(0.22f, 0.85f, 0.25f, 1f)
-                            (slideInVertically(tween(480, easing = ease)) { direction * it / 5 } +
-                                fadeIn(tween(380, easing = ease)) +
-                                scaleIn(tween(480, easing = ease), initialScale = 0.94f)) togetherWith
-                                (slideOutVertically(tween(420, easing = ease)) { -direction * it / 6 } +
-                                    fadeOut(tween(420, easing = ease)) +
-                                    scaleOut(tween(420, easing = ease), targetScale = 0.96f))
                         } else {
                             fadeIn(
                                 tween(
@@ -250,18 +263,9 @@ internal fun LandscapePlayerLayout(
                         ) {
                             mainPane(compact)
                         }
-                        // The lyric sheet and the queue both reach back across
-                        // [PLAYER_GUTTER] on their own (see
-                        // [bleedHorizontally]), so that is the padding they
-                        // get: their scroll areas then run exactly to the
-                        // column's edges.
-                        PlayerPane.Lyrics -> Box(
-                            Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = PLAYER_GUTTER),
-                        ) {
-                            lyricsPane()
-                        }
+                        // The queue bleeds across [PLAYER_GUTTER] to fill this
+                        // column. Lyrics uses the full-window layer below.
+                        PlayerPane.Lyrics -> Unit // Lyrics owns the full-window layer below.
                         PlayerPane.Queue -> Box(
                             Modifier
                                 .fillMaxSize()
@@ -273,11 +277,63 @@ internal fun LandscapePlayerLayout(
                 }
             }
 
+            AnimatedVisibility(
+                visible = lyricsFocused,
+                modifier = Modifier.fillMaxSize(),
+                enter = if (reduceMotion) EnterTransition.None else
+                    slideInVertically(tween(320, easing = ease)) { it / 6 } + fadeIn(tween(245, easing = ease)),
+                exit = if (reduceMotion) ExitTransition.None else
+                    slideOutVertically(tween(280, easing = ease)) { it / 7 } + fadeOut(tween(215, easing = ease)),
+                label = "landscapeLyricsFocus",
+            ) {
+                Box(
+                    Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.42f))
+                        // Blank space belongs to the lyric surface, not the transport under it.
+                        .pointerInput(Unit) {
+                            awaitPointerEventScope { while (true) awaitPointerEvent() }
+                        },
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    Column(
+                        Modifier.widthIn(max = LANDSCAPE_PLAYER_MAX_WIDTH).fillMaxSize()
+                            .padding(horizontal = PLAYER_GUTTER)
+                            .padding(top = if (compact) 8.dp else 16.dp, bottom = if (compact) 8.dp else 20.dp),
+                    ) {
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(Res.string.open_lyrics),
+                                color = chromeWhite(1f),
+                                style = MaterialTheme.typography.titleMedium,
+                                modifier = Modifier.weight(1f),
+                            )
+                            IconButton(onClick = onCloseLyrics) {
+                                Box(
+                                    Modifier.size(34.dp).background(Color.White.copy(alpha = 0.12f), CircleShape),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.Close,
+                                        contentDescription = stringResource(Res.string.close_lyrics),
+                                        tint = chromeWhite(1f),
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                        }
+                        Box(Modifier.weight(1f).fillMaxWidth().clipToBounds()) { lyricsPane() }
+                    }
+                }
+            }
+
             // The sheet closes from a downward drag anywhere nothing else
             // claims, as it does in portrait; this is only the promise.
             Box(
                 Modifier
                     .align(Alignment.TopCenter)
+                    .graphicsLayer { alpha = controlsAlpha }
                     .offset(y = 8.dp)
                     .width(38.dp)
                     .height(5.dp)

@@ -343,7 +343,10 @@ import com.music.aurelis.data.YtMusicRepository
 import com.music.aurelis.data.TopPicks
 import com.music.aurelis.data.stats.ListeningStats
 import com.music.aurelis.ui.screens.DailyPicksTaste
-import com.music.aurelis.intelligence.AdaptiveTasteModel
+import com.music.aurelis.intelligence.HomeIntelligenceRanking
+import com.music.aurelis.intelligence.IntelligenceBudget
+import com.music.aurelis.intelligence.IntelligenceFeedRanker
+import com.music.aurelis.intelligence.LocalMusicIntelligence
 import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.data.stats.ReplaySummary
 import com.music.aurelis.data.stats.ArtistFacts
@@ -1439,30 +1442,37 @@ private fun AurelisApp(
             .distinctBy(Song::videoId).filterNot { it.isUnresolvedSpotify }
     }
     val genreFactsRevision by ArtistFacts.revision.collectAsStateWithLifecycle()
-    val dailyPicksTaste by produceState(DailyPicksTaste(), listeningTaste, songsForPicks, favoriteSongsForPicks, genreFactsRevision, hideTopPicks, useIntelligenceHome, useIntelligenceOnline, intelligenceSnapshot, intelligencePerformance) {
-        value = if (hideTopPicks) DailyPicksTaste() else withContext(Dispatchers.Default) {
+    val replayGenresAllowed by AppSettings.replayGenres.collectAsStateWithLifecycle()
+    val homeTastePolicy = Triple(useIntelligenceHome, useIntelligenceOnline, intelligenceSnapshot.resetEpoch)
+    val preparedHomeTaste by produceState<Pair<Triple<Boolean, Boolean, Long>, DailyPicksTaste>?>(
+        null, listeningTaste, songsForPicks, favoriteSongsForPicks, genreFactsRevision, replayGenresAllowed,
+        hideTopPicks, hideHomeVideos, homeTastePolicy, intelligenceSnapshot, intelligencePerformance, currentFeed, appForeground,
+    ) {
+        if (hideTopPicks || !appForeground || currentFeed != MainViewModel.Feed.HOME) return@produceState
+        val taste = withContext(Dispatchers.Default) {
             val history = listeningTaste
-            val model = if (useIntelligenceHome) intelligenceSnapshot.model() else AdaptiveTasteModel.EMPTY
-            val neural = if (useIntelligenceHome) intelligenceSnapshot.neural(
-                com.music.aurelis.intelligence.IntelligenceBudget.resolve(context, intelligencePerformance).examples
+            val budget = if (useIntelligenceHome) IntelligenceBudget.resolve(context, intelligencePerformance)
+                else IntelligenceBudget(0, 0)
+            val ranker = if (useIntelligenceHome) LocalMusicIntelligence.prepare(
+                intelligenceSnapshot, enabled = true, nowMs = android.os.SystemClock.elapsedRealtime(), budget = budget,
             ) else null
-            fun aiScore(song: Song): Double {
-                val learned = intelligenceSnapshot.tracks[song.localUri ?: song.videoId]
-                return model.boost(song.artist, song.albumName) +
-                    (neural?.boost(song.artist, song.albumName, learned?.acoustic) ?: 0.0) +
-                    if (learned?.rating == -1) -60.0 else 0.0
-            }
-            val knownSongs = (songsForPicks + favoriteSongsForPicks).associateBy(Song::videoId)
+            fun songKey(song: Song) = song.localUri?.takeIf { it.isNotBlank() } ?: song.videoId
+            val knownSongs = (songsForPicks + favoriteSongsForPicks).associateBy(::songKey)
             val youtubeId = Regex("[A-Za-z0-9_-]{11}")
             val heard = history?.songs.orEmpty().mapNotNull { entry ->
-                knownSongs[entry.song.videoId] ?: entry.song.takeIf {
+                knownSongs[songKey(entry.song)] ?: entry.song.takeIf {
                     it.videoId.matches(youtubeId) && !it.isUnresolvedSpotify
                 }
             }
             val playable = (heard + favoriteSongsForPicks + songsForPicks)
-                .filterNot { it.isUnresolvedSpotify }.distinctBy(Song::videoId)
+                .filterNot { it.isUnresolvedSpotify }.distinctBy(::songKey)
+            val aiCandidates = if (hideHomeVideos) playable.filterNot { it.isVideo } else playable
+            val ranking = ranker?.let { IntelligenceFeedRanker.home(it, aiCandidates, useIntelligenceOnline) }
+                ?: HomeIntelligenceRanking()
             val genreCache = mutableMapOf<String, List<String>>()
-            fun genresOf(artist: String) = genreCache.getOrPut(artist) { ArtistFacts.genresFor(artist) }
+            fun genresOf(artist: String) = genreCache.getOrPut(artist) {
+                ArtistFacts.genresFor(ListeningStats.primaryArtist(artist) ?: artist)
+            }
             val genreScores = linkedMapOf<String, Long>()
             history?.artists.orEmpty().forEach { artist ->
                 genresOf(artist.title).distinct().forEach { genre ->
@@ -1474,30 +1484,55 @@ private fun AurelisApp(
                     genreScores[genre] = (genreScores[genre] ?: 0L) + 60_000L
                 }
             }
-            val genres = genreScores.entries.sortedByDescending { it.value }.map { it.key }.take(12)
+            val learnedGenres = if (useIntelligenceHome && useIntelligenceOnline) {
+                IntelligenceFeedRanker.preferredGenres(intelligenceSnapshot.tracks.values, ::genresOf)
+            } else emptyList()
+            val genres = (learnedGenres + genreScores.entries.sortedByDescending { it.value }.map { it.key })
+                .distinct().take(12)
             val mixes = genres.mapNotNull { genre ->
                 val candidates = playable.filter { song -> genresOf(song.artist).any { it.equals(genre, ignoreCase = true) } }
-                val tracks = (if (useIntelligenceHome) {
-                    // Keep the conventional ordering of online items unless explicitly opted in.
-                    if (useIntelligenceOnline) candidates.sortedByDescending(::aiScore)
-                    else {
-                        val local = candidates.filter { it.localUri != null }
-                            .sortedByDescending(::aiScore).iterator()
-                        candidates.map { if (it.localUri != null) local.next() else it }
-                    }
-                } else candidates).take(60)
+                val tracks = IntelligenceFeedRanker.reorderHomeMix(candidates, ranking).take(60)
                 if (tracks.size >= 3) genre to tracks else null
             }.take(3).toMap()
             val artists = (history?.artists.orEmpty().map { it.title } + favoriteSongsForPicks.map { it.artist })
                 .filter { it.isNotBlank() }.distinct()
-            if (useIntelligenceHome) IntelligenceMemory.evaluated(intelligenceSnapshot.revision, home = true, candidates = playable.size, neural = neural)
+            val model = if (useIntelligenceOnline) intelligenceSnapshot.model() else null
+            if (ranker != null) IntelligenceMemory.evaluated(
+                ranker.sourceRevision, home = true, candidates = ranking.orderById.size,
+                neural = intelligenceSnapshot.neural(budget.examples),
+            )
             DailyPicksTaste(
-                artists = (if (useIntelligenceOnline) artists.sortedByDescending { model.boost(it, null) } else artists).take(24),
+                artists = (if (model == null) artists else artists.sortedByDescending { model.boost(it, null) }).take(24),
                 albums = history?.albums.orEmpty().map { it.title }.take(24),
                 genres = genres,
                 genreMixes = mixes,
+                intelligenceMix = ranking.mix,
             )
         }
+        value = homeTastePolicy to taste
+    }
+    val dailyPicksTaste = preparedHomeTaste?.takeIf { it.first == homeTastePolicy }?.second ?: DailyPicksTaste()
+    // Explore reads cached metadata only. Never let a Replay aggregate restore a
+    // genre preference after clearing the independent Intelligence memory.
+    val exploreTastePolicy = Triple(intelligenceEnabled, replayGenresAllowed, intelligenceSnapshot.resetEpoch)
+    val preparedExplore by produceState<Pair<Triple<Boolean, Boolean, Long>, List<String>>?>(
+        null, currentFeed, appForeground, exploreTastePolicy, intelligenceSnapshot, genreFactsRevision,
+    ) {
+        if (!appForeground || currentFeed != MainViewModel.Feed.EXPLORE) return@produceState
+        value = exploreTastePolicy to if (intelligenceEnabled && replayGenresAllowed) {
+            withContext(Dispatchers.Default) {
+                IntelligenceFeedRanker.preferredGenres(intelligenceSnapshot.tracks.values) { artist ->
+                    ArtistFacts.genresFor(ListeningStats.primaryArtist(artist) ?: artist)
+                }
+            }
+        } else emptyList()
+    }
+    val exploreGenres = preparedExplore?.takeIf { it.first == exploreTastePolicy }?.second.orEmpty()
+    val filteredExplore = remember(intelligenceEnabled, exploreState, exploreGenres) {
+        val loaded = exploreState as? UiState.Success
+        if (intelligenceEnabled && loaded != null) {
+            UiState.Success(IntelligenceFeedRanker.filterExplore(loaded.data, exploreGenres))
+        } else exploreState
     }
     // The lead shelf is listening history, so opening Home after playing
     // something is exactly when it needs re-fetching.
@@ -3716,6 +3751,10 @@ private fun AurelisApp(
                                 onPlayFavorites = { songs, label ->
                                     playFrom(songs.shuffled(), 0, QueueSource(label, PlaybackSourceType.HOME))
                                 },
+                                intelligenceMixTitle = stringResource(R.string.intelligence_title),
+                                onPlayIntelligenceMix = { songs, label ->
+                                    playFrom(songs, 0, QueueSource(label, PlaybackSourceType.HOME))
+                                },
                                 onMoodClick = playMood.takeUnless { hideHomeMoods },
                                 onMoodsShowAll = { navigator.push(AppRoute.Moods) },
                                 // Nothing on Home is seen while the greeting covers it.
@@ -3756,7 +3795,10 @@ private fun AurelisApp(
                                     contentPadding = listPadding,
                                 )
                             } ?: ExploreScreen(
-                                state = exploreState,
+                                state = filteredExplore,
+                                emptyMessage = if (intelligenceEnabled) stringResource(
+                                    if (exploreGenres.isEmpty()) R.string.intelligence_no_data else R.string.nothing_to_explore,
+                                ) else null,
                                 offlineBanner = offlineBanner,
                                 listState = exploreListState,
                                 onCategoryClick = viewModel::openMoodGenre,

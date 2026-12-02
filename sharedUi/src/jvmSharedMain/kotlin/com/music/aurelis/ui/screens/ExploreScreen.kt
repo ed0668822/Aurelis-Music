@@ -71,6 +71,7 @@ fun ExploreScreen(
     /** The big "Explore" heading; the desktop's pages carry none. */
     showTitle: Boolean = true,
     offlineBanner: (@Composable () -> Unit)? = null,
+    emptyMessage: String? = null,
 ) {
     PullToRefresh(
         refreshing = refreshing,
@@ -114,6 +115,9 @@ fun ExploreScreen(
                         val rows = state.data.flatMap(MoodGenreSection::items)
                             .distinctBy { it.browseId to it.params }
                             .chunked(columns)
+                        if (rows.isEmpty() && emptyMessage != null) item(key = "explore-empty") {
+                            MessageState(emptyMessage)
+                        }
                         items(rows, key = { row -> row.first().let { "${it.browseId}|${it.params}" } }) { row ->
                             MoodGenreRow(row = row, columns = columns, onCategoryClick = onCategoryClick)
                         }

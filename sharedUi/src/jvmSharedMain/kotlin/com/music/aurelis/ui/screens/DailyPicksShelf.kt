@@ -68,6 +68,7 @@ data class DailyPicksTaste(
     val albums: List<String> = emptyList(),
     val genres: List<String> = emptyList(),
     val genreMixes: Map<String, List<Song>> = emptyMap(),
+    val intelligenceMix: List<Song> = emptyList(),
 )
 
 private data class DailyPicks(
@@ -152,10 +153,13 @@ internal fun DailyPicksShelf(
     play: (List<Song>, String) -> Unit,
     onOpenPick: (ShelfItem, String) -> Unit,
     longPress: ((ShelfItem) -> Unit)?,
+    intelligenceMixTitle: String?,
+    playIntelligence: ((List<Song>, String) -> Unit)?,
 ) {
     val day = LocalDate.now().toEpochDay()
     val picks = remember(feed, library, localAlbums, day, taste) { buildDailyPicks(feed, library, localAlbums, day, taste) }
-    if (favorites.isEmpty() && picks.featured.isEmpty() && taste.genreMixes.isEmpty()) return
+    val showIntelligence = intelligenceMixTitle != null && playIntelligence != null && taste.intelligenceMix.isNotEmpty()
+    if (favorites.isEmpty() && picks.featured.isEmpty() && taste.genreMixes.isEmpty() && !showIntelligence) return
 
     val sectionTitle = stringResource(Res.string.top_picks_for_you)
     val showAll = stringResource(Res.string.show_all)
@@ -207,7 +211,19 @@ internal fun DailyPicksShelf(
         }
         label
     }
-    val mixCards = listOfNotNull(mixCard) + genreCards
+    val intelligenceCard: (@Composable (Dp) -> Unit)? = if (showIntelligence) {
+        { width ->
+            val label = requireNotNull(intelligenceMixTitle)
+            val mixArtists = remember(taste.intelligenceMix) {
+                taste.intelligenceMix.map(Song::artist).filter { it.isNotBlank() }.distinct().take(3).joinToString(", ")
+            }
+            PickBanner(width, label, madeForYou, mixArtists, label.hashCode(), onClick = {
+                expanded = false
+                playIntelligence?.invoke(taste.intelligenceMix, label)
+            })
+        }
+    } else null
+    val mixCards = listOfNotNull(intelligenceCard, mixCard) + genreCards
 
     Column(Modifier.padding(bottom = 24.dp)) {
         Row(
