@@ -33,6 +33,7 @@ expected = {
     "loopMixRendererNativeMethodsResolve",
     "optionalDsdAndBitPerfectLibrariesLoad",
     "opensAndClosesSettingsWithLiquidGlass",
+    "opensIntelligenceWithoutStartingDownload",
 }
 passed = set()
 for report in Path("app/build/outputs/androidTest-results/connected").rglob("TEST-*.xml"):

@@ -11,6 +11,7 @@ import androidx.work.workDataOf
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.Operation
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -193,23 +194,24 @@ class ModelDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
         internal fun workInfos(context: Context) =
             WorkManager.getInstance(context).getWorkInfosForUniqueWorkFlow(WORK)
 
-        internal fun cancel(context: Context) {
+        internal fun cancel(context: Context): Operation =
             WorkManager.getInstance(context).cancelUniqueWork(WORK)
-        }
 
         internal fun activeNetworkIsMetered(context: Context): Boolean =
-            context.getSystemService(ConnectivityManager::class.java)?.let {
-                it.activeNetwork != null && it.isActiveNetworkMetered
-            } ?: false
+            runCatching {
+                context.getSystemService(ConnectivityManager::class.java)?.let {
+                    it.activeNetwork != null && it.isActiveNetworkMetered
+                } ?: false
+            }.getOrDefault(true)
 
-        internal fun download(context: Context, allowMetered: Boolean = false) {
+        internal fun download(context: Context, allowMetered: Boolean = false): Operation {
             val request = OneTimeWorkRequestBuilder<ModelDownloadWorker>()
                 .setConstraints(Constraints.Builder()
                     .setRequiredNetworkType(if (allowMetered) NetworkType.CONNECTED else NetworkType.UNMETERED)
                     .build())
                 .addTag("$ORDER_TAG${System.currentTimeMillis()}")
                 .build()
-            WorkManager.getInstance(context).enqueueUniqueWork(WORK, ExistingWorkPolicy.KEEP, request)
+            return WorkManager.getInstance(context).enqueueUniqueWork(WORK, ExistingWorkPolicy.KEEP, request)
         }
 
         private const val ORDER_TAG = "model-download-epoch:"

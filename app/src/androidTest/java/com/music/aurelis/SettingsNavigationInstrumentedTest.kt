@@ -2,6 +2,7 @@
 
 package com.music.aurelis
 
+import android.os.Bundle
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.core.app.ActivityScenario
@@ -54,6 +55,81 @@ class SettingsNavigationInstrumentedTest {
         }
     }
 
+    @Test
+    fun opensIntelligenceWithoutStartingDownload() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val oldOnboarding = AppSettings.onboardingComplete.value
+        val oldPresence = AppSettings.shareLivePresence.value
+        instrumentation.runOnMainSync {
+            AppSettings.onboardingComplete.value = true
+            AppSettings.shareLivePresence.value = false
+        }
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                scenario.onActivity { activity ->
+                    avatarLabel = activity.getString(R.string.account_integrations)
+                    closeLabel = activity.getString(R.string.close)
+                    laterLabel = activity.getString(R.string.later)
+                    searchLabel = activity.getString(R.string.settings_search_hint)
+                    modelLabel = activity.getString(R.string.intelligence_model_card_title)
+                    downloadLabel = activity.getString(R.string.download_now)
+                    backLabel = activity.getString(R.string.back)
+                }
+                assertIdleDownload()
+                click(avatarLabel)
+                await(closeLabel)
+                // Use the same Settings search as the user. This is independent
+                // of emulator height and never presses the actual download button.
+                enterSearch("onnx")
+                click(modelLabel)
+                await(downloadLabel)
+                assertIdleDownload()
+                click(backLabel)
+                await(closeLabel)
+            }
+        } finally {
+            instrumentation.runOnMainSync {
+                AppSettings.onboardingComplete.value = oldOnboarding
+                AppSettings.shareLivePresence.value = oldPresence
+            }
+        }
+    }
+
+    private fun assertIdleDownload() {
+        org.junit.Assert.assertEquals(
+            com.music.aurelis.intelligence.model.BetaDownloadStatus.Idle,
+            com.music.aurelis.intelligence.model.BetaDownloadControls.status.value,
+        )
+    }
+
+    private fun enterSearch(query: String) {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val deadline = SystemClock.uptimeMillis() + 7_000L
+        do {
+            val input = findEditable(automation.rootInActiveWindow)
+            if (input != null && input.performAction(
+                    AccessibilityNodeInfo.ACTION_SET_TEXT,
+                    Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, query) },
+                )
+            ) return
+            SystemClock.sleep(150)
+        } while (SystemClock.uptimeMillis() < deadline)
+        throw AssertionError("No editable Settings search labelled '$searchLabel'")
+    }
+
+    private fun findEditable(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
+        if (node == null || !node.isVisibleToUser) return null
+        if (node.isEditable) return node
+        for (index in 0 until node.childCount) {
+            findEditable(node.getChild(index))?.let { return it }
+        }
+        return null
+    }
+
+    private lateinit var modelLabel: String
+    private lateinit var downloadLabel: String
+    private lateinit var searchLabel: String
+    private lateinit var backLabel: String
     private lateinit var avatarLabel: String
     private lateinit var closeLabel: String
     private lateinit var laterLabel: String

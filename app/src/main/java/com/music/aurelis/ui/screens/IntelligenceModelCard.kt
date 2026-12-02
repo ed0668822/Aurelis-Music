@@ -21,7 +21,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -33,34 +32,32 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.work.WorkInfo
 import com.music.aurelis.R
+import com.music.aurelis.intelligence.model.BetaDownloadControls
+import com.music.aurelis.intelligence.model.BetaDownloadStatus
 import com.music.aurelis.intelligence.model.ModelDownloadWorker
 
 @Composable
 internal fun IntelligenceModelCard() {
     val context = LocalContext.current.applicationContext
-    val flow = remember(context) { ModelDownloadWorker.workInfos(context) }
-    val workInfos by flow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val download by BetaDownloadControls.status.collectAsStateWithLifecycle()
     val downloaded by ModelDownloadWorker.downloadedVersion.collectAsStateWithLifecycle()
     var confirmMetered by rememberSaveable { mutableStateOf(false) }
 
-    // WorkManager owns this state, so leaving Settings or recreating the UI
-    // does not cancel a download or lose its terminal result.
-    val work = workInfos.filter { !it.state.isFinished }.maxByOrNull { ModelDownloadWorker.order(it) }
-        ?: workInfos.maxByOrNull { ModelDownloadWorker.order(it) }
-    val running = work?.state == WorkInfo.State.RUNNING
-    val busy = work?.state?.isFinished == false
-    val percent = work?.progress?.getInt(ModelDownloadWorker.KEY_PROGRESS, -1) ?: -1
-    val failure = work?.state == WorkInfo.State.FAILED
+    // Like AutoMix, this card renders a snapshot. Opening the screen never
+    // initializes the scheduler or starts network or disk work.
+    val running = download is BetaDownloadStatus.Running
+    val busy = running || download == BetaDownloadStatus.Queued || download == BetaDownloadStatus.Starting
+    val percent = (download as? BetaDownloadStatus.Running)?.percent ?: -1
+    val failure = download as? BetaDownloadStatus.Failed
     val configured = ModelDownloadWorker.catalogConfigured
     val status = when {
         !configured -> stringResource(R.string.intelligence_model_failed_empty)
         running && percent == 100 -> stringResource(R.string.intelligence_model_download_verify)
         running && percent >= 0 -> stringResource(R.string.intelligence_model_download_progress, percent)
-        running -> stringResource(R.string.checking)
+        running || download == BetaDownloadStatus.Starting -> stringResource(R.string.checking)
         busy -> stringResource(R.string.intelligence_model_download_queued)
-        failure -> stringResource(when (work?.outputData?.getInt(ModelDownloadWorker.KEY_ERROR, 0)) {
+        failure != null -> stringResource(when (failure.reason) {
             ModelDownloadWorker.ERROR_NETWORK -> R.string.intelligence_model_failed_network
             ModelDownloadWorker.ERROR_SECURITY -> R.string.intelligence_model_failed_security
             ModelDownloadWorker.ERROR_STORAGE -> R.string.intelligence_model_failed_storage
@@ -70,7 +67,7 @@ internal fun IntelligenceModelCard() {
         else -> null
     }
     val action = when {
-        failure -> R.string.retry
+        failure != null -> R.string.retry
         downloaded != null -> R.string.intelligence_model_beta_check
         else -> R.string.download_now
     }
@@ -99,7 +96,7 @@ internal fun IntelligenceModelCard() {
                         liveRegion = LiveRegionMode.Polite
                     },
                     style = MaterialTheme.typography.bodyMedium,
-                    color = if (failure) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (failure != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             if (running) {
@@ -109,14 +106,14 @@ internal fun IntelligenceModelCard() {
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
             }
-            if (busy) {
-                TextButton(onClick = { ModelDownloadWorker.cancel(context) }) { Text(stringResource(R.string.cancel)) }
-            } else {
+            if (busy && download != BetaDownloadStatus.Starting) {
+                TextButton(onClick = { BetaDownloadControls.cancel(context) }) { Text(stringResource(R.string.cancel)) }
+            } else if (!busy) {
                 Button(
                     enabled = configured,
                     onClick = {
                         if (ModelDownloadWorker.activeNetworkIsMetered(context)) confirmMetered = true
-                        else ModelDownloadWorker.download(context)
+                        else BetaDownloadControls.download(context)
                     },
                 ) { Text(stringResource(action)) }
             }
@@ -130,7 +127,7 @@ internal fun IntelligenceModelCard() {
             confirmButton = {
                 TextButton(onClick = {
                     confirmMetered = false
-                    ModelDownloadWorker.download(context, allowMetered = true)
+                    BetaDownloadControls.download(context, allowMetered = true)
                 }) { Text(stringResource(R.string.download_now)) }
             },
             dismissButton = {
