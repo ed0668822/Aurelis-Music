@@ -432,6 +432,7 @@ object AppSettings {
     val equalizerPreset = MutableStateFlow(EqualizerPreset.FLAT)
 
     val playbackSpeed = MutableStateFlow(1.0f)
+    val amoledBlack = MutableStateFlow(false)
     val themeMode = MutableStateFlow(ThemeMode.SYSTEM)
     val appFont = MutableStateFlow(AppFont.LEGACY)
 
@@ -1082,6 +1083,7 @@ object AppSettings {
         equalizerBands.value = readEqualizerBands()
         equalizerPreset.value = EqualizerPreset.matching(equalizerBands.value)
         playbackSpeed.value = prefs.getFloat(KEY_SPEED, 1.0f)
+        amoledBlack.value = prefs.getBoolean(KEY_AMOLED, false)
         themeMode.value = runCatching {
             ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: "SYSTEM")
         }.getOrDefault(ThemeMode.SYSTEM)
@@ -1569,6 +1571,11 @@ object AppSettings {
     fun setShowListenTogetherButton(value: Boolean) {
         showListenTogetherButton.value = value
         prefs.edit().putBoolean(KEY_LISTEN_TOGETHER_BUTTON, value).apply()
+    }
+
+    fun setAmoledBlack(value: Boolean) {
+        amoledBlack.value = value
+        prefs.edit().putBoolean(KEY_AMOLED, value).apply()
     }
 
     fun setThemeMode(value: ThemeMode) {
@@ -2533,6 +2540,7 @@ object AppSettings {
     private const val KEY_EQ_BALANCE = "equalizer_balance"
     private const val KEY_EQ_BANDS = "equalizer_bands"
     private const val KEY_SPEED = "playback_speed"
+    private const val KEY_AMOLED = "amoled_black"
     private const val KEY_THEME = "theme_mode"
     private const val KEY_APP_FONT = "app_font"
     private const val KEY_AUTOPLAY = "autoplay"

@@ -5,6 +5,7 @@ package com.music.aurelis.ui.screens
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -76,7 +77,7 @@ internal enum class IntelligenceSettingsPage(val title: Int) {
     PROFILE(R.string.intelligence_profile_title),
     ADVANCED(R.string.intelligence_advanced_title),
     DIAGNOSTICS(R.string.intelligence_diagnostics),
-    AUTOMIX(R.string.automix),
+    AUTOMIX(R.string.smart_mix_title),
     AUTOPLAY(R.string.intelligence_autoplay_title),
 }
 
@@ -102,7 +103,7 @@ internal fun IntelligenceProfileContent(
     }
 
     MusicProfileHeader(displayName, avatarUrl, reduceMotion)
-    MusicProfileReplay()
+    MusicProfileReplay(reduceMotion)
     SettingsGroup(
         header = stringResource(R.string.intelligence_knowledge),
         footer = stringResource(R.string.intelligence_profile_private),
@@ -152,6 +153,27 @@ internal fun IntelligenceProfileContent(
 }
 
 @Composable
+internal fun IntelligenceEmblem(enabled: Boolean, reduceMotion: Boolean) {
+    val palette = MaterialTheme.colorScheme
+    val ink = if (enabled) palette.primary else palette.onSurfaceVariant
+    val reveal = remember(enabled, reduceMotion) { Animatable(if (reduceMotion) 1f else 0f) }
+    LaunchedEffect(reveal) {
+        if (!reduceMotion) reveal.animateTo(1f, tween(340))
+    }
+    Box(
+        Modifier.size(44.dp).clip(RoundedCornerShape(15.dp))
+            .background(Brush.linearGradient(listOf(ink.copy(alpha = 0.18f), palette.secondary.copy(alpha = 0.08f)))),
+        contentAlignment = Alignment.Center,
+    ) {
+        SettingsGlyph(R.drawable.settings_intelligence, ink, Modifier.size(28.dp).graphicsLayer {
+            scaleX = 0.82f + 0.18f * reveal.value
+            scaleY = scaleX
+            rotationZ = (reveal.value - 1f) * 8f
+        })
+    }
+}
+
+@Composable
 private fun MusicProfileHeader(displayName: String, avatarUrl: String?, reduceMotion: Boolean) {
     val palette = MaterialTheme.colorScheme
     val context = LocalContext.current
@@ -172,16 +194,16 @@ private fun MusicProfileHeader(displayName: String, avatarUrl: String?, reduceMo
                     alpha = motion.value
                     translationY = (1f - motion.value) * 10.dp.toPx()
                 }
-                .background(Brush.horizontalGradient(listOf(palette.primary.copy(alpha = 0.14f), palette.surfaceContainer)))
+                .background(Brush.linearGradient(listOf(palette.primary.copy(alpha = 0.20f), palette.surfaceVariant, palette.secondary.copy(alpha = 0.12f))))
                 .padding(horizontal = 20.dp, vertical = 22.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Box(
-                Modifier.size(64.dp).clip(CircleShape).background(palette.primary.copy(alpha = 0.12f)),
+                Modifier.size(64.dp).border(2.dp, Brush.linearGradient(listOf(palette.primary, palette.secondary)), CircleShape).padding(4.dp).clip(CircleShape).background(palette.primary.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center,
             ) {
-                SettingsGlyph(R.drawable.settings_profile, palette.primary, Modifier.size(30.dp))
+                SettingsGlyph(R.drawable.settings_intelligence, palette.primary, Modifier.size(30.dp))
                 if (avatar != null) {
                     AsyncImage(avatar, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 }
@@ -211,7 +233,7 @@ private sealed interface ProfileReplayState {
 private val musicProfilePeriods = listOf(ReplayPeriod.THIS_MONTH, ReplayPeriod.THIS_YEAR, ReplayPeriod.ALL_TIME)
 
 @Composable
-private fun MusicProfileReplay() {
+private fun MusicProfileReplay(reduceMotion: Boolean) {
     var period by rememberSaveable { mutableStateOf(ReplayPeriod.THIS_MONTH) }
     val state = key(period) {
         val result by produceState<ProfileReplayState>(ProfileReplayState.Loading) {
@@ -252,15 +274,19 @@ private fun MusicProfileReplay() {
                 subtitle = stringResource(R.string.replay_private_counting),
             )
             RowDivider()
-            MusicProfileChart(stringResource(R.string.top_artists), replay.artists, empty)
+            MusicProfileChart(stringResource(R.string.top_artists), replay.artists, empty, reduceMotion)
             RowDivider()
-            MusicProfileChart(stringResource(R.string.top_genres), replay.genres, empty)
+            MusicProfileChart(stringResource(R.string.top_genres), replay.genres, empty, reduceMotion)
         }
     }
 }
 
 @Composable
-private fun MusicProfileChart(title: String, items: List<RankedEntry>, empty: String) {
+private fun MusicProfileChart(title: String, items: List<RankedEntry>, empty: String, reduceMotion: Boolean) {
+    val progress = remember(items, reduceMotion) { Animatable(if (reduceMotion) 1f else 0f) }
+    LaunchedEffect(progress) {
+        if (!reduceMotion) progress.animateTo(1f, tween(420))
+    }
     val best = items.take(5)
     val maximum = best.maxOfOrNull { it.ms }?.coerceAtLeast(1L) ?: 1L
     val colors = MaterialTheme.colorScheme
@@ -282,7 +308,7 @@ private fun MusicProfileChart(title: String, items: List<RankedEntry>, empty: St
                 }
                 Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(colors.primary.copy(alpha = 0.12f))) {
                     val fraction = (entry.ms.toDouble() / maximum).coerceIn(0.0, 1.0).toFloat()
-                    Box(Modifier.fillMaxWidth(fraction).fillMaxHeight().background(colors.primary.copy(alpha = 0.82f)))
+                    Box(Modifier.fillMaxWidth(fraction * progress.value).fillMaxHeight().background(Brush.horizontalGradient(listOf(colors.primary, colors.secondary))))
                 }
             }
         }

@@ -18,6 +18,10 @@ import android.text.format.Formatter
 import android.os.Build
 import android.provider.Settings
 import android.widget.Toast
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -259,6 +263,7 @@ fun SettingsScreen(
     val nerdStats by AppSettings.showNerdStats.collectAsStateWithLifecycle()
     val showBestPart by AppSettings.showBestPart.collectAsStateWithLifecycle()
     val listenTogetherButton by AppSettings.showListenTogetherButton.collectAsStateWithLifecycle()
+    val amoledBlack by AppSettings.amoledBlack.collectAsStateWithLifecycle()
     val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val disableBlendEffects by AppSettings.disableBlendEffects.collectAsStateWithLifecycle()
@@ -491,13 +496,15 @@ fun SettingsScreen(
     }
 
     val autoMixControls: @Composable (SettingsSearch) -> Unit = { autoMixSearch ->
-        SearchableSettingsGroup(autoMixSearch, header = stringResource(R.string.automix)) {
-            val automixTitle = stringResource(R.string.automix)
-            row(automixTitle, "crossfade", "smart fade", "mix") {
+        SearchableSettingsGroup(autoMixSearch) {
+            val automixTitle = stringResource(R.string.smart_mix_title)
+            row(automixTitle, "automix", "crossfade", "smart fade", "mix") {
                 BypassedByBitPerfect(bitPerfectReady) {
                     SettingsRow(
                         icon = SfIcons.Waves,
                         title = automixTitle,
+                        badge = stringResource(R.string.intelligence_beta),
+                        iconTint = MaterialTheme.colorScheme.secondary,
                         subtitle = if (smartFade) {
                             stringResource(R.string.automix_enabled_subtitle)
                         } else {
@@ -552,12 +559,21 @@ fun SettingsScreen(
         }
     }
 
+    val entrance = remember(section, intelligencePage, reduceAnimation) {
+        Animatable(if (reduceAnimation) 1f else 0f)
+    }
+    LaunchedEffect(entrance) {
+        if (!reduceAnimation) entrance.animateTo(1f, tween(240))
+    }
     SettingsPageLayout(
         title = stringResource(intelligencePage?.title ?: section?.title ?: R.string.settings),
         root = section == null && intelligencePage == null,
         scrollState = if (intelligencePage == null) scrollState else intelligenceDetailScroll,
         onNavigateBack = if (intelligencePage == null) onClose else closeIntelligencePage,
-        modifier = modifier,
+        modifier = modifier.graphicsLayer {
+            alpha = 0.70f + entrance.value * 0.30f
+            translationY = (1f - entrance.value) * 8.dp.toPx()
+        },
     ) {
         when (intelligencePage) {
             IntelligenceSettingsPage.PROFILE -> {
@@ -1054,7 +1070,7 @@ fun SettingsScreen(
             SearchableSettingsGroup(search, header = title) {
                 row(title, "ai", "ia", "beta", "recommendations", "machine learning") {
                     SettingsRow(
-                        iconPainter = painterResource(R.drawable.settings_intelligence),
+                        iconContent = { IntelligenceEmblem(intelligenceEnabled, reduceAnimation) },
                         title = title,
                         badge = stringResource(R.string.intelligence_beta),
                         subtitle = stringResource(aiState) + " · " + stringResource(R.string.intelligence_profile_private),
@@ -1087,17 +1103,23 @@ fun SettingsScreen(
                     SettingsRow(
                         icon = Icons.Rounded.PlaylistPlay,
                         title = autoplayTitle,
+                        value = stringResource(if (autoplayEnabled) R.string.enabled else R.string.off),
+                        iconTint = MaterialTheme.colorScheme.secondary,
+                        subtitle = stringResource(R.string.intelligence_autoplay_description),
                         onClick = { intelligencePage = IntelligenceSettingsPage.AUTOPLAY },
                     )
                 }
-                val autoMixTitle = stringResource(R.string.automix)
+                val autoMixTitle = stringResource(R.string.smart_mix_title)
                 row(autoMixTitle, stringResource(R.string.automix_performance),
                     stringResource(R.string.automix_artwork_transition),
                     stringResource(R.string.automix_mini_artwork_transition),
-                    "crossfade", "smart fade", "mix", "cpu", "battery") {
+                    "automix", "crossfade", "smart fade", "mix", "cpu", "battery") {
                     SettingsRow(
                         icon = SfIcons.Waves,
                         title = autoMixTitle,
+                        value = stringResource(if (smartFade) R.string.enabled else R.string.off),
+                        badge = stringResource(R.string.intelligence_beta),
+                        iconTint = MaterialTheme.colorScheme.secondary,
                         onClick = { intelligencePage = IntelligenceSettingsPage.AUTOMIX },
                     )
                 }
@@ -1129,11 +1151,14 @@ fun SettingsScreen(
 
         if (section == SettingsCategory.PLAYBACK) {
             SearchableSettingsGroup(search) {
-                val autoMixTitle = stringResource(R.string.automix)
-                row(autoMixTitle) {
+                val autoMixTitle = stringResource(R.string.smart_mix_title)
+                row(autoMixTitle, "automix") {
                     SettingsRow(
                         icon = SfIcons.Waves,
                         title = autoMixTitle,
+                        value = stringResource(if (smartFade) R.string.enabled else R.string.off),
+                        badge = stringResource(R.string.intelligence_beta),
+                        iconTint = MaterialTheme.colorScheme.secondary,
                         onClick = { intelligencePage = IntelligenceSettingsPage.AUTOMIX },
                     )
                 }
@@ -1239,6 +1264,15 @@ fun SettingsScreen(
                     selectedIndex = ThemeMode.entries.indexOf(theme),
                     onSelect = { AppSettings.setThemeMode(ThemeMode.entries[it]) },
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
+            val amoledTitle = stringResource(R.string.amoled_background)
+            row(amoledTitle, "amoled", "oled") {
+                SettingsRow(
+                    icon = Icons.Rounded.Brightness4,
+                    title = amoledTitle,
+                    trailing = { IosSwitch(checked = amoledBlack, onCheckedChange = AppSettings::setAmoledBlack) },
+                    onClick = { AppSettings.setAmoledBlack(!amoledBlack) },
                 )
             }
             val fontTitle = stringResource(R.string.font)
@@ -2798,7 +2832,7 @@ internal fun SettingsGroup(
 ) {
     if (header != null) {
         Text(
-            text = header.uppercase(Locale.ROOT),
+            text = header,
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(
@@ -2812,12 +2846,21 @@ internal fun SettingsGroup(
         Spacer(Modifier.height(topSpacing))
     }
     val sheetStyle = LocalSettingsSheetStyle.current
+    val shape = if (sheetStyle) SettingsCardShape else GroupShape
+    val palette = MaterialTheme.colorScheme
+    val glass = com.music.aurelis.ui.components.LocalLiquidGlassEnabled.current && isGlassSupported()
+    val glassFinish = if (glass) {
+        Modifier.background(Brush.linearGradient(listOf(
+            palette.primary.copy(alpha = 0.065f), Color.Transparent, palette.secondary.copy(alpha = 0.045f),
+        ))).border(1.dp, palette.primary.copy(alpha = 0.14f), shape)
+    } else Modifier
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = GROUP_INSET)
-            .clip(if (sheetStyle) SettingsCardShape else GroupShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .clip(shape)
+            .background(palette.surfaceVariant)
+            .then(glassFinish),
     ) {
         content()
     }
@@ -2999,13 +3042,14 @@ internal fun SettingsSubRow(
 /** Marks the connection whose ceiling is actually in force right now. */
 @Composable
 internal fun Badge(text: String) {
+    val beta = text == stringResource(R.string.intelligence_beta)
     Text(
-        text = text.uppercase(Locale.ROOT),
+        text = text,
         style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.primary,
+        color = if (beta) settingsIconColor(0xFFFFD18A, 0xFF744500) else MaterialTheme.colorScheme.secondary,
         modifier = Modifier
-            .clip(RoundedCornerShape(5.dp))
-            .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
+            .clip(RoundedCornerShape(50))
+            .background(if (beta) settingsIconColor(0xFF392A16, 0xFFFFE6B7) else MaterialTheme.colorScheme.secondary.copy(alpha = 0.12f))
             .padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }
@@ -3140,7 +3184,7 @@ enum class SettingsCategory(
 ) {
     DOWNLOADS(R.string.downloads, R.drawable.settings_downloads, 0xFF81C784, 0xFF2E7D32),
     PLAYBACK(R.string.playback, R.drawable.settings_playback, 0xFF7986CB, 0xFF283593),
-    INTELLIGENCE(R.string.intelligence_title, R.drawable.settings_intelligence, 0xFFB39DDB, 0xFF5E35B1),
+    INTELLIGENCE(R.string.intelligence_title, R.drawable.settings_intelligence, 0xFFBDA5FF, 0xFF653DBA),
     CONTENT_PREFERENCES(R.string.content_preferences, R.drawable.settings_content, 0xFF4DB6AC, 0xFF00695C),
     APPEARANCE(R.string.appearance, R.drawable.settings_appearance, 0xFFBA68C8, 0xFF6A1B9A),
     LYRICS(R.string.settings_lyrics, R.drawable.settings_lyrics, 0xFF4DD0E1, 0xFF00838F),

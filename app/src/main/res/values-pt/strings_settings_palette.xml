@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="amoled_background">Preto puro (AMOLED)</string>
+    <string name="smart_mix_title">Mix inteligente</string>
+</resources>
