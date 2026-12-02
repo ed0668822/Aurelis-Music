@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_model_bundled_description">हस्ताक्षरित बीटा ऑडियो मॉडल ऐप में शामिल है। इसे डाउनलोड करने की ज़रूरत नहीं है।</string>
+    <string name="intelligence_model_bundled_candidate">इस APK में शामिल · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">सत्यापन के लिए तैयार। रनटाइम की मंज़ूरी तक Intelligence बंद रहेगा।</string>
+</resources>

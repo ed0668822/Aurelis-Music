@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_model_bundled_description">서명된 베타 오디오 모델이 앱에 포함되어 있습니다. 다운로드할 필요가 없습니다.</string>
+    <string name="intelligence_model_bundled_candidate">이 APK에 포함됨 · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">검증 준비 완료. 실행 환경이 승인될 때까지 Intelligence는 꺼져 있습니다.</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_model_bundled_description">Mô hình âm thanh Beta đã ký được tích hợp trong ứng dụng. Không cần tải xuống.</string>
+    <string name="intelligence_model_bundled_candidate">Có sẵn trong APK này · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">Sẵn sàng xác thực. Intelligence vẫn tắt cho đến khi môi trường chạy được phê duyệt.</string>
+</resources>

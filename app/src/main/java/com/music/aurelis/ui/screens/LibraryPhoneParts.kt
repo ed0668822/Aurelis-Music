@@ -8,6 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Lan
 import androidx.compose.material.icons.rounded.Storage
 import androidx.compose.runtime.Composable
@@ -34,8 +35,7 @@ import com.music.aurelis.ui.replay.ReplayStoryPage
 // sits on its "On device" shelf, and the way in to Replay at its head.
 
 /**
- * Optional cache and remote folder links. The device's local collection
- * is instead part of the main Library, directly below the playlists.
+ * The on-device music landing page, followed by optional storage links.
  */
 @Composable
 fun libraryLinks(): List<LibraryLink> {
@@ -55,8 +55,12 @@ fun libraryLinks(): List<LibraryLink> {
         icon = icon,
     )
     return listOfNotNull(
-        // Downloads and Local Music stay functional but are no longer
-        // navigation rows. The latter is expanded after Playlists below.
+        link(
+            stringResource(R.string.local_music),
+            stringResource(R.string.audio_files_on_device),
+            "local:all",
+            Icons.Rounded.MusicNote,
+        ),
         // Opt-in from Settings → Storage: what the song cache is holding from
         // YouTube and JioSaavn. See [com.music.aurelis.playback.AudioCache.cachedSongs].
         link(

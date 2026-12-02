@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_model_bundled_description">Le modèle audio bêta signé est inclus dans l’application. Aucun téléchargement requis.</string>
+    <string name="intelligence_model_bundled_candidate">Inclus dans cet APK · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">Prêt pour la validation. Intelligence reste désactivée tant que le moteur n’est pas approuvé.</string>
+</resources>

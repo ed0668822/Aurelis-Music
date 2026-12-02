@@ -72,7 +72,6 @@ import com.music.aurelis.intelligence.IntelligencePerformanceMode
 import com.music.aurelis.intelligence.IntelligenceSnapshot
 import com.music.aurelis.intelligence.IntelligenceTasteSummary
 import com.music.aurelis.intelligence.NeuralPreferenceModel
-import com.music.aurelis.intelligence.model.ModelDownloadWorker
 import com.music.aurelis.ui.components.IosSwitch
 import java.text.DateFormat
 import java.text.NumberFormat
@@ -525,7 +524,6 @@ internal fun IntelligenceDiagnosticsContent(
     state: Int,
 ) {
     val context = LocalContext.current
-    val downloaded by ModelDownloadWorker.downloadedVersion.collectAsStateWithLifecycle()
     val enabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
     val performance by AppSettings.intelligencePerformance.collectAsStateWithLifecycle()
     val prepared by IntelligenceMemory.preparedProfile.collectAsStateWithLifecycle()
@@ -552,13 +550,8 @@ internal fun IntelligenceDiagnosticsContent(
             subtitle = stringResource(R.string.intelligence_diagnostic_counts,
                 diagnostics.homeRuns, diagnostics.autoplayRuns, diagnostics.lastCandidates, lastRun))
         RowDivider()
-        val downloadState = when {
-            downloaded != null -> stringResource(R.string.intelligence_model_candidate_version, downloaded ?: 0)
-            ModelDownloadWorker.catalogConfigured -> stringResource(R.string.intelligence_model_card_description)
-            else -> stringResource(R.string.intelligence_model_pending_download)
-        }
-        SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_model_card_title),
-            subtitle = downloadState + "\n" + stringResource(R.string.intelligence_model_target),
+        SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_title),
+            subtitle = bundledIntelligenceModelLabel() + "\n" + stringResource(R.string.intelligence_model_bundled_inactive),
             subtitleMaxLines = Int.MAX_VALUE)
         RowDivider()
         IntelligenceMemoryUsageRow(snapshot)

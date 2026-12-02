@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_model_bundled_description">Podpisany model dźwięku Beta jest częścią aplikacji. Nie trzeba go pobierać.</string>
+    <string name="intelligence_model_bundled_candidate">Zawarty w tym APK · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">Gotowy do weryfikacji. Intelligence pozostaje wyłączona do zatwierdzenia środowiska wykonawczego.</string>
+</resources>

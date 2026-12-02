@@ -1,0 +1,9 @@
+Aurelis Intelligence Beta audio encoder, release 1
+FP32 ONNX export of the pretrained CED-Mini weights (mispeech/ced-mini).
+Upstream model and license metadata: https://huggingface.co/mispeech/ced-mini
+Model authors: Heinrich Dinkel, Zhiyong Yan, Yongqing Wang, Junbo Zhang and Yujun Wang.
+Paper: Consistent Ensemble Distillation for Audio Tagging (ICASSP 2024), https://arxiv.org/abs/2308.11957
+Changes for distribution: exported to ONNX FP32 for use as a 256-dimensional audio
+embedding encoder, including fixed mono PCM input and embedding normalization.
+The upstream model weights are distributed under Apache License 2.0. This
+notice does not relicense any third-party training or example audio.

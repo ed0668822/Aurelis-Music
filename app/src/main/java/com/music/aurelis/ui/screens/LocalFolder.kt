@@ -25,6 +25,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -47,7 +49,7 @@ import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
@@ -66,13 +68,16 @@ import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
@@ -90,6 +95,7 @@ import com.music.aurelis.R
 import com.music.aurelis.data.LocalGroup
 import com.music.aurelis.data.LocalGroups
 import com.music.aurelis.data.OfflinePlaylists
+import com.music.aurelis.data.sortedForLibrary
 import com.music.aurelis.data.model.BrowseType
 import com.music.aurelis.data.model.CARD_ART_PX
 import com.music.aurelis.data.model.ROW_ART_PX
@@ -186,6 +192,9 @@ enum class LocalFolderTab {
 
     /** The device's own directories, as a file manager shows them. */
     FOLDERS,
+
+    /** The landing page of the dedicated Local Music screen. */
+    HOME,
     ;
 
     companion object {
@@ -193,7 +202,8 @@ enum class LocalFolderTab {
         val BASIC = listOf(SONGS, ARTISTS, ALBUMS)
 
         /** Local Music's: the whole device, so its playlists and directories too. */
-        val DEVICE = entries.toList()
+        val DEVICE = listOf(SONGS, ARTISTS, ALBUMS, PLAYLISTS, FOLDERS)
+        val DEVICE_HOME = listOf(HOME) + DEVICE
     }
 }
 
@@ -266,7 +276,7 @@ fun rememberLocalFolderGroups(
         title.contains(query, ignoreCase = true) ||
         subtitle.contains(query, ignoreCase = true)
     when (tab) {
-        LocalFolderTab.SONGS -> emptyList()
+        LocalFolderTab.SONGS, LocalFolderTab.HOME -> emptyList()
         LocalFolderTab.ARTISTS -> LocalGroups.artistsOf(browseId, songs).filter { it.matches() }
         LocalFolderTab.ALBUMS -> LocalGroups.albumsOf(browseId, songs, folder.collections).filter { it.matches() }
         LocalFolderTab.PLAYLISTS -> folder.playlists.filter { it.matches() }
@@ -302,7 +312,7 @@ internal fun LazyListScope.localFolderItems(
             state.tab = selected
             folder.onTabSelected?.invoke(selected)
         }
-        if (tabs == LocalFolderTab.DEVICE) {
+        if (tabs == LocalFolderTab.DEVICE || tabs == LocalFolderTab.DEVICE_HOME) {
             LocalMusicCategories(tabs, state.tab, onSelect)
         } else {
             SegmentedControl(
@@ -313,6 +323,8 @@ internal fun LazyListScope.localFolderItems(
             )
         }
     }
+
+    if (state.tab == LocalFolderTab.HOME && query.isBlank()) return
 
     // Ahead of the list rather than in the top bar: making a playlist is the
     // one thing this tab is for before there is anything on it.
@@ -331,7 +343,7 @@ internal fun LazyListScope.localFolderItems(
 
     val grid = folder.viewType == LibraryViewType.GRID
     val empty = when (state.tab) {
-        LocalFolderTab.SONGS -> songs.isEmpty()
+        LocalFolderTab.SONGS, LocalFolderTab.HOME -> songs.isEmpty()
         else -> groups.isEmpty()
     }
     if (empty) {
@@ -368,7 +380,7 @@ internal fun LazyListScope.localFolderItems(
 
     val isCurrentRow = playingRowMatcher(songs, currentSong)
     when (state.tab) {
-        LocalFolderTab.SONGS -> if (grid) {
+        LocalFolderTab.SONGS, LocalFolderTab.HOME -> if (grid) {
             gridRows(songs.indices.toList(), columns, key = { "song-${songs[it].videoId}-$it" }) { index ->
                 val song = songs[index]
                 SongGridCard(
@@ -443,33 +455,133 @@ internal fun LazyListScope.localFolderItems(
 }
 
 
-/** Dedicated device-library header. Local URIs only; no network or artwork-derived theme. */
+/** On-device landing page. No remote shelves or artwork lookups are requested. */
 @Composable
-internal fun LocalMusicHeader(
-    songs: List<Song>,
+internal fun LocalMusicHomeScreen(
+    deviceSongs: List<Song>?,
+    canRead: Boolean,
+    folder: LocalFolder,
+    likedUris: Set<String>,
+    currentSong: Song?,
+    isPlaying: Boolean,
+    palette: ArtworkPalette,
+    listState: LazyListState,
+    contentPadding: PaddingValues,
+    columns: Int,
+    onRequestPermission: () -> Unit,
+    onPlay: (List<Song>, Int) -> Unit,
+    onShuffle: (List<Song>) -> Unit,
+    onSongLongPress: (Song) -> Unit,
+    onSongSwipe: (Song) -> Unit,
+) {
+    var query by rememberSaveable { mutableStateOf("") }
+    val search = query.trim()
+    val tab = folder.state.tab
+    val songs = remember(deviceSongs, folder.sort) {
+        deviceSongs.orEmpty().filter { it.localUri != null }.sortedForLibrary(folder.sort)
+    }
+    val ordered = if (tab == LocalFolderTab.SONGS) rememberIntelligentLibrarySongs(songs) else songs
+    val matches = remember(ordered, search) {
+        if (search.isBlank()) ordered else ordered.filter {
+            it.title.contains(search, ignoreCase = true) || it.artist.contains(search, ignoreCase = true) ||
+                it.albumName?.contains(search, ignoreCase = true) == true
+        }
+    }
+    val groups = rememberLocalFolderGroups("local:all", folder, tab, songs, search)
+    val todayCover by produceState<String?>(null, songs) {
+        value = withContext(Dispatchers.Default) {
+            songs.asSequence()
+                .filter { localArtwork(it.thumbnailUrl) != null }
+                .maxByOrNull { it.localDateAddedSeconds ?: 0L }?.thumbnailUrl
+        }
+    }
+    LazyColumn(
+        state = listState,
+        contentPadding = contentPadding,
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        item(key = "local-home-hero") {
+            LocalMusicHeader(
+                total = songs.size,
+                cover = todayCover,
+                canRead = canRead,
+                loading = deviceSongs == null,
+                query = query,
+                onQueryChange = { query = it },
+                onPlay = { if (songs.isNotEmpty()) onPlay(songs, 0) },
+                onShuffle = { onShuffle(songs) },
+                onRequestPermission = onRequestPermission,
+            )
+        }
+        if (canRead && deviceSongs != null) {
+            localFolderItems(
+                folder, folder.state, matches, groups, search, columns, palette, currentSong, isPlaying,
+                onSongClick = { rows, index ->
+                    if (search.isNotBlank()) onPlay(rows, index)
+                    else rows.getOrNull(index)?.let { selected ->
+                        val originalIndex = songs.indexOf(selected)
+                        if (originalIndex >= 0) onPlay(songs, originalIndex)
+                    }
+                },
+                onSongLongPress = onSongLongPress,
+                onSongSwipe = onSongSwipe,
+            )
+            if (tab == LocalFolderTab.HOME && search.isBlank()) {
+                item(key = "local-home-shelves") {
+                    if (songs.isEmpty()) MessageState(stringResource(R.string.no_tracks_here))
+                    else LocalMusicOverview(
+                        songs = songs, likedUris = likedUris, currentSong = currentSong, isPlaying = isPlaying,
+                        onSongClick = onPlay, onSongLongPress = onSongLongPress,
+                        onOpenAlbum = folder.onOpenGroup, onAlbumLongPress = folder.onGroupLongPress,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LocalMusicHeader(
+    total: Int,
+    cover: String?,
     canRead: Boolean,
     loading: Boolean,
-    animateGlass: Boolean,
     query: String,
     onQueryChange: (String) -> Unit,
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
-    onDuplicates: () -> Unit,
     onRequestPermission: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    val covers = remember(songs) {
-        songs.asSequence().mapNotNull { localArtwork(it.thumbnailUrl) }.distinct().take(4).toList()
-    }
+    val heroBackground = Color(0xFF245C76).copy(alpha = 0.44f).compositeOver(colors.surfaceContainer)
+    val artwork = localArtwork(cover)
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 8.dp)
-            .libraryGlass(animate = animateGlass).padding(18.dp),
+        Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.weight(1f)) {
-                Icon(Icons.Rounded.MusicNote, null, tint = colors.primary, modifier = Modifier.size(24.dp))
-                Spacer(Modifier.height(6.dp))
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(heroBackground)) {
+            if (artwork != null && canRead && !loading) {
+                AsyncImage(
+                    model = artwork.artworkAt(CARD_ART_PX),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.55f).height(178.dp),
+                )
+            }
+            Box(
+                Modifier.matchParentSize().background(
+                    Brush.horizontalGradient(
+                        0f to colors.surfaceContainer,
+                        0.46f to heroBackground,
+                        1f to heroBackground.copy(alpha = if (artwork == null) 1f else 0.36f),
+                    ),
+                ),
+            )
+            Column(
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 22.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                Icon(Icons.Rounded.MusicNote, null, tint = colors.onSurface, modifier = Modifier.size(23.dp))
                 Text(
                     stringResource(R.string.local_music),
                     style = MaterialTheme.typography.headlineSmall,
@@ -481,84 +593,41 @@ internal fun LocalMusicHeader(
                     text = when {
                         !canRead -> stringResource(R.string.storage_required_read)
                         loading -> stringResource(R.string.local_music_loading)
-                        else -> pluralStringResource(R.plurals.song_count_plural, songs.size, songs.size)
+                        else -> pluralStringResource(R.plurals.song_count_plural, total, total)
                     },
                     style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp),
+                    color = colors.onSurface,
                 )
-            }
-            if (canRead && !loading) {
-                Box(
-                    Modifier.size(92.dp).clip(RoundedCornerShape(18.dp))
-                        .background(colors.surfaceContainerHighest),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    if (covers.isEmpty()) {
-                        CoverPlaceholder(Icons.Rounded.MusicNote, Modifier.fillMaxSize())
-                    } else {
-                        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            repeat(2) { row ->
-                                Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                    repeat(2) { col ->
-                                        val cover = covers.getOrNull(row * 2 + col)
-                                        Box(Modifier.weight(1f).fillMaxSize()) {
-                                            CoverPlaceholder(Icons.Rounded.MusicNote, Modifier.fillMaxSize())
-                                            if (cover != null) {
-                                                AsyncImage(
-                                                    model = cover.artworkAt(ROW_ART_PX),
-                                                    contentDescription = null,
-                                                    contentScale = ContentScale.Crop,
-                                                    modifier = Modifier.fillMaxSize(),
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
+                if (canRead && !loading && total > 0) {
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(onClick = onPlay, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(19.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(stringResource(R.string.play))
+                        }
+                        OutlinedButton(onClick = onShuffle, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Rounded.Shuffle, null, modifier = Modifier.size(19.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(stringResource(R.string.shuffle))
                         }
                     }
                 }
             }
         }
         when {
-            !canRead -> Button(onClick = onRequestPermission) {
-                Text(stringResource(R.string.local_music_allow_access))
-            }
+            !canRead -> Button(onClick = onRequestPermission) { Text(stringResource(R.string.local_music_allow_access)) }
             loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
-            else -> {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = onPlay, enabled = songs.isNotEmpty(), modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(5.dp))
-                        Text(stringResource(R.string.play))
-                    }
-                    OutlinedButton(onClick = onShuffle, enabled = songs.isNotEmpty(), modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Rounded.Shuffle, null, modifier = Modifier.size(20.dp))
-                        Spacer(Modifier.width(5.dp))
-                        Text(stringResource(R.string.shuffle))
-                    }
-                }
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = onQueryChange,
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true,
-                    shape = RoundedCornerShape(18.dp),
-                    label = { Text(stringResource(R.string.search)) },
-                    leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                    trailingIcon = if (query.isNotEmpty()) {
-                        { IconButton(onClick = { onQueryChange("") }) {
-                            Icon(Icons.Rounded.Close, stringResource(R.string.clear))
-                        } }
-                    } else null,
-                )
-                TextButton(onClick = onDuplicates, enabled = songs.isNotEmpty()) {
-                    Icon(Icons.Rounded.ContentCopy, null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.local_music_find_duplicates))
-                }
-            }
+            total > 0 -> OutlinedTextField(
+                value = query, onValueChange = onQueryChange, modifier = Modifier.fillMaxWidth(),
+                singleLine = true, shape = RoundedCornerShape(18.dp),
+                label = { Text(stringResource(R.string.search)) },
+                leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                trailingIcon = if (query.isNotEmpty()) {
+                    { IconButton(onClick = { onQueryChange("") }) {
+                        Icon(Icons.Rounded.Close, stringResource(R.string.clear))
+                    } }
+                } else null,
+            )
         }
     }
 }
@@ -601,6 +670,7 @@ private fun LocalMusicCategories(
             ) {
                 Icon(
                     when (tab) {
+                        LocalFolderTab.HOME -> Icons.Rounded.Home
                         LocalFolderTab.SONGS -> Icons.Rounded.MusicNote
                         LocalFolderTab.ARTISTS -> Icons.Rounded.Person
                         LocalFolderTab.ALBUMS -> Icons.Rounded.Album
@@ -619,13 +689,13 @@ private fun LocalMusicCategories(
 }
 
 /**
- * Home-style shelves for the inline device library. Keep the entire overview
- * inside its existing lazy item so saved row positions and the tabs are stable.
- * All candidates come from MediaStore; never resolve remote artwork here.
+ * Home-style shelves for the local landing page. All candidates come from
+ * MediaStore and the local likes store; never resolve remote artwork here.
  */
 @Composable
-internal fun LocalMusicOverview(
+private fun LocalMusicOverview(
     songs: List<Song>,
+    likedUris: Set<String>,
     currentSong: Song?,
     isPlaying: Boolean,
     onSongClick: (List<Song>, Int) -> Unit,
@@ -633,12 +703,8 @@ internal fun LocalMusicOverview(
     onOpenAlbum: (LocalGroup) -> Unit,
     onAlbumLongPress: (LocalGroup) -> Unit,
 ) {
-    val recent by produceState(emptyList<Song>(), songs) {
-        value = withContext(Dispatchers.Default) {
-            songs.filter { (it.localDateAddedSeconds ?: 0L) > 0L }
-                .sortedByDescending { it.localDateAddedSeconds ?: 0L }
-                .distinctBy(Song::videoId).take(12)
-        }
+    val shelves by produceState(LocalHomeTrackShelves(), songs, likedUris) {
+        value = withContext(Dispatchers.Default) { selectLocalHomeTracks(songs, likedUris) }
     }
     val albums by produceState(emptyList<LocalGroup>(), songs) {
         value = withContext(Dispatchers.Default) {
@@ -647,24 +713,16 @@ internal fun LocalMusicOverview(
                 .take(12)
         }
     }
-    val current = remember(recent, currentSong) { playingRowMatcher(recent, currentSong) }
+    val newest = shelves.recent.ifEmpty { shelves.preview }
     Column(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 20.dp)) {
-        if (recent.isNotEmpty()) {
-            LocalOverviewTitle(stringResource(R.string.sort_date_added_toggle))
-            ShelfRow(PaddingValues(horizontal = PAGE_GUTTER), Arrangement.spacedBy(14.dp)) {
-                itemsIndexed(recent, key = { _, song -> song.videoId }) { index, song ->
-                    LocalOverviewCard(
-                        title = song.title,
-                        subtitle = song.artist,
-                        artwork = song.thumbnailUrl,
-                        icon = Icons.Rounded.MusicNote,
-                        active = current(song),
-                        playing = current(song) && isPlaying,
-                        onClick = { onSongClick(recent, index) },
-                        onLongClick = { onSongLongPress(song) },
-                    )
-                }
-            }
+        if (newest.isNotEmpty()) LocalSongsShelf(
+            stringResource(if (shelves.recent.isEmpty()) R.string.songs else R.string.local_home_recent_additions),
+            newest, currentSong, isPlaying, onSongClick, onSongLongPress,
+        )
+        if (shelves.favorites.isNotEmpty()) {
+            LocalSongsShelf(
+                stringResource(R.string.auto_liked), shelves.favorites, currentSong, isPlaying, onSongClick, onSongLongPress,
+            )
         }
         if (albums.isNotEmpty()) {
             LocalOverviewTitle(stringResource(R.string.albums))
@@ -680,6 +738,28 @@ internal fun LocalMusicOverview(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun LocalSongsShelf(
+    title: String,
+    songs: List<Song>,
+    currentSong: Song?,
+    isPlaying: Boolean,
+    onSongClick: (List<Song>, Int) -> Unit,
+    onSongLongPress: (Song) -> Unit,
+) {
+    val current = remember(songs, currentSong) { playingRowMatcher(songs, currentSong) }
+    LocalOverviewTitle(title)
+    ShelfRow(PaddingValues(horizontal = PAGE_GUTTER), Arrangement.spacedBy(14.dp)) {
+        itemsIndexed(songs, key = { _, song -> song.videoId }) { index, song ->
+            LocalOverviewCard(
+                title = song.title, subtitle = song.artist, artwork = song.thumbnailUrl, icon = Icons.Rounded.MusicNote,
+                active = current(song), playing = current(song) && isPlaying,
+                onClick = { onSongClick(songs, index) }, onLongClick = { onSongLongPress(song) },
+            )
         }
     }
 }
@@ -761,6 +841,7 @@ internal fun localFolderSongRowKey(index: Int, song: Song): String = "song-${son
 @Composable
 private fun LocalFolderTab.label(): String = stringResource(
     when (this) {
+        LocalFolderTab.HOME -> R.string.home
         LocalFolderTab.SONGS -> R.string.songs
         LocalFolderTab.ARTISTS -> R.string.artists
         LocalFolderTab.ALBUMS -> R.string.albums

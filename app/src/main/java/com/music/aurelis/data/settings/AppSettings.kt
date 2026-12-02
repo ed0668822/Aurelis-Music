@@ -1127,7 +1127,7 @@ object AppSettings {
         preferMusicOnly.value = prefs.getBoolean(KEY_PREFER_MUSIC_ONLY, false)
         hideRecents.value = prefs.getBoolean(KEY_HIDE_RECENTS, false)
         hideHomeVideos.value = prefs.getBoolean(KEY_HIDE_HOME_VIDEOS, false)
-        intelligenceEnabled.value = com.music.aurelis.intelligence.model.ModelDownloadWorker.runtimeReady &&
+        intelligenceEnabled.value = com.music.aurelis.intelligence.model.BundledIntelligenceModel.runtimeReady &&
             prefs.getBoolean(KEY_INTELLIGENCE_ENABLED, true)
         intelligenceHome.value = prefs.getBoolean(KEY_INTELLIGENCE_HOME, true)
         intelligenceLibrary.value = prefs.getBoolean(KEY_INTELLIGENCE_LIBRARY, false)
@@ -1663,7 +1663,7 @@ object AppSettings {
     }
 
     fun setIntelligenceEnabled(value: Boolean) {
-        if (value && !com.music.aurelis.intelligence.model.ModelDownloadWorker.runtimeReady) return
+        if (value && !com.music.aurelis.intelligence.model.BundledIntelligenceModel.runtimeReady) return
         val wasEnabled = intelligenceEnabled.value
         intelligenceEnabled.value = value
         if (wasEnabled && !value) com.music.aurelis.intelligence.IntelligenceMemory.pauseSession()

@@ -9,6 +9,10 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.intelligence.model.BundledIntelligenceModel
+import java.security.MessageDigest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -71,19 +75,20 @@ class SettingsNavigationInstrumentedTest {
                     closeLabel = activity.getString(R.string.close)
                     laterLabel = activity.getString(R.string.later)
                     searchLabel = activity.getString(R.string.settings_search_hint)
-                    modelLabel = activity.getString(R.string.intelligence_model_card_title)
+                    modelLabel = activity.getString(R.string.intelligence_title)
+                    bundledDescription = activity.getString(R.string.intelligence_model_bundled_description)
                     downloadLabel = activity.getString(R.string.download_now)
                     backLabel = activity.getString(R.string.back)
                 }
-                assertIdleDownload()
+                assertBundledArtifact()
                 click(avatarLabel)
                 await(closeLabel)
-                // Use the same Settings search as the user. This is independent
-                // of emulator height and never presses the actual download button.
+                // Use the same Settings search and bundled model card as the user.
                 enterSearch("onnx")
                 click(modelLabel)
-                await(downloadLabel)
-                assertIdleDownload()
+                awaitText(bundledDescription)
+                assertFalse(hasText(InstrumentationRegistry.getInstrumentation().uiAutomation.rootInActiveWindow, downloadLabel))
+                assertFalse(AppSettings.intelligenceEnabled.value)
                 click(backLabel)
                 await(closeLabel)
             }
@@ -95,11 +100,40 @@ class SettingsNavigationInstrumentedTest {
         }
     }
 
-    private fun assertIdleDownload() {
-        org.junit.Assert.assertEquals(
-            com.music.aurelis.intelligence.model.BetaDownloadStatus.Idle,
-            com.music.aurelis.intelligence.model.BetaDownloadControls.status.value,
+    private fun assertBundledArtifact() {
+        val assets = InstrumentationRegistry.getInstrumentation().targetContext.assets
+        val hash = MessageDigest.getInstance("SHA-256")
+        var total = 0L
+        assets.open(BundledIntelligenceModel.ASSET_PATH).use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                total += count
+                hash.update(buffer, 0, count)
+            }
+        }
+        assertEquals(BundledIntelligenceModel.SIZE_BYTES, total)
+        assertEquals(BundledIntelligenceModel.SHA_256, hash.digest().joinToString("") { "%02x".format(it.toInt() and 255) })
+        assertEquals(
+            setOf("CED-Mini-APACHE-2.0.txt", "CED-Mini-NOTICE.txt", "ced-mini-fp32-v1.onnx"),
+            assets.list("aurelis_models").orEmpty().toSet(),
         )
+    }
+
+    private fun awaitText(label: String) {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val deadline = SystemClock.uptimeMillis() + 15_000L
+        do {
+            if (hasText(automation.rootInActiveWindow, label)) return
+            SystemClock.sleep(150)
+        } while (SystemClock.uptimeMillis() < deadline)
+        throw AssertionError("No visible text labelled '$label'")
+    }
+
+    private fun hasText(node: AccessibilityNodeInfo?, label: String): Boolean {
+        if (node == null || !node.isVisibleToUser) return false
+        return node.text?.toString() == label || (0 until node.childCount).any { hasText(node.getChild(it), label) }
     }
 
     private fun enterSearch(query: String) {
@@ -127,6 +161,7 @@ class SettingsNavigationInstrumentedTest {
     }
 
     private lateinit var modelLabel: String
+    private lateinit var bundledDescription: String
     private lateinit var downloadLabel: String
     private lateinit var searchLabel: String
     private lateinit var backLabel: String

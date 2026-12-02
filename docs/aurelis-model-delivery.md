@@ -1,51 +1,27 @@
-# Advanced encoder distribution
+# Bundled Aurelis Intelligence Beta encoder
 
-The private model repository owns training, reproducibility and the approval
-of release weights. The Android repository retains the on-device runtime,
-recommendation fallback, settings and model download verifier. Nothing on the
-phone needs access to a private repository or uploads a song or listening data.
-The only public model assets are approved, redistributable release files.
+The Android APK includes the approved CED-Mini FP32 audio encoder, release 1.
+Building any Android variant stages the model as a generated asset. No model
+network request runs on the phone. An upgrade from the downloading Beta also
+drains any queued legacy download jobs without accessing the network.
 
-## Before release
+- Asset: `assets/aurelis_models/ced-mini-fp32-v1.onnx`
+- Size: 38,464,640 bytes; SHA-256:
+  `a5cbed99d4c99f5b30b43c6ce5a2d6b2c70833cc66885139f4f0d48c3a3b2929`
+- The same asset directory contains the Apache 2.0 license and upstream
+  attribution/change notice.
+- The clean build uses the v1 immutable public Vercel Blob URL, validates
+  against the values previously approved in the signed catalog and fails on
+  retrieval or integrity errors. It does not follow redirects. Neither the
+  ONNX file nor a credential is tracked in the app's Git repository.
 
-1. Produce and test a self-contained, licensed ONNX FP32 candidate around
-   10 million parameters. Verify its operators, input/output contract,
-   output equivalence, audio quality, compatibility, peak memory and CPU cost.
-   The viewer should not infer compatibility from a filename or parameter count.
-2. Place the immutable, versioned .onnx file on an approved direct HTTPS
-   asset host (e.g. a public Vercel Blob store). Never proxy it through a
-   Vercel Function or include a private GitHub token in an APK.
-3. Encode the JSON descriptor below, sign the exact UTF-8 payload bytes with
-   ECDSA P-256/SHA-256, then publish an envelope with standard Base64 `payload`
-   and `signature` strings at a static Vercel catalog URL. Protect the
-   signing private key outside both Git repositories; keep it separate from
-   the APK signing key. The public value is Base64 of the DER SPKI.
-4. Provide only public build config: `MODEL_CATALOG_URL`, `MODEL_CATALOG_HOST`,
-   `MODEL_ASSET_HOST`, `MODEL_SIGNING_PUBLIC_KEY`. Missing signing key or asset host leaves network
-   delivery off; the public catalogue URL defaults to the Aurelis Vercel project. Hosts are exact; catalogs and assets must be HTTPS and
-   must not redirect. A missing catalog has no effect on the base app.
+To prepare assets directly, run `./gradlew :app:prepareBundledIntelligenceModel`.
+The Android settings instrumentation test opens the actual installed asset,
+verifies its length and SHA-256, checks both license files, and confirms the
+Aurelis Intelligence screen appears without a download control.
 
-Illustrative signed payload shape (use actual byte size and hash):
-
-```json
-{
-  "schema": 1,
-  "version": 1,
-  "url": "https://approved-asset-host.example/aurelis-encoder-v1.onnx",
-  "bytes": 42000000,
-  "sha256": "<64 lowercase hexadecimal characters from the actual ONNX>",
-  "minAppVersionCode": 120,
-  "parameters": 10000000,
-  "precision": "FP32"
-}
-```
-
-The Android work is queued on first launch and requires unmetered connectivity,
-sufficient storage, and a non-low battery. Subsequent launches can discover
-a new catalog version. A temporary file must pass the signed size and SHA-256
-before it is stored under the app's no-backup directory. The download path
-does **not** activate the candidate. Activation is separate and must validate
-the actual ONNX runtime contract on the target device. Intelligence remains inactive, including on upgrades with previously enabled settings,
-until the released encoder has a validated ONNX runtime. The profile and
-download status remain visible. The download is independent of the inactive
-Intelligence switch; normal AutoMix, AutoPlay and lyrics remain available.
+Inclusion does not activate the model. The offline encoder is a candidate
+until its ONNX runtime and audio input/output contract are integrated and
+validated on target devices. Normal AutoMix, AutoPlay and lyrics continue
+independently of the inactive Intelligence switch. No user audio or listening
+history is sent to a remote service.

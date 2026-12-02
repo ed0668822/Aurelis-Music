@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_model_bundled_description">מודל השמע החתום בגרסת בטא כלול באפליקציה. אין צורך להוריד אותו.</string>
+    <string name="intelligence_model_bundled_candidate">כלול ב־APK זה · גרסה %1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">מוכן לאימות. Intelligence יישאר כבוי עד לאישור סביבת ההפעלה.</string>
+</resources>

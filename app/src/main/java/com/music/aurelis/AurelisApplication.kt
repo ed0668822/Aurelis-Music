@@ -44,7 +44,6 @@ import com.music.aurelis.data.stats.ArtistFacts
 import com.music.aurelis.data.stats.ListeningStats
 import com.music.aurelis.download.Downloads
 import com.music.aurelis.download.PlaylistSync
-import com.music.aurelis.intelligence.model.ModelDownloadWorker
 import androidx.work.Configuration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -170,7 +169,6 @@ class AurelisApplication : Application(), SingletonImageLoader.Factory, Configur
         Downloads.init(this)
         // After both of the things a check reads: the setting and the record.
         PlaylistSync.init(this)
-        ModelDownloadWorker.restoreDownloadedVersion(this)
         // The device's own listening record. Opened here rather than in
         // PlaybackService because the Replay page reads it from the UI side and
         // both live in this process — one owner, one directory.

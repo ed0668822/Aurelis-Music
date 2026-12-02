@@ -168,7 +168,7 @@ import com.music.aurelis.data.scrobbling.LastFM
 import com.music.aurelis.data.listentogether.ListenTogether
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.IntelligenceMemory
-import com.music.aurelis.intelligence.model.ModelDownloadWorker
+import com.music.aurelis.intelligence.model.BundledIntelligenceModel
 import com.music.aurelis.playback.ReplayGainMode
 import com.music.aurelis.data.settings.AurelisFeatures
 import com.music.aurelis.data.settings.LocalProfile
@@ -321,8 +321,7 @@ fun SettingsScreen(
     val hideRecents by AppSettings.hideRecents.collectAsStateWithLifecycle()
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
     val intelligenceEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
-    val downloadedModel by ModelDownloadWorker.downloadedVersion.collectAsStateWithLifecycle()
-    val modelReady = ModelDownloadWorker.runtimeReady
+    val modelReady = BundledIntelligenceModel.runtimeReady
     val intelligenceHome by AppSettings.intelligenceHome.collectAsStateWithLifecycle()
     val intelligenceLibrary by AppSettings.intelligenceLibrary.collectAsStateWithLifecycle()
     val intelligenceAutoplay by AppSettings.intelligenceAutoplay.collectAsStateWithLifecycle()
@@ -337,8 +336,7 @@ fun SettingsScreen(
     val intelligenceDetailScroll = key(intelligencePage) { rememberScrollState() }
     val aiState = when {
         aiDiagnostics.storageError -> R.string.intelligence_storage_error
-        !modelReady && downloadedModel != null -> R.string.intelligence_model_pending_validation
-        !modelReady -> R.string.intelligence_model_pending_download
+        !modelReady -> R.string.intelligence_model_bundled_inactive
         !intelligenceEnabled -> R.string.intelligence_paused
         learned.tracks.isEmpty() -> R.string.intelligence_waiting
         else -> R.string.intelligence_profile_ready
@@ -1144,7 +1142,7 @@ fun SettingsScreen(
                 }
             } else {
                 SearchableSettingsGroup(search, header = title) {
-                    val modelTitle = stringResource(R.string.intelligence_model_card_title)
+                    val modelTitle = title
                     row(modelTitle, title, "ia", "ai", "onnx", "beta", "download", "descargar") {
                         SettingsRow(
                             iconContent = { IntelligenceEmblem(intelligenceEnabled, reduceAnimation) },

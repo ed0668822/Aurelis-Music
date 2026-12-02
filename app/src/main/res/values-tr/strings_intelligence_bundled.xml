@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_model_bundled_description">İmzalı beta ses modeli uygulamaya dahildir. İndirme gerekmez.</string>
+    <string name="intelligence_model_bundled_candidate">Bu APK\'ya dahil · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">Doğrulamaya hazır. Çalışma ortamı onaylanana kadar Intelligence kapalı kalır.</string>
+</resources>

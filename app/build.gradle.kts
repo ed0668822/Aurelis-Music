@@ -2,6 +2,21 @@
 
 import java.util.Properties
 import java.io.FileInputStream
+import java.net.HttpURLConnection
+import java.net.URI
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+import org.gradle.api.file.DirectoryProperty
+import org.gradle.api.file.RegularFileProperty
+import org.gradle.api.provider.Property
+import org.gradle.api.tasks.Input
+import org.gradle.api.tasks.InputFile
+import org.gradle.api.tasks.OutputDirectory
+import org.gradle.api.tasks.PathSensitive
+import org.gradle.api.tasks.PathSensitivity
+import org.gradle.api.tasks.TaskAction
+import org.gradle.work.DisableCachingByDefault
 
 plugins {
     id("com.android.application")
@@ -52,6 +67,96 @@ val betaSuffix = rootProject.extra["aurelisBetaSuffix"] as String
 // Obtained separately from the Discord Developer Portal; never committed.
 val discordSocialSdk = file("libs/discord_partner_sdk.aar")
 
+// Pinned against the previously approved signed Aurelis Beta catalog. A
+// clean build MUST fetch and validate these exact bytes, or fail before packing.
+val prepareBundledIntelligenceModel = tasks.register<PrepareBundledIntelligenceModel>("prepareBundledIntelligenceModel") {
+    modelUrl.set("https://3xgw9rgxhqmc3cof.public.blob.vercel-storage.com/aurelis-music/beta/1/aurelis-music-ced-mini-fp32.onnx")
+    sizeInBytes.set(38_464_640L)
+    sha256.set("a5cbed99d4c99f5b30b43c6ce5a2d6b2c70833cc66885139f4f0d48c3a3b2929")
+    licenseFile.set(layout.projectDirectory.file("model-notices/CED-Mini-APACHE-2.0.txt"))
+    noticeFile.set(layout.projectDirectory.file("model-notices/CED-Mini-NOTICE.txt"))
+    outputDirectory.set(layout.buildDirectory.dir("generated/aurelisIntelligence/assets"))
+}
+androidComponents {
+    onVariants { variant ->
+        checkNotNull(variant.sources.assets).addGeneratedSourceDirectory(
+            prepareBundledIntelligenceModel,
+            PrepareBundledIntelligenceModel::outputDirectory,
+        )
+    }
+}
+
+@DisableCachingByDefault(because = "Pinned model output is reused and validated in the local build directory")
+abstract class PrepareBundledIntelligenceModel : DefaultTask() {
+    @get:Input abstract val modelUrl: Property<String>
+    @get:Input abstract val sizeInBytes: Property<Long>
+    @get:Input abstract val sha256: Property<String>
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE)
+    abstract val licenseFile: RegularFileProperty
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE)
+    abstract val noticeFile: RegularFileProperty
+    @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
+
+    @TaskAction
+    fun prepare() {
+        val folder = outputDirectory.dir("aurelis_models").get().asFile
+        check(folder.isDirectory || folder.mkdirs()) { "Unable to create model assets directory" }
+        val artifact = folder.resolve("ced-mini-fp32-v1.onnx")
+        if (!isVerified(artifact)) {
+            val partial = Files.createTempFile(folder.toPath(), "ced-mini-", ".part").toFile()
+            var connection: HttpURLConnection? = null
+            try {
+                val source = URI.create(modelUrl.get())
+                check(source.scheme == "https") { "Bundled model must be fetched over HTTPS" }
+                val request = (source.toURL().openConnection() as HttpURLConnection).apply {
+                    instanceFollowRedirects = false
+                    connectTimeout = 20_000
+                    readTimeout = 30_000
+                    setRequestProperty("Accept-Encoding", "identity")
+                }
+                connection = request
+                check(request.responseCode == HttpURLConnection.HTTP_OK) {
+                    "Unable to fetch pinned CED-Mini model (HTTP ${request.responseCode})"
+                }
+                request.inputStream.use { input ->
+                    partial.outputStream().use { output ->
+                        val buffer = ByteArray(64 * 1024)
+                        var total = 0L
+                        while (true) {
+                            val count = input.read(buffer)
+                            if (count < 0) break
+                            total += count
+                            check(total <= sizeInBytes.get()) { "Bundled CED-Mini model exceeded its pinned size" }
+                            output.write(buffer, 0, count)
+                        }
+                    }
+                }
+                check(isVerified(partial)) { "Bundled CED-Mini model failed size or SHA-256 verification" }
+                Files.move(partial.toPath(), artifact.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+            } finally {
+                connection?.disconnect()
+                partial.delete()
+            }
+        }
+        licenseFile.get().asFile.copyTo(folder.resolve("CED-Mini-APACHE-2.0.txt"), overwrite = true)
+        noticeFile.get().asFile.copyTo(folder.resolve("CED-Mini-NOTICE.txt"), overwrite = true)
+    }
+
+    private fun isVerified(artifact: java.io.File): Boolean {
+        if (!artifact.isFile || artifact.length() != sizeInBytes.get()) return false
+        val digest = MessageDigest.getInstance("SHA-256")
+        artifact.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        return java.util.HexFormat.of().formatHex(digest.digest()) == sha256.get()
+    }
+}
+
 android {
     namespace = "com.music.aurelis"
     // InnerTubeX's AAR requires compiling against 37; targetSdk (runtime behaviour) stays 36.
@@ -84,19 +189,6 @@ android {
             "ADDON_AUTH_URL",
             "\"${addonAuthServer.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
         )
-        // Only public distribution endpoints and the public verification key.
-        for (name in listOf("MODEL_CATALOG_URL", "MODEL_CATALOG_HOST", "MODEL_ASSET_HOST", "MODEL_SIGNING_PUBLIC_KEY")) {
-            val default = when (name) {
-                "MODEL_CATALOG_URL" -> "https://aurelis-model-catalog.vercel.app/aurelis-music/beta/manifest.json"
-                "MODEL_CATALOG_HOST" -> "aurelis-model-catalog.vercel.app"
-                "MODEL_ASSET_HOST" -> "3xgw9rgxhqmc3cof.public.blob.vercel-storage.com"
-                "MODEL_SIGNING_PUBLIC_KEY" -> "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEOUejXOabbF3We6Gk0fLLIKw/vQIzRh3n1XQOiLu+9iYnCZXuL0G5CGPGw15Pk34HO+9sYgZzNngb1IXoXXMwKw=="
-                else -> ""
-            }
-            val value = (localProps.getProperty(name) ?: System.getenv(name) ?: default).trim()
-            val escaped = value.replace("\\", "\\\\").replace("\"", "\\\"")
-            buildConfigField("String", name, "\"$escaped\"")
-        }
         // Which release assets are this app's: the phone and TV APKs ship in
         // the same GitHub release, told apart by file name. See
         // AppUpdateChecker.apkAssetUrl.

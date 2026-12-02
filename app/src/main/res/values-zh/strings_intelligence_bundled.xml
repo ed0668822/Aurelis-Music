@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_model_bundled_description">应用内已包含经过签名的 Beta 音频模型，无需下载。</string>
+    <string name="intelligence_model_bundled_candidate">已包含在此 APK · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">可进行验证。运行环境获批准前，Intelligence 保持关闭。</string>
+</resources>

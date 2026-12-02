@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_model_bundled_description">署名済みのベータ音声モデルはアプリに含まれています。ダウンロードは不要です。</string>
+    <string name="intelligence_model_bundled_candidate">この APK に同梱 · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">検証の準備ができています。実行環境が承認されるまで Intelligence は無効です。</string>
+</resources>

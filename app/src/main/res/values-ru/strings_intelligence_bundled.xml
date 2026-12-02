@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_model_bundled_description">Подписанная бета-версия аудиомодели включена в приложение. Загружать её не нужно.</string>
+    <string name="intelligence_model_bundled_candidate">Включено в этот APK · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">Готово к проверке. Intelligence останется выключенной до утверждения среды выполнения.</string>
+</resources>

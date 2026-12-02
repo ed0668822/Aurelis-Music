@@ -128,7 +128,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -184,7 +183,6 @@ import com.music.aurelis.data.model.SearchHistoryEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.withContext
@@ -377,19 +375,13 @@ import com.music.aurelis.ui.screens.DetailScreen
 import com.music.aurelis.ui.screens.sortedForDetail
 import com.music.aurelis.ui.screens.ExploreScreen
 import com.music.aurelis.ui.screens.LocalFolder
-import com.music.aurelis.ui.screens.LocalMusicOverview
-import com.music.aurelis.ui.screens.LocalMusicHeader
-import com.music.aurelis.ui.screens.DuplicateReviewSheet
+import com.music.aurelis.ui.screens.LocalMusicHomeScreen
 import com.music.aurelis.ui.screens.LocalFolderState
 import com.music.aurelis.ui.screens.LocalFolderTab
-import com.music.aurelis.ui.screens.rememberLocalFolderGroups
-import com.music.aurelis.ui.screens.localFolderItems
-import com.music.aurelis.ui.screens.localFolderSongRowKey
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.material3.HorizontalDivider
 import com.music.aurelis.ui.screens.localizedLabel
 import com.music.aurelis.data.LocalGroups
-import com.music.aurelis.data.sortedForLibrary
 import com.music.aurelis.data.OfflinePlaylists
 import com.music.aurelis.data.toGroup
 import com.music.aurelis.data.settings.LibraryViewType
@@ -398,7 +390,6 @@ import com.music.aurelis.ui.screens.HomeScreen
 import com.music.aurelis.ui.screens.LibraryGridPage
 import com.music.aurelis.ui.screens.LibraryScreen
 import com.music.aurelis.ui.screens.rememberAurelisDiscovery
-import com.music.aurelis.ui.screens.rememberIntelligentLibrarySongs
 import com.music.aurelis.ui.screens.MoodGenrePlaylistsScreen
 import com.music.aurelis.ui.screens.SearchScreen
 import com.music.aurelis.data.settings.SongSort
@@ -1353,13 +1344,6 @@ private fun AurelisApp(
     val exploreListState = rememberLazyListState()
     val moodGenreListState = rememberLazyListState()
     val libraryListState = rememberLazyListState()
-    val inlineLocalFolder = remember {
-        LocalFolderState(
-            LocalFolderTab.entries.firstOrNull { it.name == AppSettings.localMusicTab.value }
-                ?: LocalFolderTab.SONGS,
-        )
-    }
-    var localPositionRestored by remember { mutableStateOf(false) }
     val historyListState = rememberLazyListState()
     val libraryShowAllGridState = rememberLazyGridState()
     val moodsGridState = rememberLazyGridState()
@@ -2396,7 +2380,11 @@ private fun AurelisApp(
                 navigator.push(AppRoute.Spotify)
                 return@let
             }
-            if ((id == "local:all" || id == "local:downloads") && !LocalMediaRepository.hasStoragePermission(context)) {
+            if (id == "local:all") {
+                navigator.push(AppRoute.LocalMusicHome)
+                return@let
+            }
+            if (id == "local:downloads" && !LocalMediaRepository.hasStoragePermission(context)) {
                 mediaPermissionLauncher.launch(mediaPermission)
             }
             // Opened from a shelf's "Show all" page, it stacks over the grid
@@ -3294,6 +3282,64 @@ private fun AurelisApp(
                                 onEditSmb = { showSmbEditor = true },
                                 onConfirmJioSaavn = { confirmJioSaavn = true },
                             )
+                        } else if (pageRoute == AppRoute.LocalMusicHome) {
+                            val requestLocalPermission = rememberLauncherForActivityResult(
+                                ActivityResultContracts.RequestPermission(),
+                            ) { granted ->
+                                canReadLocal = granted
+                                if (granted) localReload++
+                            }
+                            LaunchedEffect(key) { localReload++ }
+                            val folderState = remember(key) { LocalFolderState(LocalFolderTab.HOME) }
+                            val localGroups = remember(offlinePlaylists) { offlinePlaylists.map { it.toGroup() } }
+                            val localTitle = stringResource(R.string.local_music)
+                            val localSource = remember(localTitle) {
+                                QueueSource(localTitle, PlaybackSourceType.BROWSE, "local:all")
+                            }
+                            val folder = LocalFolder(
+                                state = folderState,
+                                sort = localMusicSort,
+                                viewType = localMusicViewType,
+                                tabs = LocalFolderTab.DEVICE_HOME,
+                                playlists = localGroups,
+                                onCreatePlaylist = { creatingOfflinePlaylist = true },
+                                onOpenGroup = viewModel::openLocalGroup,
+                                onGroupLongPress = { group ->
+                                    openBrowseMenu(
+                                        BrowseTarget(
+                                            browseId = group.browseId,
+                                            title = group.title,
+                                            subtitle = group.subtitle,
+                                            thumbnailUrl = group.thumbnailUrl,
+                                            type = group.type,
+                                            songs = group.songs,
+                                            downloadId = group.downloadId,
+                                        ),
+                                    )
+                                },
+                            )
+                            LocalMusicHomeScreen(
+                                deviceSongs = deviceSongs,
+                                canRead = canReadLocal,
+                                folder = folder,
+                                likedUris = offlineLiked,
+                                currentSong = player.song,
+                                isPlaying = player.isPlaying,
+                                palette = detailPalette,
+                                listState = pageDetailListState,
+                                contentPadding = listPadding,
+                                columns = if (windowWidth >= 720.dp) 4 else 2,
+                                onRequestPermission = { requestLocalPermission.launch(mediaPermission) },
+                                onPlay = { songs, index -> playFrom(songs, index, localSource) },
+                                onShuffle = { songs ->
+                                    if (songs.isNotEmpty()) {
+                                        QueueShuffle.enableForNextQueue()
+                                        playFrom(songs, songs.indices.random(), localSource)
+                                    }
+                                },
+                                onSongLongPress = { openSongMenu(it) },
+                                onSongSwipe = onSongSwipe,
+                            )
                         } else if (pageRoute == AppRoute.Downloads) {
                             DownloadManagerPage(
                                 onCleared = { navigator.pop() },
@@ -3887,193 +3933,6 @@ private fun AurelisApp(
                             )
 
                             else -> {
-                                // A single scroll surface: offline playlists stay above
-                                // the existing Local Music tabs and MediaStore songs.
-                                var showDuplicateReview by remember { mutableStateOf(false) }
-                                val requestLocalPermission = rememberLauncherForActivityResult(
-                                    ActivityResultContracts.RequestPermission(),
-                                ) { granted -> canReadLocal = granted }
-                                val folderState = inlineLocalFolder
-                                var localQuery by remember { mutableStateOf("") }
-                                val normalizedLocalQuery = localQuery.trim()
-                                val localSongs = remember(deviceSongs, localMusicSort) {
-                                    deviceSongs.orEmpty().sortedForLibrary(localMusicSort)
-                                }
-                                val orderedLocalSongs = if (folderState.tab == LocalFolderTab.SONGS) {
-                                    rememberIntelligentLibrarySongs(localSongs)
-                                } else localSongs
-                                val visibleLocalSongs = remember(orderedLocalSongs, normalizedLocalQuery) {
-                                    if (normalizedLocalQuery.isBlank()) orderedLocalSongs else orderedLocalSongs.filter {
-                                        it.title.contains(normalizedLocalQuery, ignoreCase = true) ||
-                                            it.artist.contains(normalizedLocalQuery, ignoreCase = true)
-                                    }
-                                }
-                                if (showDuplicateReview) {
-                                    DuplicateReviewSheet(
-                                        songs = localSongs,
-                                        onDismiss = { showDuplicateReview = false },
-                                        onLibraryChanged = { localReload++ },
-                                    )
-                                }
-                                val folder = LocalFolder(
-                                    state = folderState,
-                                    sort = localMusicSort,
-                                    viewType = LibraryViewType.LIST,
-                                    onOpenGroup = viewModel::openLocalGroup,
-                                    onGroupLongPress = { group ->
-                                        openBrowseMenu(
-                                            BrowseTarget(
-                                                browseId = group.browseId,
-                                                title = group.title,
-                                                subtitle = group.subtitle,
-                                                thumbnailUrl = group.thumbnailUrl,
-                                                type = group.type,
-                                                songs = group.songs,
-                                                downloadId = group.downloadId,
-                                            ),
-                                        )
-                                    },
-                                    tabs = LocalFolderTab.DEVICE,
-                                    playlists = offlinePlaylistGroups,
-                                    onCreatePlaylist = { creatingOfflinePlaylist = true },
-                                    onTabSelected = { AppSettings.setLocalMusicTab(it.name) },
-                                )
-                                val grouped = rememberLocalFolderGroups(
-                                    "local:all", folder, folderState.tab, localSongs, normalizedLocalQuery,
-                                )
-                                val localTab = folderState.tab
-                                val localItemKeys = remember(localTab, visibleLocalSongs, grouped, normalizedLocalQuery) {
-                                    buildList {
-                                        add("library-local-heading")
-                                        add("folder-tabs")
-                                        if (localTab == LocalFolderTab.PLAYLISTS && normalizedLocalQuery.isBlank()) {
-                                            add("folder-new-playlist")
-                                            add("folder-m3u-actions")
-                                        }
-                                        when {
-                                            localTab == LocalFolderTab.SONGS && visibleLocalSongs.isNotEmpty() ->
-                                                visibleLocalSongs.forEachIndexed { index, song ->
-                                                    add(localFolderSongRowKey(index, song))
-                                                }
-                                            grouped.isNotEmpty() -> grouped.forEach { add(it.browseId) }
-                                            else -> add("folder-empty")
-                                        }
-                                    }
-                                }
-                                val pendingPosition = remember(localTab) {
-                                    if (localPositionRestored) null else AppSettings.getLocalMusicPosition(localTab.name)
-                                }.takeUnless { localPositionRestored }
-                                val localReady = canReadLocal && deviceSongs != null
-                                val waitingForPosition = pendingPosition != null && canReadLocal && !localReady
-                                val libraryVisible = currentFeed == MainViewModel.Feed.LIBRARY
-                                LaunchedEffect(libraryVisible, localReady, localTab, localItemKeys, normalizedLocalQuery) {
-                                    if (!libraryVisible || !localReady || normalizedLocalQuery.isNotBlank()) return@LaunchedEffect
-                                    if (!localPositionRestored) {
-                                        if (pendingPosition != null) {
-                                            // Local Music is the tail of this list. Resolve its saved key
-                                            // after layout, independently of the shelves above it.
-                                            val itemCount = snapshotFlow { libraryListState.layoutInfo.totalItemsCount }
-                                                .first { it >= localItemKeys.size }
-                                            val index = localItemKeys.indexOf(pendingPosition.itemKey)
-                                            libraryListState.scrollToItem(
-                                                index = itemCount - localItemKeys.size + index.coerceAtLeast(0),
-                                                scrollOffset = if (index < 0) 0 else pendingPosition.offset,
-                                            )
-                                        }
-                                        localPositionRestored = true
-                                    }
-                                    val localKeys = localItemKeys.toHashSet()
-                                    snapshotFlow {
-                                        if (libraryListState.isScrollInProgress) null else {
-                                            val firstIndex = libraryListState.firstVisibleItemIndex
-                                            val itemKey = libraryListState.layoutInfo.visibleItemsInfo
-                                                .firstOrNull { it.index == firstIndex }?.key as? String
-                                            itemKey?.takeIf { it in localKeys }?.let {
-                                                AppSettings.LocalMusicPosition(it, libraryListState.firstVisibleItemScrollOffset)
-                                            }
-                                        }
-                                    }.filterNotNull().collect { position ->
-                                        AppSettings.setLocalMusicPosition(localTab.name, position)
-                                    }
-                                }
-                                val localTitle = stringResource(R.string.local_music)
-                                val localQueueSource = remember(localTitle) {
-                                    QueueSource(localTitle, PlaybackSourceType.BROWSE, "local:all")
-                                }
-                                val localBody: LazyListScope.() -> Unit = {
-                                    item(key = "library-local-heading") {
-                                        Column {
-                                            LocalMusicHeader(
-                                                songs = localSongs,
-                                                canRead = canReadLocal,
-                                                loading = deviceSongs == null,
-                                                animateGlass = glassActive && !reduceDynamicBlur,
-                                                query = localQuery,
-                                                onQueryChange = { localQuery = it },
-                                                onPlay = { if (localSongs.isNotEmpty()) playFrom(localSongs, 0, localQueueSource) },
-                                                onShuffle = {
-                                                    if (localSongs.isNotEmpty()) {
-                                                        QueueShuffle.enableForNextQueue()
-                                                        playFrom(localSongs, localSongs.indices.random(), localQueueSource)
-                                                    }
-                                                },
-                                                onDuplicates = { showDuplicateReview = true },
-                                                onRequestPermission = {
-                                                    requestLocalPermission.launch(
-                                                        if (Build.VERSION.SDK_INT >= 33)
-                                                            Manifest.permission.READ_MEDIA_AUDIO
-                                                        else Manifest.permission.READ_EXTERNAL_STORAGE,
-                                                    )
-                                                },
-                                            )
-                                            if (localReady && localSongs.isNotEmpty() &&
-                                                localTab == LocalFolderTab.SONGS && normalizedLocalQuery.isBlank()) {
-                                                LocalMusicOverview(
-                                                    songs = localSongs,
-                                                    currentSong = player.song,
-                                                    isPlaying = player.isPlaying,
-                                                    onSongClick = { songs, index -> playFrom(songs, index, localQueueSource) },
-                                                    onSongLongPress = { openSongMenu(it) },
-                                                    onOpenAlbum = folder.onOpenGroup,
-                                                    onAlbumLongPress = folder.onGroupLongPress,
-                                                )
-                                            }
-                                        }
-                                    }
-                                    if (localReady) {
-                                        localFolderItems(
-                                            folder = folder,
-                                            state = folderState,
-                                            songs = visibleLocalSongs,
-                                            groups = grouped,
-                                            query = normalizedLocalQuery,
-                                            columns = 2,
-                                            palette = detailPalette,
-                                            currentSong = player.song,
-                                            isPlaying = player.isPlaying,
-                                            onSongClick = { songs, index ->
-                                                if (normalizedLocalQuery.isNotBlank()) {
-                                                    if (index in songs.indices) playFrom(songs, index, localQueueSource)
-                                                } else {
-                                                    val selected = songs.getOrNull(index)
-                                                    val originalIndex = selected?.let(localSongs::indexOf) ?: -1
-                                                    if (originalIndex >= 0) playFrom(localSongs, originalIndex, localQueueSource)
-                                                }
-                                            },
-                                            onSongLongPress = { openSongMenu(it) },
-                                            onSongSwipe = onSongSwipe,
-                                        )
-                                    }
-                                }
-                                if (waitingForPosition) {
-                                    Box(
-                                        modifier = Modifier.fillMaxSize().padding(listPadding),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        CircularProgressIndicator()
-                                    }
-                                    return@pageContent
-                                }
                                 LibraryScreen(
                                     signedIn = signedIn,
                                     state = libraryState,
@@ -4115,7 +3974,6 @@ private fun AurelisApp(
                                     hiddenPlaylistIds = setOf(YtMusicRepository.LIKED_MUSIC, "LM"),
                                     deviceItems = libraryDeviceItems(downloadedReleases),
                                     localPlaylistShelf = HomeShelf(stringResource(R.string.device_playlists), localPlaylistItems),
-                                    inlineLocalMusic = localBody,
                                 )
                             }
                         }
@@ -4208,6 +4066,7 @@ private fun AurelisApp(
                     title = when (route) {
                         AppRoute.Spotify -> stringResource(R.string.spotify)
                         AppRoute.Downloads -> stringResource(R.string.downloads)
+                        AppRoute.LocalMusicHome -> stringResource(R.string.local_music)
                         AppRoute.Discord -> "Discord"
                         AppRoute.History -> stringResource(R.string.history)
                         is AppRoute.LibraryShowAll -> route.shelf.title
@@ -4411,6 +4270,12 @@ private fun AurelisApp(
                             // "…" pair do on Apple Music's album page: the header
                             // below is left with just the sleeve, the title and
                             // Shuffle / Play / Add.
+                            if (route == AppRoute.LocalMusicHome) {
+                                IconButton(modifier = Modifier.menuAnchor(), onClick = { folderMenuOpen = true }) {
+                                    Icon(Icons.Rounded.Sort, stringResource(R.string.sort_music),
+                                        tint = MaterialTheme.colorScheme.onSurface)
+                                }
+                            }
                             if ((isReleaseDetail || isLocalDetail) && detail != null) {
                                 val releaseSongs = (detail.songs as? UiState.Success)?.data.orEmpty()
                                 if (releaseSongs.isNotEmpty()) {
@@ -5995,7 +5860,8 @@ private fun AurelisApp(
             )
         }
 
-        val menuFolder = detail?.browseId?.takeIf { it.isDeviceFolder() }
+        val menuFolder = if (route == AppRoute.LocalMusicHome) "local:all"
+            else detail?.browseId?.takeIf { it.isDeviceFolder() }
         if (folderMenuOpen && menuFolder != null) {
             BackHandler { folderMenuOpen = false }
             val downloadsFolder = menuFolder == "local:downloads"
