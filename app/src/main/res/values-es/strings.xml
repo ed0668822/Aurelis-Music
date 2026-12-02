@@ -1610,6 +1610,17 @@
     <string name="intelligence_neural">Similitud neuronal (ONNX)</string>
     <string name="intelligence_neural_description">%1$d canciones con descriptores de las salidas de los modelos de ritmo y voz existentes. Sin modelo ni decodificación adicional.</string>
     <string name="intelligence_neural_training">ARE Neural v2: %1$d ejemplos de entrenamiento · Pérdida de entrenamiento: %2$s</string>
+    <string name="intelligence_memory_storage">Memoria guardada</string>
+    <string name="intelligence_memory_storage_description">%1$d canciones retenidas · %2$s de datos estimados en el dispositivo. No es la RAM ni el tamaño del modelo.</string>
+    <string name="intelligence_memory_signal_counts">Reproducciones: %1$d · Saltos tempranos: %2$d\nMe gusta: %3$d · No me gusta: %4$d\nFirmas acústicas: %5$d</string>
+    <string name="intelligence_profile_training_paused">El aprendizaje está en pausa.</string>
+    <string name="intelligence_profile_training_limited">El modo de rendimiento o el estado del dispositivo limitan el aprendizaje neuronal.</string>
+    <string name="intelligence_profile_training_needs_evidence">Aún faltan ejemplos positivos y negativos.</string>
+    <string name="intelligence_profile_training_ready">El perfil neuronal está listo con los recuerdos actuales.</string>
+    <string name="intelligence_profile_training_previous">Se usa el perfil neuronal anterior mientras se procesan los datos nuevos.</string>
+    <string name="intelligence_profile_training_adaptive">El perfil adaptativo está activo; el último entrenamiento no produjo un perfil neuronal utilizable.</string>
+    <string name="intelligence_profile_training_pending">Esperando el próximo entrenamiento en segundo plano.</string>
+    <string name="intelligence_local_architecture">Modelo local de preferencias: %1$s\nParámetros: %2$,d</string>
     <string name="intelligence_training_readiness">Preparación neuronal</string>
     <string name="intelligence_training_readiness_description">Positivos: %1$d · Negativos: %2$d. Se necesitan al menos dos ejemplos de cada tipo para entrenar la red. Mientras tanto, el modelo adaptativo sigue aprendiendo.</string>
     <string name="backup_encrypted_subtitle">Guarda una copia cifrada en Google Drive o en Archivos.</string>

@@ -84,6 +84,12 @@ android {
             "ADDON_AUTH_URL",
             "\"${addonAuthServer.replace("\\", "\\\\").replace("\"", "\\\"")}\"",
         )
+        // Only public distribution endpoints and the public verification key.
+        for (name in listOf("MODEL_CATALOG_URL", "MODEL_CATALOG_HOST", "MODEL_ASSET_HOST", "MODEL_SIGNING_PUBLIC_KEY")) {
+            val value = (localProps.getProperty(name) ?: System.getenv(name) ?: "").trim()
+            val escaped = value.replace("\\", "\\\\").replace("\"", "\\\"")
+            buildConfigField("String", name, "\"$escaped\"")
+        }
         // Which release assets are this app's: the phone and TV APKs ship in
         // the same GitHub release, told apart by file name. See
         // AppUpdateChecker.apkAssetUrl.

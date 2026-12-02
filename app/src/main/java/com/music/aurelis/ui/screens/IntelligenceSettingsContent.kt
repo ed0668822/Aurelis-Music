@@ -3,6 +3,7 @@
 
 package com.music.aurelis.ui.screens
 
+import android.text.format.Formatter
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -51,6 +52,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
@@ -60,7 +62,10 @@ import com.music.aurelis.data.stats.RankedEntry
 import com.music.aurelis.data.stats.ReplayPeriod
 import com.music.aurelis.data.stats.ReplaySummary
 import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.intelligence.IntelligenceBudget
 import com.music.aurelis.intelligence.IntelligenceDiagnostics
+import com.music.aurelis.intelligence.IntelligenceMemory
+import com.music.aurelis.intelligence.IntelligenceProfileFacts
 import com.music.aurelis.intelligence.IntelligencePerformanceMode
 import com.music.aurelis.intelligence.IntelligenceSnapshot
 import com.music.aurelis.intelligence.IntelligenceTasteSummary
@@ -131,6 +136,8 @@ internal fun IntelligenceProfileContent(
         }
     }
     SettingsGroup(header = stringResource(R.string.intelligence_knowledge)) {
+        IntelligenceMemoryUsageRow(snapshot)
+        RowDivider()
         SettingsRow(
             icon = Icons.Rounded.BarChart,
             title = stringResource(R.string.intelligence_diagnostics),
@@ -441,12 +448,53 @@ internal fun IntelligenceAdvancedContent(
 }
 
 @Composable
+private fun IntelligenceMemoryUsageRow(snapshot: IntelligenceSnapshot) {
+    val context = LocalContext.current
+    // Reset immediately when the profile changes, and never serialize on the UI thread.
+    val bytes = key(snapshot) {
+        val computed by produceState<Long?>(null) {
+            value = if (snapshot.tracks.isEmpty()) 0L else withContext(Dispatchers.Default) {
+                IntelligenceProfileFacts.storedPayloadBytes(snapshot.tracks)
+            }
+        }
+        computed
+    }
+    val size = bytes?.let { Formatter.formatShortFileSize(context, it) }
+        ?: stringResource(R.string.checking)
+    SettingsRow(
+        icon = Icons.Rounded.BarChart,
+        title = stringResource(R.string.intelligence_memory_storage),
+        subtitle = stringResource(R.string.intelligence_memory_storage_description, snapshot.tracks.size, size),
+        subtitleMaxLines = Int.MAX_VALUE,
+    )
+}
+
+@Composable
 internal fun IntelligenceDiagnosticsContent(
     snapshot: IntelligenceSnapshot,
     diagnostics: IntelligenceDiagnostics,
     state: Int,
 ) {
+    val context = LocalContext.current
+    val enabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
+    val performance by AppSettings.intelligencePerformance.collectAsStateWithLifecycle()
+    val prepared by IntelligenceMemory.preparedProfile.collectAsStateWithLifecycle()
     val rows = snapshot.tracks.values
+    val positives = rows.count { NeuralPreferenceModel.evidenceClass(it) == 1 }
+    val negatives = rows.count { NeuralPreferenceModel.evidenceClass(it) == -1 }
+    val budget = IntelligenceBudget.resolve(context, performance)
+    val usableProfile = prepared?.takeIf { enabled && it.usableFor(snapshot, budget.examples) }
+    val trained = usableProfile?.neural
+    val trainingState = when {
+        !enabled -> R.string.intelligence_profile_training_paused
+        budget.examples < 48 -> R.string.intelligence_profile_training_limited
+        positives < NeuralPreferenceModel.MIN_EXAMPLES_PER_CLASS ||
+            negatives < NeuralPreferenceModel.MIN_EXAMPLES_PER_CLASS -> R.string.intelligence_profile_training_needs_evidence
+        trained != null && usableProfile?.revision == snapshot.revision -> R.string.intelligence_profile_training_ready
+        trained != null -> R.string.intelligence_profile_training_previous
+        usableProfile?.revision == snapshot.revision -> R.string.intelligence_profile_training_adaptive
+        else -> R.string.intelligence_profile_training_pending
+    }
     val empty = stringResource(R.string.intelligence_no_data)
     val lastRun = diagnostics.lastRun.takeIf { it > 0L }?.let { DateFormat.getDateTimeInstance().format(Date(it)) } ?: empty
     SettingsGroup(topSpacing = 12.dp) {
@@ -457,17 +505,33 @@ internal fun IntelligenceDiagnosticsContent(
         SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_model),
             subtitle = stringResource(R.string.intelligence_model_description), subtitleMaxLines = Int.MAX_VALUE)
         RowDivider()
-        val positives = rows.count { it.rating == 1 || (it.rating != -1 && it.plays > it.skips) }
-        val negatives = rows.count { it.rating == -1 || (it.rating != 1 && it.skips >= 2 && it.skips > it.plays) }
+        IntelligenceMemoryUsageRow(snapshot)
+        RowDivider()
+        SettingsRow(
+            title = stringResource(R.string.intelligence_knowledge),
+            subtitle = stringResource(
+                R.string.intelligence_memory_signal_counts,
+                rows.sumOf { it.plays }, rows.sumOf { it.skips },
+                rows.count { it.rating == 1 }, rows.count { it.rating == -1 },
+                rows.count { it.acoustic != null },
+            ),
+            subtitleMaxLines = Int.MAX_VALUE,
+        )
+        RowDivider()
         SettingsRow(icon = Icons.Rounded.BarChart, title = stringResource(R.string.intelligence_training_readiness),
-            subtitle = stringResource(R.string.intelligence_training_readiness_description, positives, negatives),
+            subtitle = stringResource(trainingState) + "\n" +
+                stringResource(R.string.intelligence_training_readiness_description, positives, negatives),
             subtitleMaxLines = Int.MAX_VALUE)
         RowDivider()
         SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_neural),
             subtitle = stringResource(R.string.intelligence_neural_description, rows.count { it.acoustic?.neural != null }) +
-                "\n" + stringResource(R.string.intelligence_neural_training, diagnostics.neuralExamples,
-                    diagnostics.neuralLoss?.let { String.format(Locale.ROOT, "%.3f", it) } ?: empty) +
-                "\n" + NeuralPreferenceModel.ARCHITECTURE,
+                "\n" + stringResource(
+                    R.string.intelligence_neural_training, trained?.examples ?: 0,
+                    trained?.trainingLoss?.let { String.format(Locale.ROOT, "%.3f", it) } ?: empty,
+                ) + "\n" + stringResource(
+                    R.string.intelligence_local_architecture, NeuralPreferenceModel.ARCHITECTURE,
+                    NeuralPreferenceModel.PARAMETERS,
+                ),
             subtitleMaxLines = Int.MAX_VALUE)
     }
 }

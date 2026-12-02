@@ -1510,6 +1510,17 @@
     <string name="intelligence_neural">Neural similarity (ONNX)</string>
     <string name="intelligence_neural_description">%1$d tracks with descriptors from existing beat and vocal model outputs. No additional model or audio decode.</string>
     <string name="intelligence_neural_training">ARE Neural v2: %1$d training examples · Training loss: %2$s</string>
+    <string name="intelligence_memory_storage">Saved memory</string>
+    <string name="intelligence_memory_storage_description">%1$d tracks retained · %2$s estimated on-device data. This is not RAM or model size.</string>
+    <string name="intelligence_memory_signal_counts">Plays: %1$d · Early skips: %2$d\nLikes: %3$d · Dislikes: %4$d\nAcoustic signatures: %5$d</string>
+    <string name="intelligence_profile_training_paused">Learning is paused.</string>
+    <string name="intelligence_profile_training_limited">Neural learning is limited by performance mode or device conditions.</string>
+    <string name="intelligence_profile_training_needs_evidence">Still collecting enough positive and negative examples.</string>
+    <string name="intelligence_profile_training_ready">The neural profile is ready for the current memory.</string>
+    <string name="intelligence_profile_training_previous">Using the previous neural profile while new evidence is processed.</string>
+    <string name="intelligence_profile_training_adaptive">The adaptive profile is active; the latest fit did not yield a usable neural profile.</string>
+    <string name="intelligence_profile_training_pending">Waiting for the next background fit.</string>
+    <string name="intelligence_local_architecture">Local preference model: %1$s\nParameters: %2$,d</string>
     <string name="intelligence_training_readiness">Neural readiness</string>
     <string name="intelligence_training_readiness_description">Positive: %1$d · Negative: %2$d. At least two of each are needed to train the network. Meanwhile, the adaptive model continues learning.</string>
     <string name="backup_encrypted_subtitle">Save an encrypted backup to Google Drive or Files.</string>
