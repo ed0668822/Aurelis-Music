@@ -46,14 +46,14 @@ import java.util.concurrent.TimeUnit
 /**
  * Turns a videoId into a URL ExoPlayer can actually stream.
  *
- *  1. **InnerTubeX first.** Its live-benchmarked client catalog, cipher tiers
- *     and PoTokens decide which identity asks and unlock what it answers. See
- *     [InnerTubeXResolver].
+ *  1. **Adaptive playback routing.** Keep InnerTubeX first for healthy routes,
+ *     authenticated Premium and known uploads. For ordinary playback, try NewPipe
+ *     promptly after a failed first candidate, and temporarily prefer it after
+ *     a successful fallback. Downloads retain their independent format policy.
  *
- *  2. **NewPipe as the failsafe.** It re-derives everything from the watch
- *     page, which is several hundred kilobytes of HTML Google rate-shapes under
- *     load, so it is kept off the hot path and reached only when InnerTubeX
- *     finds nothing. See [newPipeStream].
+ *  2. **NewPipe as an alternate resolver.** A transient preference never
+ *     permanently disables InnerTubeX; if NewPipe fails, restore the original
+ *     client search. See [newPipeStream].
  *
  *  3. **Whether the URL is real.** A URL can be dead on arrival for reasons no
  *     amount of care predicts, so nothing is handed to the player, or cached,
@@ -71,6 +71,7 @@ object StreamResolver {
     /** Forget old bitrate decisions after the premium route or quality changes. */
     fun forgetResolved() {
         recent.clear()
+        resetPlaybackRoutePreference()
     }
 
 
@@ -275,7 +276,10 @@ object StreamResolver {
 
         recent[videoId]
             ?.takeIf { MonotonicClock.nowMs() - it.at < URL_TTL_MS }
-            ?.let { return it.url }
+            ?.let {
+                TrackLog.d(TAG, "TIMING $videoId resolver cache hit")
+                return it.url
+            }
 
         // A verdict, not a failure: asking again cannot change the answer, so
         // every caller after the first is told so without a request being sent.
@@ -371,6 +375,7 @@ object StreamResolver {
      */
     fun onSessionChanged() {
         InnerTubeXResolver.onSessionChanged()
+        forgetResolved()
         unplayable.clear()
         UploadedTracks.clear()
     }
@@ -438,18 +443,7 @@ object StreamResolver {
     private suspend fun resolveUncached(videoId: String): Stream {
         val resolveStart = MonotonicClock.nowMs()
         val stream = try {
-            timed("$videoId InnerTubeX") { innerTubeXStreamAllowingUploads(videoId) }
-                ?.let { found ->
-                    // A live broadcast's adaptive URL is one window of a stream
-                    // that keeps growing: it plays the few seconds that exist
-                    // and then ends. Live is played from its HLS playlist.
-                    if (!isLiveUrl(found.url)) found
-                    else timed("$videoId live HLS") { liveHlsStream(videoId) } ?: found
-                }
-                ?: run {
-                    TrackLog.w(TAG, "InnerTubeX found no usable stream for $videoId; falling back to extraction")
-                    timed("$videoId newPipeStream") { newPipeStream(videoId, ::pickForQuality) }
-                }
+            resolvePlaybackRoute(videoId)
         } catch (e: CancellationException) {
             throw e
         } catch (e: LinkageError) {
@@ -499,6 +493,90 @@ object StreamResolver {
         return stream
     }
 
+    // A short-lived preference, not an availability verdict. Never store credentials
+    // or signed URLs in this routing history. A successful InnerTubeX result closes it.
+    private const val FAST_ROUTE_TTL_MS = 90_000L
+    private const val TRACK_ROUTE_TTL_MS = 10 * 60 * 1000L
+    private val newPipePreferredTracks = ConcurrentHashMap<String, Long>()
+    @Volatile private var preferNewPipeUntil = 0L
+
+    private fun resetPlaybackRoutePreference() {
+        preferNewPipeUntil = 0L
+        newPipePreferredTracks.clear()
+    }
+
+    private fun preferNewPipe(videoId: String): Boolean {
+        val now = MonotonicClock.nowMs()
+        val until = newPipePreferredTracks[videoId]
+        if (until != null && now >= until) newPipePreferredTracks.remove(videoId, until)
+        return now < preferNewPipeUntil || (until != null && now < until)
+    }
+
+    private fun recordFastFallback(videoId: String) {
+        val now = MonotonicClock.nowMs()
+        newPipePreferredTracks.entries.removeAll { it.value <= now }
+        if (newPipePreferredTracks.size >= MAX_REMEMBERED) {
+            newPipePreferredTracks.entries.minByOrNull { it.value }?.let {
+                newPipePreferredTracks.remove(it.key, it.value)
+            }
+        }
+        newPipePreferredTracks[videoId] = now + TRACK_ROUTE_TTL_MS
+        preferNewPipeUntil = now + FAST_ROUTE_TTL_MS
+    }
+
+    private suspend fun playableInnerTube(videoId: String, found: Stream): Stream =
+        if (!isLiveUrl(found.url)) found
+        else timed("$videoId live HLS") { liveHlsStream(videoId) } ?: found
+
+    private suspend fun resolvePlaybackRoute(videoId: String): Stream {
+        // A generic extractor cannot replace the authenticated quality or upload path.
+        if (premiumAudio() || UploadedTracks.contains(videoId)) {
+            val found = timed("$videoId InnerTubeX") { innerTubeXStreamAllowingUploads(videoId) }
+            if (found != null) return playableInnerTube(videoId, found)
+            return timed("$videoId newPipeStream") { newPipeStream(videoId, select = ::pickForQuality) }
+        }
+
+        val preferAlternate = preferNewPipe(videoId)
+        if (!preferAlternate) {
+            // Ordinary playback must not spend several sequential client walks before
+            // the alternate gets a chance. Keep the full walk for genuine recovery.
+            val found = timed("$videoId InnerTubeX fast attempt") {
+                innerTubeXStream(videoId, escalateToUpload = false, attempts = 1)
+            }
+            if (found != null) {
+                preferNewPipeUntil = 0L
+                newPipePreferredTracks.remove(videoId)
+                return playableInnerTube(videoId, found)
+            }
+        } else {
+            TrackLog.d(TAG, "TIMING $videoId preferring recent successful alternate route")
+        }
+
+        val alternateFailure: Exception
+        try {
+            val found = timed("$videoId newPipeStream") {
+                newPipeStream(videoId, attempts = 1, select = ::pickForQuality)
+            }
+            // Only a fallback after an actual InnerTubeX failure opens the global
+            // preference; alternate-first successes do not extend it indefinitely.
+            if (!preferAlternate) recordFastFallback(videoId)
+            return found
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            alternateFailure = e
+            preferNewPipeUntil = 0L
+            newPipePreferredTracks.remove(videoId)
+            TrackLog.w(TAG, "Alternate resolver failed for $videoId; restoring full resolution: ${e.javaClass.simpleName}")
+        }
+
+        val recovered = timed("$videoId InnerTubeX recovery") { innerTubeXStreamAllowingUploads(videoId) }
+        if (recovered != null) return playableInnerTube(videoId, recovered)
+        // Preserve content restriction handling and the existing bounded retry policy.
+        if (permanentReason(alternateFailure) != null) throw alternateFailure
+        return timed("$videoId newPipeStream recovery") { newPipeStream(videoId, select = ::pickForQuality) }
+    }
+
     /**
      * A probed stream from [InnerTubeXResolver], or null to fall through to extraction.
      *
@@ -512,9 +590,10 @@ object StreamResolver {
         uploaded: Boolean = false,
         escalateToUpload: Boolean = true,
         playRefusedUpload: Boolean = false,
+        attempts: Int = INNERTUBEX_ATTEMPTS,
     ): Stream? {
         val skip = mutableSetOf<String>()
-        repeat(INNERTUBEX_ATTEMPTS) { attempt ->
+        repeat(attempts) { attempt ->
             val found = try {
                 InnerTubeXResolver.extract(videoId, maxKbps, skip, requireM4a, uploaded, premiumAudio())
             } catch (e: CancellationException) {
@@ -954,7 +1033,10 @@ object StreamResolver {
             // way back from a URL costs nothing worth measuring.
             ?: recent.entries.firstOrNull { it.value.url == url }?.key
             ?: return
-        recent.remove(videoId)
+        // A late failure from an older URL must not evict a newly resolved URL.
+        recent[videoId]?.takeIf { it.url == url }?.let { recent.remove(videoId, it) }
+        newPipePreferredTracks.remove(videoId)
+        preferNewPipeUntil = 0L
     }
 
     // ---- Failsafe -----------------------------------------------------------
@@ -982,10 +1064,11 @@ object StreamResolver {
      */
     private suspend fun newPipeStream(
         videoId: String,
+        attempts: Int = EXTRACTION_ATTEMPTS,
         select: (List<Pair<Int, AudioStream>>) -> AudioStream?,
     ): Stream {
         var failure: Exception? = null
-        repeat(EXTRACTION_ATTEMPTS) { attempt ->
+        repeat(attempts) { attempt ->
             if (attempt > 0) delay(EXTRACTION_RETRY_MS * attempt)
             try {
                 return extractStream(videoId, select)
@@ -1029,7 +1112,7 @@ object StreamResolver {
                 // is the last thing standing between the listener and silence.
                 TrackLog.w(
                     TAG,
-                    "extraction attempt ${attempt + 1} of $EXTRACTION_ATTEMPTS failed for $videoId: ${e.message}",
+                    "extraction attempt ${attempt + 1} of $attempts failed for $videoId: ${e.message}",
                 )
                 failure = e
             }
@@ -1240,7 +1323,11 @@ object StreamResolver {
         if (recent.size >= MAX_REMEMBERED) {
             val cutoff = MonotonicClock.nowMs() - URL_TTL_MS
             recent.entries.removeAll { it.value.at < cutoff }
-            if (recent.size >= MAX_REMEMBERED) recent.clear()
+            if (recent.size >= MAX_REMEMBERED) {
+                recent.entries.minByOrNull { it.value.at }?.let {
+                    recent.remove(it.key, it.value)
+                }
+            }
         }
         recent[videoId] = Resolved(url, MonotonicClock.nowMs())
     }
