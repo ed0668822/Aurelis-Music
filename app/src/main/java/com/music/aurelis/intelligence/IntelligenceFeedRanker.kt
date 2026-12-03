@@ -20,6 +20,7 @@ internal object IntelligenceFeedRanker {
         ranker: PreparedMusicRanker,
         songs: List<Song>,
         includeOnline: Boolean,
+        context: AcousticSignature? = null,
     ): HomeIntelligenceRanking {
         val candidates = songs.asSequence().filter { includeOnline || !it.localUri.isNullOrBlank() }
             .distinctBy { it.key() }.take(LocalMusicIntelligence.MAX_CANDIDATES).toList()
@@ -28,6 +29,7 @@ internal object IntelligenceFeedRanker {
         val ranked = ranker.rank(MusicRankingRequest(
             goal = MusicRankingGoal.HOME,
             candidates = candidates.map { MusicCandidate(it.key(), it.artist, it.albumName) },
+            current = context,
             limit = candidates.size,
         ))
         val positive = ranked.filter { result ->

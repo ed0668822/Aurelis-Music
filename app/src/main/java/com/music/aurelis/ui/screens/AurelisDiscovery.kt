@@ -117,7 +117,12 @@ internal fun rememberAurelisDiscovery(
             val playable = (heard + favoriteSongsForPicks + songsForPicks)
                 .filterNot { it.isUnresolvedSpotify }.distinctBy(::songKey)
             val aiCandidates = if (hideHomeVideos) playable.filterNot { it.isVideo } else playable
-            val ranking = ranker?.let { IntelligenceFeedRanker.home(it, aiCandidates, useIntelligenceOnline) }
+            val acousticContext = intelligenceSnapshot.tracks.values.asSequence()
+                .filter { it.rating != -1 && (it.rating == 1 || it.plays > 0) && !it.acoustic?.approvedVector.isNullOrEmpty() }
+                .maxByOrNull { it.last }?.acoustic
+            val ranking = ranker?.let {
+                IntelligenceFeedRanker.home(it, aiCandidates, useIntelligenceOnline, acousticContext)
+            }
                 ?: HomeIntelligenceRanking()
             val genreCache = mutableMapOf<String, List<String>>()
             fun genresOf(artist: String) = genreCache.getOrPut(artist) {

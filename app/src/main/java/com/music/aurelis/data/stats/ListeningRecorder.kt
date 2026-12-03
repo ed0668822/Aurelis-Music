@@ -125,7 +125,7 @@ object ListeningRecorder {
                 val signature = acousticFor()
                 memory.play(song, signature, expectedEpoch = aiEpoch)
                 aiCounted = true
-                acousticCaptured = signature != null
+                acousticCaptured = signature?.approvedVector?.isNotEmpty() == true
                 lastAcousticAttempt = aiListened
             } else if (aiCounted && !acousticCaptured && aiListened - lastAcousticAttempt >= 20_000L) {
                 // AutoMix may finish analysis after the listening event. Reuse
@@ -133,7 +133,7 @@ object ListeningRecorder {
                 lastAcousticAttempt = aiListened
                 acousticFor()?.let { signature ->
                     memory.enrichAcoustic(song, signature, expectedEpoch = aiEpoch)
-                    acousticCaptured = true
+                    acousticCaptured = signature.approvedVector.isNotEmpty()
                 }
             }
         } else {

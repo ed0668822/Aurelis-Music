@@ -3522,7 +3522,7 @@ class PlaybackService : MediaLibraryService() {
                                 val budget = com.music.aurelis.intelligence.IntelligenceBudget.resolve(
                                     this@PlaybackService, AppSettings.intelligencePerformance.value)
                                 val neural = snapshot.neural(budget.examples)
-                                val ranked = com.music.aurelis.intelligence.OnlineDiscoveryRanker.rank(related, snapshot, neural)
+                                val ranked = com.music.aurelis.intelligence.OnlineDiscoveryRanker.rank(related, snapshot, neural, seedSong, SystemClock.elapsedRealtime())
                                 com.music.aurelis.intelligence.IntelligenceMemory.evaluated(
                                     snapshot.revision, home = false, candidates = related.size, neural = neural,
                                 )

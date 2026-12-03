@@ -138,7 +138,9 @@ internal class PreparedMusicRanker internal constructor(
             if (useAudio) {
                 signal(MusicReason.NEURAL_PREFERENCE, (neural?.boost(c.artist, c.album, signature) ?: 0.0) * .45)
             }
-            if (useAudio && (goal == MusicRankingGoal.AUTOMIX || goal == MusicRankingGoal.AUTOPLAY)) {
+            if (useAudio && (goal == MusicRankingGoal.AUTOMIX || goal == MusicRankingGoal.AUTOPLAY ||
+                    goal == MusicRankingGoal.HOME)
+            ) {
                 // A recommendation hint, not a change to the existing mix planner.
                 signal(MusicReason.TRANSITION_FIT, transitionFit(current, signature) * if (goal == MusicRankingGoal.AUTOMIX) 8.0 else 4.0)
             }

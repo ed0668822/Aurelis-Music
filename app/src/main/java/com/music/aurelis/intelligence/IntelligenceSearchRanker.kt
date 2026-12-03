@@ -5,6 +5,7 @@ package com.music.aurelis.intelligence
 
 import com.music.aurelis.data.model.SearchResult
 import com.music.aurelis.data.model.Song
+import com.music.aurelis.data.stats.ArtistFacts
 import java.text.Normalizer
 import java.util.Locale
 
@@ -16,6 +17,11 @@ internal class IntelligenceSearchRanker(
 ) {
     private val phrase = normalize(query)
     private val terms = phrase.split(' ').filter(String::isNotEmpty)
+    private val likedGenres by lazy {
+        IntelligenceFeedRanker.preferredGenres(snapshot.tracks.values, ArtistFacts::genresFor)
+            .map(IntelligenceFeedRanker::genreKey).toSet()
+    }
+    private val artistGenreScores = mutableMapOf<String, Double>()
 
     fun relevance(song: Song): Int {
         if (terms.isEmpty()) return 0
@@ -66,7 +72,10 @@ internal class IntelligenceSearchRanker(
             AcousticTasteProfile.approvedSimilarity(context.approvedVector, learned.acoustic.approvedVector)
                 ?.let { (2.0 * it - 1.0) * 6.0 } ?: 0.0
         } else 0.0
-        return rating + snapshot.model().boost(song.artist, song.albumName) + similarity +
+        val genre = if (likedGenres.isEmpty()) 0.0 else artistGenreScores.getOrPut(song.artist) {
+            if (ArtistFacts.genresFor(song.artist).any { IntelligenceFeedRanker.genreKey(it) in likedGenres }) 3.0 else 0.0
+        }
+        return rating + snapshot.model().boost(song.artist, song.albumName) + similarity + genre +
             (snapshot.acousticTaste(128)?.boost(learned?.acoustic) ?: 0.0) +
             (neural?.boost(song.artist, song.albumName, learned?.acoustic) ?: 0.0)
     }
