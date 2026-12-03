@@ -1,5 +1,9 @@
 """Verify a bounded multi-shard independent sample against the frozen FMA catalogue."""
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timezone
+from itertools import batched
+import os
 import hashlib
 import csv
 import json
@@ -36,7 +40,7 @@ def download_archive(address, destination, attempts=3):
 
 
 SAMPLE_PER_ROLE = 64
-MAX_SHARDS = 6
+MAX_SHARDS = 15
 AUDIO_PATH = re.compile(r"\d{2}/\d+(?:\.low)?\.mp3\Z")
 
 
@@ -121,20 +125,47 @@ def main(folder, fma):
     # Fixed ordering uses catalogue coverage only, not neural scores.
     ordered = sorted(groups.items(), key=lambda item: (-min(len(item[1][r])
                      for r in ("validation","test")), item[0]))[:MAX_SHARDS]
-    rows, audits = [], []
+    rows, audits, discarded = [], [], []
+    deadline = os.environ.get("AURELIS_CAMPAIGN_DEADLINE")
+    def before_deadline():
+        return not deadline or datetime.now(timezone.utc)<datetime.fromisoformat(deadline)
+    def acquire(prefix):
+        archive = f"raw_30s_audio-low-{prefix}.tar"
+        path = folder/archive
+        try:
+            download_archive(f"https://cdn.freesound.org/mtg-jamendo/raw_30s/audio-low/{archive}",path)
+            if sha(path)!=sums[archive]:
+                raise ValueError("MTG-Jamendo archive differs from the published SHA-256")
+        except (OSError,ValueError,subprocess.SubprocessError):
+            path.unlink(missing_ok=True)
+            return None
+        return path
+    def save():
+        content=json.dumps(rows,sort_keys=True)
+        (folder/"verified_sample.json").write_text(content)
+        (folder/"discarded_sample.json").write_text(json.dumps(discarded,sort_keys=True))
+        return content
+    def groups_in_order():
+        # Preserve the six previously attempted shards in the original order.
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            for batch in batched(ordered,3):
+                if not before_deadline() or all(n>=SAMPLE_PER_ROLE for n in counts.values()):
+                    return
+                pending=[pool.submit(acquire,prefix) for prefix,_ in batch]
+                for (prefix,roles),future in zip(batch,pending,strict=True):
+                    yield prefix,roles,future.result()
     counts = dict(validation=0,test=0)
     seen, seen_artist_ids = set(), set()
     audio_dir = folder/"verified_audio"
     audio_dir.mkdir(exist_ok=True)
-    for prefix, roles in ordered:
-        if all(n >= SAMPLE_PER_ROLE for n in counts.values()):
-            break
-        archive = f"raw_30s_audio-low-{prefix}.tar"
-        destination = folder/archive
-        address = f"https://cdn.freesound.org/mtg-jamendo/raw_30s/audio-low/{archive}"
-        download_archive(address, destination)
-        if sha(destination) != sums[archive]:
-            raise ValueError("MTG-Jamendo archive differs from the published SHA-256")
+    for prefix, roles, destination in groups_in_order():
+        if destination is None:
+            print(json.dumps({"shard_unavailable":prefix}),flush=True)
+            continue
+        archive = destination.name
+        if all(n>=SAMPLE_PER_ROLE for n in counts.values()):
+            destination.unlink()
+            continue
         expected = {entry[2] for role in ("validation","test")
                     for tracks in roles[role].values() for entry in tracks}
         with tarfile.open(destination) as tar:
@@ -146,10 +177,18 @@ def main(folder, fma):
             audits.append(audit)
             print(json.dumps({"archive_path_audit": audit}, sort_keys=True), flush=True)
             for role in ("validation","test"):
+                for tracks in roles[role].values():
+                    for track,artist,path,license_url in tracks:
+                        if path not in members:
+                            discarded.append(dict(track=track,artist=artist,path=path,license=license_url,role=role,
+                                archive=archive,sha256=track_sums[published_audio_path(path)],reason="missing_or_ambiguous_archive_path"))
                 for name,track,artist,path,license_url,member in matched_candidates(roles[role], members):
                     if counts[role] >= SAMPLE_PER_ROLE:
                         break
+                    entry=dict(track=track,artist=artist,path=path,license=license_url,role=role,
+                               archive=archive,sha256=track_sums[published_audio_path(path)])
                     if name in seen or artist in seen_artist_ids:
+                        discarded.append(dict(entry,reason="artist_already_selected"))
                         continue
                     source = tar.extractfile(member)
                     if source is None:
@@ -160,18 +199,22 @@ def main(folder, fma):
                     if binary != track_sums[published_audio_path(path)]:
                         raise ValueError("Audio track differs from official SHA-256")
                     if binary in old_audio:
+                        discarded.append(dict(entry,reason="duplicate_audio"))
                         continue
                     args = ["ffmpeg","-nostdin","-v","error","-t","30","-i","pipe:0"]
                     fp = subprocess.run([*args,"-f","chromaprint","-fp_format","raw","pipe:1"],
                                         input=audio,capture_output=True,timeout=20)
                     if fp.returncode or len(fp.stdout)<320:
+                        discarded.append(dict(entry,reason="invalid_chromaprint"))
                         continue
                     key = hashlib.sha256(fp.stdout).hexdigest()
                     if key in fingerprints:
+                        discarded.append(dict(entry,reason="duplicate_fingerprint"))
                         continue
                     clip = subprocess.run([*args,"-ac","1","-ar","16000","-f","f32le","pipe:1"],
                                           input=audio,capture_output=True,timeout=20)
                     if clip.returncode or len(clip.stdout) < 25*16000*4:
+                        discarded.append(dict(entry,reason="invalid_or_short_decode"))
                         continue
                     fingerprints.add(key)
                     old_audio.add(binary)
@@ -182,11 +225,12 @@ def main(folder, fma):
                     rows.append(dict(track=track,artist=artist,path=path,license=license_url,role=role,
                                      genres=genres[path],sha256=binary,fingerprint=key,offsets_seconds=[0,15]))
         destination.unlink()
+        save()
         print(json.dumps({"verified_audio_so_far":counts}),flush=True)
+    content = save()
     if any(n != SAMPLE_PER_ROLE for n in counts.values()):
+        print(json.dumps({"status":"blocked","verified_audio":counts,"minimum":SAMPLE_PER_ROLE}),flush=True)
         raise ValueError("Insufficient verified audio: " + json.dumps(counts, sort_keys=True))
-    content = json.dumps(rows,sort_keys=True)
-    (folder/"verified_sample.json").write_text(content)
     print(json.dumps(dict(source_revision=report["source_revision"],archives=audits,
                           verified_audio=counts,sample_sha256=hashlib.sha256(content.encode()).hexdigest(),
                           overlap_screen="normalized artist and exact audio/fingerprint; aliases and near duplicates unverified"),
