@@ -1505,9 +1505,9 @@
     <string name="best_part_button">Nút Đoạn hay nhất</string>
     <string name="best_part_button_subtitle">Chuyển đến đoạn được nghe lại nhiều nhất hoặc điệp khúc lặp lại nếu có</string>
     <string name="share_live_presence">Tính phiên của tôi vào số đếm trực tiếp</string>
-    <string name="share_live_presence_subtitle">Kết nối với máy chủ Aurelis Music khi ứng dụng mở, kể cả khi chạy nền. Gửi mã cài đặt ngẫu nhiên cố định và mã phiên để đếm lượt sử dụng. Không gửi lịch sử nghe.</string>
-    <string name="share_account_presence">Liên kết hồ sơ YouTube công khai của tôi với thống kê sử dụng</string>
-    <string name="share_account_presence_subtitle">Không bắt buộc. Gửi giá trị băm của tên định danh công khai để ước tính hồ sơ duy nhất trên nhiều thiết bị. Không gửi tên, email hoặc thông tin đăng nhập. Tắt tùy chọn sẽ ngừng gửi dữ liệu trong tương lai; số liệu tổng hợp trước đó được giữ lại.</string>
+    <string name="share_live_presence_subtitle">Đếm hoạt động khi ứng dụng mở hoặc phát nhạc nền bằng mã cài đặt và phiên ngẫu nhiên qua TLS. Chỉ công bố số liệu tổng hợp, không gửi lịch sử nghe. Tắt để ngừng gửi.</string>
+    <string name="share_account_presence">Chỉ đếm hồ sơ của tôi một lần</string>
+    <string name="share_account_presence_subtitle">Mã định danh mật mã giúp đếm cùng một hồ sơ YouTube một lần trên nhiều thiết bị. Không gửi tên, email, ID hồ sơ gốc hay thông tin đăng nhập. Có thể tắt bất cứ lúc nào.</string>
     <string name="import_backup_counts">Bản sao lưu này chứa %1$d tháng lịch sử và %2$d mục cài đặt.</string>
     <string name="clear_automix_analyses">Xóa tất cả kết quả phân tích AutoMix</string>
     <string name="clear_automix_description">Xóa dữ liệu nhịp và chuyển bài đã lưu. Nhạc vẫn nằm trong thư viện của bạn.</string>

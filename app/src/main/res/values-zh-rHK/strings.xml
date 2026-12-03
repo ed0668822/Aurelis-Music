@@ -1567,9 +1567,9 @@
     <string name="best_part_button">精彩片段按鈕</string>
     <string name="best_part_button_subtitle">跳至最多人重播的片段或重複副歌（如有）</string>
     <string name="share_live_presence">將我的工作階段納入即時統計</string>
-    <string name="share_live_presence_subtitle">應用程式開啟時（包括在背景執行時）連線至 Aurelis Music 伺服器。傳送持久的隨機安裝 ID 和工作階段 ID，以統計使用情況。不傳送聆聽記錄。</string>
-    <string name="share_account_presence">將我的公開 YouTube 個人資料連結至使用統計</string>
-    <string name="share_account_presence_subtitle">選用。傳送公開識別碼的雜湊值，以估算跨裝置的不重複個人資料數量。不傳送姓名、電子郵件或登入憑證。關閉後停止後續傳送，仍會保留歷史彙總資料。</string>
+    <string name="share_live_presence_subtitle">應用程式開啟或在背景播放時，透過 TLS 傳送隨機安裝與工作階段識別碼以統計活動。只發布匯總數據，不傳送聆聽記錄。關閉後停止傳送。</string>
+    <string name="share_account_presence">我的個人資料只計算一次</string>
+    <string name="share_account_presence_subtitle">使用密碼學識別碼，讓同一 YouTube 個人資料在不同裝置上只計算一次。不傳送姓名、電郵、原始個人資料 ID 或登入憑證。可隨時關閉。</string>
     <string name="import_backup_counts">此備份包含 %1$d 個月的歷史記錄及 %2$d 項設定。</string>
     <string name="clear_automix_analyses">清除所有 AutoMix 分析結果</string>
     <string name="clear_automix_description">清除已儲存的節拍和過場資料。音樂仍會保留在資料庫中。</string>
