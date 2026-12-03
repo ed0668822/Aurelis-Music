@@ -9,6 +9,8 @@ const PRESENCE_PATH = "/v1/presence";
 const STATS_PATH = "/v1/stats/live";
 const STATS_CACHE_SECONDS = 20;
 const METRICS_PATH = "/v2/stats";
+const PANEL_PATH = "/v1/panel";
+const HISTORY_SEED_KEY = "history-v2-seed";
 const INSTALL_HEADER = "X-Aurelis-Installation";
 const ACCOUNT_HEADER = "X-Aurelis-Signed-In";
 const ACCOUNT_IN_HEADER = "X-Aurelis-Account-IN";
@@ -75,7 +77,7 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === "/v2/identity") return evaluateIdentity(request, env);
-    if (url.pathname !== "/" && url.pathname !== PRESENCE_PATH && url.pathname !== STATS_PATH && url.pathname !== METRICS_PATH) {
+    if (url.pathname !== "/" && url.pathname !== PRESENCE_PATH && url.pathname !== STATS_PATH && url.pathname !== METRICS_PATH && url.pathname !== PANEL_PATH) {
       return new Response(null, { status: 404 });
     }
     if (request.method !== "GET") {
@@ -87,7 +89,7 @@ export default {
       return new Response(dashboard(nonce), {
         headers: {
           "Content-Type": "text/html; charset=utf-8",
-          "Content-Security-Policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; connect-src 'self'; base-uri 'none'; frame-ancestors 'none'`,
+          "Content-Security-Policy": `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; img-src https://avatars.githubusercontent.com; connect-src 'self' wss://${url.host}; base-uri 'none'; frame-ancestors 'none'`,
           "X-Content-Type-Options": "nosniff",
           "Referrer-Policy": "no-referrer",
           "Cache-Control": "no-store",
@@ -95,6 +97,12 @@ export default {
       });
     }
 
+    // Keep the deployed dashboard transport compatible; the dashboard itself is not modified.
+    if (url.pathname === PANEL_PATH) {
+      if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") return new Response(null, {status:426});
+      if (request.headers.get("Origin") !== url.origin) return new Response(null, {status:403});
+      return env.PRESENCE.getByName("dashboard-viewers").fetch(request);
+    }
     const presence = env.PRESENCE.getByName("aurelis-live");
     if (url.pathname === PRESENCE_PATH) {
       if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
@@ -159,6 +167,18 @@ export class AurelisPresence extends DurableObject {
   }
 
   async fetch(request) {
+    if (new URL(request.url).pathname === PANEL_PATH) {
+      if (this.ctx.getWebSockets().length >= MAX_CONNECTIONS) return new Response(null, {status:503});
+      const [client, server] = Object.values(new WebSocketPair());
+      this.ctx.acceptWebSocket(server, ["viewer"]);
+      await this.ctx.blockConcurrencyWhile(async () => {
+        const previous = await this.ctx.storage.get("reading");
+        if (previous && Date.now() - previous.time < 20000) server.send(JSON.stringify(previous));
+        else await this.broadcastReading();
+        if (!await this.ctx.storage.getAlarm()) await this.ctx.storage.setAlarm(Date.now()+20000);
+      });
+      return new Response(null,{status:101,webSocket:client});
+    }
     // Older Android builds omit the session header.
     const id = request.headers.get(SESSION_HEADER);
     if (id !== null && !SESSION_ID.test(id)) {
@@ -219,6 +239,72 @@ export class AurelisPresence extends DurableObject {
   }
 
   activeSessions() { return this.liveSockets().length; }
+  activeInstallations() {
+    return new Set(this.liveSockets().map(s => {
+      const a=s.deserializeAttachment();
+      return a?.installationTag ?? a?.installation;
+    }).filter(Boolean)).size;
+  }
+  activeIdentities() {
+    const accounts=new Set(), linked=new Set(), installs=new Set();
+    for(const socket of this.liveSockets()){
+      const a=socket.deserializeAttachment();
+      const install=a?.installationTag ?? a?.installation;
+      if(!install) continue;
+      installs.add(install);
+      if(a.accountTag){accounts.add(a.accountTag);linked.add(install);}
+    }
+    return accounts.size+[...installs].filter(i=>!linked.has(i)).length;
+  }
+  async broadcastReading() {
+    const live=this.env.PRESENCE.getByName("aurelis-live");
+    let usage=null;
+    const cached=await this.ctx.storage.get("usage-summary");
+    if(cached && Date.now()-cached.time<60000) usage=cached.value;
+    else if(this.env.USAGE) {
+      try {
+        usage=await this.env.USAGE.prepare("SELECT t.installations,t.sessions,a.accounts,a.linked_installations,MAX(0,t.installations-a.linked_installations) AS anonymous_installations FROM totals t JOIN account_totals a ON a.id=t.id WHERE t.id=1").first();
+        await this.ctx.storage.put("usage-summary",{time:Date.now(),value:usage});
+      } catch { usage=cached?.value??null; }
+    }
+    const reading={activeSessions:await live.activeSessions(),activeInstallations:await live.activeInstallations(),
+      activeIdentities:await live.activeIdentities(),usage,time:Date.now()};
+    await this.ctx.storage.put("reading",reading);
+    for(const socket of this.ctx.getWebSockets("viewer")) if(socket.readyState===WebSocket.OPEN) socket.send(JSON.stringify(reading));
+  }
+  async alarm() {
+    if(!this.ctx.getWebSockets("viewer").length) return;
+    await this.broadcastReading();
+    await this.ctx.storage.setAlarm(Date.now()+20000);
+  }
+
+  // Import the old random installation IDs into the aggregate sketch, in bounded
+  // batches. Existing D1 data is read-only; no new installation/account links are written.
+  async seedHistory() {
+    if(!this.env.USAGE) return {complete:true,source:"v2_only"};
+    const state=await this.ctx.storage.get(HISTORY_SEED_KEY);
+    if(state?.complete) return state;
+    if(this.seeding) return state ?? {complete:false,source:"legacy_import"};
+    this.seeding=true;
+    try {
+      const cursor=state?.cursor??"";
+      const {results}=await this.env.USAGE.prepare("SELECT lower(hex(id)) AS id FROM installations WHERE id > unhex(?) ORDER BY id LIMIT 250").bind(cursor).all();
+      const digests=await Promise.all(results.map(async row=>{
+        const v=row.id;
+        const id=v.slice(0,8)+"-"+v.slice(8,12)+"-"+v.slice(12,16)+"-"+v.slice(16,20)+"-"+v.slice(20);
+        return new Uint8Array(await crypto.subtle.digest("SHA-256",enc.encode("aurelis-install-v2:"+id)));
+      }));
+      const next={complete:results.length<250,source:"legacy_import",cursor:results.at(-1)?.id??cursor};
+      await this.ctx.storage.transaction(async txn=>{
+        const registers=await txn.get(HISTORY_KEY)||new Uint8Array(HLL_SIZE);
+        for(const digest of digests) addInstallation(registers,digest);
+        await txn.put(HISTORY_KEY,registers);
+        await txn.put(HISTORY_SEED_KEY,next);
+      });
+      return next;
+    } catch { return {complete:false,source:"legacy_import_unavailable"}; }
+    finally {this.seeding=false;}
+  }
 
   async metrics() {
     const sockets = this.liveSockets();
@@ -231,6 +317,7 @@ export class AurelisPresence extends DurableObject {
       if (meta.signedIn) signedIn.add(meta.installationTag);
       if (meta.signedIn && meta.accountTag) { accounts.add(meta.accountTag); identifiedInstalls.add(meta.installationTag); }
     }
+    const historySeed = await this.seedHistory();
     const history = await this.ctx.storage.get(HISTORY_KEY);
     let downloads = await this.ctx.storage.get(DOWNLOAD_KEY);
     // Coalesce refresh requests and back off failures without returning a fake zero.
@@ -251,6 +338,8 @@ export class AurelisPresence extends DurableObject {
       activeIdentitiesEstimate: accounts.size + [...installs].filter(x => !identifiedInstalls.has(x)).length,
       unidentifiedSessions,
       historicalInstallationsEstimate: history ? estimateInstallations(history) : 0,
+      historicalInstallationsComplete: historySeed.complete,
+      historicalInstallationsSource: historySeed.source,
       historicalInstallationsRelativeError: 1.04 / Math.sqrt(HLL_SIZE),
       apkDownloads: downloads ? Object.values(downloads.counts).reduce((a,b) => a+b,0) : null,
       apkDownloadsAsOf: downloads ? new Date(downloads.checkedAt).toISOString() : null,
