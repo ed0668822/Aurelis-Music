@@ -43,7 +43,7 @@ jobs:
           from pathlib import Path
           state = json.loads(Path("training/status.json").read_text())
           requested = os.environ["MODE"] != "tick"
-          if requested or state["phase"] == "preflight" and not state.get("blocked") or state["armed"] or state["active"]:
+          if requested or (not state.get("blocked") and (state["phase"] == "preflight" or state["armed"] or state["active"])):
               with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
                   handle.write("needed=true\n")
           PY

@@ -25,7 +25,10 @@ def next_job(state, cfg):
     if phase == "prepare":
         parents = completed(state, "prepare")
         previous = max(parents, key=lambda job: job["spec"]["target"]) if parents else None
-        return dict(kind="prepare", target=cfg["targets"][level],
+        target = cfg["targets"][level]
+        if previous:
+            target = min(target, previous["result"]["tracks"] + 1000)
+        return dict(kind="prepare", target=target,
                     sources=[cfg["legacy"]["features"]] + ([previous["ref"]] if previous else []),
                     parent_hash=previous["sha256"]["features.npz"] if previous else None)
     if phase not in {"trial", "final"}:
@@ -78,7 +81,11 @@ def phase_after(state, cfg, job, result):
                              reason="Licensed corpus exhausted; evaluating prior qualified tier")
             else:
                 state.update(phase="blocked", armed=False, reason="Insufficient licensed independent recordings")
+        elif job["spec"]["target"] < cfg["targets"][state["dataset_level"]]:
+            state["reason"] = "Persisted one incremental feature shard"
         else:
+            if "licensed data and features verified" not in state["progress"]["automation"]:
+                state["progress"]["automation"].append("licensed data and features verified")
             state.update(phase="trial", experiment=0, reason="Training on the frozen licensed corpus")
     elif kind == "trial":
         if next_job(state, cfg):
@@ -106,6 +113,9 @@ def phase_after(state, cfg, job, result):
         else:
             state.update(phase="complete", armed=False, reason="Authorized ranking experiments below promotion gate")
     elif kind == "final":
+        state["progress"]["training"].append("independent ranking evaluated")
+        if result.get("passed"):
+            state["progress"]["validation"].append("FP32 ranking ONNX parity in CPU")
         state.update(phase="complete", armed=False,
                      reason="Final ranking passed; Android review pending" if result.get("passed")
                      else "Independent ranking evaluation did not pass")

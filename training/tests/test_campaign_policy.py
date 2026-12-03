@@ -41,6 +41,17 @@ class CampaignPolicyTests(unittest.TestCase):
             for cell in json.loads((root/"campaign.ipynb").read_text())["cells"]:
                 compile("".join(cell["source"]),"<notebook>","exec")
 
+    def test_expansion_is_incremental_and_keeps_private_parent(self):
+        self.state.update(phase="prepare",dataset_level=1)
+        self.state["jobs"]["old"] = dict(spec={"kind":"prepare","target":1000},
+                                         result={"tracks":1000},ref="owner/old/1",
+                                         sha256={"features.npz":"verified"})
+        spec = next_job(self.state,self.config)
+        self.assertEqual(spec["target"],2000)
+        self.assertEqual(spec["sources"][-1],"owner/old/1")
+        phase_after(self.state,self.config,{"spec":spec},{"tracks":2000})
+        self.assertEqual(self.state["phase"],"prepare")
+
     def test_failed_recovery_disarms(self):
         self.state.update(phase="recover",armed=True)
         phase_after(self.state,self.config,{"spec":{"kind":"recover"}},{"resumed":False})

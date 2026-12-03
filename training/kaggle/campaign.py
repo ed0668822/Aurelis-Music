@@ -136,13 +136,16 @@ def observe(state, cfg):
     if data is None:
         job["misses"] += 1
         if job["misses"] >= 3:
-            state.update(armed=False, reason="Sent job not visible after three reconciliations")
+            state.update(armed=False, blocked=True, reason="Sent job not visible after three reconciliations")
         persist(state, "Record Kaggle submission visibility")
         return
     if not data.is_private:
         raise Blocked("Kaggle notebook privacy check failed")
     status = api.kernels_status(job["ref"]).status.name
     if status in {"QUEUED", "RUNNING"}:
+        age = (datetime.now(timezone.utc) - datetime.fromisoformat(job["created"])).total_seconds()
+        if age > job["timeout_seconds"] + 21600:
+            raise Blocked("Kaggle session exceeded its reconciliation window; reserved budget retained")
         if job.get("status") != status:
             job["status"] = status
             persist(state, "Record Kaggle job state")
@@ -170,6 +173,7 @@ def launch(state, cfg, spec):
     with tempfile.TemporaryDirectory() as work:
         folder = Path(work)
         job = build(cfg, spec, folder)
+        job["created"] = utc()
         if metadata(job["ref"]) is not None:
             # An existing private version may be reconciled independently of this runner.
             require_private(job["ref"])
@@ -211,7 +215,8 @@ def main():
         state.update(armed=False, reason="Paused by maintainer")
         persist(state, "Pause new Aurelis Intelligence jobs")
         return
-    if args.action == "tick" and not state["armed"] and not state["active"] and (state["phase"] != "preflight" or state.get("blocked")):
+    if args.action == "tick" and (state.get("blocked") or
+                                  not state["armed"] and not state["active"] and state["phase"] != "preflight"):
         return
     try:
         token = os.environ.get("KAGGLE_API_TOKEN", "").strip()

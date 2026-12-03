@@ -74,9 +74,9 @@ def select(per_genre, subset='small', excluded_artists=()):
         if not tags:
             continue
         groups[str(row["track", "genre_top"])].append(dict(
-            id=int(tid), title=row["track", "title"], artist=row["artist", "name"],
+            id=int(tid), title=str(row["track", "title"]), artist=str(row["artist", "name"]),
             artist_id=int(row["artist", "id"]), license=license_url.geturl(),
-            url=raw.at[tid, "track_url"], tags=sorted(tags), offsets_seconds=[0, 15]))
+            url=str(raw.at[tid, "track_url"]), tags=sorted(tags), offsets_seconds=[0, 15]))
     selected = []
     for genre, rows in sorted(groups.items()):
         artists = set()
