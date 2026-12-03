@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"kaggle"))
-from scale_policy import approves_capacity, initial_plan, jobs_for, stage_status
+from scale_policy import approves_capacity, finished_campaign_capacity, initial_plan, jobs_for, stage_status
 
 
 class ScalePolicyTests(unittest.TestCase):
@@ -70,3 +70,11 @@ class ScalePolicyTests(unittest.TestCase):
         self.assertEqual(state["phase"],"complete")
         self.assertFalse(state["armed"])
         self.assertIn("ERROR",state["reason"])
+        state["parallel_failure"]["id"] = "failed"
+        cfg["capacity_recovery"] = dict(failed_id="failed",tracks=5000,width=896)
+        self.assertTrue(finished_campaign_capacity(state,cfg))
+        repaired = dict(jobs_for(state,cfg))["parallel"]
+        self.assertEqual(repaired["replaces_terminal_job"],"failed")
+        state["parallel_failure"] = dict(id="repair",spec=repaired,status="ERROR")
+        self.assertFalse(finished_campaign_capacity(state,cfg))
+        self.assertEqual(list(jobs_for(state,cfg)),[])

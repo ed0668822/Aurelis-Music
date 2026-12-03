@@ -125,23 +125,23 @@ def warm_start(model, tags, seed, sha256):
     checkpoint = torch.load(input_hash("checkpoint.pt",sha256),map_location="cpu",weights_only=True)
     if checkpoint["generation"]["seed"] != seed or checkpoint["generation"]["method"] not in {"balanced","wider"}:
         raise ValueError("Warm start must use a qualifying same-seed model")
-    saved = checkpoint["best"]["state"]
-    current = model.state_dict()
-    width = saved["project.0.weight"].shape[0]
+    generation = checkpoint["generation"]
+    parent = Ranker(len(checkpoint["tags"]),generation["method"],generation.get("width"))
+    parent.load_state_dict(checkpoint["best"]["state"])
+    width = parent.project[0].out_features
     with torch.no_grad():
-        if width > current["project.0.weight"].shape[0]:
+        if width > model.project[0].out_features:
             raise ValueError("Warm start target is narrower than its parent")
-        current["project.0.weight"][:width].copy_(saved["project.0.weight"])
-        current["project.0.bias"][:width].copy_(saved["project.0.bias"])
-        current["project.2.weight"].zero_()
-        current["project.2.weight"][:,:width].copy_(saved["project.2.weight"])
-        current["project.2.bias"].copy_(saved["project.2.bias"])
+        model.project[0].weight[:width].copy_(parent.project[0].weight)
+        model.project[0].bias[:width].copy_(parent.project[0].bias)
+        model.project[-1].weight.zero_()
+        model.project[-1].weight[:,:width].copy_(parent.project[-1].weight)
+        model.project[-1].bias.copy_(parent.project[-1].bias)
         previous = {tag:i for i,tag in enumerate(checkpoint["tags"])}
         for i,tag in enumerate(tags):
             if tag in previous:
-                current["classifier.weight"][i].copy_(saved["classifier.weight"][previous[tag]])
-                current["classifier.bias"][i].copy_(saved["classifier.bias"][previous[tag]])
-    model.load_state_dict(current)
+                model.classifier.weight[i].copy_(parent.classifier.weight[previous[tag]])
+                model.classifier.bias[i].copy_(parent.classifier.bias[previous[tag]])
 
 
 def trial(spec):

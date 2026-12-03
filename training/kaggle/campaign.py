@@ -16,7 +16,7 @@ from requests.exceptions import HTTPError
 from campaign_policy import independent_batch, next_job, phase_after, reserve, render, validated_progress
 from notebook import build
 from operating_policy import context_job, finished_campaign_context, resume_exhausted_catalog, review_blocked
-from scale_policy import initial_plan, jobs_for, stage_status
+from scale_policy import finished_campaign_capacity, initial_plan, jobs_for, stage_status
 
 ROOT = Path("training")
 STATE = ROOT / "status.json"
@@ -370,7 +370,8 @@ def main():
     repair = args.action == "tick" and recovery_requested(state,cfg)
     resume_catalog = args.action == "tick" and resume_exhausted_catalog(state,cfg)
     resume_context = args.action == "tick" and finished_campaign_context(state,cfg)
-    if args.action == "tick" and not repair and not resume_catalog and not resume_context and (state.get("blocked") or
+    resume_capacity = args.action == "tick" and finished_campaign_capacity(state,cfg)
+    if args.action == "tick" and not any((repair, resume_catalog, resume_context, resume_capacity)) and (state.get("blocked") or
                                   not state["armed"] and not state["active"] and not any(state.get(slot) for slot in ("parallel", "evaluation", "expansion", "context")) and state["phase"] != "preflight"):
         return
     try:
@@ -404,6 +405,9 @@ def main():
         if resume_context and not state["armed"]:
             state.update(phase="trial", armed=True, reason="Independent musical genre experiment on the verified expanded corpus")
             persist(state,"Resume independent genre evaluation after the ranking campaign")
+        if resume_capacity and not state["armed"]:
+            state.update(phase="trial", armed=True, reason="Retry the failed capacity stage with verified parent weight transfer")
+            persist(state,"Resume the corrected capacity stage")
         if state["armed"] and not state.get("acceleration_plan"):
             plan = initial_plan(state, cfg)
             if plan:
