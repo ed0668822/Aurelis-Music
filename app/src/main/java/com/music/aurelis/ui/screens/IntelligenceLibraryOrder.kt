@@ -15,6 +15,7 @@ import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.IntelligenceBudget
 import com.music.aurelis.intelligence.IntelligenceLibraryRanker
 import com.music.aurelis.intelligence.IntelligenceMemory
+import com.music.aurelis.intelligence.model.BundledIntelligenceModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -23,7 +24,7 @@ import kotlinx.coroutines.withContext
 internal fun rememberIntelligentLibrarySongs(conventional: List<Song>): List<Song> {
     val enabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
     val sortedByTaste by AppSettings.intelligenceLibrary.collectAsStateWithLifecycle()
-    if (!enabled || !sortedByTaste || conventional.size < 2) return conventional
+    if (!enabled || !sortedByTaste || !BundledIntelligenceModel.runtimeReady || conventional.size < 2) return conventional
 
     val snapshot by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
     val performance by AppSettings.intelligencePerformance.collectAsStateWithLifecycle()
@@ -35,7 +36,10 @@ internal fun rememberIntelligentLibrarySongs(conventional: List<Song>): List<Son
                 val budget = IntelligenceBudget.resolve(context, performance)
                 IntelligenceLibraryRanker.rank(conventional, snapshot, budget, SystemClock.elapsedRealtime())
             }
-            if (IntelligenceMemory.snapshot.value.revision == snapshot.revision) value = ranked
+            if (IntelligenceMemory.snapshot.value.revision == snapshot.revision &&
+                AppSettings.intelligenceEnabled.value && AppSettings.intelligenceLibrary.value &&
+                AppSettings.intelligencePerformance.value == performance
+            ) value = ranked
         }
         latest
     }

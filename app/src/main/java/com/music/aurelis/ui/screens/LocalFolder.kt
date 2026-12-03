@@ -93,6 +93,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.music.aurelis.R
 import com.music.aurelis.ui.components.lightweightLiquidGlass
+import com.music.aurelis.ui.components.liquidGlassRim
 import com.music.aurelis.data.LocalGroup
 import com.music.aurelis.data.LocalGroups
 import com.music.aurelis.data.OfflinePlaylists
@@ -328,7 +329,10 @@ internal fun LazyListScope.localFolderItems(
             options = tabs.map { it.label() },
             selectedIndex = tabs.indexOf(state.tab).coerceAtLeast(0),
             onSelect = { index -> onSelect(tabs[index]) },
-            modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 14.dp),
+            modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 14.dp)
+                .then(if (tabs == LocalFolderTab.DEVICE || tabs == LocalFolderTab.DEVICE_HOME) {
+                    Modifier.liquidGlassRim(RoundedCornerShape(18.dp))
+                } else Modifier),
         )
     }
 
@@ -395,7 +399,12 @@ internal fun LazyListScope.localFolderItems(
     val isCurrentRow = playingRowMatcher(songs, currentSong)
     when (state.tab) {
         LocalFolderTab.SONGS, LocalFolderTab.HOME -> if (grid) {
-            gridRows(songs.indices.toList(), columns, animateLocalItems, sectionTint, key = { "song-${songs[it].videoId}-$it" }) { index ->
+            gridRows(songs.indices.toList(), columns, animateLocalItems, sectionTint, key = { index ->
+                val song = songs[index]
+                if ((tabs == LocalFolderTab.DEVICE || tabs == LocalFolderTab.DEVICE_HOME) && song.localUri != null) {
+                    "device-song-${song.localUri}"
+                } else localFolderSongRowKey(index, song)
+            }) { index ->
                 val song = songs[index]
                 SongGridCard(
                     song = song,
@@ -538,6 +547,10 @@ internal fun rememberLocalMusicItems(
         deviceSongs.orEmpty().filter { !it.localUri.isNullOrBlank() }
             .distinctBy(Song::localUri).sortedForLibrary(folder.sort)
     }
+    // Presentation only: a taste-ranked tap must still use the original queue order.
+    val displayedSongs = if (tab == LocalFolderTab.SONGS && canRead) {
+        rememberIntelligentLibrarySongs(songs)
+    } else songs
     val groups = rememberLocalFolderGroups("local:all", folder, tab, songs, query = "")
     val colors = MaterialTheme.colorScheme
     val sectionTint = Color.Transparent
@@ -566,9 +579,13 @@ internal fun rememberLocalMusicItems(
         }
         if (canRead && deviceSongs != null) {
             localFolderItems(
-                folder, folder.state, songs, groups, "", columns, sectionPalette, currentSong, isPlaying,
+                folder, folder.state, displayedSongs, groups, "", columns, sectionPalette, currentSong, isPlaying,
                 sectionTint = sectionTint,
-                onSongClick = onPlay,
+                onSongClick = { visible, index ->
+                    val selected = visible.getOrNull(index)
+                    val originalIndex = localPlaybackIndex(songs, selected)
+                    if (originalIndex >= 0) onPlay(songs, originalIndex)
+                },
                 animateLocalItems = !reduceMotion,
                 onSongLongPress = onSongLongPress,
                 onSongSwipe = onSongSwipe,
@@ -926,6 +943,8 @@ private fun LocalOverviewCard(
 }
 
 internal fun localFolderSongRowKey(index: Int, song: Song): String = "song-${song.videoId}-$index"
+
+
 
 @Composable
 private fun LocalFolderTab.label(): String = stringResource(

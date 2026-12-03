@@ -4771,7 +4771,11 @@ private fun AurelisApp(
             // The library toggle needs tokens only YouTube can mint, and the
             // rating it comes back with is more authoritative than anything
             // the library feed knew — so the menu asks as it opens.
-            LaunchedEffect(song.videoId) { viewModel.loadSongMenu(song.videoId) }
+            LaunchedEffect(song.videoId, song.localUri) {
+                // Device files use local actions; clear the previous remote menu instead of
+                // sending their identifiers to the account endpoint.
+                viewModel.loadSongMenu(song.videoId.takeIf { song.localUri == null })
+            }
             // "Remove from this playlist" is only a sentence on a playlist
             // page the account can actually edit, and only for a row that
             // carries the per-entry id a removal is expressed in.
@@ -4839,7 +4843,7 @@ private fun AurelisApp(
                 },
                 onAddToPlaylist = {
                     songActions = null
-                    if (song.localUri != null && (song.videoId.startsWith("content://") || song.videoId.startsWith("file://"))) {
+                    if (!song.localUri.isNullOrBlank()) {
                         offlinePlaylistTarget = song
                     } else {
                         viewModel.loadPlaylists()
