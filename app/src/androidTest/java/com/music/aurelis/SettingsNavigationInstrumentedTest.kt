@@ -94,11 +94,23 @@ class SettingsNavigationInstrumentedTest {
                 assertFalse(hasText(InstrumentationRegistry.getInstrumentation().uiAutomation.rootInActiveWindow, downloadLabel))
                 assertFalse(AppSettings.intelligenceEnabled.value)
                 val context = instrumentation.targetContext
+                val coverage = context.getString(R.string.intelligence_v2_coverage)
+                assertFalse(hasText(instrumentation.uiAutomation.rootInActiveWindow, coverage))
+                click(context.getString(R.string.intelligence_v2_profile))
+                awaitTextScrolling(coverage)
+                clickScrolling(context.getString(R.string.intelligence_studio_learning_signals))
+                awaitTextScrolling(coverage)
+                click(backLabel)
+                awaitText(context.getString(R.string.intelligence_profile_title))
                 click(context.getString(R.string.intelligence_autoplay_title))
                 awaitText(context.getString(R.string.intelligence_dashboard_autoplay))
                 click(context.getString(R.string.smart_mix_title))
                 awaitText(context.getString(R.string.intelligence_dashboard_automix))
                 click(context.getString(R.string.intelligence_v2_model))
+                awaitText(context.getString(R.string.intelligence_dashboard_model_name))
+                clickScrolling(context.getString(R.string.intelligence_studio_engine_status))
+                awaitTextScrolling(context.getString(R.string.intelligence_dashboard_model_name))
+                click(backLabel)
                 awaitText(context.getString(R.string.intelligence_dashboard_model_name))
                 click(context.getString(R.string.home))
                 awaitText(modelIncluded)
@@ -185,6 +197,30 @@ class SettingsNavigationInstrumentedTest {
             setOf("CED-Mini-APACHE-2.0.txt", "CED-Mini-NOTICE.txt", "ced-mini-fp32-v1.onnx"),
             assets.list("aurelis_models").orEmpty().toSet(),
         )
+    }
+
+    private fun clickScrolling(label: String) {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val deadline = SystemClock.uptimeMillis() + 15_000L
+        do {
+            val root = automation.rootInActiveWindow
+            if (findClickable(root, label)?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return
+            scrollForward(root)
+            SystemClock.sleep(200)
+        } while (SystemClock.uptimeMillis() < deadline)
+        throw AssertionError("No visible, clickable control labelled '$label' after scrolling")
+    }
+
+    private fun awaitTextScrolling(label: String) {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val deadline = SystemClock.uptimeMillis() + 15_000L
+        do {
+            val root = automation.rootInActiveWindow
+            if (hasText(root, label)) return
+            scrollForward(root)
+            SystemClock.sleep(200)
+        } while (SystemClock.uptimeMillis() < deadline)
+        throw AssertionError("No visible text labelled '$label' after scrolling")
     }
 
     private fun awaitText(label: String) {

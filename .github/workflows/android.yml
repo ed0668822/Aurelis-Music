@@ -13,7 +13,7 @@ name: Android
 # Opcionales: LASTFM_API_KEY, LASTFM_SECRET.
 on:
   push:
-    branches: [main, Aurelis-Music-Redesign]
+    branches: [main, Aurelis-Music-Redesign, studio-validation/**]
   workflow_dispatch:
 
 concurrency:

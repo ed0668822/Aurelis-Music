@@ -110,6 +110,7 @@ internal fun SettingsPageLayout(
     modifier: Modifier = Modifier,
     footer: @Composable () -> Unit = {},
     floatingFooterHaze: HazeState? = null,
+    contentModifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     val cornerPx = with(LocalDensity.current) { 38.dp.toPx() }
@@ -185,7 +186,7 @@ internal fun SettingsPageLayout(
                         Box(Modifier.fillMaxSize().then(source).background(sheet)) {
                             Column(
                                 Modifier.fillMaxSize().verticalScroll(scrollState)
-                                    .padding(bottom = reserve + 16.dp),
+                                    .padding(bottom = reserve + 16.dp).then(contentModifier),
                             ) {
                                 content()
                             }
