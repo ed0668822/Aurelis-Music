@@ -25,7 +25,7 @@ with patch.dict(sys.modules, {"kaggle": kaggle, sdk_types.__name__: sdk_types,
 
 
 class CampaignSyncTests(unittest.TestCase):
-    def test_complete_preparation_is_persisted_before_the_first_gpu_submission(self):
+    def test_complete_preparation_is_persisted_before_the_first_batch_submission(self):
         cfg = {"owner":"owner","targets":[1000],"seeds":[2601,2602,2603]}
         job = {"id":"prepare-id","ref":"owner/prepare/1","status":"RUNNING",
                "reserved_seconds":0,"spec":{"kind":"prepare","target":1000}}
@@ -39,9 +39,10 @@ class CampaignSyncTests(unittest.TestCase):
             events.append("persist")
         def launch(current, config, spec):
             self.assertEqual(events, ["persist"])
-            self.assertEqual((spec["kind"],spec["epochs"],spec["seed"]),("trial",24,2601))
+            self.assertEqual((spec["kind"],spec["device"]),("batch","cpu"))
+            self.assertEqual([run["seed"] for run in spec["trials"]], [2601,2602,2603])
             self.assertEqual(spec["sources"],[job["ref"]])
-            self.assertEqual(spec["data_sha"],"verified")
+            self.assertTrue(all(run["data_sha"] == "verified" for run in spec["trials"]))
             events.append("launch")
         api = Mock(CONFIG_NAME_USER="username", config_values={"username":"owner"})
         api.kernels_status.return_value.status.name = "COMPLETE"

@@ -42,7 +42,10 @@ def input_files(name):
 
 
 def input_hash(name, sha256):
-    matches = [file for file in input_files(name) if digest(file) == sha256]
+    choices = input_files(name)
+    if name == 'checkpoint.pt':
+        choices += input_files('checkpoint-*.pt')
+    matches = [file for file in choices if digest(file) == sha256]
     if len(matches) != 1:
         raise ValueError(f"Expected one verified {name} input")
     return matches[0]
@@ -119,17 +122,20 @@ def losses(logits, z, labels, artists, method):
 
 
 def trial(spec):
-    if not torch.cuda.is_available():
+    device = torch.device(spec.get("device", "cuda"))
+    cuda = device.type == "cuda"
+    if cuda and not torch.cuda.is_available():
         raise RuntimeError("A verified free CUDA worker is required")
+    torch.set_num_threads(1)
     torch.manual_seed(spec["seed"])
     torch.backends.cuda.matmul.allow_tf32 = False
     torch.backends.cudnn.allow_tf32 = False
     vectors, labels, artists, groups, tags = data(spec)
     train_idx, val_idx = groups["train"], groups["validation"]
     method = spec["method"]
-    x, y = torch.from_numpy(vectors).cuda(), torch.from_numpy(labels).cuda()
-    who = torch.from_numpy(artists).cuda()
-    model = Ranker(len(tags), method).cuda()
+    x, y = torch.from_numpy(vectors).to(device), torch.from_numpy(labels).to(device)
+    who = torch.from_numpy(artists).to(device)
+    model = Ranker(len(tags), method).to(device)
     optimizer = torch.optim.AdamW(model.parameters(),lr=.0003)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer,mode="max",patience=4,factor=.5)
     generation = {k:spec[k] for k in ("method","seed","data_sha")}
@@ -143,7 +149,8 @@ def trial(spec):
         optimizer.load_state_dict(checkpoint["optimizer"])
         scheduler.load_state_dict(checkpoint["scheduler"])
         torch.set_rng_state(checkpoint["rng"])
-        torch.cuda.set_rng_state(checkpoint["cuda_rng"])
+        if cuda and checkpoint.get("cuda_rng") is not None:
+            torch.cuda.set_rng_state(checkpoint["cuda_rng"])
         best, best_epoch, start, history = (checkpoint[k] for k in ("best","best_epoch","epoch","history"))
     val_source = F.normalize(x[val_idx],dim=1).cpu().numpy()
     train_idx = torch.tensor(train_idx)
@@ -179,9 +186,10 @@ def trial(spec):
         scheduler.step(result["ndcg10"])
         torch.save(dict(generation=generation, tags=tags, epoch=epoch, best_epoch=best_epoch, best=best,
                         model=model.state_dict(), optimizer=optimizer.state_dict(), scheduler=scheduler.state_dict(),
-                        rng=torch.get_rng_state(), cuda_rng=torch.cuda.get_rng_state(), history=history), "checkpoint.tmp")
+                        rng=torch.get_rng_state(), cuda_rng=torch.cuda.get_rng_state() if cuda else None,
+                        device=device.type, history=history), "checkpoint.tmp")
         os.replace("checkpoint.tmp","checkpoint.pt")
-        if epoch - best_epoch >= 12 or time.monotonic()-began > 1400:
+        if epoch - best_epoch >= 12 or time.monotonic()-began > spec.get("work_seconds", 1400):
             break
     if epoch == start:
         raise ValueError("No optimizer steps taken")
@@ -189,9 +197,10 @@ def trial(spec):
         best["metrics"], epoch=epoch, best_epoch=best_epoch,
         converged=epoch-best_epoch>=12, parameters=sum(p.numel() for p in model.parameters()),
         tracks=len(vectors), samples={k:len(v) for k,v in groups.items()}, seed=spec["seed"],
-        peak_allocated_bytes=torch.cuda.max_memory_allocated(),
+        device=device.type, resume_device=checkpoint.get("device", "cuda") if spec["checkpoint_sha"] else None,
+        peak_allocated_bytes=torch.cuda.max_memory_allocated() if cuda else None,
         seconds=time.monotonic()-began, torch_version=torch.__version__, cuda=torch.version.cuda,
-        devices=[torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())])))
+        devices=[torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())] if cuda else [])))
 
 
 def final(spec):

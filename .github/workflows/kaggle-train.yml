@@ -45,7 +45,7 @@ jobs:
           from pathlib import Path
           state = json.loads(Path("training/status.json").read_text())
           requested = os.environ["MODE"] != "tick"
-          if requested or (not state.get("blocked") and (state["phase"] == "preflight" or state["armed"] or state["active"])):
+          if requested or (not state.get("blocked") and (state["phase"] == "preflight" or state["armed"] or state["active"] or state.get("parallel"))):
               with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
                   handle.write("needed=true\n")
           PY
@@ -72,11 +72,11 @@ jobs:
           from pathlib import Path
 
           state = json.loads(Path("training/status.json").read_text())
-          if state.get("blocked") or not (state["active"] or state["armed"]):
+          if state.get("blocked") or not (state["active"] or state.get("parallel") or state["armed"]):
               raise SystemExit(0)
           # Cloud jobs outlive this runner. With one follow-up per run and a
           # shared concurrency group, every successor reads the latest ledger.
-          if state["active"]:
+          if state["active"] or state.get("parallel"):
               time.sleep(90)
           subprocess.run(["gh", "workflow", "run", "kaggle-train.yml",
                           "--repo", os.environ["GITHUB_REPOSITORY"], "--ref", "main",

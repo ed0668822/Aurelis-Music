@@ -36,25 +36,44 @@ def next_job(state, cfg):
     data = completed(state, "prepare", target=cfg["targets"][level])[0]
     if phase == "final":
         finalists = [state["jobs"][job_id] for job_id in state["finalists"]]
-        return dict(kind="final", sources=[data["ref"], *[job["ref"] for job in finalists]],
+        return dict(kind="final", sources=list(dict.fromkeys([data["ref"], *[job["ref"] for job in finalists]])),
                     data_sha=data["sha256"]["features.npz"],
                     checkpoint_hashes=[job["sha256"]["checkpoint.pt"] for job in finalists])
-    index = state["experiment"]
-    method = EXPERIMENTS[index]
+    return batch_for(state, cfg, EXPERIMENTS[state["experiment"]], data)
+
+
+def batch_for(state, cfg, method, data):
+    target = data["spec"]["target"]
+    trials = []
+    sources = [data["ref"]]
     for seed in cfg["seeds"]:
-        hits = completed(state, "trial", target=cfg["targets"][level], method=method, seed=seed)
-        if not hits:
-            previous = None
-        else:
-            previous = max(hits, key=lambda job: job["spec"]["epochs"])
-            if previous["result"]["converged"] or previous["spec"]["epochs"] == 150:
-                continue
-        return dict(kind="trial", target=cfg["targets"][level], method=method, seed=seed,
-                    data_sha=data["sha256"]["features.npz"],
-                    epochs=min(150, previous["result"]["epoch"] + 24) if previous else 24,
-                    checkpoint_sha=previous["sha256"]["checkpoint.pt"] if previous else None,
-                    sources=[data["ref"]] + ([previous["ref"]] if previous else []))
-    return None
+        hits = completed(state, "trial", target=target, method=method, seed=seed)
+        previous = max(hits, key=lambda job: job["result"]["epoch"]) if hits else None
+        if previous and (previous["result"]["converged"] or previous["result"]["epoch"] >= 150):
+            continue
+        if previous:
+            sources.append(previous["ref"])
+        trials.append(dict(kind="trial", target=target, method=method, seed=seed,
+                           data_sha=data["sha256"]["features.npz"], epochs=150,
+                           checkpoint_sha=previous["sha256"]["checkpoint.pt"] if previous else None))
+    if not trials:
+        return None
+    device = "cpu" if target <= 5000 else "cuda"
+    return dict(kind="batch", target=target, method=method, trials=trials,
+                sources=list(dict.fromkeys(sources)), device=device,
+                work_seconds=650 if device == "cpu" else 420)
+
+
+def independent_batch(state, cfg):
+    active = state.get("active")
+    if (not active or state.get("parallel") or state["phase"] != "trial"
+        or active["spec"].get("method") != "control"
+        or not active["reserved_seconds"] or active["spec"]["target"] > 1000
+        or state.get("parallel_failure")
+        or completed(state, "batch", target=active["spec"]["target"], method="residual")):
+        return None
+    data = completed(state, "prepare", target=active["spec"]["target"])[0]
+    return batch_for(state, cfg, "residual", data)
 
 
 def policy_result(jobs, cfg):
@@ -87,31 +106,31 @@ def phase_after(state, cfg, job, result):
             if "licensed data and features verified" not in state["progress"]["automation"]:
                 state["progress"]["automation"].append("licensed data and features verified")
             state.update(phase="trial", experiment=0, reason="Training on the frozen licensed corpus")
-    elif kind == "trial":
-        if next_job(state, cfg):
-            return
-        all_runs = completed(state, "trial", target=job["spec"]["target"])
-        grouped = [[max((row for row in all_runs
-                         if row["spec"]["method"] == method and row["spec"]["seed"] == seed),
-                        key=lambda row: row["spec"]["epochs"])
-                    for seed in cfg["seeds"]]
-                   for method in EXPERIMENTS[:state["experiment"] + 1]]
-        qualified = [(policy_result(rows, cfg)[1], rows) for rows in grouped
-                     if policy_result(rows, cfg)[0]]
-        if qualified:
-            state["finalists"] = [row["id"] for row in max(qualified, key=lambda pair: pair[0])[1]]
-        if state["experiment"] + 1 < len(EXPERIMENTS):
-            state["experiment"] += 1
-        elif qualified and state["dataset_level"] + 1 < len(cfg["targets"]):
-            state.update(dataset_level=state["dataset_level"] + 1, experiment=0, phase="prepare",
-                         reason="Validation gate passed; expanding licensed data")
-        elif qualified:
-            state.update(phase="final", reason="Frozen candidates ready for independent final evaluation")
-        elif state.get("finalists") and state["dataset_level"] > 0:
-            state.update(dataset_level=state["dataset_level"] - 1, phase="final",
-                         reason="Larger tier regressed; evaluating prior qualified tier")
-        else:
-            state.update(phase="complete", armed=False, reason="Authorized ranking experiments below promotion gate")
+    elif kind in {"trial", "batch"}:
+        while state["phase"] == "trial" and next_job(state, cfg) is None:
+            target = cfg["targets"][state["dataset_level"]]
+            all_runs = completed(state, "trial", target=target)
+            grouped = [[max((row for row in all_runs
+                             if row["spec"]["method"] == method and row["spec"]["seed"] == seed),
+                            key=lambda row: row["result"]["epoch"])
+                        for seed in cfg["seeds"]]
+                       for method in EXPERIMENTS[:state["experiment"] + 1]]
+            qualified = [(policy_result(rows, cfg)[1], rows) for rows in grouped
+                         if policy_result(rows, cfg)[0]]
+            if qualified:
+                state["finalists"] = [row["id"] for row in max(qualified, key=lambda pair: pair[0])[1]]
+            if state["experiment"] + 1 < len(EXPERIMENTS):
+                state["experiment"] += 1
+            elif qualified and state["dataset_level"] + 1 < len(cfg["targets"]):
+                state.update(dataset_level=state["dataset_level"] + 1, experiment=0, phase="prepare",
+                             reason="Validation gate passed; expanding licensed data")
+            elif qualified:
+                state.update(phase="final", reason="Frozen candidates ready for independent final evaluation")
+            elif state.get("finalists") and state["dataset_level"] > 0:
+                state.update(dataset_level=state["dataset_level"] - 1, phase="final",
+                             reason="Larger tier regressed; evaluating prior qualified tier")
+            else:
+                state.update(phase="complete", armed=False, reason="Authorized ranking experiments below promotion gate")
     elif kind == "final":
         state["progress"]["training"].append("independent ranking evaluated")
         if result.get("passed"):
@@ -144,8 +163,9 @@ def render(state):
              "- Progreso de convergencia: no estimable", "",
              "## Trabajo comprobado", ""]
     lines += [f"- {group}: {', '.join(hits) or 'pendiente'}" for group, hits in progress.items()]
-    if active:
-        lines += ["", f"Notebook activo: {link(active['ref'])} · {active['status']}"]
+    for title, job in (("Notebook activo", active), ("Evaluación CPU en paralelo", state.get("parallel"))):
+        if job:
+            lines += ["", f"{title}: {link(job['ref'])} · {job['status']}"]
     lines += ["", "## Salidas comprobadas", ""]
     for job in sorted(state["jobs"].values(), key=lambda row: row["finished"]):
         result = job["result"]
