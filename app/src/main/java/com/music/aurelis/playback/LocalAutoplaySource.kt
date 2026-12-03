@@ -73,11 +73,13 @@ internal object LocalAutoplaySource {
         }
         fun bpm(song: Song) = cached(song)?.bpm?.takeIf { it in 45.0..230.0 }
 
+        val snapshot = IntelligenceMemory.snapshot.value
+        val disliked = snapshot.tracks.keys.filterTo(HashSet()) { snapshot.tracks[it]?.rating == -1 }
         val baseline = LocalAutoplayRanker.suggest(
             seed, pool, existing, liked, replayCounts, limit, bpmFor = ::bpm,
+            dislikedUris = disliked,
         )
         val policy = policy() ?: return@withContext LocalAutoplaySuggestions(LocalMediaRepository.present(context, baseline))
-        val snapshot = IntelligenceMemory.snapshot.value
         if (snapshot.revision != policy.revision) {
             return@withContext LocalAutoplaySuggestions(LocalMediaRepository.present(context, baseline))
         }
@@ -85,7 +87,9 @@ internal object LocalAutoplaySource {
         val excluded = existing.mapNotNullTo(HashSet()) { it.localUri }
         seed.localUri?.let(excluded::add)
         current.localUri?.let(excluded::add)
-        val shortlist = pool.asSequence().filter { !it.localUri.isNullOrBlank() && it.localUri !in excluded }
+        val shortlist = pool.asSequence().filter {
+            !it.localUri.isNullOrBlank() && it.localUri !in excluded && it.localUri !in disliked
+        }
             .distinctBy { it.localUri }.take(LocalMusicIntelligence.MAX_CANDIDATES).toList()
 
         val (personalized, neural) = withContext(Dispatchers.Default) {
@@ -111,9 +115,7 @@ internal object LocalAutoplaySource {
                     seed, shortlist, existing, liked, emptyMap(), limit,
                     bpmFor = if (hasTransitionHints) ({ null }) else ::bpm,
                     intelligenceScores = ranking.associate { it.candidate.id to it.score },
-                    dislikedUris = shortlist.mapNotNullTo(HashSet()) { song ->
-                        song.localUri?.takeIf { snapshot.tracks[it]?.rating == -1 }
-                    },
+                    dislikedUris = disliked,
                 )
             }
             chosen to snapshot.neural(budget.examples)

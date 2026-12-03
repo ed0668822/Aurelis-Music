@@ -113,7 +113,7 @@ class LocalAutoplayRankerTest {
         assertTrue(result.all { it.queueTier == QueueTier.AUTOPLAY })
     }
 
-    @Test fun explicitDislikeWaitsBehindAnyOtherwiseEligibleSong() {
+    @Test fun excludesDislikedSongEvenWhenAlternativesRunOut() {
         val seed = track("seed", "A")
         val disliked = track("disliked", "A")
         val alternative = track("alternative", "B")
@@ -124,7 +124,11 @@ class LocalAutoplayRankerTest {
             intelligenceScores = mapOf(dislike to 70.0),
             dislikedUris = setOf(dislike),
         )
-        assertEquals(listOf(alternative.localUri, dislike), result.map { it.localUri })
+        assertEquals(listOf(alternative.localUri), result.map { it.localUri })
+        assertTrue(LocalAutoplayRanker.suggest(
+            seed, listOf(disliked), emptyList(), emptySet(), emptyMap(), 2,
+            dislikedUris = setOf(dislike),
+        ).isEmpty())
     }
 
     @Test fun staleSettingsOrMemoryRevisionFallBackBeforeQueueAppend() {

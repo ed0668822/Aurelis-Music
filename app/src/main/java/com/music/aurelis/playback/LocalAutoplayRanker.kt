@@ -35,7 +35,7 @@ internal object LocalAutoplayRanker {
         val seen = HashSet<String>()
         val pool = candidates.asSequence().filter { song ->
             val uri = song.localUri
-            !uri.isNullOrBlank() && uri !in excluded && seen.add(uri)
+            !uri.isNullOrBlank() && uri !in excluded && uri !in dislikedUris && seen.add(uri)
         }.take(850).toList()
         if (pool.isEmpty()) return emptyList()
 
@@ -53,13 +53,7 @@ internal object LocalAutoplayRanker {
         }
         repeat(minOf(limit, pool.size)) { index ->
             val previousBpm = chosen.lastOrNull()?.let { candidateBpms[it] }?.takeIf { it in 45.0..230.0 } ?: seedBpm
-            val available = pool.asSequence().filter { it.localUri !in used }
-            // Avoid explicit dislikes whenever alternatives remain. Don't let the
-            // heuristic signals bury a deliberate rating under numeric boosts.
-            val selectable = if (dislikedUris.isNotEmpty() && available.any { it.localUri !in dislikedUris }) {
-                available.filter { it.localUri !in dislikedUris }
-            } else available
-            val best = selectable.maxByOrNull { song ->
+            val best = pool.asSequence().filter { it.localUri !in used }.maxByOrNull { song ->
                 val artist = song.artist.lowercase().trim()
                 val count = playCounts[song.videoId].orZero()
                 val candidateBpm = candidateBpms[song]?.takeIf { it in 45.0..230.0 }
