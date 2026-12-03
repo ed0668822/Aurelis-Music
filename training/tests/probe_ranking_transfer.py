@@ -75,6 +75,12 @@ def main():
             assert result["history"][0]["epoch"] == 0
             assert result["candidate_vs_parent"]["fold_tracks"] == 8
             assert checkpoint.read_bytes() == original
+            with patch("ranking_refine.input_hash",return_value=checkpoint), patch("ranking.input_hash",return_value=checkpoint):
+                intensive = run_seed(dict(target=48,epochs=3,learning_rate=.0001,data_sha="fixture",strategy="anchored-contrastive"),
+                    dict(seed=2601,warm_sha="fixture"),(vectors,labels,artists,groups,tags))
+            assert intensive["optimizer_steps"] == 3
+            assert intensive["history"][0]["epoch"] == 0
+            assert checkpoint.read_bytes() == original
         finally:
             os.chdir(cwd)
 

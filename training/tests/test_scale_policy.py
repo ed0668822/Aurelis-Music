@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"kaggle"))
-from scale_policy import approves_capacity, finished_campaign_capacity, holdout, initial_plan, jobs_for, stage_status, low_rate_job, refinement_passes, verify_refinement
+from scale_policy import approves_capacity, finished_campaign_capacity, holdout, initial_plan, jobs_for, stage_status, low_rate_job, refinement_passes, verify_refinement, intensive_jobs, intensive_time_available
 
 
 class ScalePolicyTests(unittest.TestCase):
@@ -187,3 +187,24 @@ class ScalePolicyTests(unittest.TestCase):
         self.assertTrue(refinement_passes(result,spec))
         parent["lower95"] = 0.
         self.assertFalse(refinement_passes(result,spec))
+
+    def test_intensive_deadline_and_rejected_experiment_are_not_repeated(self):
+        from datetime import datetime, timezone
+        cfg = dict(intensive_training=dict(after="old",deadline="2099-01-01T04:00:00+00:00"),
+                   seeds=[2601],capacity_recovery=dict(width=896),minimum_delta=.01,maximum_recall_loss=.01)
+        prior = dict(status="COMPLETE",spec=dict(kind="refine",target=3174,minimum_delta=.01,maximum_recall_loss=.01),
+                     result=dict(results=[dict(candidate_vs_ced=dict(ndcg10=.49,delta_ndcg10=.03,delta_recall10=0.,lower95=.01),
+                                               candidate_vs_parent=dict(delta_ndcg10=0.,delta_recall10=0.,lower95=0.))]))
+        state = dict(jobs={"old":prior})
+        data = dict(result=dict(tracks=3174),ref="owner/data/1",sha256={"features.npz":"data"})
+        parents = [dict(spec=dict(seed=2601),ref="owner/parent/1",sha256={"checkpoint.pt":"parent"})]
+        spec = dict(intensive_jobs(state,cfg,data,parents))["parallel"]
+        self.assertEqual(spec["epochs"],48)
+        self.assertEqual(spec["device"],"cpu")
+        self.assertEqual(spec["strategy"],"anchored-contrastive")
+        self.assertFalse(intensive_time_available(cfg,3600,datetime(2099,1,1,3,1,tzinfo=timezone.utc)))
+        state["parallel_failure"] = dict(spec=spec)
+        self.assertEqual(list(intensive_jobs(state,cfg,data,parents)),[])
+        state.pop("parallel_failure")
+        state["jobs"]["rejected"] = dict(spec=spec,result=prior["result"])
+        self.assertEqual(list(intensive_jobs(state,cfg,data,parents)),[])

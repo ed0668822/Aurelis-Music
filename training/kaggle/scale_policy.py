@@ -1,6 +1,7 @@
 """Freeze the first holdout submission and prepare expansion without reading it."""
 from statistics import mean
 from math import isfinite
+from datetime import datetime, timezone, timedelta
 
 from campaign_policy import completed, policy_result
 from operating_policy import context_job, usable_expansion
@@ -150,9 +151,56 @@ def low_rate_job(state, cfg, data, parents):
                 minimum_delta=cfg["minimum_delta"], maximum_recall_loss=cfg["maximum_recall_loss"])
 
 
+def intensive_time_available(cfg, seconds, now=None):
+    request = cfg.get("intensive_training") or {}
+    if not request.get("deadline"):
+        return False
+    now = now or datetime.now(timezone.utc)
+    return now + timedelta(seconds=seconds) <= datetime.fromisoformat(request["deadline"])
+
+
+def intensive_jobs(state, cfg, data, parents):
+    request = cfg.get("intensive_training") or {}
+    previous = state["jobs"].get(request.get("after"), {})
+    if (not request or state.get("reason") == "Paused by maintainer"
+        or previous.get("status") != "COMPLETE"
+        or previous.get("spec", {}).get("kind") != "refine"
+        or previous.get("spec", {}).get("target") != data["result"]["tracks"]
+        or refinement_passes(previous["result"], previous["spec"])
+        or [row["spec"]["seed"] for row in parents] != cfg["seeds"]):
+        return
+    after = request["after"]
+    failed = state.get("parallel_failure") or {}
+    runs = completed(state, "refine", after=after, purpose="intensive-validation")
+    if not runs:
+        if (failed.get("spec", {}).get("after") == after or
+                not intensive_time_available(cfg, 3600)):
+            return
+        yield "parallel", dict(kind="refine", purpose="intensive-validation", after=after,
+            strategy="anchored-contrastive", deadline=request["deadline"],
+            target=data["result"]["tracks"], data_sha=data["sha256"]["features.npz"],
+            sources=list(dict.fromkeys([data["ref"], *[row["ref"] for row in parents]])),
+            trials=[dict(seed=row["spec"]["seed"], warm_sha=row["sha256"]["checkpoint.pt"])
+                    for row in parents], device="cpu", epochs=48, learning_rate=.0001,
+            refines_rejected_width=cfg["capacity_recovery"]["width"],
+            minimum_delta=cfg["minimum_delta"], maximum_recall_loss=cfg["maximum_recall_loss"])
+        return
+    if (len(runs) != 1 or not refinement_passes(runs[0]["result"], runs[0]["spec"])
+        or state.get("evaluation") or completed(state, "final", purpose="intensive-ranking")
+        or not intensive_time_available(cfg, 2100)):
+        return
+    job = runs[0]
+    yield "evaluation", dict(kind="final", purpose="intensive-ranking", target=data["result"]["tracks"],
+        deadline=request["deadline"], data_sha=data["sha256"]["features.npz"],
+        sources=list(dict.fromkeys([data["ref"], job["ref"], *[row["ref"] for row in parents]])),
+        checkpoint_hashes=[job["sha256"][f"checkpoint-{seed}.pt"] for seed in cfg["seeds"]],
+        parent_checkpoints=[row["sha256"]["checkpoint.pt"] for row in parents])
+
+
 def verify_refinement(spec, result, sums):
     rows = result.get("results")
     if (result.get("device") != "cpu" or result.get("tracks") != spec["target"]
+        or result.get("strategy") != spec.get("strategy")
         or result.get("learning_rate") != spec["learning_rate"]
         or result.get("epochs") != spec["epochs"] or not isinstance(rows, list)
         or len(rows) != len(spec["trials"])
@@ -214,6 +262,9 @@ def jobs_for(state, cfg):
     refinement = compact_refinement(state, cfg, previous["result"]["tracks"])
     # Do not compare an already completed wider cohort against a different parent.
     # Only one compact alternative is authorized; the original promotion gate stays intact.
+    if refinement and cfg.get("intensive_training"):
+        yield from intensive_jobs(state, cfg, previous, selected)
+        return
     if refinement:
         alternative = low_rate_job(state, cfg, previous, selected)
         if alternative:
@@ -287,7 +338,7 @@ def finished_campaign_capacity(state,cfg):
             and not state.get("blocked") and not state.get("armed")
             and state.get("reason") != "Paused by maintainer"):
         return False
-    return any(slot == "parallel" and (
+    return any((slot == "evaluation" and spec.get("purpose") == "intensive-ranking") or slot == "parallel" and (
         (previous.get("id") == recovery["failed_id"] and spec.get("replaces_terminal_job") == previous["id"])
         or (spec.get("refines_rejected_width") == recovery["width"]
             and spec.get("target") == recovery["tracks"]))
@@ -320,6 +371,21 @@ def stage_status(state, cfg):
             state.update(armed=False, phase="complete")
             refinement = compact_refinement(state, cfg, last["tracks"]) if last else None
             if refinement:
+                intensive = cfg.get("intensive_training") or {}
+                if intensive:
+                    final = completed(state, "final", purpose="intensive-ranking")
+                    runs = completed(state, "refine", purpose="intensive-validation", after=intensive["after"])
+                    if final:
+                        state["reason"] = ("Intensive independent candidate qualified; Android verification still required"
+                                           if final[0]["result"].get("passed") else
+                                           "Intensive independent evaluation rejected; approved ranking retained")
+                    elif runs and not refinement_passes(runs[0]["result"], runs[0]["spec"]):
+                        state["reason"] = "Intensive refinement rejected; approved ranking retained"
+                    elif runs:
+                        state["reason"] = "Intensive validation qualified; independent evaluation not completed"
+                    else:
+                        state["reason"] = "Intensive campaign stopped or deadline reached; approved ranking retained"
+                    return
                 low_rate = completed(state, "refine", after=(cfg.get("low_rate_refinement") or {}).get("after"))
                 if low_rate:
                     job = low_rate[0]

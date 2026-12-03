@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import sys
+from datetime import datetime, timezone
 
 import numpy as np
 import torch
@@ -23,6 +24,30 @@ def paired(candidate, baseline, labels, artists):
     report.update(recall_lower95=float(np.quantile(boot, .025)),
                   recall_upper95=float(np.quantile(boot, .975)))
     return report
+
+
+def anchored_loss(logits, embedding, labels, artists, reference):
+    # Optimize retrieval directly across artists, with graded tag similarity
+    # and a frozen-parent anchor to preserve the already useful geometry.
+    overlap = labels @ labels.T
+    union = labels.sum(1)[:, None] + labels.sum(1)[None, :] - overlap
+    relevance = overlap / union.clamp_min(1)
+    cross = artists[:, None] != artists[None, :]
+    positive = (relevance > 0) & cross
+    usable = positive.any(1) & (cross & ~positive).any(1)
+    loss = .25 * F.binary_cross_entropy_with_logits(logits, labels)
+    if usable.any():
+        targets = (relevance * positive)[usable]
+        targets = targets / targets.sum(1, keepdim=True)
+        scores = (embedding @ embedding.T / .1)[usable]
+        log_probs = F.log_softmax(scores.masked_fill(~cross[usable], -1e4), dim=1)
+        loss = loss - (targets * log_probs).sum(1).mean()
+    return loss + 2. * (1. - F.cosine_similarity(embedding, reference).mean())
+
+
+def deadline_check(spec):
+    if spec.get("deadline") and datetime.now(timezone.utc) >= datetime.fromisoformat(spec["deadline"]):
+        raise TimeoutError("Intensive training deadline reached")
 
 
 def run_seed(spec, trial, dataset):
@@ -58,13 +83,22 @@ def run_seed(spec, trial, dataset):
     distribution = y[train]
     weights = (distribution / distribution.sum(0).clamp_min(1)).sum(1).clamp_min(.0001)
     steps = 0
+    intensive = spec.get("strategy") == "anchored-contrastive"
     for epoch in range(1, spec["epochs"] + 1):
+        deadline_check(spec)
         model.train()
-        order = torch.multinomial(weights, len(train), replacement=True)
-        for batch in train[order].split(32):
+        order = (torch.randperm(len(train)) if intensive else
+                 torch.multinomial(weights, len(train), replacement=True))
+        for batch in train[order].split(128 if intensive else 32):
+            deadline_check(spec)
             optimizer.zero_grad()
             logits, embedding = model(x[batch])
-            loss = losses(logits, embedding, y[batch], who[batch], "balanced")
+            if intensive:
+                with torch.no_grad():
+                    reference = frozen(x[batch])[1]
+                loss = anchored_loss(logits, embedding, y[batch], who[batch], reference)
+            else:
+                loss = losses(logits, embedding, y[batch], who[batch], "balanced")
             if not torch.isfinite(loss):
                 raise ValueError("Non-finite refinement loss")
             loss.backward()
@@ -97,14 +131,19 @@ def run_seed(spec, trial, dataset):
 
 
 def main(spec):
-    if spec["device"] != "cpu" or spec["learning_rate"] != .00003 or spec["epochs"] != 12:
+    intensive = spec.get("strategy") == "anchored-contrastive"
+    expected = (.0001, 48) if intensive else (.00003, 12)
+    if spec["device"] != "cpu" or (spec["learning_rate"], spec["epochs"]) != expected:
         raise ValueError("Unexpected refinement budget")
-    torch.set_num_threads(1)
+    if intensive and not spec.get("deadline"):
+        raise ValueError("Intensive campaign requires an absolute deadline")
+    deadline_check(spec)
+    torch.set_num_threads(4 if intensive else 1)
     dataset = data(spec)
     results = [run_seed(spec, trial, dataset) for trial in spec["trials"]]
     Path("campaign_result.json").write_text(json.dumps(dict(device="cpu", tracks=spec["target"],
         validation_tracks=len(dataset[3]["validation"]), learning_rate=spec["learning_rate"],
-        epochs=spec["epochs"], results=results), allow_nan=False))
+        epochs=spec["epochs"], strategy=spec.get("strategy"), results=results), allow_nan=False))
 
 
 if __name__ == "__main__":

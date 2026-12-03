@@ -16,7 +16,7 @@ from requests.exceptions import HTTPError
 from campaign_policy import independent_batch, next_job, phase_after, reserve, render, validated_progress
 from notebook import build
 from operating_policy import context_job, finished_campaign_context, resume_exhausted_catalog, review_blocked
-from scale_policy import finished_campaign_capacity, initial_plan, jobs_for, stage_status
+from scale_policy import finished_campaign_capacity, initial_plan, jobs_for, stage_status, intensive_time_available
 
 ROOT = Path("training")
 STATE = ROOT / "status.json"
@@ -309,6 +309,10 @@ def launch(state, cfg, spec, slot="active"):
     with tempfile.TemporaryDirectory() as work:
         folder = Path(work)
         job = build(cfg, spec, folder)
+        if cfg.get("intensive_training") and not intensive_time_available(cfg, job["timeout_seconds"] + 300):
+            state.update(armed=False, reason="Intensive deadline prevents new work; approved ranking retained")
+            persist(state, "Enforce intensive training deadline")
+            return
         if review_blocked(cfg,spec["kind"],datetime.now(timezone.utc),job["timeout_seconds"]):
             if not state.get("review_wait"):
                 state["review_wait"] = cfg["review_window"]["ends"]
@@ -485,8 +489,12 @@ def main():
             if independent:
                 launch(state,cfg,independent,"context")
             if state.get("acceleration_plan"):
-                for slot, spec in jobs_for(state, cfg):
+                planned = list(jobs_for(state, cfg))
+                for slot, spec in planned:
                     launch(state, cfg, spec, slot)
+                if not planned and cfg.get("intensive_training") and not any(state.get(slot) for slot in ("active","parallel","evaluation","expansion","context")):
+                    stage_status(state, cfg)
+                    persist(state, "Finish bounded intensive campaign")
             elif not state["active"] and not state.get("parallel"):
                 spec = next_job(state, cfg)
                 if spec:
