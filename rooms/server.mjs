@@ -4,6 +4,7 @@ import {pathToFileURL} from 'node:url';
 import {WebSocketServer} from 'ws';
 import {Party, check, identity, send} from './party.mjs';
 
+const ROOM_LIMIT = 50;
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 async function readBody(request) {
   const chunks = [];
@@ -26,6 +27,7 @@ export function createService() {
     };
     try {
       if (req.method === 'GET' && req.url === '/healthz') return json(200,{ok:true,provider:'render'});
+      if (req.method === 'GET' && req.url === '/capacity') return json(200,{schemaVersion:1,provider:'render',acceptingNewRooms:rooms.size<ROOM_LIMIT,allocatedRooms:rooms.size,roomLimit:ROOM_LIMIT,observedAtMs:Date.now()});
       if (req.method === 'GET' && req.url === '/metrics') {
         const active = [...rooms.values()].map(p => p.members().filter(m => m.connected).length).filter(n => n > 0);
         return json(200,{activeRooms:active.length,connectedMembers:active.reduce((a,b)=>a+b,0)});
@@ -53,7 +55,8 @@ export function createService() {
         const ip = req.headers['x-forwarded-for']?.split(',').at(-1)?.trim() || req.socket.remoteAddress;
         const now = Date.now();
         const attempt = createAttempts.get(ip);
-        check(rooms.size < 50 && (attempt || createAttempts.size < 10000),'server_full',503);
+        if (rooms.size >= ROOM_LIMIT) return json(503,{code:'server_full',error:'server_full',message:'Room capacity reached',created:false});
+        check(attempt || createAttempts.size < 10000,'server_full',503);
         check(!attempt || attempt.until <= now || attempt.count < 5,'create_rate_limited',429);
         let code;
         do { code = Array.from({length:6},() => alphabet[randomInt(alphabet.length)]).join(''); } while (rooms.has(code));
