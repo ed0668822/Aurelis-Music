@@ -1,8 +1,8 @@
 # Aurelis Intelligence Beta
 
-- Gestor armado
+- Gestor en pausa
 - Etapa actual: campaign
-- Motivo: New FMA training inputs with frozen validation and test
+- Motivo: Campaign request failed (KeyError, HTTP None)
 - GPU imputada al presupuesto: 5.33 h
 - GPU reservada: 0.00 h
 - Cuota libre observada antes de la última solicitud: 29.90 h
@@ -16,7 +16,7 @@
 - training: independent ranking evaluated, musical context genre evaluated
 - validation: FP32 ranking ONNX parity in CPU
 
-Preparación ampliada: [v1 de emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf/output) · ACCEPTED
+Preparación ampliada: [v1 de emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf/output) · COMPLETE
 
 Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73cbd84d57fe](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-2d08b96e73cbd84d57fe/output) · ERROR
 
@@ -36,7 +36,7 @@ Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73c
 
 - ID: aurelis-beta-20261203T220345Z
 - Etapa: campaign-new-fma
-- Kaggle: accepted
+- Kaggle: complete
 - Pasos verificados: None
 - Grabaciones verificadas: pendiente
 - Decisión: pendiente
@@ -90,4 +90,4 @@ Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73c
 
 [Envío automático de la siguiente etapa](https://github.com/ed0668822/Aurelis-Music/actions/runs/47040163405)
 
-[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47213924343)
+[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47214757863)
