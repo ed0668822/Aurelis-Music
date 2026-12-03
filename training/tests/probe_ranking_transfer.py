@@ -54,7 +54,10 @@ def main():
             result = probe(spec)
     assert result == dict(seed=2601,passed=True,stage="complete",tracks=48), result
     normalized = torch.nn.functional.normalize(torch.from_numpy(vectors[32:40]),dim=1).numpy()
-    assert compare(normalized,normalized,labels[32:40],artists[32:40])["delta_ndcg10"] == 0.0
+    metrics = compare(normalized,normalized,labels[32:40],artists[32:40])
+    assert metrics["delta_ndcg10"] == 0.0
+    assert metrics["fold_tracks"] == 8
+    assert metrics["queries"] == 8
 
 
 if __name__=="__main__":
