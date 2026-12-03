@@ -15,7 +15,7 @@
     ],
     "validation_ndcg10": 0.4974331317795657
   },
-  "actions_run": "47112937343",
+  "actions_run": "47113740877",
   "active": {
     "created": "2026-12-03T11:09:49+00:00",
     "id": "7efd3406121fb03291e5",
@@ -37,8 +37,8 @@
     "status": "QUEUED",
     "timeout_seconds": 1800
   },
-  "armed": true,
-  "blocked": false,
+  "armed": false,
+  "blocked": true,
   "charged_gpu_seconds": 15600,
   "dataset_level": 0,
   "evaluation": null,
@@ -59,7 +59,7 @@
       ],
       "target": 5000
     },
-    "status": "RUNNING",
+    "status": "ERROR",
     "timeout_seconds": 21600
   },
   "experiment": 0,
@@ -1756,7 +1756,7 @@
     ]
   },
   "quota_seconds": 107683,
-  "reason": "Balanced frozen by validation; independent test and corpus preparation can overlap",
+  "reason": "Kaggle job stopped with ERROR; inspect the referenced private notebook",
   "reports": {},
   "schema": 1,
   "validated_progress_percent": 40.0

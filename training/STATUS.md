@@ -1,8 +1,8 @@
 # Aurelis Intelligence Beta
 
-- Gestor armado
+- Gestor en pausa
 - Etapa actual: trial
-- Motivo: Balanced frozen by validation; independent test and corpus preparation can overlap
+- Motivo: Kaggle job stopped with ERROR; inspect the referenced private notebook
 - GPU imputada al presupuesto: 4.33 h
 - GPU reservada: 1.00 h
 - Cuota libre observada antes de la última solicitud: 29.91 h
@@ -18,7 +18,7 @@
 
 Notebook activo: [v1 de emmanuel503xd/aurelis-intelligence-trial-7efd3406121fb03291e5](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-trial-7efd3406121fb03291e5/output) · QUEUED
 
-Preparación ampliada: [v1 de emmanuel503xd/aurelis-intelligence-prepare-e26e3eaf25b8e250f264](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-prepare-e26e3eaf25b8e250f264/output) · RUNNING
+Preparación ampliada: [v1 de emmanuel503xd/aurelis-intelligence-prepare-e26e3eaf25b8e250f264](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-prepare-e26e3eaf25b8e250f264/output) · ERROR
 
 ## Salidas comprobadas
 
@@ -50,4 +50,4 @@ Preparación ampliada: [v1 de emmanuel503xd/aurelis-intelligence-prepare-e26e3ea
 
 [Envío automático de la siguiente etapa](https://github.com/ed0668822/Aurelis-Music/actions/runs/47040163405)
 
-[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47112937343)
+[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47113740877)
