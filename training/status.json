@@ -15,9 +15,9 @@
     ],
     "validation_ndcg10": 0.4974331317795657
   },
-  "actions_run": "47181352830",
+  "actions_run": "47182518171",
   "active": null,
-  "armed": false,
+  "armed": true,
   "blocked": false,
   "catalog_recovered": true,
   "charged_gpu_seconds": 19200,
@@ -3799,7 +3799,7 @@
     "status": "ERROR",
     "timeout_seconds": 2400
   },
-  "phase": "complete",
+  "phase": "trial",
   "preflight": "2026-12-03T05:01:23+00:00",
   "progress": {
     "automation": [
@@ -3820,7 +3820,7 @@
     ]
   },
   "quota_seconds": 107628,
-  "reason": "Low-rate refinement rejected on validation; approved ranking retained",
+  "reason": "Refine the approved compact architecture on the expanded training fold",
   "reports": {},
   "schema": 1,
   "validated_progress_percent": 50.0
