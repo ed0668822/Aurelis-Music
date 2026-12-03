@@ -16,6 +16,8 @@
 - training: independent ranking evaluated, musical context genre evaluated
 - validation: FP32 ranking ONNX parity in CPU
 
+Entrenamiento CPU: [v1 de emmanuel503xd/aurelis-intelligence-probe-1daba72015635a64df04](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-probe-1daba72015635a64df04/output) · INTENT
+
 Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73cbd84d57fe](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-2d08b96e73cbd84d57fe/output) · ERROR
 
 ## Salidas comprobadas
