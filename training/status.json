@@ -1,8 +1,8 @@
 {
   "actions_run": "47039850305",
   "active": null,
-  "armed": false,
-  "blocked": true,
+  "armed": true,
+  "blocked": false,
   "charged_gpu_seconds": 0,
   "dataset_level": 0,
   "experiment": 0,
@@ -19,7 +19,7 @@
     "validation": []
   },
   "quota_seconds": 107952,
-  "reason": "Kaggle private notebook inventory response was unexpected",
+  "reason": "Retrying recovery with authenticated SDK inventory",
   "reports": {},
   "schema": 1
 }

@@ -1,8 +1,8 @@
 # Aurelis Intelligence Beta
 
-- Gestor en pausa
+- Gestor armado
 - Etapa actual: recover
-- Motivo: Kaggle private notebook inventory response was unexpected
+- Motivo: Retrying recovery with authenticated SDK inventory
 - GPU imputada al presupuesto: 0.00 h
 - GPU reservada: 0.00 h
 - Cuota libre observada antes de la última solicitud: 29.99 h
