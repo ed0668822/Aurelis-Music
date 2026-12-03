@@ -127,15 +127,7 @@ class SettingsNavigationInstrumentedTest {
                 val automation = instrumentation.uiAutomation
                 try {
                     assertTrue(automation.setRotation(UiAutomation.ROTATION_FREEZE_90))
-                    val deadline = SystemClock.uptimeMillis() + 8_000L
-                    var landscape = false
-                    do {
-                        scenario.onActivity {
-                            landscape = it.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
-                        }
-                        if (!landscape) SystemClock.sleep(100)
-                    } while (!landscape && SystemClock.uptimeMillis() < deadline)
-                    assertTrue("Activity did not rotate to landscape", landscape)
+                    awaitOrientation(scenario, Configuration.ORIENTATION_LANDSCAPE)
                     click(context.getString(R.string.intelligence_v2_profile))
                     awaitText(context.getString(R.string.intelligence_profile_title))
                     click(context.getString(R.string.intelligence_v2_model))
@@ -143,19 +135,29 @@ class SettingsNavigationInstrumentedTest {
                     clickScrolling(context.getString(R.string.intelligence_autoplay_title))
                     awaitHeading(context.getString(R.string.intelligence_autoplay_title))
                 } finally {
-                    automation.setRotation(UiAutomation.ROTATION_UNFREEZE)
+                    // Unfreezing alone does not guarantee portrait on an emulator.
+                    // Wait for the new configuration before touching another row.
+                    try {
+                        assertTrue(automation.setRotation(UiAutomation.ROTATION_FREEZE_0))
+                        awaitOrientation(scenario, Configuration.ORIENTATION_PORTRAIT)
+                    } finally {
+                        automation.setRotation(UiAutomation.ROTATION_UNFREEZE)
+                    }
                 }
                 awaitHeading(context.getString(R.string.intelligence_autoplay_title))
                 click(backLabel)
                 awaitHeading(context.getString(R.string.intelligence_v2_model))
                 clickScrolling(context.getString(R.string.smart_mix_title))
+                awaitHeading(context.getString(R.string.smart_mix_title))
                 awaitTextScrolling(context.getString(R.string.intelligence_dashboard_automix))
                 click(backLabel)
+                awaitHeading(context.getString(R.string.intelligence_v2_model))
                 awaitTextScrolling(context.getString(R.string.intelligence_dashboard_model_name))
                 clickScrolling(context.getString(R.string.intelligence_studio_engine_status))
                 awaitTextScrolling(context.getString(R.string.intelligence_dashboard_model_name))
                 click(backLabel)
-                awaitText(context.getString(R.string.intelligence_dashboard_model_name))
+                awaitHeading(context.getString(R.string.intelligence_v2_model))
+                awaitTextScrolling(context.getString(R.string.intelligence_dashboard_model_name))
                 clickScrolling(context.getString(R.string.studio_resources))
                 awaitTextScrolling(context.getString(R.string.studio_reserved_slots))
                 click(backLabel)
@@ -319,58 +321,96 @@ class SettingsNavigationInstrumentedTest {
         )
     }
 
-    private fun clickScrolling(label: String) {
-        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val deadline = SystemClock.uptimeMillis() + 15_000L
+    private fun awaitOrientation(scenario: ActivityScenario<MainActivity>, expected: Int) {
+        val deadline = SystemClock.uptimeMillis() + 10_000L
+        var orientation = Configuration.ORIENTATION_UNDEFINED
         do {
-            val root = automation.rootInActiveWindow
-            if (findClickable(root, label)?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return
-            swipeStudioContent(automation, root)
-            SystemClock.sleep(200)
+            scenario.onActivity { orientation = it.resources.configuration.orientation }
+            if (orientation == expected) return
+            SystemClock.sleep(100)
         } while (SystemClock.uptimeMillis() < deadline)
-        throw AssertionError("No visible, clickable control labelled '$label' after scrolling")
+        assertEquals("Activity did not reach requested orientation", expected, orientation)
+    }
+
+    private fun clickScrolling(label: String) {
+        searchStudioContent(label, "clickable control") { root ->
+            findClickable(root, label)?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+        }
     }
 
     private fun awaitTextScrolling(label: String) {
-        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val deadline = SystemClock.uptimeMillis() + 15_000L
-        do {
-            val root = automation.rootInActiveWindow
-            if (hasText(root, label)) return
-            swipeStudioContent(automation, root)
-            SystemClock.sleep(200)
-        } while (SystemClock.uptimeMillis() < deadline)
-        throw AssertionError("No visible text labelled '$label' after scrolling")
+        searchStudioContent(label, "text") { root -> hasText(root, label) }
     }
 
-    private fun swipeStudioContent(automation: UiAutomation, root: AccessibilityNodeInfo?) {
-        if (root == null) return
-        val screen = Rect().also(root::getBoundsInScreen)
-        if (screen.isEmpty) return
-        // Accessibility scroll targets the content rather than the floating footer.
-        // In landscape the old screen-relative swipe started on the navigation bar.
-        if (scrollForward(root)) return
-        val bounds = findVerticalScrollBounds(root) ?: screen
-        if (bounds.height() < 30) return
-        val from = bounds.top + (bounds.height() * 0.58).toInt()
-        val to = bounds.top + (bounds.height() * 0.22).toInt()
+    // A page may restore its scroll position when returning from a child or
+    // rotating. Search both ways, never assume that the desired row is below.
+    private fun searchStudioContent(
+        label: String, kind: String, match: (AccessibilityNodeInfo?) -> Boolean,
+    ) {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val deadline = SystemClock.uptimeMillis() + 30_000L
+        // Check the current viewport before moving, then rewind and scan down.
+        if (match(automation.rootInActiveWindow)) return
+        for (forward in listOf(false, true)) {
+            val steps = if (forward) 45 else 20
+            for (step in 0 until steps) {
+                if (SystemClock.uptimeMillis() >= deadline) {
+                    throw AssertionError("No visible $kind labelled '$label' after bidirectional scrolling")
+                }
+                val root = automation.rootInActiveWindow
+                if (match(root)) return
+                val moved = scrollStudioContent(automation, root, forward)
+                SystemClock.sleep(220)
+                if (match(automation.rootInActiveWindow)) return
+                if (!moved) break
+            }
+        }
+        throw AssertionError("No visible $kind labelled '$label' after bidirectional scrolling")
+    }
+
+    private fun scrollStudioContent(
+        automation: UiAutomation, root: AccessibilityNodeInfo?, forward: Boolean,
+    ): Boolean {
+        if (root == null) return false
+        val node = findStudioScrollNode(root)
+        val action = if (forward) AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD
+            else AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD
+        if (node != null) {
+            // Don't swipe when the semantic scroll node reports an endpoint.
+            return node.actionList.contains(action) && node.performAction(action.id)
+        }
+        val bounds = Rect().also(root::getBoundsInScreen)
+        if (bounds.height() < 30) return false
+        val lower = bounds.top + (bounds.height() * 0.58).toInt()
+        val upper = bounds.top + (bounds.height() * 0.22).toInt()
         val x = bounds.centerX()
+        val from = if (forward) lower else upper
+        val to = if (forward) upper else lower
         val gesture = automation.executeShellCommand("input swipe $x $from $x $to 280")
         ParcelFileDescriptor.AutoCloseInputStream(gesture).use { it.readBytes() }
+        return true
     }
 
-    private fun findVerticalScrollBounds(node: AccessibilityNodeInfo?): Rect? {
+    private fun findStudioScrollNode(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
         if (node == null || !node.isVisibleToUser) return null
         val actions = node.actionList
-        if (node.isScrollable && (actions.contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD) ||
-                actions.contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD))) {
-            val bounds = Rect().also(node::getBoundsInScreen)
-            if (!bounds.isEmpty) return bounds
+        val bounds = Rect().also(node::getBoundsInScreen)
+        var best = node.takeIf {
+            !bounds.isEmpty && it.isScrollable &&
+                it.className?.toString() != "android.widget.HorizontalScrollView" &&
+                (actions.contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD) ||
+                    actions.contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD))
+        }
+        fun area(candidate: AccessibilityNodeInfo?): Long {
+            if (candidate == null) return 0L
+            val rect = Rect().also(candidate::getBoundsInScreen)
+            return rect.width().toLong() * rect.height()
         }
         for (i in 0 until node.childCount) {
-            findVerticalScrollBounds(node.getChild(i))?.let { return it }
+            val candidate = findStudioScrollNode(node.getChild(i))
+            if (area(candidate) > area(best)) best = candidate
         }
-        return null
+        return best
     }
 
     private fun awaitHeading(label: String) {
@@ -455,7 +495,11 @@ class SettingsNavigationInstrumentedTest {
 
     private fun findClickable(node: AccessibilityNodeInfo?, label: String): AccessibilityNodeInfo? {
         if (node == null || !node.isVisibleToUser) return null
-        if (node.contentDescription?.toString() == label || node.text?.toString() == label) {
+        // Compose may merge a row's title and subtitle into one accessible node.
+        val text = node.text?.toString()
+        val description = node.contentDescription?.toString()
+        if (description == label || text == label ||
+            (node.isClickable && text?.lineSequence()?.firstOrNull() == label)) {
             var target: AccessibilityNodeInfo? = node
             while (target != null && !target.isClickable) target = target.parent
             if (target?.isEnabled == true) return target
