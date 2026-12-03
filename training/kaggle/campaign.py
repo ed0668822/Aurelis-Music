@@ -158,12 +158,16 @@ def fetch_outputs(job, dest):
         "trial": {"checkpoint.pt"},
         "batch": set(),
         "probe": set(),
-        "multitask": {f"checkpoint-{row['seed']}.pt" for row in result.get("results",[]) if row.get("optimizer_steps",0)>0},
-        "refine": {f"checkpoint-{trial['seed']}.pt" for trial in job["spec"]["trials"]},
+        "multitask": set(),
+        "refine": set(),
         "context": ({f"checkpoint-{seed}.pt" for seed in job["spec"].get("seeds",[])}
                     | ({"candidate.onnx","context_labels.json"} if result.get("passed") else set())),
         "final": {"candidate.onnx"} if result.get("passed") else set(),
     }[job["spec"]["kind"]]
+    if job["spec"]["kind"] == "multitask":
+        required.update(f"checkpoint-{row['seed']}.pt" for row in result["results"] if row["optimizer_steps"]>0)
+    if job["spec"]["kind"] == "refine":
+        required.update(f"checkpoint-{trial['seed']}.pt" for trial in job["spec"]["trials"])
     if not required | {"campaign_result.json"} <= sums.keys():
         raise Blocked("Kaggle output manifest is incomplete")
     for name, digest in sums.items():
@@ -540,6 +544,9 @@ def main():
         raise SystemExit(str(exc)) from None
     except (HTTPError, subprocess.CalledProcessError, subprocess.TimeoutExpired, ValueError, OSError, KeyError, TypeError) as exc:
         # Never print SDK errors, headers, response bodies or notebook payloads.
+        if isinstance(exc, KeyError) and exc.args and exc.args[0] in {
+                "trials","results","artist_split","archive","fingerprint","sha256","id","data_sha"}:
+            print(f"Required campaign field absent: {exc.args[0]}", flush=True)
         code = exc.response.status_code if isinstance(exc, HTTPError) and exc.response is not None else None
         state.update(armed=False, blocked=True, reason=f"Campaign request failed ({type(exc).__name__}, HTTP {code})")
         persist(state, "Record recoverable campaign interruption")

@@ -75,6 +75,7 @@
     "parent": "445458a002086636e241",
     "warm": "994cb130849117b8c2b6",
     "target": 3400,
-    "reconcile_repair": "60dd2aa15343adc7daaf"
+    "reconcile_repair": "60dd2aa15343adc7daaf",
+    "artifact_schema_revision": 2
   }
 }
