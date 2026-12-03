@@ -9,6 +9,7 @@ import subprocess
 import tempfile
 
 from kaggle import api
+from kagglesdk.kernels.types.kernels_api_service import ApiGetAcceleratorQuotaStatisticsRequest
 
 
 def account():
@@ -69,12 +70,30 @@ def submit():
             print("Existing run:",ref)
             return
         leaf = stage+".ipynb"
-        (root/leaf).write_text(json.dumps(dict(cells=code,metadata={},nbformat=4,nbformat_minor=4)))
+        metadata = {"kernelspec":{"display_name":"Python 3","language":"python","name":"python3"},
+                    "language_info":{"name":"python"}}
+        (root/leaf).write_text(json.dumps(dict(cells=code,metadata=metadata,nbformat=4,nbformat_minor=4)))
         meta = dict(id=ref,title=slug,code_file=leaf,language="python",kernel_type="notebook",
                     is_private=True,enable_gpu=stage=="pilot",enable_tpu=False,enable_internet=True,
                     kernel_sources=sources)
         (root/"kernel-metadata.json").write_text(json.dumps(meta))
-        subprocess.run(["kaggle","kernels","push","-p",folder,"--timeout","3600"],check=True)
+        command = ["kaggle", "kernels", "push", "-p", folder, "--timeout", "1800"]
+        if stage == "pilot":
+            with api.build_kaggle_client() as client:
+                statistics = client.kernels.kernels_api_client.get_accelerator_quota_statistics(
+                    ApiGetAcceleratorQuotaStatisticsRequest())
+            quota = statistics.gpu_quota
+            if quota is None or quota.total_time_allowed is None or quota.is_pay_to_scale_enabled:
+                raise SystemExit("Free GPU quota could not be verified")
+            remaining = quota.total_time_allowed.total_seconds()
+            for duration in (quota.time_used, quota.time_reserved):
+                if duration is not None:
+                    remaining -= duration.total_seconds()
+            print(f"Free GPU quota available: {remaining / 3600:.2f} hours", flush=True)
+            if remaining < 3600:
+                raise SystemExit("Insufficient verified free quota for 30 minutes on the T4 pool")
+            command += ["--accelerator", "NvidiaTeslaT4"]
+        subprocess.run(command, check=True)
         print("Private notebook: https://www.kaggle.com/code/"+ref)
 
 
