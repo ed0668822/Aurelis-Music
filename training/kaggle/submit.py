@@ -41,24 +41,39 @@ def submit():
     def cell(source):
         code.append(dict(cell_type="code",metadata={},execution_count=None,outputs=[],source=source.splitlines(True)))
     stage = args.stage
+    packages = {
+        "prepare": ["numpy==2.2.6", "pandas==2.2.3", "onnxruntime==1.23.2", "requests==2.32.5"],
+        "pilot": ["numpy==2.2.6", "onnx==1.20.1", "onnxruntime==1.23.2"],
+    }
+    cell(
+        "import os, subprocess, sys\nfrom pathlib import Path\n"
+        "os.chdir('/kaggle/working')\n"
+        "env = Path('/tmp/aurelis-neural-env')\n"
+        "subprocess.run([sys.executable,'-m','venv','--system-site-packages',str(env)],check=True)\n"
+        "runner = str(env/'bin/python')\n"
+        f"subprocess.run([runner,'-m','pip','install','--only-binary=:all:',*{packages[stage]!r}],check=True)"
+    )
+
+    def script(relative_path, arguments="[]"):
+        source = (path / relative_path).read_text()
+        cell(f"Path('/tmp/aurelis-stage.py').write_text({source!r})\n"
+             f"subprocess.run([runner,'/tmp/aurelis-stage.py',*({arguments})],check=True)")
+
     if stage == "prepare":
-        cell("%pip install -q onnxruntime==1.20.1 numpy==1.26.4 pandas==2.2.3 requests==2.32.5")
-        cell("import os, sys\nfrom pathlib import Path\nos.chdir('/kaggle/working')\nsys.argv=['fma.py']")
-        cell((path/"datasets/fma.py").read_text())
-        cell((path/"preprocessing/features.py").read_text())
-        cell("import shutil\nshutil.rmtree('data')  # Only derived features and the licensed manifest are persisted.")
+        script("datasets/fma.py")
+        script("preprocessing/features.py")
+        cell("import shutil\nshutil.rmtree('data')")
     else:
         sources.append(verified(args.features_ref))
         if args.resume_ref:
             sources.append(verified(args.resume_ref))
-        cell("%pip install -q onnxruntime==1.20.1 onnx==1.17.0 numpy==1.26.4")
-        cell("import os, sys, shutil\nfrom pathlib import Path\nos.chdir('/kaggle/working')\n"
+        cell("import shutil\n"
              "def source_file(name):\n    paths=list(Path('/kaggle/input').rglob(name))\n"
              "    if len(paths)!=1: raise ValueError(f'Ambiguous or absent input: {name}')\n    return paths[0]\n"
-             "for name in ('dataset_manifest.json','features.npz'):\n    shutil.copyfile(source_file(name),name)\n"
-             +"sys.argv=['pilot.py']"+("+['--resume',str(source_file('checkpoint.pt')),'--epochs','6']" if args.resume_ref else ""))
-        cell((path/"models/pilot.py").read_text())
-        cell("from pathlib import Path\nPath('features.npz').unlink()\nPath('dataset_manifest.json').unlink()")
+             "for name in ('dataset_manifest.json','features.npz'):\n    shutil.copyfile(source_file(name),name)\n")
+        script("models/pilot.py", "['--resume',str(source_file('checkpoint.pt')),'--epochs','6']"
+               if args.resume_ref else "[]")
+        cell("Path('features.npz').unlink()\nPath('dataset_manifest.json').unlink()")
     key = hashlib.sha256(json.dumps([stage,code,sources,args.cpu_ref],sort_keys=True).encode()).hexdigest()[:12]
     slug = f"aurelis-v3-{stage}-{key}"
     ref = owner+"/"+slug
