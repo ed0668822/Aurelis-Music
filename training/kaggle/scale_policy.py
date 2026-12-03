@@ -74,6 +74,34 @@ def compact_refinement(state, cfg, target):
     return width, rejected_width
 
 
+def compact_recovery_spec(state, cfg, spec, failed):
+    """One private CPU preflight and one serial retry, never a blind loop."""
+    recovery = cfg.get("compact_recovery") or {}
+    original = recovery.get("failed_id")
+    if not original or spec["target"] != recovery.get("tracks"):
+        return spec if failed.get("spec") != spec else None
+    previous_spec = failed.get("spec") or {}
+    if previous_spec.get("diagnoses") == original or previous_spec.get("retry_of") == original:
+        return None
+    if failed.get("id") != original:
+        return spec if failed.get("spec") != spec else None
+    probes = completed(state, "probe", diagnoses=original)
+    # A changed spec is allowed only as continuation of a successful retry
+    # with real new checkpoints; it must never resubmit the original experiment.
+    if previous_spec != spec:
+        if (len(probes) == 1 and probes[0]["result"].get("passed") is True
+            and completed(state, "batch", retry_of=original)):
+            return dict(spec, workers=1, retry_of=original, preflight=probes[0]["id"])
+        return None
+    if not probes:
+        return dict(kind="probe", purpose="compact-preflight", device="cpu",
+                    target=spec["target"], sources=spec["sources"], trials=spec["trials"],
+                    diagnoses=original, refines_rejected_width=spec["refines_rejected_width"])
+    if len(probes) == 1 and probes[0]["result"].get("passed") is True:
+        return dict(spec, workers=1, retry_of=original, preflight=probes[0]["id"])
+    return None
+
+
 def jobs_for(state, cfg):
     plan = state["acceleration_plan"]
     settings = cfg["acceleration"]
@@ -116,7 +144,11 @@ def jobs_for(state, cfg):
             if refinement:
                 spec["refines_rejected_width"] = refinement[1]
             failed = state.get("parallel_failure") or {}
-            if failed.get("spec") == spec:
+            if refinement:
+                spec = compact_recovery_spec(state, cfg, spec, failed)
+            elif failed.get("spec") == spec:
+                spec = None
+            if spec is None:
                 break
             yield "parallel", spec
         return
@@ -201,5 +233,10 @@ def stage_status(state, cfg):
             if last and compact_refinement(state, cfg, last["tracks"]):
                 state["reason"] = "Compact refinement evaluated or stopped; retain the independently approved ranking unless a new holdout passes"
             failed = state.get("parallel_failure")
+            recovery = cfg.get("compact_recovery") or {}
+            probes = completed(state, "probe", diagnoses=recovery.get("failed_id")) if recovery else []
+            if probes and not probes[0]["result"].get("passed"):
+                state["reason"] = "Compact CPU preflight failed; no training retry authorized"
+                return
             if failed and failed.get("id") != cfg.get("capacity_recovery",{}).get("failed_id",""):
                 state["reason"] = f"Capacity notebook ended with {failed['status']}; verified results retained"

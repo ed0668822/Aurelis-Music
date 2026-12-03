@@ -2,7 +2,17 @@ name: Neural pilot CPU checks
 on:
   push:
     branches: [main]
-    paths: ['training/status.json', 'training/kaggle/campaign.py', '.github/workflows/kaggle-train.yml', '.github/workflows/neural-pilot-check.yml']
+    paths:
+      - 'training/status.json'
+      - 'training/kaggle/**'
+      - 'training/models/**'
+      - 'training/tests/**'
+      - 'training/configs/**'
+      - 'app/src/main/java/com/music/aurelis/intelligence/IntelligenceCore.kt'
+      - 'app/src/test/java/com/music/aurelis/intelligence/IntelligenceCoreTest.kt'
+      - 'app/src/androidTest/java/com/music/aurelis/intelligence/RankingOnnxArm64Test.kt'
+      - '.github/workflows/kaggle-train.yml'
+      - '.github/workflows/neural-pilot-check.yml'
   pull_request:
     paths:
       - 'training/**'
@@ -29,10 +39,9 @@ jobs:
           pip install -r training/configs/pilot-requirements.txt
           python -m unittest discover -s training/tests
       - name: Check for changes that require model or audio smoke tests
-        if: github.event_name == 'pull_request'
         id: smoke
         run: |
-          if ! git diff --quiet HEAD^1 HEAD -- training/models/ranking.py training/tests/probe_ranking_transfer.py; then
+          if ! git diff --quiet HEAD^1 HEAD -- training/models/ranking.py training/kaggle/ranking_probe.py training/tests/probe_ranking_transfer.py; then
             echo 'ranker=true' >> "$GITHUB_OUTPUT"
           fi
           if ! git diff --quiet HEAD^1 HEAD -- training/datasets training/preprocessing training/kaggle/prepare.py training/tests/probe_fma_large_reader.py training/configs/pilot-requirements.txt; then
@@ -52,7 +61,6 @@ jobs:
           PYTHONPATH=training/kaggle:training/datasets:training/preprocessing python training/tests/probe_fma_large_reader.py
 
   android-ranking:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:

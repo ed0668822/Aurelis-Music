@@ -125,6 +125,27 @@ class ScalePolicyTests(unittest.TestCase):
         state["parallel_failure"] = dict(id="compact-failed",spec=job,status="ERROR")
         self.assertFalse(finished_campaign_capacity(state,cfg))
         self.assertEqual(list(jobs_for(state,cfg)),[])
+        # Enable only the exact failed immutable notebook, not any other failure.
+        cfg["compact_recovery"] = dict(failed_id="compact-failed", tracks=5000)
+        probe = dict(jobs_for(state,cfg))["parallel"]
+        self.assertEqual(probe["kind"],"probe")
+        self.assertEqual(probe["diagnoses"],"compact-failed")
+        self.assertTrue(finished_campaign_capacity(state,cfg))
+        state["jobs"]["probe"] = dict(id="probe", spec=probe, result=dict(passed=False))
+        self.assertEqual(list(jobs_for(state,cfg)),[])
+        self.assertFalse(finished_campaign_capacity(state,cfg))
+        state["jobs"]["probe"]["result"]["passed"] = True
+        retry = dict(jobs_for(state,cfg))["parallel"]
+        self.assertEqual(retry["retry_of"],"compact-failed")
+        self.assertEqual(retry["workers"],1)
+        self.assertEqual(retry["preflight"],"probe")
+        state["parallel_failure"] = dict(id="retry-failed",spec=retry,status="ERROR")
+        self.assertEqual(list(jobs_for(state,cfg)),[])
+        self.assertFalse(finished_campaign_capacity(state,cfg))
+        state["parallel_failure"] = dict(id="probe-failed",spec=probe,status="ERROR")
+        self.assertEqual(list(jobs_for(state,cfg)),[])
+        cfg.pop("compact_recovery")
+        state["jobs"].pop("probe")
         state.pop("parallel_failure")
         state["jobs"]["compact"] = dict(id="compact",ref="owner/compact/1",
             spec=job["trials"][0],sha256={"checkpoint.pt":"compact"},

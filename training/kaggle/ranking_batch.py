@@ -13,7 +13,7 @@ def main(spec):
     started = time.monotonic()
     output = Path.cwd()
     device = spec["device"]
-    workers = 1 if device == "cuda" else min(2, len(os.sched_getaffinity(0)), len(spec["trials"]))
+    workers = 1 if device == "cuda" else min(2, spec.get("workers", 2), len(os.sched_getaffinity(0)), len(spec["trials"]))
     deadline = started + spec["work_seconds"]
 
     def train(trial):
@@ -28,8 +28,16 @@ def main(spec):
         child = dict(trial, device=device, work_seconds=max(10, int(per_seed - 15)))
         config = directory / "job.json"
         config.write_text(json.dumps(child))
-        subprocess.run([sys.executable, str(Path(__file__).with_name("ranking.py")), str(config)],
-                       cwd=directory, check=True)
+        process = subprocess.run([sys.executable, str(Path(__file__).with_name("ranking.py")), str(config)],
+                                 cwd=directory, capture_output=True, text=True, errors="replace")
+        if process.returncode:
+            # This is the private Kaggle notebook log, not the public Actions log.
+            # Explicitly forward child stderr: an outer CalledProcessError alone
+            # does not identify the failing operation.
+            print(f"Ranking seed {seed} exited with {process.returncode}", flush=True)
+            print(process.stdout[-8000:], flush=True)
+            print(process.stderr[-16000:], file=sys.stderr, flush=True)
+            process.check_returncode()
         result = json.loads((directory / "campaign_result.json").read_text())
         checkpoint = f"checkpoint-{seed}.pt"
         (directory / "checkpoint.pt").replace(output / checkpoint)

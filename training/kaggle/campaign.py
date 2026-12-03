@@ -139,6 +139,7 @@ def fetch_outputs(job, dest):
         "prepare": {"data_manifest.json", "features.npz", "partitions.json"},
         "trial": {"checkpoint.pt"},
         "batch": set(),
+        "probe": set(),
         "context": ({f"checkpoint-{seed}.pt" for seed in job["spec"].get("seeds",[])}
                     | ({"candidate.onnx","context_labels.json"} if result.get("passed") else set())),
         "final": {"candidate.onnx"} if result.get("passed") else set(),
@@ -164,6 +165,19 @@ def fetch_outputs(job, dest):
             raise Blocked("Kaggle preparation report disagrees with the expected corpus or encoder")
         if "ready" in result:
             verify_expansion_manifest(dest, result, job["spec"]["target"])
+    if job["spec"]["kind"] == "probe":
+        checks = result.get("checks")
+        seeds = [trial["seed"] for trial in job["spec"]["trials"]]
+        if (not isinstance(checks, list) or len(checks) != len(seeds)
+            or any(not isinstance(item, dict) or type(item.get("passed")) is not bool for item in checks)
+            or [item.get("seed") for item in checks] != seeds
+            or type(result.get("passed")) is not bool
+            or result["passed"] != all(item["passed"] for item in checks)
+            or result.get("target") != job["spec"]["target"]
+            or result.get("device") != "cpu" or result.get("optimizer_steps") != 0
+            or any(item["passed"] and item.get("tracks") != job["spec"]["target"] for item in checks)
+            or set(sums) != {"campaign_result.json"}):
+            raise Blocked("Compact CPU preflight report differs from its immutable plan")
     if job["spec"]["kind"] == "context":
         validation = result.get("validation") or []
         if [item.get("seed") for item in validation] != job["spec"]["seeds"] or result.get("tracks") != job["spec"]["target"]:
@@ -453,6 +467,9 @@ def main():
             except Blocked:
                 if state["parallel"].get("status") not in {"ERROR", "FAILED", "CANCELLED"}:
                     raise
+                previous_failure = state.get("parallel_failure")
+                if previous_failure and previous_failure["id"] != state["parallel"]["id"]:
+                    state.setdefault("failed_parallel_jobs", {})[previous_failure["id"]] = previous_failure
                 state["parallel_failure"] = state["parallel"]
                 state["parallel"] = None
                 if state.get("acceleration_plan"):
