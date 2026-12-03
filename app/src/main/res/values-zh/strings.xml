@@ -1565,9 +1565,9 @@
     <string name="best_part_button">精彩片段按钮</string>
     <string name="best_part_button_subtitle">跳转到已识别的最多重播片段或重复副歌（如有）</string>
     <string name="share_live_presence">将我的会话计入实时统计</string>
-    <string name="share_live_presence_subtitle">应用打开时（包括在后台运行时）连接 Aurelis Music 服务器。发送持久随机安装 ID 和会话 ID 以统计使用情况。不发送收听记录。</string>
-    <string name="share_account_presence">将我的公开 YouTube 个人资料关联到使用统计</string>
-    <string name="share_account_presence_subtitle">可选。发送公开标识符的哈希值，以估算跨设备的唯一个人资料数量。不发送姓名、电子邮件地址或登录凭据。关闭后停止后续发送，历史汇总数据仍会保留。</string>
+    <string name="share_live_presence_subtitle">应用打开或后台播放时，通过 TLS 发送随机安装和会话标识符统计活动。仅发布汇总数据，不发送收听记录。关闭后停止后续发送。</string>
+    <string name="share_account_presence">仅统计一次我的个人资料</string>
+    <string name="share_account_presence_subtitle">通过密码学标识符在不同设备上对同一 YouTube 个人资料仅统计一次。不发送姓名、电子邮件、原始个人资料 ID 或登录凭据。可随时关闭。</string>
     <string name="import_backup_counts">此备份包含 %1$d 个月的历史记录和 %2$d 项设置。</string>
     <string name="clear_automix_analyses">清除所有 AutoMix 分析结果</string>
     <string name="clear_automix_description">清除已保存的节拍和过渡数据。音乐仍会保留在资料库中。</string>
