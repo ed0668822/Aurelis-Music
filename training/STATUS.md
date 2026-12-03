@@ -44,6 +44,14 @@ Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73c
 - [android_retest](https://github.com/ed0668822/Aurelis-Music/actions/runs/47216657107) · state=queued
 - [external](https://github.com/ed0668822/Aurelis-Music/actions/runs/47214092699) · minimum_artists_per_fold=64, previous_verified_recordings={'test': 51, 'validation': 45}, state=running
 
+## Integración Android del modelo aprobado
+
+- Respaldo `pre-integracion` verificado en `b67b7cb36e66b1338aa37314d5d1a8c3c59f2406`.
+- Los cambios de `e1474654e39e` conectan embeddings, caché persistente, perfil local, ranking y AutoMix con sus reglas. Letras usa metadatos disponibles y preferencias locales. El ONNX de 156.770 parámetros sigue en FP32 y la integración realiza cero pasos del optimizador.
+- SHA‑256 `5a95e4ccba5f1651f3a0bd40a671c1c9cf99a043d33d1ae8ea245c835b5c51c7`. [Prueba previa del APK ARM64 y paridad ONNX en emulador x86_64](https://github.com/ed0668822/Aurelis-Music/actions/runs/47216657107).
+- En esa prueba previa, la inferencia del modelo de ranking registró p50 de 1,219 ms y p95 de 3,966 ms. El PSS total del proceso fue 389.576 KiB antes y 495.075 KiB después. Queda pendiente la validación en un teléfono ARM64 físico.
+- [Validación de los cambios actuales](https://github.com/ed0668822/Aurelis-Music/actions/runs/47219054936). [Compilación y pruebas Android de los cambios actuales](https://github.com/ed0668822/Aurelis-Music/actions/runs/47219054928).
+
 ## Salidas comprobadas
 
 - recover · [v1 de emmanuel503xd/aurelis-intelligence-recover-ab4dbe516f104a12082b](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-recover-ab4dbe516f104a12082b/output) · grabaciones 127 · época 4 · parámetros 105525 · nDCG@10 0.49045079236808425 · referencia 0.491627984167277 · checkpoint 04b0800b98b00112513ccb04a1c20199928e9ff61996f8035bbf55ed9cd09fbf
