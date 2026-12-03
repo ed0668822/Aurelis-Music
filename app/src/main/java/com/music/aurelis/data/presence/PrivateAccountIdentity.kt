@@ -20,6 +20,7 @@ import org.json.JSONObject
  * before blinding. A failed proof must never fall back to a public-handle hash. */
 internal object PrivateAccountIdentity {
     private const val URL = "https://aurelis-presence.ed0668822.workers.dev/v2/identity"
+    private const val PINNED_PUBLIC_KEY = "031285222bfb804ab98b11e54bfb61771c14f29339e3e0083b24b1f023a4b847b2"
     private const val CONTEXT = "OPRFV1-\u0001-P256-SHA256"
     private val params by lazy { SECNamedCurves.getByName("secp256r1") }
     private val random = SecureRandom()
@@ -78,14 +79,15 @@ internal object PrivateAccountIdentity {
     fun derive(client: OkHttpClient, stableProfileId: String): String? = runCatching {
         require(stableProfileId.isNotBlank() && stableProfileId.length <= 256)
         val request = blind(text("aurelis-youtube-profile-v1:" + stableProfileId))
-        // The configured HTTPS origin supplies the public key; the DLEQ proof verifies
-        // consistency with that key. Pinning the key across deployments is recommended.
+        // The pinned public key is independent of the network response. Key rotation
+        // requires an intentional client update; no weaker identity fallback.
         val body = JSONObject().put("blinded", hex(request.element)).toString()
         val http = Request.Builder().url(URL).post(body.toRequestBody("application/json".toMediaType())).build()
         client.newCall(http).execute().use { response ->
             require(response.isSuccessful)
             val result = JSONObject(response.body?.string() ?: error("Missing evaluation"))
-            hex(finish(request, unhex(result.getString("publicKey"), 33),
+            require(result.getString("publicKey") == PINNED_PUBLIC_KEY)
+            hex(finish(request, unhex(PINNED_PUBLIC_KEY, 33),
                 unhex(result.getString("evaluated"), 33), unhex(result.getString("proof"), 64)))
         }
     }.getOrNull()
