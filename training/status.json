@@ -1,30 +1,9 @@
 {
-  "actions_run": "47063762383",
-  "active": {
-    "created": "2026-12-03T08:06:08+00:00",
-    "id": "ddac6d193a83fdec45de",
-    "misses": 0,
-    "ref": "emmanuel503xd/aurelis-intelligence-trial-ddac6d193a83fdec45de/1",
-    "reserved_seconds": 3600,
-    "spec": {
-      "checkpoint_sha": "88e1681eaba634b33d9a1b12a62a964080c459b8232fe95a53a9237f3f5d47f8",
-      "data_sha": "83aa83fe63ef84a69cbd52370ac45a0ba623b02edfa964d167d777bd09fe620b",
-      "epochs": 48,
-      "kind": "trial",
-      "method": "control",
-      "seed": 2602,
-      "sources": [
-        "emmanuel503xd/aurelis-intelligence-prepare-7056b7e3ea6606074863/1",
-        "emmanuel503xd/aurelis-intelligence-trial-be944b1f52cef2e5e050/1"
-      ],
-      "target": 1000
-    },
-    "status": "QUEUED",
-    "timeout_seconds": 1800
-  },
+  "actions_run": "47093145784",
+  "active": null,
   "armed": true,
   "blocked": false,
-  "charged_gpu_seconds": 12000,
+  "charged_gpu_seconds": 15600,
   "dataset_level": 0,
   "experiment": 0,
   "handoff": {
@@ -282,6 +261,65 @@
         "sources": [
           "emmanuel503xd/aurelis-intelligence-prepare-7056b7e3ea6606074863/1",
           "emmanuel503xd/aurelis-intelligence-trial-0df2a5d036da36af9169/1"
+        ],
+        "target": 1000
+      },
+      "status": "COMPLETE",
+      "timeout_seconds": 1800
+    },
+    "ddac6d193a83fdec45de": {
+      "created": "2026-12-03T08:06:08+00:00",
+      "finished": "2026-12-03T11:09:46+00:00",
+      "id": "ddac6d193a83fdec45de",
+      "misses": 0,
+      "ref": "emmanuel503xd/aurelis-intelligence-trial-ddac6d193a83fdec45de/1",
+      "reserved_seconds": 3600,
+      "result": {
+        "artists": 39,
+        "baseline_ndcg10": 0.4485227913146227,
+        "baseline_recall10": 0.2614654888414217,
+        "best_epoch": 13,
+        "converged": true,
+        "cuda": "13.0",
+        "delta_ndcg10": 0.01002525482728258,
+        "delta_recall10": -0.012046532994345606,
+        "devices": [
+          "Tesla T4",
+          "Tesla T4"
+        ],
+        "epoch": 25,
+        "lower95": -0.04030913702295668,
+        "ndcg10": 0.4585480461419052,
+        "parameters": 111330,
+        "peak_allocated_bytes": 21769216,
+        "queries": 89,
+        "recall10": 0.24941895584707607,
+        "samples": {
+          "test": 214,
+          "train": 696,
+          "validation": 90
+        },
+        "seconds": 1.1043799400000012,
+        "seed": 2602,
+        "torch_version": "2.11.0+cu130",
+        "tracks": 1000,
+        "train_loss": 0.45876568041998766,
+        "val_loss": 0.3459404706954956
+      },
+      "sha256": {
+        "campaign_result.json": "ba9812f93a567cc8e4920152ff4f8b144af69bf3e7cd1e4790c422d7e9b7c96c",
+        "checkpoint.pt": "6d08cd42bec59b8d192088e7a85f761d569e57ea7394e31689a0a2c331992e03"
+      },
+      "spec": {
+        "checkpoint_sha": "88e1681eaba634b33d9a1b12a62a964080c459b8232fe95a53a9237f3f5d47f8",
+        "data_sha": "83aa83fe63ef84a69cbd52370ac45a0ba623b02edfa964d167d777bd09fe620b",
+        "epochs": 48,
+        "kind": "trial",
+        "method": "control",
+        "seed": 2602,
+        "sources": [
+          "emmanuel503xd/aurelis-intelligence-prepare-7056b7e3ea6606074863/1",
+          "emmanuel503xd/aurelis-intelligence-trial-be944b1f52cef2e5e050/1"
         ],
         "target": 1000
       },
