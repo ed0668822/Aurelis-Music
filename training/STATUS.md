@@ -1,8 +1,8 @@
 # Aurelis Intelligence Beta
 
-- Gestor en pausa
-- Etapa actual: complete
-- Motivo: Intensive refinement rejected; approved ranking retained
+- Gestor armado
+- Etapa actual: trial
+- Motivo: Refine the approved compact architecture on the expanded training fold
 - GPU imputada al presupuesto: 5.33 h
 - GPU reservada: 0.00 h
 - Cuota libre observada antes de la última solicitud: 29.90 h
@@ -17,6 +17,14 @@
 - validation: FP32 ranking ONNX parity in CPU
 
 Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73cbd84d57fe](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-2d08b96e73cbd84d57fe/output) · ERROR
+
+## Finalización acotada
+
+- Límite UTC: 2026-12-03T21:54:00+00:00
+- Checkpoints intensivos identificados; la carga vuelve a comprobar sus SHA-256.
+- CPU FP32, 4 hilos, batch 128, máximo 12 épocas por semilla; paciencia 4.
+- ONNX aprobado intacto; no se declara entrenamiento por estado ACCEPTED/RUNNING.
+- Evaluación externa y Android: consultar las ejecuciones de Actions; no son aprobaciones nuevas.
 
 ## Salidas comprobadas
 
@@ -65,11 +73,4 @@ Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73c
 
 [Envío automático de la siguiente etapa](https://github.com/ed0668822/Aurelis-Music/actions/runs/47040163405)
 
-[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47191040990)
-
-## Finalización acotada
-
-- Límite: 2026-12-03 21:54 UTC (15:54 El Salvador).
-- Solicitud registrada; aún no enviada ni entrenada. Checkpoints intensivos localizados en el ledger; SHA-256 se volverá a verificar al cargar.
-- CPU FP32, 4 hilos, batch 128, máximo 12 épocas por semilla, paciencia 4, lr 0.00003, negativos difíciles y muestreo por artista.
-- ONNX aprobado preservado. [CPU aprobado](https://github.com/ed0668822/Aurelis-Music/actions/runs/47195846967), [evaluación externa en curso](https://github.com/ed0668822/Aurelis-Music/actions/runs/47192013708), [Android fallo de navegación](https://github.com/ed0668822/Aurelis-Music/actions/runs/47195846853).
+[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47201455864)
