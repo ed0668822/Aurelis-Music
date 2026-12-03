@@ -1,8 +1,8 @@
 # Aurelis Intelligence Beta
 
-- Gestor en pausa
-- Etapa actual: complete
-- Motivo: Balanced qualified; use the verified corpus and compare each width on its fresh validation fold
+- Gestor armado
+- Etapa actual: trial
+- Motivo: Refine the approved compact architecture on the expanded training fold
 - GPU imputada al presupuesto: 5.33 h
 - GPU reservada: 0.00 h
 - Cuota libre observada antes de la última solicitud: 29.90 h
@@ -47,13 +47,13 @@ Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-e2c7198ef23
 - prepare · [v1 de emmanuel503xd/aurelis-intelligence-prepare-445458a002086636e241](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-prepare-445458a002086636e241/output) · grabaciones 3174 · época — · parámetros — · nDCG@10 — · referencia — · checkpoint —
 - contexto · [v1 de emmanuel503xd/aurelis-intelligence-context-278731f2c563543a4a5c](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-context-278731f2c563543a4a5c/output) · grabaciones 1000 · parámetros 40894 · mAP de validación 0.2656094470231035 · sin aprobación · 9.259872294000019 s
 - contexto · [v1 de emmanuel503xd/aurelis-intelligence-context-33e1859c7925721d49db](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-context-33e1859c7925721d49db/output) · grabaciones 3174 · parámetros 43861 · mAP de validación 0.4794607888044723 · sin aprobación · 19.082300105999934 s
+- batch · [v1 de emmanuel503xd/aurelis-intelligence-batch-9aaa9d48408ef2676b04](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-9aaa9d48408ef2676b04/output) · grabaciones 3174 · época — · parámetros — · nDCG@10 — · referencia — · checkpoint —
 - trial · [v1 de emmanuel503xd/aurelis-intelligence-batch-9aaa9d48408ef2676b04](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-9aaa9d48408ef2676b04/output) · grabaciones 3174 · época 13 · parámetros 489459 · nDCG@10 0.47778374356411285 · referencia 0.4617139759865453 · checkpoint 3932d9dcbcb3fb2c46adcd55ce4cf607cc5b620777943f46b400de2cf6f56e07
 - trial · [v1 de emmanuel503xd/aurelis-intelligence-batch-9aaa9d48408ef2676b04](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-9aaa9d48408ef2676b04/output) · grabaciones 3174 · época 13 · parámetros 489459 · nDCG@10 0.4911178562377081 · referencia 0.4617139759865453 · checkpoint ce94c0d81777aef34853d885e05b5db5ce5ba9f01962164eba23aabc5fc462d3
 - trial · [v1 de emmanuel503xd/aurelis-intelligence-batch-9aaa9d48408ef2676b04](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-9aaa9d48408ef2676b04/output) · grabaciones 3174 · época 13 · parámetros 489459 · nDCG@10 0.47887688914268633 · referencia 0.4617139759865453 · checkpoint 634c3b3c8fb96f31576eea65f6e2538c60bc9d08552d0b5ddee016f7a56a3956
-- batch · [v1 de emmanuel503xd/aurelis-intelligence-batch-9aaa9d48408ef2676b04](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-9aaa9d48408ef2676b04/output) · grabaciones 3174 · época — · parámetros — · nDCG@10 — · referencia — · checkpoint —
 
 [Recuperación automática verificada](https://github.com/ed0668822/Aurelis-Music/actions/runs/47040161874)
 
 [Envío automático de la siguiente etapa](https://github.com/ed0668822/Aurelis-Music/actions/runs/47040163405)
 
-[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47169142980)
+[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47173199996)
