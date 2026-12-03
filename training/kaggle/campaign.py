@@ -1,6 +1,5 @@
 """Reconcile one immutable Kaggle job at a time from the durable Git ledger."""
 import argparse
-import csv
 import hashlib
 import json
 import os
@@ -76,11 +75,15 @@ def listed_by_owner(ref):
     # from denied access without weakening the private-source checks.
     owner, slug, _ = ref.split("/")
     key = slug.rsplit("-", 1)[1]
-    output = run("kaggle", "kernels", "list", "--mine", "--search", key, "--csv")
-    rows = csv.DictReader(output.splitlines())
-    if not rows.fieldnames or "ref" not in rows.fieldnames:
-        raise Blocked("Kaggle private notebook inventory response was unexpected")
-    return any(row["ref"] == f"{owner}/{slug}" for row in rows)
+    page = None
+    for _ in range(3):
+        reply = api.kernels_list_with_response(mine=True, search=key, page_size=100, page_token=page)
+        if any(row.ref == f"{owner}/{slug}" for row in reply.kernels or []):
+            return True
+        page = reply.next_page_token
+        if not page:
+            return False
+    raise Blocked("Kaggle inventory exceeded its reconciliation page limit")
 
 
 def require_private(ref):
