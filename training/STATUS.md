@@ -1,8 +1,8 @@
 # Aurelis Intelligence Beta
 
-- Gestor en pausa
-- Etapa actual: complete
-- Motivo: Intensive refinement rejected; approved ranking retained
+- Gestor armado
+- Etapa actual: campaign
+- Motivo: New FMA training inputs with frozen validation and test
 - GPU imputada al presupuesto: 5.33 h
 - GPU reservada: 0.00 h
 - Cuota libre observada antes de la última solicitud: 29.90 h
@@ -29,6 +29,15 @@ Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73c
 - Semilla 2601: 88 pasos verificados, 4 épocas; checkpoint bbd96dbf97e3d51f2731ec6de9a257396b29a24b7b9c7652bd933d9a97238caf
 - Semilla 2602: 88 pasos verificados, 4 épocas; checkpoint 19a8415973153f5f95d6bb9fed95dc939ad48c09ca12acdcf893685b8d56faac
 - Semilla 2603: 88 pasos verificados, 4 épocas; checkpoint aa9823fa90e55134c65502ffc52c1af1198e65cff7424834cca986cbef3d0e6d
+
+## Campaña de dos horas
+
+- ID: aurelis-beta-20261203T220345Z
+- Etapa: preflight
+- Kaggle: not_submitted
+- Pasos verificados: None
+- Grabaciones verificadas: pendiente
+- Decisión: pendiente
 
 ## Salidas comprobadas
 
@@ -78,4 +87,4 @@ Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73c
 
 [Envío automático de la siguiente etapa](https://github.com/ed0668822/Aurelis-Music/actions/runs/47040163405)
 
-[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47202295359)
+[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47213924343)

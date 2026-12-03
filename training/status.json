@@ -15,9 +15,9 @@
     ],
     "validation_ndcg10": 0.4974331317795657
   },
-  "actions_run": "47202295359",
+  "actions_run": "47213924343",
   "active": null,
-  "armed": false,
+  "armed": true,
   "blocked": false,
   "catalog_recovered": true,
   "charged_gpu_seconds": 19200,
@@ -8316,7 +8316,7 @@
     "status": "ERROR",
     "timeout_seconds": 2400
   },
-  "phase": "complete",
+  "phase": "campaign",
   "preflight": "2026-12-03T05:01:23+00:00",
   "progress": {
     "automation": [
@@ -8337,8 +8337,20 @@
     ]
   },
   "quota_seconds": 107628,
-  "reason": "Intensive refinement rejected; approved ranking retained",
+  "reason": "New FMA training inputs with frozen validation and test",
   "reports": {},
   "schema": 1,
+  "two_hour_campaign": {
+    "baseline": "d3176adf6fbba7439215ad9ae694abfeac11401d",
+    "deadline": "2026-12-04T00:03:45+00:00",
+    "id": "aurelis-beta-20261203T220345Z",
+    "kaggle_status": "not_submitted",
+    "optimizer_steps": null,
+    "parent": "445458a002086636e241",
+    "stage": "preflight",
+    "target": 3400,
+    "validation_cutoff": "2026-12-03T23:03:45+00:00",
+    "warm": "994cb130849117b8c2b6"
+  },
   "validated_progress_percent": 50.0
 }
