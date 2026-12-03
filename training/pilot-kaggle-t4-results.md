@@ -1,4 +1,4 @@
-# Piloto Neural Core V3 en Kaggle
+# Piloto de Aurelis Intelligence Beta en Kaggle
 
 Kaggle autenticó la cuenta `emmanuel503xd` y confirmó 30,00 horas gratuitas antes de la solicitud. La preparación CPU con FMA terminó después de corregir el entorno de Python 3.13. La sesión GPU completó tres épocas de entrenamiento FP32 sobre vectores de CED-Mini. [Registro de envío](https://github.com/ed0668822/Aurelis-Music/actions/runs/47009183008)
 
