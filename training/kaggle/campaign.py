@@ -177,7 +177,9 @@ def observe(state, cfg, slot="active"):
     print(f"Kaggle {job['ref']}: {status}", flush=True)
     if status in {"QUEUED", "RUNNING"}:
         age = (datetime.now(timezone.utc) - datetime.fromisoformat(job["created"])).total_seconds()
-        if age > job["timeout_seconds"] + 21600:
+        legacy_control_is_queued = (slot == "active" and state.get("acceleration_plan") and status == "QUEUED"
+                                    and job["spec"].get("method") == "control")
+        if not legacy_control_is_queued and age > job["timeout_seconds"] + 21600:
             raise Blocked("Kaggle session exceeded its reconciliation window; reserved budget retained")
         if job.get("status") != status:
             job["status"] = status
@@ -319,7 +321,17 @@ def main():
                 state["reason"] = "Balanced frozen by validation; independent test and corpus preparation can overlap"
                 persist(state, "Freeze the validation-selected balanced checkpoints before opening test")
         if state["active"]:
-            observe(state, cfg)
+            original = state["active"]
+            try:
+                observe(state, cfg)
+            except Blocked:
+                if (not state.get("acceleration_plan") or original["spec"].get("method") != "control"
+                    or original.get("status") not in {"ERROR","FAILED","CANCELLED"}):
+                    raise
+                state["legacy_control_failure"] = original
+                state["charged_gpu_seconds"] += original["reserved_seconds"]
+                state["active"] = None
+                persist(state, "Record a terminal legacy control job independently of the qualified campaign")
         for slot in ("evaluation","expansion"):
             if state.get(slot):
                 observe(state, cfg, slot)

@@ -76,7 +76,7 @@ def jobs_for(state, cfg):
     for width in settings["widths"]:
         latest = cohort(state,cfg,settings["next"],settings["selection"],width)
         if latest:
-            if not policy_result(latest,cfg)[0]:
+            if not approves_capacity(latest,cfg):
                 break
             selected = latest
             continue
@@ -87,6 +87,15 @@ def jobs_for(state, cfg):
     if (selected[0]["spec"].get("width") and not state.get("evaluation")
         and not completed(state,"final",purpose="expanded-ranking")):
         yield "evaluation", holdout(state,previous,selected,"expanded-ranking")
+
+
+def approves_capacity(rows, cfg):
+    if not policy_result(rows,cfg)[0]:
+        return False
+    scores = [row["result"] for row in rows]
+    return (all(row.get("parent_lower95", float("-inf")) > 0 for row in scores)
+            and mean(row.get("parent_delta_ndcg10", float("-inf")) for row in scores) >= .005
+            and mean(row.get("parent_delta_recall10", float("-inf")) for row in scores) >= -.01)
 
 
 def scale_batch(state,cfg,data,parents,width):

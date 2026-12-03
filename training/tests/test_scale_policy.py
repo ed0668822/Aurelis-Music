@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"kaggle"))
-from scale_policy import initial_plan, jobs_for
+from scale_policy import approves_capacity, initial_plan, jobs_for
 
 
 class ScalePolicyTests(unittest.TestCase):
@@ -32,3 +32,12 @@ class ScalePolicyTests(unittest.TestCase):
         self.assertIs(state["active"],original)
         state.update(evaluation=scheduled["evaluation"],expansion=scheduled["expansion"])
         self.assertEqual(list(jobs_for(state,cfg)),[])
+
+
+    def test_capacity_must_improve_over_parent_as_well_as_ced(self):
+        cfg = {"minimum_delta":.01,"maximum_recall_loss":.01}
+        result = dict(ndcg10=.50, lower95=.02, delta_ndcg10=.05,delta_recall10=.02,
+                      parent_lower95=-.01,parent_delta_ndcg10=-.01,parent_delta_recall10=0.)
+        self.assertFalse(approves_capacity([{"result":result}]*3,cfg))
+        result.update(parent_lower95=.001,parent_delta_ndcg10=.007)
+        self.assertTrue(approves_capacity([{"result":result}]*3,cfg))
