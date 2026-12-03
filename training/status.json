@@ -1,7 +1,7 @@
 {
   "actions_run": "47039469917",
   "active": null,
-  "armed": false,
+  "armed": true,
   "blocked": false,
   "charged_gpu_seconds": 0,
   "dataset_level": 0,
@@ -19,7 +19,7 @@
     "validation": []
   },
   "quota_seconds": 107952,
-  "reason": "Kaggle preflight verified",
+  "reason": "Autonomous recovery authorized after the live preflight",
   "reports": {},
   "schema": 1
 }
