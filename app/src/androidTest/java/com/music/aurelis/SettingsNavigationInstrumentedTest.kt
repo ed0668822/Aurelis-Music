@@ -170,6 +170,7 @@ class SettingsNavigationInstrumentedTest {
                 clickScrolling(context.getString(R.string.studio_model_technical))
                 awaitTextScrolling(context.getString(R.string.studio_model_parameters))
                 click(backLabel)
+                awaitHeading(context.getString(R.string.intelligence_v2_model))
                 clickScrolling(context.getString(R.string.intelligence_privacy))
                 awaitHeading(context.getString(R.string.intelligence_privacy))
                 awaitTextScrolling(context.getString(R.string.intelligence_online))

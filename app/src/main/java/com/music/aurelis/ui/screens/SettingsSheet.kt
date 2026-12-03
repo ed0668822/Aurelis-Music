@@ -344,6 +344,11 @@ fun SettingsScreen(
     var intelligencePlaybackParent by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(null) }
     var intelligencePrivacyParent by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(null) }
     val intelligenceDetailScroll = key(intelligencePage) { rememberScrollState() }
+    // Each destination opens at its own header. Returning from a detail must
+    // reveal the model shortcuts instead of the former page's scroll offset.
+    LaunchedEffect(intelligencePage, intelligenceDetailScroll) {
+        if (intelligencePage != null) intelligenceDetailScroll.scrollTo(0)
+    }
     val aiState = when {
         aiDiagnostics.storageError -> R.string.intelligence_storage_error
         !intelligenceEnabled -> R.string.intelligence_paused
