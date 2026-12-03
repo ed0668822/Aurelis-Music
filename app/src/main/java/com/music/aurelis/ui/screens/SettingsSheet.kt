@@ -753,8 +753,6 @@ fun SettingsScreen(
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.ADVANCED -> {
-                val mixing by AppSettings.smartMixInProgress.collectAsStateWithLifecycle()
-                StudioModelOverview(modelReady, aiState, studioReduceMotion, showCapabilities = false)
                 StudioEngineLinks(
                     onDiagnostics = { intelligencePage = IntelligenceSettingsPage.DIAGNOSTICS },
                     onResources = { intelligencePage = IntelligenceSettingsPage.RESOURCES },
@@ -763,9 +761,6 @@ fun SettingsScreen(
                         intelligencePrivacyParent = IntelligenceSettingsPage.ADVANCED
                         intelligencePage = IntelligenceSettingsPage.PRIVACY
                     },
-                )
-                StudioServiceOverview(intelligenceEnabled, autoplayEnabled, intelligenceAutoplay,
-                    smartFade, mixing, bitPerfectReady,
                     onAutoPlay = {
                         intelligencePlaybackParent = IntelligenceSettingsPage.ADVANCED
                         intelligencePage = IntelligenceSettingsPage.AUTOPLAY
@@ -773,7 +768,9 @@ fun SettingsScreen(
                     onAutoMix = {
                         intelligencePlaybackParent = IntelligenceSettingsPage.ADVANCED
                         intelligencePage = IntelligenceSettingsPage.AUTOMIX
-                    })
+                    },
+                )
+                StudioModelOverview(modelReady, aiState, studioReduceMotion, showCapabilities = false)
                 IntelligenceAdvancedContent(
                     enabled = intelligenceEnabled,
                     personalizeHome = intelligenceHome,

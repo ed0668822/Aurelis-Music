@@ -691,12 +691,21 @@ internal fun StudioEngineLinks(
     onResources: () -> Unit,
     onModelDetails: () -> Unit,
     onPrivacy: () -> Unit,
+    onAutoPlay: () -> Unit,
+    onAutoMix: () -> Unit,
 ) {
     val engine = stringResource(R.string.intelligence_studio_engine_status)
     val resources = stringResource(R.string.studio_resources)
     val technical = stringResource(R.string.studio_model_technical)
     val privacy = stringResource(R.string.intelligence_privacy)
+    val autoPlay = stringResource(R.string.intelligence_autoplay_title)
+    val autoMix = stringResource(R.string.smart_mix_title)
     SettingsGroup(topSpacing = 12.dp) {
+        Row(Modifier.fillMaxWidth()) {
+            EngineLink(autoPlay, onAutoPlay, Modifier.weight(1f))
+            EngineLink(autoMix, onAutoMix, Modifier.weight(1f))
+        }
+        RowDivider()
         Row(Modifier.fillMaxWidth()) {
             EngineLink(engine, onDiagnostics, Modifier.weight(1f))
             EngineLink(resources, onResources, Modifier.weight(1f))
@@ -1405,36 +1414,6 @@ internal fun StudioActivityContent(diagnostics: IntelligenceDiagnostics, reduceM
                 title = "${entry.outgoingTitle} → ${entry.incomingTitle}",
                 subtitle = time.format(Date(entry.timestamp)), onClick = onAutoMix)
         }
-    }
-}
-
-@Composable
-internal fun StudioServiceOverview(
-    intelligenceEnabled: Boolean, autoplayEnabled: Boolean, personalizedAutoplay: Boolean,
-    autoMixEnabled: Boolean, mixing: Boolean, bypassed: Boolean,
-    onAutoPlay: () -> Unit, onAutoMix: () -> Unit,
-) {
-    SettingsGroup(header = stringResource(R.string.intelligence_dashboard_playback), topSpacing = 8.dp) {
-        SettingsRow(icon = Icons.Rounded.PlaylistPlay,
-            title = stringResource(R.string.intelligence_autoplay_title),
-            subtitle = stringResource(R.string.intelligence_dashboard_autoplay),
-            subtitleMaxLines = Int.MAX_VALUE,
-            value = stringResource(if (autoplayEnabled) R.string.enabled else R.string.off),
-            onClick = onAutoPlay)
-        RowDivider()
-        SettingsRow(title = stringResource(R.string.intelligence_autoplay),
-            value = stringResource(if (intelligenceEnabled && autoplayEnabled && personalizedAutoplay) R.string.enabled else R.string.off),
-            onClick = onAutoPlay)
-        RowDivider()
-        SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.smart_mix_title),
-            subtitle = stringResource(if (bypassed) R.string.bit_perfect_bypassed_footer else R.string.intelligence_dashboard_automix),
-            subtitleMaxLines = Int.MAX_VALUE,
-            value = stringResource(when {
-                bypassed -> R.string.off
-                mixing && autoMixEnabled -> R.string.intelligence_dashboard_mixing
-                autoMixEnabled -> R.string.enabled
-                else -> R.string.off
-            }), onClick = onAutoMix)
     }
 }
 
