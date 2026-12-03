@@ -41,9 +41,11 @@ jobs:
           MODE: ${{ inputs.action || 'tick' }}
         run: |
           python3 - <<'PY'
-          import json, os
+          import json, os, sys
           from datetime import datetime, timezone
           from pathlib import Path
+          sys.path.insert(0, "training/kaggle")
+          from operating_policy import finished_campaign_context
           state = json.loads(Path("training/status.json").read_text())
           cfg = json.loads(Path("training/configs/campaign.json").read_text())
           repair_cfg = cfg.get("expansion_recovery", {})
@@ -52,7 +54,8 @@ jobs:
                                 and failed.get("status") == "ERROR" and state.get("blocked")
                                 and failed["id"] not in state.get("failed_expansions",{}))
           catalog_resume = bool(cfg.get("catalog_recovery") and state["phase"] == "complete" and not state.get("catalog_recovered"))
-          requested = os.environ["MODE"] != "tick" or pending_repair or catalog_resume
+          context_resume = finished_campaign_context(state, cfg)
+          requested = os.environ["MODE"] != "tick" or pending_repair or catalog_resume or context_resume
           if requested or (not state.get("blocked") and (state["phase"] == "preflight" or state["armed"] or state["active"] or any(state.get(slot) for slot in ("parallel","evaluation","expansion","context")))):
               with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
                   handle.write("needed=true\n")

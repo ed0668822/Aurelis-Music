@@ -62,7 +62,16 @@ def run(spec):
     torch.set_num_threads(1)
     vectors, full_labels, artists, split, tags = data(spec)
     train,val = split["train"],split["validation"]
+    saved = torch.load(input_hash("checkpoint.pt",spec["reference_sha"]),
+                       map_location="cpu",weights_only=True)
+    reference_tags = saved["tags"]
+    reference_data_sha = spec.get("reference_data_sha",spec["data_sha"])
+    if (saved["generation"]["data_sha"] != reference_data_sha
+        or (reference_data_sha == spec["data_sha"] and reference_tags != tags)):
+        raise ValueError("Balanced reference differs from its frozen training corpus")
+    reference_columns = {tag:i for i,tag in enumerate(reference_tags)}
     eligible = (full_labels[train].sum(0)>=5)&((1-full_labels[train]).sum(0)>=5)
+    eligible &= np.asarray([tag in reference_columns for tag in tags])
     used_tags = [tag for tag,keep in zip(tags,eligible,strict=True) if keep]
     if len(used_tags)<8:
         raise ValueError("Insufficient licensed genre labels on training side")
@@ -71,16 +80,14 @@ def run(spec):
     y = torch.tensor(full_labels[:,eligible])
     pos = y[train].sum(0)
     centroids = F.normalize(y[train].T @ normalized[train],dim=1)
-    saved = torch.load(input_hash("checkpoint.pt",spec["reference_sha"]),
-                       map_location="cpu",weights_only=True)
-    if saved["generation"]["data_sha"]!=spec["data_sha"] or saved["tags"]!=tags:
-        raise ValueError("Balanced reference differs from this training corpus")
-    graded = Ranker(len(tags),saved["generation"]["method"]).eval()
+    graded = Ranker(len(reference_tags),saved["generation"]["method"],saved["generation"].get("width")).eval()
     graded.load_state_dict(saved["best"]["state"])
+    reference_indices = [reference_columns[tag] for tag in used_tags]
+
     def references(indices):
         with torch.inference_mode():
-            logits,_ = graded(torch.tensor(vectors[indices]))
-            return [(normalized[indices] @ centroids.T).numpy(),logits[:,eligible].numpy()]
+            logits,_ = graded(x[indices])
+            return [(normalized[indices] @ centroids.T).numpy(),logits[:,reference_indices].numpy()]
     val_references = references(val)
     records, models = [], []
     for seed in spec["seeds"]:

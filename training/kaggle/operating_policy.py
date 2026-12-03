@@ -14,7 +14,7 @@ def review_blocked(cfg, kind, now, timeout):
 
 def context_job(state,cfg):
     if (not cfg.get("context") or not state.get("acceleration_plan") or state.get("context")
-        or state.get("context_failure") or completed(state,"context")):
+        or state.get("context_failure")):
         return None
     plan = state["acceleration_plan"]
     data = state["jobs"][plan["base"]]
@@ -22,9 +22,25 @@ def context_job(state,cfg):
     if not approved or not approved[0]["result"].get("passed"):
         return None
     champion = max((state["jobs"][key] for key in plan["selected"]),key=lambda row:row["result"]["ndcg10"])
-    return dict(kind="context", purpose="genre-context", target=data["result"]["tracks"],
-                data_sha=data["sha256"]["features.npz"],reference_sha=champion["sha256"]["checkpoint.pt"],
-                sources=[data["ref"],champion["ref"]],seeds=cfg["seeds"],work_seconds=600)
+    initial = completed(state,"context",purpose="genre-context")
+    experiment = dict(kind="context", purpose="genre-context", target=data["result"]["tracks"],
+                      data_sha=data["sha256"]["features.npz"],reference_sha=champion["sha256"]["checkpoint.pt"],
+                      sources=[data["ref"],champion["ref"]],seeds=cfg["seeds"],work_seconds=600)
+    if not initial:
+        return experiment
+    if initial[0]["result"].get("passed") or completed(state,"context",purpose="genre-context-expanded"):
+        return None
+    settings = cfg.get("acceleration")
+    if not settings:
+        return None
+    shards = completed(state,"prepare",purpose="fresh-expansion")
+    usable = [shard for shard in shards if usable_expansion(shard["result"],settings)]
+    if not usable:
+        return None
+    expanded = max(usable,key=lambda shard:shard["result"]["tracks"])
+    return dict(experiment,purpose="genre-context-expanded",target=expanded["result"]["tracks"],
+                reference_data_sha=experiment["data_sha"],data_sha=expanded["sha256"]["features.npz"],
+                sources=[expanded["ref"],champion["ref"]])
 
 
 def usable_expansion(result,settings):
@@ -45,3 +61,8 @@ def resume_exhausted_catalog(state,cfg):
         return False
     job=state["jobs"].get(key)
     return bool(job and usable_expansion(job["result"],cfg["acceleration"]))
+
+
+def finished_campaign_context(state,cfg):
+    return (state.get("phase") == "complete" and not state.get("blocked") and not state.get("armed")
+            and state.get("reason") != "Paused by maintainer" and context_job(state,cfg) is not None)

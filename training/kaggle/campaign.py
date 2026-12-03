@@ -15,7 +15,7 @@ from requests.exceptions import HTTPError
 
 from campaign_policy import independent_batch, next_job, phase_after, reserve, render, validated_progress
 from notebook import build
-from operating_policy import context_job, resume_exhausted_catalog, review_blocked
+from operating_policy import context_job, finished_campaign_context, resume_exhausted_catalog, review_blocked
 from scale_policy import initial_plan, jobs_for, stage_status
 
 ROOT = Path("training")
@@ -369,7 +369,8 @@ def main():
         return
     repair = args.action == "tick" and recovery_requested(state,cfg)
     resume_catalog = args.action == "tick" and resume_exhausted_catalog(state,cfg)
-    if args.action == "tick" and not repair and not resume_catalog and (state.get("blocked") or
+    resume_context = args.action == "tick" and finished_campaign_context(state,cfg)
+    if args.action == "tick" and not repair and not resume_catalog and not resume_context and (state.get("blocked") or
                                   not state["armed"] and not state["active"] and not any(state.get(slot) for slot in ("parallel", "evaluation", "expansion", "context")) and state["phase"] != "preflight"):
         return
     try:
@@ -400,6 +401,9 @@ def main():
             state.update(catalog_recovered=True, phase="trial", armed=True, quota_seconds=quota(),
                          reason="Verified independent artist coverage on the exhausted licensed corpus")
             persist(state,"Resume with verified partial corpus and fresh artist-separated evaluation")
+        if resume_context and not state["armed"]:
+            state.update(phase="trial", armed=True, reason="Independent musical genre experiment on the verified expanded corpus")
+            persist(state,"Resume independent genre evaluation after the ranking campaign")
         if state["armed"] and not state.get("acceleration_plan"):
             plan = initial_plan(state, cfg)
             if plan:
