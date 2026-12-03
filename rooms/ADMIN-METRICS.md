@@ -12,3 +12,27 @@ The Vercel panel should fetch both providers server-side with independent timeou
 Room codes beginning with 0 are Cloudflare-only; Render's alphabet excludes 0. Provider + code identifies the live room. Codes may be reused after expiry, so they are not permanent historical identifiers. Never fail over a join, control or reconnect to another provider. When Cloudflare returns an explicit HTTP 503 with code server_full and created:false before mutation, the Android client may create a new room on Render. A timed-out or ambiguous create is not retried on another provider automatically.
 
 TLS protects traffic; Cloudflare stores room state encrypted at rest using AES-256-GCM. This is not end-to-end encryption. Render still holds room state in RAM. No Vercel deployment or dashboard change is required for the app routing.
+
+## C03 — Authenticated metrics migration
+
+Both room providers expose GET /admin/metrics (same aggregate schema as /metrics).
+Set a separate random 32-byte base64url secret (43+ characters) as ROOMS_METRICS_TOKEN
+in each server; do not share credentials between providers. Missing or malformed
+configuration fails closed with 503; absent/incorrect bearer receives 401.
+The Vercel server must use the matching credential for each provider, over HTTPS
+without redirects. Never embed it in Android or the browser. /healthz and
+/capacity stay public for Android admission. Existing public /metrics remains
+compatible until the panel and its collectors are updated; only then set
+REQUIRE_ROOMS_METRICS_AUTH=true on each room service to protect the old route too.
+Verify authorized and unauthorized reads in preview and production before enabling
+enforcement. Presence public aggregate and its existing dashboard are unchanged.
+
+## C04 — Client admission circuit breakers
+
+New-room admission uses independent in-memory circuits for Cloudflare and Render.
+Two consecutive failed capacity checks open a circuit for 15 seconds; repeated
+failed recovery checks increase delay to 30 and at most 60 seconds. A valid full
+or available response resets failures. Capacity responses must match schema v1,
+the expected provider and a JSON boolean; unknown responses cannot authorize
+creation. Existing-room traffic does not use these circuits. No automatic
+replay of ambiguous creation POSTs or live room migration is added.

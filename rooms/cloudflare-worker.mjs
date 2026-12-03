@@ -1,6 +1,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { Buffer } from 'node:buffer';
 import { Party, check, identity, send } from './party.mjs';
+import {metricsAuthStatus} from './admin-metrics.mjs';
 
 const origin = 'https://rooms.aurelis-together.workers.dev';
 // Conservative admission threshold, not a Cloudflare platform quota.
@@ -82,7 +83,9 @@ export class RoomCoordinator extends DurableObject {
       await this.sweep();
       return json({schemaVersion:1,provider:'cloudflare',acceptingNewRooms:this.rooms.size<ROOM_LIMIT,allocatedRooms:this.rooms.size,roomLimit:ROOM_LIMIT,observedAtMs:Date.now()});
     }
-    if(req.method==='GET' && path==='/metrics') {
+    if(req.method==='GET' && (path==='/metrics' || path==='/admin/metrics')) {
+      const auth=metricsAuthStatus({path,authorization:req.headers.get('Authorization'),token:this.env.ROOMS_METRICS_TOKEN,requireLegacy:this.env.REQUIRE_ROOMS_METRICS_AUTH==='true'});
+      if(auth!==200) return json({error:auth===401?'unauthorized':'metrics_unconfigured'},auth);
       await this.sweep();
       const rooms=[...this.rooms.values()];
       const active=rooms.filter(p=>p.members().some(m=>m.connected));

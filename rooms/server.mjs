@@ -3,6 +3,7 @@ import {randomInt} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {WebSocketServer} from 'ws';
 import {Party, check, identity, send} from './party.mjs';
+import {metricsAuthStatus} from './admin-metrics.mjs';
 
 const ROOM_LIMIT = 50;
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -28,7 +29,9 @@ export function createService() {
     try {
       if (req.method === 'GET' && req.url === '/healthz') return json(200,{ok:true,provider:'render'});
       if (req.method === 'GET' && req.url === '/capacity') return json(200,{schemaVersion:1,provider:'render',acceptingNewRooms:rooms.size<ROOM_LIMIT,allocatedRooms:rooms.size,roomLimit:ROOM_LIMIT,observedAtMs:Date.now()});
-      if (req.method === 'GET' && req.url === '/metrics') {
+      if (req.method === 'GET' && (req.url === '/metrics' || req.url === '/admin/metrics')) {
+        const auth=metricsAuthStatus({path:req.url,authorization:req.headers.authorization,token:process.env.ROOMS_METRICS_TOKEN,requireLegacy:process.env.REQUIRE_ROOMS_METRICS_AUTH==='true'});
+        if(auth!==200) return json(auth,{error:auth===401?'unauthorized':'metrics_unconfigured'});
         const active = [...rooms.values()].map(p => p.members().filter(m => m.connected).length).filter(n => n > 0);
         return json(200,{activeRooms:active.length,connectedMembers:active.reduce((a,b)=>a+b,0)});
       }

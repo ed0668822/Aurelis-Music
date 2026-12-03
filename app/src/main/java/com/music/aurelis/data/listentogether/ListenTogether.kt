@@ -333,23 +333,43 @@ object ListenTogether {
         false
     }
 
-    // Select once, before a create request. Never retry a possibly committed POST
-    // on another provider: that would make a second independent room.
-    private suspend fun acceptsNewRooms(origin: String, limitMs: Long): Boolean = try {
-        val response = http.get("$origin/capacity") {
-            timeout { requestTimeoutMillis = limitMs }
+    // The creation mutex serializes admission checks. Never apply these circuits
+    // to existing room joins, control messages or reconnects.
+    private val primaryAdmissionCircuit = AdmissionCircuit()
+    private val backupAdmissionCircuit = AdmissionCircuit()
+
+    private suspend fun acceptsNewRooms(origin: String, limitMs: Long): Boolean {
+        val circuit = if (origin == defaultServer) primaryAdmissionCircuit else backupAdmissionCircuit
+        if (!circuit.allow(SystemClock.elapsedRealtime())) return false
+        val result = try {
+            val response = http.get("$origin/capacity") {
+                timeout { requestTimeoutMillis = limitMs }
+            }
+            if (!response.status.isSuccess()) {
+                AdmissionResult.Unavailable
+            } else {
+                val data = json.parseToJsonElement(response.bodyAsText()).jsonObject
+                val expected = if (origin == defaultServer) "cloudflare" else "render"
+                val version = data["schemaVersion"]?.jsonPrimitive
+                val provider = data["provider"]?.jsonPrimitive
+                val accepting = data["acceptingNewRooms"]?.jsonPrimitive
+                if (version?.isString != false || version.content != "1" ||
+                    provider?.isString != true || provider.content != expected ||
+                    accepting?.isString != false) {
+                    AdmissionResult.Unavailable
+                } else when (accepting.content) {
+                    "true" -> AdmissionResult.Available
+                    "false" -> AdmissionResult.Full
+                    else -> AdmissionResult.Unavailable
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            AdmissionResult.Unavailable
         }
-        if (response.status.value == 404 && origin == JamInvite.BACKUP_ORIGIN) {
-            // Transitional compatibility with an older backup deployment.
-            probe(origin, limitMs)
-        } else {
-            response.status.isSuccess() &&
-                json.parseToJsonElement(response.bodyAsText()).jsonObject["acceptingNewRooms"]?.jsonPrimitive?.content == "true"
-        }
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (_: Exception) {
-        false
+        circuit.record(result, SystemClock.elapsedRealtime())
+        return result == AdmissionResult.Available
     }
 
     private suspend fun originForCreate(): String {
