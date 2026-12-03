@@ -15,9 +15,9 @@
     ],
     "validation_ndcg10": 0.4974331317795657
   },
-  "actions_run": "47168241629",
+  "actions_run": "47169142980",
   "active": null,
-  "armed": true,
+  "armed": false,
   "blocked": false,
   "catalog_recovered": true,
   "charged_gpu_seconds": 19200,
@@ -1157,6 +1157,354 @@
       "status": "COMPLETE",
       "timeout_seconds": 1800
     },
+    "9aaa9d48408ef2676b04": {
+      "created": "2026-12-03T17:57:41+00:00",
+      "finished": "2026-12-03T18:02:20+00:00",
+      "id": "9aaa9d48408ef2676b04",
+      "misses": 0,
+      "ref": "emmanuel503xd/aurelis-intelligence-batch-9aaa9d48408ef2676b04/1",
+      "reserved_seconds": 0,
+      "result": {
+        "device": "cpu",
+        "results": [
+          {
+            "checkpoint": "checkpoint-2601.pt",
+            "result": {
+              "artists": 41,
+              "baseline_ndcg10": 0.4617139759865453,
+              "baseline_recall10": 0.49206205081384424,
+              "best_epoch": 1,
+              "converged": true,
+              "cuda": null,
+              "delta_ndcg10": 0.01606976757756749,
+              "delta_recall10": 0.015454010360753547,
+              "device": "cpu",
+              "devices": [],
+              "epoch": 13,
+              "lower95": -0.016388103372135664,
+              "ndcg10": 0.47778374356411285,
+              "parameters": 489459,
+              "parent_delta_ndcg10": -0.007918073070869605,
+              "parent_delta_recall10": -0.008046222070612315,
+              "parent_lower95": -0.017918574409616396,
+              "peak_allocated_bytes": null,
+              "queries": 41,
+              "recall10": 0.5075160611745977,
+              "resume_device": null,
+              "samples": {
+                "test": 51,
+                "train": 2768,
+                "validation": 51
+              },
+              "seconds": 5.47173555400002,
+              "seed": 2601,
+              "torch_version": "2.11.0+cpu",
+              "tracks": 3174,
+              "train_loss": 3.2383105437879616,
+              "val_loss": 0.20803137123584747
+            },
+            "seed": 2601
+          },
+          {
+            "checkpoint": "checkpoint-2602.pt",
+            "result": {
+              "artists": 41,
+              "baseline_ndcg10": 0.4617139759865453,
+              "baseline_recall10": 0.49206205081384424,
+              "best_epoch": 1,
+              "converged": true,
+              "cuda": null,
+              "delta_ndcg10": 0.029403880251162678,
+              "delta_recall10": 0.022114423118727283,
+              "device": "cpu",
+              "devices": [],
+              "epoch": 13,
+              "lower95": -0.0007914737072771369,
+              "ndcg10": 0.4911178562377081,
+              "parameters": 489459,
+              "parent_delta_ndcg10": -0.002049346836740976,
+              "parent_delta_recall10": 0.010033259423503325,
+              "parent_lower95": -0.016532146000623995,
+              "peak_allocated_bytes": null,
+              "queries": 41,
+              "recall10": 0.5141764739325715,
+              "resume_device": null,
+              "samples": {
+                "test": 51,
+                "train": 2768,
+                "validation": 51
+              },
+              "seconds": 5.289311142000031,
+              "seed": 2602,
+              "torch_version": "2.11.0+cpu",
+              "tracks": 3174,
+              "train_loss": 3.2478652041771507,
+              "val_loss": 0.1970122903585434
+            },
+            "seed": 2602
+          },
+          {
+            "checkpoint": "checkpoint-2603.pt",
+            "result": {
+              "artists": 41,
+              "baseline_ndcg10": 0.4617139759865453,
+              "baseline_recall10": 0.49206205081384424,
+              "best_epoch": 1,
+              "converged": true,
+              "cuda": null,
+              "delta_ndcg10": 0.017162913156140852,
+              "delta_recall10": 0.018277633413931838,
+              "device": "cpu",
+              "devices": [],
+              "epoch": 13,
+              "lower95": -0.011983762796972674,
+              "ndcg10": 0.47887688914268633,
+              "parameters": 489459,
+              "parent_delta_ndcg10": -0.00430136692233807,
+              "parent_delta_recall10": -0.013352680318247033,
+              "parent_lower95": -0.014931364888042363,
+              "peak_allocated_bytes": null,
+              "queries": 41,
+              "recall10": 0.5103396842277761,
+              "resume_device": null,
+              "samples": {
+                "test": 51,
+                "train": 2768,
+                "validation": 51
+              },
+              "seconds": 5.0036998280000375,
+              "seed": 2603,
+              "torch_version": "2.11.0+cpu",
+              "tracks": 3174,
+              "train_loss": 3.2685355368377156,
+              "val_loss": 0.20667347311973572
+            },
+            "seed": 2603
+          }
+        ],
+        "tracks": 3174,
+        "wall_seconds": 22.456169743000004,
+        "workers": 2
+      },
+      "sha256": {
+        "campaign_result.json": "f6e9262c040fbedcf2ddeab62b9f5e999d843160ab54c5d728d4a2c0dcf4f614",
+        "checkpoint-2601.pt": "3932d9dcbcb3fb2c46adcd55ce4cf607cc5b620777943f46b400de2cf6f56e07",
+        "checkpoint-2602.pt": "ce94c0d81777aef34853d885e05b5db5ce5ba9f01962164eba23aabc5fc462d3",
+        "checkpoint-2603.pt": "634c3b3c8fb96f31576eea65f6e2538c60bc9d08552d0b5ddee016f7a56a3956"
+      },
+      "spec": {
+        "device": "cpu",
+        "kind": "batch",
+        "method": "balanced",
+        "purpose": "capacity",
+        "replaces_terminal_job": "e2c7198ef23616f2a3bf",
+        "sources": [
+          "emmanuel503xd/aurelis-intelligence-prepare-445458a002086636e241/1",
+          "emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b/1"
+        ],
+        "target": 3174,
+        "trials": [
+          {
+            "checkpoint_sha": null,
+            "data_sha": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
+            "epochs": 150,
+            "kind": "trial",
+            "method": "balanced",
+            "seed": 2601,
+            "target": 3174,
+            "warm_sha": "008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb",
+            "width": 896
+          },
+          {
+            "checkpoint_sha": null,
+            "data_sha": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
+            "epochs": 150,
+            "kind": "trial",
+            "method": "balanced",
+            "seed": 2602,
+            "target": 3174,
+            "warm_sha": "681160a7bec35968474b5804fcb6ceadb27ecea5e6cbe711b456facfcd516e31",
+            "width": 896
+          },
+          {
+            "checkpoint_sha": null,
+            "data_sha": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
+            "epochs": 150,
+            "kind": "trial",
+            "method": "balanced",
+            "seed": 2603,
+            "target": 3174,
+            "warm_sha": "3d8468a2706bd0ef117030504d9995683fc59e416053f6554c781ac6b819f772",
+            "width": 896
+          }
+        ],
+        "work_seconds": 1800
+      },
+      "status": "COMPLETE",
+      "timeout_seconds": 2400
+    },
+    "9aaa9d48408ef2676b04-2601": {
+      "finished": "2026-12-03T18:02:20+00:00",
+      "id": "9aaa9d48408ef2676b04-2601",
+      "ref": "emmanuel503xd/aurelis-intelligence-batch-9aaa9d48408ef2676b04/1",
+      "result": {
+        "artists": 41,
+        "baseline_ndcg10": 0.4617139759865453,
+        "baseline_recall10": 0.49206205081384424,
+        "best_epoch": 1,
+        "converged": true,
+        "cuda": null,
+        "delta_ndcg10": 0.01606976757756749,
+        "delta_recall10": 0.015454010360753547,
+        "device": "cpu",
+        "devices": [],
+        "epoch": 13,
+        "lower95": -0.016388103372135664,
+        "ndcg10": 0.47778374356411285,
+        "parameters": 489459,
+        "parent_delta_ndcg10": -0.007918073070869605,
+        "parent_delta_recall10": -0.008046222070612315,
+        "parent_lower95": -0.017918574409616396,
+        "peak_allocated_bytes": null,
+        "queries": 41,
+        "recall10": 0.5075160611745977,
+        "resume_device": null,
+        "samples": {
+          "test": 51,
+          "train": 2768,
+          "validation": 51
+        },
+        "seconds": 5.47173555400002,
+        "seed": 2601,
+        "torch_version": "2.11.0+cpu",
+        "tracks": 3174,
+        "train_loss": 3.2383105437879616,
+        "val_loss": 0.20803137123584747
+      },
+      "sha256": {
+        "checkpoint.pt": "3932d9dcbcb3fb2c46adcd55ce4cf607cc5b620777943f46b400de2cf6f56e07"
+      },
+      "spec": {
+        "checkpoint_sha": null,
+        "data_sha": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
+        "epochs": 150,
+        "kind": "trial",
+        "method": "balanced",
+        "seed": 2601,
+        "target": 3174,
+        "warm_sha": "008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb",
+        "width": 896
+      },
+      "status": "COMPLETE"
+    },
+    "9aaa9d48408ef2676b04-2602": {
+      "finished": "2026-12-03T18:02:20+00:00",
+      "id": "9aaa9d48408ef2676b04-2602",
+      "ref": "emmanuel503xd/aurelis-intelligence-batch-9aaa9d48408ef2676b04/1",
+      "result": {
+        "artists": 41,
+        "baseline_ndcg10": 0.4617139759865453,
+        "baseline_recall10": 0.49206205081384424,
+        "best_epoch": 1,
+        "converged": true,
+        "cuda": null,
+        "delta_ndcg10": 0.029403880251162678,
+        "delta_recall10": 0.022114423118727283,
+        "device": "cpu",
+        "devices": [],
+        "epoch": 13,
+        "lower95": -0.0007914737072771369,
+        "ndcg10": 0.4911178562377081,
+        "parameters": 489459,
+        "parent_delta_ndcg10": -0.002049346836740976,
+        "parent_delta_recall10": 0.010033259423503325,
+        "parent_lower95": -0.016532146000623995,
+        "peak_allocated_bytes": null,
+        "queries": 41,
+        "recall10": 0.5141764739325715,
+        "resume_device": null,
+        "samples": {
+          "test": 51,
+          "train": 2768,
+          "validation": 51
+        },
+        "seconds": 5.289311142000031,
+        "seed": 2602,
+        "torch_version": "2.11.0+cpu",
+        "tracks": 3174,
+        "train_loss": 3.2478652041771507,
+        "val_loss": 0.1970122903585434
+      },
+      "sha256": {
+        "checkpoint.pt": "ce94c0d81777aef34853d885e05b5db5ce5ba9f01962164eba23aabc5fc462d3"
+      },
+      "spec": {
+        "checkpoint_sha": null,
+        "data_sha": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
+        "epochs": 150,
+        "kind": "trial",
+        "method": "balanced",
+        "seed": 2602,
+        "target": 3174,
+        "warm_sha": "681160a7bec35968474b5804fcb6ceadb27ecea5e6cbe711b456facfcd516e31",
+        "width": 896
+      },
+      "status": "COMPLETE"
+    },
+    "9aaa9d48408ef2676b04-2603": {
+      "finished": "2026-12-03T18:02:20+00:00",
+      "id": "9aaa9d48408ef2676b04-2603",
+      "ref": "emmanuel503xd/aurelis-intelligence-batch-9aaa9d48408ef2676b04/1",
+      "result": {
+        "artists": 41,
+        "baseline_ndcg10": 0.4617139759865453,
+        "baseline_recall10": 0.49206205081384424,
+        "best_epoch": 1,
+        "converged": true,
+        "cuda": null,
+        "delta_ndcg10": 0.017162913156140852,
+        "delta_recall10": 0.018277633413931838,
+        "device": "cpu",
+        "devices": [],
+        "epoch": 13,
+        "lower95": -0.011983762796972674,
+        "ndcg10": 0.47887688914268633,
+        "parameters": 489459,
+        "parent_delta_ndcg10": -0.00430136692233807,
+        "parent_delta_recall10": -0.013352680318247033,
+        "parent_lower95": -0.014931364888042363,
+        "peak_allocated_bytes": null,
+        "queries": 41,
+        "recall10": 0.5103396842277761,
+        "resume_device": null,
+        "samples": {
+          "test": 51,
+          "train": 2768,
+          "validation": 51
+        },
+        "seconds": 5.0036998280000375,
+        "seed": 2603,
+        "torch_version": "2.11.0+cpu",
+        "tracks": 3174,
+        "train_loss": 3.2685355368377156,
+        "val_loss": 0.20667347311973572
+      },
+      "sha256": {
+        "checkpoint.pt": "634c3b3c8fb96f31576eea65f6e2538c60bc9d08552d0b5ddee016f7a56a3956"
+      },
+      "spec": {
+        "checkpoint_sha": null,
+        "data_sha": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
+        "epochs": 150,
+        "kind": "trial",
+        "method": "balanced",
+        "seed": 2603,
+        "target": 3174,
+        "warm_sha": "3d8468a2706bd0ef117030504d9995683fc59e416053f6554c781ac6b819f772",
+        "width": 896
+      },
+      "status": "COMPLETE"
+    },
     "ab4dbe516f104a12082b": {
       "created": "2026-12-03T05:05:42+00:00",
       "finished": "2026-12-03T05:07:02+00:00",
@@ -2011,63 +2359,7 @@
     }
   },
   "owner": "emmanuel503xd",
-  "parallel": {
-    "created": "2026-12-03T17:57:41+00:00",
-    "id": "9aaa9d48408ef2676b04",
-    "misses": 0,
-    "ref": "emmanuel503xd/aurelis-intelligence-batch-9aaa9d48408ef2676b04/1",
-    "reserved_seconds": 0,
-    "spec": {
-      "device": "cpu",
-      "kind": "batch",
-      "method": "balanced",
-      "purpose": "capacity",
-      "replaces_terminal_job": "e2c7198ef23616f2a3bf",
-      "sources": [
-        "emmanuel503xd/aurelis-intelligence-prepare-445458a002086636e241/1",
-        "emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b/1"
-      ],
-      "target": 3174,
-      "trials": [
-        {
-          "checkpoint_sha": null,
-          "data_sha": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
-          "epochs": 150,
-          "kind": "trial",
-          "method": "balanced",
-          "seed": 2601,
-          "target": 3174,
-          "warm_sha": "008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb",
-          "width": 896
-        },
-        {
-          "checkpoint_sha": null,
-          "data_sha": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
-          "epochs": 150,
-          "kind": "trial",
-          "method": "balanced",
-          "seed": 2602,
-          "target": 3174,
-          "warm_sha": "681160a7bec35968474b5804fcb6ceadb27ecea5e6cbe711b456facfcd516e31",
-          "width": 896
-        },
-        {
-          "checkpoint_sha": null,
-          "data_sha": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
-          "epochs": 150,
-          "kind": "trial",
-          "method": "balanced",
-          "seed": 2603,
-          "target": 3174,
-          "warm_sha": "3d8468a2706bd0ef117030504d9995683fc59e416053f6554c781ac6b819f772",
-          "width": 896
-        }
-      ],
-      "work_seconds": 1800
-    },
-    "status": "ACCEPTED",
-    "timeout_seconds": 2400
-  },
+  "parallel": null,
   "parallel_failure": {
     "created": "2026-12-03T17:52:59+00:00",
     "id": "e2c7198ef23616f2a3bf",
@@ -2124,7 +2416,7 @@
     "status": "ERROR",
     "timeout_seconds": 2400
   },
-  "phase": "trial",
+  "phase": "complete",
   "preflight": "2026-12-03T05:01:23+00:00",
   "progress": {
     "automation": [
