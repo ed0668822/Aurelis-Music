@@ -13,6 +13,8 @@ import android.os.Looper
 import android.system.ErrnoException
 import android.system.Os
 import com.music.aurelis.intelligence.IntelligenceComputeBudget
+import com.music.aurelis.intelligence.IntelligenceReportError
+import com.music.aurelis.intelligence.IntelligenceReports
 import com.music.aurelis.playback.smart.AudioDecoder
 import com.music.aurelis.playback.smart.TrackFeatures
 import java.io.File
@@ -32,23 +34,33 @@ internal object ApprovedAcousticModel {
     fun analyze(context: Context, openSource: () -> MediaDataSource?, abort: () -> Boolean): List<Float> {
         if (Looper.myLooper() == Looper.getMainLooper() || abort()) return emptyList()
         val model = ApprovedRankingStore.file(context)
-        if (!model.isFile || !lock.tryLock()) return emptyList()
+        if (!model.isFile || !lock.tryLock()) {
+            IntelligenceReports.record("inference", fallback = true)
+            return emptyList()
+        }
         return try {
-            val head = ranker ?: BalancedMusicRanker.open(model, threads = 2)?.also { ranker = it }
-                ?: return emptyList()
-            val features = encode(context, openSource, abort) ?: return emptyList()
-            if (abort()) emptyList() else head.infer(features)?.vector?.toList().orEmpty()
+            val head = ranker ?: BalancedMusicRanker.open(model, threads = 2)?.also {
+                ranker = it
+                IntelligenceReports.record("model_load", verifiedModel = true)
+            } ?: return fallback()
+            val features = encode(context, openSource, abort) ?: return fallback()
+            if (abort()) emptyList() else head.infer(features)?.vector?.toList() ?: fallback()
         } catch (_: OrtException) {
-            emptyList()
+            fallback(IntelligenceReportError.INFERENCE_FAILED)
         } catch (_: IOException) {
-            emptyList()
+            fallback(IntelligenceReportError.IO)
         } catch (_: ErrnoException) {
-            emptyList()
+            fallback(IntelligenceReportError.IO)
         } catch (_: LinkageError) {
-            emptyList()
+            fallback(IntelligenceReportError.UNSUPPORTED)
         } finally {
             lock.unlock()
         }
+    }
+
+    private fun fallback(error: IntelligenceReportError? = null): List<Float> {
+        IntelligenceReports.record("inference", fallback = true, error = error)
+        return emptyList()
     }
 
     private fun encode(

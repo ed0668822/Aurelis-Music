@@ -520,7 +520,6 @@ class TrackAnalyzer internal constructor(
                     val whole = outcome.analysis
                     if (whole != null) {
                         results[storageKey] = whole
-                        IntelligenceCore.record(IntelligenceWorker.AUDIO)
                         provisional.remove(storageKey)
                         shortDecodes.remove(storageKey)
                         // Only the whole-track pass is persisted. A head result
@@ -983,8 +982,9 @@ class TrackAnalyzer internal constructor(
                     val ranked = source.use { ApprovedAcousticModel.analyze(context, it.open, ::abort) }
                     if (ranked.isNotEmpty() && !abort() && recordingStillMatches()) {
                         val enriched = analysis.copy(approvedRankingVector = ranked)
-                        if (results.replace(storageKey, analysis, enriched) && persist) {
-                            synchronized(store) { store.save(storageKey, enriched) }
+                        if (results.replace(storageKey, analysis, enriched)) {
+                            IntelligenceCore.record(IntelligenceWorker.AUDIO)
+                            if (persist) synchronized(store) { store.save(storageKey, enriched) }
                         }
                     }
                 } catch (error: Exception) {

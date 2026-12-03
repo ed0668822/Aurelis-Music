@@ -1326,7 +1326,6 @@ class CrossfadeController(
             "|advanced=$advanced|lock=${plan.phaseLock}|variant=${plan.filterVariant}|echo=${plan.echoSeconds}" +
             "|blocked=${plan.blocked}|policy=${plan.policyReasons.joinToString(",")}"
         if (verdict != lastPlanVerdict) {
-            if (intelligenceMixEligible) IntelligenceCore.record(IntelligenceWorker.AUTOMIX)
             lastPlanVerdict = verdict
             Log.d(
                 TAG,
@@ -2032,6 +2031,7 @@ class CrossfadeController(
         // firing on a player this class is about to demote.
         listenTo(into)
         handedOff = true
+        if (render.intelligenceEase > 0f) IntelligenceCore.record(IntelligenceWorker.AUTOMIX)
         AutoMixVisualFeed.pending(visualGeneration)?.let { visual ->
             val expected = visualQueue.getOrNull(visual.incoming.armedIndex)
             if (expected == null || into.currentMediaItemIndex != visual.incoming.armedIndex ||

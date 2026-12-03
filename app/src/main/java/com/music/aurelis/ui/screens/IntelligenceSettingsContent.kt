@@ -1521,6 +1521,10 @@ private fun StudioWorkerActivity() {
         IntelligenceWorker.CORE to R.string.intelligence_title,
         IntelligenceWorker.AUDIO to R.string.intelligence_v2_acoustic,
         IntelligenceWorker.AUTOMIX to R.string.smart_mix_title,
+        IntelligenceWorker.AUTOPLAY to R.string.intelligence_autoplay_title,
+        IntelligenceWorker.HOME to R.string.home,
+        IntelligenceWorker.SEARCH to R.string.search,
+        IntelligenceWorker.LYRICS to R.string.lyrics_sources,
         IntelligenceWorker.DISCOVERY to R.string.explore,
         IntelligenceWorker.LEARNING to R.string.intelligence_training_readiness,
     )

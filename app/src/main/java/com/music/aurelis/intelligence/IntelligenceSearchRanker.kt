@@ -1,0 +1,75 @@
+// SPDX-FileCopyrightText: 2026 Aurelis
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
+package com.music.aurelis.intelligence
+
+import com.music.aurelis.data.model.SearchResult
+import com.music.aurelis.data.model.Song
+import java.text.Normalizer
+import java.util.Locale
+
+/** Ranking within a catalogue. Query text and cached listening signals stay on the device. */
+internal class IntelligenceSearchRanker(
+    query: String,
+    private val snapshot: IntelligenceSnapshot,
+    private val neural: NeuralPreferenceModel?,
+) {
+    private val phrase = normalize(query)
+    private val terms = phrase.split(' ').filter(String::isNotEmpty)
+
+    fun relevance(song: Song): Int {
+        if (terms.isEmpty()) return 0
+        val title = normalize(song.title)
+        val artist = normalize(song.artist)
+        val album = normalize(song.albumName.orEmpty())
+        val words = "$title $artist $album".split(' ')
+        return when {
+            title == phrase -> 5
+            title.startsWith(phrase) || artist == phrase -> 4
+            title.contains(phrase) || artist.startsWith(phrase) -> 3
+            terms.all { term -> words.any { it.startsWith(term) } } -> 2
+            album.contains(phrase) -> 1
+            else -> 0
+        }
+    }
+
+    fun rankSongs(songs: List<Song>): List<Song> = rank(songs) { it }
+
+    /** Keep the provider's top hit, sections and unrelated results in their original slots. */
+    fun rankResults(rows: List<SearchResult>): List<SearchResult> =
+        rank(rows) { (it as? SearchResult.Track)?.song }
+
+    private fun <T> rank(rows: List<T>, songOf: (T) -> Song?): List<T> {
+        val candidates = rows.take(MAX_RANKED).mapIndexedNotNull { index, row ->
+            val song = songOf(row) ?: return@mapIndexedNotNull null
+            val relevance = relevance(song)
+            if (relevance == 0) null else Candidate(index, row, relevance, preference(song))
+        }
+        if (candidates.size < 2) return rows
+        val ordered = candidates.sortedWith(
+            compareByDescending<Candidate<T>> { it.relevance }.thenByDescending { it.preference },
+        )
+        if (ordered == candidates) return rows
+        return rows.toMutableList().apply {
+            candidates.forEachIndexed { index, candidate -> this[candidate.index] = ordered[index].row }
+        }
+    }
+
+    private fun preference(song: Song): Double {
+        if (snapshot.tracks.isEmpty()) return 0.0
+        val learned = snapshot.tracks[song.localUri ?: song.videoId]
+        val rating = (learned?.rating ?: 0) * 20.0
+        return rating + snapshot.model().boost(song.artist, song.albumName) +
+            (neural?.boost(song.artist, song.albumName, learned?.acoustic) ?: 0.0)
+    }
+
+    private data class Candidate<T>(val index: Int, val row: T, val relevance: Int, val preference: Double)
+
+    private companion object {
+        const val MAX_RANKED = 250
+        val marks = Regex("\\p{M}+")
+        val separators = Regex("[^\\p{L}\\p{N}]+")
+        fun normalize(value: String) = Normalizer.normalize(value.lowercase(Locale.ROOT), Normalizer.Form.NFD)
+            .replace(marks, "").replace(separators, " ").trim()
+    }
+}

@@ -711,6 +711,7 @@ object AppSettings {
      */
     val replayGenres = MutableStateFlow(true)
     val shareLivePresence = MutableStateFlow(true)
+    val shareIntelligenceReports = MutableStateFlow(false)
     val shareAccountPresence = MutableStateFlow(true)
 
     // ── Library ─────────────────────────────────────────────────────────────
@@ -1208,6 +1209,7 @@ object AppSettings {
         spotifySpdcToken.value = runCatching { spotifySessionPrefs?.getString(KEY_SPOTIFY_SPDC_TOKEN, null) }.getOrNull().orEmpty()
         replayGenres.value = prefs.getBoolean(KEY_REPLAY_GENRES, true)
         shareLivePresence.value = prefs.getBoolean(KEY_SHARE_LIVE_PRESENCE, true)
+        shareIntelligenceReports.value = prefs.getBoolean(KEY_SHARE_INTELLIGENCE_REPORTS, false)
         shareAccountPresence.value = prefs.getBoolean(KEY_SHARE_ACCOUNT_PRESENCE, true)
         filterNonMusicAudio.value = prefs.getBoolean(KEY_FILTER_NON_MUSIC_AUDIO, false)
         localMusicTab.value = prefs.getString(KEY_LOCAL_MUSIC_TAB, "SONGS")
@@ -2206,8 +2208,15 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_SHARE_ACCOUNT_PRESENCE, value).apply()
     }
 
+    fun setShareIntelligenceReports(value: Boolean) {
+        shareIntelligenceReports.value = value
+        if (!value) com.music.aurelis.intelligence.IntelligenceReports.clear()
+        prefs.edit().putBoolean(KEY_SHARE_INTELLIGENCE_REPORTS, value).apply()
+    }
+
     fun setShareLivePresence(value: Boolean) {
         shareLivePresence.value = value
+        if (!value) com.music.aurelis.intelligence.IntelligenceReports.clear()
         prefs.edit().putBoolean(KEY_SHARE_LIVE_PRESENCE, value).apply()
     }
 
@@ -2646,6 +2655,7 @@ object AppSettings {
     private const val KEY_PRIORITIZE_SYLLABLE_SYNC = "prioritize_syllable_sync"
     private const val KEY_PAXSENIX_API_KEY = "paxsenix_api_key"
     private const val KEY_REPLAY_GENRES = "replay_genres"
+    private const val KEY_SHARE_INTELLIGENCE_REPORTS = "share_intelligence_reports"
     private const val KEY_SHARE_LIVE_PRESENCE = "share_live_presence"
     private const val KEY_SHARE_ACCOUNT_PRESENCE = "share_account_presence"
     private const val KEY_FILTER_NON_MUSIC_AUDIO = "filter_non_music_audio"

@@ -3506,6 +3506,7 @@ class PlaybackService : MediaLibraryService() {
                         },
                     )
                 } else null
+                var onlinePersonalized = false
                 val result = if (localSuggestions != null) {
                     Result.success(localSuggestions.baseline)
                 } else {
@@ -3527,7 +3528,11 @@ class PlaybackService : MediaLibraryService() {
                                 )
                                 if (snapshot.revision == com.music.aurelis.intelligence.IntelligenceMemory.snapshot.value.revision &&
                                     AppSettings.intelligenceEnabled.value && AppSettings.intelligenceAutoplay.value &&
-                                    AppSettings.intelligenceOnlineDiscovery.value) ranked else related
+                                    AppSettings.intelligenceOnlineDiscovery.value
+                                ) {
+                                    onlinePersonalized = ranked != related
+                                    ranked
+                                } else related
                             }
                         } else related
                     })
@@ -3588,7 +3593,14 @@ class PlaybackService : MediaLibraryService() {
                         val fresh = resolved
                             .filterNot { song -> queuedNow.any { QueueBuilder.isSameRecording(it, song) } }
                             .take(room.coerceAtLeast(0))
-                        if (fresh.isNotEmpty()) latestPlayer.addMediaItems(fresh.map { it.toMediaItem() })
+                        if (fresh.isNotEmpty()) {
+                            latestPlayer.addMediaItems(fresh.map { it.toMediaItem() })
+                            if (onlinePersonalized || localSuggestions?.appliedPersonalization(livePolicy) == true) {
+                                com.music.aurelis.intelligence.IntelligenceCore.record(
+                                    com.music.aurelis.intelligence.IntelligenceWorker.AUTOPLAY,
+                                )
+                            }
+                        }
                     }
                     if (AppSettings.dontRepeatSuggestions.value) sessionSongHistory += resolved
                     return@launch

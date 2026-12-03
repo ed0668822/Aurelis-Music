@@ -4,6 +4,10 @@
 import { DurableObject } from "cloudflare:workers";
 import { dashboard } from "./dashboard.mjs";
 import { evaluateIdentity } from "./identity.mjs";
+import {
+  aggregateReports, decodeReport, INTELLIGENCE_REPORT, mergeDeviceReports,
+  REPORT_OBJECT_PREFIX, REPORT_WINDOW_MS,
+} from "./intelligence-reports.mjs";
 
 const PRESENCE_PATH = "/v1/presence";
 const STATS_PATH = "/v1/stats/live";
@@ -72,6 +76,11 @@ const MAX_CONNECTIONS = 4096;
 const SESSION_HEADER = "X-Aurelis-Session";
 const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const SESSION_TIMEOUT_MS = 4 * 60 * 1000;
+const REPORT_MINIMUM_INTERVAL_MS = 75_000;
+const REPORT_RETRY_MS = 120_000;
+const REPORT_MAX_RETRY_AGE_MS = 30 * 60_000;
+const REPORT_MAX_INSTALLATIONS = 8_192;
+const REPORT_RECEIVER = "https://aurelis-control-center.vercel.app/api/intelligence-reports";
 
 export default {
   async fetch(request, env, ctx) {
@@ -227,6 +236,7 @@ export class AurelisPresence extends DurableObject {
       }
     }
     if (id === null) server.serializeAttachment({ connectedAt: Date.now(), installationTag, signedIn, accountTag });
+    if (installationTag && this.env.INTELLIGENCE_REPORT_TOKEN) server.send(INTELLIGENCE_REPORT);
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -277,6 +287,11 @@ export class AurelisPresence extends DurableObject {
     for(const socket of this.ctx.getWebSockets("viewer")) if(socket.readyState===WebSocket.OPEN) socket.send(JSON.stringify(reading));
   }
   async alarm() {
+    const name = this.ctx.id.name;
+    if (name?.startsWith(REPORT_OBJECT_PREFIX)) {
+      await this.flushIntelligenceReports(Number(name.slice(REPORT_OBJECT_PREFIX.length)));
+      return;
+    }
     if(!this.ctx.getWebSockets("viewer").length) return;
     await this.broadcastReading();
     await this.ctx.storage.setAlarm(Date.now()+20000);
@@ -352,8 +367,68 @@ export class AurelisPresence extends DurableObject {
     };
   }
 
-  webSocketMessage(socket) {
-    // Cloudflare answers the keepalive before dispatching to the object.
-    socket.close(1008, "Presence sockets do not accept messages");
+  async webSocketMessage(socket, message) {
+    const state = socket.deserializeAttachment();
+    if (!this.env.INTELLIGENCE_REPORT_TOKEN || !state?.installationTag) {
+      socket.close(1008, "Unsupported presence message");
+      return;
+    }
+    const now = Date.now();
+    if (now - (state.lastIntelligenceReportAt ?? 0) < REPORT_MINIMUM_INTERVAL_MS) return;
+    socket.serializeAttachment({ ...state, lastIntelligenceReportAt: now });
+    const report = decodeReport(message, now);
+    if (!report) return;
+    // The report object only sees a window-scoped deduplication key.
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256",
+      enc.encode(INTELLIGENCE_REPORT + ":" + report.windowStart + ":" + state.installationTag)));
+    const key = Array.from(digest, byte => byte.toString(16).padStart(2, "0")).join("");
+    try {
+      await this.env.PRESENCE.getByName(REPORT_OBJECT_PREFIX + report.windowStart).saveIntelligenceReport(key, report);
+    } catch {
+      // Presence stays up. The next snapshot carries the same cumulative counters.
+    }
+  }
+
+  async saveIntelligenceReport(key, report) {
+    if (this.ctx.id.name !== REPORT_OBJECT_PREFIX + report.windowStart) return;
+    await this.ctx.storage.transaction(async transaction => {
+      const windowEnd = report.windowStart + REPORT_WINDOW_MS;
+      if (Date.now() >= windowEnd) return;
+      const entry = "device:" + key;
+      const previous = await transaction.get(entry);
+      if (!previous) {
+        const total = await transaction.get("device-count") ?? 0;
+        if (total >= REPORT_MAX_INSTALLATIONS) return;
+        await transaction.put("device-count", total + 1);
+        if (total === 0) await transaction.setAlarm(windowEnd);
+      }
+      const next = mergeDeviceReports(previous, report);
+      if (JSON.stringify(previous) !== JSON.stringify(next)) await transaction.put(entry, next);
+    });
+  }
+
+  async flushIntelligenceReports(windowStart) {
+    const windowEnd = windowStart + REPORT_WINDOW_MS;
+    if (Date.now() - windowEnd >= REPORT_MAX_RETRY_AGE_MS) {
+      await this.ctx.storage.deleteAll();
+      return;
+    }
+    await this.ctx.storage.setAlarm(Date.now() + REPORT_RETRY_MS);
+    const token = this.env.INTELLIGENCE_REPORT_TOKEN;
+    if (!token) return;
+    const reports = await this.ctx.storage.list({ prefix: "device:", limit: REPORT_MAX_INSTALLATIONS });
+    if (reports.size > 0) {
+      const aggregate = aggregateReports(windowStart, reports.values());
+      const response = await fetch(REPORT_RECEIVER, {
+        method: "POST",
+        headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+        body: JSON.stringify(aggregate),
+        redirect: "error",
+        signal: AbortSignal.timeout(8000),
+      }).catch(() => null);
+      if (!response?.ok) return;
+    }
+    await this.ctx.storage.deleteAll();
+    await this.ctx.storage.deleteAlarm();
   }
 }

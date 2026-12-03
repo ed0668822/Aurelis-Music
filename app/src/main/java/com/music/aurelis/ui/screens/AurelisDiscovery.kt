@@ -24,6 +24,8 @@ import com.music.aurelis.data.stats.ReplayPeriod
 import com.music.aurelis.data.stats.ReplaySummary
 import com.music.aurelis.intelligence.HomeIntelligenceRanking
 import com.music.aurelis.intelligence.IntelligenceBudget
+import com.music.aurelis.intelligence.IntelligenceCore
+import com.music.aurelis.intelligence.IntelligenceWorker
 import com.music.aurelis.intelligence.IntelligenceFeedRanker
 import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.intelligence.LocalMusicIntelligence
@@ -203,6 +205,10 @@ internal fun rememberAurelisDiscovery(
                 intelligenceMix = ranking.mix,
             )
         }
+        if (useIntelligenceHome && taste.intelligenceMix.isNotEmpty() &&
+            AppSettings.intelligenceEnabled.value && AppSettings.intelligenceHome.value &&
+            intelligenceSnapshot.resetEpoch == IntelligenceMemory.snapshot.value.resetEpoch
+        ) IntelligenceCore.record(IntelligenceWorker.HOME)
         value = homeTastePolicy to taste
     }
     val dailyPicksTaste = preparedHomeTaste?.takeIf { it.first == homeTastePolicy }?.second ?: DailyPicksTaste()

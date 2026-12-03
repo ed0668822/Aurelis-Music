@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test identity.test.mjs",
+    "test": "node --test *.test.mjs",
     "build": "esbuild worker.mjs --bundle --minify --format=esm --platform=browser --external:cloudflare:workers --external:./dashboard.mjs --outfile=dist/worker.mjs"
   },
   "dependencies": {

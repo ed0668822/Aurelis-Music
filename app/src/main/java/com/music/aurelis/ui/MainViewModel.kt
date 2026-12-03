@@ -104,6 +104,13 @@ import com.music.aurelis.data.sources.SourceKind
 import com.music.aurelis.data.sources.SourceRegistry
 import com.music.aurelis.data.sources.SourceResolver
 import com.music.aurelis.data.sources.TrackMatcher
+import com.music.aurelis.intelligence.IntelligenceBudget
+import com.music.aurelis.intelligence.IntelligenceCore
+import com.music.aurelis.intelligence.IntelligenceMemory
+import com.music.aurelis.intelligence.IntelligencePerformanceMode
+import com.music.aurelis.intelligence.IntelligenceReports
+import com.music.aurelis.intelligence.IntelligenceSearchRanker
+import com.music.aurelis.intelligence.IntelligenceWorker
 import com.music.aurelis.playback.AudioCache
 import com.music.aurelis.playback.BoundedContextRequests
 import com.music.aurelis.playback.DirectSourceGate
@@ -196,8 +203,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()
 
+    private data class SearchPersonalization(
+        val enabled: Boolean,
+        val online: Boolean,
+        val performance: IntelligencePerformanceMode,
+    )
+
+    private val searchPersonalization = combine(
+        AppSettings.intelligenceEnabled, AppSettings.intelligenceOnlineDiscovery,
+        AppSettings.intelligencePerformance, ::SearchPersonalization,
+    )
     private val _results = MutableStateFlow<UiState<List<SearchResult>>?>(null)
-    val results: StateFlow<UiState<List<SearchResult>>?> = _results.asStateFlow()
+    private val submittedQuery = MutableStateFlow("")
+    val results: StateFlow<UiState<List<SearchResult>>?> =
+        combine(_results, submittedQuery, searchPersonalization) { state, query, policy ->
+            if (state is UiState.Success && policy.enabled && policy.online) {
+                UiState.Success(personalizeSearch(state.data, query, policy))
+            } else state
+        }.flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** The mixed YouTube Music result page is the fast, useful default. */
     private val _filter = MutableStateFlow(SearchFilter.ALL)
@@ -238,8 +262,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * suggestion rows. Cleared when the user commits to a search or empties
      * the field.
      */
-    private val _typeaheadResults = MutableStateFlow<List<SearchResult>>(emptyList())
-    val typeaheadResults: StateFlow<List<SearchResult>> = _typeaheadResults.asStateFlow()
+    private data class TypeaheadPage(val input: String, val rows: List<SearchResult>)
+    private val _typeaheadResults = MutableStateFlow<TypeaheadPage?>(null)
+    val typeaheadResults: StateFlow<List<SearchResult>> =
+        combine(_typeaheadResults, _query, searchPersonalization) { page, query, policy ->
+            val rows = page?.takeIf { it.input == query }?.rows.orEmpty()
+            val ranked = if (policy.enabled && policy.online) personalizeSearch(rows, query, policy) else rows
+            ranked.take(TYPEAHEAD_MAX_RESULTS)
+        }.flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     /** Where the Search tab looks — see [setSearchSource]. */
     private val _searchSource = MutableStateFlow(SearchSource.YOUTUBE)
@@ -265,21 +296,41 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     /** Every track in the Local Music folder, read when the Library source is picked. */
     private val _librarySongs = MutableStateFlow<UiState<List<Song>>>(UiState.Loading)
 
-    /**
-     * The Library source's answer for the current query: the Local Music
-     * folder narrowed by the same match its own filter box uses, so the two
-     * places never disagree about what is on the device. Null while the field
-     * is empty — there is nothing asked yet.
-     */
-    val libraryResults: StateFlow<UiState<List<Song>>?> = combine(_librarySongs, _query) { state, query ->
-        val term = query.trim()
-        when {
-            term.isEmpty() -> null
-            state is UiState.Success -> UiState.Success(state.data.filter { it.matchesSearch(term) })
-            else -> state
-        }
-    }.flowOn(Dispatchers.Default)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    /** The local source answers directly from the library as the listener types. */
+    val libraryResults: StateFlow<UiState<List<Song>>?> =
+        combine(_librarySongs, _query, _searchSource, searchPersonalization) { state, query, source, policy ->
+            val term = query.trim()
+            when {
+                source != SearchSource.LIBRARY || term.isEmpty() -> null
+                state !is UiState.Success -> state
+                !policy.enabled -> UiState.Success(state.data.filter { it.matchesSearch(term) })
+                else -> {
+                    val ranker = searchRanker(term, policy)
+                    val matches = state.data.filter { it.matchesSearch(term) || ranker.relevance(it) > 0 }
+                    val ranked = ranker.rankSongs(matches)
+                    if (ranked.isNotEmpty()) IntelligenceCore.record(IntelligenceWorker.SEARCH)
+                    UiState.Success(ranked)
+                }
+            }
+        }.flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    private fun searchRanker(query: String, policy: SearchPersonalization): IntelligenceSearchRanker {
+        val snapshot = IntelligenceMemory.snapshot.value
+        val budget = IntelligenceBudget.resolve(getApplication<Application>(), policy.performance)
+        return IntelligenceSearchRanker(query, snapshot, snapshot.neural(budget.examples))
+    }
+
+    private fun personalizeSearch(
+        rows: List<SearchResult>,
+        query: String,
+        policy: SearchPersonalization,
+    ): List<SearchResult> {
+        if (rows.size < 2 || query.isBlank()) return rows
+        val ranked = searchRanker(query, policy).rankResults(rows)
+        if (ranked !== rows) IntelligenceCore.record(IntelligenceWorker.SEARCH)
+        return ranked
+    }
 
     // The search pipeline's own state. Declared here, above [init], because
     // that is where the collector is started from and a property declared
@@ -494,6 +545,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 _lyricsSource.value = selected?.source
             }
             _lyricsChecked.value = true
+            if (intelligentSelection && selectedLyricsSource == null) {
+                if (selected != null) IntelligenceCore.record(IntelligenceWorker.LYRICS)
+                else IntelligenceReports.record("lyrics", fallback = true)
+            }
         }
     }
 
@@ -2159,7 +2214,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val q = _query.value.trim()
         if (q.isEmpty()) return
         // Prefer typeahead results — they are live and always available while typing.
-        val fromTypeahead = _typeaheadResults.value.firstOrNull {
+        val fromTypeahead = _typeaheadResults.value?.rows?.firstOrNull {
             it is SearchResult.TopTrack || it is SearchResult.Track
         }
         if (fromTypeahead is SearchResult.Track) {
@@ -2229,7 +2284,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _query.value = term
         searchSubmitted = true
         _suggestions.value = emptyList()
-        _typeaheadResults.value = emptyList()
+        _typeaheadResults.value = null
         // Picking a suggestion or history item is deliberate, but it must NOT
         // pollute the user's YTMusic server-side search history — only an
         // explicit keyboard submission should do that.  Use the anonymous
@@ -2243,10 +2298,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onQueryChange(newValue: String) {
         _query.value = newValue
+        _typeaheadResults.value = null
         if (newValue.isBlank()) {
             searchSubmitted = false
             _suggestions.value = emptyList()
-            _typeaheadResults.value = emptyList()
+            _typeaheadResults.value = null
             _results.value = null
             addonSearchJob?.cancel()
             _addonResults.value = null
@@ -2264,6 +2320,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (_searchSource.value != SearchSource.YOUTUBE) return
         // While typing, surface text completions — the pipeline already feeds
         // them through [suggestRequests] and publishes results via typeahead.
+        if (AppSettings.intelligenceEnabled.value && AppSettings.intelligenceOnlineDiscovery.value) {
+            _suggestions.value = listOf(newValue)
+        }
         suggestRequests.tryEmit(newValue)
     }
 
@@ -2276,7 +2335,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (q.isEmpty() || _searchSource.value == SearchSource.LIBRARY) return
         searchSubmitted = true
         _suggestions.value = emptyList()
-        _typeaheadResults.value = emptyList()
+        _typeaheadResults.value = null
         if (_searchSource.value == SearchSource.ADDONS) {
             runAddonSearch(q)
             return
@@ -2331,7 +2390,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         if (_searchSource.value == source) return
         _searchSource.value = source
         _suggestions.value = emptyList()
-        _typeaheadResults.value = emptyList()
+        _typeaheadResults.value = null
         _searchScrollReset.value += 1
         when (source) {
             SearchSource.LIBRARY -> loadLibrarySongs()
@@ -2439,6 +2498,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         searchRequests
             .collectLatest { request ->
                 val key = cacheKey(request.query, request.filter)
+                submittedQuery.value = request.query
                 // Something to look at immediately: the exact answer if this
                 // query has been run before, otherwise the closest earlier
                 // one. Only fall back to a spinner with neither.
@@ -2530,7 +2590,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // moved on: typed further, or searched — which empties [_suggestions],
         // and a late answer writing to it would reopen the suggestions over
         // the results the user is by then reading.
-        fun stillWanted(input: String) = _query.value == input && !searchSubmitted
+        fun stillWanted(input: String) =
+            _query.value == input && !searchSubmitted && _searchSource.value == SearchSource.YOUTUBE
 
         suggestRequests
             .debounce(SUGGEST_DEBOUNCE_MS)
@@ -2556,7 +2617,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             .debounce(TYPEAHEAD_MEDIA_DEBOUNCE_MS)
             .collectLatest { input ->
                 if (input.isBlank()) {
-                    _typeaheadResults.value = emptyList()
+                    _typeaheadResults.value = null
                     return@collectLatest
                 }
                 // Only show media results while the user is still typing — not
@@ -2564,18 +2625,15 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 // own isn't enough: a late suggestion callback can repopulate
                 // _suggestions after submission, and we must not re-open the
                 // typeahead dropdown under an already-committed search.
-                if (searchSubmitted) {
-                    _typeaheadResults.value = emptyList()
+                if (searchSubmitted || _searchSource.value != SearchSource.YOUTUBE || _query.value != input) {
                     return@collectLatest
                 }
                 val result = YtMusicRepository.searchTypeahead(input).getOrNull()
                 // If the field moved on, drop the result silently.
-                if (_query.value != input) {
-                    _typeaheadResults.value = emptyList()
+                if (searchSubmitted || _searchSource.value != SearchSource.YOUTUBE || _query.value != input) {
                     return@collectLatest
                 }
-                // Cap results so the dropdown doesn't grow unbounded.
-                _typeaheadResults.value = result?.rows.orEmpty().take(TYPEAHEAD_MAX_RESULTS)
+                _typeaheadResults.value = TypeaheadPage(input, result?.rows.orEmpty())
             }
     }
 

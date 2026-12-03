@@ -398,6 +398,7 @@ fun SettingsScreen(
 
     val replayGenres by AppSettings.replayGenres.collectAsStateWithLifecycle()
     val shareLivePresence by AppSettings.shareLivePresence.collectAsStateWithLifecycle()
+    val shareIntelligenceReports by AppSettings.shareIntelligenceReports.collectAsStateWithLifecycle()
     val shareAccountPresence by AppSettings.shareAccountPresence.collectAsStateWithLifecycle()
 
     // Read here so the row can say "In a party · ABC123" rather than making
@@ -2088,6 +2089,21 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setShareLivePresence(!shareLivePresence) },
+                )
+            }
+            val intelligenceReportsTitle = stringResource(R.string.share_intelligence_reports)
+            row(intelligenceReportsTitle, "intelligence", "diagnostics", "privacy") {
+                SettingsRow(
+                    icon = SfIcons.BarChart,
+                    title = intelligenceReportsTitle,
+                    subtitle = stringResource(R.string.share_intelligence_reports_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = shareIntelligenceReports,
+                            onCheckedChange = AppSettings::setShareIntelligenceReports,
+                        )
+                    },
+                    onClick = { AppSettings.setShareIntelligenceReports(!shareIntelligenceReports) },
                 )
             }
             val accountPresenceTitle = stringResource(R.string.share_account_presence)

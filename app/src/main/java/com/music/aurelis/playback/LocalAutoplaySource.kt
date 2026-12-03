@@ -320,6 +320,9 @@ internal data class LocalAutoplaySuggestions(
 ) {
     fun usesPersonalization(livePolicy: LocalAutoplayPolicy?) = policy != null && livePolicy == policy
 
+    fun appliedPersonalization(livePolicy: LocalAutoplayPolicy?): Boolean =
+        usesPersonalization(livePolicy) && personalized.map(Song::localUri) != baseline.map(Song::localUri)
+
     fun select(livePolicy: LocalAutoplayPolicy?): List<Song> {
         val chosen = if (usesPersonalization(livePolicy)) personalized else baseline
         val latest = IntelligenceMemory.snapshot.value

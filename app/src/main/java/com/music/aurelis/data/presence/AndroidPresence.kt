@@ -10,6 +10,8 @@ import kotlinx.coroutines.withContext
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.intelligence.IntelligenceReports
+import com.music.aurelis.intelligence.model.ApprovedRankingStore
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
@@ -138,7 +140,7 @@ internal object AndroidPresence {
                 var retryMs = INITIAL_RETRY_MS
                 while (isActive) {
                     val startedAt = SystemClock.elapsedRealtime()
-                    val retryAfterMs = keepConnectionOpen(id, installation, candidate)
+                    val retryAfterMs = keepConnectionOpen(context, id, installation, candidate)
                     if (SystemClock.elapsedRealtime() - startedAt >= MAX_RETRY_MS) {
                         retryMs = INITIAL_RETRY_MS
                     }
@@ -149,7 +151,13 @@ internal object AndroidPresence {
         }
     }
 
-    private suspend fun keepConnectionOpen(id: String, installation: String?, candidate: AccountPresence): Long = coroutineScope {
+    private suspend fun keepConnectionOpen(
+        context: android.content.Context?,
+        id: String,
+        installation: String?,
+        candidate: AccountPresence,
+    ): Long = coroutineScope {
+        val reportCapability = CompletableDeferred<Unit>()
         val opened = CompletableDeferred<Unit>()
         val disconnected = CompletableDeferred<Long>()
         val pong = Channel<Unit>(Channel.CONFLATED)
@@ -168,6 +176,7 @@ internal object AndroidPresence {
 
                 override fun onMessage(webSocket: WebSocket, text: String) {
                     if (text == "pong") pong.trySend(Unit)
+                    if (text == "intelligence-report-v1") reportCapability.complete(Unit)
                 }
 
                 override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
@@ -184,6 +193,18 @@ internal object AndroidPresence {
                 }
             },
         )
+        var checkedRankingRelease = false
+        suspend fun sendIntelligenceReport() {
+            if (!reportCapability.isCompleted || installation == null || context == null ||
+                !AppSettings.shareIntelligenceReports.value || !AppSettings.shareLivePresence.value
+            ) return
+            if (!checkedRankingRelease) {
+                ApprovedRankingStore.refresh(context)
+                checkedRankingRelease = true
+            }
+            val modelReady = ApprovedRankingStore.verifiedInstallation.value
+            IntelligenceReports.snapshot(modelReady)?.let { socket.send(it) }
+        }
         val keepalive = launch {
             opened.await()
             while (isActive) {
@@ -193,12 +214,18 @@ internal object AndroidPresence {
                     disconnected.complete(0L)
                     break
                 }
+                sendIntelligenceReport()
             }
+        }
+        val initialReport = launch {
+            reportCapability.await()
+            sendIntelligenceReport()
         }
         try {
             disconnected.await()
         } finally {
             keepalive.cancel()
+            initialReport.cancel()
             if (!opened.isCompleted || !socket.close(1000, null)) socket.cancel()
         }
     }
