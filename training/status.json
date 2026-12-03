@@ -15,7 +15,7 @@
     ],
     "validation_ndcg10": 0.4974331317795657
   },
-  "actions_run": "47112124532",
+  "actions_run": "47112937343",
   "active": {
     "created": "2026-12-03T11:09:49+00:00",
     "id": "7efd3406121fb03291e5",
@@ -41,36 +41,7 @@
   "blocked": false,
   "charged_gpu_seconds": 15600,
   "dataset_level": 0,
-  "evaluation": {
-    "created": "2026-12-03T13:06:03+00:00",
-    "id": "368404ad3d85eaf58a81",
-    "misses": 0,
-    "ref": "emmanuel503xd/aurelis-intelligence-final-368404ad3d85eaf58a81/1",
-    "reserved_seconds": 0,
-    "spec": {
-      "checkpoint_hashes": [
-        "008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb",
-        "681160a7bec35968474b5804fcb6ceadb27ecea5e6cbe711b456facfcd516e31",
-        "3d8468a2706bd0ef117030504d9995683fc59e416053f6554c781ac6b819f772"
-      ],
-      "comparison_checkpoints": [
-        "b7651e097b2ee7c9571cb45afefa2b4396df90febba85aa6ee1cb928d099cf93",
-        "62941dd8d150a95fbd14f3b5ec1ec3b4d1e0e2b8914cadf4723fa764763f3f06",
-        "bee9816b887d9dbf864c60e4657bbb9456b9e3183127bf513b7fcea3133048e7"
-      ],
-      "data_sha": "83aa83fe63ef84a69cbd52370ac45a0ba623b02edfa964d167d777bd09fe620b",
-      "kind": "final",
-      "purpose": "balanced-base",
-      "sources": [
-        "emmanuel503xd/aurelis-intelligence-prepare-7056b7e3ea6606074863/1",
-        "emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b/1",
-        "emmanuel503xd/aurelis-intelligence-batch-3411a02d84e84c55c05d/1"
-      ],
-      "target": 1000
-    },
-    "status": "ACCEPTED",
-    "timeout_seconds": 1800
-  },
+  "evaluation": null,
   "expansion": {
     "created": "2026-12-03T13:06:07+00:00",
     "id": "e26e3eaf25b8e250f264",
@@ -784,6 +755,96 @@
         "target": 1000
       },
       "status": "COMPLETE"
+    },
+    "368404ad3d85eaf58a81": {
+      "created": "2026-12-03T13:06:03+00:00",
+      "finished": "2026-12-03T13:10:50+00:00",
+      "id": "368404ad3d85eaf58a81",
+      "misses": 0,
+      "ref": "emmanuel503xd/aurelis-intelligence-final-368404ad3d85eaf58a81/1",
+      "reserved_seconds": 0,
+      "result": {
+        "artists": 60.0,
+        "baseline_ndcg10": 0.3298589573742196,
+        "baseline_recall10": 0.11203192819076875,
+        "cpu_ms_p50": 0.09015150001800976,
+        "cpu_ms_p95": 0.11191729998074607,
+        "delta_ndcg10": 0.04752839460390237,
+        "delta_recall10": 0.007702896423372428,
+        "frozen_validation": {
+          "balanced": 0.4974331317795657,
+          "wider": 0.4955178536988784
+        },
+        "lower95": 0.004269575068792641,
+        "ndcg10": 0.37738735197812195,
+        "parameters": 156770,
+        "passed": true,
+        "queries": 191.0,
+        "recall10": 0.11973482461414116,
+        "seeds": [
+          {
+            "artists": 60,
+            "baseline_ndcg10": 0.3298589573742196,
+            "baseline_recall10": 0.11203192819076875,
+            "delta_ndcg10": 0.05252436604215729,
+            "delta_recall10": 0.007631552241838517,
+            "lower95": 0.006194038467780104,
+            "ndcg10": 0.3823833234163769,
+            "queries": 191,
+            "recall10": 0.11966348043260724
+          },
+          {
+            "artists": 60,
+            "baseline_ndcg10": 0.3298589573742196,
+            "baseline_recall10": 0.11203192819076875,
+            "delta_ndcg10": 0.04754792135364826,
+            "delta_recall10": 0.007358947444514463,
+            "lower95": 0.005866338230307976,
+            "ndcg10": 0.37740687872786793,
+            "queries": 191,
+            "recall10": 0.1193908756352832
+          },
+          {
+            "artists": 60,
+            "baseline_ndcg10": 0.3298589573742196,
+            "baseline_recall10": 0.11203192819076875,
+            "delta_ndcg10": 0.042512896415901544,
+            "delta_recall10": 0.008118189583764304,
+            "lower95": 0.0007483485082898425,
+            "ndcg10": 0.3723718537901211,
+            "queries": 191,
+            "recall10": 0.12015011777453302
+          }
+        ],
+        "tracks": 1000
+      },
+      "sha256": {
+        "campaign_result.json": "4c65dd61163063cc896f0ccc788319e40e5baf253ecd6fb77c513d0f51d3ddc1",
+        "candidate.onnx": "5a95e4ccba5f1651f3a0bd40a671c1c9cf99a043d33d1ae8ea245c835b5c51c7"
+      },
+      "spec": {
+        "checkpoint_hashes": [
+          "008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb",
+          "681160a7bec35968474b5804fcb6ceadb27ecea5e6cbe711b456facfcd516e31",
+          "3d8468a2706bd0ef117030504d9995683fc59e416053f6554c781ac6b819f772"
+        ],
+        "comparison_checkpoints": [
+          "b7651e097b2ee7c9571cb45afefa2b4396df90febba85aa6ee1cb928d099cf93",
+          "62941dd8d150a95fbd14f3b5ec1ec3b4d1e0e2b8914cadf4723fa764763f3f06",
+          "bee9816b887d9dbf864c60e4657bbb9456b9e3183127bf513b7fcea3133048e7"
+        ],
+        "data_sha": "83aa83fe63ef84a69cbd52370ac45a0ba623b02edfa964d167d777bd09fe620b",
+        "kind": "final",
+        "purpose": "balanced-base",
+        "sources": [
+          "emmanuel503xd/aurelis-intelligence-prepare-7056b7e3ea6606074863/1",
+          "emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b/1",
+          "emmanuel503xd/aurelis-intelligence-batch-3411a02d84e84c55c05d/1"
+        ],
+        "target": 1000
+      },
+      "status": "COMPLETE",
+      "timeout_seconds": 1800
     },
     "7056b7e3ea6606074863": {
       "created": "2026-12-03T05:07:30+00:00",
@@ -1687,12 +1748,16 @@
     "integration": [
       "independent public identity change verified"
     ],
-    "training": [],
-    "validation": []
+    "training": [
+      "independent ranking evaluated"
+    ],
+    "validation": [
+      "FP32 ranking ONNX parity in CPU"
+    ]
   },
   "quota_seconds": 107683,
   "reason": "Balanced frozen by validation; independent test and corpus preparation can overlap",
   "reports": {},
   "schema": 1,
-  "validated_progress_percent": 25.0
+  "validated_progress_percent": 40.0
 }
