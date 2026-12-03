@@ -1565,9 +1565,9 @@
     <string name="best_part_button">Tombol Bagian Terbaik</string>
     <string name="best_part_button_subtitle">Langsung ke bagian yang paling sering diputar ulang atau refrein berulang, jika tersedia</string>
     <string name="share_live_presence">Sertakan sesi saya dalam hitungan langsung</string>
-    <string name="share_live_presence_subtitle">Terhubung ke server Aurelis Music selama aplikasi terbuka, termasuk di latar belakang. Mengirim ID instalasi acak yang persisten dan ID sesi untuk menghitung penggunaan. Riwayat mendengarkan tidak dikirim.</string>
-    <string name="share_account_presence">Tautkan profil YouTube publik saya ke statistik penggunaan</string>
-    <string name="share_account_presence_subtitle">Opsional. Mengirim hash dari handle publik Anda untuk memperkirakan profil unik di berbagai perangkat. Nama, email, dan kredensial tidak dikirim. Menonaktifkannya menghentikan pengiriman berikutnya; total historis tetap disimpan.</string>
+    <string name="share_live_presence_subtitle">Menghitung aktivitas saat aplikasi terbuka atau memutar musik di latar belakang menggunakan ID instalasi dan sesi acak melalui TLS. Hanya jumlah agregat yang dipublikasikan. Riwayat mendengarkan tidak dikirim. Nonaktifkan untuk menghentikan pengiriman.</string>
+    <string name="share_account_presence">Hitung profil saya sekali saja</string>
+    <string name="share_account_presence_subtitle">IN kriptografis menghitung profil YouTube yang sama sekali saja di berbagai perangkat. Nama, email, ID profil asli, dan kredensial tidak dikirim. Dapat dinonaktifkan kapan saja.</string>
     <string name="import_backup_counts">Cadangan ini berisi riwayat %1$d bulan dan %2$d pengaturan.</string>
     <string name="clear_automix_analyses">Hapus semua analisis AutoMix</string>
     <string name="clear_automix_description">Menghapus data ketukan dan transisi yang tersimpan. Musik Anda tetap ada di koleksi.</string>

@@ -1589,9 +1589,9 @@
     <string name="best_part_button">Schaltfläche „Bester Teil“</string>
     <string name="best_part_button_subtitle">Springt zur meistwiederholten Stelle oder zu einem erkannten Refrain, sofern verfügbar</string>
     <string name="share_live_presence">Meine Sitzung im Live-Zähler berücksichtigen</string>
-    <string name="share_live_presence_subtitle">Verbindet sich mit dem Aurelis-Music-Server, solange die App geöffnet ist, auch im Hintergrund. Sendet eine dauerhafte zufällige Installations-ID und eine Sitzungs-ID zur Nutzungsstatistik. Der Hörverlauf wird nicht gesendet.</string>
-    <string name="share_account_presence">Mein öffentliches YouTube-Profil mit der Nutzungsstatistik verknüpfen</string>
-    <string name="share_account_presence_subtitle">Optional. Sendet einen Hash deines öffentlichen Handles, um eindeutige Profile geräteübergreifend zu schätzen. Namen, E-Mail-Adressen und Zugangsdaten werden nicht gesendet. Beim Deaktivieren endet die zukünftige Übermittlung; historische Summen bleiben erhalten.</string>
+    <string name="share_live_presence_subtitle">Zählt die Aktivität bei geöffneter App oder Hintergrundwiedergabe mit zufälligen Installations- und Sitzungskennungen über TLS. Nur Summen werden veröffentlicht. Kein Hörverlauf wird gesendet. Beim Deaktivieren bleiben historische Summen erhalten.</string>
+    <string name="share_account_presence">Mein Profil nur einmal zählen</string>
+    <string name="share_account_presence_subtitle">Eine kryptografische Kennung zählt dasselbe YouTube-Profil geräteübergreifend nur einmal. Name, E-Mail, ursprüngliche Profil-ID und Zugangsdaten werden nicht gesendet. Jederzeit deaktivierbar.</string>
     <string name="import_backup_counts">Diese Sicherung enthält %1$d Monate Verlauf und %2$d Einstellungen.</string>
     <string name="clear_automix_analyses">Alle AutoMix-Analysen löschen</string>
     <string name="clear_automix_description">Löscht gespeicherte Beat- und Übergangsdaten. Deine Musik bleibt in deiner Mediathek.</string>

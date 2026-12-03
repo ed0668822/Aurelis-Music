@@ -1528,9 +1528,9 @@
     <string name="best_part_button">Pulsante Parte migliore</string>
     <string name="best_part_button_subtitle">Vai al punto più riascoltato o a un ritornello ripetuto, se disponibile</string>
     <string name="share_live_presence">Includi la mia sessione nel conteggio in tempo reale</string>
-    <string name="share_live_presence_subtitle">Si collega al server Aurelis Music mentre l’app è aperta, anche in background. Invia un ID di installazione casuale persistente e un ID di sessione per contare gli utilizzi. La cronologia di ascolto non viene inviata.</string>
-    <string name="share_account_presence">Collega il mio profilo YouTube pubblico alle statistiche di utilizzo</string>
-    <string name="share_account_presence_subtitle">Facoltativo. Invia un hash del tuo identificativo pubblico per stimare i profili unici su più dispositivi. Nomi, email e credenziali non vengono inviati. Disattivando questa opzione si interrompono gli invii futuri; i totali storici vengono conservati.</string>
+    <string name="share_live_presence_subtitle">Conta l’attività con l’app aperta o in riproduzione in background mediante ID casuali di installazione e sessione tramite TLS. Vengono pubblicati solo i totali, non la cronologia. Disattivando si interrompe l’invio futuro.</string>
+    <string name="share_account_presence">Conta il mio profilo una sola volta</string>
+    <string name="share_account_presence_subtitle">Un identificativo crittografico conta lo stesso profilo YouTube una sola volta su più dispositivi. Nome, email, ID originale e credenziali non vengono inviati. Disattivabile in qualsiasi momento.</string>
     <string name="import_backup_counts">Questo backup contiene %1$d mesi di cronologia e %2$d impostazioni.</string>
     <string name="clear_automix_analyses">Elimina tutte le analisi AutoMix</string>
     <string name="clear_automix_description">Elimina i dati salvati su ritmo e transizioni. La musica rimane nella tua libreria.</string>
