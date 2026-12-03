@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_resources">Recursos en tiempo real</string>
+    <string name="studio_reserved_slots">Hilos compartidos reservados</string>
+    <string name="studio_process_cpu" formatted="false">CPU de la app (un núcleo = 100%)</string>
+    <string name="studio_process_ram">RAM de la app (PSS)</string>
+    <string name="studio_resource_note">CPU y RAM corresponden a toda la aplicación, no solo a la IA. Las reservas incluyen aprendizaje local y análisis de audio. Actualización cada 3 segundos.</string>
+    <string name="studio_mix_idle">Sin mezcla en curso</string>
+</resources>

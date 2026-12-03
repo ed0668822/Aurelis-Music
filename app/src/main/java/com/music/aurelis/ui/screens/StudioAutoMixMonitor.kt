@@ -200,3 +200,28 @@ private fun StudioMixDeck(deck: MixDeck, color: Color) {
         }
     }
 }
+
+/** Home summary uses the player's existing live mix; no analysis or preview is requested. */
+@Composable
+internal fun StudioLiveMixSummary(onOpen: () -> Unit) {
+    val view by AppSettings.smartMixView.collectAsStateWithLifecycle()
+    val active by AppSettings.smartMixInProgress.collectAsStateWithLifecycle()
+    val enabled by AppSettings.smartFadeEnabled.collectAsStateWithLifecycle()
+    val progress = AppSettings.smartMixProgress.collectAsStateWithLifecycle()
+    val live = view.takeIf { active && enabled }
+    val palette = MaterialTheme.colorScheme
+    SettingsGroup(topSpacing = 8.dp) {
+        SettingsRow(title = stringResource(R.string.smart_mix_title),
+            subtitle = if (live != null) "${live.outgoing.title} → ${live.incoming.title}"
+                else stringResource(if (enabled) R.string.studio_mix_idle else R.string.off),
+            value = if (live != null) stringResource(R.string.studio_mix_live) else null,
+            subtitleMaxLines = 2, onClick = onOpen)
+        if (live != null) {
+            Canvas(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 8.dp).height(4.dp)) {
+                drawLine(palette.outlineVariant, Offset(0f, center.y), Offset(size.width, center.y), strokeWidth = size.height)
+                drawLine(palette.primary, Offset(0f, center.y),
+                    Offset(size.width * progress.value.coerceIn(0f, 1f), center.y), strokeWidth = size.height)
+            }
+        }
+    }
+}

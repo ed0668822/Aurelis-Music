@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_resources">Tài nguyên trực tiếp</string>
+    <string name="studio_reserved_slots">Khe tính toán chung đã giữ chỗ</string>
+    <string name="studio_process_cpu" formatted="false">CPU ứng dụng (một lõi = 100%)</string>
+    <string name="studio_process_ram">RAM ứng dụng (PSS)</string>
+    <string name="studio_resource_note">CPU và RAM của toàn ứng dụng, không chỉ AI. Khe gồm học cục bộ và phân tích âm thanh. Cập nhật mỗi 3 giây.</string>
+    <string name="studio_mix_idle">Không có bản trộn đang chạy</string>
+</resources>

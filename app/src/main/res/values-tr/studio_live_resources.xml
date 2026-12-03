@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_resources">Canlı kaynaklar</string>
+    <string name="studio_reserved_slots">Ayrılmış ortak hesaplama yuvaları</string>
+    <string name="studio_process_cpu" formatted="false">Uygulama CPU (bir çekirdek = %100)</string>
+    <string name="studio_process_ram">Uygulama RAM (PSS)</string>
+    <string name="studio_resource_note">CPU ve RAM yalnızca yapay zekânın değil tüm uygulamanın değeridir. Yuvalar yerel öğrenme ve ses analizini içerir. 3 saniyede bir güncellenir.</string>
+    <string name="studio_mix_idle">Etkin miks yok</string>
+</resources>

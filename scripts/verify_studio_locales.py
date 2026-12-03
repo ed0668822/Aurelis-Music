@@ -29,7 +29,7 @@ def main():
     files = sorted(
         path for path in default.glob("*.xml")
         if path.name == STUDIO_BASE
-        or path.name.startswith(("studio_", "strings_intelligence_studio_"))
+        or path.name.startswith(("studio_", "strings_intelligence_studio_", "intelligence_studio_"))
     )
     errors = []
     for source in files:

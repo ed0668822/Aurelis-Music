@@ -31,6 +31,12 @@ import androidx.lifecycle.repeatOnLifecycle
 import android.app.ActivityManager
 import android.os.Build
 import android.os.PowerManager
+import android.os.Debug
+import android.os.Process
+import android.os.SystemClock
+import com.music.aurelis.intelligence.IntelligenceComputeBudget
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.IntelligencePerformanceMode
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -211,5 +217,53 @@ internal fun StudioModelPerformance() {
         SettingsRow(title = stringResource(R.string.intelligence_performance),
             subtitle = stringResource(reason ?: R.string.studio_model_conditions),
             subtitleMaxLines = Int.MAX_VALUE)
+    }
+}
+
+private data class StudioResourceSample(val slots: Int, val cpuCores: Double?, val pssBytes: Long?)
+
+/** Shared compute reservations and separately labelled whole-process usage, sampled only while visible. */
+@Composable
+internal fun StudioResourcePanel() {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val sample by produceState<StudioResourceSample?>(null, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var previousWall = SystemClock.elapsedRealtime()
+            var previousCpu = Process.getElapsedCpuTime()
+            var first = true
+            try {
+                while (true) {
+                    val nowWall = SystemClock.elapsedRealtime()
+                    val nowCpu = Process.getElapsedCpuTime()
+                    val elapsed = nowWall - previousWall
+                    val cpu = if (!first && elapsed > 0 && nowCpu >= previousCpu)
+                        (nowCpu - previousCpu).toDouble() / elapsed else null
+                    first = false
+                    previousWall = nowWall
+                    previousCpu = nowCpu
+                    val pss = withContext(Dispatchers.Default) {
+                        Debug.getPss().takeIf { it > 0L }?.times(1024L)
+                    }
+                    value = StudioResourceSample(IntelligenceComputeBudget.reservedSlots(), cpu, pss)
+                    kotlinx.coroutines.delay(3000)
+                }
+            } finally {
+                value = null
+            }
+        }
+    }
+    val unknown = stringResource(R.string.intelligence_no_data)
+    SettingsGroup(header = stringResource(R.string.studio_resources), topSpacing = 12.dp) {
+        SettingsRow(title = stringResource(R.string.studio_reserved_slots),
+            value = sample?.let { "${it.slots} / ${IntelligenceComputeBudget.MAX_THREADS}" } ?: unknown)
+        RowDivider()
+        SettingsRow(title = stringResource(R.string.studio_process_cpu),
+            value = sample?.cpuCores?.let { NumberFormat.getPercentInstance().format(it) } ?: unknown)
+        RowDivider()
+        SettingsRow(title = stringResource(R.string.studio_process_ram),
+            value = sample?.pssBytes?.let { Formatter.formatShortFileSize(context, it) } ?: unknown)
+        RowDivider()
+        SettingsRow(title = stringResource(R.string.studio_resource_note), subtitleMaxLines = Int.MAX_VALUE)
     }
 }

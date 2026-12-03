@@ -86,9 +86,7 @@ class SettingsNavigationInstrumentedTest {
                     laterLabel = activity.getString(R.string.later)
                     searchLabel = activity.getString(R.string.settings_search_hint)
                     modelLabel = activity.getString(R.string.intelligence_title)
-                    bundledDescription = activity.getString(R.string.intelligence_model_bundled_description)
-                    modelIncluded = activity.getString(R.string.intelligence_dashboard_model_included)
-                    recommendationsUnavailable = activity.getString(R.string.intelligence_model_bundled_inactive)
+                    rankingPending = activity.getString(R.string.studio_home_ranking_pending)
                     downloadLabel = activity.getString(R.string.download_now)
                     backLabel = activity.getString(R.string.back)
                 }
@@ -98,9 +96,7 @@ class SettingsNavigationInstrumentedTest {
                 // Use the same Settings search and bundled model card as the user.
                 enterSearch("onnx")
                 click(modelLabel)
-                awaitText(bundledDescription)
-                awaitText(modelIncluded)
-                awaitText(recommendationsUnavailable)
+                awaitText(rankingPending)
                 assertFalse(hasText(InstrumentationRegistry.getInstrumentation().uiAutomation.rootInActiveWindow, downloadLabel))
                 assertFalse(AppSettings.intelligenceEnabled.value)
                 val context = instrumentation.targetContext
@@ -147,8 +143,9 @@ class SettingsNavigationInstrumentedTest {
                 awaitTextScrolling(context.getString(R.string.intelligence_dashboard_model_name))
                 click(backLabel)
                 awaitText(context.getString(R.string.intelligence_dashboard_model_name))
+                awaitTextScrolling(context.getString(R.string.studio_resources))
                 click(context.getString(R.string.home))
-                awaitText(modelIncluded)
+                awaitText(rankingPending)
                 click(backLabel)
                 await(closeLabel)
             }
@@ -184,6 +181,36 @@ class SettingsNavigationInstrumentedTest {
             val remaining = IntelligenceMemory.snapshot.value
             assertNull(remaining.tracks[first.videoId])
             assertEquals(1, remaining.tracks[second.videoId]?.rating)
+        } finally {
+            IntelligenceMemory.editRememberedTrack(first.videoId, null)
+            IntelligenceMemory.editRememberedTrack(second.videoId, null)
+            AppSettings.setIntelligenceEnabled(enabled)
+        }
+    }
+
+    @Test
+    fun forgetSelectionCanBeUndoneButNotAfterAnotherEdit() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        IntelligenceMemory.init(context)
+        val enabled = AppSettings.intelligenceEnabled.value
+        val first = Song("studio-undo-a-${System.nanoTime()}", "First", "Artist", null)
+        val second = Song("studio-undo-b-${System.nanoTime()}", "Second", "Artist", null)
+        AppSettings.setIntelligenceEnabled(true)
+        try {
+            IntelligenceMemory.play(first)
+            IntelligenceMemory.rate(second, 1)
+            val initial = IntelligenceMemory.snapshot.value
+            val keys = setOf(first.videoId, second.videoId)
+            val undo = requireNotNull(IntelligenceMemory.editSelection(keys, null, initial.revision))
+            assertTrue(keys.none { it in IntelligenceMemory.snapshot.value.tracks })
+            assertTrue(IntelligenceMemory.undoSelection(undo))
+            assertEquals(initial.tracks[first.videoId], IntelligenceMemory.snapshot.value.tracks[first.videoId])
+            assertEquals(initial.tracks[second.videoId], IntelligenceMemory.snapshot.value.tracks[second.videoId])
+            val stale = requireNotNull(IntelligenceMemory.editSelection(keys, null, IntelligenceMemory.snapshot.value.revision))
+            IntelligenceMemory.rate(first, -1)
+            assertFalse(IntelligenceMemory.undoSelection(stale))
+            assertEquals(-1, IntelligenceMemory.snapshot.value.tracks[first.videoId]?.rating)
+            assertNull(IntelligenceMemory.snapshot.value.tracks[second.videoId])
         } finally {
             IntelligenceMemory.editRememberedTrack(first.videoId, null)
             IntelligenceMemory.editRememberedTrack(second.videoId, null)
@@ -355,9 +382,7 @@ class SettingsNavigationInstrumentedTest {
     }
 
     private lateinit var modelLabel: String
-    private lateinit var bundledDescription: String
-    private lateinit var modelIncluded: String
-    private lateinit var recommendationsUnavailable: String
+    private lateinit var rankingPending: String
     private lateinit var downloadLabel: String
     private lateinit var searchLabel: String
     private lateinit var backLabel: String

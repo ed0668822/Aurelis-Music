@@ -673,6 +673,7 @@ internal fun IntelligenceAdvancedContent(
         SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_studio_engine_status), onClick = onDiagnostics)
     }
     StudioModelPerformance()
+    StudioResourcePanel()
     StudioAuditPanel()
     SettingsGroup(header = stringResource(R.string.intelligence_personalization), topSpacing = 12.dp) {
         SettingsRow(
@@ -1114,7 +1115,7 @@ internal fun StudioLearningOverview(snapshot: IntelligenceSnapshot, reduceMotion
 /** Home is a compact overview. All detailed signals and controls live in their own destinations. */
 @Composable
 internal fun StudioHomeOverview(snapshot: IntelligenceSnapshot, diagnostics: IntelligenceDiagnostics,
-    reduceMotion: Boolean, onProfile: () -> Unit, onAutoPlay: () -> Unit) {
+    reduceMotion: Boolean, onProfile: () -> Unit, onAutoPlay: () -> Unit, onAutoMix: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val number = remember { NumberFormat.getIntegerInstance() }
     val enabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
@@ -1123,6 +1124,7 @@ internal fun StudioHomeOverview(snapshot: IntelligenceSnapshot, diagnostics: Int
     val tracks = snapshot.tracks.values
     val listened = remember(snapshot.tracks) { tracks.count { it.plays > 0 } }
     val rated = remember(snapshot.tracks) { tracks.count { it.rating != 0 } }
+    StudioLiveMixSummary(onAutoMix)
     val autoplayReady = enabled && autoplay && personalizedAutoplay
     val steps = (if (listened >= 10) 1 else 0) + (if (rated >= 3) 1 else 0) + (if (autoplayReady) 1 else 0)
     if (steps < 3) {

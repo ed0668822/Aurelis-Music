@@ -8,6 +8,10 @@ internal object IntelligenceComputeBudget {
     const val MAX_THREADS = 4
     private var available = MAX_THREADS
 
+    /** Read-only snapshot of reserved slots, not actual running CPU threads. */
+    @Synchronized
+    fun reservedSlots(): Int = MAX_THREADS - available
+
     @Synchronized
     fun reserveUpTo(requested: Int): Int {
         val reserved = requested.coerceIn(0, available)

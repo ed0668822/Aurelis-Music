@@ -1197,7 +1197,8 @@ fun SettingsScreen(
                 IntelligenceHubHeader(modelReady, aiState, intelligenceEnabled, studioReduceMotion, learned.revision.takeIf { learned.tracks.isNotEmpty() } ?: 0L)
                 StudioHomeOverview(learned, aiDiagnostics, studioReduceMotion,
                     onProfile = { intelligencePage = IntelligenceSettingsPage.PROFILE },
-                    onAutoPlay = { intelligencePage = IntelligenceSettingsPage.AUTOPLAY })
+                    onAutoPlay = { intelligencePage = IntelligenceSettingsPage.AUTOPLAY },
+                    onAutoMix = { intelligencePage = IntelligenceSettingsPage.AUTOMIX })
                 return@SettingsPageLayout
             } else {
                 SearchableSettingsGroup(search, header = title) {
