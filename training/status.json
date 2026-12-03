@@ -1010,7 +1010,7 @@
       "ref": "emmanuel503xd/aurelis-intelligence-final-368404ad3d85eaf58a81/1",
       "reserved_seconds": 0,
       "result": {
-        "artists": 60.0,
+        "artists": 60,
         "baseline_ndcg10": 0.3298589573742196,
         "baseline_recall10": 0.11203192819076875,
         "cpu_ms_p50": 0.09015150001800976,
@@ -1025,7 +1025,7 @@
         "ndcg10": 0.37738735197812195,
         "parameters": 156770,
         "passed": true,
-        "queries": 191.0,
+        "queries": 191,
         "recall10": 0.11973482461414116,
         "seeds": [
           {
@@ -2975,8 +2975,8 @@
     ]
   },
   "quota_seconds": 107628,
-  "reason": "Capacity notebook ended with ERROR; verified results retained",
+  "reason": "Compact refinement completed below the promotion gate; independently approved ranking retained",
   "reports": {},
   "schema": 1,
-  "validated_progress_percent": 50.0
+  "validated_progress_percent": 50
 }

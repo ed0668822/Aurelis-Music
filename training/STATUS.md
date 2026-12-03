@@ -2,7 +2,7 @@
 
 - Gestor en pausa
 - Etapa actual: complete
-- Motivo: Capacity notebook ended with ERROR; verified results retained
+- Motivo: Compact refinement completed below the promotion gate; independently approved ranking retained
 - GPU imputada al presupuesto: 5.33 h
 - GPU reservada: 0.00 h
 - Cuota libre observada antes de la última solicitud: 29.90 h

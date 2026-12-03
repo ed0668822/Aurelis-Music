@@ -250,7 +250,14 @@ def stage_status(state, cfg):
     if initial and (completed_5000 or exhausted) and not any(jobs_for(state,cfg)) and not context_job(state,cfg):
         if not any(state.get(slot) for slot in ("evaluation","expansion","parallel","active","context")):
             state.update(armed=False, phase="complete")
-            if last and compact_refinement(state, cfg, last["tracks"]):
+            refinement = compact_refinement(state, cfg, last["tracks"]) if last else None
+            if refinement:
+                rows = cohort(state, cfg, last["tracks"], cfg["acceleration"]["selection"], refinement[0])
+                if rows and not approves_capacity(rows, cfg):
+                    # Retain the old failure in history; it does not describe a
+                    # subsequently completed cohort rejected on actual metrics.
+                    state["reason"] = "Compact refinement completed below the promotion gate; independently approved ranking retained"
+                    return
                 state["reason"] = "Compact refinement evaluated or stopped; retain the independently approved ranking unless a new holdout passes"
             failed = state.get("parallel_failure")
             recovery = cfg.get("compact_recovery") or {}

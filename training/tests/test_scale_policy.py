@@ -167,6 +167,12 @@ class ScalePolicyTests(unittest.TestCase):
             result=dict(state["jobs"]["wide"]["result"]))
         self.assertFalse(finished_campaign_capacity(state,cfg))
         self.assertEqual(list(jobs_for(state,cfg)),[])
+        state["parallel_failure"] = dict(id="historical-error", spec=job, status="ERROR")
+        stage_status(state,cfg)
+        self.assertEqual(state["reason"],"Compact refinement completed below the promotion gate; independently approved ranking retained")
+        self.assertEqual(state["parallel_failure"]["id"],"historical-error")
+        self.assertFalse(state["armed"])
+        state.pop("parallel_failure")
         state["jobs"]["compact"]["result"].update(parent_lower95=.01,parent_delta_ndcg10=.015)
         final = dict(jobs_for(state,cfg))["evaluation"]
         self.assertEqual(final["checkpoint_hashes"],["compact"])
