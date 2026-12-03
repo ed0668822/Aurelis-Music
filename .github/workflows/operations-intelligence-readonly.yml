@@ -1,0 +1,80 @@
+name: Operations Intelligence read-only checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'operations-intelligence/**'
+      - '.github/workflows/operations-intelligence-readonly.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify collector contract with synthetic fixtures only
+        shell: bash
+        run: |
+          node --check operations-intelligence/collector.mjs
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {collectOperations} from './operations-intelligence/collector.mjs';
+          const env={
+            CLOUDFLARE_PRIMARY_API_TOKEN:'fake-cf',
+            CLOUDFLARE_ROOMS_API_TOKEN:'must-not-be-used',
+            CLOUDFLARE_PRIMARY_ACCOUNT_ID:'primary',
+            CLOUDFLARE_ROOMS_ACCOUNT_ID:'secondary',
+            GITHUB_TOKEN:'fake-gh',
+            GITHUB_ACTIONS_WRITE_TOKEN:'must-not-be-used',
+            RENDER_API_KEY:'fake-render',
+            RENDER_WRITE_API_KEY:'must-not-be-used',
+            RENDER_SERVICE_ID:'srv-test',
+            VERCEL_TOKEN:'fake-vercel',
+            VERCEL_TEAM_ID:'team_test',
+            OPERATIONS_READ_ONLY_CONFIRMED:'cloudflare,render,github,vercel'
+          };
+          const calls=[];
+          const reply=(code,body)=>({status:code,ok:code>=200&&code<300,json:async()=>body});
+          const fetcher=async(url,opts)=>{
+            calls.push({url,opts});
+            assert.equal(opts.method,'GET');
+            assert.equal(opts.redirect,'error');
+            assert.ok(!opts.headers.Authorization.includes('must-not-be-used'));
+            assert.ok(!/secrets|env-vars|billing|users|\/logs/.test(url));
+            if(url.includes('api.cloudflare.com')){
+              assert.equal(opts.headers.Authorization,'Bearer fake-cf');
+              if(url.includes('/secondary/'))return reply(403,{});
+              return reply(200,{success:true,result:[{id:'aurelis-presence',privateValue:'never-output'}]});
+            }
+            if(url.includes('api.github.com')){
+              if(url.includes('/actions/'))return reply(200,{workflow_runs:[{conclusion:'failure',actor:{login:'never-output'}}]});
+              return reply(200,[]);
+            }
+            if(url.includes('api.render.com')){
+              if(url.includes('/metrics/'))return reply(200,[]);
+              if(url.includes('/deploys'))return reply(200,[]);
+              return reply(200,{suspended:'not_suspended',serviceDetails:{plan:'free'}});
+            }
+            return reply(200,{deployments:[{readyState:'READY'}]});
+          };
+          const out=await collectOperations({env,fetcher,now:1796313600000});
+          assert.equal(out.model.parameters,19778);
+          assert.equal(out.model.precision,'FP64');
+          assert.equal(out.model.validated,false);
+          assert.equal(out.results.filter(x=>x.state==='permission_denied').length,2);
+          assert.equal(out.results.filter(x=>x.state==='no_data').length,5);
+          assert.equal(out.failures.length,2);
+          assert.equal(calls.length,16);
+          assert.ok(!JSON.stringify(out).includes('never-output'));
+          assert.ok(!JSON.stringify(out).includes('fake-'));
+          const blocked=await collectOperations({env:{...env,OPERATIONS_READ_ONLY_CONFIRMED:''},fetcher:()=>{throw Error('unexpected request')}});
+          assert.equal(blocked.coverage.available,0);
+          assert.ok(blocked.results.every(x=>x.state==='scope_unverified'));
+          const denied=await collectOperations({env,fetcher:async()=>reply(429,{})});
+          assert.ok(denied.results.every(x=>x.state==='rate_limited'));
+          console.log('Read-only, privacy, missing data and permission detection contracts passed');
+          JS
