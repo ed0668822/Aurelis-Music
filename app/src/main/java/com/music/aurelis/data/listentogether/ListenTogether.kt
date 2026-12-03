@@ -203,7 +203,7 @@ object ListenTogether {
                 readTimeout(0, TimeUnit.MILLISECONDS)
                 connectTimeout(15, TimeUnit.SECONDS)
                 pingInterval(20, TimeUnit.SECONDS)
-                retryOnConnectionFailure(true)
+                retryOnConnectionFailure(false)
             }
         }
         install(ContentNegotiation) { json(json) }
@@ -306,16 +306,11 @@ object ListenTogether {
         }
 
         val start = clock.nowMs()
-        val online = try {
-            val response = http.get("$defaultServer/healthz") {
-                timeout { requestTimeoutMillis = HEALTH_TIMEOUT_MS }
-            }
-            response.status.isSuccess() && response.bodyAsText().contains("\"ok\":true")
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: Exception) {
-            Log.w(TAG, "health check failed: ${redact(failure.message)}")
-            false
+        val room = _state.value.code
+        val online = if (room != null) {
+            probe(JamInvite.originFor(room), HEALTH_TIMEOUT_MS)
+        } else {
+            probe(defaultServer, PRIMARY_PROBE_MS) || probe(JamInvite.BACKUP_ORIGIN, BACKUP_PROBE_MS)
         }
         val result = if (online) {
             ServerConnectionState.Online((clock.nowMs() - start).coerceAtLeast(0L))
@@ -325,6 +320,25 @@ object ListenTogether {
         resolutionMutex.withLock {
             if (generation == resolutionGeneration) _serverConnectionState.value = result
         }
+    }
+
+    private suspend fun probe(origin: String, limitMs: Long): Boolean = try {
+        val response = http.get("$origin/healthz") {
+            timeout { requestTimeoutMillis = limitMs }
+        }
+        response.status.isSuccess() && response.bodyAsText().contains("\"ok\":true")
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        false
+    }
+
+    // Select once, before a create request. Never retry a possibly committed POST
+    // on another provider: that would make a second independent room.
+    private suspend fun originForCreate(): String {
+        if (probe(defaultServer, PRIMARY_PROBE_MS)) return defaultServer
+        if (probe(JamInvite.BACKUP_ORIGIN, BACKUP_PROBE_MS)) return JamInvite.BACKUP_ORIGIN
+        throw PartyException("server_unreachable", UNREACHABLE)
     }
 
     fun refreshServerHealth(showChecking: Boolean = false) {
@@ -353,15 +367,15 @@ object ListenTogether {
             membershipPrefs?.edit()
                 ?.putString(KEY_CODE, membership.code)
                 ?.putString(KEY_TOKEN, membership.token)
-                ?.putString(KEY_MEMBERSHIP_ORIGIN, defaultServer)
+                ?.putString(KEY_MEMBERSHIP_ORIGIN, JamInvite.originFor(membership.code))
                 ?.apply()
         }
     }
 
     private fun takeStoredMembership(store: SharedPreferences?): Pair<String, String>? = runCatching {
         store ?: return@runCatching null
-        val sameOrigin = store.getString(KEY_MEMBERSHIP_ORIGIN, null) == defaultServer
         val code = store.getString(KEY_CODE, null)
+        val sameOrigin = code != null && store.getString(KEY_MEMBERSHIP_ORIGIN, null) == JamInvite.originFor(code)
         val saved = store.getString(KEY_TOKEN, null)
         store.edit().remove(KEY_CODE).remove(KEY_TOKEN).apply()
         if (sameOrigin && code != null && ROOM_CODE.matches(code) && !saved.isNullOrBlank()) {
@@ -391,7 +405,7 @@ object ListenTogether {
             .remove(KEY_LEGACY_SERVER)
             .remove(KEY_MEMBERSHIP_ORIGIN)
             .apply {
-                if (legacyOrigin != null && legacyOrigin != defaultServer) remove(KEY_KICKED)
+                if (legacyOrigin != null && legacyOrigin !in listOf(defaultServer, JamInvite.BACKUP_ORIGIN)) remove(KEY_KICKED)
             }
             .apply()
         (stored ?: legacy)?.let { (code, saved) -> releaseSlot(code, saved) }
@@ -439,7 +453,7 @@ object ListenTogether {
         if (code.isBlank() || held.isBlank()) return
         scope.launch {
             runCatching {
-                http.post("$defaultServer/api/parties/$code/leave") {
+                http.post("${JamInvite.originFor(code)}/api/parties/$code/leave") {
                     header("Authorization", "Bearer $held")
                 }
             }.onFailure { failure ->
@@ -474,9 +488,10 @@ object ListenTogether {
     }
 
     private suspend fun doCreateParty(nickname: String, maxMembers: Int): String {
+        _state.value.code?.let { return it }
         val who = identity(nickname) ?: throw PartyException("not_signed_in", "Sign in to listen together.")
         val membership = post(
-            "$defaultServer/api/parties",
+            "${originForCreate()}/api/parties",
             JoinRequest(
                 who.userId, who.deviceId, who.name,
                 maxMembers = maxMembers,
@@ -532,7 +547,7 @@ object ListenTogether {
         }
         refuseIfRecentlyKicked(cleaned)
         val membership = post(
-            "$defaultServer/api/parties/$cleaned/join",
+            "${JamInvite.originFor(cleaned)}/api/parties/$cleaned/join",
             JoinRequest(who.userId, who.deviceId, who.name, avatarJpeg = encodeAvatar(who.avatar)),
             rejoinToken = token.takeIf { _state.value.code == cleaned },
         )
@@ -598,7 +613,7 @@ object ListenTogether {
             // Step 1: Join Target First while old party stays connected & playing
             val targetJoinResult = runCatching {
                 post(
-                    "$defaultServer/api/parties/$cleanedTargetCode/join",
+                    "${JamInvite.originFor(cleanedTargetCode)}/api/parties/$cleanedTargetCode/join",
                     JoinRequest(who.userId, who.deviceId, who.name, avatarJpeg = encodeAvatar(who.avatar)),
                     rejoinToken = token.takeIf { _state.value.code == cleanedTargetCode },
                 )
@@ -823,7 +838,7 @@ object ListenTogether {
             try {
                 _state.update { it.copy(connection = Connection.CONNECTING) }
                 http.webSocket(
-                    urlString = "${wsBase()}/ws/parties/$code",
+                    urlString = "${wsBase(code)}/ws/parties/$code",
                     request = { header("Authorization", "Bearer $held") },
                 ) {
                     session = this
@@ -1238,7 +1253,7 @@ object ListenTogether {
         }
         return runCatching {
             refuseIfRecentlyKicked(cleaned)
-            val response = http.get("$defaultServer/api/parties/$cleaned/preview")
+            val response = http.get("${JamInvite.originFor(cleaned)}/api/parties/$cleaned/preview")
             if (!response.status.isSuccess()) throw response.toPartyException()
             response.body<PartyPreview>()
         }.onFailure {
@@ -1296,7 +1311,7 @@ object ListenTogether {
         else -> UNREACHABLE
     }
 
-    private fun wsBase(): String = defaultServer.replaceFirst("https://", "wss://")
+    private fun wsBase(code: String): String = JamInvite.originFor(code).replaceFirst("https://", "wss://")
 
     private fun sha256(value: String): String = MessageDigest.getInstance("SHA-256")
         .digest(value.toByteArray())
@@ -1335,4 +1350,6 @@ object ListenTogether {
     private const val HEALTH_MIN_GAP_MS = 5_000L
     private const val REPORT_INTERVAL_MS = 10_000L
     private const val HEALTH_TIMEOUT_MS = 30_000L
+    private const val PRIMARY_PROBE_MS = 5_000L
+    private const val BACKUP_PROBE_MS = 75_000L
 }
