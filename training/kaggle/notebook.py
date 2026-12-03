@@ -58,6 +58,6 @@ def build(cfg, spec, folder):
         id=ref, title=f"Aurelis Intelligence {kind} {job_id}", code_file="campaign.ipynb",
         language="python", kernel_type="notebook", is_private=True, enable_gpu=gpu,
         enable_internet=True, enable_tpu=False, kernel_sources=spec["sources"])))
-    timeout = {"recover": 600, "prepare": 21600, "trial": 1800, "batch": 600 if gpu else 900, "final": 1800}[kind]
+    timeout = {"recover": 600, "prepare": 21600, "trial": 1800, "batch": 600 if gpu else (2400 if spec.get("purpose") == "capacity" else 900), "final": 1800}[kind]
     return dict(id=job_id, ref=ref + "/1", spec=spec, timeout_seconds=timeout,
                 reserved_seconds=timeout * 2 if gpu else 0, status="INTENT", misses=0)

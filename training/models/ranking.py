@@ -15,10 +15,10 @@ METHODS = ("control", "residual", "contrastive", "balanced", "wider")
 
 
 class Ranker(nn.Module):
-    def __init__(self, classes, method):
+    def __init__(self, classes, method, width=None):
         super().__init__()
         self.residual = method != "control"
-        hidden = 512 if method == "wider" else 256
+        hidden = width or (512 if method == "wider" else 256)
         dimensions = 256 if self.residual else 128
         self.project = nn.Sequential(nn.Linear(256,hidden), nn.GELU(), nn.Dropout(.1),
                                      nn.Linear(hidden,dimensions))
@@ -121,6 +121,29 @@ def losses(logits, z, labels, artists, method):
     return classification - ((log_probs * same).sum(1)/same.sum(1)).mean()
 
 
+def warm_start(model, tags, seed, sha256):
+    checkpoint = torch.load(input_hash("checkpoint.pt",sha256),map_location="cpu",weights_only=True)
+    if checkpoint["generation"]["seed"] != seed or checkpoint["generation"]["method"] not in {"balanced","wider"}:
+        raise ValueError("Warm start must use a qualifying same-seed model")
+    saved = checkpoint["best"]["state"]
+    current = model.state_dict()
+    width = saved["project.0.weight"].shape[0]
+    with torch.no_grad():
+        if width > current["project.0.weight"].shape[0]:
+            raise ValueError("Warm start target is narrower than its parent")
+        current["project.0.weight"][:width].copy_(saved["project.0.weight"])
+        current["project.0.bias"][:width].copy_(saved["project.0.bias"])
+        current["project.2.weight"].zero_()
+        current["project.2.weight"][:,:width].copy_(saved["project.2.weight"])
+        current["project.2.bias"].copy_(saved["project.2.bias"])
+        previous = {tag:i for i,tag in enumerate(checkpoint["tags"])}
+        for i,tag in enumerate(tags):
+            if tag in previous:
+                current["classifier.weight"][i].copy_(saved["classifier.weight"][previous[tag]])
+                current["classifier.bias"][i].copy_(saved["classifier.bias"][previous[tag]])
+    model.load_state_dict(current)
+
+
 def trial(spec):
     device = torch.device(spec.get("device", "cuda"))
     cuda = device.type == "cuda"
@@ -135,11 +158,15 @@ def trial(spec):
     method = spec["method"]
     x, y = torch.from_numpy(vectors).to(device), torch.from_numpy(labels).to(device)
     who = torch.from_numpy(artists).to(device)
-    model = Ranker(len(tags), method).to(device)
+    model = Ranker(len(tags), method, spec.get("width")).to(device)
     optimizer = torch.optim.AdamW(model.parameters(),lr=.0003)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer,mode="max",patience=4,factor=.5)
     generation = {k:spec[k] for k in ("method","seed","data_sha")}
+    if spec.get("width") is not None:
+        generation["width"] = spec["width"]
     best, best_epoch, start, history = None, 0, 0, []
+    if spec.get("warm_sha"):
+        warm_start(model, tags, spec["seed"], spec["warm_sha"])
     if spec["checkpoint_sha"]:
         checkpoint = torch.load(input_hash("checkpoint.pt",spec["checkpoint_sha"]),
                                 map_location="cpu",weights_only=True)
@@ -203,11 +230,39 @@ def trial(spec):
         devices=[torch.cuda.get_device_name(i) for i in range(torch.cuda.device_count())] if cuda else [])))
 
 
+def validate_frozen_candidates(spec, vectors, labels, artists, groups, tags):
+    if not spec.get("comparison_checkpoints"):
+        return {}
+    fold = groups["validation"]
+    inputs = torch.from_numpy(vectors[fold])
+    baseline = F.normalize(inputs,dim=1).numpy()
+    scores = {}
+    for method, names in (("balanced",spec["checkpoint_hashes"]),("wider",spec["comparison_checkpoints"])):
+        rows = []
+        for sha256 in names:
+            checkpoint = torch.load(input_hash("checkpoint.pt",sha256),map_location="cpu",weights_only=True)
+            if (checkpoint["generation"]["method"] != method or checkpoint["generation"]["data_sha"] != spec["data_sha"]
+                or checkpoint["tags"] != tags):
+                raise ValueError("Validation checkpoint provenance differs")
+            model = Ranker(len(tags),method).eval()
+            model.load_state_dict(checkpoint["best"]["state"])
+            with torch.inference_mode():
+                _, output = model(inputs)
+            result = compare(output.numpy(),baseline,labels[fold],artists[fold])
+            expected = checkpoint["best"]["metrics"]["ndcg10"]
+            if abs(result["ndcg10"]-expected) > .002:
+                raise ValueError("Validation result differs from the frozen checkpoint metrics")
+            rows.append(result["ndcg10"])
+        scores[method] = float(np.mean(rows))
+    return scores
+
+
 def final(spec):
     import onnx
     import onnxruntime as ort
 
     vectors, labels, artists, groups, tags = data(spec)
+    reference = validate_frozen_candidates(spec, vectors, labels, artists, groups, tags)
     test = groups["test"]
     x = torch.from_numpy(vectors[test])
     baseline = F.normalize(x,dim=1).numpy()
@@ -217,7 +272,7 @@ def final(spec):
         checkpoint = torch.load(input_hash("checkpoint.pt",sha256),map_location="cpu",weights_only=True)
         if checkpoint["generation"]["data_sha"] != spec["data_sha"] or checkpoint["tags"] != tags:
             raise ValueError("Final checkpoint belongs to another feature corpus")
-        candidate = Ranker(len(tags),checkpoint["generation"]["method"])
+        candidate = Ranker(len(tags),checkpoint["generation"]["method"],checkpoint["generation"].get("width"))
         candidate.load_state_dict(checkpoint["best"]["state"])
         candidate.eval()
         with torch.no_grad():
@@ -229,7 +284,7 @@ def final(spec):
     report = {key:float(np.mean([row[key] for row in results])) for key in results[0]}
     report["passed"] = (min(row["lower95"] for row in results)>0 and report["delta_ndcg10"]>=.01
                         and report["delta_recall10"]>=-.01)
-    report.update(seeds=results, tracks=len(vectors),parameters=sum(p.numel() for p in selected_model.parameters()))
+    report.update(frozen_validation=reference,seeds=results, tracks=len(vectors),parameters=sum(p.numel() for p in selected_model.parameters()))
     if report["passed"]:
         torch.onnx.export(selected_model,x[:1],"candidate.onnx",opset_version=17,dynamo=False,
                           input_names=["ced_embedding"],output_names=["tag_logits","vector"])

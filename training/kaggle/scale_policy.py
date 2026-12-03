@@ -1,0 +1,133 @@
+"""Freeze the first holdout submission and prepare expansion without reading it."""
+from statistics import mean
+
+from campaign_policy import completed, policy_result
+
+
+def cohort(state, cfg, target, method, width=None):
+    rows = completed(state, "trial", target=target, method=method)
+    latest = []
+    for seed in cfg["seeds"]:
+        choices = [row for row in rows if row["spec"].get("width") == width and row["spec"]["seed"] == seed]
+        if not choices:
+            return []
+        row = max(choices, key=lambda item: item["result"]["epoch"])
+        result = row["result"]
+        if not (result["converged"] or result["epoch"] >= 150):
+            return []
+        latest.append(row)
+    return latest
+
+
+def initial_plan(state, cfg):
+    settings = cfg.get("acceleration")
+    if not settings:
+        return None
+    if state.get("acceleration_plan"):
+        return state["acceleration_plan"]
+    corpus = completed(state, "prepare", target=settings["base"])
+    if len(corpus) != 1:
+        return None
+    base = corpus[0]
+    chosen = cohort(state, cfg, settings["base"], settings["selection"])
+    compare = cohort(state, cfg, settings["base"], settings["comparison"])
+    if not chosen or not compare:
+        return None
+    approved, score = policy_result(chosen, cfg)
+    _, alternative = policy_result(compare, cfg)
+    if not approved or score < alternative:
+        return None
+    return dict(base=base["id"], selected=[r["id"] for r in chosen], comparison=[r["id"] for r in compare],
+                validation_ndcg10=score, comparison_ndcg10=alternative,
+                baseline_ndcg10=mean(r["result"]["baseline_ndcg10"] for r in chosen))
+
+
+def holdout(state, data, rows, purpose):
+    return dict(kind="final", purpose=purpose, target=data["result"]["tracks"],
+                sources=list(dict.fromkeys([data["ref"], *[row["ref"] for row in rows]])),
+                data_sha=data["sha256"]["features.npz"],
+                checkpoint_hashes=[row["sha256"]["checkpoint.pt"] for row in rows])
+
+
+def jobs_for(state, cfg):
+    plan = state["acceleration_plan"]
+    settings = cfg["acceleration"]
+    base = state["jobs"][plan["base"]]
+    selected = [state["jobs"][key] for key in plan["selected"]]
+    initial = completed(state, "final", purpose="balanced-base")
+    if not initial and not state.get("evaluation"):
+        alternatives = [state["jobs"][key] for key in plan["comparison"]]
+        spec = holdout(state, base, selected, "balanced-base")
+        spec["comparison_checkpoints"] = [row["sha256"]["checkpoint.pt"] for row in alternatives]
+        spec["sources"] = list(dict.fromkeys([*spec["sources"], *[row["ref"] for row in alternatives]]))
+        yield "evaluation", spec
+    shards = completed(state, "prepare", purpose="fresh-expansion")
+    previous = max(shards, key=lambda job:job["result"]["tracks"]) if shards else base
+    if not state.get("expansion") and previous["result"]["tracks"] < settings["next"]:
+        if not shards or previous["result"].get("time_limited"):
+            yield "expansion", dict(
+                kind="prepare", purpose="fresh-expansion", target=settings["next"],
+                fresh_split=not shards, parent_hash=previous["sha256"]["features.npz"],
+                sources=[cfg["legacy"]["features"],previous["ref"]])
+    if not initial or not initial[0]["result"].get("passed") or previous["result"]["tracks"] != settings["next"]:
+        return
+    if state.get("parallel"):
+        return
+    for width in settings["widths"]:
+        latest = cohort(state,cfg,settings["next"],settings["selection"],width)
+        if latest:
+            if not policy_result(latest,cfg)[0]:
+                break
+            selected = latest
+            continue
+        spec = scale_batch(state,cfg,previous,selected,width)
+        if spec:
+            yield "parallel", spec
+        return
+    if (selected[0]["spec"].get("width") and not state.get("evaluation")
+        and not completed(state,"final",purpose="expanded-ranking")):
+        yield "evaluation", holdout(state,previous,selected,"expanded-ranking")
+
+
+def scale_batch(state,cfg,data,parents,width):
+    trials = []
+    sources = [data["ref"]]
+    for parent in parents:
+        seed = parent["spec"]["seed"]
+        earlier = [row for row in completed(state,"trial",target=data["result"]["tracks"],method="balanced",seed=seed)
+                   if row["spec"].get("width")==width]
+        last = max(earlier,key=lambda row:row["result"]["epoch"]) if earlier else None
+        if last and (last["result"]["converged"] or last["result"]["epoch"]>=150):
+            continue
+        sources.append((last or parent)["ref"])
+        trials.append(dict(kind="trial",target=data["result"]["tracks"],method="balanced", seed=seed, width=width,
+                           data_sha=data["sha256"]["features.npz"],epochs=150,
+                           checkpoint_sha=last["sha256"]["checkpoint.pt"] if last else None,
+                           warm_sha=parent["sha256"]["checkpoint.pt"] if last is None else None))
+    if trials:
+        # Small heads are already faster end-to-end in CPU. Keep sampling
+        # throughput and elapsed time in reports before considering GPUs.
+        return dict(kind="batch", purpose="capacity", target=data["result"]["tracks"], method="balanced",
+                    device="cpu", work_seconds=1800, trials=trials, sources=list(dict.fromkeys(sources)))
+
+
+def stage_status(state, cfg):
+    initial = completed(state,"final",purpose="balanced-base")
+    shards = completed(state,"prepare",purpose="fresh-expansion")
+    completed_5000 = any(j["result"]["tracks"] == cfg["acceleration"]["next"] for j in shards)
+    if initial:
+        observations = state["progress"]
+        if "independent ranking evaluated" not in observations["training"]:
+            observations["training"].append("independent ranking evaluated")
+        final = completed(state,"final",purpose="expanded-ranking")
+        if any(job["result"].get("passed") for job in [*initial,*final]):
+            if "FP32 ranking ONNX parity in CPU" not in observations["validation"]:
+                observations["validation"].append("FP32 ranking ONNX parity in CPU")
+        if not initial[0]["result"].get("passed"):
+            state["reason"] = "Balanced evaluated below the independent promotion threshold; expansion remains data-only"
+        elif completed_5000:
+            state["reason"] = "Balanced qualified; train only the next width that passes fresh validation"
+    exhausted = shards and not max(shards,key=lambda job:job["result"]["tracks"])["result"].get("time_limited") and not completed_5000
+    if initial and (completed_5000 or exhausted) and not any(jobs_for(state,cfg)):
+        if not any(state.get(slot) for slot in ("evaluation","expansion","parallel","active")):
+            state.update(armed=False, phase="complete")
