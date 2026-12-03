@@ -16,7 +16,7 @@
 - training: pendiente
 - validation: pendiente
 
-Notebook activo: [v1 de emmanuel503xd/aurelis-intelligence-trial-ddac6d193a83fdec45de](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-trial-ddac6d193a83fdec45de/output) · INTENT
+Notebook activo: [v1 de emmanuel503xd/aurelis-intelligence-trial-ddac6d193a83fdec45de](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-trial-ddac6d193a83fdec45de/output) · ACCEPTED
 
 ## Salidas comprobadas
 
