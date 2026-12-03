@@ -5,6 +5,7 @@ package com.music.aurelis.playback
 
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.model.QueueTier
+import com.music.aurelis.data.settings.AutoplayDiscovery
 import com.music.aurelis.playback.QueueTimeline.asQueueEntry
 import com.music.aurelis.intelligence.AdaptiveTasteModel
 import kotlin.math.abs
@@ -28,6 +29,7 @@ internal object LocalAutoplayRanker {
         bpmFor: (Song) -> Double? = { null },
         intelligenceScores: Map<String, Double> = emptyMap(),
         dislikedUris: Set<String> = emptySet(),
+        discovery: AutoplayDiscovery = AutoplayDiscovery.BALANCED,
     ): List<Song> {
         if (limit <= 0 || seed.localUri.isNullOrBlank()) return emptyList()
         val excluded = existing.mapNotNullTo(HashSet()) { it.localUri }
@@ -73,8 +75,8 @@ internal object LocalAutoplayRanker {
                 // Stable tie-break avoids always choosing alphabetic first.
                 val rotation = (song.localUri.orEmpty().hashCode() xor
                     seed.videoId.hashCode() xor index).ushr(1) % 1000 / 1000.0
-                favorite + history + artistAffinity + bpmAffinity +
-                    tasteBoosts.getValue(song) - varietyPenalty + rotation
+                favorite + (history + artistAffinity) * discovery.familiarity + bpmAffinity +
+                    tasteBoosts.getValue(song) - varietyPenalty * discovery.diversity + rotation
             } ?: return chosen.map { it.asQueueEntry(QueueTier.AUTOPLAY) }
             chosen += best
             artistsSelected += best.artist.lowercase().trim()

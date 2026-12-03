@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_autoplay_local_discovery">ค้นพบเพลงในเครื่อง</string>
+    <string name="studio_autoplay_familiar">คุ้นเคย</string>
+    <string name="studio_autoplay_balanced">สมดุล</string>
+    <string name="studio_autoplay_explore">สำรวจ</string>
+</resources>

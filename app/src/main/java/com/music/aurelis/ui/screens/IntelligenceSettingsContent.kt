@@ -44,6 +44,7 @@ import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -75,11 +76,14 @@ import coil3.compose.AsyncImage
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import com.music.aurelis.R
+import com.music.aurelis.data.model.QueueTier
 import com.music.aurelis.data.stats.ListeningStats
 import com.music.aurelis.data.stats.RankedEntry
 import com.music.aurelis.data.stats.ReplayPeriod
 import com.music.aurelis.data.stats.ReplaySummary
 import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.data.settings.AutoplayDiscovery
+import com.music.aurelis.data.settings.AutoplayDiscoverySettings
 import com.music.aurelis.intelligence.IntelligenceBudget
 import com.music.aurelis.intelligence.IntelligenceDiagnostics
 import com.music.aurelis.intelligence.IntelligenceMemory
@@ -88,6 +92,8 @@ import com.music.aurelis.intelligence.IntelligencePerformanceMode
 import com.music.aurelis.intelligence.IntelligenceSnapshot
 import com.music.aurelis.intelligence.IntelligenceTasteSummary
 import com.music.aurelis.intelligence.NeuralPreferenceModel
+import com.music.aurelis.playback.rememberMediaController
+import com.music.aurelis.playback.rememberPlayerState
 import com.music.aurelis.ui.components.IosSwitch
 import com.music.aurelis.ui.components.BottomTab
 import com.music.aurelis.ui.components.FloatingBottomBar
@@ -434,7 +440,23 @@ private fun profileMinutes(minutes: Long): String = pluralStringResource(
 )
 
 @Composable
-internal fun IntelligenceAutoPlayContent(modelReady: Boolean, intelligenceEnabled: Boolean, autoplayEnabled: Boolean, personalized: Boolean, diagnostics: IntelligenceDiagnostics, reduceMotion: Boolean) {
+internal fun IntelligenceAutoPlayContent(
+    modelReady: Boolean,
+    intelligenceEnabled: Boolean,
+    autoplayEnabled: Boolean,
+    personalized: Boolean,
+    diagnostics: IntelligenceDiagnostics,
+    reduceMotion: Boolean,
+) {
+    val context = LocalContext.current
+    val playback = rememberPlayerState(rememberMediaController())
+    val queue = playback.queue
+    val queueIndex = playback.queueIndex
+    val preventRepeats by AppSettings.dontRepeatSuggestions.collectAsStateWithLifecycle()
+    val upcoming = remember(queue, queueIndex) {
+        queue.asSequence().drop((queueIndex + 1).coerceAtLeast(0))
+            .filter { it.queueTier == QueueTier.AUTOPLAY }.toList()
+    }
     SettingsGroup(topSpacing = 12.dp) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -477,7 +499,60 @@ internal fun IntelligenceAutoPlayContent(modelReady: Boolean, intelligenceEnable
             )
         }
     }
-    StudioMetricGrid(listOf(StudioMetric(R.string.intelligence_v2_autoplay_runs, diagnostics.autoplayRuns)), reduceMotion = reduceMotion)
+    SettingsGroup(topSpacing = 8.dp) {
+        SettingsRow(
+            title = stringResource(R.string.dont_repeat_songs),
+            subtitle = stringResource(R.string.dont_repeat_songs_subtitle),
+            trailing = { IosSwitch(checked = preventRepeats, onCheckedChange = AppSettings::setDontRepeatSuggestions) },
+            onClick = { AppSettings.setDontRepeatSuggestions(!preventRepeats) },
+        )
+    }
+    val discovery by AutoplayDiscoverySettings.mode.collectAsStateWithLifecycle()
+    LaunchedEffect(context) {
+        withContext(Dispatchers.IO) { AutoplayDiscoverySettings.load(context) }
+    }
+    SettingsGroup(header = stringResource(R.string.studio_autoplay_local_discovery)) {
+        AutoplayDiscovery.entries.forEachIndexed { index, option ->
+            if (index > 0) RowDivider()
+            val title = when (option) {
+                AutoplayDiscovery.FAMILIAR -> R.string.studio_autoplay_familiar
+                AutoplayDiscovery.BALANCED -> R.string.studio_autoplay_balanced
+                AutoplayDiscovery.EXPLORE -> R.string.studio_autoplay_explore
+            }
+            SettingsRow(
+                title = stringResource(title),
+                trailing = {
+                    RadioButton(selected = discovery == option, onClick = null)
+                },
+                onClick = { AutoplayDiscoverySettings.set(context, option) },
+            )
+        }
+    }
+    StudioMetricGrid(
+        listOf(
+            StudioMetric(R.string.intelligence_v2_autoplay_runs, diagnostics.autoplayRuns),
+            StudioMetric(R.string.queued, upcoming.size.toLong()),
+        ),
+        reduceMotion = reduceMotion,
+    )
+    if (upcoming.isNotEmpty()) SettingsGroup(header = stringResource(R.string.queue)) {
+        upcoming.take(5).forEachIndexed { index, song ->
+            if (index > 0) RowDivider()
+            SettingsRow(
+                title = song.title,
+                subtitle = song.artist,
+                iconContent = {
+                    AsyncImage(
+                        model = song.thumbnailUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(44.dp).clip(RoundedCornerShape(8.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                    )
+                },
+            )
+        }
+    }
     SettingsGroup(topSpacing = 12.dp) {
         SettingsRow(title = stringResource(R.string.intelligence_privacy), subtitle = stringResource(R.string.intelligence_privacy_description), subtitleMaxLines = Int.MAX_VALUE)
     }

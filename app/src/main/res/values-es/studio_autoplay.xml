@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_autoplay_local_discovery">Descubrimiento de música local</string>
+    <string name="studio_autoplay_familiar">Familiar</string>
+    <string name="studio_autoplay_balanced">Equilibrado</string>
+    <string name="studio_autoplay_explore">Explorar</string>
+</resources>

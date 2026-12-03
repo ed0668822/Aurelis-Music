@@ -14,6 +14,8 @@ import com.music.aurelis.data.OfflinePlaylists
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.stats.ListeningStats
 import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.data.settings.AutoplayDiscovery
+import com.music.aurelis.data.settings.AutoplayDiscoverySettings
 import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.intelligence.AcousticSignature
 import com.music.aurelis.intelligence.IntelligenceBudget
@@ -74,13 +76,15 @@ internal object LocalAutoplaySource {
         fun bpm(song: Song) = cached(song)?.bpm?.takeIf { it in 45.0..230.0 }
 
         val snapshot = IntelligenceMemory.snapshot.value
+        val discovery = AutoplayDiscoverySettings.load(context)
         val disliked = snapshot.tracks.keys.filterTo(HashSet()) { snapshot.tracks[it]?.rating == -1 }
         val baseline = LocalAutoplayRanker.suggest(
             seed, pool, existing, liked, replayCounts, limit, bpmFor = ::bpm,
             dislikedUris = disliked,
+            discovery = discovery,
         )
         val policy = policy() ?: return@withContext LocalAutoplaySuggestions(LocalMediaRepository.present(context, baseline))
-        if (snapshot.revision != policy.revision) {
+        if (snapshot.revision != policy.revision || discovery != policy.discovery) {
             return@withContext LocalAutoplaySuggestions(LocalMediaRepository.present(context, baseline))
         }
         val budget = IntelligenceBudget.resolve(context, policy.performance)
@@ -116,6 +120,7 @@ internal object LocalAutoplaySource {
                     bpmFor = if (hasTransitionHints) ({ null }) else ::bpm,
                     intelligenceScores = ranking.associate { it.candidate.id to it.score },
                     dislikedUris = disliked,
+                    discovery = discovery,
                 )
             }
             chosen to snapshot.neural(budget.examples)
@@ -138,6 +143,7 @@ internal object LocalAutoplaySource {
             IntelligenceMemory.snapshot.value.revision,
             AppSettings.intelligencePerformance.value,
             AppSettings.smartFadeEnabled.value && !BitPerfectOutput.status.value.active,
+            AutoplayDiscoverySettings.mode.value,
         )
     }
 
@@ -260,6 +266,7 @@ internal data class LocalAutoplayPolicy(
     val revision: Long,
     val performance: IntelligencePerformanceMode,
     val autoMix: Boolean,
+    val discovery: AutoplayDiscovery = AutoplayDiscovery.BALANCED,
 )
 
 internal data class LocalAutoplaySuggestions(
@@ -270,6 +277,9 @@ internal data class LocalAutoplaySuggestions(
 ) {
     fun usesPersonalization(livePolicy: LocalAutoplayPolicy?) = policy != null && livePolicy == policy
 
-    fun select(livePolicy: LocalAutoplayPolicy?): List<Song> =
-        if (usesPersonalization(livePolicy)) personalized else baseline
+    fun select(livePolicy: LocalAutoplayPolicy?): List<Song> {
+        val chosen = if (usesPersonalization(livePolicy)) personalized else baseline
+        val latest = IntelligenceMemory.snapshot.value
+        return chosen.filterNot { it.localUri?.let(latest.tracks::get)?.rating == -1 }
+    }
 }

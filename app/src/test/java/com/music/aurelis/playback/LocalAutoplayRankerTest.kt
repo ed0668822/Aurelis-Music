@@ -5,6 +5,7 @@ package com.music.aurelis.playback
 
 import com.music.aurelis.data.model.QueueTier
 import com.music.aurelis.data.model.Song
+import com.music.aurelis.data.settings.AutoplayDiscovery
 import com.music.aurelis.intelligence.AdaptiveTasteModel
 import com.music.aurelis.intelligence.IntelligencePerformanceMode
 import com.music.aurelis.intelligence.TasteEvidence
@@ -77,6 +78,19 @@ class LocalAutoplayRankerTest {
         assertTrue(result.take(2).map { it.artist }.distinct().size == 2)
     }
 
+    @Test fun discoveryModeChangesTheBalanceBetweenFamiliarityAndDiversity() {
+        val seed = track("seed", "A")
+        val familiar = track("familiar", "A")
+        val newArtist = track("unfamiliar", "B")
+        val queue = listOf(track("queued", "A"))
+        fun chosen(mode: AutoplayDiscovery) = LocalAutoplayRanker.suggest(
+            seed, listOf(familiar, newArtist), queue, emptySet(), emptyMap(), 1, discovery = mode,
+        ).single().localUri
+
+        assertEquals(familiar.localUri, chosen(AutoplayDiscovery.FAMILIAR))
+        assertEquals(newArtist.localUri, chosen(AutoplayDiscovery.EXPLORE))
+    }
+
     @Test fun learnedTastePromotesUnheardTrackFromPreferredArtist() {
         val seed = track("seed", "A")
         val preferred = track("new", "B")
@@ -140,6 +154,7 @@ class LocalAutoplayRankerTest {
         assertEquals(ordinary, result.select(null))
         assertEquals(ordinary, result.select(original.copy(revision = 8)))
         assertEquals(ordinary, result.select(original.copy(autoMix = false)))
+        assertEquals(ordinary, result.select(original.copy(discovery = AutoplayDiscovery.EXPLORE)))
         assertEquals(ordinary, result.select(original.copy(performance = IntelligencePerformanceMode.REDUCED)))
     }
 

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_autoplay_local_discovery">ローカル音楽の発見</string>
+    <string name="studio_autoplay_familiar">なじみ重視</string>
+    <string name="studio_autoplay_balanced">バランス</string>
+    <string name="studio_autoplay_explore">探索</string>
+</resources>

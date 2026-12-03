@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_autoplay_local_discovery">本機音樂探索</string>
+    <string name="studio_autoplay_familiar">熟悉</string>
+    <string name="studio_autoplay_balanced">均衡</string>
+    <string name="studio_autoplay_explore">探索</string>
+</resources>

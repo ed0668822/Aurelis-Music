@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_autoplay_local_discovery">Khám phá nhạc trên thiết bị</string>
+    <string name="studio_autoplay_familiar">Quen thuộc</string>
+    <string name="studio_autoplay_balanced">Cân bằng</string>
+    <string name="studio_autoplay_explore">Khám phá</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_autoplay_local_discovery">로컬 음악 탐색</string>
+    <string name="studio_autoplay_familiar">익숙한 음악</string>
+    <string name="studio_autoplay_balanced">균형</string>
+    <string name="studio_autoplay_explore">탐색</string>
+</resources>

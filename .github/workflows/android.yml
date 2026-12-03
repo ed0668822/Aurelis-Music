@@ -247,6 +247,9 @@ jobs:
       - name: B20 | Validate lyrics sharing translations
         run: python3 scripts/verify_b20_locales.py
 
+      - name: Validate Studio translations
+        run: python3 scripts/verify_studio_locales.py
+
       - name: Upload stability reports
         if: always()
         uses: actions/upload-artifact@v6

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_autoplay_local_discovery">Penemuan musik lokal</string>
+    <string name="studio_autoplay_familiar">Familier</string>
+    <string name="studio_autoplay_balanced">Seimbang</string>
+    <string name="studio_autoplay_explore">Jelajahi</string>
+</resources>
