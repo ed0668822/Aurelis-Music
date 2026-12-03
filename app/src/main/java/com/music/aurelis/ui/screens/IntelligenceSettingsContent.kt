@@ -1428,7 +1428,12 @@ internal fun StudioServiceOverview(
 }
 
 @Composable
-internal fun StudioModelOverview(modelReady: Boolean, state: Int, reduceMotion: Boolean) {
+internal fun StudioModelOverview(
+    modelReady: Boolean,
+    state: Int,
+    reduceMotion: Boolean,
+    showCapabilities: Boolean = true,
+) {
     val colors = MaterialTheme.colorScheme
     SettingsGroup(topSpacing = 12.dp) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
@@ -1444,9 +1449,11 @@ internal fun StudioModelOverview(modelReady: Boolean, state: Int, reduceMotion: 
             }
         }
     }
-    SettingsGroup(topSpacing = 8.dp) {
-        SettingsRow(title = stringResource(R.string.studio_model_capabilities),
-            subtitle = stringResource(R.string.studio_model_capabilities_note), subtitleMaxLines = Int.MAX_VALUE)
+    if (showCapabilities) {
+        SettingsGroup(topSpacing = 8.dp) {
+            SettingsRow(title = stringResource(R.string.studio_model_capabilities),
+                subtitle = stringResource(R.string.studio_model_capabilities_note), subtitleMaxLines = Int.MAX_VALUE)
+        }
     }
 }
 

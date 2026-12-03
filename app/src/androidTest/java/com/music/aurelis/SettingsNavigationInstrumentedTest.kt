@@ -365,27 +365,27 @@ class SettingsNavigationInstrumentedTest {
                 }
                 val root = automation.rootInActiveWindow
                 if (match(root)) return
-                val moved = scrollStudioContent(automation, root, forward)
-                SystemClock.sleep(220)
+                val moved = scrollStudioContent(automation, root, forward, preferGesture = step % 2 == 1)
+                SystemClock.sleep(240)
                 if (match(automation.rootInActiveWindow)) return
-                if (!moved) break
+                if (!moved && step >= 2) break
             }
         }
         throw AssertionError("No visible $kind labelled '$label' after bidirectional scrolling")
     }
 
     private fun scrollStudioContent(
-        automation: UiAutomation, root: AccessibilityNodeInfo?, forward: Boolean,
+        automation: UiAutomation, root: AccessibilityNodeInfo?, forward: Boolean, preferGesture: Boolean,
     ): Boolean {
         if (root == null) return false
         val node = findStudioScrollNode(root)
         val action = if (forward) AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD
             else AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD
-        if (node != null) {
-            // Don't swipe when the semantic scroll node reports an endpoint.
-            return node.actionList.contains(action) && node.performAction(action.id)
-        }
-        val bounds = Rect().also(root::getBoundsInScreen)
+        // A nested Compose node can accept an accessibility scroll while a
+        // page is settling without advancing the visible document. Also try
+        // the same swipe a listener can use on the scroll viewport.
+        if (!preferGesture && node?.actionList?.contains(action) == true && node.performAction(action.id)) return true
+        val bounds = Rect().also((node ?: root)::getBoundsInScreen)
         if (bounds.height() < 30) return false
         val lower = bounds.top + (bounds.height() * 0.58).toInt()
         val upper = bounds.top + (bounds.height() * 0.22).toInt()

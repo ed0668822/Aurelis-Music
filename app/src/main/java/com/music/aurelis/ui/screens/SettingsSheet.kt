@@ -764,6 +764,7 @@ fun SettingsScreen(
                         intelligencePlaybackParent = IntelligenceSettingsPage.ADVANCED
                         intelligencePage = IntelligenceSettingsPage.AUTOMIX
                     })
+                StudioModelOverview(modelReady, aiState, studioReduceMotion, showCapabilities = false)
                 StudioEngineLinks(
                     onDiagnostics = { intelligencePage = IntelligenceSettingsPage.DIAGNOSTICS },
                     onResources = { intelligencePage = IntelligenceSettingsPage.RESOURCES },
@@ -773,7 +774,6 @@ fun SettingsScreen(
                         intelligencePage = IntelligenceSettingsPage.PRIVACY
                     },
                 )
-                StudioModelOverview(modelReady, aiState, studioReduceMotion)
                 IntelligenceAdvancedContent(
                     enabled = intelligenceEnabled,
                     personalizeHome = intelligenceHome,
