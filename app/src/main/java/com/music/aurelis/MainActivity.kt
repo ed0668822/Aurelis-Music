@@ -928,6 +928,7 @@ private fun AurelisApp(
     )
 
     val homeState by viewModel.home.collectAsStateWithLifecycle()
+    val homeNewReleases by viewModel.homeNewReleases.collectAsStateWithLifecycle()
     val hideRecents by AppSettings.hideRecents.collectAsStateWithLifecycle()
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
     val hideTopPicks by AppSettings.hideTopPicks.collectAsStateWithLifecycle()
@@ -1049,6 +1050,13 @@ private fun AurelisApp(
     // them.
     val downloadedMusicSort by AppSettings.downloadedMusicSort.collectAsStateWithLifecycle()
     val localMusicSort by AppSettings.localMusicSort.collectAsStateWithLifecycle()
+    val localMusicCategorySorts by AppSettings.localMusicCategorySorts.collectAsStateWithLifecycle()
+    fun localMusicCategorySort(tab: LocalFolderTab): LocalMusicSort =
+        localMusicCategorySorts[tab.name] ?: if (tab == LocalFolderTab.ARTISTS) {
+            localMusicSort.takeIf { it == LocalMusicSort.TITLE_DESC } ?: LocalMusicSort.TITLE_ASC
+        } else {
+            localMusicSort
+        }
     val downloadedMusicViewType by AppSettings.downloadedMusicViewType.collectAsStateWithLifecycle()
     val localMusicViewType by AppSettings.localMusicViewType.collectAsStateWithLifecycle()
     val folderSortOf: (String) -> LocalMusicSort = { id ->
@@ -1058,6 +1066,7 @@ private fun AurelisApp(
         if (id == "local:downloads") downloadedMusicViewType else localMusicViewType
     }
     var folderMenuOpen by remember { mutableStateOf(false) }
+    var inlineSortCategory by remember { mutableStateOf<LocalFolderTab?>(null) }
     // Whether the open release page's filter box is up. Held out here with the
     // sort control because the button that opens it sits in the top bar beside
     // it, and reset with the page so a filter never follows you to the next one.
@@ -2384,7 +2393,7 @@ private fun AurelisApp(
     val localOnlyPlaylistGroups = remember(offlinePlaylists) { offlinePlaylists.map { it.toGroup() } }
     fun localMusicFolder(state: LocalFolderState) = LocalFolder(
         state = state,
-        sort = localMusicSort,
+        sort = localMusicCategorySort(state.tab),
         viewType = localMusicViewType,
         tabs = LocalFolderTab.DEVICE_HOME,
         playlists = localOnlyPlaylistGroups,
@@ -3345,6 +3354,10 @@ private fun AurelisApp(
                                 },
                                 onSongLongPress = { openSongMenu(it) },
                                 onSongSwipe = onSongSwipe,
+                                onSort = {
+                                    inlineSortCategory = folderState.tab
+                                    folderMenuOpen = true
+                                },
                             )
                         } else if (pageRoute == AppRoute.Downloads) {
                             DownloadManagerPage(
@@ -3693,6 +3706,7 @@ private fun AurelisApp(
                                 loadingMore = homeLoadingMore,
                                 recentlyPlayedLoading = homeRecentlyPlayedLoading && !hideRecents,
                                 showDailyPicks = !hideTopPicks,
+                                newReleaseShelves = homeNewReleases,
                                 libraryShelves = (libraryState as? UiState.Success)?.data?.shelves.orEmpty(),
                                 localAlbums = discovery.localAlbumsForPicks,
                                 favorites = discovery.favoriteSongsForPicks,
@@ -3999,7 +4013,10 @@ private fun AurelisApp(
                                         },
                                         onSongLongPress = { openSongMenu(it) },
                                         onSongSwipe = onSongSwipe,
-                                        onSort = { folderMenuOpen = true },
+                                        onSort = {
+                                            inlineSortCategory = libraryLocalFolderState.tab
+                                            folderMenuOpen = true
+                                        },
                                     ),
                                 )
                             }
@@ -5137,6 +5154,7 @@ private fun AurelisApp(
                         showReplayShare = true
                     },
                     paused = showReplayShare,
+                    reduceMotion = reducePlayerMotion,
                 )
             }
         }
@@ -5888,29 +5906,38 @@ private fun AurelisApp(
         }
 
         val menuFolder = when {
-            route == AppRoute.LocalMusicHome || currentFeed == MainViewModel.Feed.LIBRARY -> "local:all"
+            inlineSortCategory != null || route == AppRoute.LocalMusicHome -> "local:all"
             else -> detail?.browseId?.takeIf { it.isDeviceFolder() }
         }
         if (folderMenuOpen && menuFolder != null) {
-            BackHandler { folderMenuOpen = false }
+            val category = inlineSortCategory
+            val dismiss = {
+                folderMenuOpen = false
+                inlineSortCategory = null
+            }
+            BackHandler(onBack = dismiss)
             val downloadsFolder = menuFolder == "local:downloads"
             val viewType = folderViewTypeOf(menuFolder)
             FrostedFolderMenu(
                 hazeState = hazeState,
-                sort = folderSortOf(menuFolder),
+                sort = category?.let(::localMusicCategorySort) ?: folderSortOf(menuFolder),
                 viewType = viewType,
+                sortOptions = if (category == LocalFolderTab.ARTISTS) {
+                    listOf(LocalMusicSort.TITLE_ASC, LocalMusicSort.TITLE_DESC)
+                } else LocalMusicSort.entries,
                 onSort = { option ->
                     if (downloadsFolder) AppSettings.setDownloadedMusicSort(option)
+                    else if (category != null) AppSettings.setLocalMusicCategorySort(category.name, option)
                     else AppSettings.setLocalMusicSort(option)
-                    folderMenuOpen = false
+                    dismiss()
                 },
                 onToggleViewType = {
                     val next = if (viewType == LibraryViewType.GRID) LibraryViewType.LIST else LibraryViewType.GRID
                     if (downloadsFolder) AppSettings.setDownloadedMusicViewType(next)
                     else AppSettings.setLocalMusicViewType(next)
-                    folderMenuOpen = false
+                    dismiss()
                 },
-                onDismiss = { folderMenuOpen = false },
+                onDismiss = dismiss,
             )
         }
 
@@ -6440,6 +6467,7 @@ private fun FrostedFolderMenu(
     onSort: (LocalMusicSort) -> Unit,
     onToggleViewType: () -> Unit,
     onDismiss: () -> Unit,
+    sortOptions: List<LocalMusicSort>,
 ) {
     FrostedMenuPanel(hazeState = hazeState, onDismiss = onDismiss) {
         val grid = viewType == LibraryViewType.GRID
@@ -6454,7 +6482,7 @@ private fun FrostedFolderMenu(
             thickness = 0.5.dp,
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
         )
-        LocalMusicSort.entries.forEach { option ->
+        sortOptions.forEach { option ->
             FrostedMenuRow(
                 label = option.localizedLabel(),
                 checked = option == sort,

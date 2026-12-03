@@ -152,6 +152,7 @@ fun HomeScreen(
     currentSong: Song? = null,
     isPlaying: Boolean = false,
     showDailyPicks: Boolean = false,
+    newReleaseShelves: List<HomeShelf> = emptyList(),
     favorites: List<Song> = emptyList(),
     libraryShelves: List<HomeShelf> = emptyList(),
     localAlbums: List<ShelfItem> = emptyList(),
@@ -217,6 +218,7 @@ fun HomeScreen(
                     DailyPicksShelf(
                         feed = (state as? UiState.Success)?.data.orEmpty(),
                         library = libraryShelves,
+                        newReleaseShelves = newReleaseShelves,
                         localAlbums = localAlbums,
                         favorites = favorites,
                         taste = dailyPicksTaste,
@@ -225,6 +227,8 @@ fun HomeScreen(
                         longPress = onItemLongPress,
                         intelligenceMixTitle = intelligenceMixTitle,
                         playIntelligence = onPlayIntelligenceMix,
+                        playMood = onMoodClick?.takeIf { offlineBanner == null },
+                        online = offlineBanner == null,
                     )
                 }
             }

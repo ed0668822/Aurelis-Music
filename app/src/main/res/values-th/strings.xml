@@ -1655,4 +1655,13 @@
     <string name="intelligence_model_beta_no_update">ไม่มีโมเดลใหม่</string>
     <string name="intelligence_model_beta_queued">กำลังรอ Wi-Fi แบตเตอรี่ และพื้นที่จัดเก็บ</string>
     <string name="intelligence_model_beta_manual">เลือกดาวน์โหลดเบต้าผ่าน Wi-Fi ได้ โมเดลจะยังไม่เปิดใช้งาน</string>
+    <string name="rewind_open_story">ดูสรุปการฟังประจำปี</string>
+    <string name="rewind_monthly_activity">การฟังรายเดือน</string>
+    <string name="rewind_year_highlights">ไฮไลต์ประจำปี</string>
+    <string name="rewind_first_song">เพลงแรกของปี</string>
+    <string name="rewind_repeat">เพลงที่เล่นมากที่สุดในวันเดียว</string>
+    <string name="rewind_loyal_artist">ศิลปินที่ฟังเป็นจำนวนวันมากที่สุด</string>
+    <string name="rewind_discoveries">ศิลปินที่ค้นพบ</string>
+    <string name="rewind_streak">สถิติการฟังต่อเนื่องยาวนานที่สุด</string>
+    <string name="rewind_days">%1$s วัน</string>
 </resources>

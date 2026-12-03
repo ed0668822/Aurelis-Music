@@ -721,6 +721,7 @@ object AppSettings {
     /** Last Local Music category, preserved across app restarts. */
     val localMusicTab = MutableStateFlow("SONGS")
     val localMusicSort = MutableStateFlow(LocalMusicSort.TITLE_ASC)
+    val localMusicCategorySorts = MutableStateFlow<Map<String, LocalMusicSort>>(emptyMap())
     val downloadedMusicSort = MutableStateFlow(LocalMusicSort.TITLE_ASC)
     val localMusicViewType = MutableStateFlow(LibraryViewType.LIST)
     val downloadedMusicViewType = MutableStateFlow(LibraryViewType.LIST)
@@ -1212,6 +1213,10 @@ object AppSettings {
             ?.takeIf { it in setOf("SONGS", "ARTISTS", "ALBUMS", "PLAYLISTS", "FOLDERS") }
             ?: "SONGS"
         localMusicSort.value = readLocalMusicSort(KEY_LOCAL_MUSIC_SORT)
+        localMusicCategorySorts.value = localMusicSortCategories.mapNotNull { category ->
+            val saved = prefs.getString("${KEY_LOCAL_MUSIC_SORT}_$category", null)
+            LocalMusicSort.entries.firstOrNull { it.name == saved }?.let { category to it }
+        }.toMap()
         downloadedMusicSort.value = readLocalMusicSort(KEY_DOWNLOADED_MUSIC_SORT)
         localMusicViewType.value = readLibraryViewType(KEY_LOCAL_MUSIC_VIEW_TYPE)
         downloadedMusicViewType.value = readLibraryViewType(KEY_DOWNLOADED_MUSIC_VIEW_TYPE)
@@ -2244,6 +2249,12 @@ object AppSettings {
         prefs.edit().putString(KEY_LOCAL_MUSIC_SORT, value.name).apply()
     }
 
+    fun setLocalMusicCategorySort(category: String, value: LocalMusicSort) {
+        if (category !in localMusicSortCategories) return
+        localMusicCategorySorts.value = localMusicCategorySorts.value + (category to value)
+        prefs.edit().putString("${KEY_LOCAL_MUSIC_SORT}_$category", value.name).apply()
+    }
+
     fun setDownloadedMusicSort(value: LocalMusicSort) {
         downloadedMusicSort.value = value
         prefs.edit().putString(KEY_DOWNLOADED_MUSIC_SORT, value.name).apply()
@@ -2642,6 +2653,7 @@ object AppSettings {
     private const val KEY_LOCAL_MUSIC_TAB = "local_music_tab"
     private const val KEY_LOCAL_MUSIC_POSITION = "local_music_position"
     private const val KEY_LOCAL_MUSIC_SORT = "local_music_sort"
+    private val localMusicSortCategories = setOf("SONGS", "ARTISTS", "ALBUMS")
     private const val KEY_DOWNLOADED_MUSIC_SORT = "downloaded_music_sort"
     private const val KEY_LIBRARY_SORT = "library_sort"
     private const val KEY_DETAIL_SONG_SORTS = "detail_song_sorts"

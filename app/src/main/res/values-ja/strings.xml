@@ -1650,4 +1650,13 @@
     <string name="intelligence_model_beta_no_update">新しいモデルはありません</string>
     <string name="intelligence_model_beta_queued">Wi-Fi、バッテリー、空き容量を確認中</string>
     <string name="intelligence_model_beta_manual">Wi-Fi 経由でベータ版を任意でダウンロードできます。モデルは無効のままです。</string>
+    <string name="rewind_open_story">年間リプレイを見る</string>
+    <string name="rewind_monthly_activity">月別の再生時間</string>
+    <string name="rewind_year_highlights">今年のハイライト</string>
+    <string name="rewind_first_song">今年最初に聴いた曲</string>
+    <string name="rewind_repeat">1日で最も再生した曲</string>
+    <string name="rewind_loyal_artist">聴いた日数が最も多いアーティスト</string>
+    <string name="rewind_discoveries">新しく見つけたアーティスト</string>
+    <string name="rewind_streak">最長の連続試聴日数</string>
+    <string name="rewind_days">%1$s日</string>
 </resources>

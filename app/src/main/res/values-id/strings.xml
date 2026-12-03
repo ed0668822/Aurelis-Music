@@ -1649,4 +1649,13 @@
     <string name="intelligence_model_beta_no_update">Tidak ada model baru</string>
     <string name="intelligence_model_beta_queued">Menunggu Wi-Fi, baterai, dan penyimpanan</string>
     <string name="intelligence_model_beta_manual">Unduhan Beta opsional lewat Wi-Fi. Model tetap nonaktif.</string>
+    <string name="rewind_open_story">Lihat kilas balik tahunan</string>
+    <string name="rewind_monthly_activity">Aktivitas mendengarkan per bulan</string>
+    <string name="rewind_year_highlights">Sorotan tahun ini</string>
+    <string name="rewind_first_song">Lagu pertama tahun ini</string>
+    <string name="rewind_repeat">Paling sering diputar dalam satu hari</string>
+    <string name="rewind_loyal_artist">Artis yang didengarkan pada hari terbanyak</string>
+    <string name="rewind_discoveries">Artis yang ditemukan</string>
+    <string name="rewind_streak">Rekor hari mendengarkan berturut-turut</string>
+    <string name="rewind_days">%1$s hari</string>
 </resources>

@@ -1701,4 +1701,13 @@
     <string name="intelligence_model_beta_no_update">אין מודל חדש זמין</string>
     <string name="intelligence_model_beta_queued">בהמתנה ל-Wi-Fi, לסוללה ולשטח אחסון</string>
     <string name="intelligence_model_beta_manual">הורדת בטא אופציונלית ב-Wi-Fi. המודל נשאר לא פעיל.</string>
+    <string name="rewind_open_story">הצגת סיכום השנה</string>
+    <string name="rewind_monthly_activity">האזנה לפי חודש</string>
+    <string name="rewind_year_highlights">רגעי השיא של השנה</string>
+    <string name="rewind_first_song">השיר הראשון של השנה</string>
+    <string name="rewind_repeat">השיר שהושמע הכי הרבה ביום אחד</string>
+    <string name="rewind_loyal_artist">האמן שנשמע במספר הימים הגדול ביותר</string>
+    <string name="rewind_discoveries">אמנים שהתגלו</string>
+    <string name="rewind_streak">רצף ההאזנה הארוך ביותר</string>
+    <string name="rewind_days">%1$s ימים</string>
 </resources>

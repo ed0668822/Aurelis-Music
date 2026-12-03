@@ -1707,4 +1707,13 @@
     <string name="intelligence_model_beta_no_update">Новой модели нет</string>
     <string name="intelligence_model_beta_queued">Ожидание Wi-Fi, заряда и свободного места</string>
     <string name="intelligence_model_beta_manual">Бета-версию можно скачать по Wi-Fi. Модель останется неактивной.</string>
+    <string name="rewind_open_story">Посмотреть итоги года</string>
+    <string name="rewind_monthly_activity">Прослушивание по месяцам</string>
+    <string name="rewind_year_highlights">Главное за год</string>
+    <string name="rewind_first_song">Первая песня года</string>
+    <string name="rewind_repeat">Самая популярная песня за один день</string>
+    <string name="rewind_loyal_artist">Исполнитель, которого слушали больше всего дней</string>
+    <string name="rewind_discoveries">Открытые исполнители</string>
+    <string name="rewind_streak">Самая длинная серия прослушиваний</string>
+    <string name="rewind_days">Дней: %1$s</string>
 </resources>

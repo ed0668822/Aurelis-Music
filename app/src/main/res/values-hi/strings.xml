@@ -1673,4 +1673,13 @@
     <string name="intelligence_model_beta_no_update">कोई नया मॉडल उपलब्ध नहीं है</string>
     <string name="intelligence_model_beta_queued">वाई-फ़ाई, बैटरी और स्टोरेज की प्रतीक्षा</string>
     <string name="intelligence_model_beta_manual">वाई-फ़ाई से वैकल्पिक बीटा डाउनलोड। मॉडल निष्क्रिय रहेगा।</string>
+    <string name="rewind_open_story">साल का संगीत सारांश देखें</string>
+    <string name="rewind_monthly_activity">महीने के अनुसार सुनना</string>
+    <string name="rewind_year_highlights">साल की खास झलकियाँ</string>
+    <string name="rewind_first_song">साल का पहला गाना</string>
+    <string name="rewind_repeat">एक दिन में सबसे ज़्यादा सुना गया गाना</string>
+    <string name="rewind_loyal_artist">सबसे ज़्यादा दिनों में सुना गया कलाकार</string>
+    <string name="rewind_discoveries">नए मिले कलाकार</string>
+    <string name="rewind_streak">लगातार सुनने की सबसे लंबी अवधि</string>
+    <string name="rewind_days">%1$s दिन</string>
 </resources>

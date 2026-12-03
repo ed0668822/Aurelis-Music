@@ -1651,4 +1651,13 @@
     <string name="intelligence_model_beta_no_update">沒有新模型</string>
     <string name="intelligence_model_beta_queued">正在等待 Wi-Fi、電量和儲存空間</string>
     <string name="intelligence_model_beta_manual">可選擇透過 Wi-Fi 下載 Beta 版。模型仍維持停用。</string>
+    <string name="rewind_open_story">查看年終回顧</string>
+    <string name="rewind_monthly_activity">每月聆聽情況</string>
+    <string name="rewind_year_highlights">年度亮點</string>
+    <string name="rewind_first_song">今年聆聽的第一首歌</string>
+    <string name="rewind_repeat">單日播放最多的歌曲</string>
+    <string name="rewind_loyal_artist">聆聽天數最多的藝人</string>
+    <string name="rewind_discoveries">發掘的藝人</string>
+    <string name="rewind_streak">最長連續聆聽紀錄</string>
+    <string name="rewind_days">%1$s 天</string>
 </resources>

@@ -1546,4 +1546,13 @@
     <string name="intelligence_model_beta_no_update">No new model available</string>
     <string name="intelligence_model_beta_queued">Waiting for Wi-Fi, battery and storage</string>
     <string name="intelligence_model_beta_manual">Optional Beta download over Wi-Fi. The model stays inactive.</string>
+    <string name="rewind_open_story">Play Year-End Rewind</string>
+    <string name="rewind_monthly_activity">Listening by month</string>
+    <string name="rewind_year_highlights">Highlights of the year</string>
+    <string name="rewind_first_song">First song of the year</string>
+    <string name="rewind_repeat">Most played in one day</string>
+    <string name="rewind_loyal_artist">Artist heard on the most days</string>
+    <string name="rewind_discoveries">Artists discovered</string>
+    <string name="rewind_streak">Longest listening streak</string>
+    <string name="rewind_days">%1$s days</string>
 </resources>

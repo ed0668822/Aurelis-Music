@@ -78,7 +78,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.pluralStringResource
@@ -93,6 +92,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.music.aurelis.R
+import com.music.aurelis.ui.components.lightweightLiquidGlass
 import com.music.aurelis.data.LocalGroup
 import com.music.aurelis.data.LocalGroups
 import com.music.aurelis.data.OfflinePlaylists
@@ -505,10 +505,11 @@ internal fun LocalMusicHomeScreen(
     onShuffle: (List<Song>) -> Unit,
     onSongLongPress: (Song) -> Unit,
     onSongSwipe: (Song) -> Unit,
+    onSort: (() -> Unit)? = null,
 ) {
     val items = rememberLocalMusicItems(
         deviceSongs, canRead, folder, likedUris, currentSong, isPlaying, palette, columns,
-        onRequestPermission, onPlay, onShuffle, onSongLongPress, onSongSwipe,
+        onRequestPermission, onPlay, onShuffle, onSongLongPress, onSongSwipe, onSort,
     )
     LazyColumn(
         state = listState,
@@ -553,22 +554,21 @@ internal fun rememberLocalMusicItems(
     }
     val colors = MaterialTheme.colorScheme
     val cover = if (canRead && deviceSongs != null && songs.isNotEmpty()) localArtwork(todayCover) else null
-    val coverAccent = rememberArtworkPalette(cover).accent
-    val sectionTint = if (onSort == null) Color.Transparent else
-        coverAccent.copy(alpha = 0.06f).compositeOver(colors.surface)
+    val sectionTint = Color.Transparent
     val sectionPalette = if (onSort == null) palette else palette.copy(
-        accent = coverAccent,
+        accent = colors.primary,
         onBackground = colors.onSurface,
         onBackgroundVariant = colors.onSurfaceVariant,
         divider = colors.outlineVariant,
     )
+    val showSort = tab in listOf(LocalFolderTab.SONGS, LocalFolderTab.ARTISTS, LocalFolderTab.ALBUMS)
 
     return {
         item(key = "local-home-hero") {
             LocalMusicHeader(
                 total = songs.size,
                 artwork = cover,
-                accent = coverAccent,
+                accent = colors.primary,
                 sectionTint = sectionTint,
                 canRead = canRead,
                 loading = deviceSongs == null,
@@ -576,7 +576,8 @@ internal fun rememberLocalMusicItems(
                 onPlay = { if (songs.isNotEmpty()) onPlay(songs, 0) },
                 onShuffle = { onShuffle(songs) },
                 onRequestPermission = onRequestPermission,
-                onSort = onSort,
+                onSort = onSort?.takeIf { showSort },
+                sort = folder.sort,
             )
         }
         if (canRead && deviceSongs != null) {
@@ -618,14 +619,17 @@ private fun LocalMusicHeader(
     onShuffle: () -> Unit,
     onRequestPermission: () -> Unit,
     onSort: (() -> Unit)?,
+    sort: LocalMusicSort,
 ) {
     val colors = MaterialTheme.colorScheme
-    val heroBackground = accent.copy(alpha = 0.24f).compositeOver(colors.surfaceContainer)
+    val shape = RoundedCornerShape(26.dp)
+    val heroTint = accent.copy(alpha = 0.12f)
+    val heroBackground = colors.surfaceContainer.copy(alpha = 0.76f)
     Column(
         Modifier.fillMaxWidth().background(sectionTint).padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(heroBackground)) {
+        Box(Modifier.fillMaxWidth().lightweightLiquidGlass(shape, heroBackground)) {
             Crossfade(
                 targetState = artwork,
                 modifier = Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.55f).height(178.dp),
@@ -644,9 +648,9 @@ private fun LocalMusicHeader(
             Box(
                 Modifier.matchParentSize().background(
                     Brush.horizontalGradient(
-                        0f to colors.surfaceContainer,
-                        0.46f to heroBackground,
-                        1f to heroBackground.copy(alpha = if (artwork == null) 1f else 0.36f),
+                        0f to heroTint,
+                        0.46f to heroTint,
+                        1f to if (artwork == null) Color.Transparent else colors.surface.copy(alpha = 0.66f),
                     ),
                 ),
             )
@@ -654,18 +658,7 @@ private fun LocalMusicHeader(
                 Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 22.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
-                Row(
-                    Modifier.fillMaxWidth().heightIn(min = 23.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Rounded.MusicNote, null, tint = colors.onSurface, modifier = Modifier.size(23.dp))
-                    if (onSort != null && canRead && !loading && total > 0) {
-                        Spacer(Modifier.weight(1f))
-                        IconButton(onClick = onSort) {
-                            Icon(Icons.Rounded.Sort, stringResource(R.string.sort_music), tint = colors.onSurface)
-                        }
-                    }
-                }
+                Icon(Icons.Rounded.MusicNote, null, tint = colors.primary, modifier = Modifier.size(23.dp))
                 Text(
                     stringResource(R.string.local_music),
                     style = MaterialTheme.typography.headlineSmall,
@@ -682,6 +675,13 @@ private fun LocalMusicHeader(
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurface,
                 )
+                if (onSort != null && canRead && !loading) {
+                    OutlinedButton(onClick = onSort) {
+                        Icon(Icons.Rounded.Sort, stringResource(R.string.sort_music), modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(sort.localizedLabel())
+                    }
+                }
                 if (canRead && !loading && total > 0) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(onClick = onPlay, modifier = Modifier.weight(1f)) {
@@ -737,8 +737,9 @@ private fun LocalMusicCategories(
             )
             val shape = RoundedCornerShape(18.dp)
             Row(
-                Modifier.clip(shape).background(fill)
-                    .border(1.dp, if (active) colors.primary.copy(alpha = 0.45f) else colors.outlineVariant, shape)
+                Modifier.lightweightLiquidGlass(shape, fill).then(
+                    if (active) Modifier.background(fill.copy(alpha = 0.65f)) else Modifier,
+                ).border(1.dp, if (active) colors.primary.copy(alpha = 0.45f) else colors.outlineVariant, shape)
                     .selectable(selected = active, role = Role.Tab, onClick = { onSelect(tab) })
                     .padding(horizontal = 14.dp, vertical = 13.dp),
                 horizontalArrangement = Arrangement.spacedBy(7.dp),

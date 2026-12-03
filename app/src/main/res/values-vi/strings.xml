@@ -1589,4 +1589,13 @@
     <string name="intelligence_model_beta_no_update">Không có mô hình mới</string>
     <string name="intelligence_model_beta_queued">Đang chờ Wi-Fi, pin và bộ nhớ</string>
     <string name="intelligence_model_beta_manual">Tùy chọn tải bản beta qua Wi-Fi. Mô hình vẫn chưa được kích hoạt.</string>
+    <string name="rewind_open_story">Xem tổng kết cuối năm</string>
+    <string name="rewind_monthly_activity">Lượt nghe theo tháng</string>
+    <string name="rewind_year_highlights">Điểm nổi bật trong năm</string>
+    <string name="rewind_first_song">Bài hát đầu tiên trong năm</string>
+    <string name="rewind_repeat">Bài hát được nghe nhiều nhất trong một ngày</string>
+    <string name="rewind_loyal_artist">Nghệ sĩ được nghe trong nhiều ngày nhất</string>
+    <string name="rewind_discoveries">Nghệ sĩ đã khám phá</string>
+    <string name="rewind_streak">Chuỗi ngày nghe nhạc dài nhất</string>
+    <string name="rewind_days">%1$s ngày</string>
 </resources>

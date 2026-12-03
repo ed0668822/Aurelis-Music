@@ -140,6 +140,16 @@ private fun drawCard(
             drawLeaderboard(canvas, context, type, summary.albumRows(CARD_ROWS), covers, top, false)
         ReplayStoryPage.GENRES -> drawBigList(canvas, context, type, summary.genreRows(CARD_ROWS), top)
         ReplayStoryPage.HABITS -> drawHabits(canvas, context, type, summary, top)
+        ReplayStoryPage.ANNUAL_MONTHS_FIRST, ReplayStoryPage.ANNUAL_MONTHS_SECOND,
+        ReplayStoryPage.ANNUAL_MOMENTS -> {
+            val labelPaint = type.body(40f, 0xB3FFFFFF.toInt())
+            val valuePaint = type.heading(64f, Color.WHITE)
+            summary.annualStoryRows(context, page).forEachIndexed { index, (label, value) ->
+                val y = top + 70f + index * 180f
+                canvas.drawText(ellipsised(label, labelPaint, CONTENT_W), MARGIN, y, labelPaint)
+                canvas.drawText(ellipsised(value, valuePaint, CONTENT_W), MARGIN, y + 72f, valuePaint)
+            }
+        }
         ReplayStoryPage.SUMMARY -> drawRecap(canvas, context, type, summary, top)
     }
 }

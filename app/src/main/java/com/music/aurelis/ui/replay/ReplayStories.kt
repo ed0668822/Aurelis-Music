@@ -2,10 +2,14 @@
 
 package com.music.aurelis.ui.replay
 
+import android.animation.ValueAnimator
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -127,14 +131,19 @@ fun ReplayStories(
      * was two cards further on than the one on screen.
      */
     paused: Boolean = false,
+    reduceMotion: Boolean = false,
 ) {
+    val autoAdvance = !reduceMotion && ValueAnimator.areAnimatorsEnabled()
     // A category with nothing in it has no card: an empty page in the middle of
     // a story reads as the app having lost something.
-    val pages = remember(summary) {
+    val context = LocalContext.current
+    val pages = remember(summary, context) {
         ReplayStoryPage.ordered.filter { page ->
             when (page) {
                 ReplayStoryPage.ALBUMS -> summary.albums.isNotEmpty()
                 ReplayStoryPage.GENRES -> summary.genres.isNotEmpty()
+                ReplayStoryPage.ANNUAL_MONTHS_FIRST, ReplayStoryPage.ANNUAL_MONTHS_SECOND,
+                ReplayStoryPage.ANNUAL_MOMENTS -> summary.annualStoryRows(context, page).isNotEmpty()
                 else -> true
             }
         }
@@ -188,8 +197,8 @@ fun ReplayStories(
     }
 
     LaunchedEffect(current) { progress.snapTo(0f) }
-    LaunchedEffect(current, held, paused) {
-        if (held || paused) return@LaunchedEffect
+    LaunchedEffect(current, held, paused, autoAdvance) {
+        if (held || paused || !autoAdvance) return@LaunchedEffect
         // On the final slide: animate progress to 1f then close the replay.
         if (current == pages.lastIndex) {
             progress.animateTo(1f, tween(PAGE_MILLIS.toInt(), easing = LinearEasing))
@@ -482,6 +491,10 @@ private fun StoryPage(
                         Leaderboard(headline, summary.albumRows(STORY_ROWS), circular = false)
                     ReplayStoryPage.GENRES -> Genres(summary, headline)
                     ReplayStoryPage.HABITS -> Habits(summary, headline)
+                    ReplayStoryPage.ANNUAL_MONTHS_FIRST, ReplayStoryPage.ANNUAL_MONTHS_SECOND,
+                    ReplayStoryPage.ANNUAL_MOMENTS -> AnnualStory(
+                        headline, summary.annualStoryRows(LocalContext.current, page),
+                    )
                     ReplayStoryPage.SUMMARY -> Recap(summary, headline)
                 }
             }
@@ -520,6 +533,23 @@ private fun StoryPage(
  * with a caption under it. [parts] pairs each run of text with whether it is the
  * emphasised one.
  */
+@Composable
+private fun AnnualStory(headline: List<HeadlineRun>, rows: List<Pair<String, String>>) {
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(11.dp),
+    ) {
+        Headline(headline)
+        rows.forEach { (label, value) ->
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                .background(Color.White.copy(alpha = 0.12f)).padding(horizontal = 14.dp, vertical = 9.dp)) {
+                Text(label, color = Color.White.copy(alpha = 0.76f), style = MaterialTheme.typography.labelMedium)
+                Text(value, color = Color.White, style = MaterialTheme.typography.titleMedium)
+            }
+        }
+    }
+}
+
 @Composable
 private fun Headline(parts: List<HeadlineRun>) {
     Text(

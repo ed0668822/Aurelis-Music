@@ -147,6 +147,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val signedIn: StateFlow<Boolean> = _signedIn.asStateFlow()
 
     private val _home = MutableStateFlow<UiState<List<HomeShelf>>>(UiState.Loading)
+    private val _homeNewReleases = MutableStateFlow<List<HomeShelf>>(emptyList())
+    val homeNewReleases = _homeNewReleases.asStateFlow()
     val home: StateFlow<UiState<List<HomeShelf>>> = _home.asStateFlow()
 
     /**
@@ -1907,7 +1909,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     launch {
                         try {
                             YtMusicRepository.homeSupplement(browseId).onSuccess { shelves ->
-                                if (isCurrentHomeLoad(identity, generation)) publishHomeShelves(shelves)
+                                if (isCurrentHomeLoad(identity, generation)) {
+                                    if (browseId == YtMusicRepository.NEW_RELEASES_BROWSE_ID) {
+                                        _homeNewReleases.value = shelves
+                                    }
+                                    publishHomeShelves(shelves)
+                                }
                             }
                         } finally {
                             homeShelfRequestSettled(identity, generation)
@@ -3718,6 +3725,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         exploreGeneration++
         libraryGeneration++
         _home.value = UiState.Loading
+        _homeNewReleases.value = emptyList()
         _explore.value = UiState.Loading
         closeMoodGenre()
         clearDetail()

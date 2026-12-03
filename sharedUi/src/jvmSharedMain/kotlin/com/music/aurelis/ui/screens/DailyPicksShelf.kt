@@ -17,12 +17,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +51,7 @@ import coil3.compose.AsyncImage
 import com.music.aurelis.data.model.HomeShelf
 import com.music.aurelis.data.model.ShelfItem
 import com.music.aurelis.data.model.Song
+import com.music.aurelis.data.model.TopPickMood
 import com.music.aurelis.sharedui.resources.*
 import com.music.aurelis.ui.components.PAGE_GUTTER
 import com.music.aurelis.ui.components.ShelfRow
@@ -73,11 +76,12 @@ data class DailyPicksTaste(
 
 private data class DailyPicks(
     val libraryAlbums: List<ShelfItem>,
+    val releases: List<ShelfItem>,
     val feedAlbums: List<ShelfItem>,
     val playlists: List<ShelfItem>,
 ) {
-    val albums = byTurns(libraryAlbums, feedAlbums)
-    val featured = byTurns(albums, playlists)
+    val provider = byTurns(feedAlbums, playlists)
+    val featured = byTurns(byTurns(libraryAlbums, releases.take(3)), provider)
 }
 
 private fun byTurns(first: List<ShelfItem>, second: List<ShelfItem>): List<ShelfItem> =
@@ -91,6 +95,7 @@ private fun byTurns(first: List<ShelfItem>, second: List<ShelfItem>): List<Shelf
 private fun buildDailyPicks(
     feed: List<HomeShelf>,
     library: List<HomeShelf>,
+    newReleaseShelves: List<HomeShelf>,
     localAlbums: List<ShelfItem>,
     day: Long,
     taste: DailyPicksTaste,
@@ -105,17 +110,19 @@ private fun buildDailyPicks(
         .map { it to dailyPickAffinity(it, shelfContext[it.browseId].orEmpty(), taste) }
         .sortedByDescending { it.second }.map { it.first }
     val owned = ranked(localAlbums + savedAlbums).take(3)
+    val releases = ranked(newReleaseShelves.flatMap(HomeShelf::items)
+        .filter { item -> item.browseId?.startsWith("MPRE") == true && item.browseId !in ownedIds })
+    val releaseIds = releases.mapTo(hashSetOf()) { it.browseId }
     val candidates = feed.asSequence().filterNot { chartName.containsMatchIn(it.title) }
         .flatMap { it.items.asSequence() }
         .filter { item ->
-            item.videoId == null && item.browseId !in ownedIds &&
+            item.videoId == null && item.browseId !in ownedIds && item.browseId !in releaseIds &&
                 !item.thumbnailUrl.isNullOrBlank() && !chartName.containsMatchIn(item.title)
         }.toList()
     val albums = ranked(candidates.filter { it.browseId?.startsWith("MPRE") == true })
     val playlists = ranked(candidates.filter { it.browseId?.startsWith("VL") == true })
-    val albumCount = minOf(albums.size, maxOf(4, 9 - playlists.size), 6)
-    val chosenPlaylists = playlists.take(9 - albumCount)
-    return DailyPicks(owned, albums.take(9 - chosenPlaylists.size), chosenPlaylists)
+    val albumCount = minOf(albums.size, maxOf(4, 9 - playlists.size))
+    return DailyPicks(owned, releases, albums.take(albumCount), playlists.take(9 - albumCount))
 }
 
 private val tasteWords = Regex("[^\\p{L}\\p{N}]+")
@@ -147,6 +154,7 @@ internal fun dailyPickAffinity(item: ShelfItem, context: String, taste: DailyPic
 internal fun DailyPicksShelf(
     feed: List<HomeShelf>,
     library: List<HomeShelf>,
+    newReleaseShelves: List<HomeShelf>,
     localAlbums: List<ShelfItem>,
     favorites: List<Song>,
     taste: DailyPicksTaste,
@@ -155,11 +163,20 @@ internal fun DailyPicksShelf(
     longPress: ((ShelfItem) -> Unit)?,
     intelligenceMixTitle: String?,
     playIntelligence: ((List<Song>, String) -> Unit)?,
+    playMood: ((TopPickMood, String) -> Unit)?,
+    online: Boolean,
 ) {
     val day = LocalDate.now().toEpochDay()
-    val picks = remember(feed, library, localAlbums, day, taste) { buildDailyPicks(feed, library, localAlbums, day, taste) }
+    val picks = remember(feed, library, newReleaseShelves, localAlbums, day, taste, online) {
+        buildDailyPicks(
+            feed.takeIf { online }.orEmpty(),
+            library.takeIf { online }.orEmpty(),
+            newReleaseShelves.takeIf { online }.orEmpty(),
+            localAlbums, day, taste,
+        )
+    }
     val showIntelligence = intelligenceMixTitle != null && playIntelligence != null && taste.intelligenceMix.isNotEmpty()
-    if (favorites.isEmpty() && picks.featured.isEmpty() && taste.genreMixes.isEmpty() && !showIntelligence) return
+    if (favorites.isEmpty() && picks.featured.isEmpty() && taste.genreMixes.isEmpty() && !showIntelligence && playMood == null) return
 
     val sectionTitle = stringResource(Res.string.top_picks_for_you)
     val showAll = stringResource(Res.string.show_all)
@@ -171,23 +188,33 @@ internal fun DailyPicksShelf(
     val artists = remember(favorites) {
         favorites.asSequence().map { it.artist }.filter { it.isNotBlank() }.distinct().take(3).joinToString(", ")
     }
+    val releaseLabel = stringResource(Res.string.shelf_new_releases)
     var expanded by rememberSaveable { mutableStateOf(false) }
+    var allReleases by rememberSaveable { mutableStateOf(false) }
 
     val collectionCard: @Composable (ShelfItem, Dp) -> Unit = { card, width ->
         val onClick = {
+            allReleases = false
             expanded = false
             onOpenPick(card, sectionTitle)
         }
         val onLongClick = longPress?.let { action ->
             {
+                allReleases = false
                 expanded = false
                 action(card)
             }
         }
-        if (card.browseId?.startsWith("VL") == true) {
+        if (card.browseId?.startsWith("VL") == true && card.thumbnailUrl.isNullOrBlank()) {
             PickBanner(width, card.title, playlistLabel, card.subtitle, card.browseId.hashCode(), onClick, onLongClick)
         } else {
-            AlbumPickCard(width, card, if (card in picks.libraryAlbums) libraryLabel else albumLabel, onClick, onLongClick)
+            val label = when {
+                card in picks.libraryAlbums -> libraryLabel
+                card in picks.releases -> releaseLabel
+                card.browseId?.startsWith("VL") == true -> playlistLabel
+                else -> albumLabel
+            }
+            AlbumPickCard(width, card, label, onClick, onLongClick)
         }
     }
     val mixCard: (@Composable (Dp) -> Unit)? = if (favorites.isNotEmpty()) {
@@ -223,7 +250,18 @@ internal fun DailyPicksShelf(
             })
         }
     } else null
-    val mixCards = listOfNotNull(intelligenceCard, mixCard) + genreCards
+    val moodCard: (@Composable (Dp) -> Unit)? = playMood?.let { play ->
+        { width ->
+            val moods = TopPickMood.entries.filter { it.isCoreMood }
+            val mood = moods[Math.floorMod(day, moods.size.toLong()).toInt()]
+            val label = stringResource(mood.titleRes())
+            PickBanner(width, label, madeForYou, "", mood.ordinal, onClick = {
+                expanded = false
+                play(mood, label)
+            })
+        }
+    }
+    val mixCards = listOfNotNull(intelligenceCard, mixCard) + genreCards + listOfNotNull(moodCard)
 
     Column(Modifier.padding(bottom = 24.dp)) {
         Row(
@@ -232,26 +270,53 @@ internal fun DailyPicksShelf(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(sectionTitle, Modifier.weight(1f, fill = false).semantics { heading() },
+            Text(sectionTitle, Modifier.weight(1f).semantics { heading() },
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(showAll, style = MaterialTheme.typography.labelMedium)
             Icon(AurelisIcons.ChevronRight, contentDescription = null, modifier = Modifier.size(18.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         PicksRow(picks.featured, mixCards, collectionCard)
     }
 
-    if (expanded) ModalBottomSheet(onDismissRequest = { expanded = false }, sheetMaxWidth = 720.dp) {
+    if (expanded) ModalBottomSheet(
+        onDismissRequest = {
+            if (allReleases) allReleases = false else expanded = false
+        },
+        sheetMaxWidth = 720.dp,
+    ) {
         LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             item {
-                Text(sectionTitle, Modifier.padding(horizontal = PAGE_GUTTER).semantics { heading() },
+                Text(if (allReleases) releaseLabel else sectionTitle,
+                    Modifier.padding(horizontal = PAGE_GUTTER).semantics { heading() },
                     style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             }
-            if (mixCards.isNotEmpty()) item { PicksRow(emptyList(), mixCards, collectionCard) }
-            if (picks.albums.isNotEmpty()) item {
-                PicksGroup(stringResource(Res.string.albums), picks.albums, collectionCard)
-            }
-            if (picks.playlists.isNotEmpty()) item {
-                PicksGroup(stringResource(Res.string.playlists), picks.playlists, collectionCard)
+            if (allReleases) {
+                item {
+                    TextButton(onClick = { allReleases = false }, modifier = Modifier.padding(horizontal = PAGE_GUTTER)) {
+                        Text(sectionTitle)
+                    }
+                }
+                items(picks.releases, key = { requireNotNull(it.browseId) }) { release ->
+                    Row(Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER)) {
+                        collectionCard(release, 240.dp)
+                    }
+                }
+            } else {
+                if (mixCards.isNotEmpty()) item {
+                    Text(madeForYou, Modifier.padding(horizontal = PAGE_GUTTER).semantics { heading() },
+                        style = MaterialTheme.typography.titleMedium)
+                    PicksRow(emptyList(), mixCards, collectionCard)
+                }
+                if (picks.libraryAlbums.isNotEmpty()) item {
+                    PicksGroup(libraryLabel, picks.libraryAlbums, collectionCard)
+                }
+                if (picks.releases.isNotEmpty()) item {
+                    PicksGroup(releaseLabel, picks.releases.take(6), collectionCard) { allReleases = true }
+                }
+                if (picks.provider.isNotEmpty()) item {
+                    PicksGroup("YouTube Music", picks.provider, collectionCard)
+                }
             }
         }
     }
@@ -262,10 +327,19 @@ private fun PicksGroup(
     title: String,
     cards: List<ShelfItem>,
     card: @Composable (ShelfItem, Dp) -> Unit,
+    onShowAll: (() -> Unit)? = null,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(title, Modifier.padding(horizontal = PAGE_GUTTER).semantics { heading() },
-            style = MaterialTheme.typography.titleMedium)
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+            if (onShowAll != null) TextButton(onClick = onShowAll) {
+                Text(stringResource(Res.string.show_all))
+            }
+        }
         PicksRow(cards, mixes = emptyList(), card = card)
     }
 }

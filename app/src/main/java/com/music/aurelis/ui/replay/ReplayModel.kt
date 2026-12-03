@@ -176,6 +176,9 @@ fun ReplaySummary.storyHeadline(context: Context, page: ReplayStoryPage): List<H
         context.replayCount(distinctArtists, R.plurals.replay_artist_count) to true,
         "." to false,
     )
+    ReplayStoryPage.ANNUAL_MONTHS_FIRST, ReplayStoryPage.ANNUAL_MONTHS_SECOND ->
+        runs(context.getString(R.string.rewind_monthly_activity) to true)
+    ReplayStoryPage.ANNUAL_MOMENTS -> runs(context.getString(R.string.rewind_year_highlights) to true)
     ReplayStoryPage.SUMMARY -> runs(
         context.getString(R.string.replay_summary_start) to false,
         " " to false,
@@ -254,15 +257,55 @@ fun storyHue(page: ReplayStoryPage): Float = when (page) {
     ReplayStoryPage.ALBUMS -> 195f
     ReplayStoryPage.GENRES -> 240f
     ReplayStoryPage.HABITS -> 285f
+    ReplayStoryPage.ANNUAL_MONTHS_FIRST -> 210f
+    ReplayStoryPage.ANNUAL_MONTHS_SECOND -> 250f
+    ReplayStoryPage.ANNUAL_MOMENTS -> 305f
     ReplayStoryPage.SUMMARY -> 325f
 }
 
 /** Which page of the story view something opens onto. */
 enum class ReplayStoryPage {
-    INTRO, MINUTES, ARTISTS, SONGS, ALBUMS, GENRES, HABITS, SUMMARY;
+    INTRO, MINUTES, ARTISTS, SONGS, ALBUMS, GENRES, HABITS,
+    ANNUAL_MONTHS_FIRST, ANNUAL_MONTHS_SECOND, ANNUAL_MOMENTS, SUMMARY;
 
     companion object {
         val ordered: List<ReplayStoryPage> = entries
+    }
+}
+
+internal fun ReplaySummary.annualStoryRows(context: Context, page: ReplayStoryPage): List<Pair<String, String>> {
+    val details = annual ?: return emptyList()
+    val locale = context.resources.configuration.locales[0]
+    val numbers = java.text.NumberFormat.getIntegerInstance(locale)
+    return when (page) {
+        ReplayStoryPage.ANNUAL_MONTHS_FIRST, ReplayStoryPage.ANNUAL_MONTHS_SECOND -> {
+            val months = if (page == ReplayStoryPage.ANNUAL_MONTHS_FIRST) 1..6 else 7..12
+            details.months.filter { it.month.monthValue in months }.map { entry ->
+                val month = entry.month.format(DateTimeFormatter.ofPattern("LLLL", locale))
+                val duration = formatListening(context, entry.milliseconds)
+                val value = listOfNotNull(duration, entry.topArtist).joinToString(" · ")
+                month to value
+            }
+        }
+        ReplayStoryPage.ANNUAL_MOMENTS -> buildList {
+            details.firstSong?.let { add(context.getString(R.string.rewind_first_song) to it) }
+            details.mostRepeatedSong?.let {
+                val plays = context.getString(R.string.card_plays_format, numbers.format(details.mostRepeatedCount))
+                add(context.getString(R.string.rewind_repeat) to "$it · $plays")
+            }
+            details.loyalArtist?.let {
+                val days = context.getString(R.string.rewind_days, numbers.format(details.loyalArtistDays))
+                add(context.getString(R.string.rewind_loyal_artist) to "$it · $days")
+            }
+            details.discoveredArtists?.takeIf { it > 0 }?.let {
+                add(context.getString(R.string.rewind_discoveries) to numbers.format(it))
+            }
+            if (details.longestStreak > 1) {
+                add(context.getString(R.string.rewind_streak) to
+                    context.getString(R.string.rewind_days, numbers.format(details.longestStreak)))
+            }
+        }
+        else -> emptyList()
     }
 }
 

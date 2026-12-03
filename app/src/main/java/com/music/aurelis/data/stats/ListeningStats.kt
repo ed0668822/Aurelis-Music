@@ -166,7 +166,7 @@ object ListeningStats {
         if (song.videoId.isBlank()) return
         val now = System.currentTimeMillis()
         val at = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
-        val dayKey = "${at.year}-${"%02d".format(at.monthValue)}-${"%02d".format(at.dayOfMonth)}"
+        val dayKey = at.toLocalDate().toString()
         synchronized(lock) {
             val bucket = bucketFor(YearMonth.from(at))
             val track = bucket.tracks.getOrPut(song.videoId) {
@@ -178,6 +178,7 @@ object ListeningStats {
                     albumId = song.albumId,
                     artistId = song.artistId,
                     art = song.thumbnailUrl,
+                    first = now,
                 )
             }
             track.ms += playedMs
@@ -369,6 +370,7 @@ object ListeningStats {
         }?.let { return@withContext it.summary }
 
         val merged = MergedBucket()
+        var annual: AnnualListeningDetails? = null
         when {
             period.needsDayFilter() -> {
                 // Week may span two months: read both, filter by day.
@@ -380,11 +382,22 @@ object ListeningStats {
                 }.forEach { month -> read(month.toString())?.let { bucket -> merged.add(bucket, range) } }
             }
             else -> {
-                months().filter { period.covers(it, today) }
-                    .forEach { month -> read(month.toString())?.let(merged::add) }
+                val months = months()
+                if (period == ReplayPeriod.THIS_YEAR) {
+                    val buckets = months.filter { period.covers(it, today) }.mapNotNull { read(it.toString()) }
+                    buckets.forEach(merged::add)
+                    val earlierArtists = months.asSequence().filter { it.year < today.year }
+                        .mapNotNull { read(it.toString()) }
+                        .flatMap { it.artists.asSequence() }.mapNotNull { primaryArtist(it.name) }
+                        .map { it.lowercase(Locale.ROOT) }.toSet()
+                    annual = annualListeningDetails(buckets, earlierArtists)
+                } else {
+                    months.filter { period.covers(it, today) }
+                        .forEach { month -> read(month.toString())?.let(merged::add) }
+                }
             }
         }
-        merged.toSummary(period, today, resolveMissingArtistFacts).also {
+        merged.toSummary(period, today, resolveMissingArtistFacts).copy(annual = annual).also {
             cached = Cached(period, version, facts, today, it, resolveMissingArtistFacts)
         }
     }
@@ -894,6 +907,7 @@ data class TrackEntry(
     var ms: Long = 0L,
     var plays: Int = 0,
     var last: Long = 0L,
+    val first: Long? = null,
     /** Per-day breakdown for weekly queries. Key: "YYYY-MM-DD". */
     var days: MutableMap<String, DayStats> = mutableMapOf(),
 ) {
@@ -1101,6 +1115,7 @@ data class ReplaySummary(
     val distinctAlbums: Int,
     /** The earliest month with anything in it, `YYYY-MM`. */
     val since: String?,
+    val annual: AnnualListeningDetails? = null,
 ) {
     val minutes: Long get() = totalMs / 60_000
     val hours: Long get() = totalMs / 3_600_000

@@ -97,8 +97,10 @@ object YtMusicRepository {
         shelvesOf(browseId)
     }
 
+    const val NEW_RELEASES_BROWSE_ID = "FEmusic_new_releases"
+
     val HOME_SUPPLEMENT_BROWSE_IDS = listOf(
-        "FEmusic_new_releases",
+        NEW_RELEASES_BROWSE_ID,
         "FEmusic_explore",
     )
 

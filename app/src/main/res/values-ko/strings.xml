@@ -1523,4 +1523,13 @@
     <string name="intelligence_model_beta_no_update">새 모델이 없습니다</string>
     <string name="intelligence_model_beta_queued">Wi-Fi, 배터리 및 저장 공간 대기 중</string>
     <string name="intelligence_model_beta_manual">Wi-Fi로 베타를 선택해 다운로드할 수 있습니다. 모델은 비활성 상태로 유지됩니다.</string>
+    <string name="rewind_open_story">연말 결산 보기</string>
+    <string name="rewind_monthly_activity">월별 감상 기록</string>
+    <string name="rewind_year_highlights">올해의 하이라이트</string>
+    <string name="rewind_first_song">올해 처음 들은 곡</string>
+    <string name="rewind_repeat">하루 동안 가장 많이 들은 곡</string>
+    <string name="rewind_loyal_artist">가장 많은 날에 들은 아티스트</string>
+    <string name="rewind_discoveries">새로 발견한 아티스트</string>
+    <string name="rewind_streak">최장 연속 감상 기록</string>
+    <string name="rewind_days">%1$s일</string>
 </resources>

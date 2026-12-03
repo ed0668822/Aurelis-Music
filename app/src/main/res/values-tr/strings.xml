@@ -1630,4 +1630,13 @@
     <string name="intelligence_model_beta_no_update">Yeni model yok</string>
     <string name="intelligence_model_beta_queued">Wi-Fi, pil ve depolama bekleniyor</string>
     <string name="intelligence_model_beta_manual">Beta isteğe bağlı olarak Wi-Fi üzerinden indirilir. Model devre dışı kalır.</string>
+    <string name="rewind_open_story">Yıl sonu özetini izle</string>
+    <string name="rewind_monthly_activity">Aylara göre dinleme</string>
+    <string name="rewind_year_highlights">Yılın öne çıkanları</string>
+    <string name="rewind_first_song">Yılın ilk şarkısı</string>
+    <string name="rewind_repeat">Bir günde en çok dinlenen şarkı</string>
+    <string name="rewind_loyal_artist">En çok gün dinlenen sanatçı</string>
+    <string name="rewind_discoveries">Keşfedilen sanatçılar</string>
+    <string name="rewind_streak">En uzun dinleme serisi</string>
+    <string name="rewind_days">%1$s gün</string>
 </resources>

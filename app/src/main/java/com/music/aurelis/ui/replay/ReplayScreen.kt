@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.Button
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.setValue
@@ -224,6 +225,9 @@ fun ReplayScreen(
                                     fontWeight = FontWeight.Bold,
                                     color = textColor,
                                 )
+                                Button(onClick = { onOpenStory(ReplayStoryPage.INTRO) }) {
+                                    Text(stringResource(R.string.rewind_open_story))
+                                }
                                 Text(
                                     text = stringResource(R.string.minutes) + ": " + annual.minutes,
                                     style = MaterialTheme.typography.bodyMedium,

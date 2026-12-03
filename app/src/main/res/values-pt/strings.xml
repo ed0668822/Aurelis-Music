@@ -1678,4 +1678,13 @@
     <string name="intelligence_model_beta_no_update">Nenhum modelo novo disponível</string>
     <string name="intelligence_model_beta_queued">A aguardar Wi-Fi, bateria e espaço</string>
     <string name="intelligence_model_beta_manual">Transferência opcional da beta por Wi-Fi. O modelo continua inativo.</string>
+    <string name="rewind_open_story">Ver a retrospectiva do ano</string>
+    <string name="rewind_monthly_activity">Audição por mês</string>
+    <string name="rewind_year_highlights">Destaques do ano</string>
+    <string name="rewind_first_song">Primeira música do ano</string>
+    <string name="rewind_repeat">Música mais ouvida num único dia</string>
+    <string name="rewind_loyal_artist">Artista ouvido em mais dias</string>
+    <string name="rewind_discoveries">Artistas descobertos</string>
+    <string name="rewind_streak">Maior sequência de dias a ouvir</string>
+    <string name="rewind_days">%1$s dias</string>
 </resources>
