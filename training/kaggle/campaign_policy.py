@@ -205,6 +205,27 @@ def render(state):
         for kind, run in campaign.get("evidence",{}).items():
             fields = ", ".join(f"{key}={value}" for key,value in run.items() if key!="run")
             lines.append(f"- [{kind}](https://github.com/ed0668822/Aurelis-Music/actions/runs/{run['run']}) · {fields}")
+    if integration := state.get("approved_android_integration"):
+        model = integration["model"]
+        lines += ["", "## Integración Android del modelo aprobado", "",
+                  f"- Respaldo `{integration['backup_tag']}` en `{integration['backup_sha']}`.",
+                  f"- Código `{integration['implementation_commit']}`. ONNX {model['precision']} con "
+                  f"{model['parameters']} parámetros. SHA‑256 `{model['sha256']}`. "
+                  f"Pasos del optimizador en esta integración: {model['optimizer_steps']}."]
+        actions = "https://github.com/ed0668822/Aurelis-Music/actions/runs"
+        if emulator := integration.get("verified_integration_emulator"):
+            lines += [f"- Compilación, pruebas unitarias y paridad ONNX del APK ARM64 en emulador "
+                      f"{emulator['abi']}. [Ejecución y APK]({actions}/{emulator['run']}).",
+                      f"- Cabeza ONNX a {emulator['ranker_threads']} hilo, {emulator['samples']} muestras. "
+                      f"p50 {emulator['p50_ms']:.3f} ms, p95 {emulator['p95_ms']:.3f} ms y "
+                      f"p99 {emulator['p99_ms']:.3f} ms. PSS del proceso antes y después "
+                      f"{emulator['process_pss_before_kib']} y {emulator['process_pss_after_kib']} KiB."]
+        validation = integration["integration_validation"]
+        for title, key in (("Validación ONNX", "approved_onnx_run"), ("Compilación, lint y pruebas Android", "android_run")):
+            if run := validation.get(key):
+                lines.append(f"- [{title}]({actions}/{run}) · {validation.get(key + '_status', 'consultar ejecución')}.")
+        if integration.get("physical_arm64") == "not_measured":
+            lines.append("- Prueba en ARM64 físico pendiente.")
     lines += ["", "## Salidas comprobadas", ""]
     for job in sorted(state["jobs"].values(), key=lambda row: row["finished"]):
         result = job["result"]
