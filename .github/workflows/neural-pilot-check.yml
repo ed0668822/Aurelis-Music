@@ -22,11 +22,12 @@ jobs:
           python-version: '3.12'
       - run: |
           python -m compileall -q training
-          python -m unittest discover -s training/tests
           pip install -r training/configs/pilot-requirements.txt
+          python -m unittest discover -s training/tests
           if ! command -v ffmpeg; then sudo apt-get update -qq && sudo apt-get install -y ffmpeg; fi
           python training/datasets/fma.py --per-genre 1
           python training/preprocessing/features.py
+          PYTHONPATH=training/kaggle:training/datasets:training/preprocessing python training/tests/probe_fma_large_reader.py
 
   android-ranking:
     if: github.event_name == 'pull_request'

@@ -151,12 +151,41 @@ def fetch_outputs(job, dest):
         counts = result.get("artist_split")
         if (type(result.get("tracks")) is not int or not 0 < result["tracks"] <= job["spec"]["target"]
             or not isinstance(counts, dict) or set(counts) != {"train", "validation", "test"}
-            or any(type(n) is not int or n < 10 for n in counts.values())
+            or any(type(n) is not int or n < 0 for n in counts.values())
+            or ("ready" not in result and min(counts.values()) < 10)
             or type(result.get("archived_tracks", 0)) is not int or result.get("archived_tracks", 0) < 0
             or sum(counts.values()) + result.get("archived_tracks", 0) != result["tracks"]
             or result.get("encoder_sha256") != "a5cbed99d4c99f5b30b43c6ce5a2d6b2c70833cc66885139f4f0d48c3a3b2929"):
             raise Blocked("Kaggle preparation report disagrees with the expected corpus or encoder")
+        if "ready" in result:
+            verify_expansion_manifest(dest, result, job["spec"]["target"])
     return result, sums
+
+
+def verify_expansion_manifest(dest, result, target):
+    rows = json.loads((dest/"data_manifest.json").read_text())
+    partitions = json.loads((dest/"partitions.json").read_text())
+    assignments = {}
+    counts = {role:0 for role in ("train","validation","test","archive")}
+    fingerprints, digests, ids = set(), set(), set()
+    for row in rows:
+        key = str(row["id"])
+        if key not in partitions or key in ids or row["fingerprint"] in fingerprints or row["sha256"] in digests:
+            raise Blocked("Duplicate or absent recording in expansion")
+        ids.add(key)
+        fingerprints.add(row["fingerprint"])
+        digests.add(row["sha256"])
+        role = partitions[key]
+        if role not in counts or assignments.setdefault(row["artist_id"],role) != role:
+            raise Blocked("An artist crosses expansion partitions")
+        counts[role] += 1
+    distinct = {role:list(assignments.values()).count(role) for role in ("train","validation","test")}
+    archived = counts.pop("archive")
+    ready = len(rows) == target and min(distinct.values()) >= 10
+    if (len(rows) != result["tracks"] or set(partitions) != ids or counts != result["artist_split"]
+        or archived != result["archived_tracks"] or distinct != result["distinct_artists"]
+        or ready is not result["ready"]):
+        raise Blocked("Expansion manifest does not match its recording and independent artist counts")
 
 
 def completed_recovery(state):
@@ -278,6 +307,35 @@ def launch(state, cfg, spec, slot="active"):
         print("Private Kaggle notebook: https://www.kaggle.com/code/" + job["ref"].rsplit("/", 1)[0])
 
 
+def recovery_requested(state, cfg):
+    spec = cfg.get("expansion_recovery") or {}
+    failed = state.get("expansion") or {}
+    control = state.get("active") or {}
+    return bool(state.get("blocked") and spec.get("failed_id")
+                and failed.get("id") == spec["failed_id"] and failed.get("status") == "ERROR"
+                and spec["control_id"] in {control.get("id"), *state["jobs"].keys()}
+                and spec["failed_id"] not in state.get("failed_expansions",{}))
+
+
+def recover_expansion(state, cfg):
+    failed = state["expansion"]
+    require_private(failed["ref"])
+    if api.kernels_status(failed["ref"]).status.name != "ERROR":
+        raise Blocked("Expansion recovery requires the recorded terminal notebook")
+    if state["active"]:
+        control = state["active"]
+        require_private(control["ref"])
+        if api.kernels_status(control["ref"]).status.name != "COMPLETE":
+            raise Blocked("Waiting for the exact existing control checkpoint")
+        observe(state,cfg)
+        if state["active"] or cfg["expansion_recovery"]["control_id"] not in state["jobs"]:
+            raise Blocked("Control checkpoint recovery did not complete")
+    state.setdefault("failed_expansions",{})[failed["id"]] = failed
+    state.update(expansion=None,blocked=False,armed=True,quota_seconds=quota(),
+                 reason="Verified GPU control checkpoint; preparing licensed corpus with explicit artist reservations")
+    persist(state,"Recover existing GPU control and rearm CPU corpus preparation")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("action", choices=("tick", "preflight", "arm", "pause"))
@@ -288,7 +346,8 @@ def main():
         state.update(armed=False, reason="Paused by maintainer")
         persist(state, "Pause new Aurelis Intelligence jobs")
         return
-    if args.action == "tick" and (state.get("blocked") or
+    repair = args.action == "tick" and recovery_requested(state,cfg)
+    if args.action == "tick" and not repair and (state.get("blocked") or
                                   not state["armed"] and not state["active"] and not any(state.get(slot) for slot in ("parallel", "evaluation", "expansion")) and state["phase"] != "preflight"):
         return
     try:
@@ -313,6 +372,8 @@ def main():
                 state.update(armed=True, blocked=False, reason="Armed by maintainer")
             persist(state, "Verify Kaggle authentication, free quota and main state writes")
             return
+        if repair:
+            recover_expansion(state,cfg)
         if state["armed"] and not state.get("acceleration_plan"):
             plan = initial_plan(state, cfg)
             if plan:
@@ -360,7 +421,7 @@ def main():
         state.update(armed=False, reason=str(exc), blocked=True)
         persist(state, "Pause Kaggle campaign with a verified diagnostic")
         raise SystemExit(str(exc)) from None
-    except (HTTPError, subprocess.CalledProcessError, subprocess.TimeoutExpired, ValueError, OSError) as exc:
+    except (HTTPError, subprocess.CalledProcessError, subprocess.TimeoutExpired, ValueError, OSError, KeyError, TypeError) as exc:
         # Never print SDK errors, headers, response bodies or notebook payloads.
         code = exc.response.status_code if isinstance(exc, HTTPError) and exc.response is not None else None
         state.update(armed=False, blocked=True, reason=f"Campaign request failed ({type(exc).__name__}, HTTP {code})")
