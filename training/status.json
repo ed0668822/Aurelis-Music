@@ -1,5 +1,5 @@
 {
-  "actions_run": "47039850305",
+  "actions_run": "47040093445",
   "active": {
     "created": "2026-12-03T05:05:42+00:00",
     "id": "ab4dbe516f104a12082b",
@@ -14,7 +14,7 @@
         "emmanuel503xd/aurelis-v3-pilot-fa7c43d7cf69/1"
       ]
     },
-    "status": "ACCEPTED",
+    "status": "RUNNING",
     "timeout_seconds": 600
   },
   "armed": true,
