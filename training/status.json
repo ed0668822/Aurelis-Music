@@ -59,7 +59,7 @@
       ],
       "target": 5000
     },
-    "status": "ACCEPTED",
+    "status": "RUNNING",
     "timeout_seconds": 21600
   },
   "experiment": 0,
