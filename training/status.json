@@ -17,8 +17,8 @@
   },
   "actions_run": "47215124145",
   "active": null,
-  "armed": true,
-  "blocked": false,
+  "armed": false,
+  "blocked": true,
   "catalog_recovered": true,
   "charged_gpu_seconds": 19200,
   "context": null,
@@ -8359,7 +8359,7 @@
     ]
   },
   "quota_seconds": 107628,
-  "reason": "Reconcile the completed GPU notebook without resubmitting",
+  "reason": "Campaign request failed (KeyError, HTTP None)",
   "reports": {},
   "schema": 1,
   "two_hour_campaign": {
