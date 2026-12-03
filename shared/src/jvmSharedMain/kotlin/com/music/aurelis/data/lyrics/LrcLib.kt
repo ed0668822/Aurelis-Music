@@ -13,7 +13,6 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
-import kotlin.math.abs
 
 /**
  * Lyrics from LRCLIB — a free, key-less, community lyrics database.
@@ -33,6 +32,9 @@ object LrcLib {
 
     /** Synced lyrics for a track, or null when nothing usable is published. */
     suspend fun lyrics(title: String, artist: String, durationMs: Long): List<LyricLine>? =
+        candidate(title, artist, durationMs)?.lines
+
+    internal suspend fun candidate(title: String, artist: String, durationMs: Long): LyricsRepository.Result? =
         withContext(Dispatchers.IO) {
             val cleanTitle = title.clean()
             val cleanArtist = artist.clean()
@@ -41,10 +43,19 @@ object LrcLib {
             val exact = runCatching { exactMatch(cleanTitle, cleanArtist, seconds) }.getOrNull()
             val synced = exact ?: runCatching { bestSearchHit(cleanTitle, cleanArtist, seconds) }
                 .getOrNull()
-            synced?.let(::parseLrc)?.takeIf { it.isNotEmpty() }
+            val row = synced ?: return@withContext null
+            val lines = row["syncedLyrics"]?.jsonPrimitive?.contentOrNull?.let(::parseLrc)
+                ?.takeIf { it.isNotEmpty() } ?: return@withContext null
+            LyricsRepository.Result(
+                LyricsSource.LRCLIB, lines,
+                title = row["trackName"]?.jsonPrimitive?.contentOrNull,
+                artist = row["artistName"]?.jsonPrimitive?.contentOrNull,
+                durationMs = row["duration"]?.jsonPrimitive?.doubleOrNull?.takeIf { it in 1.0..86_400.0 }
+                    ?.let { (it * 1_000).toLong() },
+            )
         }
 
-    private fun exactMatch(title: String, artist: String, seconds: Int): String? {
+    private fun exactMatch(title: String, artist: String, seconds: Int): JsonObject? {
         val url = "$BASE/get".toHttpUrl().newBuilder()
             .addQueryParameter("track_name", title)
             .addQueryParameter("artist_name", artist)
@@ -52,14 +63,14 @@ object LrcLib {
             .build()
         val body = get(url.toString()) ?: return null
         return (json.parseToJsonElement(body) as? JsonObject)
-            ?.get("syncedLyrics")?.jsonPrimitive?.contentOrNull
+            ?.takeIf { it["syncedLyrics"]?.jsonPrimitive?.contentOrNull?.isNotBlank() == true }
     }
 
     /**
      * Fuzzy fallback. Prefers whichever hit is closest in length to what we're
      * actually playing — same song, different edit, would drift otherwise.
      */
-    private fun bestSearchHit(title: String, artist: String, seconds: Int): String? {
+    private fun bestSearchHit(title: String, artist: String, seconds: Int): JsonObject? {
         val url = "$BASE/search".toHttpUrl().newBuilder()
             .addQueryParameter("track_name", title)
             .addQueryParameter("artist_name", artist)
@@ -68,11 +79,15 @@ object LrcLib {
         val hits = json.parseToJsonElement(body) as? JsonArray ?: return null
         return hits.mapNotNull { it as? JsonObject }
             .filter { it["syncedLyrics"]?.jsonPrimitive?.contentOrNull?.isNotBlank() == true }
-            .minByOrNull {
-                val d = it["duration"]?.jsonPrimitive?.doubleOrNull ?: 0.0
-                abs(d - seconds)
+            .maxByOrNull { row ->
+                LyricsIntelligence.recordingMatch(
+                    title, artist, seconds * 1_000L,
+                    row["trackName"]?.jsonPrimitive?.contentOrNull,
+                    row["artistName"]?.jsonPrimitive?.contentOrNull,
+                    row["duration"]?.jsonPrimitive?.doubleOrNull?.takeIf { it in 1.0..86_400.0 }
+                        ?.let { (it * 1_000).toLong() },
+                )
             }
-            ?.get("syncedLyrics")?.jsonPrimitive?.contentOrNull
     }
 
     private fun get(url: String): String? {

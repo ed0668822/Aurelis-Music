@@ -97,4 +97,14 @@ class LyricsIntelligenceTest {
         }
     }
 
+
+    @Test
+    fun availableRecordingMetadataOutweighsProviderOrderAndEarlierMisses() {
+        val wrong = lyrics(LyricsSource.LRCLIB, 2_000, 38_000, 85_000)
+            .copy(title = "Coração (Live)", artist = "Another artist", durationMs = 148_000)
+        val exact = wrong.copy(source = LyricsSource.MUSIXMATCH, title = "Coração", artist = "Artista",
+            durationMs = duration)
+        assertEquals(exact, LyricsIntelligence.best(listOf(wrong, exact), duration, false,
+            sourceOrder, "Coracao", "Artista", mapOf(LyricsSource.MUSIXMATCH to -8)))
+    }
 }

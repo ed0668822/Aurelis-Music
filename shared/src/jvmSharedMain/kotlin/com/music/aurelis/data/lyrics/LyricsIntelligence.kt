@@ -5,6 +5,9 @@ package com.music.aurelis.data.lyrics
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.withTimeoutOrNull
+import java.text.Normalizer
+import java.util.Locale
+import kotlin.math.abs
 
 /** Local, deterministic assessment of the provider data already available for this recording. */
 internal object LyricsIntelligence {
@@ -47,6 +50,10 @@ internal object LyricsIntelligence {
         prioritizeSyllables: Boolean,
         order: List<LyricsSource>,
         graceMs: Long = 180L,
+        title: String = "",
+        artist: String = "",
+        reliability: Map<LyricsSource, Int> = emptyMap(),
+        preferred: LyricsSource? = null,
     ): LyricsRepository.Result? {
         val eager = race.filterNot { it.first == LyricsSource.GENIUS }.map { it.second }
         val notifications = Channel<Deferred<LyricsRepository.Result?>>(eager.size.coerceAtLeast(1))
@@ -76,7 +83,7 @@ internal object LyricsIntelligence {
             handles.forEach { it.dispose() }
             notifications.cancel()
         }
-        return best(answers, durationMs, prioritizeSyllables, order)
+        return best(answers, durationMs, prioritizeSyllables, order, title, artist, reliability, preferred)
     }
 
     fun best(
@@ -84,6 +91,10 @@ internal object LyricsIntelligence {
         durationMs: Long,
         prioritizeSyllables: Boolean,
         order: List<LyricsSource>,
+        title: String = "",
+        artist: String = "",
+        reliability: Map<LyricsSource, Int> = emptyMap(),
+        preferred: LyricsSource? = null,
     ): LyricsRepository.Result? {
         val assessed = candidates.distinctBy { it.source }.map { it to timing(it.lines, durationMs) }
             .filter { (_, quality) -> quality.textLines > 0 }
@@ -91,6 +102,8 @@ internal object LyricsIntelligence {
             quality.timed
         }.thenBy { (_, quality) ->
             quality.coverage
+        }.thenBy { (result, _) ->
+            recordingMatch(title, artist, durationMs, result.title, result.artist, result.durationMs)
         }.thenBy { (result, quality) ->
             quality.timed && result.verifiedRecording
         }.thenBy { (_, quality) ->
@@ -101,6 +114,10 @@ internal object LyricsIntelligence {
             quality.timed && (result.source == LyricsSource.YOUTUBE_TRANSCRIPT || result.source == LyricsSource.SIMP_MUSIC)
         }.thenBy { (result, quality) ->
             !quality.timed && result.lines.all { it.timeMs == 0L && it.words.isEmpty() && it.sungUntilMs == null }
+        }.thenBy { (result, _) ->
+            result.source == preferred
+        }.thenBy { (result, _) ->
+            reliability[result.source] ?: 0
         }.thenBy { (result, _) ->
             -(order.indexOf(result.source).takeIf { it >= 0 } ?: Int.MAX_VALUE)
         }) ?: return null
@@ -114,6 +131,26 @@ internal object LyricsIntelligence {
         // Don't invent replacement timing for a mismatched recording. The player uses
         // zero starts with no word or end timestamps to represent ordinary readable text.
         return winner.first.copy(lines = winner.first.lines.map { LyricLine(0L, it.text) })
+    }
+
+    private val accents = Regex("\\p{M}+")
+    private val separators = Regex("[^\\p{L}\\p{N}]+")
+    private fun comparable(text: String): String =
+        Normalizer.normalize(text.lowercase(Locale.ROOT), Normalizer.Form.NFD)
+            .replace(accents, "").replace(separators, " ").trim()
+
+    internal fun recordingMatch(
+        title: String, artist: String, durationMs: Long,
+        candidateTitle: String?, candidateArtist: String?, candidateDurationMs: Long?,
+    ): Int {
+        fun match(expected: String, actual: String?, weight: Int): Int {
+            if (expected.isBlank() || actual.isNullOrBlank()) return 0
+            return if (comparable(expected) == comparable(actual)) weight else -weight
+        }
+        val difference = if (durationMs > 0 && candidateDurationMs != null) {
+            (abs(durationMs - candidateDurationMs) / 1_000).coerceIn(0, 24).toInt()
+        } else 0
+        return match(title, candidateTitle, 16) + match(artist, candidateArtist, 12) - difference
     }
 
     private fun validWordTiming(line: LyricLine): Boolean =

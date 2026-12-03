@@ -69,7 +69,16 @@ import java.util.concurrent.ConcurrentHashMap
 object LyricsRepository {
 
     /** Lyrics, and which source they turned out to come from. */
-    data class Result(val source: LyricsSource, val lines: List<LyricLine>, val verifiedRecording: Boolean = false)
+    data class Result(
+        val source: LyricsSource,
+        val lines: List<LyricLine>,
+        val verifiedRecording: Boolean = false,
+        val title: String? = null,
+        val artist: String? = null,
+        val durationMs: Long? = null,
+    )
+
+    private val reliability = ConcurrentHashMap<LyricsSource, Int>()
 
     /**
      * [sources] is the user's pick from Settings; anything not in it is not
@@ -109,6 +118,7 @@ object LyricsRepository {
         intelligentSelection: Boolean = false,
         /** Delivers the winner before any cancelled network calls finish unwinding. */
         onAutomaticSelection: ((Result) -> Unit)? = null,
+        preferredSource: LyricsSource? = null,
     ): Result? = coroutineScope {
         val sequence = (order + LyricsSource.offered)
             .distinct()
@@ -131,6 +141,11 @@ object LyricsRepository {
         }
         val recording = known ?: hit?.isrc?.takeIf { it.isNotBlank() }
         val documents = SharedDocuments(this)
+        val previousReliability = reliability.toMap()
+        fun record(source: LyricsSource, found: Boolean) {
+            if (!intelligentSelection) return
+            reliability.compute(source) { _, old -> ((old ?: 0) + if (found) 1 else -2).coerceIn(-8, 8) }
+        }
 
         // Genius is a plain text web scraper. To preserve bandwidth and avoid rate-limiting,
         // it starts lazily and is only contacted if all higher-priority synced sources miss.
@@ -151,12 +166,14 @@ object LyricsRepository {
                         documents::get,
                         trustedIsrc = isrc,
                     )
+                    record(source, found != null)
                     onSourceResult?.invoke(source, found)
                     found
                 } catch (cancelled: CancellationException) {
                     onSourceCancelled?.invoke(source)
                     throw cancelled
                 } catch (_: Exception) {
+                    record(source, false)
                     onSourceResult?.invoke(source, null)
                     null
                 }
@@ -165,7 +182,10 @@ object LyricsRepository {
 
         try {
             if (intelligentSelection) {
-                val winner = LyricsIntelligence.fromRace(racing, durationMs, prioritizeSyllableSync, sequence)
+                val winner = LyricsIntelligence.fromRace(
+                    racing, durationMs, prioritizeSyllableSync, sequence,
+                    title = searchTitle, artist = searchArtist, reliability = previousReliability, preferred = preferredSource,
+                )
                 winner?.let { onAutomaticSelection?.invoke(it) }
                 return@coroutineScope winner
             }
@@ -225,7 +245,9 @@ object LyricsRepository {
             LyricsSource.SIMP_MUSIC -> SimpMusicLyrics.lyrics(videoId, durationMs)
             LyricsSource.YOUTUBE_TRANSCRIPT -> YouTubeTranscriptLyrics.lyrics(videoId)
             LyricsSource.YOUTUBE_MUSIC -> YouTubeMusicLyrics.lyrics(videoId)
-            LyricsSource.LRCLIB -> LrcLib.lyrics(title, artist, durationMs)
+            LyricsSource.LRCLIB -> return LrcLib.candidate(title, artist, durationMs)?.let {
+                it.copy(lines = it.lines.withBackgroundVocals())
+            }
             LyricsSource.MUSIXMATCH -> Musixmatch.lyrics(title, artist, durationMs)
             LyricsSource.PAXSENIX -> PaxSenix.lyrics(title, artist, durationMs, album)
             LyricsSource.PAXSENIX_SPOTIFY -> PaxSenix.spotifyLyrics(title, artist, durationMs)

@@ -424,11 +424,34 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val artist: String,
         val durationMs: Long,
         val album: String?,
+        val key: String,
     )
 
-    private var currentLyricsRequest: LyricsRequest? = null
-    private var lyricsGeneration = 0L
-    private var selectedLyricsSource: LyricsSource? = null
+    private val lyricsChoices by lazy {
+        getApplication<android.app.Application>().getSharedPreferences("local_lyrics_choices", android.content.Context.MODE_PRIVATE)
+    }
+
+    private fun rememberLyricsChoice(request: LyricsRequest, source: LyricsSource, manual: Boolean) {
+        val store = lyricsChoices
+        synchronized(store) {
+            if (!manual && store.getString(request.key, null)?.startsWith("manual:") == true) return
+            val rows = store.all
+            val editor = store.edit()
+            val obsolete = (rows.size - 499).coerceAtLeast(0)
+            if (request.key !in rows && obsolete > 0) {
+                rows.entries.sortedBy { it.value.toString().substringAfterLast(':').toLongOrNull() ?: 0L }
+                    .take(obsolete).forEach { editor.remove(it.key) }
+            }
+            editor.putString(request.key, "${if (manual) "manual" else "auto"}:${source.name}:${System.currentTimeMillis()}").apply()
+        }
+    }
+
+    private fun rememberedLyricsSource(saved: String?, sources: Set<LyricsSource>): LyricsSource? =
+        LyricsSource.entries.firstOrNull { it.name == saved?.split(':')?.getOrNull(1) && it in sources && !it.hidden }
+
+    @Volatile private var currentLyricsRequest: LyricsRequest? = null
+    @Volatile private var lyricsGeneration = 0L
+    @Volatile private var selectedLyricsSource: LyricsSource? = null
 
     /**
      * What the loaded lyrics are for. Both the track *and* the settings that
@@ -477,8 +500,13 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         lyricsFor = key
         lyricsGeneration += 1
         val generation = lyricsGeneration
-        currentLyricsRequest = LyricsRequest(videoId, title, artist, durationMs, album)
-        selectedLyricsSource = null
+        val recordingKey = java.security.MessageDigest.getInstance("SHA-256")
+            .digest((localUri ?: videoId).toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+        val request = LyricsRequest(videoId, title, artist, durationMs, album, recordingKey)
+        currentLyricsRequest = request
+        val saved = lyricsChoices.getString(recordingKey, null)
+        val remembered = rememberedLyricsSource(saved, sources)
+        selectedLyricsSource = remembered?.takeIf { saved?.startsWith("manual:") == true }
         manualLyricsJobs.values.forEach(Job::cancel)
         manualLyricsJobs.clear()
         lyricsProviderResults.clear()
@@ -508,7 +536,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     _lyrics.value = embedded
                     _lyricsSource.value = null
                     _lyricsChecked.value = true
-                    if (EmbeddedLyrics.isSynced(embedded)) return@launch
+                    if (EmbeddedLyrics.isSynced(embedded) && selectedLyricsSource == null) return@launch
                     embeddedPlain = embedded
                 }
             }
@@ -526,6 +554,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 },
                 onSourceCancelled = { source -> providerCancelled(generation, source) },
                 intelligentSelection = intelligentSelection,
+                preferredSource = remembered,
                 onAutomaticSelection = { candidate ->
                     // Display while losing network calls clean up, without stealing a
                     // newer track or a provider that the listener selected manually.
@@ -537,6 +566,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             if (generation != lyricsGeneration) return@launch
             val selected = selectedLyricsSource?.let(lyricsProviderResults::get)
                 ?: found?.takeIf { embeddedPlain == null || EmbeddedLyrics.isSynced(it.lines) }
+            if (selected != null) {
+                rememberLyricsChoice(request, selected.source, manual = false)
+                android.util.Log.d("AurelisLyrics", "Selected provider ${selected.source.name}")
+            }
             if (selected == null && embeddedPlain != null) {
                 _lyrics.value = embeddedPlain
                 _lyricsSource.value = null
@@ -558,6 +591,10 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun selectLyricsProvider(source: LyricsSource) {
         val request = currentLyricsRequest ?: return
+        if (!AppSettings.syncedLyrics.value || source.hidden || source !in AppSettings.lyricsSources.value) return
+        if (_lyricsProviderStates.value[source] != LyricsProviderState.NOT_FOUND) {
+            rememberLyricsChoice(request, source, manual = true)
+        }
         when (_lyricsProviderStates.value[source]) {
             LyricsProviderState.FOUND -> {
                 selectedLyricsSource = source
