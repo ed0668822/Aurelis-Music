@@ -15,7 +15,7 @@ from requests.exceptions import HTTPError
 
 from campaign_policy import independent_batch, next_job, phase_after, reserve, render, validated_progress
 from notebook import build
-from operating_policy import context_job, review_blocked
+from operating_policy import context_job, resume_exhausted_catalog, review_blocked
 from scale_policy import initial_plan, jobs_for, stage_status
 
 ROOT = Path("training")
@@ -368,7 +368,8 @@ def main():
         persist(state, "Pause new Aurelis Intelligence jobs")
         return
     repair = args.action == "tick" and recovery_requested(state,cfg)
-    if args.action == "tick" and not repair and (state.get("blocked") or
+    resume_catalog = args.action == "tick" and resume_exhausted_catalog(state,cfg)
+    if args.action == "tick" and not repair and not resume_catalog and (state.get("blocked") or
                                   not state["armed"] and not state["active"] and not any(state.get(slot) for slot in ("parallel", "evaluation", "expansion", "context")) and state["phase"] != "preflight"):
         return
     try:
@@ -395,6 +396,10 @@ def main():
             return
         if repair:
             recover_expansion(state,cfg)
+        if resume_catalog:
+            state.update(catalog_recovered=True, phase="trial", armed=True, quota_seconds=quota(),
+                         reason="Verified independent artist coverage on the exhausted licensed corpus")
+            persist(state,"Resume with verified partial corpus and fresh artist-separated evaluation")
         if state["armed"] and not state.get("acceleration_plan"):
             plan = initial_plan(state, cfg)
             if plan:

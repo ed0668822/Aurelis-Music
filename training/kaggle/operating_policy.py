@@ -25,3 +25,23 @@ def context_job(state,cfg):
     return dict(kind="context", purpose="genre-context", target=data["result"]["tracks"],
                 data_sha=data["sha256"]["features.npz"],reference_sha=champion["sha256"]["checkpoint.pt"],
                 sources=[data["ref"],champion["ref"]],seeds=cfg["seeds"],work_seconds=600)
+
+
+def usable_expansion(result,settings):
+    if result.get("ready") and result["tracks"] == settings["next"]:
+        return True
+    if result.get("time_limited") or "minimum_verified_tracks" not in settings:
+        return False
+    groups=result.get("distinct_artists",{})
+    minimum=settings["minimum_holdout_artists"]
+    return (result["tracks"]-result.get("archived_tracks",0)>=settings["minimum_verified_tracks"]
+            and all(groups.get(role,0)>=minimum for role in ("train","validation","test")))
+
+
+def resume_exhausted_catalog(state,cfg):
+    key=cfg.get("catalog_recovery")
+    if (not key or state.get("catalog_recovered") or state.get("armed") or state.get("blocked")
+        or state.get("phase")!="complete" or not state.get("acceleration_plan")):
+        return False
+    job=state["jobs"].get(key)
+    return bool(job and usable_expansion(job["result"],cfg["acceleration"]))
