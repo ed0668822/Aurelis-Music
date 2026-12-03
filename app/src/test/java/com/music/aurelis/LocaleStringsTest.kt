@@ -93,21 +93,34 @@ class LocaleStringsTest(private val tag: String) {
 
     @Test
     fun intelligenceStudio_isTranslatedWithMatchingFormats() {
-        val file = "strings_intelligence_studio.xml"
-        val base = parse(File(resDir, "values/$file"))
-        val localeFile = File(resDir, "values-${tagToQualifier(tag)}/$file")
-        assertTrue("Missing Intelligence translations for $tag", localeFile.isFile)
-        val localized = parse(localeFile)
-        assertTrue("Intelligence keys differ for $tag", translatableKeys(base) == translatableKeys(localized))
+        val files = listOf("strings_intelligence_studio.xml", "strings_intelligence_studio_v2.xml",
+            "strings_intelligence_bundled.xml", "studio_memory.xml", "studio_model.xml",
+            "studio_mix_model.xml", "studio_live_resources.xml")
+        val qualifier = tagToQualifier(tag)
+        val qualifiers = setOf(qualifier) +
+            if (qualifier == "zh-rTW") setOf("zh-rHK", "b+zh+Hant") else emptySet()
         val placeholders = Regex("%[0-9]+\\$[a-z]")
-        fun formats(document: Document): Map<String, Set<String>> {
+        fun formats(document: Document, keys: Set<String>): Map<String, Set<String>> {
             val nodes = document.getElementsByTagName("string")
-            return (0 until nodes.length).associate { index ->
-                val element = nodes.item(index) as Element
-                element.getAttribute("name") to placeholders.findAll(element.textContent).map { it.value }.toSet()
+            return (0 until nodes.length).map { index -> nodes.item(index) as Element }
+                .filter { it.getAttribute("name") in keys }
+                .associate { element ->
+                    element.getAttribute("name") to placeholders.findAll(element.textContent).map { it.value }.toSet()
+                }
+        }
+        for (file in files) {
+            val base = parse(File(resDir, "values/$file"))
+            val keys = translatableKeys(base)
+            for (locale in qualifiers) {
+                val localeFile = File(resDir, "values-$locale/$file")
+                assertTrue("Missing Intelligence translations for $locale/$file", localeFile.isFile)
+                val localized = parse(localeFile)
+                val missing = keys - translatableKeys(localized)
+                assertTrue("Intelligence keys missing for $locale/$file: $missing", missing.isEmpty())
+                assertTrue("Intelligence placeholders differ for $locale/$file",
+                    formats(base, keys) == formats(localized, keys))
             }
         }
-        assertTrue("Intelligence placeholders differ for $tag", formats(base) == formats(localized))
     }
 
     @Test

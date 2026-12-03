@@ -53,6 +53,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.music.aurelis.R
@@ -276,13 +277,13 @@ internal fun StudioResourcePanel() {
         val cpuScale = maxOf(1.0, cpuValues.filterNotNull().maxOrNull() ?: 0.0)
         SettingsRow(title = stringResource(R.string.studio_process_cpu),
             value = sample?.cpuCores?.let { NumberFormat.getPercentInstance().format(it) } ?: unknown)
-        StudioResourceTrend(cpuValues, cpuScale, NumberFormat.getPercentInstance().format(cpuScale))
+        StudioResourceTrend(cpuValues, cpuScale, NumberFormat.getPercentInstance().format(cpuScale), stringResource(R.string.studio_process_cpu))
         RowDivider()
         val ramValues = samples.map { it.pssBytes?.toDouble() }
         val ramScale = maxOf(1.0, ramValues.filterNotNull().maxOrNull() ?: 0.0)
         SettingsRow(title = stringResource(R.string.studio_process_ram),
             value = sample?.pssBytes?.let { Formatter.formatShortFileSize(context, it) } ?: unknown)
-        StudioResourceTrend(ramValues, ramScale, Formatter.formatShortFileSize(context, ramScale.toLong()))
+        StudioResourceTrend(ramValues, ramScale, Formatter.formatShortFileSize(context, ramScale.toLong()), stringResource(R.string.studio_process_ram))
         RowDivider()
         SettingsRow(title = stringResource(R.string.studio_resource_note), subtitleMaxLines = Int.MAX_VALUE)
     }
@@ -290,7 +291,7 @@ internal fun StudioResourcePanel() {
 
 /** A bounded, in-memory history of actual foreground samples; missing points are not interpolated. */
 @Composable
-private fun StudioResourceTrend(values: List<Double?>, scale: Double, ceilingLabel: String) {
+private fun StudioResourceTrend(values: List<Double?>, scale: Double, ceilingLabel: String, label: String) {
     if (values.count { it != null } < 2) return
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
@@ -299,7 +300,7 @@ private fun StudioResourceTrend(values: List<Double?>, scale: Double, ceilingLab
             Text("0", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             Text(ceilingLabel, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
         }
-        Canvas(Modifier.fillMaxWidth().height(52.dp)) {
+        Canvas(Modifier.fillMaxWidth().height(52.dp).semantics { contentDescription = label }) {
             drawLine(colors.outlineVariant, Offset(0f, size.height), Offset(size.width, size.height))
             for (i in 1 until values.size) {
                 val previous = values[i - 1] ?: continue

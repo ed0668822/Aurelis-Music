@@ -66,6 +66,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -126,6 +127,7 @@ internal enum class IntelligenceSettingsPage(val title: Int) {
     ADVANCED(R.string.intelligence_v2_model),
     RESOURCES(R.string.studio_resources),
     MODEL_DETAILS(R.string.studio_model_technical),
+    PRIVACY(R.string.intelligence_privacy),
     DIAGNOSTICS(R.string.intelligence_dashboard_diagnostics),
     AUTOMIX(R.string.smart_mix_title),
     AUTOPLAY(R.string.intelligence_autoplay_title),
@@ -684,6 +686,7 @@ internal fun IntelligenceAdvancedContent(
     onDiagnostics: () -> Unit,
     onResources: () -> Unit,
     onModelDetails: () -> Unit,
+    onPrivacy: () -> Unit,
 ) {
     SettingsGroup(topSpacing = 12.dp) {
         SettingsRow(icon = Icons.Rounded.BarChart, title = stringResource(R.string.studio_resources),
@@ -694,6 +697,8 @@ internal fun IntelligenceAdvancedContent(
             onClick = onModelDetails)
         RowDivider()
         SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_studio_engine_status), onClick = onDiagnostics)
+        RowDivider()
+        SettingsRow(title = stringResource(R.string.intelligence_privacy), onClick = onPrivacy)
     }
     SettingsGroup(header = stringResource(R.string.intelligence_personalization), topSpacing = 12.dp) {
         SettingsRow(
@@ -907,6 +912,7 @@ internal fun IntelligenceHubNavigation(
     hazeState: HazeState,
     learningParent: IntelligenceSettingsPage = IntelligenceSettingsPage.PROFILE,
     playbackParent: IntelligenceSettingsPage? = null,
+    privacyParent: IntelligenceSettingsPage? = null,
     onSelect: (IntelligenceSettingsPage?) -> Unit,
 ) {
     val destinations = remember {
@@ -930,6 +936,7 @@ internal fun IntelligenceHubNavigation(
     val selectedPage = when (page) {
         IntelligenceSettingsPage.DIAGNOSTICS, IntelligenceSettingsPage.RESOURCES,
         IntelligenceSettingsPage.MODEL_DETAILS -> IntelligenceSettingsPage.ADVANCED
+        IntelligenceSettingsPage.PRIVACY -> privacyParent
         IntelligenceSettingsPage.LEARNING -> learningParent
         IntelligenceSettingsPage.AUTOPLAY, IntelligenceSettingsPage.AUTOMIX -> playbackParent
         else -> page
@@ -1086,13 +1093,14 @@ private fun StudioMetricGrid(metrics: List<StudioMetric>, onClick: (() -> Unit)?
     val colors = MaterialTheme.colorScheme
     val number = remember { NumberFormat.getIntegerInstance() }
     val unavailable = stringResource(R.string.intelligence_no_data)
+    val columns = if (LocalDensity.current.fontScale >= 1.4f) 1 else 2
     Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        metrics.chunked(2).forEachIndexed { rowIndex, pair ->
+        metrics.chunked(columns).forEachIndexed { rowIndex, pair ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEachIndexed { columnIndex, metric ->
                     Column(
-                        Modifier.weight(1f).then(studioCardEntrance(rowIndex * 2 + columnIndex, reduceMotion)).clip(RoundedCornerShape(14.dp))
+                        Modifier.weight(1f).then(studioCardEntrance(rowIndex * columns + columnIndex, reduceMotion)).clip(RoundedCornerShape(14.dp))
                             .background(colors.surfaceVariant)
                             .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
                             .padding(12.dp),
@@ -1189,7 +1197,7 @@ internal fun StudioMemoryOverview(snapshot: IntelligenceSnapshot, reduceMotion: 
 @Composable
 internal fun StudioHomeOverview(snapshot: IntelligenceSnapshot, diagnostics: IntelligenceDiagnostics,
     reduceMotion: Boolean, onProfile: () -> Unit, onAutoPlay: () -> Unit, onAutoMix: () -> Unit,
-    onActivity: () -> Unit, onMemory: () -> Unit, onModel: () -> Unit) {
+    onActivity: () -> Unit, onMemory: () -> Unit, onModel: () -> Unit, onPrivacy: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val number = remember { NumberFormat.getIntegerInstance() }
     val enabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
@@ -1205,13 +1213,14 @@ internal fun StudioHomeOverview(snapshot: IntelligenceSnapshot, diagnostics: Int
         Triple(R.string.intelligence_v2_home_runs, diagnostics.homeRuns, onActivity),
         Triple(R.string.intelligence_v2_autoplay_runs, diagnostics.autoplayRuns, onActivity),
     )
+    val columns = if (LocalDensity.current.fontScale >= 1.4f) 1 else 2
     Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        values.chunked(2).forEachIndexed { rowIndex, pair ->
+        values.chunked(columns).forEachIndexed { rowIndex, pair ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEachIndexed { index, (label, value, action) ->
                     val shape = RoundedCornerShape(16.dp)
-                    Column(Modifier.weight(1f).then(studioCardEntrance(rowIndex * 2 + index, reduceMotion))
+                    Column(Modifier.weight(1f).then(studioCardEntrance(rowIndex * columns + index, reduceMotion))
                         .clip(shape).background(colors.surfaceVariant.copy(alpha = .60f).compositeOver(colors.surface))
                         .border(1.dp, colors.outlineVariant.copy(alpha = .55f), shape)
                         .clickable(role = Role.Button, onClick = action).padding(14.dp),
@@ -1264,7 +1273,44 @@ internal fun StudioHomeOverview(snapshot: IntelligenceSnapshot, diagnostics: Int
     }
     SettingsGroup(topSpacing = 8.dp) {
         SettingsRow(title = stringResource(R.string.intelligence_privacy),
+            subtitle = stringResource(R.string.intelligence_privacy_description), subtitleMaxLines = Int.MAX_VALUE,
+            onClick = onPrivacy)
+    }
+}
+
+@Composable
+internal fun StudioPrivacyContent(snapshot: IntelligenceSnapshot, diagnostics: IntelligenceDiagnostics,
+    clearing: Boolean, onClear: () -> Unit) {
+    val enabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
+    val online by AppSettings.intelligenceOnlineDiscovery.collectAsStateWithLifecycle()
+    SettingsGroup(topSpacing = 8.dp) {
+        SettingsRow(title = stringResource(R.string.intelligence_privacy),
             subtitle = stringResource(R.string.intelligence_privacy_description), subtitleMaxLines = Int.MAX_VALUE)
+        RowDivider()
+        SettingsRow(title = stringResource(R.string.intelligence_personalization),
+            value = stringResource(if (enabled) R.string.enabled else R.string.intelligence_paused),
+            trailing = { IosSwitch(checked = enabled, onCheckedChange = AppSettings::setIntelligenceEnabled) },
+            onClick = { AppSettings.setIntelligenceEnabled(!enabled) })
+        RowDivider()
+        SettingsRow(title = stringResource(R.string.intelligence_online),
+            subtitle = stringResource(R.string.intelligence_online_description), subtitleMaxLines = Int.MAX_VALUE,
+            enabled = enabled,
+            trailing = { IosSwitch(checked = online, enabled = enabled, onCheckedChange = AppSettings::setIntelligenceOnlineDiscovery) },
+            onClick = if (enabled) ({ AppSettings.setIntelligenceOnlineDiscovery(!online) }) else null)
+    }
+    SettingsGroup(header = stringResource(R.string.intelligence_memory_storage), topSpacing = 12.dp) {
+        IntelligenceMemoryUsageRow(snapshot)
+        if (diagnostics.storageError) {
+            RowDivider()
+            SettingsRow(title = stringResource(R.string.intelligence_storage_error),
+                iconTint = MaterialTheme.colorScheme.error)
+        }
+        RowDivider()
+        SettingsRow(icon = Icons.Rounded.DeleteSweep, title = stringResource(R.string.intelligence_clear),
+            subtitle = stringResource(R.string.intelligence_clear_description), subtitleMaxLines = Int.MAX_VALUE,
+            iconTint = MaterialTheme.colorScheme.error, enabled = !clearing &&
+                (snapshot.tracks.isNotEmpty() || diagnostics.storageError || diagnostics.homeRuns > 0L || diagnostics.autoplayRuns > 0L),
+            onClick = onClear)
     }
 }
 

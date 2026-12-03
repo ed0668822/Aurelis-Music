@@ -341,6 +341,7 @@ fun SettingsScreen(
     var intelligencePage by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(null) }
     var intelligenceLearningParent by rememberSaveable { mutableStateOf(IntelligenceSettingsPage.PROFILE) }
     var intelligencePlaybackParent by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(null) }
+    var intelligencePrivacyParent by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(null) }
     val intelligenceDetailScroll = key(intelligencePage) { rememberScrollState() }
     val aiState = when {
         aiDiagnostics.storageError -> R.string.intelligence_storage_error
@@ -353,6 +354,7 @@ fun SettingsScreen(
             IntelligenceSettingsPage.DIAGNOSTICS, IntelligenceSettingsPage.RESOURCES,
             IntelligenceSettingsPage.MODEL_DETAILS -> IntelligenceSettingsPage.ADVANCED
             IntelligenceSettingsPage.LEARNING -> intelligenceLearningParent
+            IntelligenceSettingsPage.PRIVACY -> intelligencePrivacyParent
             IntelligenceSettingsPage.AUTOPLAY, IntelligenceSettingsPage.AUTOMIX -> intelligencePlaybackParent
             else -> null
         }
@@ -672,11 +674,13 @@ fun SettingsScreen(
         } else Modifier,
         footer = {
             if (showIntelligenceNav) {
-                IntelligenceHubNavigation(intelligencePage, intelligenceNavHaze, intelligenceLearningParent, intelligencePlaybackParent) { next ->
+                IntelligenceHubNavigation(intelligencePage, intelligenceNavHaze, intelligenceLearningParent,
+                    intelligencePlaybackParent, intelligencePrivacyParent) { next ->
                     val previous = when (intelligencePage) {
                         IntelligenceSettingsPage.LEARNING -> intelligenceLearningParent
                         IntelligenceSettingsPage.DIAGNOSTICS, IntelligenceSettingsPage.RESOURCES,
                         IntelligenceSettingsPage.MODEL_DETAILS -> IntelligenceSettingsPage.ADVANCED
+                        IntelligenceSettingsPage.PRIVACY -> intelligencePrivacyParent
                         IntelligenceSettingsPage.AUTOPLAY, IntelligenceSettingsPage.AUTOMIX -> intelligencePlaybackParent
                         else -> intelligencePage
                     }
@@ -765,7 +769,16 @@ fun SettingsScreen(
                     onDiagnostics = { intelligencePage = IntelligenceSettingsPage.DIAGNOSTICS },
                     onResources = { intelligencePage = IntelligenceSettingsPage.RESOURCES },
                     onModelDetails = { intelligencePage = IntelligenceSettingsPage.MODEL_DETAILS },
+                    onPrivacy = {
+                        intelligencePrivacyParent = IntelligenceSettingsPage.ADVANCED
+                        intelligencePage = IntelligenceSettingsPage.PRIVACY
+                    },
                 )
+                return@SettingsPageLayout
+            }
+            IntelligenceSettingsPage.PRIVACY -> {
+                StudioPrivacyContent(learned, aiDiagnostics, clearingIntelligence,
+                    onClear = { confirmClearIntelligence = true })
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.RESOURCES -> {
@@ -1271,7 +1284,11 @@ fun SettingsScreen(
                     },
                     onActivity = { intelligencePage = IntelligenceSettingsPage.ACTIVITY },
                     onMemory = { intelligencePage = IntelligenceSettingsPage.MEMORY },
-                    onModel = { intelligencePage = IntelligenceSettingsPage.ADVANCED })
+                    onModel = { intelligencePage = IntelligenceSettingsPage.ADVANCED },
+                    onPrivacy = {
+                        intelligencePrivacyParent = null
+                        intelligencePage = IntelligenceSettingsPage.PRIVACY
+                    })
                 return@SettingsPageLayout
             } else {
                 SearchableSettingsGroup(search, header = title) {
@@ -2325,7 +2342,7 @@ fun SettingsScreen(
         }
     }
 
-    if (confirmClearIntelligence) {
+    if (confirmClearIntelligence && !clearingIntelligence) {
         AlertDialog(
             onDismissRequest = { confirmClearIntelligence = false },
             title = { Text(stringResource(R.string.intelligence_clear)) },
