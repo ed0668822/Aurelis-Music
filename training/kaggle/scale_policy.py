@@ -176,14 +176,28 @@ def intensive_jobs(state, cfg, data, parents):
         if (failed.get("spec", {}).get("after") == after or
                 not intensive_time_available(cfg, 3600)):
             return
-        yield "parallel", dict(kind="refine", purpose="intensive-validation", after=after,
+        continuation = request.get("continuation") is True
+        trials = [dict(seed=row["spec"]["seed"], warm_sha=row["sha256"]["checkpoint.pt"]) for row in parents]
+        sources = [data["ref"], *[row["ref"] for row in parents]]
+        if continuation:
+            if (previous["spec"].get("strategy") != "anchored-contrastive"
+                    or previous["spec"].get("continuation")
+                    or not verify_refinement(previous["spec"], previous["result"], previous["sha256"])):
+                return
+            sources.append(previous["ref"])
+            for trial in trials:
+                trial["approved_sha"] = trial["warm_sha"]
+                trial["warm_sha"] = previous["sha256"][f"checkpoint-{trial['seed']}.pt"]
+        spec = dict(kind="refine", purpose="intensive-validation", after=after,
             strategy="anchored-contrastive", deadline=request["deadline"],
             target=data["result"]["tracks"], data_sha=data["sha256"]["features.npz"],
-            sources=list(dict.fromkeys([data["ref"], *[row["ref"] for row in parents]])),
-            trials=[dict(seed=row["spec"]["seed"], warm_sha=row["sha256"]["checkpoint.pt"])
-                    for row in parents], device="cpu", epochs=48, learning_rate=.0001,
+            sources=list(dict.fromkeys(sources)), trials=trials, device="cpu",
+            epochs=24 if continuation else 48, learning_rate=.00005 if continuation else .0001,
             refines_rejected_width=cfg["capacity_recovery"]["width"],
             minimum_delta=cfg["minimum_delta"], maximum_recall_loss=cfg["maximum_recall_loss"])
+        if continuation:
+            spec["continuation"] = True
+        yield "parallel", spec
         return
     if (len(runs) != 1 or not refinement_passes(runs[0]["result"], runs[0]["spec"])
         or state.get("evaluation") or completed(state, "final", purpose="intensive-ranking")
@@ -210,6 +224,7 @@ def verify_refinement(spec, result, sums):
                "lower95", "upper95", "recall_lower95", "recall_upper95")
     for row, trial in zip(rows, spec["trials"], strict=True):
         if (row.get("seed") != trial["seed"] or row.get("parent_sha") != trial["warm_sha"]
+            or (spec.get("continuation") and row.get("approved_sha") != trial.get("approved_sha"))
             or row.get("epoch") != spec["epochs"] or type(row.get("best_epoch")) is not int
             or not 0 <= row["best_epoch"] <= row["epoch"]
             or type(row.get("optimizer_steps")) is not int or row["optimizer_steps"] <= 0):
