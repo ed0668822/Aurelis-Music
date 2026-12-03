@@ -3,13 +3,13 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/listening-rooms.yml']
+    paths: ['.github/workflows/listening-rooms.yml', 'rooms/**']
 permissions:
   contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -19,3 +19,5 @@ jobs:
       - run: npm test --prefix rooms
         env:
           PARTY_TEST_ORIGIN: https://aurelis-listen-together.onrender.com
+
+      - run: node rooms/cloudflare-smoke.mjs
