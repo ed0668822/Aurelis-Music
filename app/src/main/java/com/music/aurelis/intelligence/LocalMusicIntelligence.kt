@@ -36,7 +36,7 @@ internal object LocalMusicIntelligence {
             session = if (enabled) snapshot.session.recent(nowMs) else emptyList(),
             nowMs = nowMs,
             acousticLimit = budget.candidates.coerceIn(0, MAX_CANDIDATES),
-        )
+        ).also { if (enabled) IntelligenceCore.record(IntelligenceWorker.CORE) }
     }
 
     internal const val MAX_CANDIDATES = 850
@@ -105,7 +105,9 @@ internal class PreparedMusicRanker internal constructor(
         // signals disagree. Preserve source order for neutral scores and ties.
         return ranked.sortedWith(compareBy<RankedMusicCandidate> {
             enabled && history[it.candidate.id]?.rating == -1
-        }.thenByDescending { it.score }).take(limit)
+        }.thenByDescending { it.score }).take(limit).also {
+            if (enabled && it.isNotEmpty()) IntelligenceCore.record(IntelligenceWorker.DISCOVERY)
+        }
     }
 
     private fun score(c: MusicCandidate, goal: MusicRankingGoal, current: AcousticSignature?, useAudio: Boolean): RankedMusicCandidate {

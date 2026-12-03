@@ -37,6 +37,8 @@ import androidx.media3.common.util.UnstableApi
 import com.music.aurelis.data.listentogether.ListenTogether
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.IntelligenceComputeBudget
+import com.music.aurelis.intelligence.IntelligenceCore
+import com.music.aurelis.intelligence.IntelligenceWorker
 import com.music.aurelis.data.settings.AutomixPerformanceMode
 import com.music.aurelis.playback.AudioCache
 import java.util.concurrent.ConcurrentHashMap
@@ -513,6 +515,7 @@ class TrackAnalyzer internal constructor(
                     val whole = outcome.analysis
                     if (whole != null) {
                         results[storageKey] = whole
+                        IntelligenceCore.record(IntelligenceWorker.AUDIO)
                         provisional.remove(storageKey)
                         shortDecodes.remove(storageKey)
                         // Only the whole-track pass is persisted. A head result
