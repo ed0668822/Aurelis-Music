@@ -1,6 +1,27 @@
 {
   "actions_run": "47063456601",
-  "active": null,
+  "active": {
+    "created": "2026-12-03T08:06:08+00:00",
+    "id": "ddac6d193a83fdec45de",
+    "misses": 0,
+    "ref": "emmanuel503xd/aurelis-intelligence-trial-ddac6d193a83fdec45de/1",
+    "reserved_seconds": 3600,
+    "spec": {
+      "checkpoint_sha": "88e1681eaba634b33d9a1b12a62a964080c459b8232fe95a53a9237f3f5d47f8",
+      "data_sha": "83aa83fe63ef84a69cbd52370ac45a0ba623b02edfa964d167d777bd09fe620b",
+      "epochs": 48,
+      "kind": "trial",
+      "method": "control",
+      "seed": 2602,
+      "sources": [
+        "emmanuel503xd/aurelis-intelligence-prepare-7056b7e3ea6606074863/1",
+        "emmanuel503xd/aurelis-intelligence-trial-be944b1f52cef2e5e050/1"
+      ],
+      "target": 1000
+    },
+    "status": "INTENT",
+    "timeout_seconds": 1800
+  },
   "armed": true,
   "blocked": false,
   "charged_gpu_seconds": 12000,
@@ -284,7 +305,7 @@
     "training": [],
     "validation": []
   },
-  "quota_seconds": 107787,
+  "quota_seconds": 107733,
   "reason": "Training on the frozen licensed corpus",
   "reports": {},
   "schema": 1,
