@@ -6,6 +6,8 @@ on:
   pull_request:
     paths:
       - 'training/**'
+      - 'app/src/main/java/com/music/aurelis/intelligence/IntelligenceCore.kt'
+      - 'app/src/test/java/com/music/aurelis/intelligence/IntelligenceCoreTest.kt'
       - 'app/src/androidTest/java/com/music/aurelis/intelligence/RankingOnnxArm64Test.kt'
       - '.github/workflows/*kaggle*.yml'
       - '.github/workflows/neural-pilot-check.yml'
@@ -43,7 +45,7 @@ jobs:
       - name: Check for changes to the ranking device test
         id: paths
         run: |
-          if ! git diff --quiet HEAD^1 HEAD -- app/src/androidTest/java/com/music/aurelis/intelligence/RankingOnnxArm64Test.kt; then
+          if ! git diff --quiet HEAD^1 HEAD -- app/src/androidTest/java/com/music/aurelis/intelligence/RankingOnnxArm64Test.kt app/src/main/java/com/music/aurelis/intelligence/IntelligenceCore.kt; then
             echo 'ranking=true' >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/setup-java@v5
@@ -58,3 +60,7 @@ jobs:
         run: |
           bash scripts/prepare-android-ndk.sh
           ./gradlew :app:assembleDevDebugAndroidTest --build-cache -Paurelis.abis=arm64-v8a
+          if ! git diff --quiet HEAD^1 HEAD -- app/src/main/java/com/music/aurelis/intelligence/IntelligenceCore.kt; then
+            ./gradlew :app:testDevDebugUnitTest --tests com.music.aurelis.intelligence.IntelligenceCoreTest -Paurelis.abis=arm64-v8a
+            ./gradlew :app:lintDevDebug --build-cache -Paurelis.abis=arm64-v8a
+          fi

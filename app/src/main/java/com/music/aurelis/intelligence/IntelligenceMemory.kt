@@ -162,7 +162,10 @@ internal object IntelligenceMemory {
         val current = mutableSnapshot.value
         if (AppSettings.intelligenceEnabled.value && AppSettings.intelligencePerformance.value == performance &&
             current.resetEpoch == source.resetEpoch && current.revision == source.revision
-        ) mutablePreparedProfile.value = prepared
+        ) {
+            mutablePreparedProfile.value = prepared
+            if (prepared.neural != null) IntelligenceCore.record(IntelligenceWorker.LEARNING)
+        }
     }
 
     fun play(song: Song, acoustic: AcousticSignature? = null, expectedEpoch: Long? = null) =

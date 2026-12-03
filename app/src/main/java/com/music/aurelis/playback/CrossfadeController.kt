@@ -24,6 +24,8 @@ import com.music.aurelis.data.settings.TransitionWindow
 import com.music.aurelis.data.lyrics.LyricLine
 import com.music.aurelis.data.model.QueueEntryIdentity
 import com.music.aurelis.intelligence.IntelligenceAutoMix
+import com.music.aurelis.intelligence.IntelligenceCore
+import com.music.aurelis.intelligence.IntelligenceWorker
 import com.music.aurelis.intelligence.IntelligenceAutoMixProfile
 import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.intelligence.IntelligencePerformanceMode
@@ -1302,10 +1304,9 @@ class CrossfadeController(
             protectedEnd = playableEnd,
         )
         val plan = stabilizeAutoMixTiming(proposed, playableEnd, playbackTime, fallbackSeconds)
-        val intelligenceEase = if (
-            AppSettings.intelligenceEnabled.value && AppSettings.smartFadeEnabled.value &&
+        val intelligenceMixEligible = AppSettings.intelligenceEnabled.value && AppSettings.smartFadeEnabled.value &&
             AppSettings.intelligencePerformance.value != IntelligencePerformanceMode.REDUCED
-        ) IntelligenceAutoMix.renderEase(
+        val intelligenceEase = if (intelligenceMixEligible) IntelligenceAutoMix.renderEase(
             intelligenceMixProfile, IntelligenceMemory.snapshot.value.revision, plan, currentAnalysis, nextAnalysis,
         ) else 0f
         // One line per distinct verdict rather than one per 250ms tick, so the
@@ -1316,6 +1317,7 @@ class CrossfadeController(
             "|advanced=$advanced|lock=${plan.phaseLock}|variant=${plan.filterVariant}|echo=${plan.echoSeconds}" +
             "|blocked=${plan.blocked}|policy=${plan.policyReasons.joinToString(",")}"
         if (verdict != lastPlanVerdict) {
+            if (intelligenceMixEligible) IntelligenceCore.record(IntelligenceWorker.AUTOMIX)
             lastPlanVerdict = verdict
             Log.d(
                 TAG,

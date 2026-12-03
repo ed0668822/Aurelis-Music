@@ -91,6 +91,8 @@ import com.music.aurelis.data.settings.AutoplayDiscovery
 import com.music.aurelis.data.settings.AutoplayDiscoverySettings
 import com.music.aurelis.intelligence.IntelligenceBudget
 import com.music.aurelis.intelligence.IntelligenceDiagnostics
+import com.music.aurelis.intelligence.IntelligenceCore
+import com.music.aurelis.intelligence.IntelligenceWorker
 import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.intelligence.IntelligenceProfileFacts
 import com.music.aurelis.intelligence.IntelligencePerformanceMode
@@ -891,6 +893,8 @@ internal fun IntelligenceDiagnosticsContent(
             )
         }
         SettingsGroup(header = stringResource(R.string.activity)) {
+            StudioWorkerActivity()
+            RowDivider()
             if (diagnostics.activity.isEmpty()) SettingsRow(title = empty)
             diagnostics.activity.forEachIndexed { index, event ->
                 if (index > 0) RowDivider()
@@ -1469,5 +1473,23 @@ internal fun IntelligenceMemoryPanel(snapshot: IntelligenceSnapshot, compact: Bo
             subtitleMaxLines = Int.MAX_VALUE,
         )
         }
+    }
+}
+
+
+@Composable
+private fun StudioWorkerActivity() {
+    val activity by IntelligenceCore.activity.collectAsStateWithLifecycle()
+    val labels = listOf(
+        IntelligenceWorker.CORE to R.string.intelligence_title,
+        IntelligenceWorker.AUDIO to R.string.intelligence_v2_acoustic,
+        IntelligenceWorker.AUTOMIX to R.string.smart_mix_title,
+        IntelligenceWorker.DISCOVERY to R.string.explore,
+        IntelligenceWorker.LEARNING to R.string.intelligence_training_readiness,
+    )
+    labels.forEachIndexed { index, (worker, label) ->
+        if (index > 0) RowDivider()
+        SettingsRow(title = stringResource(label),
+            value = NumberFormat.getIntegerInstance().format(activity[worker] ?: 0L))
     }
 }
