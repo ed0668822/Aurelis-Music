@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"kaggle"))
-from scale_policy import approves_capacity, finished_campaign_capacity, initial_plan, jobs_for, stage_status
+from scale_policy import approves_capacity, finished_campaign_capacity, holdout, initial_plan, jobs_for, stage_status
 
 
 class ScalePolicyTests(unittest.TestCase):
@@ -78,3 +78,14 @@ class ScalePolicyTests(unittest.TestCase):
         state["parallel_failure"] = dict(id="repair",spec=repaired,status="ERROR")
         self.assertFalse(finished_campaign_capacity(state,cfg))
         self.assertEqual(list(jobs_for(state,cfg)),[])
+
+    def test_expanded_holdout_freezes_parent_checkpoints_with_each_seed(self):
+        data = dict(ref="owner/fresh/1",result=dict(tracks=3174),sha256={"features.npz":"data"})
+        candidates = [dict(ref="owner/expanded/1",sha256={"checkpoint.pt":f"expanded-{seed}"})
+                      for seed in (2601,2602,2603)]
+        parents = [dict(ref="owner/balanced/1",sha256={"checkpoint.pt":f"parent-{seed}"})
+                   for seed in (2601,2602,2603)]
+        spec = holdout({},data,candidates,"expanded-ranking",parents)
+        self.assertEqual(spec["sources"],["owner/fresh/1","owner/expanded/1","owner/balanced/1"])
+        self.assertEqual(spec["parent_checkpoints"],["parent-2601","parent-2602","parent-2603"])
+        self.assertEqual(spec["checkpoint_hashes"],["expanded-2601","expanded-2602","expanded-2603"])

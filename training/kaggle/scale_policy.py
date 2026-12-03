@@ -43,11 +43,14 @@ def initial_plan(state, cfg):
                 baseline_ndcg10=mean(r["result"]["baseline_ndcg10"] for r in chosen))
 
 
-def holdout(state, data, rows, purpose):
-    return dict(kind="final", purpose=purpose, target=data["result"]["tracks"],
-                sources=list(dict.fromkeys([data["ref"], *[row["ref"] for row in rows]])),
+def holdout(state, data, rows, purpose, parents=()):
+    spec = dict(kind="final", purpose=purpose, target=data["result"]["tracks"],
+                sources=list(dict.fromkeys([data["ref"], *[row["ref"] for row in (*rows,*parents)]])),
                 data_sha=data["sha256"]["features.npz"],
                 checkpoint_hashes=[row["sha256"]["checkpoint.pt"] for row in rows])
+    if parents:
+        spec["parent_checkpoints"] = [row["sha256"]["checkpoint.pt"] for row in parents]
+    return spec
 
 
 def jobs_for(state, cfg):
@@ -75,12 +78,13 @@ def jobs_for(state, cfg):
         return
     if state.get("parallel"):
         return
+    parent = []
     for width in settings["widths"]:
         latest = cohort(state,cfg,previous["result"]["tracks"],settings["selection"],width)
         if latest:
             if not approves_capacity(latest,cfg):
                 break
-            selected = latest
+            parent,selected = selected,latest
             continue
         spec = scale_batch(state,cfg,previous,selected,width)
         if spec:
@@ -91,7 +95,7 @@ def jobs_for(state, cfg):
         return
     if (selected[0]["spec"].get("width") and not state.get("evaluation")
         and not completed(state,"final",purpose="expanded-ranking")):
-        yield "evaluation", holdout(state,previous,selected,"expanded-ranking")
+        yield "evaluation", holdout(state,previous,selected,"expanded-ranking",parent)
 
 
 def approves_capacity(rows, cfg):
