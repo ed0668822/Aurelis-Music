@@ -1,5 +1,8 @@
 name: Kaggle private Neural Core pilot
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/kaggle-train.yml']
   workflow_dispatch:
     inputs:
       stage:
@@ -31,8 +34,23 @@ jobs:
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
       - env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
-          STAGE: ${{ inputs.stage }}
-          CPU_REF: ${{ inputs.cpu_ref }}
+          STAGE: ${{ inputs.stage || 'prepare' }}
+          CPU_REF: ${{ inputs.cpu_ref || 'emmanuel503xd/aurelis-v3-preflight-46999542830/1' }}
           FEATURES_REF: ${{ inputs.features_ref }}
           RESUME_REF: ${{ inputs.resume_ref }}
-        run: python training/kaggle/submit.py "$STAGE" --cpu-ref "$CPU_REF" --features-ref "$FEATURES_REF" --resume-ref "$RESUME_REF"
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            for attempt in {1..18}; do
+              state=$(kaggle kernels status "$CPU_REF")
+              case "$state" in
+                *COMPLETE*) break ;;
+                *QUEUED*|*RUNNING*) sleep 10 ;;
+                *) printf '%s\n' "$state"; exit 1 ;;
+              esac
+            done
+            [[ "$state" == *COMPLETE* ]]
+            kaggle kernels output "$CPU_REF" -p "$RUNNER_TEMP/kaggle-preflight"
+            python -c 'import json, sys; assert json.load(open(sys.argv[1]))["stage"] == "cpu"' "$RUNNER_TEMP/kaggle-preflight/preflight.json"
+          fi
+          python training/kaggle/submit.py "$STAGE" --cpu-ref "$CPU_REF" --features-ref "$FEATURES_REF" --resume-ref "$RESUME_REF"
