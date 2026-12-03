@@ -7,7 +7,7 @@
     "build": "esbuild worker.mjs --bundle --format=esm --platform=browser --external:cloudflare:workers --outfile=dist/worker.mjs"
   },
   "dependencies": {
-    "@cloudflare/voprf-ts": "1.0.1"
+    "@cloudflare/voprf-ts": "1.0.0"
   },
   "devDependencies": {
     "esbuild": "0.25.12"
