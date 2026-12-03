@@ -361,7 +361,7 @@ class SettingsNavigationInstrumentedTest {
             val steps = if (forward) 45 else 20
             for (step in 0 until steps) {
                 if (SystemClock.uptimeMillis() >= deadline) {
-                    throw AssertionError("No visible $kind labelled '$label' after bidirectional scrolling")
+                    throw AssertionError("No visible $kind labelled '$label'. Screen: ${visibleLabels(automation.rootInActiveWindow)}")
                 }
                 val root = automation.rootInActiveWindow
                 if (match(root)) return
@@ -371,7 +371,13 @@ class SettingsNavigationInstrumentedTest {
                 if (!moved && step >= 2) break
             }
         }
-        throw AssertionError("No visible $kind labelled '$label' after bidirectional scrolling")
+        throw AssertionError("No visible $kind labelled '$label'. Screen: ${visibleLabels(automation.rootInActiveWindow)}")
+    }
+
+    private fun visibleLabels(root: AccessibilityNodeInfo?): List<String> {
+        if (root == null || !root.isVisibleToUser) return emptyList()
+        return (listOfNotNull(root.text?.toString(), root.contentDescription?.toString()) +
+            (0 until root.childCount).flatMap { visibleLabels(root.getChild(it)) }).distinct()
     }
 
     private fun scrollStudioContent(

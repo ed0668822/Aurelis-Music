@@ -80,6 +80,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -691,17 +692,27 @@ internal fun StudioEngineLinks(
     onModelDetails: () -> Unit,
     onPrivacy: () -> Unit,
 ) {
+    val engine = stringResource(R.string.intelligence_studio_engine_status)
+    val resources = stringResource(R.string.studio_resources)
+    val technical = stringResource(R.string.studio_model_technical)
+    val privacy = stringResource(R.string.intelligence_privacy)
     SettingsGroup(topSpacing = 12.dp) {
-        SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_studio_engine_status),
-            onClick = onDiagnostics)
+        Row(Modifier.fillMaxWidth()) {
+            EngineLink(engine, onDiagnostics, Modifier.weight(1f))
+            EngineLink(resources, onResources, Modifier.weight(1f))
+        }
         RowDivider()
-        SettingsRow(icon = Icons.Rounded.BarChart, title = stringResource(R.string.studio_resources),
-            onClick = onResources)
-        RowDivider()
-        SettingsRow(icon = Icons.Rounded.Memory, title = stringResource(R.string.studio_model_technical),
-            onClick = onModelDetails)
-        RowDivider()
-        SettingsRow(title = stringResource(R.string.intelligence_privacy), onClick = onPrivacy)
+        Row(Modifier.fillMaxWidth()) {
+            EngineLink(technical, onModelDetails, Modifier.weight(1f))
+            EngineLink(privacy, onPrivacy, Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun EngineLink(label: String, onClick: () -> Unit, modifier: Modifier) {
+    TextButton(onClick = onClick, modifier = modifier.semantics { contentDescription = label }) {
+        Text(label, textAlign = TextAlign.Center)
     }
 }
 
