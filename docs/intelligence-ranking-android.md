@@ -10,3 +10,10 @@ El ranking candidato consume un tensor FP32 `ced_embedding` de forma `[1,256]`, 
 4. Probar reproducción prolongada y concurrencia con AutoMix. Contabilizar los hilos internos de ONNX en el máximo global de cuatro. Ejecutar la validación en modo sin red antes de activar el candidato.
 
 La cabeza de ranking y el núcleo completo son entregables distintos. El modelo de selección depende de los resultados auditados de tres semillas y de la prueba independiente.
+
+
+## Prueba numérica en ARM64
+
+La prueba instrumental `RankingOnnxArm64Test` usa un candidato aprobado y casos numéricos fijos. Las salidas de CPU se generan mediante `python training/android/ranking_fixture.py candidate.onnx SHA256 fixture.json` en un entorno con NumPy y ONNX Runtime. Las entradas de esta prueba validan el contrato del runtime.
+
+Compilar e instalar la APK Dev Debug ARM64 y su APK de instrumentación. Copiar `candidate.onnx` y `fixture.json` a `files/ranking-verification/` usando `adb exec-in run-as com.dev.aurelis`. Ejecutar la clase con `adb shell am instrument -w -e class com.music.aurelis.intelligence.RankingOnnxArm64Test -e aurelisRankerSha256 SHA256 com.dev.aurelis.test/androidx.test.runner.AndroidJUnitRunner`. Repetir con cada empaquetado candidato del runtime. Los archivos temporales se mantienen fuera de Git.
