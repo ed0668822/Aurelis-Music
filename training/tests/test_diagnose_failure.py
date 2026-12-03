@@ -22,3 +22,9 @@ class FailureDiagnosticsTests(unittest.TestCase):
 
     def test_missing_log_not_a_success(self):
         self.assertFalse(classify("  ")["log_available"])
+
+    def test_exit_status_and_stage_without_command_arguments(self):
+        result = classify("CalledProcessError: Command ['/private/ranking.py', 'secret'] returned non-zero exit status 1.")
+        self.assertEqual(result["exit_statuses"], [1])
+        self.assertEqual(result["process_stages"], ["ranking_worker"])
+        self.assertNotIn("secret", str(result))

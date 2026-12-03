@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tarfile
+import time
 
 from jamendo_inventory import inventory, normalized_artist
 
@@ -13,6 +14,23 @@ from jamendo_inventory import inventory, normalized_artist
 def sha(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream,"sha256").hexdigest()
+
+
+def download_archive(address, destination, attempts=3):
+    """Resume interrupted transfers rather than downloading the verified shard again."""
+    for attempt in range(attempts):
+        command = ["curl", "-fsSL", "--connect-timeout", "30", "--max-time", "600"]
+        if destination.exists() and destination.stat().st_size:
+            command += ["--continue-at", "-"]
+        command += [address, "-o", str(destination)]
+        result = subprocess.run(command, check=False)
+        if result.returncode == 0:
+            return
+        # No fallback to an unverified mirror or to an unchecked partial file.
+        # A server that refuses byte ranges requires explicit operator review.
+        if result.returncode not in {6, 7, 18, 22, 28, 52, 55, 56} or attempt + 1 == attempts:
+            result.check_returncode()
+        time.sleep(5 * (attempt + 1))
 
 
 def main(folder, fma):
@@ -33,7 +51,7 @@ def main(folder, fma):
                 (line.split() for line in (folder/"sha256_tars.txt").read_text().splitlines()))
     destination = folder/archive
     address = f"https://cdn.freesound.org/mtg-jamendo/raw_30s/audio-low/{archive}"
-    subprocess.run(["curl","-fsSL","--retry","2","--max-time","540",address,"-o",str(destination)],check=True)
+    download_archive(address, destination)
     if sha(destination) != sums[archive]:
         raise ValueError("MTG-Jamendo archive differs from the published SHA-256")
     rows = []

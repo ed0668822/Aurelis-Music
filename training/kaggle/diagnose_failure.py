@@ -41,6 +41,15 @@ def classify(log):
         "exception_types": [name for name in EXCEPTIONS
                             if re.search(r"\b" + name + r":", log)],
         "traceback_present": "Traceback" in log,
+        "exit_statuses": sorted({int(value) for value in re.findall(
+            r"(?:returned non-zero exit status|exit status|exit code)\s+(-?\d{1,3})\b", log)}),
+        "signals": sorted(set(re.findall(
+            r"\b(SIGKILL|SIGTERM|SIGSEGV|SIGABRT|SIGBUS|SIGILL)\b", log))),
+        "process_stages": [label for label, pattern in (
+            ("package_install", r"\bpip\b.{0,200}\binstall\b"),
+            ("batch_driver", r"\branking_batch\.py\b"),
+            ("ranking_worker", r"\branking\.py\b"),
+        ) if re.search(pattern, log, re.IGNORECASE)],
     }
 
 
