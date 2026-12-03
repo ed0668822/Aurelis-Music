@@ -582,12 +582,13 @@ internal fun IntelligenceAutoPlayContent(
                 AutoplayDiscovery.BALANCED -> R.string.studio_autoplay_balanced
                 AutoplayDiscovery.EXPLORE -> R.string.studio_autoplay_explore
             }
-            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+            val localizedTitle = stringResource(title)
+            Text(localizedTitle, style = MaterialTheme.typography.titleMedium)
             Slider(value = discovery.ordinal.toFloat(), valueRange = 0f..2f, steps = 1,
                 onValueChange = { value ->
                     val option = AutoplayDiscovery.entries[kotlin.math.round(value).toInt().coerceIn(0, 2)]
                     if (option != AutoplayDiscoverySettings.mode.value) AutoplayDiscoverySettings.set(context, option)
-                }, modifier = Modifier.semantics { contentDescription = context.getString(title) })
+                }, modifier = Modifier.semantics { contentDescription = localizedTitle })
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(stringResource(R.string.studio_autoplay_familiar), style = MaterialTheme.typography.bodySmall)
                 Text(stringResource(R.string.studio_autoplay_explore), style = MaterialTheme.typography.bodySmall)
