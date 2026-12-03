@@ -2,6 +2,7 @@
 
 package com.music.aurelis
 
+import com.music.aurelis.data.listentogether.JamInvite
 import com.music.aurelis.data.listentogether.JamInviteLink
 import com.music.aurelis.data.listentogether.ListenTogether
 import org.junit.Assert.assertEquals
@@ -77,7 +78,16 @@ class JamInviteLinkTest {
     }
 
     @Test
-    fun `sharing and transport use the same origin`() {
-        assertEquals(ListenTogether.defaultServer + "/invite/JAM001", JamInviteLink.url("JAM001"))
+    fun `sharing and transport route each room to its owning provider`() {
+        assertEquals(JamInvite.ORIGIN, ListenTogether.defaultServer)
+        val cloudflareCode = "0AB3KD"
+        val renderCode = "AB72KD"
+        assertEquals(ListenTogether.defaultServer + "/invite/" + cloudflareCode, JamInviteLink.url(cloudflareCode))
+        assertEquals(JamInvite.BACKUP_ORIGIN + "/invite/" + renderCode, JamInviteLink.url(renderCode))
+        for (code in listOf(cloudflareCode, renderCode)) {
+            val url = JamInviteLink.url(code)
+            assertEquals(JamInvite.originFor(code) + "/invite/" + code, url)
+            assertEquals(code, JamInviteLink.parse(url))
+        }
     }
 }
