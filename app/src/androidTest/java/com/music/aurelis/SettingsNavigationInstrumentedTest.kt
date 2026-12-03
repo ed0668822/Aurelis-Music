@@ -93,6 +93,15 @@ class SettingsNavigationInstrumentedTest {
                 awaitText(recommendationsUnavailable)
                 assertFalse(hasText(InstrumentationRegistry.getInstrumentation().uiAutomation.rootInActiveWindow, downloadLabel))
                 assertFalse(AppSettings.intelligenceEnabled.value)
+                val context = instrumentation.targetContext
+                click(context.getString(R.string.intelligence_autoplay_title))
+                awaitText(context.getString(R.string.intelligence_dashboard_autoplay))
+                click(context.getString(R.string.smart_mix_title))
+                awaitText(context.getString(R.string.intelligence_dashboard_automix))
+                click(context.getString(R.string.intelligence_v2_model))
+                awaitText(context.getString(R.string.intelligence_dashboard_model_name))
+                click(context.getString(R.string.home))
+                awaitText(modelIncluded)
                 click(backLabel)
                 await(closeLabel)
             }

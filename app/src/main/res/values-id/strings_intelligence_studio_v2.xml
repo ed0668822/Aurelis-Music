@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_v2_profile">Profil</string>
+    <string name="intelligence_v2_model">Model</string>
+    <string name="intelligence_v2_remembered">Lagu diingat</string>
+    <string name="intelligence_v2_acoustic">Lagu berfitur akustik</string>
+    <string name="intelligence_v2_examples">Contoh pelatihan</string>
+    <string name="intelligence_v2_home_runs">Eksekusi Beranda</string>
+    <string name="intelligence_v2_autoplay_runs">Eksekusi AutoPlay</string>
+    <string name="intelligence_v2_description">Kecerdasan musik yang belajar dari kebiasaan mendengarkanmu.</string>
+    <string name="intelligence_v2_coverage">Cakupan akustik</string>
+    <string name="intelligence_v2_coverage_note">Bagian lagu yang diingat dengan fitur akustik tersimpan; bukan akurasi model.</string>
+</resources>

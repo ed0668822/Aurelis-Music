@@ -5,6 +5,17 @@ package com.music.aurelis.ui.screens
 
 import android.text.format.Formatter
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -124,6 +135,7 @@ internal fun IntelligenceProfileContent(
     var detailsExpanded by rememberSaveable(snapshot.resetEpoch) { mutableStateOf(true) }
 
     MusicProfileHeader(displayName, avatarUrl, rows.size, reduceMotion)
+    StudioLearningOverview(snapshot, reduceMotion)
     IntelligenceMemoryPanel(snapshot, compact = false)
     summary?.let { taste ->
         if (taste.preferred.isNotEmpty() || taste.albums.isNotEmpty()) {
@@ -236,7 +248,7 @@ private fun MusicProfileHeader(displayName: String, avatarUrl: String?, learnedT
     val palette = MaterialTheme.colorScheme
     val context = LocalContext.current
     val violet = palette.primary
-    val teal = palette.tertiary
+    val teal = palette.onSurfaceVariant
     val gradient = remember(palette.surfaceContainer, violet, teal) {
         Brush.linearGradient(listOf(
             violet.copy(alpha = 0.26f).compositeOver(palette.surfaceContainer),
@@ -416,6 +428,20 @@ private fun profileMinutes(minutes: Long): String = pluralStringResource(
 @Composable
 internal fun IntelligenceAutoPlayContent(modelReady: Boolean, intelligenceEnabled: Boolean, autoplayEnabled: Boolean, personalized: Boolean) {
     SettingsGroup(topSpacing = 12.dp) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(54.dp).clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = .09f)),
+                contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.PlaylistPlay, contentDescription = null, modifier = Modifier.size(30.dp))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text(stringResource(R.string.intelligence_autoplay_title), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(R.string.intelligence_dashboard_autoplay), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        RowDivider()
         SettingsRow(
             icon = Icons.Rounded.PlaylistPlay,
             title = stringResource(R.string.intelligence_autoplay_title),
@@ -565,6 +591,14 @@ internal fun IntelligenceDiagnosticsContent(
     }
     val empty = stringResource(R.string.intelligence_no_data)
     val lastRun = diagnostics.lastRun.takeIf { it > 0L }?.let { DateFormat.getDateTimeInstance().format(Date(it)) } ?: empty
+    StudioMetricGrid(
+        listOf(
+            StudioMetric(R.string.intelligence_v2_home_runs, diagnostics.homeRuns),
+            StudioMetric(R.string.intelligence_v2_autoplay_runs, diagnostics.autoplayRuns),
+            StudioMetric(R.string.intelligence_v2_examples, (trained?.examples ?: 0).toLong()),
+            StudioMetric(R.string.intelligence_v2_acoustic, rows.count { it.acoustic != null }.toLong()),
+        ),
+    )
     SettingsGroup(topSpacing = 12.dp) {
         SettingsRow(
             icon = Icons.Rounded.GraphicEq,
@@ -623,21 +657,27 @@ internal fun IntelligenceHubNavigation(
     onSelect: (IntelligenceSettingsPage?) -> Unit,
 ) {
     val destinations = remember {
-        listOf(null, IntelligenceSettingsPage.LEARNING, IntelligenceSettingsPage.PROFILE, IntelligenceSettingsPage.ADVANCED)
+        listOf(null, IntelligenceSettingsPage.PROFILE, IntelligenceSettingsPage.AUTOPLAY,
+            IntelligenceSettingsPage.AUTOMIX, IntelligenceSettingsPage.ADVANCED)
     }
     val home = stringResource(R.string.home)
-    val learning = stringResource(R.string.intelligence_knowledge)
-    val profile = stringResource(R.string.intelligence_profile_title)
-    val settings = stringResource(R.string.settings)
-    val tabs = remember(home, learning, profile, settings) {
+    val profile = stringResource(R.string.intelligence_v2_profile)
+    val autoplay = stringResource(R.string.intelligence_autoplay_title)
+    val automix = stringResource(R.string.smart_mix_title)
+    val model = stringResource(R.string.intelligence_v2_model)
+    val tabs = remember(home, profile, autoplay, automix, model) {
         listOf(
             BottomTab(home, Icons.Rounded.AutoAwesome),
-            BottomTab(learning, Icons.Rounded.BarChart),
-            BottomTab(profile, Icons.Rounded.LibraryMusic),
-            BottomTab(settings, Icons.Rounded.GraphicEq),
+            BottomTab(profile, Icons.Rounded.Person),
+            BottomTab(autoplay, Icons.Rounded.PlaylistPlay),
+            BottomTab(automix, Icons.Rounded.GraphicEq),
+            BottomTab(model, Icons.Rounded.Memory),
         )
     }
-    val selectedPage = if (page == IntelligenceSettingsPage.DIAGNOSTICS) IntelligenceSettingsPage.ADVANCED else page
+    val selectedPage = when (page) {
+        IntelligenceSettingsPage.DIAGNOSTICS, IntelligenceSettingsPage.LEARNING -> IntelligenceSettingsPage.ADVANCED
+        else -> page
+    }
     val selectedIndex = destinations.indexOf(selectedPage).coerceAtLeast(0)
     val selectTab: (Int) -> Unit = { index ->
         if (index in destinations.indices) onSelect(destinations[index])
@@ -672,31 +712,177 @@ internal fun IntelligenceHubHeader(modelReady: Boolean, state: Int, enabled: Boo
     val colors = MaterialTheme.colorScheme
     SettingsGroup(topSpacing = 8.dp) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                IntelligenceEmblem(enabled && modelReady, reduceMotion)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(stringResource(if (modelReady) state else R.string.intelligence_dashboard_model_included),
-                        style = MaterialTheme.typography.titleMedium)
-                    Text(bundledIntelligenceModelLabel(), style = MaterialTheme.typography.bodySmall,
-                        color = colors.onSurfaceVariant)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(Modifier.clip(RoundedCornerShape(5.dp)).background(colors.primary.copy(alpha = 0.10f))
+                        .padding(horizontal = 7.dp, vertical = 3.dp)) {
+                        Text(stringResource(R.string.intelligence_beta), style = MaterialTheme.typography.labelSmall)
+                    }
+                    Text(stringResource(R.string.intelligence_title),
+                        Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.intelligence_v2_description),
+                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
+                StudioEmblem(modelReady && enabled, reduceMotion)
             }
-            if (!modelReady) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(
+                    if (modelReady && enabled) colors.primary else colors.onSurfaceVariant))
+                Text(stringResource(if (modelReady) state else R.string.intelligence_dashboard_model_included),
+                    style = MaterialTheme.typography.labelMedium)
+            }
+            if (!modelReady || state == R.string.intelligence_storage_error) {
                 Text(stringResource(state), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+            }
+            Text(bundledIntelligenceModelLabel(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            if (!modelReady) {
                 Text(stringResource(R.string.intelligence_model_bundled_description),
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
         }
-        if (modelReady) {
-            RowDivider()
-            SettingsRow(
-                title = stringResource(R.string.intelligence_personalization),
-                trailing = { IosSwitch(checked = enabled, onCheckedChange = AppSettings::setIntelligenceEnabled) },
-                onClick = { AppSettings.setIntelligenceEnabled(!enabled) },
-            )
+        RowDivider()
+        SettingsRow(
+            title = stringResource(R.string.intelligence_personalization),
+            subtitle = if (modelReady) null else stringResource(R.string.intelligence_studio_engine_disabled),
+            enabled = modelReady,
+            trailing = { IosSwitch(checked = enabled && modelReady, enabled = modelReady,
+                onCheckedChange = { if (modelReady) AppSettings.setIntelligenceEnabled(it) }) },
+            onClick = if (modelReady) ({ AppSettings.setIntelligenceEnabled(!enabled) }) else null,
+        )
+    }
+}
+
+/** Ambient motion indicates availability, not active training or measured audio. */
+@Composable
+private fun StudioEmblem(active: Boolean, reduceMotion: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    val entrance = remember(active, reduceMotion) { Animatable(if (reduceMotion) 1f else 0f) }
+    LaunchedEffect(entrance) { if (!reduceMotion) entrance.animateTo(1f, tween(320)) }
+    val phase = if (active && !reduceMotion) {
+        val animation = rememberInfiniteTransition(label = "studio emblem")
+        animation.animateFloat(0.65f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Reverse),
+            label = "ambient pulse").value
+    } else 1f
+    val ink = if (active) colors.primary else colors.onSurfaceVariant
+    Canvas(Modifier.size(82.dp).graphicsLayer { alpha = entrance.value }) {
+        val r = size.minDimension / 2
+        drawCircle(ink.copy(alpha = 0.08f), radius = r)
+        drawCircle(ink.copy(alpha = 0.22f), radius = r * 0.84f, style = Stroke(width = 1.dp.toPx()))
+        drawCircle(ink.copy(alpha = 0.13f), radius = r * 0.68f, style = Stroke(width = 1.dp.toPx()))
+        val heights = listOf(.20f, .40f, .62f, .94f, .62f, .40f, .20f)
+        heights.forEachIndexed { index, height ->
+            val x = center.x + (index - 3) * r * 0.20f
+            val half = r * height * .65f * phase
+            drawLine(ink, Offset(x, center.y - half), Offset(x, center.y + half),
+                strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round)
+        }
+        drawCircle(ink, radius = 2.dp.toPx(), center = Offset(center.x, center.y - r * .84f))
+    }
+}
+
+private data class StudioMetric(val label: Int, val value: Long)
+
+@Composable
+private fun StudioMetricGrid(metrics: List<StudioMetric>, onClick: (() -> Unit)? = null) {
+    val colors = MaterialTheme.colorScheme
+    val number = remember { NumberFormat.getIntegerInstance() }
+    Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        metrics.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { metric ->
+                    Column(
+                        Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+                            .background(colors.surface)
+                            .then(if (onClick == null) Modifier else Modifier.clickable(onClick = onClick))
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Text(number.format(metric.value), style = MaterialTheme.typography.headlineMedium)
+                        Text(stringResource(metric.label), style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun StudioLearningOverview(snapshot: IntelligenceSnapshot, reduceMotion: Boolean,
+    onDetails: (() -> Unit)? = null) {
+    val context = LocalContext.current
+    val enabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
+    val performance by AppSettings.intelligencePerformance.collectAsStateWithLifecycle()
+    val prepared by IntelligenceMemory.preparedProfile.collectAsStateWithLifecycle()
+    val limit = IntelligenceBudget.resolve(context, performance).examples
+    val trained = prepared?.takeIf { enabled && it.usableFor(snapshot, limit) }?.neural
+    val total = snapshot.tracks.size
+    val acoustic = remember(snapshot) { snapshot.tracks.values.count { it.acoustic != null } }
+    val artists = remember(snapshot) { snapshot.tracks.values.map { it.artist.trim().lowercase(Locale.ROOT) }
+        .filter { it.isNotBlank() && it !in setOf("unknown artist", "<unknown>") }.distinct().size }
+    Text(stringResource(R.string.intelligence_knowledge), Modifier.padding(horizontal = ROW_INSET, vertical = 10.dp)
+        .semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+    StudioMetricGrid(listOf(
+        StudioMetric(R.string.intelligence_v2_remembered, total.toLong()),
+        StudioMetric(R.string.intelligence_v2_acoustic, acoustic.toLong()),
+        StudioMetric(R.string.intelligence_v2_examples, (trained?.examples ?: 0).toLong()),
+        StudioMetric(R.string.artists, artists.toLong()),
+    ), onDetails)
+    val fraction = if (total == 0) 0f else acoustic.toFloat() / total
+    val progress = remember(fraction, reduceMotion) { Animatable(if (reduceMotion) fraction else 0f) }
+    LaunchedEffect(progress) { if (!reduceMotion) progress.animateTo(fraction, tween(400)) }
+    SettingsGroup(topSpacing = 8.dp) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(stringResource(R.string.intelligence_v2_coverage), Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleMedium)
+                Text("$acoustic / $total", style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape)
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = .12f))) {
+                Box(Modifier.fillMaxWidth(progress.value.coerceIn(0f, 1f)).fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.primary))
+            }
+            Text(stringResource(R.string.intelligence_v2_coverage_note),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+internal fun StudioProfilePreview(displayName: String, avatarUrl: String?, snapshot: IntelligenceSnapshot,
+    reduceMotion: Boolean, onProfile: () -> Unit) {
+    MusicProfileHeader(displayName, avatarUrl, snapshot.tracks.size, reduceMotion)
+    SettingsGroup(topSpacing = 6.dp) {
+        SettingsRow(icon = Icons.Rounded.Person, title = stringResource(R.string.intelligence_profile_title),
+            onClick = onProfile)
+    }
+}
+
+@Composable
+internal fun StudioAutoMixStatus(enabled: Boolean, mixing: Boolean, bypassed: Boolean, reduceMotion: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    SettingsGroup(topSpacing = 12.dp) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            StudioEmblem(mixing && enabled && !bypassed, reduceMotion)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(R.string.smart_mix_title), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(when {
+                    bypassed -> R.string.bit_perfect_bypassed_footer
+                    mixing -> R.string.intelligence_dashboard_mixing
+                    enabled -> R.string.enabled
+                    else -> R.string.off
+                }), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                Text(stringResource(R.string.intelligence_dashboard_automix),
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            }
         }
     }
 }

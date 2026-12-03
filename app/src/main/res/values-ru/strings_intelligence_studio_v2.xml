@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_v2_profile">Профиль</string>
+    <string name="intelligence_v2_model">Модель</string>
+    <string name="intelligence_v2_remembered">Запомненные треки</string>
+    <string name="intelligence_v2_acoustic">Треки с акустическими признаками</string>
+    <string name="intelligence_v2_examples">Примеры обучения</string>
+    <string name="intelligence_v2_home_runs">Запуски главной</string>
+    <string name="intelligence_v2_autoplay_runs">Запуски AutoPlay</string>
+    <string name="intelligence_v2_description">Музыкальный интеллект, который учится на ваших прослушиваниях.</string>
+    <string name="intelligence_v2_coverage">Акустическое покрытие</string>
+    <string name="intelligence_v2_coverage_note">Доля запомненных треков с сохранёнными акустическими признаками; не точность модели.</string>
+</resources>

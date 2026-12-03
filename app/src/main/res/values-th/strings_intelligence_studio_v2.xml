@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_v2_profile">โปรไฟล์</string>
+    <string name="intelligence_v2_model">โมเดล</string>
+    <string name="intelligence_v2_remembered">เพลงที่จดจำ</string>
+    <string name="intelligence_v2_acoustic">เพลงที่มีข้อมูลเสียง</string>
+    <string name="intelligence_v2_examples">ตัวอย่างการฝึก</string>
+    <string name="intelligence_v2_home_runs">การทำงานหน้าหลัก</string>
+    <string name="intelligence_v2_autoplay_runs">การทำงาน AutoPlay</string>
+    <string name="intelligence_v2_description">ปัญญาด้านดนตรีที่เรียนรู้จากการฟังของคุณ</string>
+    <string name="intelligence_v2_coverage">ความครอบคลุมข้อมูลเสียง</string>
+    <string name="intelligence_v2_coverage_note">สัดส่วนเพลงที่จดจำและมีข้อมูลเสียงบันทึกไว้ ไม่ใช่ความแม่นยำของโมเดล</string>
+</resources>

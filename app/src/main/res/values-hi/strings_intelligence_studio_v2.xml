@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_v2_profile">प्रोफ़ाइल</string>
+    <string name="intelligence_v2_model">मॉडल</string>
+    <string name="intelligence_v2_remembered">याद रखे गए गीत</string>
+    <string name="intelligence_v2_acoustic">ध्वनिक विश्लेषित गीत</string>
+    <string name="intelligence_v2_examples">प्रशिक्षण उदाहरण</string>
+    <string name="intelligence_v2_home_runs">होम रन</string>
+    <string name="intelligence_v2_autoplay_runs">AutoPlay रन</string>
+    <string name="intelligence_v2_description">संगीत बुद्धिमत्ता जो आपके सुनने से सीखती है।</string>
+    <string name="intelligence_v2_coverage">ध्वनिक कवरेज</string>
+    <string name="intelligence_v2_coverage_note">सहेजी गई ध्वनिक विशेषताओं वाले याद किए गए गीतों का अनुपात; मॉडल की सटीकता नहीं।</string>
+</resources>

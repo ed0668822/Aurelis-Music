@@ -620,9 +620,7 @@ fun SettingsScreen(
     LaunchedEffect(entrance) {
         if (!reduceAnimation) entrance.animateTo(1f, tween(if (lightSettingsMotion) 150 else 240))
     }
-    val showIntelligenceNav = section == SettingsCategory.INTELLIGENCE &&
-        intelligencePage != IntelligenceSettingsPage.AUTOMIX &&
-        intelligencePage != IntelligenceSettingsPage.AUTOPLAY
+    val showIntelligenceNav = section == SettingsCategory.INTELLIGENCE
     val intelligenceNavHaze = remember { HazeState() }
     SettingsPageLayout(
         floatingFooterHaze = intelligenceNavHaze.takeIf { showIntelligenceNav },
@@ -656,6 +654,7 @@ fun SettingsScreen(
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.ADVANCED -> {
+                IntelligenceDiagnosticsContent(learned, aiDiagnostics, aiState)
                 IntelligenceAdvancedContent(
                     enabled = intelligenceEnabled,
                     modelReady = modelReady,
@@ -676,6 +675,10 @@ fun SettingsScreen(
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.AUTOMIX -> {
+                if (section == SettingsCategory.INTELLIGENCE) {
+                    val mixing by AppSettings.smartMixInProgress.collectAsStateWithLifecycle()
+                    StudioAutoMixStatus(smartFade, mixing, bitPerfectReady, reduceAnimation || lightSettingsMotion)
+                }
                 autoMixControls(SettingsSearch("", inPage = true))
                 return@SettingsPageLayout
             }
@@ -1143,7 +1146,17 @@ fun SettingsScreen(
         if (shows(SettingsCategory.INTELLIGENCE)) {
             val title = stringResource(R.string.intelligence_title)
             if (section == SettingsCategory.INTELLIGENCE) {
-                IntelligenceHubHeader(modelReady, aiState, intelligenceEnabled, reduceAnimation)
+                IntelligenceHubHeader(modelReady, aiState, intelligenceEnabled, reduceAnimation || lightSettingsMotion)
+                StudioLearningOverview(learned, reduceAnimation || lightSettingsMotion) {
+                    intelligencePage = IntelligenceSettingsPage.LEARNING
+                }
+                StudioProfilePreview(
+                    displayName = if (signedIn) account?.name.orEmpty().ifBlank { localName } else localName,
+                    avatarUrl = if (signedIn) account?.thumbnailUrl ?: localPhoto else localPhoto,
+                    snapshot = learned,
+                    reduceMotion = reduceAnimation || lightSettingsMotion,
+                    onProfile = { intelligencePage = IntelligenceSettingsPage.PROFILE },
+                )
                 IntelligenceMemoryPanel(learned)
                 SettingsGroup(topSpacing = 12.dp) {
                     SettingsRow(

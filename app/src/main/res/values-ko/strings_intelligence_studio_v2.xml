@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_v2_profile">프로필</string>
+    <string name="intelligence_v2_model">모델</string>
+    <string name="intelligence_v2_remembered">기억한 곡</string>
+    <string name="intelligence_v2_acoustic">음향 특징이 있는 곡</string>
+    <string name="intelligence_v2_examples">학습 예시</string>
+    <string name="intelligence_v2_home_runs">홈 실행 횟수</string>
+    <string name="intelligence_v2_autoplay_runs">AutoPlay 실행 횟수</string>
+    <string name="intelligence_v2_description">음악 감상에서 배우는 음악 인텔리전스.</string>
+    <string name="intelligence_v2_coverage">음향 특징 범위</string>
+    <string name="intelligence_v2_coverage_note">기억한 곡 중 음향 특징을 저장한 곡의 비율이며 모델 정확도가 아닙니다.</string>
+</resources>
