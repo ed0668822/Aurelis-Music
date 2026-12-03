@@ -1,5 +1,8 @@
 name: Kaggle private notebook status
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/kaggle-status.yml']
   workflow_dispatch:
     inputs:
       ref:
@@ -18,8 +21,24 @@ jobs:
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
       - env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
-          REF: ${{ inputs.ref }}
+          REF: ${{ inputs.ref || 'emmanuel503xd/aurelis-intelligence-prepare-e26e3eaf25b8e250f264/1' }}
         run: |
           set -euo pipefail
           [[ "$REF" =~ ^[a-zA-Z0-9_-]+/aurelis-[a-z0-9-]+/[1-9][0-9]*$ ]]
           kaggle kernels status "$REF"
+          kaggle kernels logs "$REF" > "$RUNNER_TEMP/aurelis-kaggle.log"
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
+          for line in (Path(os.environ["RUNNER_TEMP"]) / "aurelis-kaggle.log").read_text().splitlines():
+              try:
+                  row = json.loads(line.strip().lstrip(","))
+              except ValueError:
+                  continue
+              if row.get("stream_name") != "stderr":
+                  continue
+              message = row.get("data", "").strip()
+              if re.match(r"(?:[A-Za-z.]+Error|[A-Za-z.]+Exception|Killed):", message):
+                  safe = re.sub(r"KGAT_\S+|https?://\S+\?\S+", "[redacted]",message)
+                  print(safe[:500])
+          PY
