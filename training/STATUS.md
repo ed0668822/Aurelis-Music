@@ -66,3 +66,10 @@ Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73c
 [Envío automático de la siguiente etapa](https://github.com/ed0668822/Aurelis-Music/actions/runs/47040163405)
 
 [Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47191040990)
+
+## Finalización acotada
+
+- Límite: 2026-12-03 21:54 UTC (15:54 El Salvador).
+- Solicitud registrada; aún no enviada ni entrenada. Checkpoints intensivos localizados en el ledger; SHA-256 se volverá a verificar al cargar.
+- CPU FP32, 4 hilos, batch 128, máximo 12 épocas por semilla, paciencia 4, lr 0.00003, negativos difíciles y muestreo por artista.
+- ONNX aprobado preservado. [CPU aprobado](https://github.com/ed0668822/Aurelis-Music/actions/runs/47195846967), [evaluación externa en curso](https://github.com/ed0668822/Aurelis-Music/actions/runs/47192013708), [Android fallo de navegación](https://github.com/ed0668822/Aurelis-Music/actions/runs/47195846853).

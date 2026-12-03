@@ -63,6 +63,6 @@ def build(cfg, spec, folder):
         enable_internet=True, enable_tpu=False, kernel_sources=spec["sources"])))
     timeout = {"recover": 600, "prepare": 21600, "trial": 1800, "probe": 600, "refine": 900, "batch": 600 if gpu else (2400 if spec.get("purpose") == "capacity" else 900), "final": 1800, "context": 900}[kind]
     if kind == "refine" and spec.get("strategy") == "anchored-contrastive":
-        timeout = 1800
+        timeout = 900 if spec.get("finalization") else 1800
     return dict(id=job_id, ref=ref + "/1", spec=spec, timeout_seconds=timeout,
                 reserved_seconds=timeout * 2 if gpu else 0, status="INTENT", misses=0)

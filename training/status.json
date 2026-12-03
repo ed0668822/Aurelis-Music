@@ -63,7 +63,7 @@
       "result": {
         "device": "cpu",
         "epochs": 24,
-        "learning_rate": 5e-05,
+        "learning_rate": 0.00005,
         "results": [
           {
             "approved_sha": "008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb",
@@ -1452,7 +1452,7 @@
         "device": "cpu",
         "epochs": 24,
         "kind": "refine",
-        "learning_rate": 5e-05,
+        "learning_rate": 0.00005,
         "maximum_recall_loss": 0.01,
         "minimum_delta": 0.01,
         "purpose": "intensive-validation",
@@ -1639,7 +1639,7 @@
       "result": {
         "device": "cpu",
         "epochs": 12,
-        "learning_rate": 3e-05,
+        "learning_rate": 0.00003,
         "results": [
           {
             "best_epoch": 4,
@@ -1925,16 +1925,16 @@
               "artists": 41,
               "baseline_ndcg10": 0.49316720307444906,
               "baseline_recall10": 0.5041432145090682,
-              "delta_ndcg10": 0.0,
-              "delta_recall10": 0.0,
+              "delta_ndcg10": 0,
+              "delta_recall10": 0,
               "fold_tracks": 51,
-              "lower95": 0.0,
+              "lower95": 0,
               "ndcg10": 0.49316720307444906,
               "queries": 41,
               "recall10": 0.5041432145090682,
-              "recall_lower95": 0.0,
-              "recall_upper95": 0.0,
-              "upper95": 0.0
+              "recall_lower95": 0,
+              "recall_upper95": 0,
+              "upper95": 0
             },
             "epoch": 12,
             "epoch_zero_vs_ced": {
@@ -1993,7 +1993,7 @@
                 "delta_recall10": 0.02760222799677606,
                 "epoch": 2,
                 "fold_tracks": 51,
-                "lower95": -7.161577182117754e-05,
+                "lower95": -0.00007161577182117754,
                 "ndcg10": 0.4921401653447925,
                 "queries": 41,
                 "recall10": 0.5196642788106203,
@@ -2188,16 +2188,16 @@
               "artists": 41,
               "baseline_ndcg10": 0.4831782560650243,
               "baseline_recall10": 0.5236923645460231,
-              "delta_ndcg10": 0.0,
-              "delta_recall10": 0.0,
+              "delta_ndcg10": 0,
+              "delta_recall10": 0,
               "fold_tracks": 51,
-              "lower95": 0.0,
+              "lower95": 0,
               "ndcg10": 0.4831782560650243,
               "queries": 41,
               "recall10": 0.5236923645460231,
-              "recall_lower95": 0.0,
-              "recall_upper95": 0.0,
-              "upper95": 0.0
+              "recall_lower95": 0,
+              "recall_upper95": 0,
+              "upper95": 0
             },
             "epoch": 12,
             "epoch_zero_vs_ced": {
@@ -2446,7 +2446,7 @@
         "device": "cpu",
         "epochs": 12,
         "kind": "refine",
-        "learning_rate": 3e-05,
+        "learning_rate": 0.00003,
         "maximum_recall_loss": 0.01,
         "minimum_delta": 0.01,
         "purpose": "low-rate-validation",
@@ -7831,5 +7831,22 @@
   "reason": "Intensive refinement rejected; approved ranking retained",
   "reports": {},
   "schema": 1,
-  "validated_progress_percent": 50.0
+  "validated_progress_percent": 50,
+  "finalization_request": {
+    "deadline": "2026-12-03T21:54:00+00:00",
+    "warm_from": "beb57240ceb6d82c932c",
+    "checkpoint_sha256": {
+      "campaign_result.json": "188b0c1ec07520268fb170234a761135e0f076b8775074e5f9966dd0f8db6769",
+      "checkpoint-2601.pt": "b7c6d13249473ea5c46b6c981f57b25f773c07fb3ef5feaf189ea6abd0671a1b",
+      "checkpoint-2602.pt": "7929441de864424257f167e0d8a0f11606e1bb8f528b292fc3d04fcc71048a3f",
+      "checkpoint-2603.pt": "e43c1bfd16d9652278bdf0b42e8d650dce4f6358ad78853d48e6abc47c226553"
+    },
+    "approved_onnx_sha256": "5a95e4ccba5f1651f3a0bd40a671c1c9cf99a043d33d1ae8ea245c835b5c51c7",
+    "initial_evidence": {
+      "approved_cpu_run": 47195846967,
+      "external_evaluation_run": 47192013708,
+      "android_failed_run": 47195846853
+    },
+    "status": "requested_not_submitted"
+  }
 }

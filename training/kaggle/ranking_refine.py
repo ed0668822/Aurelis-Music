@@ -26,7 +26,7 @@ def paired(candidate, baseline, labels, artists):
     return report
 
 
-def anchored_loss(logits, embedding, labels, artists, reference):
+def anchored_loss(logits, embedding, labels, artists, reference, hard_negatives=None):
     # Optimize retrieval directly across artists, with graded tag similarity
     # and a frozen-parent anchor to preserve the already useful geometry.
     overlap = labels @ labels.T
@@ -40,7 +40,13 @@ def anchored_loss(logits, embedding, labels, artists, reference):
         targets = (relevance * positive)[usable]
         targets = targets / targets.sum(1, keepdim=True)
         scores = (embedding @ embedding.T / .1)[usable]
-        log_probs = F.log_softmax(scores.masked_fill(~cross[usable], -1e4), dim=1)
+        allowed = cross[usable]
+        if hard_negatives is not None:
+            negatives = allowed & ~positive[usable]
+            indices = scores.detach().masked_fill(~negatives, float('-inf')).topk(min(hard_negatives, scores.shape[1]), dim=1).indices
+            hard = torch.zeros_like(negatives).scatter_(1, indices, True) & negatives
+            allowed = positive[usable] | hard
+        log_probs = F.log_softmax(scores.masked_fill(~allowed, -1e4), dim=1)
         loss = loss - (targets * log_probs).sum(1).mean()
     return loss + 2. * (1. - F.cosine_similarity(embedding, reference).mean())
 
@@ -59,6 +65,9 @@ def run_seed(spec, trial, dataset):
     parent = torch.load(input_hash("checkpoint.pt", trial["warm_sha"]),
                         map_location="cpu", weights_only=True)
     generation = parent["generation"]
+    finalization = spec.get("finalization") is True
+    if finalization and (generation.get("data_sha") != spec["data_sha"] or parent["tags"] != tags):
+        raise ValueError("Intensive checkpoint corpus or tags differ")
     if generation["seed"] != seed or generation["method"] != "balanced":
         raise ValueError("Refinement parent mismatch")
     warm = Ranker(len(parent["tags"]), "balanced", generation.get("width")).eval()
@@ -95,11 +104,14 @@ def run_seed(spec, trial, dataset):
     distribution = y[train]
     weights = (distribution / distribution.sum(0).clamp_min(1)).sum(1).clamp_min(.0001)
     steps = 0
+    if finalization:
+        _, inverse, counts = torch.unique(who[train], return_inverse=True, return_counts=True)
+        weights = counts[inverse].float().reciprocal()
     intensive = spec.get("strategy") == "anchored-contrastive"
     for epoch in range(1, spec["epochs"] + 1):
         deadline_check(spec)
         model.train()
-        order = (torch.randperm(len(train)) if intensive else
+        order = (torch.randperm(len(train)) if intensive and not finalization else
                  torch.multinomial(weights, len(train), replacement=True))
         for batch in train[order].split(128 if intensive else 32):
             deadline_check(spec)
@@ -108,7 +120,7 @@ def run_seed(spec, trial, dataset):
             if intensive:
                 with torch.no_grad():
                     reference = frozen(x[batch])[1]
-                loss = anchored_loss(logits, embedding, y[batch], who[batch], reference)
+                loss = anchored_loss(logits, embedding, y[batch], who[batch], reference, 16 if finalization else None)
             else:
                 loss = losses(logits, embedding, y[batch], who[batch], "balanced")
             if not torch.isfinite(loss):
@@ -117,6 +129,8 @@ def run_seed(spec, trial, dataset):
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1., error_if_nonfinite=True)
             optimizer.step()
             steps += 1
+            if finalization and steps == 1:
+                print(f'OPTIMIZER_STEP seed={seed} step={steps} loss={loss.item():.8f}', flush=True)
         model.eval()
         with torch.no_grad():
             candidate = model(vx)[1].numpy()
@@ -127,6 +141,10 @@ def run_seed(spec, trial, dataset):
             best = dict(metrics=current, state={k: v.detach().clone() for k, v in model.state_dict().items()})
             best_epoch, best_score = epoch, score
         scheduler.step(current["ndcg10"])
+        if finalization:
+            print(f'EPOCH seed={seed} epoch={epoch} optimizer_steps={steps} ndcg10={current["ndcg10"]:.8f}', flush=True)
+            if epoch - best_epoch >= 4:
+                break
     model.load_state_dict(best["state"])
     model.eval()
     with torch.no_grad():
@@ -135,9 +153,9 @@ def run_seed(spec, trial, dataset):
     against_ced = paired(candidate, ced, vy, va)
     checkpoint = f"checkpoint-{seed}.pt"
     torch.save(dict(generation=dict(method="balanced", seed=seed, width=256, data_sha=spec["data_sha"]),
-                    tags=tags, best=best, epoch=spec["epochs"], best_epoch=best_epoch,
+                    tags=tags, best=best, epoch=epoch, best_epoch=best_epoch,
                     parent_sha=trial["warm_sha"], history=history), checkpoint)
-    return dict(seed=seed, parent_sha=trial["warm_sha"], approved_sha=approved_sha, epoch=spec["epochs"], best_epoch=best_epoch,
+    return dict(seed=seed, parent_sha=trial["warm_sha"], approved_sha=approved_sha, epoch=epoch, best_epoch=best_epoch,
                 parameters=sum(p.numel() for p in model.parameters()), optimizer_steps=steps,
                 epoch_zero_vs_ced=zero, candidate_vs_ced=against_ced, candidate_vs_parent=against_parent,
                 history=history)
@@ -146,7 +164,10 @@ def run_seed(spec, trial, dataset):
 def main(spec):
     intensive = spec.get("strategy") == "anchored-contrastive"
     continuation = spec.get("continuation") is True
-    expected = (.00005, 24) if continuation and intensive else ((.0001, 48) if intensive else (.00003, 12))
+    finalization = spec.get("finalization") is True
+    expected = (.00003, 12) if finalization else ((.00005, 24) if continuation and intensive else ((.0001, 48) if intensive else (.00003, 12)))
+    if finalization and (not continuation or not intensive):
+        raise ValueError("Finalization requires verified intensive checkpoints")
     if continuation and (not intensive or any(not t.get("approved_sha") for t in spec["trials"])):
         raise ValueError("Continuation requires frozen approved references")
     if spec["device"] != "cpu" or (spec["learning_rate"], spec["epochs"]) != expected:
@@ -155,6 +176,8 @@ def main(spec):
         raise ValueError("Intensive campaign requires an absolute deadline")
     deadline_check(spec)
     torch.set_num_threads(4 if intensive else 1)
+    torch.set_num_interop_threads(1)
+    torch.set_default_dtype(torch.float32)
     dataset = data(spec)
     results = [run_seed(spec, trial, dataset) for trial in spec["trials"]]
     Path("campaign_result.json").write_text(json.dumps(dict(device="cpu", tracks=spec["target"],

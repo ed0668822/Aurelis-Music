@@ -154,6 +154,7 @@ class SettingsNavigationInstrumentedTest {
                 awaitHeading(context.getString(R.string.intelligence_v2_model))
                 awaitTextScrolling(context.getString(R.string.intelligence_dashboard_model_name))
                 clickScrolling(context.getString(R.string.intelligence_studio_engine_status))
+                awaitHeading(context.getString(R.string.intelligence_dashboard_diagnostics))
                 awaitTextScrolling(context.getString(R.string.intelligence_dashboard_model_name))
                 click(backLabel)
                 awaitHeading(context.getString(R.string.intelligence_v2_model))

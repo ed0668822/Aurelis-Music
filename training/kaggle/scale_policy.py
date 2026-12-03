@@ -172,14 +172,26 @@ def intensive_jobs(state, cfg, data, parents):
     after = request["after"]
     failed = state.get("parallel_failure") or {}
     runs = completed(state, "refine", after=after, purpose="intensive-validation")
+    finalization = request.get("finalization") is True
     if not runs:
         if (failed.get("spec", {}).get("after") == after or
-                not intensive_time_available(cfg, 3600)):
+                not intensive_time_available(cfg, 1200 if finalization else 3600)):
             return
         continuation = request.get("continuation") is True
         trials = [dict(seed=row["spec"]["seed"], warm_sha=row["sha256"]["checkpoint.pt"]) for row in parents]
         sources = [data["ref"], *[row["ref"] for row in parents]]
-        if continuation:
+        if finalization:
+            warm = state["jobs"].get(request.get("warm_from"), {})
+            if (warm.get("status") != "COMPLETE" or warm.get("spec", {}).get("strategy") != "anchored-contrastive"
+                or warm["spec"].get("target") != data["result"]["tracks"]
+                or not verify_refinement(warm["spec"], warm["result"], warm["sha256"])
+                or any(row.get("parameters") != 161139 for row in warm["result"]["results"])):
+                return
+            sources.append(warm["ref"])
+            for trial in trials:
+                trial["approved_sha"] = trial["warm_sha"]
+                trial["warm_sha"] = warm["sha256"][f"checkpoint-{trial['seed']}.pt"]
+        elif continuation:
             if (previous["spec"].get("strategy") != "anchored-contrastive"
                     or previous["spec"].get("continuation")
                     or not verify_refinement(previous["spec"], previous["result"], previous["sha256"])):
@@ -195,6 +207,8 @@ def intensive_jobs(state, cfg, data, parents):
             epochs=24 if continuation else 48, learning_rate=.00005 if continuation else .0001,
             refines_rejected_width=cfg["capacity_recovery"]["width"],
             minimum_delta=cfg["minimum_delta"], maximum_recall_loss=cfg["maximum_recall_loss"])
+        if finalization:
+            spec.update(finalization=True, epochs=12, learning_rate=.00003)
         if continuation:
             spec["continuation"] = True
         yield "parallel", spec
@@ -225,7 +239,8 @@ def verify_refinement(spec, result, sums):
     for row, trial in zip(rows, spec["trials"], strict=True):
         if (row.get("seed") != trial["seed"] or row.get("parent_sha") != trial["warm_sha"]
             or (spec.get("continuation") and row.get("approved_sha") != trial.get("approved_sha"))
-            or row.get("epoch") != spec["epochs"] or type(row.get("best_epoch")) is not int
+            or (not (type(row.get("epoch")) is int and 1 <= row["epoch"] <= spec["epochs"]) if spec.get("finalization") else row.get("epoch") != spec["epochs"])
+            or type(row.get("best_epoch")) is not int
             or not 0 <= row["best_epoch"] <= row["epoch"]
             or type(row.get("optimizer_steps")) is not int or row["optimizer_steps"] <= 0):
             return False

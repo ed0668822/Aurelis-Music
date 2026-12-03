@@ -78,6 +78,17 @@ def main():
             with patch("ranking_refine.input_hash",return_value=checkpoint), patch("ranking.input_hash",return_value=checkpoint):
                 intensive = run_seed(dict(target=48,epochs=3,learning_rate=.0001,data_sha="fixture",strategy="anchored-contrastive"),
                     dict(seed=2601,warm_sha="fixture"),(vectors,labels,artists,groups,tags))
+            with patch("ranking_refine.input_hash",return_value=checkpoint), patch("ranking.input_hash",return_value=checkpoint):
+                # The small synthetic corpus must still execute real optimizer steps.
+                fixture = torch.load(checkpoint, weights_only=True)
+                fixture["generation"]["data_sha"] = "fixture"
+                torch.save(fixture, checkpoint)
+                bounded = run_seed(dict(target=48,epochs=12,learning_rate=.00003,data_sha="fixture",strategy="anchored-contrastive",continuation=True,finalization=True,maximum_recall_loss=.01),
+                    dict(seed=2601,warm_sha="fixture",approved_sha="fixture"),(vectors,labels,artists,groups,tags))
+                assert 4 <= bounded["epoch"] <= 12
+                assert bounded["optimizer_steps"] == bounded["epoch"]
+                assert len(bounded["history"]) == bounded["epoch"] + 1
+                checkpoint.write_bytes(original)
             assert intensive["optimizer_steps"] == 3
             assert intensive["history"][0]["epoch"] == 0
             assert checkpoint.read_bytes() == original
