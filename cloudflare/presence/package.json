@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test identity.test.mjs",
-    "build": "esbuild worker.mjs --bundle --format=esm --platform=browser --external:cloudflare:workers --outfile=dist/worker.mjs"
+    "build": "esbuild worker.mjs --bundle --minify --format=esm --platform=browser --external:cloudflare:workers --external:./dashboard.mjs --outfile=dist/worker.mjs"
   },
   "dependencies": {
     "@cloudflare/voprf-ts": "1.0.0"
