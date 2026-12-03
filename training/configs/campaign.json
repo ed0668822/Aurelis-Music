@@ -54,6 +54,7 @@
   },
   "compact_recovery": {
     "failed_id": "2d08b96e73cbd84d57fe",
-    "tracks": 3174
+    "tracks": 3174,
+    "repair_probe_id": "1daba72015635a64df04"
   }
 }
