@@ -22,10 +22,10 @@
     "backup_tag": "pre-integracion",
     "implementation_commit": "89cc89caa2704f92e1c4f4334e8d9891af45b28d",
     "integration_validation": {
-      "approved_onnx_run": 47230197793,
       "android_run": 47230197266,
-      "approved_onnx_run_status": "en ejecución",
-      "android_run_status": "en cola"
+      "android_run_status": "en cola",
+      "approved_onnx_run": 47230197793,
+      "approved_onnx_run_status": "en ejecuci\u00f3n"
     },
     "last_verified_full_jvm_and_lint": {
       "conclusion": "success",
@@ -44,9 +44,9 @@
       "run": 47220498624
     },
     "prior_navigation_failure": {
-      "run": 47228455938,
       "control": "On-device processing",
-      "fix": "89cc89caa2704f92e1c4f4334e8d9891af45b28d"
+      "fix": "89cc89caa2704f92e1c4f4334e8d9891af45b28d",
+      "run": 47228455938
     },
     "verified_integration_emulator": {
       "abi": "x86_64",
@@ -158,7 +158,7 @@
       "result": {
         "device": "cpu",
         "epochs": 24,
-        "learning_rate": 0.00005,
+        "learning_rate": 5e-05,
         "results": [
           {
             "approved_sha": "008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb",
@@ -1547,7 +1547,7 @@
         "device": "cpu",
         "epochs": 24,
         "kind": "refine",
-        "learning_rate": 0.00005,
+        "learning_rate": 5e-05,
         "maximum_recall_loss": 0.01,
         "minimum_delta": 0.01,
         "purpose": "intensive-validation",
@@ -1734,7 +1734,7 @@
       "result": {
         "device": "cpu",
         "epochs": 12,
-        "learning_rate": 0.00003,
+        "learning_rate": 3e-05,
         "results": [
           {
             "best_epoch": 4,
@@ -2088,7 +2088,7 @@
                 "delta_recall10": 0.02760222799677606,
                 "epoch": 2,
                 "fold_tracks": 51,
-                "lower95": -0.00007161577182117754,
+                "lower95": -7.161577182117754e-05,
                 "ndcg10": 0.4921401653447925,
                 "queries": 41,
                 "recall10": 0.5196642788106203,
@@ -2541,7 +2541,7 @@
         "device": "cpu",
         "epochs": 12,
         "kind": "refine",
-        "learning_rate": 0.00003,
+        "learning_rate": 3e-05,
         "maximum_recall_loss": 0.01,
         "minimum_delta": 0.01,
         "purpose": "low-rate-validation",
@@ -3687,7 +3687,7 @@
       "result": {
         "device": "cpu",
         "epochs": 12,
-        "learning_rate": 0.00003,
+        "learning_rate": 3e-05,
         "results": [
           {
             "approved_sha": "008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb",
@@ -4117,7 +4117,7 @@
         "epochs": 12,
         "finalization": true,
         "kind": "refine",
-        "learning_rate": 0.00003,
+        "learning_rate": 3e-05,
         "maximum_recall_loss": 0.01,
         "minimum_delta": 0.01,
         "purpose": "intensive-validation",
@@ -8475,7 +8475,7 @@
         "Upload ARM64 debug APK and emulator measurements": "success",
         "conclusion": "success",
         "physical_arm64": "not_measured",
-        "run": 47228455969
+        "run": 47230197793
       },
       "android_retest": {
         "run": 47216657107,
