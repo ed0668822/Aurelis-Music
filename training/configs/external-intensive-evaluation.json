@@ -1,0 +1,21 @@
+{
+  "approved_ref": "emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b/1",
+  "intensive_ref": "emmanuel503xd/aurelis-intelligence-refine-beb57240ceb6d82c932c/1",
+  "seeds": [
+    {
+      "seed": 2601,
+      "parent": "008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb",
+      "candidate": "b7c6d13249473ea5c46b6c981f57b25f773c07fb3ef5feaf189ea6abd0671a1b"
+    },
+    {
+      "seed": 2602,
+      "parent": "681160a7bec35968474b5804fcb6ceadb27ecea5e6cbe711b456facfcd516e31",
+      "candidate": "7929441de864424257f167e0d8a0f11606e1bb8f528b292fc3d04fcc71048a3f"
+    },
+    {
+      "seed": 2603,
+      "parent": "3d8468a2706bd0ef117030504d9995683fc59e416053f6554c781ac6b819f772",
+      "candidate": "e43c1bfd16d9652278bdf0b42e8d650dce4f6358ad78853d48e6abc47c226553"
+    }
+  ]
+}

@@ -8,7 +8,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "datasets"))
-from jamendo_verify_sample import download_archive, index_audio_members, matched_candidates
+from jamendo_verify_sample import download_archive, index_audio_members, matched_candidates, published_audio_path, read_checksums
 
 
 class ArchiveDownloadTests(unittest.TestCase):
@@ -43,7 +43,7 @@ class ArchivePathTests(unittest.TestCase):
     def test_index_matches_relative_and_prefixed_catalogue_paths(self):
         buffer = io.BytesIO()
         with tarfile.open(fileobj=buffer, mode="w") as archive:
-            for name in ("20/12320.mp3", "./raw_30s/audio-low/20/45620.mp3",
+            for name in ("20/12320.mp3", "./raw_30s/audio-low/20/45620.low.mp3",
                          "one/20/78920.mp3", "two/20/78920.mp3",
                          "../20/11120.mp3", "/20/22220.mp3", "20/99920.mp3"):
                 member = tarfile.TarInfo(name)
@@ -72,3 +72,12 @@ class ArchivePathTests(unittest.TestCase):
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0][1], "track_2")
         self.assertIs(result[0][-1], member)
+
+    def test_catalogue_low_quality_suffix(self):
+        self.assertEqual(published_audio_path("20/1077720.mp3"),"20/1077720.low.mp3")
+        with self.assertRaises(ValueError):
+            published_audio_path("../20/1077720.mp3")
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder)/"checksums.txt"
+            path.write_text("a"*64+" 20/1077720.low.mp3\n")
+            self.assertEqual(read_checksums(path)["20/1077720.low.mp3"],"a"*64)

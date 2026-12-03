@@ -5,6 +5,8 @@ on:
       - 'training/datasets/jamendo_inventory.py'
       - 'training/datasets/jamendo_verify_sample.py'
       - 'training/tests/test_jamendo_download.py'
+      - 'training/datasets/jamendo_evaluate.py'
+      - 'training/configs/external-intensive-evaluation.json'
       - '.github/workflows/aurelis-external-holdout.yml'
   push:
     branches: [main]
@@ -18,7 +20,7 @@ permissions:
 jobs:
   inventory:
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 145
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - run: |
@@ -41,10 +43,31 @@ jobs:
           corpus="$RUNNER_TEMP/jamendo"
           "$RUNNER_TEMP/aurelis-kaggle/bin/kaggle" kernels output 'emmanuel503xd/aurelis-intelligence-prepare-445458a002086636e241/1' -p "$corpus" --file-pattern '^data_manifest.json$'
           printf '%s  %s\n' '170c305dd0391e72c72afbb698b57dd9765d2246a28970dd21c4f0461db41dbd' "$corpus/data_manifest.json" | sha256sum --check
-      - name: Verify a licensed external audio shard
+      - name: Verify licensed external audio across bounded shards
         if: github.repository == 'ed0668822/Aurelis-Music' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
           set -euo pipefail
           corpus="$RUNNER_TEMP/jamendo"
           curl -fsSL --retry 2 --max-time 60 'https://raw.githubusercontent.com/MTG/mtg-jamendo-dataset/cafd8e20c265ed84f1e61f1c875327971f43a62f/data/download/raw_30s_audio-low_sha256_tars.txt' -o "$corpus/sha256_tars.txt"
+          curl -fsSL --retry 2 --max-time 60 'https://raw.githubusercontent.com/MTG/mtg-jamendo-dataset/cafd8e20c265ed84f1e61f1c875327971f43a62f/data/download/raw_30s_audio-low_sha256_tracks.txt' -o "$corpus/sha256_tracks.txt"
           python training/datasets/jamendo_verify_sample.py "$corpus" "$corpus/data_manifest.json" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Retrieve frozen comparison checkpoints
+        if: github.repository == 'ed0668822/Aurelis-Music' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          corpus="$RUNNER_TEMP/jamendo"
+          mkdir -p "$corpus/approved" "$corpus/intensive"
+          cli="$RUNNER_TEMP/aurelis-kaggle/bin/kaggle"
+          "$cli" kernels output 'emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b/1' -p "$corpus/approved" --file-pattern '^checkpoint-(2601|2602|2603)\.pt
+
+          "$cli" kernels output 'emmanuel503xd/aurelis-intelligence-refine-beb57240ceb6d82c932c/1' -p "$corpus/intensive" --file-pattern '^checkpoint-(2601|2602|2603)\.pt
+
+      - name: Evaluate frozen heads without training or export
+        if: github.repository == 'ed0668822/Aurelis-Music' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          pip install -r training/configs/pilot-requirements.txt
+          pip install 'torch==2.11.0' --index-url https://download.pytorch.org/whl/cpu
+          python training/datasets/jamendo_evaluate.py "$RUNNER_TEMP/jamendo" | tee -a "$GITHUB_STEP_SUMMARY"
