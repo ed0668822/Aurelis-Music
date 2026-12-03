@@ -15,7 +15,7 @@
     ],
     "validation_ndcg10": 0.4974331317795657
   },
-  "actions_run": "47159919883",
+  "actions_run": "47160865026",
   "active": null,
   "armed": true,
   "blocked": false,
@@ -39,7 +39,7 @@
       ],
       "target": 5000
     },
-    "status": "ACCEPTED",
+    "status": "RUNNING",
     "timeout_seconds": 21600
   },
   "experiment": 0,
