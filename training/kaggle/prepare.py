@@ -180,12 +180,13 @@ def work(spec, model):
         return (row["id"] not in known and normalized_title(row) not in titles
                 and artists.get(row["artist_id"]) not in {"archive","validation","test"})
     candidates = [row for row in inventory if eligible(row)]
-    counters = Counter(eligible_metadata=len(candidates))
+    counters = Counter(catalog_metadata=len(inventory), eligible_metadata=len(candidates))
     time_limited = False
     workers = min(4,len(os.sched_getaffinity(0)))
     with zipfile.ZipFile(RemoteFile(BASE+"fma_large.zip")) as archive, ThreadPoolExecutor(workers) as pool:
         candidates = [row for row in candidates if name_for(row) in archive.NameToInfo]
         counters["present_in_archive"] = len(candidates)
+        counters["artists_in_archive"] = len({row["artist_id"] for row in candidates})
         roles = planned_folds(candidates,artists,previous_folds) if fresh else {}
         fast = remote_tracks(archive)
         checked, use_standard = choose_reader(archive,candidates,fast)
@@ -233,6 +234,7 @@ def work(spec, model):
                   not fresh or roles[str(row["artist_id"])] == "train"
                   or len(holdout[roles[str(row["artist_id"])]]) < goal))
         for group in batched(queued,workers*2):
+            counters["queued_tracks"] += len(group)
             if len(rows) >= spec["target"]:
                 break
             if time.monotonic()-started > spec.get("work_seconds",16200):

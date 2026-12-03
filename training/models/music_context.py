@@ -39,14 +39,15 @@ def measure(labels,scores,references,artists):
     estimates = [metric(y,b) for b in base]
     map_ = metric(y,x)
     groups = [np.flatnonzero(artists==artist) for artist in np.unique(artists)]
-    draws = np.random.default_rng(2604).integers(0,len(groups),size=(300,len(groups)))
+    draws = np.random.default_rng(2604).integers(0,len(groups),size=(2000,len(groups)))
     paired = []
     for draw in draws:
         batch = np.concatenate([groups[i] for i in draw])
         paired.append(metric(y[batch],x[batch])-max(metric(y[batch],b[batch]) for b in base))
     return dict(map=map_,centroid_map=estimates[0],balanced_tag_map=estimates[1],
                 delta=map_-max(estimates),lower95=float(np.quantile(paired,.025)),
-                labels=int(keep.sum()),artists=len(groups),tracks=len(y))
+                upper95=float(np.quantile(paired,.975)), labels=int(keep.sum()),
+                min_positive_tracks=int(y.sum(0).min()), artists=len(groups),tracks=len(y))
 
 
 class Context(nn.Sequential):

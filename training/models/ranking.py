@@ -99,7 +99,8 @@ def compare(predictions, source, labels, artists):
                 recall10=float(candidate[:,2].mean()), baseline_recall10=float(baseline[:,2].mean()),
                 delta_ndcg10=float(delta.mean()),
                 delta_recall10=float((candidate[:,2]-baseline[:,2]).mean()),
-                lower95=float(np.quantile(boot,.025)), queries=len(candidate), artists=len(groups))
+                lower95=float(np.quantile(boot,.025)), upper95=float(np.quantile(boot,.975)),
+                queries=len(candidate), artists=len(groups), fold_tracks=len(vectors))
 
 
 def losses(logits, z, labels, artists, method):
