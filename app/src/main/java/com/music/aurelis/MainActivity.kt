@@ -223,6 +223,7 @@ import com.music.aurelis.ui.screens.SPOTIFY_BROWSE_ID
 import com.music.aurelis.ui.screens.libraryLinks
 import com.music.aurelis.ui.screens.CACHE_FOLDER_BROWSE_ID
 import com.music.aurelis.ui.screens.ListenTogetherScreen
+import com.music.aurelis.ui.screens.RoomMoodScreen
 import com.music.aurelis.ui.screens.SignatureApiEditor
 import com.music.aurelis.ui.screens.SettingsScreen
 import com.music.aurelis.ui.screens.SourceEditorAlert
@@ -3280,6 +3281,29 @@ private fun AurelisApp(
                                 gridState = moodsGridState,
                                 onClick = playMood,
                                 contentPadding = listPadding,
+                                header = {
+                                    TextButton(onClick = {
+                                        val room = ListenTogether.state.value
+                                        val code = room.code
+                                        val memberId = room.you?.memberId
+                                        if (code != null && memberId != null) {
+                                            navigator.push(AppRoute.RoomMoods(code, memberId))
+                                        } else {
+                                            navigator.push(AppRoute.ListenTogether)
+                                        }
+                                    }) {
+                                        Text(stringResource(
+                                            if (partyState.inParty) R.string.listen_together_room_mood
+                                            else R.string.listen_together,
+                                        ))
+                                    }
+                                },
+                            )
+                        } else if (pageRoute is AppRoute.RoomMoods) {
+                            RoomMoodScreen(
+                                roomCode = pageRoute.code,
+                                memberId = pageRoute.memberId,
+                                contentPadding = listPadding,
                             )
                         } else if (pageRoute == AppRoute.Replay) {
                             ReplayScreen(
@@ -3398,14 +3422,12 @@ private fun AurelisApp(
                             WearOsScreen(contentPadding = listPadding)
                         } else if (pageRoute == AppRoute.ListenTogether) {
                             ListenTogetherScreen(
-                                signedIn = signedIn,
                                 inviteCode = activeJamInviteCode,
                                 onInviteHandled = {
                                     activeJamInviteCode = null
                                 },
-                                onSignIn = {
-                                    navigator.clear()
-                                    webSession = WebSessionMode.SIGN_IN
+                                onOpenMoods = { code, memberId ->
+                                    navigator.push(AppRoute.RoomMoods(code, memberId))
                                 },
                                 contentPadding = listPadding,
                             )
@@ -4146,6 +4168,7 @@ private fun AurelisApp(
                         is AppRoute.LibraryShowAll -> route.shelf.title
                         is AppRoute.ArtistShelf -> route.shelf.title
                         AppRoute.Moods -> stringResource(R.string.find_your_mood)
+                        is AppRoute.RoomMoods -> stringResource(R.string.listen_together_room_mood)
                         AppRoute.AccountScrobbling -> stringResource(R.string.account_scrobbling)
                         AppRoute.Sources -> stringResource(R.string.sources)
                         AppRoute.ListenTogether -> stringResource(R.string.listen_together)

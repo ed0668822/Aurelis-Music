@@ -72,6 +72,7 @@ import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import com.music.aurelis.ui.components.SHELF_CARD_WIDTH
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.Spacer
@@ -1578,6 +1579,8 @@ fun MoodGridPage(
     onClick: (TopPickMood, String) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    header: (@Composable () -> Unit)? = null,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         val grid = libraryGrid(maxWidth - PAGE_GUTTER * 2)
@@ -1589,8 +1592,9 @@ fun MoodGridPage(
             verticalArrangement = Arrangement.spacedBy(20.dp),
             modifier = Modifier.padding(horizontal = PAGE_GUTTER),
         ) {
+            header?.let { item(span = { GridItemSpan(maxLineSpan) }) { it() } }
             gridItems(TopPickMood.entries, key = { it.name }) { mood ->
-                MoodTile(mood, onClick, Modifier.fillMaxWidth())
+                MoodTile(mood, onClick, Modifier.fillMaxWidth(), enabled = enabled)
             }
         }
     }
@@ -1598,9 +1602,14 @@ fun MoodGridPage(
 
 /** A mood's square tile and its name under it, sized like a [ShelfCard]. */
 @Composable
-private fun MoodTile(mood: TopPickMood, onClick: (TopPickMood, String) -> Unit, modifier: Modifier) {
+private fun MoodTile(
+    mood: TopPickMood,
+    onClick: (TopPickMood, String) -> Unit,
+    modifier: Modifier,
+    enabled: Boolean = true,
+) {
     val title = stringResource(mood.titleRes())
-    Column(modifier.clickable { onClick(mood, title) }) {
+    Column(modifier.clickable(enabled = enabled) { onClick(mood, title) }) {
         Box(
             Modifier
                 .fillMaxWidth()

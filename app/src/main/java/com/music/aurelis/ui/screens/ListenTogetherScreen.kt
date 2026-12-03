@@ -37,6 +37,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import com.music.aurelis.ui.components.IosSwitch
@@ -88,29 +89,12 @@ import com.music.aurelis.data.listentogether.PartyMember
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/**
- * Listen together: one party, one code, up to five signed-in devices.
- *
- * A deliberately plain screen — the designed one comes later. What it is for
- * right now is the two things the feature cannot be built without: proving that
- * a code created on one phone admits another, and that both then agree, to the
- * millisecond, on where the music is. The party position under **Now playing**
- * is that second proof, and it is why this screen ticks: two devices side by
- * side should show the same number.
- *
- * There is no player binding yet. Controls sent from here move the party's
- * state and every other device sees them; nothing starts playing. That join is
- * the next piece of work and is the reason
- * [ListenTogether.partyPositionMs][com.music.aurelis.data.listentogether.ListenTogether.partyPositionMs]
- * exists.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ListenTogetherScreen(
-    signedIn: Boolean,
     inviteCode: String? = null,
     onInviteHandled: () -> Unit = {},
-    onSignIn: () -> Unit,
+    onOpenMoods: (String, String) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
@@ -367,7 +351,12 @@ fun ListenTogetherScreen(
                 state = state,
                 onCopy = { clipboard.setText(AnnotatedString(state.code.orEmpty())) },
                 onShare = { sheet = PartySheet.Invite },
-                onShareLink = shareInvite,
+                onOpenMoods = {
+                    val current = ListenTogether.state.value
+                    val code = current.code
+                    val memberId = current.you?.memberId
+                    if (code != null && memberId != null) onOpenMoods(code, memberId)
+                },
                 onLeave = { scope.launch { ListenTogether.leaveParty() } },
                 onSetCapacity = ListenTogether::setMaxMembers,
                 onSetHostOnlyControl = ListenTogether::setHostOnlyControl,
@@ -555,12 +544,29 @@ private fun InAParty(
     state: ListenTogether.State,
     onCopy: () -> Unit,
     onShare: () -> Unit,
-    onShareLink: () -> Unit,
+    onOpenMoods: () -> Unit,
     onLeave: () -> Unit,
     onSetCapacity: (Int) -> Unit,
     onSetHostOnlyControl: (Boolean) -> Unit,
     onKick: (String) -> Unit,
 ) {
+    NowPlayingInTheParty(state)
+
+    val moodIssue = state.roomMoodIssue()
+    SettingsGroup {
+        SettingsRow(
+            icon = SfIcons.GraphicEq,
+            title = stringResource(R.string.listen_together_room_mood),
+            subtitle = if (moodIssue == null) {
+                stringResource(R.string.listen_together_mood_hint)
+            } else {
+                stringResource(moodIssue)
+            },
+            enabled = moodIssue == null && state.you != null,
+            onClick = onOpenMoods,
+        )
+    }
+
     SettingsGroup(
         header = stringResource(R.string.listen_together_code),
         footer = stringResource(R.string.listen_together_code_footer),
@@ -590,8 +596,6 @@ private fun InAParty(
             onClick = onShare,
         )
     }
-
-    NowPlayingInTheParty(state)
 
     SettingsGroup(
         header = stringResource(
@@ -661,12 +665,15 @@ private fun InAParty(
 @Composable
 private fun NowPlayingInTheParty(state: ListenTogether.State) {
     val track = state.playback.track
-    var positionMs by remember { mutableLongStateOf(0L) }
+    var positionMs by remember(state.code) { mutableLongStateOf(state.playback.effectivePositionMs) }
 
-    LaunchedEffect(state.playback.seq, state.playback.isPlaying) {
-        while (true) {
-            positionMs = ListenTogether.partyPositionMs() ?: 0L
-            delay(250)
+    LaunchedEffect(state.code, state.playback.seq, state.clockSynced, state.connection) {
+        positionMs = ListenTogether.partyPositionMs() ?: 0L
+        if (track != null && state.playback.isPlaying && state.connection == ListenTogether.Connection.LIVE) {
+            while (true) {
+                delay(1_000)
+                positionMs = ListenTogether.partyPositionMs() ?: 0L
+            }
         }
     }
 
@@ -698,6 +705,12 @@ private fun NowPlayingInTheParty(state: ListenTogether.State) {
                 }
             },
         )
+        track?.durationMs?.takeIf { it > 0L }?.let { duration ->
+            LinearProgressIndicator(
+                progress = { (positionMs.toFloat() / duration).coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+            )
+        }
     }
 }
 
@@ -851,12 +864,23 @@ private fun elapsed(ms: Long): String {
 /** Explicit, local-only diagnostic; Render is never probed by opening this panel. */
 @Composable
 private fun ConnectionDiagnosticsPanel() {
+    var expanded by remember { mutableStateOf(false) }
+    TextButton(
+        onClick = { expanded = !expanded },
+        modifier = Modifier.padding(horizontal = GROUP_INSET),
+    ) {
+        Text(stringResource(R.string.connection_diagnostics_title))
+    }
+    if (expanded) ConnectionDiagnosticActions()
+}
+
+@Composable
+private fun ConnectionDiagnosticActions() {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var primary by remember { mutableStateOf<ConnectionDiagnostic?>(null) }
     var backup by remember { mutableStateOf<ConnectionDiagnostic?>(null) }
     Column(Modifier.fillMaxWidth().padding(horizontal = GROUP_INSET, vertical = 12.dp)) {
-        Text(stringResource(R.string.connection_diagnostics_title), style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.connection_diagnostics_hint), style = MaterialTheme.typography.bodySmall)
         TextButton(enabled = !busy, onClick = {
             busy = true

@@ -1025,6 +1025,15 @@
     <string name="listen_together_code_footer">Read it out or send it. O and I aren’t used, so an “oh” is always a zero.</string>
     <string name="copy_code">Copy code</string>
     <string name="listen_together_share_text">Listen with me on Aurelis — party code %1$s</string>
+    <string name="listen_together_room_mood">Mood for the room</string>
+    <string name="listen_together_mood_hint">Pick a mood to add a mix to the shared queue. The mix goes after the current track.</string>
+    <string name="listen_together_mood_loading">Preparing %1$s…</string>
+    <string name="listen_together_mood_added">%1$s added to the shared queue.</string>
+    <string name="listen_together_mood_room_ended">You’re no longer in this room.</string>
+    <string name="listen_together_mood_queue_sync">Syncing the shared queue…</string>
+    <string name="listen_together_mood_queue_full">The shared queue is full.</string>
+    <string name="listen_together_mood_no_new_tracks">This mix has no new tracks to add.</string>
+    <string name="listen_together_mood_unconfirmed">The room hasn’t confirmed the mix. Check the queue before trying again.</string>
     <string name="listen_together_now_playing">Now playing</string>
     <string name="listen_together_nothing_playing">Nothing playing yet</string>
     <string name="listen_together_listening">Listening · %1$d of %2$d</string>

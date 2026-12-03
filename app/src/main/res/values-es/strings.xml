@@ -758,6 +758,15 @@
     <string name="listen_together_code_footer">Dilo en voz alta o envíalo. La O y la I no se usan, así que una «o» siempre es un cero.</string>
     <string name="copy_code">Copiar código</string>
     <string name="listen_together_share_text">Escucha conmigo en Aurelis — código de fiesta %1$s</string>
+    <string name="listen_together_room_mood">Estado de ánimo de la sala</string>
+    <string name="listen_together_mood_hint">Elige un estado de ánimo para añadir una mezcla a la cola compartida. La mezcla va después de la canción actual.</string>
+    <string name="listen_together_mood_loading">Preparando %1$s…</string>
+    <string name="listen_together_mood_added">%1$s se añadió a la cola compartida.</string>
+    <string name="listen_together_mood_room_ended">Ya no estás en esta sala.</string>
+    <string name="listen_together_mood_queue_sync">Sincronizando la cola compartida…</string>
+    <string name="listen_together_mood_queue_full">La cola compartida está llena.</string>
+    <string name="listen_together_mood_no_new_tracks">Esta mezcla no tiene canciones nuevas para añadir.</string>
+    <string name="listen_together_mood_unconfirmed">La sala aún no confirmó la mezcla. Revisa la cola antes de volver a intentarlo.</string>
     <string name="listen_together_now_playing">Reproduciendo</string>
     <string name="listen_together_nothing_playing">Todavía no suena nada</string>
     <string name="listen_together_listening">Escuchando · %1$d de %2$d</string>

@@ -132,6 +132,9 @@ sealed interface ServerConnectionState {
  */
 object ListenTogether {
 
+    internal const val MAX_UPCOMING_TRACKS = 25
+    internal const val MAX_QUEUE_TRACKS = 100
+
     enum class Connection { OFFLINE, CONNECTING, LIVE }
 
     data class State(
@@ -157,6 +160,10 @@ object ListenTogether {
     ) {
         val inParty: Boolean get() = code != null
         val isFull: Boolean get() = members.size >= maxMembers
+        val upcomingTracks: Int get() = (queue.items.size - queue.index - 1).coerceAtLeast(0)
+        val availableQueueSlots: Int
+            get() = minOf(MAX_UPCOMING_TRACKS - upcomingTracks, MAX_QUEUE_TRACKS - queue.items.size)
+                .coerceAtLeast(0)
 
         /**
          * Whether this device may not drive the music.

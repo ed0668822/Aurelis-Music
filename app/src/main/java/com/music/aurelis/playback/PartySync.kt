@@ -723,7 +723,7 @@ class PartySync(
                 val after = if (index >= 0) party.queue.items.drop(index + 1) else emptyList()
                 val history = before.filterNot { it.videoId.isPartyDeviceFile() }
                 val upcoming = after.filterNot { it.videoId.isPartyDeviceFile() }
-                    .take(MAX_PARTY_UPCOMING_QUEUE)
+                    .take(ListenTogether.MAX_UPCOMING_TRACKS)
                 val queue = history + track + upcoming
                 val items = withContext(Dispatchers.Default) { queue.map { it.toSong().toMediaItem() } }
 
@@ -805,12 +805,12 @@ class PartySync(
             .map(exo::getMediaItemAt)
             .filter { it.queueTier != QueueTier.CONTEXT }
             .filterNot { it.mediaId.isPartyDeviceFile() }
-            .take(MAX_PARTY_UPCOMING_QUEUE)
+            .take(ListenTogether.MAX_UPCOMING_TRACKS)
             .toList()
         val history = (currentIndex - 1 downTo 0).asSequence()
             .map(exo::getMediaItemAt)
             .filterNot { it.mediaId.isPartyDeviceFile() }
-            .take(MAX_PUBLISHED_QUEUE - 1 - upcoming.size)
+            .take(ListenTogether.MAX_QUEUE_TRACKS - 1 - upcoming.size)
             .toList()
             .asReversed()
         val localItems = history + currentItem + upcoming
@@ -832,7 +832,7 @@ class PartySync(
         if (party.playback.track?.videoId != track.videoId && clampedIds.size == 1 && upcomingPartyTracks.isNotEmpty()) {
             val toPreserve = upcomingPartyTracks
                 .filterNot { it.fromAutoplay || it.videoId.isPartyDeviceFile() }
-                .take(MAX_PARTY_UPCOMING_QUEUE)
+                .take(ListenTogether.MAX_UPCOMING_TRACKS)
             if (exo.mediaItemCount == 1 && toPreserve.isNotEmpty()) {
                 exo.addMediaItems(toPreserve.map { it.toSong().toMediaItem() })
             }
@@ -970,7 +970,7 @@ class PartySync(
 
         val desiredUpcoming = partyQueue.subList(partyIndex + 1, partyQueue.size)
             .filterNot { it.videoId.isPartyDeviceFile() }
-            .take(MAX_PARTY_UPCOMING_QUEUE)
+            .take(ListenTogether.MAX_UPCOMING_TRACKS)
         val desiredUpcomingIds = desiredUpcoming.map { it.videoId }
 
         val localUpcomingIds = (currentIndex + 1 until exo.mediaItemCount).map {
@@ -1107,12 +1107,6 @@ class PartySync(
          * before server WebSocket echoes arrive. Cleared as soon as seq >= awaitPlaybackSeq && queueSeq >= awaitQueueSeq.
          */
         const val INTENT_QUIET_MS = 4_500L
-
-        /** Maximum upcoming tracks in a party queue excluding the currently playing one. */
-        const val MAX_PARTY_UPCOMING_QUEUE = 25
-
-        /** The room server's total queue capacity, including shared history. */
-        const val MAX_PUBLISHED_QUEUE = 100
     }
 }
 
