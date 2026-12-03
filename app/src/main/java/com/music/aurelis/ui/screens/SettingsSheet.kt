@@ -344,9 +344,11 @@ fun SettingsScreen(
         else -> R.string.intelligence_profile_ready
     }
     val closeIntelligencePage: () -> Unit = {
-        intelligencePage = if (modelReady && intelligencePage == IntelligenceSettingsPage.DIAGNOSTICS) {
-            IntelligenceSettingsPage.ADVANCED
-        } else null
+        intelligencePage = when (intelligencePage) {
+            IntelligenceSettingsPage.DIAGNOSTICS -> IntelligenceSettingsPage.ADVANCED
+            IntelligenceSettingsPage.LEARNING -> IntelligenceSettingsPage.PROFILE
+            else -> null
+        }
     }
     BackHandler(enabled = intelligencePage != null && !confirmClearIntelligence) {
         closeIntelligencePage()
@@ -635,8 +637,9 @@ fun SettingsScreen(
         },
         modifier = modifier.graphicsLayer {
             val startAlpha = if (lightSettingsMotion) 0.84f else 0.70f
-            alpha = startAlpha + entrance.value * (1f - startAlpha)
-            translationY = if (lightSettingsMotion) 0f else (1f - entrance.value) * 8.dp.toPx()
+            // The native floating footer stays stationary when Studio changes tabs.
+            alpha = if (showIntelligenceNav) 1f else startAlpha + entrance.value * (1f - startAlpha)
+            translationY = if (lightSettingsMotion || showIntelligenceNav) 0f else (1f - entrance.value) * 8.dp.toPx()
         },
     ) {
         when (intelligencePage) {
@@ -647,14 +650,15 @@ fun SettingsScreen(
                     clearing = clearingIntelligence,
                     displayName = if (signedIn) account?.name.orEmpty().ifBlank { localName } else localName,
                     avatarUrl = if (signedIn) account?.thumbnailUrl ?: localPhoto else localPhoto,
-                    reduceMotion = reduceAnimation,
+                    reduceMotion = reduceAnimation || lightSettingsMotion,
                     onReplay = onOpenReplay,
                     onClear = { confirmClearIntelligence = true },
+                    onLearning = { intelligencePage = IntelligenceSettingsPage.LEARNING },
                 )
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.ADVANCED -> {
-                IntelligenceDiagnosticsContent(learned, aiDiagnostics, aiState)
+                StudioModelOverview(modelReady, aiState, reduceAnimation || lightSettingsMotion)
                 IntelligenceAdvancedContent(
                     enabled = intelligenceEnabled,
                     modelReady = modelReady,
@@ -667,11 +671,11 @@ fun SettingsScreen(
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.LEARNING -> {
-                IntelligenceDiagnosticsContent(learned, aiDiagnostics, aiState)
+                IntelligenceDiagnosticsContent(learned, aiDiagnostics, aiState, reduceAnimation || lightSettingsMotion, learningOnly = true)
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.DIAGNOSTICS -> {
-                IntelligenceDiagnosticsContent(learned, aiDiagnostics, aiState)
+                IntelligenceDiagnosticsContent(learned, aiDiagnostics, aiState, reduceAnimation || lightSettingsMotion)
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.AUTOMIX -> {
@@ -683,7 +687,7 @@ fun SettingsScreen(
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.AUTOPLAY -> {
-                IntelligenceAutoPlayContent(modelReady, intelligenceEnabled, autoplayEnabled, intelligenceAutoplay)
+                IntelligenceAutoPlayContent(modelReady, intelligenceEnabled, autoplayEnabled, intelligenceAutoplay, aiDiagnostics, reduceAnimation || lightSettingsMotion)
                 return@SettingsPageLayout
             }
             null -> Unit
@@ -1147,24 +1151,10 @@ fun SettingsScreen(
             val title = stringResource(R.string.intelligence_title)
             if (section == SettingsCategory.INTELLIGENCE) {
                 IntelligenceHubHeader(modelReady, aiState, intelligenceEnabled, reduceAnimation || lightSettingsMotion)
-                StudioLearningOverview(learned, reduceAnimation || lightSettingsMotion) {
-                    intelligencePage = IntelligenceSettingsPage.LEARNING
-                }
-                StudioProfilePreview(
-                    displayName = if (signedIn) account?.name.orEmpty().ifBlank { localName } else localName,
-                    avatarUrl = if (signedIn) account?.thumbnailUrl ?: localPhoto else localPhoto,
-                    snapshot = learned,
-                    reduceMotion = reduceAnimation || lightSettingsMotion,
+                StudioHomeOverview(learned, aiDiagnostics, reduceAnimation || lightSettingsMotion,
                     onProfile = { intelligencePage = IntelligenceSettingsPage.PROFILE },
-                )
-                IntelligenceMemoryPanel(learned)
-                SettingsGroup(topSpacing = 12.dp) {
-                    SettingsRow(
-                        icon = Icons.Rounded.BarChart,
-                        title = stringResource(R.string.intelligence_studio_learning_signals),
-                        onClick = { intelligencePage = IntelligenceSettingsPage.LEARNING },
-                    )
-                }
+                    onModel = { intelligencePage = IntelligenceSettingsPage.ADVANCED })
+                return@SettingsPageLayout
             } else {
                 SearchableSettingsGroup(search, header = title) {
                     val modelTitle = title
@@ -1243,8 +1233,7 @@ fun SettingsScreen(
                         title = diagnosisTitle,
                         subtitle = stringResource(R.string.intelligence_storage_error).takeIf { aiDiagnostics.storageError },
                         onClick = {
-                            intelligencePage = if (modelReady) IntelligenceSettingsPage.ADVANCED
-                                else IntelligenceSettingsPage.DIAGNOSTICS
+                            intelligencePage = IntelligenceSettingsPage.ADVANCED
                         },
                     )
                 }
