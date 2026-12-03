@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_model_parameters">인코더 매개변수</string>
+    <string name="studio_model_metrics">RAM, 추론 지연 시간 및 스레드</string>
+</resources>

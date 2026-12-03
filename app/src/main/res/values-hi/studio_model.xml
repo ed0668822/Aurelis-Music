@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_model_parameters">एनकोडर पैरामीटर</string>
+    <string name="studio_model_metrics">RAM, अनुमान विलंब और थ्रेड</string>
+</resources>

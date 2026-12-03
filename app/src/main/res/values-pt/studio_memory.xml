@@ -3,4 +3,9 @@
     <string name="studio_memory_explore">Explorar memórias</string>
     <string name="studio_memory_examples">Positivos %1$d · Negativos %2$d</string>
     <string name="studio_memory_hours">Escuta por hora</string>
+    <string name="studio_memory_personal">Dados pessoais</string>
+    <string name="studio_memory_age_optional">Idade (opcional)</string>
+    <string name="studio_memory_gender_optional">Gênero (opcional)</string>
+    <string name="studio_memory_era">Idade musical</string>
+    <string name="studio_memory_era_estimate">%1$d anos · Ano de lançamento mediano %2$d · %3$d faixas com dados</string>
 </resources>

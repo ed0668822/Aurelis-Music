@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_model_parameters">编码器参数</string>
+    <string name="studio_model_metrics">RAM、推理延迟和线程</string>
+</resources>

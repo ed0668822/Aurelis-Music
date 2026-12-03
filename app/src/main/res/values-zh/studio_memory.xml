@@ -3,4 +3,9 @@
     <string name="studio_memory_explore">查看记忆</string>
     <string name="studio_memory_examples">正样本 %1$d · 负样本 %2$d</string>
     <string name="studio_memory_hours">按小时统计收听</string>
+    <string name="studio_memory_personal">个人资料</string>
+    <string name="studio_memory_age_optional">年龄（选填）</string>
+    <string name="studio_memory_gender_optional">性别（选填）</string>
+    <string name="studio_memory_era">音乐年龄</string>
+    <string name="studio_memory_era_estimate">%1$d 年 · 发行年份中位数 %2$d · %3$d 首有数据的歌曲</string>
 </resources>

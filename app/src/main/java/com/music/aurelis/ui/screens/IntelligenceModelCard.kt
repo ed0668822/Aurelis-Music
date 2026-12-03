@@ -39,6 +39,7 @@ import com.music.aurelis.R
 import com.music.aurelis.intelligence.model.BundledIntelligenceModel
 import com.music.aurelis.intelligence.model.IntelligenceModelAudit
 import kotlinx.coroutines.launch
+import java.text.NumberFormat
 
 @Composable
 internal fun bundledIntelligenceModelLabel(): String = stringResource(
@@ -120,6 +121,17 @@ internal fun StudioAuditPanel() {
                     }
                 }
             },
+        )
+        RowDivider()
+        SettingsRow(
+            title = stringResource(R.string.studio_model_parameters),
+            value = NumberFormat.getIntegerInstance().format(BundledIntelligenceModel.PARAMETERS),
+        )
+        RowDivider()
+        SettingsRow(
+            title = stringResource(R.string.studio_model_metrics),
+            subtitle = stringResource(R.string.intelligence_model_bundled_inactive),
+            value = stringResource(R.string.intelligence_no_data),
         )
         audit?.let { result ->
             RowDivider()

@@ -156,6 +156,7 @@ internal fun IntelligenceProfileContent(
     }
     IntelligenceMemoryPanel(snapshot)
     StudioMemoryExplorer(snapshot)
+    StudioPersonalDetails()
     summary?.let { taste ->
         if (taste.preferred.isNotEmpty() || taste.albums.isNotEmpty()) {
             SettingsGroup(header = stringResource(R.string.intelligence_personalization)) {
@@ -336,9 +337,14 @@ private sealed interface ProfileReplayState {
 
 @Composable
 private fun MusicProfileReplay(reduceMotion: Boolean, onReplay: () -> Unit) {
-    val state by produceState<ProfileReplayState>(ProfileReplayState.Loading) {
+    var period by rememberSaveable { mutableStateOf(ReplayPeriod.ALL_TIME) }
+    val periodLabel = stringResource(
+        if (period == ReplayPeriod.ALL_TIME) R.string.replay_period_lifetime else R.string.this_month,
+    )
+    val state by produceState<ProfileReplayState>(ProfileReplayState.Loading, period) {
+        value = ProfileReplayState.Loading
         try {
-            value = ProfileReplayState.Ready(ListeningStats.summary(ReplayPeriod.ALL_TIME, resolveMissingArtistFacts = false))
+            value = ProfileReplayState.Ready(ListeningStats.summary(period, resolveMissingArtistFacts = false))
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -347,13 +353,23 @@ private fun MusicProfileReplay(reduceMotion: Boolean, onReplay: () -> Unit) {
     }
     val replay = (state as? ProfileReplayState.Ready)?.summary
     SettingsGroup(header = stringResource(R.string.intelligence_studio_listening_activity)) {
+        SettingsRow(
+            title = periodLabel,
+            value = stringResource(
+                if (period == ReplayPeriod.ALL_TIME) R.string.this_month else R.string.replay_period_lifetime,
+            ),
+            onClick = {
+                period = if (period == ReplayPeriod.ALL_TIME) ReplayPeriod.THIS_MONTH else ReplayPeriod.ALL_TIME
+            },
+        )
+        RowDivider()
         if (state == ProfileReplayState.Loading) {
             Box(Modifier.fillMaxWidth().padding(vertical = 18.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
             }
         } else if (replay == null || replay.totalMs <= 0L) {
             SettingsRow(
-                title = stringResource(R.string.replay_period_lifetime),
+                title = periodLabel,
                 subtitle = stringResource(if (state == ProfileReplayState.Unavailable) R.string.something_went_wrong else R.string.intelligence_no_data),
             )
         } else {
@@ -361,7 +377,6 @@ private fun MusicProfileReplay(reduceMotion: Boolean, onReplay: () -> Unit) {
                 Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(stringResource(R.string.replay_period_lifetime), style = MaterialTheme.typography.labelLarge)
                 Text(
                     text = profileDuration(replay.totalMs),
                     style = MaterialTheme.typography.headlineMedium,
@@ -414,6 +429,7 @@ private fun MusicProfileReplay(reduceMotion: Boolean, onReplay: () -> Unit) {
                 RowDivider()
                 MusicProfileChart(stringResource(R.string.top_genres), replay.genres, reduceMotion)
             }
+            StudioReleaseEra(replay.songs)
             RowDivider()
             SettingsRow(
                 icon = Icons.Rounded.BarChart,
@@ -805,7 +821,38 @@ internal fun IntelligenceDiagnosticsContent(
                 ),
             subtitleMaxLines = Int.MAX_VALUE)
     }
-    if (!learningOnly) StudioAuditPanel()
+    if (!learningOnly) {
+        StudioAuditPanel()
+        val autoPlay by AppSettings.autoplay.collectAsStateWithLifecycle()
+        val autoMix by AppSettings.smartFadeEnabled.collectAsStateWithLifecycle()
+        val mixing by AppSettings.smartMixInProgress.collectAsStateWithLifecycle()
+        SettingsGroup(header = stringResource(R.string.intelligence_dashboard_playback)) {
+            SettingsRow(
+                title = stringResource(R.string.intelligence_autoplay_title),
+                value = stringResource(if (autoPlay) R.string.enabled else R.string.off),
+            )
+            RowDivider()
+            SettingsRow(
+                title = stringResource(R.string.smart_mix_title),
+                value = stringResource(when {
+                    mixing -> R.string.intelligence_dashboard_mixing
+                    autoMix -> R.string.enabled
+                    else -> R.string.off
+                }),
+            )
+        }
+        SettingsGroup(header = stringResource(R.string.activity)) {
+            if (diagnostics.activity.isEmpty()) SettingsRow(title = empty)
+            diagnostics.activity.forEachIndexed { index, event ->
+                if (index > 0) RowDivider()
+                SettingsRow(
+                    title = stringResource(if (event.home) R.string.home else R.string.intelligence_autoplay_title),
+                    subtitle = DateFormat.getDateTimeInstance().format(Date(event.timestamp)),
+                    value = NumberFormat.getIntegerInstance().format(event.candidates),
+                )
+            }
+        }
+    }
 }
 
 

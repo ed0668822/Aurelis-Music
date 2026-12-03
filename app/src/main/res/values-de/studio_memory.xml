@@ -3,4 +3,9 @@
     <string name="studio_memory_explore">Erinnerungen ansehen</string>
     <string name="studio_memory_examples">Positiv %1$d · Negativ %2$d</string>
     <string name="studio_memory_hours">Hören nach Uhrzeit</string>
+    <string name="studio_memory_personal">Persönliche Angaben</string>
+    <string name="studio_memory_age_optional">Alter (optional)</string>
+    <string name="studio_memory_gender_optional">Geschlecht (optional)</string>
+    <string name="studio_memory_era">Musikalisches Alter</string>
+    <string name="studio_memory_era_estimate">%1$d Jahre · Mittleres Erscheinungsjahr %2$d · %3$d Titel mit Daten</string>
 </resources>

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_model_parameters">Encoderparameter</string>
+    <string name="studio_model_metrics">RAM, Inferenzlatenz und Threads</string>
+</resources>

@@ -69,6 +69,8 @@ internal data class PreparedIntelligenceProfile(
             epoch == snapshot.resetEpoch && revision <= snapshot.revision
 }
 
+internal data class IntelligenceActivity(val timestamp: Long, val home: Boolean, val candidates: Int)
+
 internal data class IntelligenceDiagnostics(
     val homeRuns: Long = 0,
     val autoplayRuns: Long = 0,
@@ -77,6 +79,7 @@ internal data class IntelligenceDiagnostics(
     val storageError: Boolean = false,
     val neuralExamples: Int = 0,
     val neuralLoss: Double? = null,
+    val activity: List<IntelligenceActivity> = emptyList(),
 )
 
 /** Separate, bounded, private memory. Never imports listening history after reset. */
@@ -226,11 +229,13 @@ internal object IntelligenceMemory {
         if (!AppSettings.intelligenceEnabled.value || revision != mutableSnapshot.value.revision) return
         if (home && !AppSettings.intelligenceHome.value || !home && !AppSettings.intelligenceAutoplay.value) return
         val old = mutableDiagnostics.value
+        val event = IntelligenceActivity(System.currentTimeMillis(), home, candidates.coerceAtLeast(0))
         mutableDiagnostics.value = old.copy(
             homeRuns = old.homeRuns + if (home) 1 else 0,
             autoplayRuns = old.autoplayRuns + if (home) 0 else 1,
-            lastCandidates = candidates.coerceAtLeast(0),
-            lastRun = System.currentTimeMillis(),
+            lastCandidates = event.candidates,
+            lastRun = event.timestamp,
+            activity = (listOf(event) + old.activity).take(12),
             neuralExamples = neural?.examples ?: 0,
             neuralLoss = neural?.trainingLoss,
         )

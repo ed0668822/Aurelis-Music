@@ -3,4 +3,9 @@
     <string name="studio_memory_explore">Khám phá ký ức</string>
     <string name="studio_memory_examples">Tích cực %1$d · Tiêu cực %2$d</string>
     <string name="studio_memory_hours">Nghe theo giờ</string>
+    <string name="studio_memory_personal">Thông tin cá nhân</string>
+    <string name="studio_memory_age_optional">Tuổi (không bắt buộc)</string>
+    <string name="studio_memory_gender_optional">Giới tính (không bắt buộc)</string>
+    <string name="studio_memory_era">Tuổi âm nhạc</string>
+    <string name="studio_memory_era_estimate">%1$d năm · Năm phát hành trung vị %2$d · %3$d bài có dữ liệu</string>
 </resources>

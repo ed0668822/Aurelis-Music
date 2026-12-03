@@ -3,4 +3,9 @@
     <string name="studio_memory_explore">עיון בזיכרונות</string>
     <string name="studio_memory_examples">חיוביים %1$d · שליליים %2$d</string>
     <string name="studio_memory_hours">זמני האזנה לפי שעה</string>
+    <string name="studio_memory_personal">פרטים אישיים</string>
+    <string name="studio_memory_age_optional">גיל (אופציונלי)</string>
+    <string name="studio_memory_gender_optional">מגדר (אופציונלי)</string>
+    <string name="studio_memory_era">גיל מוזיקלי</string>
+    <string name="studio_memory_era_estimate">%1$d שנים · שנת יציאה חציונית %2$d · %3$d שירים עם נתונים</string>
 </resources>

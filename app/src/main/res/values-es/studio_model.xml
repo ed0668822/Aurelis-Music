@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_model_parameters">Parámetros del codificador</string>
+    <string name="studio_model_metrics">RAM, latencia de inferencia e hilos</string>
+</resources>
