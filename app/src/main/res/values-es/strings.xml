@@ -198,9 +198,9 @@
     <string name="storage">Almacenamiento</string>
     <string name="your_data">Tus datos</string>
     <string name="share_live_presence">Incluir mi sesión en el contador en vivo</string>
-    <string name="share_account_presence">Contar esta instalación con sesión iniciada</string>
-    <string name="share_account_presence_subtitle">Opcional. Solo envía si hay una sesión iniciada, no tu identidad. Cuenta instalaciones con sesión iniciada, no cuentas únicas entre dispositivos.</string>
-    <string name="share_live_presence_subtitle">Cuenta la actividad mientras la app está abierta o reproduce en segundo plano mediante identificadores aleatorios de instalación y sesión cifrados por TLS. Solo se publican cifras agregadas. No se envían nombres, identificadores de cuenta, credenciales ni historial musical. La estimación histórica de instalaciones se conserva al desactivar.</string>
+    <string name="share_account_presence">Contar mi perfil una sola vez</string>
+    <string name="share_account_presence_subtitle">Utiliza un IN criptográfico para contar el mismo perfil de YouTube una sola vez entre dispositivos. No se envían nombres, correos, identificadores originales ni credenciales. Puedes desactivarlo cuando quieras.</string>
+    <string name="share_live_presence_subtitle">Cuenta la actividad mientras la app está abierta o reproduce en segundo plano mediante identificadores aleatorios de instalación y sesión cifrados por TLS. Solo se publican cifras agregadas; no se envía el historial musical. Desactiva esta opción para detener el envío; los totales históricos se conservan.</string>
     <string name="miscellaneous">Varios</string>
     <string name="lossless_hq_audio">Audio sin pérdida / alta calidad</string>
     <string name="on_wifi">Con Wi-Fi</string>
