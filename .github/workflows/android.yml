@@ -13,12 +13,16 @@ name: Android
 # Opcionales: LASTFM_API_KEY, LASTFM_SECRET.
 on:
   push:
-    branches: [main, Aurelis-Music-Redesign, studio-validation/**]
+    branches: [main, Aurelis-Music-Redesign]
+    paths-ignore:
+      - 'training/STATUS.md'
+      - 'training/status.json'
   workflow_dispatch:
 
 concurrency:
   group: android-${{ github.ref }}
-  cancel-in-progress: true
+  # Let the running signed APK finish even if another commit arrives.
+  cancel-in-progress: false
 
 env:
   # Una APK por variante, solo ARM64, sin APK universal.
