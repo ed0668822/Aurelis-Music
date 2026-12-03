@@ -188,6 +188,25 @@ class ScalePolicyTests(unittest.TestCase):
         parent["lower95"] = 0.
         self.assertFalse(refinement_passes(result,spec))
 
+    def test_continuation_reuses_intensive_weights_but_keeps_approved_reference(self):
+        from unittest.mock import patch
+        cfg = dict(intensive_training=dict(after="intensive", deadline="2099-01-01T04:00:00+00:00", continuation=True),
+                   seeds=[2601], capacity_recovery=dict(width=896), minimum_delta=.01, maximum_recall_loss=.01)
+        previous = dict(status="COMPLETE", spec=dict(kind="refine",target=3174,strategy="anchored-contrastive",
+                        minimum_delta=.01,maximum_recall_loss=.01),
+                        result=dict(results=[dict(candidate_vs_ced=dict(ndcg10=.49,delta_ndcg10=.03,delta_recall10=0.,lower95=.01),
+                                                  candidate_vs_parent=dict(delta_ndcg10=0.,delta_recall10=0.,lower95=0.))]),
+                        sha256={"checkpoint-2601.pt":"intensive-sha"}, ref="owner/intensive/1")
+        state = dict(jobs={"intensive":previous})
+        data = dict(result=dict(tracks=3174),ref="owner/data/1",sha256={"features.npz":"data"})
+        parents = [dict(spec=dict(seed=2601),ref="owner/parent/1",sha256={"checkpoint.pt":"approved-sha"})]
+        with patch("scale_policy.verify_refinement",return_value=True):
+            spec = dict(intensive_jobs(state,cfg,data,parents))["parallel"]
+        self.assertEqual(spec["trials"],[dict(seed=2601,warm_sha="intensive-sha",approved_sha="approved-sha")])
+        self.assertEqual((spec["epochs"],spec["learning_rate"]),(24,.00005))
+        self.assertIn("owner/intensive/1",spec["sources"])
+        self.assertTrue(spec["continuation"])
+
     def test_intensive_deadline_and_rejected_experiment_are_not_repeated(self):
         from datetime import datetime, timezone
         cfg = dict(intensive_training=dict(after="old",deadline="2099-01-01T04:00:00+00:00"),
