@@ -11,7 +11,12 @@ package com.music.aurelis.data.listentogether
  */
 object JamInvite {
 
-    const val ORIGIN = "https://aurelis-listen-together.onrender.com"
+    const val ORIGIN = "https://rooms.aurelis-together.workers.dev"
+    const val BACKUP_ORIGIN = "https://aurelis-listen-together.onrender.com"
+
+    /** Cloudflare codes start with 0, which Render has never issued. */
+    fun originFor(code: String): String =
+        if (code.startsWith('0')) ORIGIN else BACKUP_ORIGIN
 
     /** How many characters a party code carries. */
     const val CODE_LENGTH = 6
@@ -19,12 +24,13 @@ object JamInvite {
     /** The normalized party code, for the public invite URL shape only. */
     fun parse(value: String?): String? {
         val text = value?.trim() ?: return null
-        val prefix = "$ORIGIN/invite/"
-        if (!text.startsWith(prefix, ignoreCase = true)) return null
-        val code = text.removePrefix(prefix).substringBefore('?').substringBefore('#')
+        val prefix = listOf(ORIGIN, BACKUP_ORIGIN)
+            .map { "$it/invite/" }
+            .firstOrNull { text.startsWith(it, ignoreCase = true) } ?: return null
+        val code = text.substring(prefix.length).substringBefore('?').substringBefore('#')
         if (code.length != CODE_LENGTH || !code.all(Char::isLetterOrDigit)) return null
         return code.uppercase()
     }
 
-    fun url(code: String): String = "$ORIGIN/invite/${code.uppercase()}"
+    fun url(code: String): String = "${originFor(code)}/invite/${code.uppercase()}"
 }
