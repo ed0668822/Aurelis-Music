@@ -139,7 +139,7 @@ def fetch_outputs(job, dest):
                  "features.npz", "candidate.onnx", "partitions.json"}
     if job["spec"]["kind"] == "context":
         permitted |= {"context_labels.json", *[f"checkpoint-{seed}.pt" for seed in job["spec"]["seeds"]]}
-    if job["spec"]["kind"] in {"batch", "refine"}:
+    if job["spec"]["kind"] in {"batch", "refine", "multitask"}:
         permitted |= {f"checkpoint-{run['seed']}.pt" for run in job["spec"]["trials"]}
     for line in (dest / "SHA256SUMS").read_text().splitlines():
         digest, name = line.split()
@@ -158,6 +158,7 @@ def fetch_outputs(job, dest):
         "trial": {"checkpoint.pt"},
         "batch": set(),
         "probe": set(),
+        "multitask": {f"checkpoint-{row['seed']}.pt" for row in result["results"] if row["optimizer_steps"]>0},
         "refine": {f"checkpoint-{trial['seed']}.pt" for trial in job["spec"]["trials"]},
         "context": ({f"checkpoint-{seed}.pt" for seed in job["spec"].get("seeds",[])}
                     | ({"candidate.onnx","context_labels.json"} if result.get("passed") else set())),
@@ -172,6 +173,12 @@ def fetch_outputs(job, dest):
                 "--file-pattern", "^" + re.escape(name) + "$")
         if not target.is_file() or sha(target) != digest:
             raise Blocked("Kaggle output SHA-256 mismatch")
+    if job["spec"]["kind"] == "multitask":
+        expected = [trial["seed"] for trial in job["spec"]["trials"]]
+        if ([row["seed"] for row in result["results"]]!=expected or result["tracks"]!=job["spec"]["target"]
+            or any(type(row["optimizer_steps"]) is not int or row["optimizer_steps"]<0
+                   for row in result["results"])):
+            raise Blocked("Multitask optimizer evidence disagrees with the frozen campaign")
     if job["spec"]["kind"] == "prepare":
         counts = result.get("artist_split")
         if (type(result.get("tracks")) is not int or not 0 < result["tracks"] <= job["spec"]["target"]

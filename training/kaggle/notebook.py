@@ -14,8 +14,9 @@ SCRIPTS = {
     "probe": ["models/ranking.py", "kaggle/ranking_probe.py"],
     "refine": ["models/ranking.py", "kaggle/ranking_refine.py"],
     "final": ["models/ranking.py"],
+    "multitask": ["models/ranking.py","kaggle/ranking_refine.py","kaggle/campaign_multitask.py"],
 }
-ENTRY = {"recover": "resume.py", "prepare": "prepare.py", "trial": "ranking.py", "context": "music_context.py", "batch": "ranking_batch.py", "probe": "ranking_probe.py", "refine": "ranking_refine.py", "final": "ranking.py"}
+ENTRY = {"recover": "resume.py", "prepare": "prepare.py", "trial": "ranking.py", "context": "music_context.py", "batch": "ranking_batch.py", "probe": "ranking_probe.py", "multitask":"campaign_multitask.py", "refine": "ranking_refine.py", "final": "ranking.py"}
 
 
 def build(cfg, spec, folder):
@@ -24,7 +25,7 @@ def build(cfg, spec, folder):
     gpu_prepare = kind == "prepare" and spec.get("device") == "cuda"
     gpu = gpu or gpu_prepare
     dependencies = (["numpy==2.2.6","pandas==2.2.3","requests==2.32.5",
-                     "onnxruntime-gpu[cuda,cudnn]==1.23.2"] if gpu_prepare else ["numpy==2.2.6"] if kind in {"batch", "probe", "refine"} else
+                     "onnxruntime-gpu[cuda,cudnn]==1.23.2"] if gpu_prepare else ["numpy==2.2.6"] if kind in {"batch", "probe", "refine", "multitask"} else
                     GPU_PACKAGES if gpu or kind in {"final","context"} else CPU_PACKAGES)
     sources = {Path(path).name: (Path("training") / path).read_text() for path in SCRIPTS[kind]}
     recipe = dict(spec=spec, sources=sources, packages=dependencies, name=cfg["name"],
@@ -64,7 +65,7 @@ def build(cfg, spec, folder):
         id=ref, title=f"Aurelis Intelligence {kind} {job_id}", code_file="campaign.ipynb",
         language="python", kernel_type="notebook", is_private=True, enable_gpu=gpu,
         enable_internet=True, enable_tpu=False, kernel_sources=spec["sources"])))
-    timeout = {"recover": 600, "prepare": 21600, "trial": 1800, "probe": 600, "refine": 900, "batch": 600 if gpu else (2400 if spec.get("purpose") == "capacity" else 900), "final": 1800, "context": 900}[kind]
+    timeout = {"recover": 600, "prepare": 21600, "trial": 1800, "probe": 600, "refine": 900, "batch": 600 if gpu else (2400 if spec.get("purpose") == "capacity" else 900), "final": 1800, "context": 900, "multitask":900}[kind]
     if gpu_prepare:
         timeout = 1500
     if kind == "refine" and spec.get("strategy") == "anchored-contrastive":
