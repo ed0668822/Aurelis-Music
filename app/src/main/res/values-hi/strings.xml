@@ -1589,9 +1589,9 @@
     <string name="best_part_button">बेस्ट पार्ट बटन</string>
     <string name="best_part_button_subtitle">उपलब्ध होने पर सबसे ज़्यादा दोहराए गए हिस्से या दोहराए गए मुखड़े पर जाएँ</string>
     <string name="share_live_presence">मेरे सत्र को लाइव गिनती में शामिल करें</string>
-    <string name="share_live_presence_subtitle">ऐप खुला होने पर, बैकग्राउंड में भी, Aurelis Music के सर्वर से जुड़ता है। उपयोग गिनने के लिए स्थायी रैंडम इंस्टॉलेशन आईडी और सत्र आईडी भेजता है। सुनने का इतिहास नहीं भेजा जाता।</string>
-    <string name="share_account_presence">मेरी सार्वजनिक YouTube प्रोफ़ाइल को उपयोग के आँकड़ों से जोड़ें</string>
-    <string name="share_account_presence_subtitle">वैकल्पिक। अलग-अलग डिवाइस पर विशिष्ट प्रोफ़ाइल का अनुमान लगाने के लिए आपके सार्वजनिक हैंडल का हैश भेजता है। नाम, ईमेल या लॉगिन की जानकारी नहीं भेजी जाती। बंद करने पर आगे साझा करना रुक जाता है; पुराने कुल आँकड़े बने रहते हैं।</string>
+    <string name="share_live_presence_subtitle">ऐप खुला होने या बैकग्राउंड में संगीत चलने पर TLS से रैंडम इंस्टॉलेशन और सत्र ID भेजकर गतिविधि गिनी जाती है। केवल कुल आँकड़े प्रकाशित होते हैं, सुनने का इतिहास नहीं भेजा जाता। बंद करने पर आगे का भेजना रुक जाता है।</string>
+    <string name="share_account_presence">मेरी प्रोफ़ाइल केवल एक बार गिनें</string>
+    <string name="share_account_presence_subtitle">क्रिप्टोग्राफ़िक पहचान से एक ही YouTube प्रोफ़ाइल को अलग-अलग डिवाइस पर केवल एक बार गिना जाता है। नाम, ईमेल, मूल प्रोफ़ाइल ID और लॉगिन जानकारी नहीं भेजी जाती। इसे कभी भी बंद कर सकते हैं।</string>
     <string name="import_backup_counts">इस बैकअप में %1$d महीनों का इतिहास और %2$d सेटिंग हैं।</string>
     <string name="clear_automix_analyses">AutoMix के सभी विश्लेषण मिटाएँ</string>
     <string name="clear_automix_description">ताल और ट्रांज़िशन का सहेजा गया डेटा मिट जाएगा। आपका संगीत लाइब्रेरी में रहेगा।</string>
