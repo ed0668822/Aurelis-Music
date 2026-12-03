@@ -38,6 +38,8 @@ internal data class LearnedTrack(
     val acoustic: AcousticSignature? = null,
     val title: String? = null,
     val lastPlayPeriod: Int? = null,
+    val completed: Int = 0,
+    val postMixSkips: Int = 0,
 ) {
     fun evidence() = TasteEvidence(artist, album, plays, rating == 1, skips, rating == -1)
 }
@@ -179,8 +181,16 @@ internal object IntelligenceMemory {
         if (existing.acoustic == acoustic) return
         update(song, expectedEpoch = expectedEpoch, refreshInteraction = false) { it.copy(acoustic = acoustic) }
     }
-    fun skip(song: Song, expectedEpoch: Long? = null) =
-        update(song, played = false, expectedEpoch = expectedEpoch) { it.copy(skips = (it.skips + 1).coerceAtMost(10_000)) }
+    fun complete(song: Song, expectedEpoch: Long) =
+        update(song, expectedEpoch = expectedEpoch) { it.copy(completed = (it.completed + 1).coerceAtMost(10_000)) }
+
+    fun skip(song: Song, expectedEpoch: Long? = null, justMixed: Boolean = false) =
+        update(song, played = false, expectedEpoch = expectedEpoch) {
+            it.copy(
+                skips = (it.skips + 1).coerceAtMost(10_000),
+                postMixSkips = (it.postMixSkips + if (justMixed) 1 else 0).coerceAtMost(64),
+            )
+        }
     fun rate(song: Song, rating: Int) = update(song) { it.copy(rating = rating.coerceIn(-1, 1)) }
 
     @Synchronized

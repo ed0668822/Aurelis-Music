@@ -6,8 +6,9 @@ package com.music.aurelis.intelligence
 import com.music.aurelis.playback.smart.TrackAnalysis
 import com.music.aurelis.playback.smart.TransitionPlan
 import com.music.aurelis.playback.smart.TransitionStyle
+import kotlin.math.abs
 
-/** Music-derived render preference, never a rating of individual transitions. */
+/** A bounded render preference inferred from listening events and measured audio. */
 internal data class IntelligenceAutoMixProfile(
     val revision: Long,
     val gentleBlend: Float,
@@ -20,8 +21,11 @@ internal object IntelligenceAutoMix {
     private const val MAX_LOW_CONFLICT_OVERLAP = 0.20
     internal const val MAX_EASE = 0.18f
 
-    /** Run on a worker. Only affirmative music signals contribute; skips aren't mix feedback. */
+    /** Fit on a worker from a bounded window of local evidence. */
     fun learn(snapshot: IntelligenceSnapshot): IntelligenceAutoMixProfile {
+        val feedback = snapshot.tracks.values.asSequence().filter { it.postMixSkips > 0 }
+            .sortedByDescending { it.last }.take(MAX_TRACKS).toList()
+        val feedbackEase = if (feedback.size >= 3) .04f else 0f
         val tracks = snapshot.tracks.values.asSequence()
             .filter { it.rating != -1 && (it.rating == 1 || it.plays >= 3) }
             .sortedByDescending { it.last }.take(MAX_TRACKS).toList()
@@ -31,7 +35,7 @@ internal object IntelligenceAutoMix {
             value to if (track.rating == 1) 2 else 1
         }
         if (samples.size < MIN_MEASURED_TRACKS || samples.size * 2 < tracks.size) {
-            return IntelligenceAutoMixProfile(snapshot.revision, 0f)
+            return IntelligenceAutoMixProfile(snapshot.revision, feedbackEase)
         }
         // Stronger user ratings carry more weight. A few outlying tracks
         // should not override a clear, repeated preference.
@@ -42,7 +46,7 @@ internal object IntelligenceAutoMix {
             cumulative * 2 >= totalWeight
         }.first
         val strength = ((0.42 - median) / 0.30).coerceIn(0.0, 1.0)
-        return IntelligenceAutoMixProfile(snapshot.revision, strength.toFloat() * MAX_EASE)
+        return IntelligenceAutoMixProfile(snapshot.revision, (strength.toFloat() * MAX_EASE + feedbackEase).coerceAtMost(MAX_EASE))
     }
 
     /**
@@ -71,13 +75,28 @@ internal object IntelligenceAutoMix {
         val gridSupport = ((weakerGrid - MIN_ANALYSIS_CONFIDENCE) / (1.0 - MIN_ANALYSIS_CONFIDENCE))
             .coerceIn(0.0, 1.0)
         val voiceSupport = (1.0 - plan.vocalOverlap / MAX_LOW_CONFLICT_OVERLAP).coerceIn(0.0, 1.0)
-        val acousticSupport = acousticAffinity?.takeIf { it.isFinite() && it in 0.0..1.0 }
-            ?.let { .75 + .25 * it } ?: 1.0
-        return preference * ((0.5 + 0.5 * gridSupport) * voiceSupport * acousticSupport).toFloat()
+        val compatibility = compatibilityScore(outgoing, incoming, acousticAffinity)
+        return preference * ((0.5 + 0.5 * gridSupport) * voiceSupport * compatibility).toFloat()
+    }
+
+    private fun compatibilityScore(outgoing: TrackAnalysis, incoming: TrackAnalysis, affinity: Double?): Double {
+        val tempo = musicalTempoSimilarity(outgoing.bpm, incoming.bpm)
+        val tonal = if (outgoing.key.isBlank() || incoming.key.isBlank() ||
+            minOf(outgoing.keyConfidence, incoming.keyConfidence) < .7
+        ) .5 else if (outgoing.key.equals(incoming.key, ignoreCase = true)) 1.0 else .5
+        // One sample on either side of the approved overlap, using the same
+        // relative energy scale as the deterministic planner.
+        val left = outgoing.energyCurve.lastOrNull()?.energy ?: 0.0
+        val right = incoming.energyCurve.firstOrNull()?.energy ?: 0.0
+        val energy = if (left > 0 && right > 0 && left.isFinite() && right.isFinite()) {
+            1.0 - abs(left - right) / maxOf(left, right)
+        } else .5
+        val acoustic = affinity?.takeIf { it.isFinite() && it in 0.0..1.0 } ?: .5
+        return (.55 + .15 * tempo + .10 * tonal + .10 * energy + .10 * acoustic).coerceIn(.55, 1.0)
     }
 
     private fun measured(analysis: TrackAnalysis): Boolean =
-        analysis.isUsable && analysis.beatConfidence in MIN_ANALYSIS_CONFIDENCE..1.0 &&
+        analysis.isUsable && analysis.bpm.isFinite() && analysis.bpm in 45.0..230.0 && analysis.beatConfidence in MIN_ANALYSIS_CONFIDENCE..1.0 &&
             analysis.vocalActivityMask.size >= 8 && analysis.vocalActivityMask.size == analysis.energyCurve.size
 
     /** Pull the fader toward the existing constant-power baseline, never beyond it. */

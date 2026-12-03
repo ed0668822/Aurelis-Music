@@ -72,7 +72,8 @@ internal class AcousticTasteProfile private constructor(
         ): AcousticTasteProfile {
             val examples = rows.asSequence().sortedByDescending { it.last }.mapNotNull { row ->
                 val signature = row.acoustic ?: return@mapNotNull null
-                val observed = row.plays.coerceIn(0, 4) - row.skips.coerceIn(0, 4) * 0.5
+                val observed = row.plays.coerceIn(0, 4) + row.completed.coerceIn(0, 4) * 1.5 -
+                    row.skips.coerceIn(0, 4) * 0.5
                 val weight = when (row.rating) {
                     1 -> 3.0 + observed.coerceAtLeast(0.0)
                     -1 -> -4.0 + observed.coerceAtMost(0.0)

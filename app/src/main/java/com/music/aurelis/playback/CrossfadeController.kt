@@ -604,6 +604,10 @@ class CrossfadeController(
      * session player for a moment *after* a blend as well as during one.
      */
     private var settledAt = 0L
+    private var feedbackTrack: String? = null
+
+    internal fun recentlyMixedTrack(): String? =
+        feedbackTrack.takeIf { msSinceTransition()?.let { age -> age in 0L..10_000L } == true }
 
     /**
      * Gain the outgoing track was at when the fade was interrupted, so the ramp
@@ -3379,6 +3383,9 @@ class CrossfadeController(
             // just ended would keep pushing the mark forward and hold a waiting
             // caller off for as long as the calls kept coming.
             settledAt = SystemClock.elapsedRealtime()
+            feedbackTrack = if (handedOff && (phase == Phase.FADING || phase == Phase.LOOP_RUNNING)) {
+                incoming?.currentMediaItem?.mediaId
+            } else null
         }
         AppSettings.smartMixInProgress.value = false
         AppSettings.smartMixBlend.value = null

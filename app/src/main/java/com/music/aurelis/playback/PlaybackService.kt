@@ -4138,7 +4138,7 @@ class PlaybackService : MediaLibraryService() {
         // this the second play through is a continuation of the first and is
         // never counted.
         if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK && !ListenTogether.state.value.inParty) {
-            ListeningRecorder.onUserTransition(mediaItem?.mediaId)
+            ListeningRecorder.onUserTransition(mediaItem?.mediaId, crossfade?.recentlyMixedTrack())
         }
         ListeningRecorder.onStopped()
         val newSong = mediaItem?.toSong()

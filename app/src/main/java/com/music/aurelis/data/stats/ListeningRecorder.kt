@@ -51,6 +51,7 @@ object ListeningRecorder {
     private var playedThisTrack: Long = 0L
     private var playCounted = false
     private var aiCounted = false
+    private var aiCompleted = false
     private var aiListened = 0L
     private var aiEpoch = -1L
     private var acousticCaptured = false
@@ -80,6 +81,7 @@ object ListeningRecorder {
             playedThisTrack = 0L
             playCounted = false
             aiCounted = false
+            aiCompleted = false
             aiListened = 0L
             acousticCaptured = false
             lastAcousticAttempt = 0L
@@ -108,12 +110,17 @@ object ListeningRecorder {
         if (epoch != aiEpoch) {
             aiEpoch = epoch
             aiCounted = false
+            aiCompleted = false
             aiListened = 0L
             acousticCaptured = false
             lastAcousticAttempt = 0L
         }
         if (com.music.aurelis.data.settings.AppSettings.intelligenceEnabled.value) {
             aiListened += step
+            if (aiCounted && !aiCompleted && length > 0 && aiListened >= length - minOf(5_000, length / 10)) {
+                memory.complete(song, expectedEpoch = aiEpoch)
+                aiCompleted = true
+            }
             if (!aiCounted && aiListened >= intelligenceThreshold(length)) {
                 val signature = acousticFor()
                 memory.play(song, signature, expectedEpoch = aiEpoch)
@@ -149,10 +156,12 @@ object ListeningRecorder {
      * [MAX_STEP_MS] of listening to whatever was on screen when it resumed.
      */
     @Synchronized
-    fun onUserTransition(nextId: String?) {
+    fun onUserTransition(nextId: String?, justMixedId: String? = null) {
         val song = intelligenceSong ?: return
         if (nextId != null && nextId != currentId && !aiCounted && aiListened in 1_000L..29_999L && aiEpoch == com.music.aurelis.intelligence.IntelligenceMemory.snapshot.value.resetEpoch) {
-            com.music.aurelis.intelligence.IntelligenceMemory.skip(song, expectedEpoch = aiEpoch)
+            com.music.aurelis.intelligence.IntelligenceMemory.skip(
+                song, expectedEpoch = aiEpoch, justMixed = song.videoId == justMixedId,
+            )
         }
     }
 
@@ -173,6 +182,7 @@ object ListeningRecorder {
         playCounted = false
         samplesSinceFlush = 0
         aiCounted = false
+        aiCompleted = false
         aiListened = 0L
         acousticCaptured = false
         lastAcousticAttempt = 0L
