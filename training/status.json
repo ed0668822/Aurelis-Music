@@ -1,5 +1,5 @@
 {
-  "actions_run": "47040163405",
+  "actions_run": "47040623356",
   "active": {
     "created": "2026-12-03T05:07:30+00:00",
     "id": "7056b7e3ea6606074863",
@@ -14,7 +14,7 @@
       ],
       "target": 1000
     },
-    "status": "ACCEPTED",
+    "status": "RUNNING",
     "timeout_seconds": 21600
   },
   "armed": true,
@@ -22,6 +22,10 @@
   "charged_gpu_seconds": 1200,
   "dataset_level": 0,
   "experiment": 0,
+  "handoff": {
+    "next_submission": "47040163405",
+    "recovery": "47040161874"
+  },
   "jobs": {
     "ab4dbe516f104a12082b": {
       "created": "2026-12-03T05:05:42+00:00",
@@ -89,9 +93,5 @@
   "reason": "Preparing the first licensed expansion in CPU",
   "reports": {},
   "schema": 1,
-  "validated_progress_percent": 20,
-  "handoff": {
-    "recovery": "47040161874",
-    "next_submission": "47040163405"
-  }
+  "validated_progress_percent": 20.0
 }
