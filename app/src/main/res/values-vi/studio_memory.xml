@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_explore">Khám phá ký ức</string>
+    <string name="studio_memory_examples">Tích cực %1$d · Tiêu cực %2$d</string>
+    <string name="studio_memory_hours">Nghe theo giờ</string>
+</resources>

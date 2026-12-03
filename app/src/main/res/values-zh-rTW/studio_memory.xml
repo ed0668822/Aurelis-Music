@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_explore">檢視記憶</string>
+    <string name="studio_memory_examples">正樣本 %1$d · 負樣本 %2$d</string>
+    <string name="studio_memory_hours">各時段收聽量</string>
+</resources>

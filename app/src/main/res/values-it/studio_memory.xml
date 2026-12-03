@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_explore">Esplora i ricordi</string>
+    <string name="studio_memory_examples">Positivi %1$d · Negativi %2$d</string>
+    <string name="studio_memory_hours">Ascolti per ora</string>
+</resources>

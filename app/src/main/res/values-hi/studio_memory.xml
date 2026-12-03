@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_explore">यादें देखें</string>
+    <string name="studio_memory_examples">सकारात्मक %1$d · नकारात्मक %2$d</string>
+    <string name="studio_memory_hours">घंटे के अनुसार सुनना</string>
+</resources>

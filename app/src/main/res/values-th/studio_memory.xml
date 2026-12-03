@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_explore">สำรวจความทรงจำ</string>
+    <string name="studio_memory_examples">เชิงบวก %1$d · เชิงลบ %2$d</string>
+    <string name="studio_memory_hours">การฟังตามช่วงเวลา</string>
+</resources>

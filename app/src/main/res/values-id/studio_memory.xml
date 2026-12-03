@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_explore">Jelajahi memori</string>
+    <string name="studio_memory_examples">Positif %1$d · Negatif %2$d</string>
+    <string name="studio_memory_hours">Waktu mendengarkan per jam</string>
+</resources>

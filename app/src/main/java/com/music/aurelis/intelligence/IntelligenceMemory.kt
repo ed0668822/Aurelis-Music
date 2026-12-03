@@ -36,6 +36,7 @@ internal data class LearnedTrack(
     val rating: Int = 0,
     val last: Long = 0,
     val acoustic: AcousticSignature? = null,
+    val title: String? = null,
 ) {
     fun evidence() = TasteEvidence(artist, album, plays, rating == 1, skips, rating == -1)
 }
@@ -184,6 +185,7 @@ internal object IntelligenceMemory {
         val before = rows[key] ?: LearnedTrack(song.artist, song.albumName)
         val updated = change(before).copy(
             artist = song.artist, album = song.albumName ?: before.album,
+            title = song.title.takeIf { it.isNotBlank() } ?: before.title,
             last = if (refreshInteraction) System.currentTimeMillis() else before.last,
         )
         val editor = store.edit()
@@ -232,6 +234,31 @@ internal object IntelligenceMemory {
             neuralExamples = neural?.examples ?: 0,
             neuralLoss = neural?.trainingLoss,
         )
+    }
+
+    /** Applies an edit to AI memory only. Call on IO. */
+    @Synchronized
+    fun editRememberedTrack(key: String, rating: Int?): Boolean {
+        require(rating == null || rating in -1..1)
+        val store = prefs ?: return false
+        val old = mutableSnapshot.value
+        val previous = old.tracks[key] ?: return false
+        val replacement = rating?.let { previous.copy(rating = it, last = System.currentTimeMillis()) }
+            ?.takeUnless { it.rating == 0 && it.plays == 0 && it.skips == 0 }
+        val rows = old.tracks.toMutableMap()
+        val editor = store.edit()
+        if (replacement == null) {
+            rows.remove(key)
+            editor.remove(key)
+        } else {
+            rows[key] = replacement
+            editor.putString(key, json.encodeToString(replacement))
+        }
+        val saved = editor.commit()
+        mutablePreparedProfile.value = null
+        mutableSnapshot.value = IntelligenceSnapshot(rows.toMap(), old.revision + 1, old.resetEpoch + 1)
+        if (!saved) mutableDiagnostics.value = mutableDiagnostics.value.copy(storageError = true)
+        return saved
     }
 
     /** Call on IO. The lock serializes reset with recording; stale evaluations are rejected. */

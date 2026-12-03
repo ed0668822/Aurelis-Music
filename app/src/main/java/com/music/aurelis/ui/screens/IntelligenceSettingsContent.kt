@@ -109,6 +109,8 @@ import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlin.math.PI
+import kotlin.math.sin
 
 internal enum class IntelligenceSettingsPage(val title: Int) {
     PROFILE(R.string.intelligence_profile_title),
@@ -151,6 +153,7 @@ internal fun IntelligenceProfileContent(
         SettingsRow(icon = Icons.Rounded.BarChart, title = stringResource(R.string.intelligence_studio_learning_signals), onClick = onLearning)
     }
     IntelligenceMemoryPanel(snapshot)
+    StudioMemoryExplorer(snapshot)
     summary?.let { taste ->
         if (taste.preferred.isNotEmpty() || taste.albums.isNotEmpty()) {
             SettingsGroup(header = stringResource(R.string.intelligence_personalization)) {
@@ -376,6 +379,35 @@ private fun MusicProfileReplay(reduceMotion: Boolean, onReplay: () -> Unit) {
                 RowDivider()
                 MusicProfileChart(stringResource(R.string.top_artists), replay.artists, reduceMotion)
             }
+            if (replay.albums.isNotEmpty()) {
+                RowDivider()
+                MusicProfileChart(stringResource(R.string.top_albums), replay.albums, reduceMotion)
+            }
+            if (replay.songs.isNotEmpty()) {
+                RowDivider()
+                val songs = remember(replay.songs) {
+                    replay.songs.take(5).map { (song, millis, plays) ->
+                        RankedEntry(song.title, song.artist, null, null, millis, plays)
+                    }
+                }
+                MusicProfileChart(stringResource(R.string.top_songs), songs, reduceMotion)
+            }
+            val context = LocalContext.current
+            val hours = remember(context, replay.hourOfDay) {
+                val time = android.text.format.DateFormat.getTimeFormat(context)
+                replay.hourOfDay.mapIndexedNotNull { hour, millis ->
+                    if (millis <= 0) return@mapIndexedNotNull null
+                    val calendar = java.util.Calendar.getInstance().apply {
+                        set(java.util.Calendar.HOUR_OF_DAY, hour)
+                        set(java.util.Calendar.MINUTE, 0)
+                    }
+                    RankedEntry(time.format(calendar.time), null, null, null, millis, 0)
+                }.sortedByDescending { it.ms }
+            }
+            if (hours.isNotEmpty()) {
+                RowDivider()
+                MusicProfileChart(stringResource(R.string.studio_memory_hours), hours, reduceMotion)
+            }
             if (replay.genres.isNotEmpty()) {
                 RowDivider()
                 MusicProfileChart(stringResource(R.string.top_genres), replay.genres, reduceMotion)
@@ -404,8 +436,15 @@ private fun MusicProfileChart(title: String, items: List<RankedEntry>, reduceMot
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-        best.forEach { entry ->
-            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        var selected by rememberSaveable(title) { mutableStateOf(-1) }
+        best.forEachIndexed { index, entry ->
+            val showsDetails = entry.plays > 0 || !entry.subtitle.isNullOrBlank()
+            Column(
+                modifier = if (showsDetails) Modifier.clickable(role = Role.Button) {
+                    selected = if (selected == index) -1 else index
+                }.padding(vertical = 6.dp) else Modifier,
+                verticalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(entry.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -419,6 +458,16 @@ private fun MusicProfileChart(title: String, items: List<RankedEntry>, reduceMot
                 Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(colors.primary.copy(alpha = 0.12f))) {
                     val fraction = (entry.ms.toDouble() / maximum).coerceIn(0.0, 1.0).toFloat()
                     Box(Modifier.fillMaxWidth(fraction * progress.value).fillMaxHeight().background(colors.primary.copy(alpha = 0.82f)))
+                }
+                if (selected == index) {
+                    val details = listOfNotNull(
+                        entry.subtitle?.takeIf { it.isNotBlank() },
+                        entry.plays.takeIf { it > 0 }?.let {
+                            pluralStringResource(R.plurals.replay_play_count, it, NumberFormat.getIntegerInstance().format(it))
+                        },
+                    )
+                    Text(details.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant)
                 }
             }
         }
@@ -738,6 +787,7 @@ internal fun IntelligenceDiagnosticsContent(
                 ),
             subtitleMaxLines = Int.MAX_VALUE)
     }
+    if (!learningOnly) StudioAuditPanel()
 }
 
 
@@ -852,11 +902,11 @@ internal fun IntelligenceHubHeader(modelReady: Boolean, state: Int, enabled: Boo
 @Composable
 private fun StudioEmblem(active: Boolean, reduceMotion: Boolean) {
     val colors = MaterialTheme.colorScheme
-    val entrance = remember(active, reduceMotion) { Animatable(if (reduceMotion) 1f else 0f) }
-    LaunchedEffect(entrance) { if (!reduceMotion) entrance.animateTo(1f, tween(320)) }
+    val entrance = remember(reduceMotion) { Animatable(if (reduceMotion) 1f else 0f) }
+    LaunchedEffect(entrance) { if (!reduceMotion) entrance.animateTo(1f, tween(540)) }
     val phase = if (active && !reduceMotion) {
         val animation = rememberInfiniteTransition(label = "studio emblem")
-        animation.animateFloat(0.65f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Reverse),
+        animation.animateFloat(0f, 1f, infiniteRepeatable(tween(1600), RepeatMode.Reverse),
             label = "ambient pulse")
     } else null
     val ink = if (active) colors.onSurface else colors.onSurfaceVariant
@@ -865,15 +915,23 @@ private fun StudioEmblem(active: Boolean, reduceMotion: Boolean) {
         drawCircle(ink.copy(alpha = 0.08f), radius = r)
         drawCircle(ink.copy(alpha = 0.22f), radius = r * 0.84f, style = Stroke(width = 1.dp.toPx()))
         drawCircle(ink.copy(alpha = 0.13f), radius = r * 0.68f, style = Stroke(width = 1.dp.toPx()))
-        val pulse = phase?.value ?: 1f
-        val heights = floatArrayOf(.20f, .40f, .62f, .94f, .62f, .40f, .20f)
-        heights.forEachIndexed { index, height ->
-            val x = center.x + (index - 3) * r * 0.20f
-            val half = r * height * .65f * pulse
+        val motion = phase?.value ?: entrance.value
+        for (index in -3..3) {
+            val x = center.x + index * r * 0.20f
+            val envelope = 1f - kotlin.math.abs(index) * 0.23f
+            val pulse = (0.82 + 0.18 * sin((motion + index * 0.12) * PI)).toFloat()
+            val half = r * envelope * .61f * pulse
             drawLine(ink, Offset(x, center.y - half), Offset(x, center.y + half),
-                strokeWidth = 4.dp.toPx(), cap = StrokeCap.Round)
+                strokeWidth = 3.5.dp.toPx(), cap = StrokeCap.Round)
         }
-        drawCircle(ink, radius = 2.dp.toPx(), center = Offset(center.x, center.y - r * .84f))
+        for (index in -1..1) {
+            val angle = index * PI * 2 / 3 - PI / 2
+            val node = Offset(
+                center.x + (kotlin.math.cos(angle) * r * 0.84).toFloat(),
+                center.y + (sin(angle) * r * 0.84).toFloat(),
+            )
+            drawCircle(ink, radius = 2.dp.toPx(), center = node)
+        }
     }
 }
 
@@ -1011,6 +1069,7 @@ internal fun StudioAutoMixStatus(enabled: Boolean, mixing: Boolean, bypassed: Bo
             }
         }
     }
+    StudioAutoMixMonitor(enabled, bypassed)
 }
 
 /** Counts persisted tracks separately from training examples and recorded signals. */
@@ -1025,6 +1084,13 @@ internal fun IntelligenceMemoryPanel(snapshot: IntelligenceSnapshot, compact: Bo
     val rows = snapshot.tracks.values
     SettingsGroup(header = stringResource(R.string.intelligence_knowledge), topSpacing = 12.dp) {
         IntelligenceMemoryUsageRow(snapshot)
+        if (trained != null) {
+            RowDivider()
+            SettingsRow(
+                title = stringResource(R.string.intelligence_v2_examples),
+                subtitle = stringResource(R.string.studio_memory_examples, trained.positiveExamples, trained.negativeExamples),
+            )
+        }
         if (!compact) {
         RowDivider()
         SettingsRow(

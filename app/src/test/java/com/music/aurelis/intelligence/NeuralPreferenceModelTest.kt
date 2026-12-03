@@ -38,6 +38,8 @@ class NeuralPreferenceModelTest {
     @Test fun learnsPositiveAndNegativePreferences() {
         val model = requireNotNull(NeuralPreferenceModel.fit(profile(), 48))
         assertEquals(4, model.examples)
+        assertEquals(2, model.positiveExamples)
+        assertEquals(2, model.negativeExamples)
         assertTrue(model.trainingLoss < kotlin.math.ln(2.0))
         assertTrue(model.boost("A", null) > model.boost("B", null))
         assertEquals(0.0, model.boost("unknown", null), 0.0)

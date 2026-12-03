@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_explore">עיון בזיכרונות</string>
+    <string name="studio_memory_examples">חיוביים %1$d · שליליים %2$d</string>
+    <string name="studio_memory_hours">זמני האזנה לפי שעה</string>
+</resources>

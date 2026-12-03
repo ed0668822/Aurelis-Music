@@ -23,9 +23,12 @@ internal class NeuralPreferenceModel private constructor(
     private val network: Network,
     private val artists: Set<String>,
     private val albums: Set<String>,
-    val examples: Int,
+    val positiveExamples: Int,
+    val negativeExamples: Int,
     val trainingLoss: Double,
 ) {
+    val examples: Int get() = positiveExamples + negativeExamples
+
     fun boost(artist: String, album: String?, acoustic: AcousticSignature? = null): Double {
         val a = key(artist)
         val b = albumKey(a, album)
@@ -92,7 +95,7 @@ internal class NeuralPreferenceModel private constructor(
             }.average()
             // Do not use a divergent or worse-than-uninformative model.
             if (!loss.isFinite() || loss >= ln(2.0)) return null
-            return NeuralPreferenceModel(network, artists, albums, samples.size, loss)
+            return NeuralPreferenceModel(network, artists, albums, positive.size, negative.size, loss)
         }
 
         private fun key(s: String?): String? = s?.trim()?.lowercase(Locale.ROOT)

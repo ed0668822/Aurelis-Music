@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_explore">기억 살펴보기</string>
+    <string name="studio_memory_examples">긍정 %1$d개 · 부정 %2$d개</string>
+    <string name="studio_memory_hours">시간대별 청취</string>
+</resources>

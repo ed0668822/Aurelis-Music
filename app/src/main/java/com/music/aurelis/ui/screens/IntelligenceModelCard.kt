@@ -19,6 +19,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,6 +37,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.music.aurelis.R
 import com.music.aurelis.intelligence.model.BundledIntelligenceModel
+import com.music.aurelis.intelligence.model.IntelligenceModelAudit
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun bundledIntelligenceModelLabel(): String = stringResource(
@@ -85,6 +92,47 @@ internal fun IntelligenceModelCard(modelReady: Boolean, state: Int) {
                 stringResource(R.string.intelligence_model_bundled_description),
                 style = MaterialTheme.typography.bodySmall,
                 color = palette.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun StudioAuditPanel() {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var auditing by remember { mutableStateOf(false) }
+    var audit by remember { mutableStateOf<IntelligenceModelAudit?>(null) }
+    SettingsGroup(topSpacing = 12.dp) {
+        SettingsRow(
+            icon = Icons.Rounded.GraphicEq,
+            title = stringResource(R.string.test),
+            subtitle = stringResource(R.string.intelligence_dashboard_diagnostics),
+            enabled = !auditing,
+            value = if (auditing) stringResource(R.string.testing) else null,
+            onClick = {
+                auditing = true
+                scope.launch {
+                    try {
+                        audit = IntelligenceModelAudit.inspect(context.applicationContext)
+                    } finally {
+                        auditing = false
+                    }
+                }
+            },
+        )
+        audit?.let { result ->
+            RowDivider()
+            SettingsRow(
+                title = "SHA-256",
+                subtitle = result.sha256 ?: stringResource(R.string.intelligence_no_data),
+                value = stringResource(if (result.assetValid) R.string.done else R.string.failed),
+                subtitleMaxLines = Int.MAX_VALUE,
+            )
+            RowDivider()
+            SettingsRow(
+                title = "ONNX Runtime",
+                value = result.runtimeVersion ?: stringResource(R.string.failed),
             )
         }
     }

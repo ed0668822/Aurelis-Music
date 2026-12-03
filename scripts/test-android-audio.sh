@@ -34,6 +34,7 @@ expected = {
     "optionalDsdAndBitPerfectLibrariesLoad",
     "opensAndClosesSettingsWithLiquidGlass",
     "opensIntelligenceWithoutStartingDownload",
+    "correctsAndDeletesIndividualIntelligenceMemories",
     "showsLocalMusicInsideLibraryWithoutSecondSearch",
 }
 passed = set()

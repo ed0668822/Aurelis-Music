@@ -2,17 +2,25 @@
 
 package com.music.aurelis
 
+import android.app.UiAutomation
+import android.content.res.Configuration
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.intelligence.model.BundledIntelligenceModel
+import com.music.aurelis.intelligence.model.IntelligenceModelAudit
+import kotlinx.coroutines.runBlocking
 import java.security.MessageDigest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -102,8 +110,31 @@ class SettingsNavigationInstrumentedTest {
                 awaitTextScrolling(coverage)
                 click(backLabel)
                 awaitText(context.getString(R.string.intelligence_profile_title))
+                val exploreMemories = context.getString(R.string.studio_memory_explore)
+                clickScrolling(exploreMemories)
+                awaitText(context.getString(R.string.intelligence_no_data))
+                click(closeLabel)
                 click(context.getString(R.string.intelligence_autoplay_title))
                 awaitText(context.getString(R.string.intelligence_dashboard_autoplay))
+                val automation = instrumentation.uiAutomation
+                try {
+                    assertTrue(automation.setRotation(UiAutomation.ROTATION_FREEZE_90))
+                    val deadline = SystemClock.uptimeMillis() + 8_000L
+                    var landscape = false
+                    do {
+                        scenario.onActivity {
+                            landscape = it.resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+                        }
+                        if (!landscape) SystemClock.sleep(100)
+                    } while (!landscape && SystemClock.uptimeMillis() < deadline)
+                    assertTrue("Activity did not rotate to landscape", landscape)
+                    click(context.getString(R.string.intelligence_v2_profile))
+                    awaitText(context.getString(R.string.intelligence_profile_title))
+                    click(context.getString(R.string.intelligence_autoplay_title))
+                    awaitText(context.getString(R.string.intelligence_autoplay_title))
+                } finally {
+                    automation.setRotation(UiAutomation.ROTATION_UNFREEZE)
+                }
                 click(context.getString(R.string.smart_mix_title))
                 awaitText(context.getString(R.string.intelligence_dashboard_automix))
                 click(context.getString(R.string.intelligence_v2_model))
@@ -122,6 +153,37 @@ class SettingsNavigationInstrumentedTest {
                 AppSettings.onboardingComplete.value = oldOnboarding
                 AppSettings.shareLivePresence.value = oldPresence
             }
+        }
+    }
+
+    @Test
+    fun correctsAndDeletesIndividualIntelligenceMemories() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        IntelligenceMemory.init(context)
+        val enabled = AppSettings.intelligenceEnabled.value
+        val first = Song("studio-first-${System.nanoTime()}", "First", "Artist", null)
+        val second = Song("studio-second-${System.nanoTime()}", "Second", "Artist", null)
+        AppSettings.intelligenceEnabled.value = true
+        try {
+            IntelligenceMemory.play(first)
+            IntelligenceMemory.rate(second, 1)
+            val original = IntelligenceMemory.snapshot.value
+            assertEquals(first.title, original.tracks[first.videoId]?.title)
+
+            assertTrue(IntelligenceMemory.editRememberedTrack(first.videoId, -1))
+            val edited = IntelligenceMemory.snapshot.value
+            assertEquals(-1, edited.tracks[first.videoId]?.rating)
+            assertEquals(1, edited.tracks[first.videoId]?.plays)
+            assertTrue(edited.resetEpoch > original.resetEpoch)
+
+            assertTrue(IntelligenceMemory.editRememberedTrack(first.videoId, null))
+            val remaining = IntelligenceMemory.snapshot.value
+            assertNull(remaining.tracks[first.videoId])
+            assertEquals(1, remaining.tracks[second.videoId]?.rating)
+        } finally {
+            IntelligenceMemory.editRememberedTrack(first.videoId, null)
+            IntelligenceMemory.editRememberedTrack(second.videoId, null)
+            AppSettings.intelligenceEnabled.value = enabled
         }
     }
 
@@ -179,7 +241,11 @@ class SettingsNavigationInstrumentedTest {
     }
 
     private fun assertBundledArtifact() {
-        val assets = InstrumentationRegistry.getInstrumentation().targetContext.assets
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val audit = runBlocking { IntelligenceModelAudit.inspect(context) }
+        assertTrue(audit.assetValid)
+        assertFalse(audit.runtimeVersion.isNullOrBlank())
+        val assets = context.assets
         val hash = MessageDigest.getInstance("SHA-256")
         var total = 0L
         assets.open(BundledIntelligenceModel.ASSET_PATH).use { input ->
