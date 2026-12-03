@@ -2,11 +2,11 @@
 
 package com.music.aurelis.ui.screens
 
-import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -56,6 +56,7 @@ import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.CircularProgressIndicator
@@ -76,7 +77,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -544,19 +544,11 @@ internal fun rememberLocalMusicItems(
             .distinctBy(Song::localUri).sortedForLibrary(folder.sort)
     }
     val groups = rememberLocalFolderGroups("local:all", folder, tab, songs, query = "")
-    val todayCover by produceState<String?>(null, deviceSongs) {
-        value = withContext(Dispatchers.Default) {
-            deviceSongs.orEmpty().asSequence()
-                .filter { !it.localUri.isNullOrBlank() && localArtwork(it.thumbnailUrl) != null }
-                .maxWithOrNull(compareBy<Song> { it.localDateAddedSeconds ?: 0L }.thenBy { it.videoId })
-                ?.thumbnailUrl
-        }
-    }
     val colors = MaterialTheme.colorScheme
-    val cover = if (canRead && deviceSongs != null && songs.isNotEmpty()) localArtwork(todayCover) else null
     val sectionTint = Color.Transparent
-    val sectionPalette = if (onSort == null) palette else palette.copy(
-        accent = colors.primary,
+    // Local library controls follow the neutral foreground, not the app accent.
+    val sectionPalette = palette.copy(
+        accent = colors.onSurface,
         onBackground = colors.onSurface,
         onBackgroundVariant = colors.onSurfaceVariant,
         divider = colors.outlineVariant,
@@ -567,14 +559,11 @@ internal fun rememberLocalMusicItems(
         item(key = "local-home-hero") {
             LocalMusicHeader(
                 total = songs.size,
-                artwork = cover,
-                accent = colors.primary,
                 sectionTint = sectionTint,
                 canRead = canRead,
                 loading = deviceSongs == null,
-                reduceMotion = reduceMotion,
                 onPlay = { if (songs.isNotEmpty()) onPlay(songs, 0) },
-                onShuffle = { onShuffle(songs) },
+                onShuffle = { if (songs.isNotEmpty()) onShuffle(songs) },
                 onRequestPermission = onRequestPermission,
                 onSort = onSort?.takeIf { showSort },
                 sort = folder.sort,
@@ -597,7 +586,12 @@ internal fun rememberLocalMusicItems(
                         else LocalMusicOverview(
                             songs = songs, likedUris = likedUris, currentSong = currentSong, isPlaying = isPlaying,
                             onSongClick = onPlay, onSongLongPress = onSongLongPress,
-                            onOpenAlbum = folder.onOpenGroup, onAlbumLongPress = folder.onGroupLongPress,
+                            playlists = folder.playlists,
+                            onOpenGroup = folder.onOpenGroup, onGroupLongPress = folder.onGroupLongPress,
+                            onSelectTab = { selected ->
+                                folder.state.tab = selected
+                                folder.onTabSelected?.invoke(selected)
+                            },
                         )
                     }
                 }
@@ -609,12 +603,9 @@ internal fun rememberLocalMusicItems(
 @Composable
 private fun LocalMusicHeader(
     total: Int,
-    artwork: String?,
-    accent: Color,
     sectionTint: Color,
     canRead: Boolean,
     loading: Boolean,
-    reduceMotion: Boolean,
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
     onRequestPermission: () -> Unit,
@@ -622,85 +613,71 @@ private fun LocalMusicHeader(
     sort: LocalMusicSort,
 ) {
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(26.dp)
-    val heroTint = accent.copy(alpha = 0.12f)
-    val heroBackground = colors.surfaceContainer.copy(alpha = 0.76f)
+    val neutralButton = ButtonDefaults.buttonColors(
+        containerColor = colors.onSurface,
+        contentColor = colors.surface,
+    )
+    val secondaryButton = ButtonDefaults.outlinedButtonColors(contentColor = colors.onSurface)
     Column(
         Modifier.fillMaxWidth().background(sectionTint).padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Box(Modifier.fillMaxWidth().lightweightLiquidGlass(shape, heroBackground)) {
-            Crossfade(
-                targetState = artwork,
-                modifier = Modifier.align(Alignment.CenterEnd).fillMaxWidth(0.55f).height(178.dp),
-                animationSpec = if (reduceMotion) snap() else tween(200),
-                label = "local music cover",
-            ) { image ->
-                if (image != null) {
-                    AsyncImage(
-                        model = image.artworkAt(CARD_ART_PX),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
-                    )
-                }
-            }
-            Box(
-                Modifier.matchParentSize().background(
-                    Brush.horizontalGradient(
-                        0f to heroTint,
-                        0.46f to heroTint,
-                        1f to if (artwork == null) Color.Transparent else colors.surface.copy(alpha = 0.66f),
-                    ),
-                ),
+        // Keep the source visible on every tab, without a large hero or cover.
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Rounded.Folder, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(17.dp))
+            Text(
+                stringResource(R.string.local_music),
+                style = MaterialTheme.typography.labelLarge,
+                color = colors.onSurfaceVariant,
+                fontWeight = FontWeight.Medium,
+                modifier = Modifier.weight(1f).semantics { heading() },
             )
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 22.dp),
-                verticalArrangement = Arrangement.spacedBy(7.dp),
-            ) {
-                Icon(Icons.Rounded.MusicNote, null, tint = colors.primary, modifier = Modifier.size(23.dp))
-                Text(
-                    stringResource(R.string.local_music),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = colors.onSurface,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Text(
-                    text = when {
-                        !canRead -> stringResource(R.string.storage_required_read)
-                        loading -> stringResource(R.string.local_music_loading)
-                        else -> pluralStringResource(R.plurals.song_count_plural, total, total)
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = colors.onSurface,
-                )
-                if (onSort != null && canRead && !loading) {
-                    OutlinedButton(onClick = onSort) {
-                        Icon(Icons.Rounded.Sort, stringResource(R.string.sort_music), modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(8.dp))
-                        Text(sort.localizedLabel())
-                    }
-                }
-                if (canRead && !loading && total > 0) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = onPlay, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(19.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(stringResource(R.string.play))
-                        }
-                        OutlinedButton(onClick = onShuffle, modifier = Modifier.weight(1f)) {
-                            Icon(Icons.Rounded.Shuffle, null, modifier = Modifier.size(19.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(stringResource(R.string.shuffle))
-                        }
-                    }
-                }
-            }
+            if (canRead && !loading) Text(
+                pluralStringResource(R.plurals.song_count_plural, total, total),
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurfaceVariant,
+            )
         }
         when {
-            !canRead -> Button(onClick = onRequestPermission) { Text(stringResource(R.string.local_music_allow_access)) }
-            loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
+            !canRead -> {
+                Text(stringResource(R.string.storage_required_read), color = colors.onSurfaceVariant)
+                Button(onClick = onRequestPermission, colors = neutralButton) {
+                    Text(stringResource(R.string.local_music_allow_access))
+                }
+            }
+            loading -> {
+                Text(stringResource(R.string.local_music_loading), color = colors.onSurfaceVariant)
+                LinearProgressIndicator(Modifier.fillMaxWidth(), color = colors.onSurface)
+            }
+            total > 0 -> {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = onPlay, colors = neutralButton, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(19.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.play))
+                    }
+                    OutlinedButton(
+                        onClick = onShuffle,
+                        colors = secondaryButton,
+                        border = BorderStroke(1.dp, colors.onSurface.copy(alpha = 0.18f)),
+                        modifier = Modifier.weight(1f).lightweightLiquidGlass(
+                            RoundedCornerShape(50), colors.onSurface.copy(alpha = 0.06f),
+                        ),
+                    ) {
+                        Icon(Icons.Rounded.Shuffle, null, modifier = Modifier.size(19.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.shuffle))
+                    }
+                }
+                if (onSort != null) {
+                    TextButton(onClick = onSort) {
+                        Icon(Icons.Rounded.Sort, stringResource(R.string.sort_music),
+                            tint = colors.onSurfaceVariant, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(8.dp))
+                        Text(sort.localizedLabel(), color = colors.onSurface)
+                    }
+                }
+            }
         }
     }
 }
@@ -726,22 +703,22 @@ private fun LocalMusicCategories(
         tabs.forEach { tab ->
             val active = tab == selected
             val fill by animateColorAsState(
-                if (active) colors.primaryContainer else colors.surfaceContainer,
+                if (active) colors.onSurface.copy(alpha = 0.14f) else colors.onSurface.copy(alpha = 0.04f),
                 animationSpec = if (reduceMotion) snap() else tween(160),
                 label = "local category fill",
             )
             val tint by animateColorAsState(
-                if (active) colors.onPrimaryContainer else colors.onSurfaceVariant,
+                if (active) colors.onSurface else colors.onSurfaceVariant,
                 animationSpec = if (reduceMotion) snap() else tween(160),
                 label = "local category tint",
             )
-            val shape = RoundedCornerShape(18.dp)
+            val shape = RoundedCornerShape(50)
             Row(
                 Modifier.lightweightLiquidGlass(shape, fill).then(
-                    if (active) Modifier.background(fill.copy(alpha = 0.65f)) else Modifier,
-                ).border(1.dp, if (active) colors.primary.copy(alpha = 0.45f) else colors.outlineVariant, shape)
+                    if (active) Modifier.background(fill, shape) else Modifier,
+                )
                     .selectable(selected = active, role = Role.Tab, onClick = { onSelect(tab) })
-                    .padding(horizontal = 14.dp, vertical = 13.dp),
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -777,8 +754,10 @@ private fun LocalMusicOverview(
     isPlaying: Boolean,
     onSongClick: (List<Song>, Int) -> Unit,
     onSongLongPress: (Song) -> Unit,
-    onOpenAlbum: (LocalGroup) -> Unit,
-    onAlbumLongPress: (LocalGroup) -> Unit,
+    playlists: List<LocalGroup>,
+    onOpenGroup: (LocalGroup) -> Unit,
+    onGroupLongPress: (LocalGroup) -> Unit,
+    onSelectTab: (LocalFolderTab) -> Unit,
 ) {
     val shelves by produceState(LocalHomeTrackShelves(), songs, likedUris) {
         value = withContext(Dispatchers.Default) { selectLocalHomeTracks(songs, likedUris) }
@@ -788,6 +767,11 @@ private fun LocalMusicOverview(
             LocalGroups.albumsOf("local:all", songs, emptyList())
                 .sortedByDescending { album -> album.songs.maxOfOrNull { it.localDateAddedSeconds ?: 0L } ?: 0L }
                 .take(12)
+        }
+    }
+    val artists by produceState(emptyList<LocalGroup>(), songs) {
+        value = withContext(Dispatchers.Default) {
+            LocalGroups.artistsOf("local:all", songs).sortedByDescending { it.songs.size }.take(12)
         }
     }
     val newest = shelves.recent.ifEmpty { shelves.preview }
@@ -801,20 +785,45 @@ private fun LocalMusicOverview(
                 stringResource(R.string.auto_liked), shelves.favorites, currentSong, isPlaying, onSongClick, onSongLongPress,
             )
         }
-        if (albums.isNotEmpty()) {
-            LocalOverviewTitle(stringResource(R.string.albums))
-            ShelfRow(PaddingValues(horizontal = PAGE_GUTTER), Arrangement.spacedBy(14.dp)) {
-                items(albums, key = { it.browseId }) { album ->
-                    LocalOverviewCard(
-                        title = album.title,
-                        subtitle = album.subtitle,
-                        artwork = album.thumbnailUrl,
-                        icon = Icons.Rounded.Album,
-                        onClick = { onOpenAlbum(album) },
-                        onLongClick = { onAlbumLongPress(album) },
-                    )
-                }
-            }
+        LocalGroupShelf(
+            stringResource(R.string.albums), albums, Icons.Rounded.Album,
+            onShowAll = { onSelectTab(LocalFolderTab.ALBUMS) },
+            onOpenGroup = onOpenGroup, onGroupLongPress = onGroupLongPress,
+        )
+        LocalGroupShelf(
+            stringResource(R.string.artists), artists, Icons.Rounded.Person,
+            onShowAll = { onSelectTab(LocalFolderTab.ARTISTS) },
+            onOpenGroup = onOpenGroup, onGroupLongPress = onGroupLongPress,
+        )
+        LocalGroupShelf(
+            stringResource(R.string.playlists), playlists.take(12), Icons.AutoMirrored.Rounded.QueueMusic,
+            onShowAll = { onSelectTab(LocalFolderTab.PLAYLISTS) },
+            onOpenGroup = onOpenGroup, onGroupLongPress = onGroupLongPress,
+        )
+    }
+}
+
+@Composable
+private fun LocalGroupShelf(
+    title: String,
+    groups: List<LocalGroup>,
+    icon: ImageVector,
+    onShowAll: () -> Unit,
+    onOpenGroup: (LocalGroup) -> Unit,
+    onGroupLongPress: (LocalGroup) -> Unit,
+) {
+    if (groups.isEmpty()) return
+    LocalOverviewTitle(title, onShowAll)
+    ShelfRow(PaddingValues(horizontal = PAGE_GUTTER), Arrangement.spacedBy(12.dp)) {
+        items(groups, key = { it.browseId }) { group ->
+            LocalOverviewCard(
+                title = group.title,
+                subtitle = group.subtitle,
+                artwork = group.thumbnailUrl,
+                icon = icon,
+                onClick = { onOpenGroup(group) },
+                onLongClick = { onGroupLongPress(group) },
+            )
         }
     }
 }
@@ -842,14 +851,22 @@ private fun LocalSongsShelf(
 }
 
 @Composable
-private fun LocalOverviewTitle(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.titleMedium,
-        fontWeight = FontWeight.SemiBold,
-        color = MaterialTheme.colorScheme.onSurface,
-        modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 12.dp).semantics { heading() },
-    )
+private fun LocalOverviewTitle(title: String, onShowAll: (() -> Unit)? = null) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+        if (onShowAll != null) TextButton(onClick = onShowAll) {
+            Text(stringResource(R.string.show_all), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }
 
 @Composable
@@ -865,12 +882,12 @@ private fun LocalOverviewCard(
 ) {
     val localArt = localArtwork(artwork)
     val colors = MaterialTheme.colorScheme
-    val shape = RoundedCornerShape(20.dp)
+    val shape = RoundedCornerShape(16.dp)
     Column(
-        Modifier.width(156.dp).clip(shape)
-            .background(if (active) colors.primaryContainer.copy(alpha = 0.55f) else colors.surfaceContainer)
+        Modifier.width(140.dp).clip(shape)
+            .background(if (active) colors.onSurface.copy(alpha = 0.10f) else Color.Transparent)
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(8.dp),
+            .padding(4.dp),
     ) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)),
@@ -888,12 +905,12 @@ private fun LocalOverviewCard(
             if (active) {
                 Box(
                     Modifier.align(Alignment.BottomEnd).padding(7.dp).size(34.dp)
-                        .clip(CircleShape).background(colors.primaryContainer),
+                        .clip(CircleShape).background(colors.surface),
                     contentAlignment = Alignment.Center,
                 ) {
                     if (playing) SearchPlayingBars(Modifier.align(Alignment.Center))
                     else Icon(Icons.Rounded.GraphicEq, stringResource(R.string.now_playing),
-                        tint = colors.onPrimaryContainer, modifier = Modifier.size(20.dp))
+                        tint = colors.onSurface, modifier = Modifier.size(20.dp))
                 }
             }
         }
@@ -901,7 +918,7 @@ private fun LocalOverviewCard(
         Text(
             title,
             style = MaterialTheme.typography.titleSmall,
-            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+            color = colors.onSurface,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         Text(
