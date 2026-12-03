@@ -36,3 +36,6 @@ or available response resets failures. Capacity responses must match schema v1,
 the expected provider and a JSON boolean; unknown responses cannot authorize
 creation. Existing-room traffic does not use these circuits. No automatic
 replay of ambiguous creation POSTs or live room migration is added.
+
+## C08/C09 — Deployment identity and local diagnostics
+Health responses add healthSchema:1 and release (40-digit Git SHA or null). Render reads RENDER_GIT_COMMIT; Cloudflare requires AURELIS_RELEASE_SHA explicitly set by the deployer to the exact reviewed commit. Never treat missing release as current or compare whole-repo HEAD with unrelated changes; compare explicit component release targets. Presence /healthz confirms Worker response, not Durable Object or identity readiness. Android manual tests contact only the selected rooms provider, report HTTP status and elapsed device time, and never create rooms, send account identifiers, or change routing. Render manual checks can wake the service. A timeout means not confirmed. Existing health checks remain unchanged.

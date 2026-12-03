@@ -81,6 +81,8 @@ import coil3.compose.AsyncImage
 import com.music.aurelis.R
 import com.music.aurelis.data.listentogether.JamInviteLink
 import com.music.aurelis.data.listentogether.ListenTogether
+import com.music.aurelis.data.listentogether.ConnectionDiagnostic
+import com.music.aurelis.data.listentogether.DiagnosticStatus
 import com.music.aurelis.data.listentogether.PartyActivity
 import com.music.aurelis.data.listentogether.PartyMember
 import kotlinx.coroutines.delay
@@ -393,6 +395,7 @@ fun ListenTogetherScreen(
             }
         }
 
+        ConnectionDiagnosticsPanel()
         Spacer(Modifier.height(32.dp))
     }
 }
@@ -843,4 +846,44 @@ private fun elapsed(ms: Long): String {
     val minutes = total / 60
     val seconds = total % 60
     return "%d:%02d".format(minutes, seconds)
+}
+
+/** Explicit, local-only diagnostic; Render is never probed by opening this panel. */
+@Composable
+private fun ConnectionDiagnosticsPanel() {
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var primary by remember { mutableStateOf<ConnectionDiagnostic?>(null) }
+    var backup by remember { mutableStateOf<ConnectionDiagnostic?>(null) }
+    Column(Modifier.fillMaxWidth().padding(horizontal = GROUP_INSET, vertical = 12.dp)) {
+        Text(stringResource(R.string.connection_diagnostics_title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.connection_diagnostics_hint), style = MaterialTheme.typography.bodySmall)
+        TextButton(enabled = !busy, onClick = {
+            busy = true
+            scope.launch {
+                try { primary = ListenTogether.diagnoseProvider(false) } finally { busy = false }
+            }
+        }) { Text(stringResource(R.string.connection_diagnostics_primary)) }
+        primary?.let { ConnectionDiagnosticLine(it) }
+        TextButton(enabled = !busy, onClick = {
+            busy = true
+            scope.launch {
+                try { backup = ListenTogether.diagnoseProvider(true) } finally { busy = false }
+            }
+        }) { Text(stringResource(R.string.connection_diagnostics_backup)) }
+        backup?.let { ConnectionDiagnosticLine(it) }
+        if (busy) Text(stringResource(R.string.connection_diagnostics_checking), style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+@Composable
+private fun ConnectionDiagnosticLine(result: ConnectionDiagnostic) {
+    val label = stringResource(when (result.status) {
+        DiagnosticStatus.Reachable -> R.string.connection_diagnostics_ok
+        DiagnosticStatus.HttpError -> R.string.connection_diagnostics_http
+        DiagnosticStatus.InvalidResponse -> R.string.connection_diagnostics_invalid
+        DiagnosticStatus.Unconfirmed -> R.string.connection_diagnostics_unknown
+    })
+    Text(stringResource(R.string.connection_diagnostics_result, label, result.elapsedMs, result.httpStatus?.toString() ?: "—"),
+        style = MaterialTheme.typography.bodyMedium)
 }

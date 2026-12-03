@@ -78,7 +78,7 @@ export class RoomCoordinator extends DurableObject {
   async alarm() { return this.serial(async()=>{await this.sweep();if(this.rooms.size)await this.ctx.storage.setAlarm(Date.now()+30000);}); }
   fetch(req) { return this.serial(async()=>{try{
     const url=new URL(req.url), path=url.pathname;
-    if(req.method==='GET' && path==='/healthz') return json({ok:true,provider:'cloudflare'});
+    if(req.method==='GET' && path==='/healthz') return json({ok:true,provider:'cloudflare',healthSchema:1,release:/^[a-f0-9]{40}$/i.test(this.env.AURELIS_RELEASE_SHA||'')?this.env.AURELIS_RELEASE_SHA:null});
     if(req.method==='GET' && path==='/capacity') {
       await this.sweep();
       return json({schemaVersion:1,provider:'cloudflare',acceptingNewRooms:this.rooms.size<ROOM_LIMIT,allocatedRooms:this.rooms.size,roomLimit:ROOM_LIMIT,observedAtMs:Date.now()});

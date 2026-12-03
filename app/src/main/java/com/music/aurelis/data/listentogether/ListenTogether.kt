@@ -322,6 +322,27 @@ object ListenTogether {
         }
     }
 
+    // Manual diagnostics do not use admission circuits or create/join rooms.
+    internal suspend fun diagnoseProvider(backup: Boolean): ConnectionDiagnostic {
+        val origin = if (backup) JamInvite.BACKUP_ORIGIN else defaultServer
+        val expected = if (backup) "render" else "cloudflare"
+        val started = SystemClock.elapsedRealtime()
+        fun elapsed() = (SystemClock.elapsedRealtime() - started).coerceAtLeast(0)
+        return try {
+            val response = http.get("$origin/healthz") {
+                timeout { requestTimeoutMillis = if (backup) 20_000L else PRIMARY_PROBE_MS }
+            }
+            val payload = if (response.status.isSuccess()) runCatching {
+                json.parseToJsonElement(response.bodyAsText()).jsonObject
+            }.getOrNull() else null
+            ConnectionDiagnostic.fromResponse(expected, response.status.value, payload, elapsed())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            ConnectionDiagnostic(expected, DiagnosticStatus.Unconfirmed, null, elapsed())
+        }
+    }
+
     private suspend fun probe(origin: String, limitMs: Long): Boolean = try {
         val response = http.get("$origin/healthz") {
             timeout { requestTimeoutMillis = limitMs }

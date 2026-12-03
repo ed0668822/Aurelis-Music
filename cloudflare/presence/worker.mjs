@@ -76,6 +76,10 @@ const SESSION_TIMEOUT_MS = 4 * 60 * 1000;
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === "/healthz") {
+      if (request.method !== "GET") return new Response(null,{status:405,headers:{Allow:"GET"}});
+      return Response.json({ok:true,provider:"presence",healthSchema:1,release:/^[a-f0-9]{40}$/i.test(env.AURELIS_RELEASE_SHA||"")?env.AURELIS_RELEASE_SHA:null},{headers:{"Cache-Control":"no-store"}});
+    }
     if (url.pathname === "/v2/identity") return evaluateIdentity(request, env);
     if (url.pathname !== "/" && url.pathname !== PRESENCE_PATH && url.pathname !== STATS_PATH && url.pathname !== METRICS_PATH && url.pathname !== PANEL_PATH) {
       return new Response(null, { status: 404 });

@@ -27,7 +27,7 @@ export function createService() {
       res.end(JSON.stringify(body));
     };
     try {
-      if (req.method === 'GET' && req.url === '/healthz') return json(200,{ok:true,provider:'render'});
+      if (req.method === 'GET' && req.url === '/healthz') return json(200,{ok:true,provider:'render',healthSchema:1,release:/^[a-f0-9]{40}$/i.test(process.env.RENDER_GIT_COMMIT||'')?process.env.RENDER_GIT_COMMIT:null});
       if (req.method === 'GET' && req.url === '/capacity') return json(200,{schemaVersion:1,provider:'render',acceptingNewRooms:rooms.size<ROOM_LIMIT,allocatedRooms:rooms.size,roomLimit:ROOM_LIMIT,observedAtMs:Date.now()});
       if (req.method === 'GET' && (req.url === '/metrics' || req.url === '/admin/metrics')) {
         const auth=metricsAuthStatus({path:req.url,authorization:req.headers.authorization,token:process.env.ROOMS_METRICS_TOKEN,requireLegacy:process.env.REQUIRE_ROOMS_METRICS_AUTH==='true'});
