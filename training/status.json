@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "armed": false,
+  "phase": "preflight",
+  "reason": "Pending live authentication and durable state test",
+  "charged_gpu_seconds": 0,
+  "active": null,
+  "jobs": {},
+  "reports": {},
+  "dataset_level": 0,
+  "experiment": 0,
+  "progress": {
+    "automation": [],
+    "training": [],
+    "validation": [],
+    "integration": []
+  }
+}

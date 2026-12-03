@@ -50,7 +50,7 @@ class RemoteFile(io.RawIOBase):
         return r.content
 
 
-def select(per_genre):
+def select(per_genre, subset='small', excluded_artists=()):
     import ast
     import pandas as pd
 
@@ -59,8 +59,12 @@ def select(per_genre):
         raw = pd.read_csv(archive.open("fma_metadata/raw_tracks.csv"), index_col="track_id",
                           usecols=["track_id", "license_url", "track_url"])
     excluded = set([22774,19696,17332,9067,17198,14670,21394,11679,15495,6550,20823,14132,1433,23714,4271,15891,1977,13391,19671,19535,3228,18755,14026,14834,20475,23106,21076,22428,12347,17120,12271,2631,21484,22688,23527,6274,19803,23208,19058,13493,23212,19472,21803,19189,18673,22389,22014,20760,19692,1134,19607,11989,5798,21844,11431,19378,21081,129,21957,16630,15310,13115,19498,21287,21958,889,190,11018,19406,19164])  # Artists reserved for the earlier CED benchmark.
+    excluded.update(excluded_artists)
     groups = defaultdict(list)
-    for tid, row in tracks[tracks["set", "subset"] == "small"].iterrows():
+    inventory = tracks if subset == "large" else tracks[tracks["set", "subset"] == subset]
+    for tid, row in inventory.iterrows():
+        if tid not in raw.index or pd.isna(row["artist", "id"]) or pd.isna(row["track", "title"]):
+            continue
         if int(row["artist", "id"]) in excluded:
             continue
         license_url = urlparse(str(raw.at[tid, "license_url"]))
@@ -69,19 +73,19 @@ def select(per_genre):
         tags = ast.literal_eval(row["track", "genres"])
         if not tags:
             continue
-        groups[row["track", "genre_top"]].append(dict(
-            id=int(tid), title=row["track", "title"], artist=row["artist", "name"],
+        groups[str(row["track", "genre_top"])].append(dict(
+            id=int(tid), title=str(row["track", "title"]), artist=str(row["artist", "name"]),
             artist_id=int(row["artist", "id"]), license=license_url.geturl(),
-            url=raw.at[tid, "track_url"], tags=sorted(tags), offsets_seconds=[0, 15]))
+            url=str(raw.at[tid, "track_url"]), tags=sorted(tags), offsets_seconds=[0, 15]))
     selected = []
     for genre, rows in sorted(groups.items()):
         artists = set()
         for row in sorted(rows, key=lambda r: hashlib.sha256(str(r["id"]).encode()).digest()):
-            if row["artist_id"] in artists:
+            if subset == "small" and row["artist_id"] in artists:
                 continue
             selected.append(dict(row, genre=genre))
             artists.add(row["artist_id"])
-            if len(artists) == per_genre:
+            if per_genre is not None and len(artists) == per_genre:
                 break
     return selected
 

@@ -12,8 +12,8 @@ URL = "https://3xgw9rgxhqmc3cof.public.blob.vercel-storage.com/aurelis-music/bet
 SHA = "a5cbed99d4c99f5b30b43c6ce5a2d6b2c70833cc66885139f4f0d48c3a3b2929"
 
 
-def main():
-    model = Path("data/ced_mini.onnx")
+def encoder(model):
+    model.parent.mkdir(parents=True, exist_ok=True)
     if not model.exists():
         r = requests.get(URL, timeout=90)
         r.raise_for_status()
@@ -24,7 +24,11 @@ def main():
         raise ValueError("Cached CED-Mini checksum mismatch")
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = opts.inter_op_num_threads = 1
-    session = ort.InferenceSession(str(model), opts, providers=["CPUExecutionProvider"])
+    return ort.InferenceSession(str(model), opts, providers=["CPUExecutionProvider"])
+
+
+def main():
+    session = encoder(Path("data/ced_mini.onnx"))
     rows = json.loads(Path("dataset_manifest.json").read_text())
     vectors = []
     for r in rows:
