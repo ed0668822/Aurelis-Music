@@ -1,8 +1,8 @@
 # Aurelis Intelligence Beta
 
-- Gestor en pausa
-- Etapa actual: complete
-- Motivo: Licensed expansion stopped without the required independent artist coverage; verified partial corpus retained
+- Gestor armado
+- Etapa actual: trial
+- Motivo: Verified independent artist coverage on the exhausted licensed corpus
 - GPU imputada al presupuesto: 5.33 h
 - GPU reservada: 0.00 h
 - Cuota libre observada antes de la última solicitud: 29.90 h
@@ -48,4 +48,4 @@
 
 [Envío automático de la siguiente etapa](https://github.com/ed0668822/Aurelis-Music/actions/runs/47040163405)
 
-[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47164415484)
+[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47165565901)

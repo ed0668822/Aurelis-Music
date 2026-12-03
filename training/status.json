@@ -15,10 +15,11 @@
     ],
     "validation_ndcg10": 0.4974331317795657
   },
-  "actions_run": "47164415484",
+  "actions_run": "47165565901",
   "active": null,
-  "armed": false,
+  "armed": true,
   "blocked": false,
+  "catalog_recovered": true,
   "charged_gpu_seconds": 19200,
   "dataset_level": 0,
   "evaluation": null,
@@ -1835,7 +1836,7 @@
   },
   "owner": "emmanuel503xd",
   "parallel": null,
-  "phase": "complete",
+  "phase": "trial",
   "preflight": "2026-12-03T05:01:23+00:00",
   "progress": {
     "automation": [
@@ -1855,7 +1856,7 @@
     ]
   },
   "quota_seconds": 107628,
-  "reason": "Licensed expansion stopped without the required independent artist coverage; verified partial corpus retained",
+  "reason": "Verified independent artist coverage on the exhausted licensed corpus",
   "reports": {},
   "schema": 1,
   "validated_progress_percent": 40.0
