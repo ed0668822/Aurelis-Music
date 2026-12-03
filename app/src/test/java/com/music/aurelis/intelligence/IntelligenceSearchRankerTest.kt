@@ -41,4 +41,20 @@ class IntelligenceSearchRankerTest {
             IntelligenceSearchRanker("luna", snapshot, null).rankResults(listOf(top, disliked, album, favorite)),
         )
     }
+
+    @Test
+    fun approvedAcousticContextSortsSimilarTitlesBelowTheExactTitle() {
+        val exact = song("exact", "Luna")
+        val near = song("near", "Luna acústica")
+        val far = song("far", "Luna en vivo")
+        val vector = List(256) { if (it == 0) 1f else 0f }
+        val common = AcousticSignature(approvedVector = vector)
+        val snapshot = IntelligenceSnapshot(mapOf(
+            "exact" to LearnedTrack("Artist", acoustic = common),
+            "near" to LearnedTrack("Artist", acoustic = common),
+            "far" to LearnedTrack("Artist", acoustic = AcousticSignature(approvedVector = vector.map { -it })),
+        ))
+        assertEquals(listOf(exact, near, far),
+            IntelligenceSearchRanker("Luna", snapshot, null).rankSongs(listOf(far, near, exact)))
+    }
 }

@@ -5,7 +5,12 @@ on:
     paths:
       - '.github/workflows/aurelis-approved-model-android.yml'
       - 'scripts/test-approved-ranking-android.sh'
-      - 'app/src/main/java/com/music/aurelis/intelligence/model/**'
+      - 'app/src/main/java/com/music/aurelis/intelligence/**'
+      - 'app/src/main/java/com/music/aurelis/playback/**'
+      - 'app/src/test/java/com/music/aurelis/intelligence/**'
+      - 'shared/src/jvmSharedMain/kotlin/com/music/aurelis/playback/smart/AnalysisStore.kt'
+      - 'shared/src/jvmSharedMain/kotlin/com/music/aurelis/data/lyrics/**'
+      - 'shared/src/jvmTest/kotlin/com/music/aurelis/data/lyrics/**'
       - 'app/src/main/java/com/music/aurelis/ui/screens/SettingsSheet.kt'
       - 'app/src/androidTest/java/com/music/aurelis/intelligence/RankingOnnxArm64Test.kt'
   workflow_dispatch:
@@ -46,7 +51,9 @@ jobs:
           ./gradlew :app:assembleDevDebug :app:assembleDevDebugAndroidTest --build-cache -Paurelis.abis=arm64-v8a
           if [[ -c /dev/kvm ]]; then sudo chmod a+rw /dev/kvm; fi
       - name: Run Android unit tests with ARM64 build settings
-        run: ./gradlew :app:testDevDebugUnitTest --tests com.music.aurelis.intelligence.AcousticTasteProfileTest --build-cache -Paurelis.abis=arm64-v8a
+        run: |
+          ./gradlew :app:testDevDebugUnitTest --tests 'com.music.aurelis.intelligence.*' --tests 'com.music.aurelis.playback.LocalAutoplayRankerTest' --build-cache -Paurelis.abis=arm64-v8a
+          ./gradlew :shared:jvmTest --tests 'com.music.aurelis.data.lyrics.LyricsIntelligenceTest' --build-cache
       - name: Numerical parity of the ARM64 APK through the x86_64 Android emulator
         uses: reactivecircus/android-emulator-runner@1dcd0090116d15e7c562f8db72807de5e036a4ed
         timeout-minutes: 12
@@ -58,6 +65,16 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
           script: bash scripts/test-approved-ranking-android.sh
+      - name: Upload ARM64 debug APK and emulator measurements
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Aurelis-approved-ARM64-Android-validation
+          path: |
+            app/build/outputs/apk/dev/debug/*.apk
+            ${{ runner.temp }}/ranking-benchmark.txt
+            ${{ runner.temp }}/ranking-test-result.txt
+          if-no-files-found: ignore
       - name: Remove private model and fixture
         if: always()
         run: rm -rf "$RUNNER_TEMP/approved-ranking"

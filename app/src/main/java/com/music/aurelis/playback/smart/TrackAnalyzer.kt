@@ -359,7 +359,10 @@ class TrackAnalyzer internal constructor(
                 try {
                     val stored = store.load(storageKey)
                     if (stored != null) {
-                        if (stored.isConsistentWithPlayback(durationSeconds)) {
+                        val hasOnlyEmbedding = stored.status.isBlank() &&
+                            stored.approvedRankingVector.isNotEmpty() && stored.duration.isFinite() && stored.duration > 0.0 &&
+                            (durationSeconds <= 0.0 || abs(stored.duration - durationSeconds) <= maxOf(3.0, durationSeconds * .02))
+                        if (stored.isConsistentWithPlayback(durationSeconds) || hasOnlyEmbedding) {
                             Log.d(TAG, "Restored validated analysis for $trackId: bpm=${stored.bpm} conf=${stored.beatConfidence}")
                             results.putIfAbsent(storageKey, stored.copy(trackId = trackId))
                         } else {
@@ -376,7 +379,7 @@ class TrackAnalyzer internal constructor(
 
     /** True once [trackId] has a result, including a failure. Nothing more will arrive. */
     fun isAnalysed(trackId: String, uri: Uri? = null): Boolean =
-        results.containsKey(uri?.let { analysisKey(trackId, it) } ?: trackId)
+        results[uri?.let { analysisKey(trackId, it) } ?: trackId]?.status?.isNotBlank() == true
 
     /**
      * True while a decode and inference for [trackId] is actually in flight.

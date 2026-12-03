@@ -71,7 +71,8 @@ class RankingOnnxArm64Test {
                 (SystemClock.elapsedRealtimeNanos() - start) / 1_000_000.0
             }.sorted()
             Log.i("AurelisRankingBench", "hostAbi=${Build.SUPPORTED_ABIS.firstOrNull()} nativeRequired=$requireNative " +
-                "p50Ms=${latency[31]} p95Ms=${latency[60]} processPssBeforeKiB=$pssBefore processPssAfterKiB=${Debug.getPss()}")
+                "p50Ms=${latency[31]} p95Ms=${latency[60]} p99Ms=${latency.last()} " +
+                "processPssBeforeKiB=$pssBefore processPssAfterKiB=${Debug.getPss()}")
             val slots = IntelligenceComputeBudget.reserveUpTo(IntelligenceComputeBudget.MAX_THREADS)
             assertEquals(IntelligenceComputeBudget.MAX_THREADS, slots)
             try {

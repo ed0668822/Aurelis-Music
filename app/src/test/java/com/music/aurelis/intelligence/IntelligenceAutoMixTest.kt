@@ -77,4 +77,12 @@ class IntelligenceAutoMixTest {
         assertEquals(.81f, IntelligenceAutoMix.easeFader(.9f, .4f, amount), .0001f)
         assertEquals(.9f, IntelligenceAutoMix.easeFader(.9f, .4f, 0f), 0f)
     }
+
+    @Test
+    fun repeatedContextualSkipsAdjustOnlyTheBoundedMixProfile() {
+        val ordinarySkips = (1..3).map { track(it, null, plays = 0, skips = 1) }.toTypedArray()
+        val afterMix = ordinarySkips.map { it.copy(postMixSkips = 1) }.toTypedArray()
+        assertEquals(0f, profile(*ordinarySkips).gentleBlend, 0f)
+        assertTrue(profile(*afterMix).gentleBlend in .01f..IntelligenceAutoMix.MAX_EASE)
+    }
 }
