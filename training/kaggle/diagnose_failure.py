@@ -30,7 +30,7 @@ SIGNATURES = {
 EXCEPTIONS = ("ValueError", "RuntimeError", "TypeError", "KeyError", "IndexError",
               "FileNotFoundError", "PermissionError", "MemoryError", "OSError",
               "AttributeError", "AssertionError", "HTTPError", "CalledProcessError",
-              "ModuleNotFoundError", "ImportError", "UnpicklingError", "TimeoutExpired")
+              "ModuleNotFoundError", "ImportError", "UnpicklingError", "TimeoutExpired", "NameError", "UnboundLocalError")
 
 
 def classify(log):
@@ -41,6 +41,18 @@ def classify(log):
         "exception_types": [name for name in EXCEPTIONS
                             if re.search(r"\b" + name + r":", log)],
         "traceback_present": "Traceback" in log,
+        "undefined_symbols": [symbol for symbol in (
+            "np", "numpy", "torch", "F", "nn", "compare", "quality", "labels", "artists",
+            "vectors", "groups", "validation", "candidate", "baseline", "delta", "ranking",
+            "embeddings", "x", "y", "who", "model", "inputs", "spec", "trial", "parent",
+            "rows", "fold", "val_idx", "train_idx", "scores", "matrix", "discount",
+            "relevant", "hits", "sampled", "cluster_values", "cluster_sizes", "boot",
+            "predictions", "source", "i", "g", "len", "int", "float", "dict", "set", "range",
+            "super", "zip", "Path", "json", "sys", "os", "hashlib", "time")
+            if re.search(r"NameError: name ['\"]" + re.escape(symbol) + r"['\"] is not defined", log)],
+        "traceback_functions": [name for name in ("probe", "trial", "compare", "quality",
+            "forward", "normalize", "warm_start", "data") if re.search(
+            r"\bline \d+, in " + name + r"\b", log)],
         "exit_statuses": sorted({int(value) for value in re.findall(
             r"(?:returned non-zero exit status|exit status|exit code)\s+(-?\d{1,3})\b", log)}),
         "signals": sorted(set(re.findall(

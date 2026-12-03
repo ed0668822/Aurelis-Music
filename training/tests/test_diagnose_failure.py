@@ -36,3 +36,9 @@ class FailureDiagnosticsTests(unittest.TestCase):
         self.assertEqual(result["checks"][0]["stage"], "data")
         self.assertEqual(result["checks"][0]["error_type"], "ValueError")
         self.assertNotIn("private", str(result))
+
+    def test_name_error_reports_only_known_symbols(self):
+        result = classify("NameError: name 'np' is not defined")
+        self.assertEqual(result["undefined_symbols"], ["np"])
+        self.assertEqual(result["exception_types"], ["NameError"])
+        self.assertEqual(classify("NameError: name 'private_secret' is not defined")["undefined_symbols"], [])
