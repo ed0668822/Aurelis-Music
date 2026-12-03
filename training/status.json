@@ -17,32 +17,35 @@
   },
   "actions_run": "47159919883",
   "active": null,
-  "armed": false,
-  "blocked": true,
+  "armed": true,
+  "blocked": false,
   "charged_gpu_seconds": 19200,
   "dataset_level": 0,
   "evaluation": null,
-  "expansion": {
-    "created": "2026-12-03T13:06:07+00:00",
-    "id": "e26e3eaf25b8e250f264",
-    "misses": 0,
-    "ref": "emmanuel503xd/aurelis-intelligence-prepare-e26e3eaf25b8e250f264/1",
-    "reserved_seconds": 0,
-    "spec": {
-      "fresh_split": true,
-      "kind": "prepare",
-      "parent_hash": "83aa83fe63ef84a69cbd52370ac45a0ba623b02edfa964d167d777bd09fe620b",
-      "purpose": "fresh-expansion",
-      "sources": [
-        "emmanuel503xd/aurelis-v3-prepare-a8077d2e3f5a/1",
-        "emmanuel503xd/aurelis-intelligence-prepare-7056b7e3ea6606074863/1"
-      ],
-      "target": 5000
-    },
-    "status": "ERROR",
-    "timeout_seconds": 21600
-  },
+  "expansion": null,
   "experiment": 0,
+  "failed_expansions": {
+    "e26e3eaf25b8e250f264": {
+      "created": "2026-12-03T13:06:07+00:00",
+      "id": "e26e3eaf25b8e250f264",
+      "misses": 0,
+      "ref": "emmanuel503xd/aurelis-intelligence-prepare-e26e3eaf25b8e250f264/1",
+      "reserved_seconds": 0,
+      "spec": {
+        "fresh_split": true,
+        "kind": "prepare",
+        "parent_hash": "83aa83fe63ef84a69cbd52370ac45a0ba623b02edfa964d167d777bd09fe620b",
+        "purpose": "fresh-expansion",
+        "sources": [
+          "emmanuel503xd/aurelis-v3-prepare-a8077d2e3f5a/1",
+          "emmanuel503xd/aurelis-intelligence-prepare-7056b7e3ea6606074863/1"
+        ],
+        "target": 5000
+      },
+      "status": "ERROR",
+      "timeout_seconds": 21600
+    }
+  },
   "handoff": {
     "next_submission": "47040163405",
     "recovery": "47040161874"
@@ -1793,8 +1796,8 @@
       "FP32 ranking ONNX parity in CPU"
     ]
   },
-  "quota_seconds": 107683,
-  "reason": "Kaggle job stopped with ERROR; inspect the referenced private notebook",
+  "quota_seconds": 107628,
+  "reason": "Verified GPU control checkpoint; preparing licensed corpus with explicit artist reservations",
   "reports": {},
   "schema": 1,
   "validated_progress_percent": 40.0

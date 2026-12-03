@@ -1,11 +1,11 @@
 # Aurelis Intelligence Beta
 
-- Gestor en pausa
+- Gestor armado
 - Etapa actual: trial
-- Motivo: Kaggle job stopped with ERROR; inspect the referenced private notebook
+- Motivo: Verified GPU control checkpoint; preparing licensed corpus with explicit artist reservations
 - GPU imputada al presupuesto: 5.33 h
 - GPU reservada: 0.00 h
-- Cuota libre observada antes de la última solicitud: 29.91 h
+- Cuota libre observada antes de la última solicitud: 29.90 h
 - Progreso general validado: 40 %
 - Progreso de convergencia: no estimable
 
@@ -15,8 +15,6 @@
 - integration: independent public identity change verified
 - training: independent ranking evaluated
 - validation: FP32 ranking ONNX parity in CPU
-
-Preparación ampliada: [v1 de emmanuel503xd/aurelis-intelligence-prepare-e26e3eaf25b8e250f264](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-prepare-e26e3eaf25b8e250f264/output) · ERROR
 
 ## Salidas comprobadas
 
