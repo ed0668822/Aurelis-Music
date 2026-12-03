@@ -25,7 +25,7 @@ jobs:
   submit:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
       - run: |
@@ -35,7 +35,7 @@ jobs:
       - env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
           STAGE: ${{ inputs.stage || 'prepare' }}
-          CPU_REF: ${{ inputs.cpu_ref || 'emmanuel503xd/aurelis-v3-preflight-46999542830/1' }}
+          CPU_REF: ${{ inputs.cpu_ref || 'emmanuel503xd/aurelis-v3-preflight-47007905663/1' }}
           FEATURES_REF: ${{ inputs.features_ref }}
           RESUME_REF: ${{ inputs.resume_ref }}
         run: |
@@ -46,11 +46,25 @@ jobs:
               case "$state" in
                 *COMPLETE*) break ;;
                 *QUEUED*|*RUNNING*) sleep 10 ;;
-                *) printf '%s\n' "$state"; exit 1 ;;
+                *) printf '%s\n' "$state"; kaggle kernels logs "$CPU_REF" || true; exit 1 ;;
               esac
             done
             [[ "$state" == *COMPLETE* ]]
             kaggle kernels output "$CPU_REF" -p "$RUNNER_TEMP/kaggle-preflight"
             python -c 'import json, sys; assert json.load(open(sys.argv[1]))["stage"] == "cpu"' "$RUNNER_TEMP/kaggle-preflight/preflight.json"
           fi
-          python training/kaggle/submit.py "$STAGE" --cpu-ref "$CPU_REF" --features-ref "$FEATURES_REF" --resume-ref "$RESUME_REF"
+          python training/kaggle/submit.py "$STAGE" --cpu-ref "$CPU_REF" --features-ref "$FEATURES_REF" --resume-ref "$RESUME_REF" | tee "$RUNNER_TEMP/submit.log"
+          if [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            ref=$(sed -nE 's@^Private notebook: https://www.kaggle.com/code/([[:alnum:]_-]+/aurelis-v3-prepare-[a-f0-9]+)$@\1@p; s@^Existing run: ([[:alnum:]_-]+/aurelis-v3-prepare-[a-f0-9]+)$@\1@p' "$RUNNER_TEMP/submit.log")
+            [[ -n "$ref" ]]
+            for attempt in {1..48}; do
+              state=$(kaggle kernels status "$ref/1")
+              case "$state" in
+                *COMPLETE*) break ;;
+                *QUEUED*|*RUNNING*) sleep 15 ;;
+                *) printf '%s\n' "$state"; kaggle kernels logs "$ref/1" || true; exit 1 ;;
+              esac
+            done
+            [[ "$state" == *COMPLETE* ]]
+            python training/kaggle/submit.py pilot --cpu-ref "$CPU_REF" --features-ref "$ref/1"
+          fi
