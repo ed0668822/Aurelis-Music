@@ -16,7 +16,7 @@
 - training: pendiente
 - validation: pendiente
 
-Notebook activo: [v1 de emmanuel503xd/aurelis-intelligence-trial-7efd3406121fb03291e5](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-trial-7efd3406121fb03291e5/output) · ACCEPTED
+Notebook activo: [v1 de emmanuel503xd/aurelis-intelligence-trial-7efd3406121fb03291e5](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-trial-7efd3406121fb03291e5/output) · QUEUED
 
 ## Salidas comprobadas
 
@@ -31,4 +31,4 @@ Notebook activo: [v1 de emmanuel503xd/aurelis-intelligence-trial-7efd3406121fb03
 
 [Envío automático de la siguiente etapa](https://github.com/ed0668822/Aurelis-Music/actions/runs/47040163405)
 
-[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47093145784)
+[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47093484018)
