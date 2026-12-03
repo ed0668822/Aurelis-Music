@@ -359,12 +359,16 @@ class TrackAnalyzer internal constructor(
                 try {
                     val stored = store.load(storageKey)
                     if (stored != null) {
-                        val hasOnlyEmbedding = stored.status.isBlank() &&
+                        val hasOnlyEmbedding = !stored.isUsable &&
                             stored.approvedRankingVector.isNotEmpty() && stored.duration.isFinite() && stored.duration > 0.0 &&
                             (durationSeconds <= 0.0 || abs(stored.duration - durationSeconds) <= maxOf(3.0, durationSeconds * .02))
                         if (stored.isConsistentWithPlayback(durationSeconds) || hasOnlyEmbedding) {
                             Log.d(TAG, "Restored validated analysis for $trackId: bpm=${stored.bpm} conf=${stored.beatConfidence}")
-                            results.putIfAbsent(storageKey, stored.copy(trackId = trackId))
+                            val restored = if (hasOnlyEmbedding) {
+                                TrackAnalysis(trackId = trackId, duration = stored.duration,
+                                    approvedRankingVector = stored.approvedRankingVector)
+                            } else stored.copy(trackId = trackId)
+                            results.putIfAbsent(storageKey, restored)
                         } else {
                             Log.d(TAG, "AutoMix will refresh inconsistent saved analysis for $trackId")
                         }
@@ -552,11 +556,10 @@ class TrackAnalyzer internal constructor(
                         // stays: a partial analysis beats an empty one.
                         Log.w(TAG, "Giving up on $trackId after $MAX_SHORT_DECODE_ATTEMPTS short decodes")
                         if (storageKey !in provisional) {
-                            results[storageKey] = TrackAnalysis(
-                                status = TrackAnalysis.STATUS_READY,
-                                trackId = trackId,
-                                duration = durationSeconds,
-                            )
+                            results.compute(storageKey) { _, previous ->
+                                TrackAnalysis(status = TrackAnalysis.STATUS_READY, trackId = trackId,
+                                    duration = durationSeconds, approvedRankingVector = previous?.approvedRankingVector.orEmpty())
+                            }
                         }
                     }
                 } else {
@@ -592,11 +595,10 @@ class TrackAnalyzer internal constructor(
                     // Recorded as ready-but-empty so a track that cannot be
                     // analysed is not retried on every tick for the rest of the
                     // session.
-                    results[storageKey] = TrackAnalysis(
-                        status = TrackAnalysis.STATUS_READY,
-                        trackId = trackId,
-                        duration = durationSeconds,
-                    )
+                    results.compute(storageKey) { _, previous ->
+                        TrackAnalysis(status = TrackAnalysis.STATUS_READY, trackId = trackId,
+                            duration = durationSeconds, approvedRankingVector = previous?.approvedRankingVector.orEmpty())
+                    }
                     provisional.remove(storageKey)
                 }
             } finally {
