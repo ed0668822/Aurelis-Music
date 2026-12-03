@@ -1,8 +1,8 @@
 {
-  "actions_run": "47039469917",
+  "actions_run": "47039850305",
   "active": null,
-  "armed": true,
-  "blocked": false,
+  "armed": false,
+  "blocked": true,
   "charged_gpu_seconds": 0,
   "dataset_level": 0,
   "experiment": 0,
@@ -19,7 +19,7 @@
     "validation": []
   },
   "quota_seconds": 107952,
-  "reason": "Retrying recovery after fixing the new-notebook lookup",
+  "reason": "Kaggle private notebook inventory response was unexpected",
   "reports": {},
   "schema": 1
 }
