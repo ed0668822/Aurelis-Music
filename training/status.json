@@ -2933,7 +2933,7 @@
         }
       ]
     },
-    "status": "INTENT",
+    "status": "ACCEPTED",
     "timeout_seconds": 900
   },
   "parallel_failure": {
