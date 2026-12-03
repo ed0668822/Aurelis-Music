@@ -18,7 +18,7 @@
 
 Entrenamiento CPU: [v1 de emmanuel503xd/aurelis-intelligence-batch-e2c7198ef23616f2a3bf](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-e2c7198ef23616f2a3bf/output) · ACCEPTED
 
-Contexto musical: [v1 de emmanuel503xd/aurelis-intelligence-context-33e1859c7925721d49db](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-context-33e1859c7925721d49db/output) · ACCEPTED
+Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-e2c7198ef23616f2a3bf](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-e2c7198ef23616f2a3bf/output) · ERROR
 
 ## Salidas comprobadas
 
@@ -47,10 +47,11 @@ Contexto musical: [v1 de emmanuel503xd/aurelis-intelligence-context-33e1859c7925
 - final · [v1 de emmanuel503xd/aurelis-intelligence-final-368404ad3d85eaf58a81](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-final-368404ad3d85eaf58a81/output) · grabaciones 1000 · época — · parámetros 156770 · nDCG@10 0.37738735197812195 · referencia 0.3298589573742196 · checkpoint —
 - trial · [v1 de emmanuel503xd/aurelis-intelligence-trial-7efd3406121fb03291e5](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-trial-7efd3406121fb03291e5/output) · grabaciones 1000 · época 19 · parámetros 111330 · nDCG@10 0.4589691338316418 · referencia 0.4485227913146227 · checkpoint fede880d1f240d732b62e1fef3ca0886a5dd998e05666a40e4c786cc52ccfcf1
 - prepare · [v1 de emmanuel503xd/aurelis-intelligence-prepare-445458a002086636e241](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-prepare-445458a002086636e241/output) · grabaciones 3174 · época — · parámetros — · nDCG@10 — · referencia — · checkpoint —
-- context · [v1 de emmanuel503xd/aurelis-intelligence-context-278731f2c563543a4a5c](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-context-278731f2c563543a4a5c/output) · grabaciones 1000 · época — · parámetros 40894 · nDCG@10 — · referencia — · checkpoint —
+- contexto · [v1 de emmanuel503xd/aurelis-intelligence-context-278731f2c563543a4a5c](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-context-278731f2c563543a4a5c/output) · grabaciones 1000 · parámetros 40894 · mAP de validación 0.2656094470231035 · sin aprobación · 9.259872294000019 s
+- contexto · [v1 de emmanuel503xd/aurelis-intelligence-context-33e1859c7925721d49db](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-context-33e1859c7925721d49db/output) · grabaciones 3174 · parámetros 43861 · mAP de validación 0.4794607888044723 · sin aprobación · 19.082300105999934 s
 
 [Recuperación automática verificada](https://github.com/ed0668822/Aurelis-Music/actions/runs/47040161874)
 
 [Envío automático de la siguiente etapa](https://github.com/ed0668822/Aurelis-Music/actions/runs/47040163405)
 
-[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47167369032)
+[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47168241629)

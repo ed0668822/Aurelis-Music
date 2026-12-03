@@ -15,39 +15,13 @@
     ],
     "validation_ndcg10": 0.4974331317795657
   },
-  "actions_run": "47167369032",
+  "actions_run": "47168241629",
   "active": null,
   "armed": true,
   "blocked": false,
   "catalog_recovered": true,
   "charged_gpu_seconds": 19200,
-  "context": {
-    "created": "2026-12-03T17:52:53+00:00",
-    "id": "33e1859c7925721d49db",
-    "misses": 0,
-    "ref": "emmanuel503xd/aurelis-intelligence-context-33e1859c7925721d49db/1",
-    "reserved_seconds": 0,
-    "spec": {
-      "data_sha": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
-      "kind": "context",
-      "purpose": "genre-context-expanded",
-      "reference_data_sha": "83aa83fe63ef84a69cbd52370ac45a0ba623b02edfa964d167d777bd09fe620b",
-      "reference_sha": "3d8468a2706bd0ef117030504d9995683fc59e416053f6554c781ac6b819f772",
-      "seeds": [
-        2601,
-        2602,
-        2603
-      ],
-      "sources": [
-        "emmanuel503xd/aurelis-intelligence-prepare-445458a002086636e241/1",
-        "emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b/1"
-      ],
-      "target": 3174,
-      "work_seconds": 600
-    },
-    "status": "ACCEPTED",
-    "timeout_seconds": 900
-  },
+  "context": null,
   "dataset_level": 0,
   "evaluation": null,
   "expansion": null,
@@ -534,6 +508,94 @@
           "emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b/1"
         ],
         "target": 1000,
+        "work_seconds": 600
+      },
+      "status": "COMPLETE",
+      "timeout_seconds": 900
+    },
+    "33e1859c7925721d49db": {
+      "created": "2026-12-03T17:52:53+00:00",
+      "finished": "2026-12-03T17:57:36+00:00",
+      "id": "33e1859c7925721d49db",
+      "misses": 0,
+      "ref": "emmanuel503xd/aurelis-intelligence-context-33e1859c7925721d49db/1",
+      "reserved_seconds": 0,
+      "result": {
+        "eligible_tags": 85,
+        "parameters": 43861,
+        "passed": false,
+        "seconds": 19.082300105999934,
+        "selected_seed": 2601,
+        "task": "genre_multilabel",
+        "torch_version": "2.11.0+cpu",
+        "tracks": 3174,
+        "validation": [
+          {
+            "artists": 51,
+            "balanced_tag_map": 0.32825798748069546,
+            "best_epoch": 26,
+            "centroid_map": 0.44253877839736266,
+            "delta": 0.03692201040710963,
+            "epoch": 38,
+            "labels": 8,
+            "lower95": -0.052422816800421074,
+            "map": 0.4794607888044723,
+            "seed": 2601,
+            "tracks": 51,
+            "train_loss": 0.2905206548513016
+          },
+          {
+            "artists": 51,
+            "balanced_tag_map": 0.32825798748069546,
+            "best_epoch": 14,
+            "centroid_map": 0.44253877839736266,
+            "delta": 0.013588561826856416,
+            "epoch": 26,
+            "labels": 8,
+            "lower95": -0.08419965128345068,
+            "map": 0.4561273402242191,
+            "seed": 2602,
+            "tracks": 51,
+            "train_loss": 0.33934293627049883
+          },
+          {
+            "artists": 51,
+            "balanced_tag_map": 0.32825798748069546,
+            "best_epoch": 10,
+            "centroid_map": 0.44253877839736266,
+            "delta": 0.004841767288408794,
+            "epoch": 22,
+            "labels": 8,
+            "lower95": -0.0896573896329204,
+            "map": 0.44738054568577146,
+            "seed": 2603,
+            "tracks": 51,
+            "train_loss": 0.3604427472704408
+          }
+        ]
+      },
+      "sha256": {
+        "campaign_result.json": "bf4940c113b82e10311be5211a89ce37429730cbbefc2f3b89e263ce8181cc68",
+        "checkpoint-2601.pt": "bb18fb604ad3002fa2f9e9ef06fea1f34ee80be756ec5ab304e91f7d4e1565a3",
+        "checkpoint-2602.pt": "93cf7d32741f3489a9e8e31ec7ae18c24aa526d0e9104e167b1a9cedc638b364",
+        "checkpoint-2603.pt": "b742d1f25be181522b86e3788a265294a8bd1e6002418b005145f1d2dc4b6b18"
+      },
+      "spec": {
+        "data_sha": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
+        "kind": "context",
+        "purpose": "genre-context-expanded",
+        "reference_data_sha": "83aa83fe63ef84a69cbd52370ac45a0ba623b02edfa964d167d777bd09fe620b",
+        "reference_sha": "3d8468a2706bd0ef117030504d9995683fc59e416053f6554c781ac6b819f772",
+        "seeds": [
+          2601,
+          2602,
+          2603
+        ],
+        "sources": [
+          "emmanuel503xd/aurelis-intelligence-prepare-445458a002086636e241/1",
+          "emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b/1"
+        ],
+        "target": 3174,
         "work_seconds": 600
       },
       "status": "COMPLETE",
