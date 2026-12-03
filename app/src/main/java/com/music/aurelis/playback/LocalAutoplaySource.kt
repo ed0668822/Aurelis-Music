@@ -134,8 +134,8 @@ internal object LocalAutoplaySource {
                 val signature = if (index < budget.candidates) cached(song)?.let(AcousticSignature::from) else null
                 MusicCandidate(song.localUri.orEmpty(), song.artist, song.albumName, signature)
             }
-            val currentAcoustic = if (policy.autoMix && !current.isVideoOrigin && budget.candidates > 0) {
-                cached(current)?.let(AcousticSignature::from)
+            val currentAcoustic = if (!current.isVideoOrigin && budget.candidates > 0) {
+                acoustic(current) ?: seedSignature
             } else null
             val ranking = ranker.rank(MusicRankingRequest(
                 MusicRankingGoal.AUTOPLAY, candidates, excluded, currentAcoustic, candidates.size,

@@ -41,7 +41,6 @@ import com.music.aurelis.intelligence.IntelligenceCore
 import com.music.aurelis.intelligence.IntelligenceWorker
 import com.music.aurelis.intelligence.model.ApprovedAcousticModel
 import com.music.aurelis.intelligence.model.ApprovedRankingStore
-import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.RejectedExecutionException
 import com.music.aurelis.data.settings.AutomixPerformanceMode
 import com.music.aurelis.playback.AudioCache
@@ -86,7 +85,13 @@ class TrackAnalyzer internal constructor(
 
     // File identity and saved results must be available even during a long decode.
     private val restoreExecutor = analysisExecutor("aurelis-smart-restore")
-    private val rankingPending = AtomicBoolean(false)
+    private val rankingExecutor = analysisExecutor("aurelis-acoustic-ranking")
+    private val rankingLock = Any()
+    private val rankingQueue = LinkedHashMap<String, Pair<Int, () -> Unit>>()
+    private val rankingAttempts = object : LinkedHashMap<String, Long>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Long>?): Boolean = size > 256
+    }
+    private var rankingScheduled = false
 
     private val models by lazy { AutomixModelDepot(context.applicationContext) }
     private val nativeGuard by lazy { AutomixNativeGuard(context) }
@@ -393,6 +398,8 @@ class TrackAnalyzer internal constructor(
     @Synchronized
     fun requestPair(outgoing: Request?, incoming: Request?, allowParallel: Boolean) {
         if (stopped) return
+        outgoing?.let { requestAcoustic(it, 1) }
+        incoming?.let { requestAcoustic(it, 2) }
         val canStart = running.isEmpty()
         val first = outgoing?.let { prepare(it, canStart) }
         val second = incoming?.let { prepare(it, canStart) }
@@ -519,7 +526,10 @@ class TrackAnalyzer internal constructor(
                     }
                     val whole = outcome.analysis
                     if (whole != null) {
-                        results[storageKey] = whole
+                        val merged = synchronized(store) {
+                            val vector = results[storageKey]?.approvedRankingVector.orEmpty()
+                            whole.copy(approvedRankingVector = vector).also { results[storageKey] = it }
+                        }
                         provisional.remove(storageKey)
                         shortDecodes.remove(storageKey)
                         // Only the whole-track pass is persisted. A head result
@@ -528,16 +538,7 @@ class TrackAnalyzer internal constructor(
                         // would freeze a deliberately partial answer in place of
                         // the complete one that supersedes it minutes later.
                         if (!local || revision?.stamp != null) {
-                            synchronized(store) { store.save(storageKey, whole) }
-                        }
-                        if (AppSettings.intelligenceEnabled.value && whole.duration >= 25.0 &&
-                            ApprovedRankingStore.file(context).isFile
-                        ) {
-                            enqueueAcousticRanking(trackId, analysisUri, storageKey, playbackKey, whole,
-                                persist = !local || revision?.stamp != null) {
-                                if (local) LocalAudioSource.revision(resolver, uri) == revision?.stamp
-                                else cache.cacheKeyOf(uri) == playbackKey
-                            }
+                            synchronized(store) { store.save(storageKey, results[storageKey] ?: merged) }
                         }
                     } else if (outcome.decodedShort &&
                         shortDecodes.merge(storageKey, 1, Int::plus)!! >= MAX_SHORT_DECODE_ATTEMPTS
@@ -962,39 +963,83 @@ class TrackAnalyzer internal constructor(
         }
     }
 
-    private fun enqueueAcousticRanking(
-        trackId: String,
-        uri: Uri,
-        storageKey: String,
-        playbackKey: String?,
-        analysis: TrackAnalysis,
-        persist: Boolean,
-        recordingStillMatches: () -> Boolean,
-    ) {
-        if (!rankingPending.compareAndSet(false, true)) return
-        try {
-            executor.execute {
-                fun abort() = stopped || overheated || !AppSettings.intelligenceEnabled.value
+    /** Current and next tracks enter the queue even when Smart Fade is off. */
+    internal fun requestAcoustic(request: Request, priority: Int = 3) {
+        val (trackId, uri, duration) = request
+        if (stopped || !AppSettings.intelligenceEnabled.value || trackId.isBlank() ||
+            !duration.isFinite() || duration < 25.0
+        ) return
+        val local = LocalAudioSource.isLocal(uri)
+        val revision = if (local) checkedLocalRevision(uri) ?: return else null
+        val playbackKey = if (local) null else cache.cacheKeyOf(uri)
+        val storageKey = analysisKey(trackId, uri, playbackKey)
+        val persist = !local || revision?.stamp != null
+        if (persist && !restoreComplete(trackId, storageKey, duration)) return
+        if (results[storageKey]?.approvedRankingVector?.isNotEmpty() == true) return
+        synchronized(rankingLock) {
+            val now = SystemClock.elapsedRealtime()
+            if (rankingAttempts[storageKey]?.let { now - it < 60_000 } == true) return
+            val existing = rankingQueue[storageKey]
+            if (existing != null && existing.first >= priority) return
+            if (rankingQueue.size >= 8 && existing == null) {
+                val lowest = rankingQueue.minByOrNull { it.value.first } ?: return
+                if (lowest.value.first >= priority) return
+                rankingQueue.remove(lowest.key)
+            }
+            rankingQueue[storageKey] = priority to {
+                fun matches(): Boolean = if (local) {
+                    LocalAudioSource.revision(resolver, uri) == revision?.stamp
+                } else cache.cacheKeyOf(uri) == playbackKey
+                fun abort(): Boolean = stopped || overheated || running.isNotEmpty() ||
+                    !AppSettings.intelligenceEnabled.value || Thread.currentThread().isInterrupted
+
                 try {
-                    if (abort() || !recordingStillMatches()) return@execute
-                    Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
-                    val source = copyToRead(trackId, uri, playbackKey, ::abort) ?: return@execute
-                    val ranked = source.use { ApprovedAcousticModel.analyze(context, it.open, ::abort) }
-                    if (ranked.isNotEmpty() && !abort() && recordingStillMatches()) {
-                        val enriched = analysis.copy(approvedRankingVector = ranked)
-                        if (results.replace(storageKey, analysis, enriched)) {
-                            IntelligenceCore.record(IntelligenceWorker.AUDIO)
-                            if (persist) synchronized(store) { store.save(storageKey, enriched) }
+                    if (!abort() && ApprovedRankingStore.file(context).isFile && matches()) {
+                        val memory = ActivityManager.MemoryInfo()
+                        context.getSystemService(ActivityManager::class.java)?.getMemoryInfo(memory)
+                        if (!memory.lowMemory) {
+                            val source = copyToRead(trackId, uri, playbackKey, ::abort)
+                            val ranked = source?.use { ApprovedAcousticModel.analyze(context, it.open, ::abort) }.orEmpty()
+                            if (ranked.isNotEmpty() && !abort() && matches()) {
+                                synchronized(store) {
+                                    val base = results[storageKey] ?: TrackAnalysis(trackId = trackId, duration = duration)
+                                    val enriched = base.copy(approvedRankingVector = ranked)
+                                    results[storageKey] = enriched
+                                    if (persist) store.save(storageKey, enriched)
+                                }
+                                IntelligenceCore.record(IntelligenceWorker.AUDIO)
+                            }
                         }
                     }
                 } catch (error: Exception) {
                     Log.w(TAG, "Optional acoustic ranking unavailable", error)
-                } finally {
-                    rankingPending.set(false)
+                } catch (error: OutOfMemoryError) {
+                    Log.w(TAG, "Insufficient memory for optional acoustic ranking", error)
                 }
             }
-        } catch (_: RejectedExecutionException) {
-            rankingPending.set(false)
+            if (rankingScheduled) return
+            rankingScheduled = true
+            try {
+                rankingExecutor.execute {
+                    Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+                    while (true) {
+                        val pending = synchronized(rankingLock) {
+                            val next = rankingQueue.maxByOrNull { it.value.first }
+                            if (next == null || stopped) {
+                                rankingScheduled = false
+                                null
+                            } else {
+                                rankingAttempts[next.key] = SystemClock.elapsedRealtime()
+                                rankingQueue.remove(next.key)?.second
+                            }
+                        } ?: break
+                        pending()
+                    }
+                }
+            } catch (_: RejectedExecutionException) {
+                rankingScheduled = false
+                rankingQueue.clear()
+            }
         }
     }
 
@@ -1541,6 +1586,8 @@ class TrackAnalyzer internal constructor(
         released = true
         executor.shutdownNow()
         restoreExecutor.shutdownNow()
+        rankingExecutor.shutdownNow()
+        synchronized(rankingLock) { rankingQueue.clear() }
         headAttempts.clear()
         unknownRuntime.clear()
         localRevisions.clear()

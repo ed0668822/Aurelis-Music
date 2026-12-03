@@ -7069,6 +7069,11 @@ class PlaybackService : MediaLibraryService() {
                     // reading the position. This loop is the only place in the app
                     // that ticks exactly while audio is coming out, which is what
                     // makes it the right place to count from.
+                    player.currentMediaItem?.let { item ->
+                        item.localConfiguration?.uri?.let { uri ->
+                            trackAnalyzer.requestAcoustic(TrackAnalyzer.Request(item.mediaId, uri, player.duration / 1000.0))
+                        }
+                    }
                     player.currentMediaItem?.toSong()?.let {
                         ListeningRecorder.onSample(it, player.duration) {
                             val budget = com.music.aurelis.intelligence.IntelligenceBudget.resolve(

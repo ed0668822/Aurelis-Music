@@ -134,7 +134,7 @@ class AnalysisStore(
      * the reason for it is usually missing bytes rather than the track itself.
      */
     fun save(trackId: String, analysis: TrackAnalysis): Unit = synchronized(diskWrites) {
-        if (trackId.isBlank() || !analysis.isUsable) return@synchronized
+        if (trackId.isBlank() || (!analysis.isUsable && !validEmbedding(analysis.approvedRankingVector))) return@synchronized
         runCatching {
             directory.mkdirs()
             val file = File(directory, fileNameFor(trackId))
@@ -257,7 +257,7 @@ class AnalysisStore(
             headBeats = headBeats?.toSide(),
             tailBeats = tailBeats?.toSide(),
             vocalWindows = vocalWindows.map { it.toWindow() },
-            approvedRankingVector = approvedRankingVector,
+            approvedRankingVector = approvedRankingVector.takeIf(::validEmbedding).orEmpty(),
             levelWindows = levelWindows.map { it.toWindow() },
         )
 
@@ -359,6 +359,9 @@ class AnalysisStore(
          * re-analysis costs seconds, and a beat grid interpreted under the wrong
          * assumptions is silently wrong for the life of the file.
          */
+        fun validEmbedding(vector: List<Float>): Boolean = vector.size == 256 &&
+            vector.all(Float::isFinite) && vector.any { it != 0f }
+
         const val SCHEMA_VERSION = 3
 
         /** A few thousand tracks' worth, at tens of kilobytes each. */
