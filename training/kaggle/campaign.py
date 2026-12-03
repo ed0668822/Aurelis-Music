@@ -1,5 +1,6 @@
 """Reconcile one immutable Kaggle job at a time from the durable Git ledger."""
 import argparse
+import csv
 import hashlib
 import json
 import os
@@ -69,6 +70,19 @@ def metadata(ref):
         raise
 
 
+def listed_by_owner(ref):
+    # Kaggle can return 403 for an exact lookup of a notebook that has
+    # never been created. An authenticated owner listing distinguishes it
+    # from denied access without weakening the private-source checks.
+    owner, slug, _ = ref.split("/")
+    key = slug.rsplit("-", 1)[1]
+    output = run("kaggle", "kernels", "list", "--mine", "--search", key, "--csv")
+    rows = csv.DictReader(output.splitlines())
+    if not rows.fieldnames or "ref" not in rows.fieldnames:
+        raise Blocked("Kaggle private notebook inventory response was unexpected")
+    return any(row["ref"] == f"{owner}/{slug}" for row in rows)
+
+
 def require_private(ref):
     data = metadata(ref)
     if data is None or not data.is_private:
@@ -132,15 +146,13 @@ def completed_recovery(state):
 
 def observe(state, cfg):
     job = state["active"]
-    data = metadata(job["ref"])
-    if data is None:
+    if not listed_by_owner(job["ref"]):
         job["misses"] += 1
         if job["misses"] >= 3:
             state.update(armed=False, blocked=True, reason="Sent job not visible after three reconciliations")
         persist(state, "Record Kaggle submission visibility")
         return
-    if not data.is_private:
-        raise Blocked("Kaggle notebook privacy check failed")
+    require_private(job["ref"])
     status = api.kernels_status(job["ref"]).status.name
     if status in {"QUEUED", "RUNNING"}:
         age = (datetime.now(timezone.utc) - datetime.fromisoformat(job["created"])).total_seconds()
@@ -174,7 +186,7 @@ def launch(state, cfg, spec):
         folder = Path(work)
         job = build(cfg, spec, folder)
         job["created"] = utc()
-        if metadata(job["ref"]) is not None:
+        if listed_by_owner(job["ref"]):
             # An existing private version may be reconciled independently of this runner.
             require_private(job["ref"])
             job["status"] = "ACCEPTED"
