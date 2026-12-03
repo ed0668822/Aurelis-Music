@@ -1,22 +1,6 @@
 {
   "actions_run": "47040623356",
-  "active": {
-    "created": "2026-12-03T05:07:30+00:00",
-    "id": "7056b7e3ea6606074863",
-    "misses": 0,
-    "ref": "emmanuel503xd/aurelis-intelligence-prepare-7056b7e3ea6606074863/1",
-    "reserved_seconds": 0,
-    "spec": {
-      "kind": "prepare",
-      "parent_hash": null,
-      "sources": [
-        "emmanuel503xd/aurelis-v3-prepare-a8077d2e3f5a/1"
-      ],
-      "target": 1000
-    },
-    "status": "RUNNING",
-    "timeout_seconds": 21600
-  },
+  "active": null,
   "armed": true,
   "blocked": false,
   "charged_gpu_seconds": 1200,
@@ -27,6 +11,41 @@
     "recovery": "47040161874"
   },
   "jobs": {
+    "7056b7e3ea6606074863": {
+      "created": "2026-12-03T05:07:30+00:00",
+      "finished": "2026-12-03T05:59:10+00:00",
+      "id": "7056b7e3ea6606074863",
+      "misses": 0,
+      "ref": "emmanuel503xd/aurelis-intelligence-prepare-7056b7e3ea6606074863/1",
+      "reserved_seconds": 0,
+      "result": {
+        "artist_split": {
+          "test": 214,
+          "train": 696,
+          "validation": 90
+        },
+        "cached_tracks": 0,
+        "corrupt_or_incomplete": 83,
+        "encoder_sha256": "a5cbed99d4c99f5b30b43c6ce5a2d6b2c70833cc66885139f4f0d48c3a3b2929",
+        "tracks": 1000
+      },
+      "sha256": {
+        "campaign_result.json": "f0fc31b982cbf4c4a3eae27a539204d0b10e14f9ec781d8d2fe7477bfc5e57d4",
+        "data_manifest.json": "9928278b2c2eee634ccadc65241b6b515591dae641ad6ff9a333692fc25c9cfb",
+        "features.npz": "83aa83fe63ef84a69cbd52370ac45a0ba623b02edfa964d167d777bd09fe620b",
+        "partitions.json": "dabc329500c0dfcb245908586f16b185279d2600c7abb5d435ddd1f0f70bb77d"
+      },
+      "spec": {
+        "kind": "prepare",
+        "parent_hash": null,
+        "sources": [
+          "emmanuel503xd/aurelis-v3-prepare-a8077d2e3f5a/1"
+        ],
+        "target": 1000
+      },
+      "status": "COMPLETE",
+      "timeout_seconds": 21600
+    },
     "ab4dbe516f104a12082b": {
       "created": "2026-12-03T05:05:42+00:00",
       "finished": "2026-12-03T05:07:02+00:00",
@@ -75,13 +94,14 @@
     }
   },
   "owner": "emmanuel503xd",
-  "phase": "prepare",
+  "phase": "trial",
   "preflight": "2026-12-03T05:01:23+00:00",
   "progress": {
     "automation": [
       "authenticated, free quota and state persisted",
       "checkpoint recovered in another GPU session",
-      "autonomous handoff verified"
+      "autonomous handoff verified",
+      "licensed data and features verified"
     ],
     "integration": [
       "independent public identity change verified"
@@ -90,8 +110,8 @@
     "validation": []
   },
   "quota_seconds": 107952,
-  "reason": "Preparing the first licensed expansion in CPU",
+  "reason": "Training on the frozen licensed corpus",
   "reports": {},
   "schema": 1,
-  "validated_progress_percent": 20.0
+  "validated_progress_percent": 25.0
 }

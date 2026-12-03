@@ -1,26 +1,25 @@
 # Aurelis Intelligence Beta
 
 - Gestor armado
-- Etapa actual: prepare
-- Motivo: Preparing the first licensed expansion in CPU
+- Etapa actual: trial
+- Motivo: Training on the frozen licensed corpus
 - GPU imputada al presupuesto: 0.33 h
 - GPU reservada: 0.00 h
 - Cuota libre observada antes de la última solicitud: 29.99 h
-- Progreso general validado: 20 %
+- Progreso general validado: 25 %
 - Progreso de convergencia: no estimable
 
 ## Trabajo comprobado
 
-- automation: authenticated, free quota and state persisted, checkpoint recovered in another GPU session, autonomous handoff verified
+- automation: authenticated, free quota and state persisted, checkpoint recovered in another GPU session, autonomous handoff verified, licensed data and features verified
 - integration: independent public identity change verified
 - training: pendiente
 - validation: pendiente
 
-Notebook activo: [v1 de emmanuel503xd/aurelis-intelligence-prepare-7056b7e3ea6606074863](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-prepare-7056b7e3ea6606074863/output) · RUNNING
-
 ## Salidas comprobadas
 
 - recover · [v1 de emmanuel503xd/aurelis-intelligence-recover-ab4dbe516f104a12082b](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-recover-ab4dbe516f104a12082b/output) · grabaciones 127 · época 4 · parámetros 105525 · nDCG@10 0.49045079236808425 · referencia 0.491627984167277 · checkpoint 04b0800b98b00112513ccb04a1c20199928e9ff61996f8035bbf55ed9cd09fbf
+- prepare · [v1 de emmanuel503xd/aurelis-intelligence-prepare-7056b7e3ea6606074863](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-prepare-7056b7e3ea6606074863/output) · grabaciones 1000 · época — · parámetros — · nDCG@10 — · referencia — · checkpoint —
 
 [Recuperación automática verificada](https://github.com/ed0668822/Aurelis-Music/actions/runs/47040161874)
 
