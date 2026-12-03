@@ -1,8 +1,5 @@
 name: Kaggle private notebook status
 on:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/kaggle-status.yml']
   workflow_dispatch:
     inputs:
       ref:
@@ -21,7 +18,7 @@ jobs:
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
       - env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
-          REF: ${{ inputs.ref || 'emmanuel503xd/aurelis-intelligence-trial-7efd3406121fb03291e5/1' }}
+          REF: ${{ inputs.ref }}
         run: |
           set -euo pipefail
           [[ "$REF" =~ ^[a-zA-Z0-9_-]+/aurelis-[a-z0-9-]+/[1-9][0-9]*$ ]]
@@ -39,7 +36,7 @@ jobs:
           row = json.loads(Path("campaign_result.json").read_text())
           assert row["job_id"] == "7efd3406121fb03291e5"
           assert row["seed"] == 2603 and row["tracks"] == 1000
-          print({key: row[key] for key in ("seed","epoch","parameters","ndcg10","recall10","seconds","device")})
+          print({key: row[key] for key in ("seed","epoch","parameters","ndcg10","recall10","seconds")})
           print(Path("verified.sha256").read_text())
           PY
           fi

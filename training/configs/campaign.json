@@ -34,5 +34,9 @@
       3840,
       7680
     ]
+  },
+  "expansion_recovery": {
+    "failed_id": "e26e3eaf25b8e250f264",
+    "control_id": "7efd3406121fb03291e5"
   }
 }

@@ -44,7 +44,12 @@ jobs:
           import json, os
           from pathlib import Path
           state = json.loads(Path("training/status.json").read_text())
-          requested = os.environ["MODE"] != "tick"
+          repair_cfg = json.loads(Path("training/configs/campaign.json").read_text()).get("expansion_recovery", {})
+          failed = state.get("expansion") or {}
+          pending_repair = bool(repair_cfg and failed.get("id") == repair_cfg.get("failed_id")
+                                and failed.get("status") == "ERROR" and state.get("blocked")
+                                and failed["id"] not in state.get("failed_expansions",{}))
+          requested = os.environ["MODE"] != "tick" or pending_repair
           if requested or (not state.get("blocked") and (state["phase"] == "preflight" or state["armed"] or state["active"] or any(state.get(slot) for slot in ("parallel","evaluation","expansion")))):
               with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
                   handle.write("needed=true\n")
