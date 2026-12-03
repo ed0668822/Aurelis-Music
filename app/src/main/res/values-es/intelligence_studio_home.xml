@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_home_first_steps">Primeros pasos</string>
+    <string name="studio_home_guide">Escucha música y valora canciones para crear tu perfil local. Estas metas son una guía, no un requisito de entrenamiento.</string>
+    <string name="studio_home_listen">Escucha 10 canciones</string>
+    <string name="studio_home_rate">Valora 3 canciones</string>
+    <string name="studio_home_recent">Recuerdos actualizados recientemente</string>
+    <string name="studio_home_ranking_pending">El modelo incluido aún no se usa para clasificar canciones. Las recomendaciones pueden usar tus preferencias de escucha locales.</string>
+</resources>

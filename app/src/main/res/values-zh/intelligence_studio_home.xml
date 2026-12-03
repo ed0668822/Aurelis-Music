@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_home_first_steps">开始使用</string>
+    <string name="studio_home_guide">收听并评价歌曲以建立本地个人资料。这些目标仅供参考，不是训练条件。</string>
+    <string name="studio_home_listen">收听 10 首歌曲</string>
+    <string name="studio_home_rate">评价 3 首歌曲</string>
+    <string name="studio_home_recent">最近更新的记忆</string>
+    <string name="studio_home_ranking_pending">内置模型尚未用于排序。推荐可以使用本地收听偏好。</string>
+</resources>

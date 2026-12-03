@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_home_first_steps">はじめのステップ</string>
+    <string name="studio_home_guide">音楽を聴いて曲を評価し、端末内のプロフィールを作成しましょう。これらは目安であり、学習の必須条件ではありません。</string>
+    <string name="studio_home_listen">10曲聴く</string>
+    <string name="studio_home_rate">3曲評価する</string>
+    <string name="studio_home_recent">最近更新された記憶</string>
+    <string name="studio_home_ranking_pending">同梱モデルはまだ順位付けに使われていません。おすすめには端末内の好みを利用できます。</string>
+</resources>

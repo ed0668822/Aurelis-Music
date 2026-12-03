@@ -922,8 +922,6 @@ internal fun IntelligenceHubHeader(modelReady: Boolean, state: Int, enabled: Boo
                         .padding(horizontal = 7.dp, vertical = 3.dp)) {
                         Text(stringResource(R.string.intelligence_beta), style = MaterialTheme.typography.labelSmall)
                     }
-                    Text(stringResource(R.string.intelligence_title),
-                        Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                     Text(stringResource(R.string.intelligence_v2_description),
                         style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
@@ -935,12 +933,8 @@ internal fun IntelligenceHubHeader(modelReady: Boolean, state: Int, enabled: Boo
                 Text(stringResource(state),
                     style = MaterialTheme.typography.labelMedium)
             }
-            Text(bundledIntelligenceModelLabel(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             if (!modelReady) {
-                Text(stringResource(R.string.intelligence_dashboard_model_included), style = MaterialTheme.typography.labelMedium)
-                Text(stringResource(R.string.intelligence_model_bundled_inactive),
-                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                Text(stringResource(R.string.intelligence_model_bundled_description),
+                Text(stringResource(R.string.studio_home_ranking_pending),
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
         }
@@ -1076,6 +1070,37 @@ internal fun StudioHomeOverview(snapshot: IntelligenceSnapshot, diagnostics: Int
     reduceMotion: Boolean, onProfile: () -> Unit, onAutoPlay: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val number = remember { NumberFormat.getIntegerInstance() }
+    val enabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
+    val autoplay by AppSettings.autoplay.collectAsStateWithLifecycle()
+    val personalizedAutoplay by AppSettings.intelligenceAutoplay.collectAsStateWithLifecycle()
+    val tracks = snapshot.tracks.values
+    val listened = remember(snapshot.tracks) { tracks.count { it.plays > 0 } }
+    val rated = remember(snapshot.tracks) { tracks.count { it.rating != 0 } }
+    val autoplayReady = enabled && autoplay && personalizedAutoplay
+    val steps = (if (listened >= 10) 1 else 0) + (if (rated >= 3) 1 else 0) + (if (autoplayReady) 1 else 0)
+    if (steps < 3) {
+        SettingsGroup(header = stringResource(R.string.studio_home_first_steps), topSpacing = 8.dp) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.studio_home_guide), style = MaterialTheme.typography.bodyMedium)
+                val progress by animateFloatAsState(steps / 3f, animationSpec = if (reduceMotion) snap() else tween(300),
+                    label = "studio onboarding")
+                Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape)
+                    .background(colors.primary.copy(alpha = .12f))
+                    .semantics { stateDescription = "$steps / 3" }) {
+                    Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight().background(colors.primary))
+                }
+            }
+            SettingsRow(title = stringResource(R.string.studio_home_listen),
+                value = "${number.format(listened.coerceAtMost(10))} / 10")
+            RowDivider()
+            SettingsRow(title = stringResource(R.string.studio_home_rate),
+                value = "${number.format(rated.coerceAtMost(3))} / 3", onClick = onProfile)
+            RowDivider()
+            SettingsRow(title = stringResource(R.string.intelligence_autoplay),
+                value = if (autoplayReady) "✓" else "0 / 1", onClick = onAutoPlay)
+        }
+    }
     val values = listOf(
         Triple(R.string.intelligence_v2_remembered, snapshot.tracks.size.toLong(), onProfile),
         Triple(R.string.intelligence_v2_autoplay_runs, diagnostics.autoplayRuns, onAutoPlay),
@@ -1092,6 +1117,45 @@ internal fun StudioHomeOverview(snapshot: IntelligenceSnapshot, diagnostics: Int
                 Text(stringResource(label), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
         }
+    }
+    val recent = remember(snapshot.tracks) { tracks.filter { it.last > 0L }.sortedByDescending { it.last }.take(3) }
+    if (recent.isNotEmpty()) {
+        SettingsGroup(header = stringResource(R.string.studio_home_recent)) {
+            recent.forEachIndexed { index, track ->
+                if (index > 0) RowDivider()
+                SettingsRow(title = track.title ?: track.artist,
+                    subtitle = listOfNotNull(track.artist.takeIf { track.title != null },
+                        DateFormat.getDateTimeInstance().format(Date(track.last))).joinToString(" · "),
+                    onClick = onProfile)
+            }
+        }
+    }
+    val summary = key(snapshot.revision, snapshot.resetEpoch) {
+        val computed by produceState<IntelligenceTasteSummary?>(null) {
+            if (tracks.isNotEmpty()) value = withContext(Dispatchers.Default) {
+                IntelligenceTasteSummary.from(tracks, snapshot.model())
+            }
+        }
+        computed
+    }
+    summary?.let { taste ->
+        if (taste.preferred.isNotEmpty() || taste.meanBpm != null) {
+            SettingsGroup(header = stringResource(R.string.intelligence_personalization)) {
+                if (taste.preferred.isNotEmpty()) {
+                    SettingsRow(title = stringResource(R.string.intelligence_preferred),
+                        subtitle = taste.preferred.take(3).joinToString(" · "), onClick = onProfile)
+                }
+                taste.meanBpm?.let { bpm ->
+                    if (taste.preferred.isNotEmpty()) RowDivider()
+                    SettingsRow(title = stringResource(R.string.intelligence_acoustic),
+                        subtitle = stringResource(R.string.intelligence_bpm, bpm), onClick = onProfile)
+                }
+            }
+        }
+    }
+    SettingsGroup(topSpacing = 8.dp) {
+        SettingsRow(title = stringResource(R.string.intelligence_privacy),
+            subtitle = stringResource(R.string.intelligence_privacy_description), subtitleMaxLines = Int.MAX_VALUE)
     }
 }
 

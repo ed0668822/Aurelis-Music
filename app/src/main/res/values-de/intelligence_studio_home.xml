@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_home_first_steps">Erste Schritte</string>
+    <string name="studio_home_guide">Höre Musik und bewerte Titel, um dein lokales Profil aufzubauen. Diese Ziele sind eine Orientierung, keine Trainingsvoraussetzung.</string>
+    <string name="studio_home_listen">10 Titel anhören</string>
+    <string name="studio_home_rate">3 Titel bewerten</string>
+    <string name="studio_home_recent">Kürzlich aktualisierte Erinnerungen</string>
+    <string name="studio_home_ranking_pending">Das enthaltene Modell wird noch nicht für die Rangfolge verwendet. Empfehlungen können deine lokalen Hörvorlieben nutzen.</string>
+</resources>

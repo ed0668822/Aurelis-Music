@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_home_first_steps">Getting started</string>
+    <string name="studio_home_guide">Listen to music and rate songs to build your local profile. These goals are a guide, not a training requirement.</string>
+    <string name="studio_home_listen">Listen to 10 songs</string>
+    <string name="studio_home_rate">Rate 3 songs</string>
+    <string name="studio_home_recent">Recently updated memories</string>
+    <string name="studio_home_ranking_pending">The bundled model is not used for ranking yet. Recommendations can use your local listening preferences.</string>
+</resources>

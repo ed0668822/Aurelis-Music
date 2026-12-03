@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_home_first_steps">Primeiros passos</string>
+    <string name="studio_home_guide">Ouve música e avalia faixas para criar o teu perfil local. Estas metas são uma orientação, não um requisito de treino.</string>
+    <string name="studio_home_listen">Ouve 10 faixas</string>
+    <string name="studio_home_rate">Avalia 3 faixas</string>
+    <string name="studio_home_recent">Memórias atualizadas recentemente</string>
+    <string name="studio_home_ranking_pending">O modelo incluído ainda não é usado na classificação. As recomendações podem usar as preferências locais.</string>
+</resources>

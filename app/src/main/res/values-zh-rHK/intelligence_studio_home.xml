@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_home_first_steps">開始使用</string>
+    <string name="studio_home_guide">聆聽並評價歌曲以建立本機個人資料。這些目標僅供參考，並非訓練條件。</string>
+    <string name="studio_home_listen">聆聽 10 首歌曲</string>
+    <string name="studio_home_rate">評價 3 首歌曲</string>
+    <string name="studio_home_recent">最近更新的記憶</string>
+    <string name="studio_home_ranking_pending">內置模型尚未用於排序。推薦可以使用本機聆聽偏好。</string>
+</resources>

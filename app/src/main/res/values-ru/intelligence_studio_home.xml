@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_home_first_steps">Первые шаги</string>
+    <string name="studio_home_guide">Слушайте и оценивайте музыку, чтобы создать локальный профиль. Эти цели служат ориентиром, а не условием обучения.</string>
+    <string name="studio_home_listen">Прослушайте 10 треков</string>
+    <string name="studio_home_rate">Оцените 3 трека</string>
+    <string name="studio_home_recent">Недавно обновлённые воспоминания</string>
+    <string name="studio_home_ranking_pending">Встроенная модель пока не используется для ранжирования. Рекомендации могут учитывать локальные предпочтения.</string>
+</resources>

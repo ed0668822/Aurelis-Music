@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_home_first_steps">Bắt đầu</string>
+    <string name="studio_home_guide">Nghe và đánh giá bài hát để tạo hồ sơ trên thiết bị. Các mục tiêu này chỉ là hướng dẫn, không phải điều kiện huấn luyện.</string>
+    <string name="studio_home_listen">Nghe 10 bài hát</string>
+    <string name="studio_home_rate">Đánh giá 3 bài hát</string>
+    <string name="studio_home_recent">Ký ức mới cập nhật</string>
+    <string name="studio_home_ranking_pending">Mô hình đi kèm chưa được dùng để xếp hạng. Đề xuất có thể sử dụng sở thích nghe nhạc trên thiết bị.</string>
+</resources>

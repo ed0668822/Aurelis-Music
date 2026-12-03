@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_home_first_steps">เริ่มต้นใช้งาน</string>
+    <string name="studio_home_guide">ฟังเพลงและให้คะแนนเพื่อสร้างโปรไฟล์ในเครื่อง เป้าหมายเหล่านี้เป็นเพียงแนวทาง ไม่ใช่ข้อกำหนดในการฝึกโมเดล</string>
+    <string name="studio_home_listen">ฟัง 10 เพลง</string>
+    <string name="studio_home_rate">ให้คะแนน 3 เพลง</string>
+    <string name="studio_home_recent">ความทรงจำที่อัปเดตล่าสุด</string>
+    <string name="studio_home_ranking_pending">โมเดลที่รวมมายังไม่ใช้จัดอันดับ คำแนะนำสามารถใช้ความชอบในการฟังที่อยู่ในเครื่องได้</string>
+</resources>

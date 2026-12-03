@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_home_first_steps">Langkah awal</string>
+    <string name="studio_home_guide">Dengarkan dan beri nilai lagu untuk membangun profil lokal. Target ini adalah panduan, bukan syarat pelatihan.</string>
+    <string name="studio_home_listen">Dengarkan 10 lagu</string>
+    <string name="studio_home_rate">Beri nilai 3 lagu</string>
+    <string name="studio_home_recent">Memori yang baru diperbarui</string>
+    <string name="studio_home_ranking_pending">Model bawaan belum digunakan untuk pemeringkatan. Rekomendasi dapat menggunakan preferensi mendengarkan lokal.</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_home_first_steps">शुरुआत करें</string>
+    <string name="studio_home_guide">अपनी स्थानीय प्रोफ़ाइल बनाने के लिए संगीत सुनें और गानों को रेट करें। ये लक्ष्य मार्गदर्शन हैं, प्रशिक्षण की शर्त नहीं।</string>
+    <string name="studio_home_listen">10 गाने सुनें</string>
+    <string name="studio_home_rate">3 गानों को रेट करें</string>
+    <string name="studio_home_recent">हाल में अपडेट की गई यादें</string>
+    <string name="studio_home_ranking_pending">शामिल मॉडल अभी रैंकिंग के लिए उपयोग नहीं होता। सुझाव स्थानीय सुनने की पसंद पर आधारित हो सकते हैं।</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_home_first_steps">시작하기</string>
+    <string name="studio_home_guide">음악을 듣고 곡을 평가해 기기 내 프로필을 만드세요. 이 목표는 안내이며 학습의 필수 조건이 아닙니다.</string>
+    <string name="studio_home_listen">곡 10개 듣기</string>
+    <string name="studio_home_rate">곡 3개 평가하기</string>
+    <string name="studio_home_recent">최근 업데이트된 기억</string>
+    <string name="studio_home_ranking_pending">포함된 모델은 아직 순위 결정에 사용되지 않습니다. 추천에는 기기 내 청취 취향을 사용할 수 있습니다.</string>
+</resources>

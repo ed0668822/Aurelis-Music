@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_home_first_steps">Pierwsze kroki</string>
+    <string name="studio_home_guide">Słuchaj i oceniaj utwory, aby utworzyć lokalny profil. Te cele są wskazówką, a nie warunkiem treningu.</string>
+    <string name="studio_home_listen">Posłuchaj 10 utworów</string>
+    <string name="studio_home_rate">Oceń 3 utwory</string>
+    <string name="studio_home_recent">Ostatnio zaktualizowane wspomnienia</string>
+    <string name="studio_home_ranking_pending">Dołączony model nie jest jeszcze używany do rankingu. Rekomendacje mogą korzystać z lokalnych preferencji.</string>
+</resources>

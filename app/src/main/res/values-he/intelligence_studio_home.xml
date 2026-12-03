@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_home_first_steps">צעדים ראשונים</string>
+    <string name="studio_home_guide">האזינו למוזיקה ודרגו שירים כדי ליצור פרופיל מקומי. היעדים הם מדריך ולא תנאי לאימון.</string>
+    <string name="studio_home_listen">האזנה ל־10 שירים</string>
+    <string name="studio_home_rate">דירוג 3 שירים</string>
+    <string name="studio_home_recent">זיכרונות שעודכנו לאחרונה</string>
+    <string name="studio_home_ranking_pending">המודל הכלול עדיין אינו משמש לדירוג. ההמלצות יכולות להשתמש בהעדפות ההאזנה המקומיות.</string>
+</resources>
