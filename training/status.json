@@ -1,6 +1,22 @@
 {
-  "actions_run": "47040161874",
-  "active": null,
+  "actions_run": "47040163405",
+  "active": {
+    "created": "2026-12-03T05:07:30+00:00",
+    "id": "7056b7e3ea6606074863",
+    "misses": 0,
+    "ref": "emmanuel503xd/aurelis-intelligence-prepare-7056b7e3ea6606074863/1",
+    "reserved_seconds": 0,
+    "spec": {
+      "kind": "prepare",
+      "parent_hash": null,
+      "sources": [
+        "emmanuel503xd/aurelis-v3-prepare-a8077d2e3f5a/1"
+      ],
+      "target": 1000
+    },
+    "status": "INTENT",
+    "timeout_seconds": 21600
+  },
   "armed": true,
   "blocked": false,
   "charged_gpu_seconds": 1200,
