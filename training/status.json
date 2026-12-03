@@ -2445,7 +2445,64 @@
     }
   },
   "owner": "emmanuel503xd",
-  "parallel": null,
+  "parallel": {
+    "created": "2026-12-03T18:47:21+00:00",
+    "id": "e8801239d1d8730373fe",
+    "misses": 0,
+    "ref": "emmanuel503xd/aurelis-intelligence-probe-e8801239d1d8730373fe/1",
+    "reserved_seconds": 0,
+    "spec": {
+      "device": "cpu",
+      "diagnoses": "2d08b96e73cbd84d57fe",
+      "kind": "probe",
+      "purpose": "compact-preflight",
+      "refines_rejected_width": 896,
+      "repair": "explicit_validation_arguments",
+      "repairs_probe": "1daba72015635a64df04",
+      "sources": [
+        "emmanuel503xd/aurelis-intelligence-prepare-445458a002086636e241/1",
+        "emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b/1"
+      ],
+      "target": 3174,
+      "trials": [
+        {
+          "checkpoint_sha": null,
+          "data_sha": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
+          "epochs": 150,
+          "kind": "trial",
+          "method": "balanced",
+          "seed": 2601,
+          "target": 3174,
+          "warm_sha": "008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb",
+          "width": 256
+        },
+        {
+          "checkpoint_sha": null,
+          "data_sha": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
+          "epochs": 150,
+          "kind": "trial",
+          "method": "balanced",
+          "seed": 2602,
+          "target": 3174,
+          "warm_sha": "681160a7bec35968474b5804fcb6ceadb27ecea5e6cbe711b456facfcd516e31",
+          "width": 256
+        },
+        {
+          "checkpoint_sha": null,
+          "data_sha": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
+          "epochs": 150,
+          "kind": "trial",
+          "method": "balanced",
+          "seed": 2603,
+          "target": 3174,
+          "warm_sha": "3d8468a2706bd0ef117030504d9995683fc59e416053f6554c781ac6b819f772",
+          "width": 256
+        }
+      ]
+    },
+    "status": "INTENT",
+    "timeout_seconds": 600
+  },
   "parallel_failure": {
     "created": "2026-12-03T18:23:43+00:00",
     "id": "2d08b96e73cbd84d57fe",
