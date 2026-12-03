@@ -1,38 +1,62 @@
-name: Kaggle private Neural Core pilot
+name: Aurelis Intelligence private Kaggle manager
 on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_run:
+    workflows: ['Neural pilot CPU checks']
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
     inputs:
-      stage:
+      action:
+        description: Campaign operation
         type: choice
-        options: [prepare, pilot]
-        required: true
-      cpu_ref:
-        description: Completed CPU preflight owner/slug/version
-        required: true
-      features_ref:
-        description: Completed private features owner/slug/version (pilot)
-      resume_ref:
-        description: Completed private pilot owner/slug/version (optional)
+        options: [tick, preflight, arm, pause]
+        default: tick
 permissions:
-  contents: read
+  contents: write
 concurrency:
   group: kaggle-train-submission
   cancel-in-progress: false
 jobs:
-  submit:
-    if: github.ref == 'refs/heads/main'
+  reconcile:
+    if: >-
+      github.repository == 'ed0668822/Aurelis-Music' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+        (github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - run: |
-          python3 -m venv "$RUNNER_TEMP/venv"
-          "$RUNNER_TEMP/venv/bin/pip" install 'git+https://github.com/Kaggle/kaggle-cli.git@74904f95726eeeea87313d0d9c11a46590657ec8'
-          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
-      - env:
+        with:
+          ref: main
+      - name: Check whether the campaign needs a reconciliation
+        id: state
+        env:
+          MODE: ${{ inputs.action || 'tick' }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          state = json.loads(Path("training/status.json").read_text())
+          requested = os.environ["MODE"] != "tick"
+          if requested or state["phase"] == "preflight" and not state.get("blocked") or state["armed"] or state["active"]:
+              with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
+                  handle.write("needed=true\n")
+          PY
+      - name: Install pinned official Kaggle client and SDK
+        if: steps.state.outputs.needed == 'true'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/aurelis-kaggle"
+          "$RUNNER_TEMP/aurelis-kaggle/bin/pip" install 'kagglesdk==0.1.38' 'git+https://github.com/Kaggle/kaggle-cli.git@74904f95726eeeea87313d0d9c11a46590657ec8'
+          echo "$RUNNER_TEMP/aurelis-kaggle/bin" >> "$GITHUB_PATH"
+      - name: Reconcile one Kaggle job and persist the campaign
+        if: steps.state.outputs.needed == 'true'
+        env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
-          STAGE: ${{ inputs.stage }}
-          CPU_REF: ${{ inputs.cpu_ref }}
-          FEATURES_REF: ${{ inputs.features_ref }}
-          RESUME_REF: ${{ inputs.resume_ref }}
-        run: python training/kaggle/submit.py "$STAGE" --cpu-ref "$CPU_REF" --features-ref "$FEATURES_REF" --resume-ref "$RESUME_REF"
+          MODE: ${{ inputs.action || 'tick' }}
+        run: python training/kaggle/campaign.py "$MODE"
+
