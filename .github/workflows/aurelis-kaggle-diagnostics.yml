@@ -1,0 +1,32 @@
+name: Aurelis private Kaggle error diagnosis
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'training/kaggle/diagnose_failure.py'
+      - 'training/tests/test_diagnose_failure.py'
+      - '.github/workflows/aurelis-kaggle-diagnostics.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: aurelis-kaggle-readonly-diagnostics
+  cancel-in-progress: false
+jobs:
+  diagnose:
+    if: github.repository == 'ed0668822/Aurelis-Music' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Verify public-safe diagnostic classification
+        run: python3 -m unittest discover -s training/tests -p test_diagnose_failure.py
+      - name: Install the existing pinned Kaggle client
+        run: |
+          python3 -m venv "$RUNNER_TEMP/aurelis-kaggle"
+          "$RUNNER_TEMP/aurelis-kaggle/bin/pip" install 'kagglesdk==0.1.38' 'git+https://github.com/Kaggle/kaggle-cli.git@74904f95726eeeea87313d0d9c11a46590657ec8'
+          echo "$RUNNER_TEMP/aurelis-kaggle/bin" >> "$GITHUB_PATH"
+      - name: Classify the private terminal notebook log (read only)
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: python training/kaggle/diagnose_failure.py

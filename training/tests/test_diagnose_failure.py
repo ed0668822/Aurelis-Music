@@ -1,0 +1,24 @@
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kaggle"))
+from diagnose_failure import classify
+
+
+class FailureDiagnosticsTests(unittest.TestCase):
+    def test_known_checkpoint_failure(self):
+        result = classify("Traceback\nValueError: Expected one verified checkpoint.pt input")
+        self.assertEqual(result["signatures"], ["parent_checkpoint_missing_or_ambiguous"])
+        self.assertEqual(result["exception_types"], ["ValueError"])
+        self.assertTrue(result["traceback_present"])
+
+    def test_opaque_private_data_never_emitted(self):
+        secret = "private-example-token"
+        result = classify("RuntimeError: " + secret)
+        self.assertNotIn(secret, str(result))
+        self.assertEqual(result["signatures"], [])
+        self.assertEqual(result["exception_types"], ["RuntimeError"])
+
+    def test_missing_log_not_a_success(self):
+        self.assertFalse(classify("  ")["log_available"])
