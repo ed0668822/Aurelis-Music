@@ -1564,6 +1564,7 @@
     <string name="replaygain_album_mode_subtitle">Menganalisis seluruh album jika tersedia; jika tidak, gunakan penguatan setiap lagu</string>
     <string name="best_part_button">Tombol Bagian Terbaik</string>
     <string name="best_part_button_subtitle">Langsung ke bagian yang paling sering diputar ulang atau refrein berulang, jika tersedia</string>
+    <string name="share_intelligence_reports">Bagikan data diagnostik Intelligence</string>
     <string name="share_live_presence">Sertakan sesi saya dalam hitungan langsung</string>
     <string name="share_live_presence_subtitle">Menghitung aktivitas saat aplikasi terbuka atau memutar musik di latar belakang menggunakan ID instalasi dan sesi acak melalui TLS. Hanya jumlah agregat yang dipublikasikan. Riwayat mendengarkan tidak dikirim. Nonaktifkan untuk menghentikan pengiriman.</string>
     <string name="share_account_presence">Hitung profil saya sekali saja</string>

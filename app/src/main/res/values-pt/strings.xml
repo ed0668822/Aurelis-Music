@@ -1593,6 +1593,7 @@
     <string name="replaygain_album_mode_subtitle">Analisa o álbum inteiro quando disponível; caso contrário, usa o ganho de cada faixa</string>
     <string name="best_part_button">Botão Melhor parte</string>
     <string name="best_part_button_subtitle">Pula para o trecho mais reproduzido ou para um refrão repetido, quando disponível</string>
+    <string name="share_intelligence_reports">Partilhar dados de diagnóstico do Intelligence</string>
     <string name="share_live_presence">Incluir a minha sessão na contagem em tempo real</string>
     <string name="share_live_presence_subtitle">Conta a atividade com a aplicação aberta ou a reproduzir em segundo plano através de identificadores aleatórios de instalação e sessão protegidos por TLS. Só são publicados totais, sem histórico de reprodução. Desativar impede envios futuros.</string>
     <string name="share_account_presence">Contar o meu perfil uma única vez</string>

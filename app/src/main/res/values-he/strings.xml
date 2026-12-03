@@ -1616,6 +1616,7 @@
     <string name="replaygain_album_mode_subtitle">מנתח את האלבום כולו כאשר ניתן; אחרת משתמש בהגברה של כל רצועה</string>
     <string name="best_part_button">כפתור החלק הטוב ביותר</string>
     <string name="best_part_button_subtitle">מעבר לקטע המושמע שוב הכי הרבה או לפזמון חוזר, אם זמין</string>
+    <string name="share_intelligence_reports">שיתוף נתוני האבחון של Intelligence</string>
     <string name="share_live_presence">לכלול את ההפעלה שלי בספירה בזמן אמת</string>
     <string name="share_live_presence_subtitle">סופר פעילות כשהיישום פתוח או מנגן ברקע באמצעות מזהי התקנה והפעלה אקראיים דרך TLS. מתפרסמים רק סיכומים, ללא היסטוריית האזנה. כיבוי מפסיק שליחה עתידית.</string>
     <string name="share_account_presence">לספור את הפרופיל שלי פעם אחת</string>

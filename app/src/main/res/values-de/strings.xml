@@ -1588,6 +1588,7 @@
     <string name="replaygain_album_mode_subtitle">Analysiert nach Möglichkeit das gesamte Album; andernfalls wird die Verstärkung pro Titel verwendet</string>
     <string name="best_part_button">Schaltfläche „Bester Teil“</string>
     <string name="best_part_button_subtitle">Springt zur meistwiederholten Stelle oder zu einem erkannten Refrain, sofern verfügbar</string>
+    <string name="share_intelligence_reports">Intelligence-Diagnosedaten teilen</string>
     <string name="share_live_presence">Meine Sitzung im Live-Zähler berücksichtigen</string>
     <string name="share_live_presence_subtitle">Zählt die Aktivität bei geöffneter App oder Hintergrundwiedergabe mit zufälligen Installations- und Sitzungskennungen über TLS. Nur Summen werden veröffentlicht. Kein Hörverlauf wird gesendet. Beim Deaktivieren bleiben historische Summen erhalten.</string>
     <string name="share_account_presence">Mein Profil nur einmal zählen</string>

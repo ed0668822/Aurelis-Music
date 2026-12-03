@@ -1566,6 +1566,7 @@
     <string name="replaygain_album_mode_subtitle">可用時分析整張專輯，否則使用每首歌曲的增益</string>
     <string name="best_part_button">精彩片段按鈕</string>
     <string name="best_part_button_subtitle">跳至最多人重播的片段或重複副歌（如有）</string>
+    <string name="share_intelligence_reports">分享 Intelligence 診斷資料</string>
     <string name="share_live_presence">將我的工作階段納入即時統計</string>
     <string name="share_live_presence_subtitle">應用程式開啟或在背景播放時，透過 TLS 傳送隨機安裝與工作階段識別碼以統計活動。只發布匯總數據，不傳送聆聽記錄。關閉後停止傳送。</string>
     <string name="share_account_presence">我的個人資料只計算一次</string>

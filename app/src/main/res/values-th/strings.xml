@@ -1570,6 +1570,7 @@
     <string name="replaygain_album_mode_subtitle">วิเคราะห์ทั้งอัลบั้มเมื่อทำได้ มิฉะนั้นจะใช้ค่าเกนของแต่ละเพลง</string>
     <string name="best_part_button">ปุ่มท่อนที่ดีที่สุด</string>
     <string name="best_part_button_subtitle">ข้ามไปยังช่วงที่มีการฟังซ้ำมากที่สุดหรือท่อนฮุกที่ซ้ำกันเมื่อมีข้อมูล</string>
+    <string name="share_intelligence_reports">แชร์ข้อมูลการวินิจฉัยของ Intelligence</string>
     <string name="share_live_presence">รวมเซสชันของฉันในการนับแบบสด</string>
     <string name="share_live_presence_subtitle">นับกิจกรรมเมื่อเปิดแอปหรือเล่นเพลงเบื้องหลังด้วยรหัสการติดตั้งและเซสชันแบบสุ่มผ่าน TLS เผยแพร่เฉพาะยอดรวม ไม่ส่งประวัติการฟัง ปิดเพื่อหยุดส่งข้อมูล</string>
     <string name="share_account_presence">นับโปรไฟล์ของฉันเพียงครั้งเดียว</string>

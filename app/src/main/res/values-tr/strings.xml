@@ -1545,6 +1545,7 @@
     <string name="replaygain_album_mode_subtitle">Mümkün olduğunda tüm albümü analiz eder; aksi halde her parçanın kazancını kullanır</string>
     <string name="best_part_button">En İyi Kısım düğmesi</string>
     <string name="best_part_button_subtitle">Varsa en çok tekrar dinlenen bölüme veya yinelenen nakarata atlar</string>
+    <string name="share_intelligence_reports">Intelligence tanılama verilerini paylaş</string>
     <string name="share_live_presence">Oturumumu canlı sayaca dahil et</string>
     <string name="share_live_presence_subtitle">Uygulama açıkken veya arka planda müzik çalarken rastgele kurulum ve oturum kimlikleri TLS üzerinden kullanılır. Yalnızca toplamlar yayımlanır; dinleme geçmişi gönderilmez. Kapatmak gelecekteki gönderimleri durdurur.</string>
     <string name="share_account_presence">Profilimi yalnızca bir kez say</string>

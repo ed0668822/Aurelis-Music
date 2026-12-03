@@ -1504,6 +1504,7 @@
     <string name="replaygain_album_mode_subtitle">Phân tích toàn bộ album khi có thể; nếu không thì dùng mức tăng âm lượng của từng bài</string>
     <string name="best_part_button">Nút Đoạn hay nhất</string>
     <string name="best_part_button_subtitle">Chuyển đến đoạn được nghe lại nhiều nhất hoặc điệp khúc lặp lại nếu có</string>
+    <string name="share_intelligence_reports">Chia sẻ dữ liệu chẩn đoán của Intelligence</string>
     <string name="share_live_presence">Tính phiên của tôi vào số đếm trực tiếp</string>
     <string name="share_live_presence_subtitle">Đếm hoạt động khi ứng dụng mở hoặc phát nhạc nền bằng mã cài đặt và phiên ngẫu nhiên qua TLS. Chỉ công bố số liệu tổng hợp, không gửi lịch sử nghe. Tắt để ngừng gửi.</string>
     <string name="share_account_presence">Chỉ đếm hồ sơ của tôi một lần</string>

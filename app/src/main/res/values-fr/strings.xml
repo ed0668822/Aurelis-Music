@@ -1589,6 +1589,7 @@
     <string name="replaygain_album_mode_subtitle">Analyse l’album entier si possible ; sinon, utilise le gain de chaque titre</string>
     <string name="best_part_button">Bouton Meilleur passage</string>
     <string name="best_part_button_subtitle">Accède au passage le plus réécouté ou à un refrain répété, si disponible</string>
+    <string name="share_intelligence_reports">Partager les diagnostics d’Intelligence</string>
     <string name="share_live_presence">Inclure ma session dans le compteur en direct</string>
     <string name="share_live_presence_subtitle">Mesure l’activité lorsque l’application est ouverte ou lit en arrière-plan avec des identifiants aléatoires via TLS. Seuls les totaux sont publiés. Aucun historique d’écoute n’est envoyé. La désactivation arrête les envois futurs.</string>
     <string name="share_account_presence">Compter mon profil une seule fois</string>

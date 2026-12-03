@@ -1564,6 +1564,7 @@
     <string name="replaygain_album_mode_subtitle">可用时分析整张专辑，否则使用每首歌曲的增益</string>
     <string name="best_part_button">精彩片段按钮</string>
     <string name="best_part_button_subtitle">跳转到已识别的最多重播片段或重复副歌（如有）</string>
+    <string name="share_intelligence_reports">共享 Intelligence 诊断数据</string>
     <string name="share_live_presence">将我的会话计入实时统计</string>
     <string name="share_live_presence_subtitle">应用打开或后台播放时，通过 TLS 发送随机安装和会话标识符统计活动。仅发布汇总数据，不发送收听记录。关闭后停止后续发送。</string>
     <string name="share_account_presence">仅统计一次我的个人资料</string>
