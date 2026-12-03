@@ -106,7 +106,10 @@ export default {
       }
       // Forward only validated statistics headers; never forward legacy account hashes,
       // cookies, or the client IP to the Durable Object.
-      const headers = new Headers({ Upgrade: "websocket" });
+      const headers = new Headers(request.headers);
+      for (const name of [...headers.keys()]) {
+        if (![SESSION_HEADER.toLowerCase(), INSTALL_HEADER.toLowerCase(), ACCOUNT_HEADER.toLowerCase(), "upgrade", "connection", "sec-websocket-key", "sec-websocket-version", "sec-websocket-extensions"].includes(name.toLowerCase())) headers.delete(name);
+      }
       for (const name of [SESSION_HEADER, INSTALL_HEADER, ACCOUNT_HEADER]) {
         const value = request.headers.get(name);
         if (value !== null) headers.set(name, value);
@@ -146,6 +149,8 @@ export default {
 export class AurelisPresence extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
+    this.ctx = ctx;
+    this.env = env;
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
   }
 
