@@ -3,8 +3,8 @@
 - Gestor armado
 - Etapa actual: trial
 - Motivo: Training on the frozen licensed corpus
-- GPU imputada al presupuesto: 0.33 h
-- GPU reservada: 1.00 h
+- GPU imputada al presupuesto: 1.33 h
+- GPU reservada: 0.00 h
 - Cuota libre observada antes de la última solicitud: 29.97 h
 - Progreso general validado: 25 %
 - Progreso de convergencia: no estimable
@@ -16,15 +16,14 @@
 - training: pendiente
 - validation: pendiente
 
-Notebook activo: [v1 de emmanuel503xd/aurelis-intelligence-trial-0df2a5d036da36af9169](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-trial-0df2a5d036da36af9169/output) · ACCEPTED
-
 ## Salidas comprobadas
 
 - recover · [v1 de emmanuel503xd/aurelis-intelligence-recover-ab4dbe516f104a12082b](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-recover-ab4dbe516f104a12082b/output) · grabaciones 127 · época 4 · parámetros 105525 · nDCG@10 0.49045079236808425 · referencia 0.491627984167277 · checkpoint 04b0800b98b00112513ccb04a1c20199928e9ff61996f8035bbf55ed9cd09fbf
 - prepare · [v1 de emmanuel503xd/aurelis-intelligence-prepare-7056b7e3ea6606074863](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-prepare-7056b7e3ea6606074863/output) · grabaciones 1000 · época — · parámetros — · nDCG@10 — · referencia — · checkpoint —
+- trial · [v1 de emmanuel503xd/aurelis-intelligence-trial-0df2a5d036da36af9169](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-trial-0df2a5d036da36af9169/output) · grabaciones 1000 · época 24 · parámetros 111330 · nDCG@10 0.44494440906965815 · referencia 0.4485227913146227 · checkpoint 33abe44cad9448fbde15eb87035fd46a550dbebabaeb8f3277ede2fbd2feafae
 
 [Recuperación automática verificada](https://github.com/ed0668822/Aurelis-Music/actions/runs/47040161874)
 
 [Envío automático de la siguiente etapa](https://github.com/ed0668822/Aurelis-Music/actions/runs/47040163405)
 
-[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47040623356)
+[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47046840647)
