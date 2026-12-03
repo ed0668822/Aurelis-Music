@@ -15,7 +15,7 @@
     ],
     "validation_ndcg10": 0.4974331317795657
   },
-  "actions_run": "47177684326",
+  "actions_run": "47178542674",
   "active": null,
   "armed": true,
   "blocked": false,
@@ -2442,67 +2442,98 @@
         "target": 1000
       },
       "status": "COMPLETE"
+    },
+    "e8801239d1d8730373fe": {
+      "created": "2026-12-03T18:47:21+00:00",
+      "finished": "2026-12-03T18:52:09+00:00",
+      "id": "e8801239d1d8730373fe",
+      "misses": 0,
+      "ref": "emmanuel503xd/aurelis-intelligence-probe-e8801239d1d8730373fe/1",
+      "reserved_seconds": 0,
+      "result": {
+        "checks": [
+          {
+            "passed": true,
+            "seed": 2601,
+            "stage": "complete",
+            "tracks": 3174
+          },
+          {
+            "passed": true,
+            "seed": 2602,
+            "stage": "complete",
+            "tracks": 3174
+          },
+          {
+            "passed": true,
+            "seed": 2603,
+            "stage": "complete",
+            "tracks": 3174
+          }
+        ],
+        "device": "cpu",
+        "optimizer_steps": 0,
+        "passed": true,
+        "target": 3174
+      },
+      "sha256": {
+        "campaign_result.json": "5c04f6cee8bf773ca3518127f35988f8f997e6717fcf72107756fefdac268dc3"
+      },
+      "spec": {
+        "device": "cpu",
+        "diagnoses": "2d08b96e73cbd84d57fe",
+        "kind": "probe",
+        "purpose": "compact-preflight",
+        "refines_rejected_width": 896,
+        "repair": "explicit_validation_arguments",
+        "repairs_probe": "1daba72015635a64df04",
+        "sources": [
+          "emmanuel503xd/aurelis-intelligence-prepare-445458a002086636e241/1",
+          "emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b/1"
+        ],
+        "target": 3174,
+        "trials": [
+          {
+            "checkpoint_sha": null,
+            "data_sha": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
+            "epochs": 150,
+            "kind": "trial",
+            "method": "balanced",
+            "seed": 2601,
+            "target": 3174,
+            "warm_sha": "008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb",
+            "width": 256
+          },
+          {
+            "checkpoint_sha": null,
+            "data_sha": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
+            "epochs": 150,
+            "kind": "trial",
+            "method": "balanced",
+            "seed": 2602,
+            "target": 3174,
+            "warm_sha": "681160a7bec35968474b5804fcb6ceadb27ecea5e6cbe711b456facfcd516e31",
+            "width": 256
+          },
+          {
+            "checkpoint_sha": null,
+            "data_sha": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
+            "epochs": 150,
+            "kind": "trial",
+            "method": "balanced",
+            "seed": 2603,
+            "target": 3174,
+            "warm_sha": "3d8468a2706bd0ef117030504d9995683fc59e416053f6554c781ac6b819f772",
+            "width": 256
+          }
+        ]
+      },
+      "status": "COMPLETE",
+      "timeout_seconds": 600
     }
   },
   "owner": "emmanuel503xd",
-  "parallel": {
-    "created": "2026-12-03T18:47:21+00:00",
-    "id": "e8801239d1d8730373fe",
-    "misses": 0,
-    "ref": "emmanuel503xd/aurelis-intelligence-probe-e8801239d1d8730373fe/1",
-    "reserved_seconds": 0,
-    "spec": {
-      "device": "cpu",
-      "diagnoses": "2d08b96e73cbd84d57fe",
-      "kind": "probe",
-      "purpose": "compact-preflight",
-      "refines_rejected_width": 896,
-      "repair": "explicit_validation_arguments",
-      "repairs_probe": "1daba72015635a64df04",
-      "sources": [
-        "emmanuel503xd/aurelis-intelligence-prepare-445458a002086636e241/1",
-        "emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b/1"
-      ],
-      "target": 3174,
-      "trials": [
-        {
-          "checkpoint_sha": null,
-          "data_sha": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
-          "epochs": 150,
-          "kind": "trial",
-          "method": "balanced",
-          "seed": 2601,
-          "target": 3174,
-          "warm_sha": "008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb",
-          "width": 256
-        },
-        {
-          "checkpoint_sha": null,
-          "data_sha": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
-          "epochs": 150,
-          "kind": "trial",
-          "method": "balanced",
-          "seed": 2602,
-          "target": 3174,
-          "warm_sha": "681160a7bec35968474b5804fcb6ceadb27ecea5e6cbe711b456facfcd516e31",
-          "width": 256
-        },
-        {
-          "checkpoint_sha": null,
-          "data_sha": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
-          "epochs": 150,
-          "kind": "trial",
-          "method": "balanced",
-          "seed": 2603,
-          "target": 3174,
-          "warm_sha": "3d8468a2706bd0ef117030504d9995683fc59e416053f6554c781ac6b819f772",
-          "width": 256
-        }
-      ]
-    },
-    "status": "ACCEPTED",
-    "timeout_seconds": 600
-  },
+  "parallel": null,
   "parallel_failure": {
     "created": "2026-12-03T18:23:43+00:00",
     "id": "2d08b96e73cbd84d57fe",
@@ -2581,7 +2612,7 @@
     ]
   },
   "quota_seconds": 107628,
-  "reason": "Refine the approved compact architecture on the expanded training fold",
+  "reason": "Balanced qualified; use the verified corpus and compare each width on its fresh validation fold",
   "reports": {},
   "schema": 1,
   "validated_progress_percent": 50.0
