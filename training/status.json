@@ -8408,6 +8408,13 @@
     "dataset_hash": "9077d7f0b6df2926dd29de9ad81d806df8fdef611079392b124591fb0eb7a043",
     "deadline": "2026-12-04T00:03:45+00:00",
     "decision": "Additional licensed corpus or remaining validation window is insufficient",
+    "evidence": {
+      "android": {
+        "conclusion": "cancelled",
+        "physical_arm64": "not_measured",
+        "run": 47215654687
+      }
+    },
     "id": "aurelis-beta-20261203T220345Z",
     "kaggle_status": "complete",
     "new_recordings": 1,

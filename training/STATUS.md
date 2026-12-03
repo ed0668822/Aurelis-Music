@@ -39,6 +39,7 @@ Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73c
 - Grabaciones verificadas: 3175
 - Decisión: Additional licensed corpus or remaining validation window is insufficient
 - Notebook: [v1 de emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf/output)
+- [android](https://github.com/ed0668822/Aurelis-Music/actions/runs/47215654687) · conclusion=cancelled, physical_arm64=not_measured
 
 ## Salidas comprobadas
 
