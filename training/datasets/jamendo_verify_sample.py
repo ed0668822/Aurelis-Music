@@ -2,7 +2,8 @@
 from collections import defaultdict
 import hashlib
 import json
-from pathlib import Path
+from pathlib import Path, PurePosixPath
+import re
 import subprocess
 import sys
 import tarfile
@@ -33,17 +34,64 @@ def download_archive(address, destination, attempts=3):
         time.sleep(5 * (attempt + 1))
 
 
+SAMPLE_PER_ROLE = 32
+AUDIO_PATH = re.compile(r"\d{2}/\d+\.mp3\Z")
+
+
+def index_audio_members(tar, expected_paths):
+    """Match exact catalogue suffixes within the verified archive, never extract paths."""
+    matched = {}
+    ambiguous = set()
+    regular_audio = 0
+    examples = []
+    for member in tar:
+        if not member.isfile() or member.size <= 0:
+            continue
+        path = PurePosixPath(member.name)
+        if path.is_absolute() or ".." in path.parts or len(path.parts) < 2:
+            continue
+        suffix = "/".join(path.parts[-2:])
+        if not AUDIO_PATH.fullmatch(suffix):
+            continue
+        regular_audio += 1
+        if len(examples) < 5:
+            examples.append(member.name)
+        if suffix not in expected_paths:
+            continue
+        if suffix in matched or suffix in ambiguous:
+            matched.pop(suffix, None)
+            ambiguous.add(suffix)
+        else:
+            matched[suffix] = member
+    return matched, {
+        "regular_audio_members": regular_audio,
+        "expected_paths": len(expected_paths),
+        "matched_paths": len(matched),
+        "ambiguous_paths": len(ambiguous),
+        "missing_paths": len(expected_paths - set(matched) - ambiguous),
+        "sample_member_names": examples,
+    }
+
+
+def matched_candidates(candidates, members):
+    """Keep deterministic artist ordering; consider only licensed, unambiguous members."""
+    for name, tracks in sorted(candidates.items()):
+        for track, artist, path, license_url in sorted(tracks):
+            if path in members:
+                yield name, track, artist, path, license_url, members[path]
+
+
 def main(folder, fma):
     report, rows, names = inventory(folder)
     frozen = json.loads(fma.read_text())
     old_names = {normalized_artist(row["artist"]) for row in frozen}
     old_audio = {row["sha256"] for row in frozen}
     fingerprints = {row["fingerprint"] for row in frozen}
-    groups = defaultdict(lambda: defaultdict(dict))
+    groups = defaultdict(lambda: defaultdict(lambda: defaultdict(list)))
     for track,artist,album,path,license_url,role in sorted(rows):
         name = normalized_artist(names.get(path,""))
         if name and name not in old_names:
-            groups[path[:2]][role].setdefault(name,(track,artist,path,license_url))
+            groups[path[:2]][role][name].append((track,artist,path,license_url))
     prefix, roles = max(sorted(groups.items()),
         key=lambda item:min(len(item[1][role]) for role in ("validation","test")))
     archive = f"raw_30s_audio-low-{prefix}.tar"
@@ -57,15 +105,25 @@ def main(folder, fma):
     rows = []
     counts = {}
     seen = set()
+    seen_artist_ids = set()
+    expected = {entry[2] for role in ("validation","test")
+                for tracks in roles[role].values() for entry in tracks}
     with tarfile.open(destination) as tar:
+        members, audit = index_audio_members(tar, expected)
+        audit["matched_artists"] = {role: len({candidate[0] for candidate in
+                                   matched_candidates(roles[role], members)})
+                                   for role in ("validation","test")}
+        print(json.dumps({"archive_path_audit": audit}, sort_keys=True), flush=True)
+        if any(n < SAMPLE_PER_ROLE for n in audit["matched_artists"].values()):
+            raise ValueError("Verified archive has insufficient matched artist coverage")
         for role in ("validation","test"):
             counts[role] = 0
-            for name,(track,artist,path,license_url) in sorted(roles[role].items()):
-                if counts[role] == 32:
+            for name,track,artist,path,license_url,member in matched_candidates(roles[role], members):
+                if counts[role] == SAMPLE_PER_ROLE:
                     break
-                if name in seen:
+                if name in seen or artist in seen_artist_ids:
                     continue
-                source = tar.extractfile(path)
+                source = tar.extractfile(member)
                 if source is None:
                     raise ValueError("Unexpected non-audio archive member")
                 with source:
@@ -88,15 +146,16 @@ def main(folder, fma):
                 fingerprints.add(key)
                 old_audio.add(binary)
                 seen.add(name)
+                seen_artist_ids.add(artist)
                 counts[role] += 1
                 rows.append(dict(track=track,artist=artist,path=path,license=license_url,role=role,
                                  sha256=binary,fingerprint=key,offsets_seconds=[0,15]))
-    if not all(counts.values()):
-        raise ValueError("No verified audio in one of the external cohorts")
+    if any(counts.get(role, 0) != SAMPLE_PER_ROLE for role in ("validation","test")):
+        raise ValueError("Insufficient verified audio: " + json.dumps(counts, sort_keys=True))
     content = json.dumps(rows,sort_keys=True)
     (folder/"verified_sample.json").write_text(content)
     print(json.dumps(dict(source_revision=report["source_revision"],archive=archive,
-                          archive_sha256=sums[archive],verified_audio=counts,
+                          archive_sha256=sums[archive],archive_path_audit=audit,verified_audio=counts,
                           sample_sha256=hashlib.sha256(content.encode()).hexdigest(),
                           overlap_screen="normalized artist and exact audio/fingerprint; aliases and near duplicates unverified"),
                      indent=2))
