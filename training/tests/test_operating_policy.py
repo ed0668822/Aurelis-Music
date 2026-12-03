@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"kaggle"))
 from notebook import build
-from operating_policy import context_job, review_blocked
+from operating_policy import context_job, resume_exhausted_catalog, review_blocked, usable_expansion
 
 
 class OperatingPolicyTests(unittest.TestCase):
@@ -35,3 +35,18 @@ class OperatingPolicyTests(unittest.TestCase):
             self.assertEqual(build(cfg,spec,Path(directory))["reserved_seconds"],0)
         state["context"]={"ref":"owner/context/1"}
         self.assertIsNone(context_job(state,cfg))
+
+
+    def test_catalog_exhaustion_keeps_independent_artist_and_sample_floors(self):
+        rules={"next":5000,"minimum_verified_tracks":2000,"minimum_holdout_artists":30}
+        observed=dict(tracks=3174,archived_tracks=304,time_limited=False,
+                      distinct_artists={"train":439,"validation":51,"test":51})
+        self.assertTrue(usable_expansion(observed,rules))
+        cfg=dict(acceleration=rules,catalog_recovery="retained")
+        state=dict(armed=False,blocked=False,phase="complete",acceleration_plan={"base":"data"},
+                   jobs={"retained":{"result":observed}})
+        self.assertTrue(resume_exhausted_catalog(state,cfg))
+        state["catalog_recovered"]=True
+        self.assertFalse(resume_exhausted_catalog(state,cfg))
+        self.assertFalse(usable_expansion(dict(observed,time_limited=True),rules))
+        self.assertFalse(usable_expansion(dict(observed,distinct_artists={"train":439,"validation":51,"test":29}),rules))

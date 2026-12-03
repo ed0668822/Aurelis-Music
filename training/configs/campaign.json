@@ -33,7 +33,9 @@
       1920,
       3840,
       7680
-    ]
+    ],
+    "minimum_verified_tracks": 2000,
+    "minimum_holdout_artists": 30
   },
   "expansion_recovery": {
     "failed_id": "e26e3eaf25b8e250f264",
@@ -43,5 +45,6 @@
     "starts": "2026-12-04T01:24:18Z",
     "ends": "2026-12-04T03:24:18Z"
   },
-  "context": true
+  "context": true,
+  "catalog_recovery": "445458a002086636e241"
 }

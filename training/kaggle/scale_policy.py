@@ -2,6 +2,7 @@
 from statistics import mean
 
 from campaign_policy import completed, policy_result
+from operating_policy import context_job, usable_expansion
 
 
 def cohort(state, cfg, target, method, width=None):
@@ -70,13 +71,12 @@ def jobs_for(state, cfg):
                 kind="prepare", purpose="fresh-expansion", target=settings["next"],
                 fresh_split=not shards, parent_hash=previous["sha256"]["features.npz"],
                 sources=[cfg["legacy"]["features"],previous["ref"]])
-    if (not initial or not initial[0]["result"].get("passed") or previous["result"]["tracks"] != settings["next"]
-        or not previous["result"].get("ready", True)):
+    if (not initial or not initial[0]["result"].get("passed") or not usable_expansion(previous["result"],settings)):
         return
     if state.get("parallel"):
         return
     for width in settings["widths"]:
-        latest = cohort(state,cfg,settings["next"],settings["selection"],width)
+        latest = cohort(state,cfg,previous["result"]["tracks"],settings["selection"],width)
         if latest:
             if not approves_capacity(latest,cfg):
                 break
@@ -125,8 +125,7 @@ def scale_batch(state,cfg,data,parents,width):
 def stage_status(state, cfg):
     initial = completed(state,"final",purpose="balanced-base")
     shards = completed(state,"prepare",purpose="fresh-expansion")
-    completed_5000 = any(j["result"]["tracks"] == cfg["acceleration"]["next"] and
-                         j["result"].get("ready",True) for j in shards)
+    completed_5000 = any(usable_expansion(j["result"],cfg["acceleration"]) for j in shards)
     if initial:
         observations = state["progress"]
         if "independent ranking evaluated" not in observations["training"]:
@@ -138,12 +137,12 @@ def stage_status(state, cfg):
         if not initial[0]["result"].get("passed"):
             state["reason"] = "Balanced evaluated below the independent promotion threshold; expansion remains data-only"
         elif completed_5000:
-            state["reason"] = "Balanced qualified; train only the next width that passes fresh validation"
+            state["reason"] = "Balanced qualified; use the verified corpus and compare each width on its fresh validation fold"
     last = max(shards,key=lambda job:job["result"]["tracks"])["result"] if shards else None
     exhausted = last is not None and not completed_5000 and (
         not last.get("time_limited") or last["tracks"] <= last.get("cached_tracks",0))
     if exhausted:
         state["reason"] = "Licensed expansion stopped without the required independent artist coverage; verified partial corpus retained"
-    if initial and (completed_5000 or exhausted) and not any(jobs_for(state,cfg)):
+    if initial and (completed_5000 or exhausted) and not any(jobs_for(state,cfg)) and not context_job(state,cfg):
         if not any(state.get(slot) for slot in ("evaluation","expansion","parallel","active","context")):
             state.update(armed=False, phase="complete")
