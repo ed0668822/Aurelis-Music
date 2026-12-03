@@ -23,7 +23,9 @@
     "implementation_commit": "7cc8be8a19c9e8badf6a1ffe05f7ff2ffe8da785",
     "integration_validation": {
       "android_run": 47222732285,
-      "approved_onnx_run": 47222732386
+      "approved_onnx_run": 47222732386,
+      "approved_onnx_run_status": "verificada",
+      "android_run_status": "en ejecución"
     },
     "model": {
       "optimizer_steps": 0,
@@ -38,7 +40,7 @@
       "run": 47220498624
     },
     "prior_navigation_failure": {
-      "control": "CED-Mini \u00b7 ONNX FP32",
+      "control": "CED-Mini · ONNX FP32",
       "fix": "7cc8be8a19c9e8badf6a1ffe05f7ff2ffe8da785",
       "run": 47220498624
     },
@@ -46,16 +48,16 @@
       "abi": "x86_64",
       "android_unit_tests": "passed",
       "apk_abi": "arm64-v8a",
-      "artifact_id": 15781033459,
-      "commit": "3f1548466fc02c80e2c0d529f1d7a3ed695530e9",
+      "artifact_id": 15782587720,
+      "commit": "7cc8be8a19c9e8badf6a1ffe05f7ff2ffe8da785",
       "onnx_parity": "passed",
-      "p50_ms": 2.840478,
-      "p95_ms": 11.279669,
-      "p99_ms": 20.158504,
-      "process_pss_after_kib": 498731,
-      "process_pss_before_kib": 391314,
+      "p50_ms": 1.445723,
+      "p95_ms": 11.885188,
+      "p99_ms": 25.909958,
+      "process_pss_after_kib": 494262,
+      "process_pss_before_kib": 389740,
       "ranker_threads": 1,
-      "run": 47220498271,
+      "run": 47222732386,
       "samples": 64,
       "shared_lyrics_unit_tests": "passed"
     },
@@ -152,7 +154,7 @@
       "result": {
         "device": "cpu",
         "epochs": 24,
-        "learning_rate": 5e-05,
+        "learning_rate": 0.00005,
         "results": [
           {
             "approved_sha": "008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb",
@@ -1541,7 +1543,7 @@
         "device": "cpu",
         "epochs": 24,
         "kind": "refine",
-        "learning_rate": 5e-05,
+        "learning_rate": 0.00005,
         "maximum_recall_loss": 0.01,
         "minimum_delta": 0.01,
         "purpose": "intensive-validation",
@@ -1728,7 +1730,7 @@
       "result": {
         "device": "cpu",
         "epochs": 12,
-        "learning_rate": 3e-05,
+        "learning_rate": 0.00003,
         "results": [
           {
             "best_epoch": 4,
@@ -2082,7 +2084,7 @@
                 "delta_recall10": 0.02760222799677606,
                 "epoch": 2,
                 "fold_tracks": 51,
-                "lower95": -7.161577182117754e-05,
+                "lower95": -0.00007161577182117754,
                 "ndcg10": 0.4921401653447925,
                 "queries": 41,
                 "recall10": 0.5196642788106203,
@@ -2535,7 +2537,7 @@
         "device": "cpu",
         "epochs": 12,
         "kind": "refine",
-        "learning_rate": 3e-05,
+        "learning_rate": 0.00003,
         "maximum_recall_loss": 0.01,
         "minimum_delta": 0.01,
         "purpose": "low-rate-validation",
@@ -3681,7 +3683,7 @@
       "result": {
         "device": "cpu",
         "epochs": 12,
-        "learning_rate": 3e-05,
+        "learning_rate": 0.00003,
         "results": [
           {
             "approved_sha": "008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb",
@@ -4111,7 +4113,7 @@
         "epochs": 12,
         "finalization": true,
         "kind": "refine",
-        "learning_rate": 3e-05,
+        "learning_rate": 0.00003,
         "maximum_recall_loss": 0.01,
         "minimum_delta": 0.01,
         "purpose": "intensive-validation",
