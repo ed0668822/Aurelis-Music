@@ -1,8 +1,8 @@
 # Aurelis Intelligence Beta
 
-- Gestor en pausa
+- Gestor armado
 - Etapa actual: campaign
-- Motivo: Campaign request failed (KeyError, HTTP None)
+- Motivo: Reconcile the completed GPU notebook without resubmitting
 - GPU imputada al presupuesto: 5.33 h
 - GPU reservada: 0.00 h
 - Cuota libre observada antes de la última solicitud: 29.90 h
@@ -90,4 +90,4 @@ Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73c
 
 [Envío automático de la siguiente etapa](https://github.com/ed0668822/Aurelis-Music/actions/runs/47040163405)
 
-[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47215124145)
+[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47215221004)
