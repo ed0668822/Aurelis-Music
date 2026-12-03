@@ -165,8 +165,12 @@ def trial(spec):
     if spec.get("width") is not None:
         generation["width"] = spec["width"]
     best, best_epoch, start, history = None, 0, 0, []
+    parent_vectors = None
     if spec.get("warm_sha"):
         warm_start(model, tags, spec["seed"], spec["warm_sha"])
+        model.eval()
+        with torch.inference_mode():
+            parent_vectors = model(x[val_idx])[1].detach().cpu()
     if spec["checkpoint_sha"]:
         checkpoint = torch.load(input_hash("checkpoint.pt",spec["checkpoint_sha"]),
                                 map_location="cpu",weights_only=True)
@@ -179,6 +183,7 @@ def trial(spec):
         if cuda and checkpoint.get("cuda_rng") is not None:
             torch.cuda.set_rng_state(checkpoint["cuda_rng"])
         best, best_epoch, start, history = (checkpoint[k] for k in ("best","best_epoch","epoch","history"))
+        parent_vectors = checkpoint.get("parent_vectors")
     val_source = F.normalize(x[val_idx],dim=1).cpu().numpy()
     train_idx = torch.tensor(train_idx)
     distribution = y[train_idx].cpu()
@@ -214,14 +219,25 @@ def trial(spec):
         torch.save(dict(generation=generation, tags=tags, epoch=epoch, best_epoch=best_epoch, best=best,
                         model=model.state_dict(), optimizer=optimizer.state_dict(), scheduler=scheduler.state_dict(),
                         rng=torch.get_rng_state(), cuda_rng=torch.cuda.get_rng_state() if cuda else None,
-                        device=device.type, history=history), "checkpoint.tmp")
+                        device=device.type, history=history, parent_vectors=parent_vectors), "checkpoint.tmp")
         os.replace("checkpoint.tmp","checkpoint.pt")
         if epoch - best_epoch >= 12 or time.monotonic()-began > spec.get("work_seconds", 1400):
             break
     if epoch == start:
         raise ValueError("No optimizer steps taken")
+    compared = {}
+    if spec.get("width") is not None:
+        if parent_vectors is None:
+            raise ValueError("Capacity trial lacks its fixed validation comparison")
+        model.load_state_dict(best["state"])
+        model.eval()
+        with torch.inference_mode():
+            _, candidate = model(x[val_idx])
+        comparison = compare(candidate.cpu().numpy(),parent_vectors.numpy(),labels[val_idx],artists[val_idx])
+        compared = dict(parent_delta_ndcg10=comparison["delta_ndcg10"],
+                        parent_delta_recall10=comparison["delta_recall10"], parent_lower95=comparison["lower95"])
     Path("campaign_result.json").write_text(json.dumps(dict(
-        best["metrics"], epoch=epoch, best_epoch=best_epoch,
+        best["metrics"], **compared, epoch=epoch, best_epoch=best_epoch,
         converged=epoch-best_epoch>=12, parameters=sum(p.numel() for p in model.parameters()),
         tracks=len(vectors), samples={k:len(v) for k,v in groups.items()}, seed=spec["seed"],
         device=device.type, resume_device=checkpoint.get("device", "cuda") if spec["checkpoint_sha"] else None,
