@@ -764,21 +764,22 @@ fun SettingsScreen(
                         intelligencePlaybackParent = IntelligenceSettingsPage.ADVANCED
                         intelligencePage = IntelligenceSettingsPage.AUTOMIX
                     })
-                StudioModelOverview(modelReady, aiState, studioReduceMotion,
-                    onDiagnostics = { intelligencePage = IntelligenceSettingsPage.DIAGNOSTICS })
-                IntelligenceAdvancedContent(
-                    enabled = intelligenceEnabled,
-                    modelReady = modelReady,
-                    personalizeHome = intelligenceHome,
-                    personalizeLibrary = intelligenceLibrary,
-                    online = intelligenceOnlineDiscovery,
-                    performance = intelligencePerformance,
+                StudioEngineLinks(
+                    onDiagnostics = { intelligencePage = IntelligenceSettingsPage.DIAGNOSTICS },
                     onResources = { intelligencePage = IntelligenceSettingsPage.RESOURCES },
                     onModelDetails = { intelligencePage = IntelligenceSettingsPage.MODEL_DETAILS },
                     onPrivacy = {
                         intelligencePrivacyParent = IntelligenceSettingsPage.ADVANCED
                         intelligencePage = IntelligenceSettingsPage.PRIVACY
                     },
+                )
+                StudioModelOverview(modelReady, aiState, studioReduceMotion)
+                IntelligenceAdvancedContent(
+                    enabled = intelligenceEnabled,
+                    personalizeHome = intelligenceHome,
+                    personalizeLibrary = intelligenceLibrary,
+                    online = intelligenceOnlineDiscovery,
+                    performance = intelligencePerformance,
                 )
                 return@SettingsPageLayout
             }

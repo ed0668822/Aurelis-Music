@@ -685,27 +685,34 @@ internal fun IntelligenceAutoPlayContent(
 }
 
 @Composable
-internal fun IntelligenceAdvancedContent(
-    enabled: Boolean,
-    modelReady: Boolean,
-    personalizeHome: Boolean,
-    personalizeLibrary: Boolean,
-    online: Boolean,
-    performance: IntelligencePerformanceMode,
+internal fun StudioEngineLinks(
+    onDiagnostics: () -> Unit,
     onResources: () -> Unit,
     onModelDetails: () -> Unit,
     onPrivacy: () -> Unit,
 ) {
     SettingsGroup(topSpacing = 12.dp) {
+        SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_studio_engine_status),
+            onClick = onDiagnostics)
+        RowDivider()
         SettingsRow(icon = Icons.Rounded.BarChart, title = stringResource(R.string.studio_resources),
             onClick = onResources)
         RowDivider()
         SettingsRow(icon = Icons.Rounded.Memory, title = stringResource(R.string.studio_model_technical),
-            value = stringResource(if (modelReady) R.string.enabled else R.string.intelligence_dashboard_model_included),
             onClick = onModelDetails)
         RowDivider()
         SettingsRow(title = stringResource(R.string.intelligence_privacy), onClick = onPrivacy)
     }
+}
+
+@Composable
+internal fun IntelligenceAdvancedContent(
+    enabled: Boolean,
+    personalizeHome: Boolean,
+    personalizeLibrary: Boolean,
+    online: Boolean,
+    performance: IntelligencePerformanceMode,
+) {
     SettingsGroup(header = stringResource(R.string.intelligence_personalization), topSpacing = 12.dp) {
         SettingsRow(
             icon = Icons.Rounded.LibraryMusic, title = stringResource(R.string.intelligence_home),
@@ -1421,7 +1428,7 @@ internal fun StudioServiceOverview(
 }
 
 @Composable
-internal fun StudioModelOverview(modelReady: Boolean, state: Int, reduceMotion: Boolean, onDiagnostics: (() -> Unit)? = null) {
+internal fun StudioModelOverview(modelReady: Boolean, state: Int, reduceMotion: Boolean) {
     val colors = MaterialTheme.colorScheme
     SettingsGroup(topSpacing = 12.dp) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
@@ -1435,11 +1442,6 @@ internal fun StudioModelOverview(modelReady: Boolean, state: Int, reduceMotion: 
                 Text(stringResource(if (modelReady) R.string.studio_home_ranking_installed else R.string.studio_home_ranking_pending),
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
-        }
-    }
-    if (onDiagnostics != null) {
-        SettingsGroup(topSpacing = 8.dp) {
-            SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_studio_engine_status), onClick = onDiagnostics)
         }
     }
     SettingsGroup(topSpacing = 8.dp) {
