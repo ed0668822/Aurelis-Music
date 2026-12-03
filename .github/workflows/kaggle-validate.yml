@@ -60,16 +60,18 @@ jobs:
           ref = f"{owner}/{slug}"
           cell = {"cell_type":"code","execution_count":None,"metadata":{},"outputs":[],
                   "source":["import json, platform\n","from pathlib import Path\n",
+                            "Path('/kaggle/working').mkdir(parents=True, exist_ok=True)\n",
                             "Path('/kaggle/working/preflight.json').write_text(json.dumps({'python': platform.python_version(), 'stage': 'cpu'}))"]}
           p = Path("notebook")
-          (p/"00_verify_environment.ipynb").write_text(json.dumps({"cells":[cell],"metadata":{},"nbformat":4,"nbformat_minor":4}))
+          (p/"00_verify_environment.ipynb").write_text(json.dumps({"cells":[cell],"metadata":{"kernelspec":{"display_name":"Python 3","language":"python","name":"python3"},"language_info":{"name":"python"}},"nbformat":4,"nbformat_minor":4}))
           meta = dict(id=ref,title="Aurelis V3 Preflight "+os.environ["GITHUB_RUN_ID"],
                       code_file="00_verify_environment.ipynb",language="python",kernel_type="notebook",
                       is_private=True,enable_gpu=False,enable_tpu=False,enable_internet=False)
           (p/"kernel-metadata.json").write_text(json.dumps(meta))
           Path("kernel-ref").write_text(ref)
           PY
-          kaggle kernels push -p notebook
+          kaggle kernels log emmanuel503xd/aurelis-v3-preflight-46999542830/1 || true
+          kaggle kernels push -p notebook --timeout 300
           ref=$(cat kernel-ref)
           kaggle kernels status "$ref"
           echo "Submitted private CPU preflight: https://www.kaggle.com/code/$ref" >> "$GITHUB_STEP_SUMMARY"
