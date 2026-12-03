@@ -44,7 +44,7 @@
       "target": 3400,
       "work_seconds": 950
     },
-    "status": "INTENT",
+    "status": "ACCEPTED",
     "timeout_seconds": 1500
   },
   "experiment": 0,
@@ -8366,7 +8366,7 @@
     "baseline": "d3176adf6fbba7439215ad9ae694abfeac11401d",
     "deadline": "2026-12-04T00:03:45+00:00",
     "id": "aurelis-beta-20261203T220345Z",
-    "kaggle_status": "intent",
+    "kaggle_status": "accepted",
     "notebook": "emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf/1",
     "optimizer_steps": null,
     "parent": "445458a002086636e241",
