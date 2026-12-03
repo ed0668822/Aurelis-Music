@@ -4,19 +4,16 @@
 package com.music.aurelis.ui.screens
 
 import android.text.format.Formatter
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Memory
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.animation.core.tween
@@ -446,7 +443,7 @@ private fun MusicProfileReplay(reduceMotion: Boolean, onReplay: () -> Unit) {
 private fun MusicProfileChart(title: String, items: List<RankedEntry>, reduceMotion: Boolean) {
     val progress = remember(items, reduceMotion) { Animatable(if (reduceMotion) 1f else 0f) }
     LaunchedEffect(progress) {
-        if (!reduceMotion) progress.animateTo(1f, tween(420))
+        if (!reduceMotion) progress.animateTo(1f, tween(420, easing = androidx.compose.animation.core.LinearEasing))
     }
     val best = items.take(5)
     val maximum = best.maxOfOrNull { it.ms }?.coerceAtLeast(1L) ?: 1L
@@ -475,9 +472,12 @@ private fun MusicProfileChart(title: String, items: List<RankedEntry>, reduceMot
                         maxLines = 1,
                     )
                 }
-                Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(colors.primary.copy(alpha = 0.12f))) {
-                    val fraction = (entry.ms.toDouble() / maximum).coerceIn(0.0, 1.0).toFloat()
-                    Box(Modifier.fillMaxWidth(fraction * progress.value).fillMaxHeight().background(colors.primary.copy(alpha = 0.82f)))
+                val fraction = (entry.ms.toDouble() / maximum).coerceIn(0.0, 1.0).toFloat()
+                Canvas(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp))) {
+                    drawRect(colors.primary.copy(alpha = .12f))
+                    val delay = index * .10f
+                    val sweep = if (reduceMotion) 1f else ((progress.value - delay) / (1f - delay)).coerceIn(0f, 1f)
+                    drawRect(colors.primary.copy(alpha = .82f), size = Size(size.width * fraction * sweep, size.height))
                 }
                 if (selected == index) {
                     val details = listOfNotNull(
@@ -909,7 +909,7 @@ internal fun IntelligenceHubNavigation(
 }
 
 @Composable
-internal fun IntelligenceHubHeader(modelReady: Boolean, state: Int, enabled: Boolean, reduceMotion: Boolean) {
+internal fun IntelligenceHubHeader(modelReady: Boolean, state: Int, enabled: Boolean, reduceMotion: Boolean, memoryRevision: Long = 0L) {
     val colors = MaterialTheme.colorScheme
     SettingsGroup(topSpacing = 8.dp) {
         Column(
@@ -925,7 +925,7 @@ internal fun IntelligenceHubHeader(modelReady: Boolean, state: Int, enabled: Boo
                     Text(stringResource(R.string.intelligence_v2_description),
                         style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
-                StudioEmblem(enabled, reduceMotion)
+                StudioEmblem(enabled && state != R.string.intelligence_storage_error, reduceMotion, memoryRevision)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(7.dp).clip(CircleShape).background(
@@ -947,29 +947,37 @@ internal fun IntelligenceHubHeader(modelReady: Boolean, state: Int, enabled: Boo
     }
 }
 
-/** Ambient motion indicates availability, not active training or measured audio. */
+/** Finite pulses acknowledge memory changes; they do not represent audio or neural training. */
 @Composable
-private fun StudioEmblem(active: Boolean, reduceMotion: Boolean) {
+private fun StudioEmblem(active: Boolean, reduceMotion: Boolean, memoryRevision: Long = 0L) {
     val colors = MaterialTheme.colorScheme
     val entrance = remember(reduceMotion) { Animatable(if (reduceMotion) 1f else 0f) }
-    LaunchedEffect(entrance) { if (!reduceMotion) entrance.animateTo(1f, tween(540)) }
-    val phase = if (active && !reduceMotion) {
-        val animation = rememberInfiniteTransition(label = "studio emblem")
-        animation.animateFloat(0f, 1f, infiniteRepeatable(tween(1600), RepeatMode.Reverse),
-            label = "ambient pulse")
-    } else null
+    LaunchedEffect(entrance) { if (!reduceMotion) entrance.animateTo(1f, tween(300)) }
+    val pulse = remember(reduceMotion) { Animatable(0f) }
+    var previousRevision by remember { mutableStateOf(memoryRevision) }
+    LaunchedEffect(active, memoryRevision, reduceMotion) {
+        val changed = previousRevision != memoryRevision
+        previousRevision = memoryRevision
+        pulse.snapTo(0f)
+        if (changed && active && !reduceMotion && memoryRevision != 0L) {
+            pulse.animateTo(1f, tween(150))
+            pulse.animateTo(0f, tween(150))
+        }
+    }
+    val amplitude = animateFloatAsState(if (active) 1f else 0f,
+        animationSpec = if (reduceMotion) snap() else tween(300), label = "studio emblem state")
     val ink = if (active) colors.onSurface else colors.onSurfaceVariant
     Canvas(Modifier.size(82.dp).graphicsLayer { alpha = entrance.value }) {
         val r = size.minDimension / 2
         drawCircle(ink.copy(alpha = 0.08f), radius = r)
         drawCircle(ink.copy(alpha = 0.22f), radius = r * 0.84f, style = Stroke(width = 1.dp.toPx()))
         drawCircle(ink.copy(alpha = 0.13f), radius = r * 0.68f, style = Stroke(width = 1.dp.toPx()))
-        val motion = phase?.value ?: entrance.value
+        val motion = if (reduceMotion) 0f else pulse.value
+        val level = if (reduceMotion) (if (active) 1f else 0f) else amplitude.value
         for (index in -3..3) {
             val x = center.x + index * r * 0.20f
             val envelope = 1f - kotlin.math.abs(index) * 0.23f
-            val pulse = (0.82 + 0.18 * sin((motion + index * 0.12) * PI)).toFloat()
-            val half = r * envelope * .61f * pulse
+            val half = r * (.05f + level * envelope * (.43f + .13f * motion))
             drawLine(ink, Offset(x, center.y - half), Offset(x, center.y + half),
                 strokeWidth = 3.5.dp.toPx(), cap = StrokeCap.Round)
         }
@@ -987,24 +995,46 @@ private fun StudioEmblem(active: Boolean, reduceMotion: Boolean) {
 private data class StudioMetric(val label: Int, val value: Long)
 
 @Composable
+private fun StudioAnimatedCount(value: Long, reduceMotion: Boolean, number: NumberFormat) {
+    // Float interpolation is exact enough for ordinary counters; preserve large Long values.
+    if (reduceMotion || value !in 0L..1_000_000L) {
+        Text(number.format(value), style = MaterialTheme.typography.headlineMedium)
+    } else {
+        val animated = animateFloatAsState(value.toFloat(), tween(420), label = "studio count")
+        Text(number.format(kotlin.math.round(animated.value).toLong()), style = MaterialTheme.typography.headlineMedium)
+    }
+}
+
+@Composable
+private fun studioCardEntrance(index: Int, reduceMotion: Boolean): Modifier {
+    val entrance = remember(reduceMotion) { Animatable(if (reduceMotion) 1f else 0f) }
+    LaunchedEffect(entrance) {
+        if (!reduceMotion) entrance.animateTo(1f, tween(260, delayMillis = index.coerceIn(0, 4) * 40,
+            easing = LinearOutSlowInEasing))
+    }
+    return if (reduceMotion) Modifier else Modifier.graphicsLayer {
+        alpha = .70f + .30f * entrance.value
+        translationY = (1f - entrance.value) * 6.dp.toPx()
+    }
+}
+
+@Composable
 private fun StudioMetricGrid(metrics: List<StudioMetric>, onClick: (() -> Unit)? = null, reduceMotion: Boolean = true) {
     val colors = MaterialTheme.colorScheme
     val number = remember { NumberFormat.getIntegerInstance() }
     Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        metrics.chunked(2).forEach { pair ->
+        metrics.chunked(2).forEachIndexed { rowIndex, pair ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                pair.forEach { metric ->
+                pair.forEachIndexed { columnIndex, metric ->
                     Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
+                        Modifier.weight(1f).then(studioCardEntrance(rowIndex * 2 + columnIndex, reduceMotion)).clip(RoundedCornerShape(14.dp))
                             .background(colors.surfaceVariant)
                             .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
                             .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Crossfade(targetState = metric.value, animationSpec = if (reduceMotion) snap() else tween(180), label = "studio metric") { value ->
-                            Text(number.format(value), style = MaterialTheme.typography.headlineMedium)
-                        }
+                        StudioAnimatedCount(metric.value, reduceMotion, number)
                         Text(stringResource(metric.label), style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant)
                     }
@@ -1107,13 +1137,11 @@ internal fun StudioHomeOverview(snapshot: IntelligenceSnapshot, diagnostics: Int
     )
     Row(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        values.forEach { (label, value, action) ->
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(colors.surfaceVariant)
+        values.forEachIndexed { index, (label, value, action) ->
+            Column(Modifier.weight(1f).then(studioCardEntrance(index, reduceMotion)).clip(RoundedCornerShape(16.dp)).background(colors.surfaceVariant)
                 .clickable(role = Role.Button, onClick = action).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Crossfade(value, animationSpec = if (reduceMotion) snap() else tween(180), label = "studio overview") {
-                    Text(number.format(it), style = MaterialTheme.typography.headlineMedium)
-                }
+                StudioAnimatedCount(value, reduceMotion, number)
                 Text(stringResource(label), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
         }

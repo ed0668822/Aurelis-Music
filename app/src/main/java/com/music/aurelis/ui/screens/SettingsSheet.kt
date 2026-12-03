@@ -152,6 +152,10 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import com.music.aurelis.intelligence.IntelligenceBudget
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import com.music.aurelis.ui.components.PillSegmentedControl
@@ -615,13 +619,40 @@ fun SettingsScreen(
     }
 
     val lightSettingsMotion = glassPerformance || reduceDynamicBlur
-    val entrance = remember(section, intelligencePage, reduceAnimation, lightSettingsMotion) {
-        Animatable(if (reduceAnimation) 1f else 0f)
+    val showIntelligenceNav = section == SettingsCategory.INTELLIGENCE
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val studioMotionAllowed by produceState(
+        initialValue = showIntelligenceNav && IntelligenceBudget.resolve(context, intelligencePerformance).examples > 0,
+        showIntelligenceNav, intelligencePerformance, lifecycle,
+    ) {
+        if (!showIntelligenceNav) {
+            value = false
+            return@produceState
+        }
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            try {
+                while (true) {
+                    value = IntelligenceBudget.resolve(context, intelligencePerformance).examples > 0
+                    kotlinx.coroutines.delay(2000)
+                }
+            } finally {
+                value = false
+            }
+        }
+    }
+    val studioReduceMotion = reduceAnimation || lightSettingsMotion || !studioMotionAllowed
+    val pageMotionReduced = reduceAnimation || (showIntelligenceNav && studioReduceMotion)
+    var studioDirection by remember { mutableStateOf(0) }
+    val studioDestinations = remember {
+        listOf(null, IntelligenceSettingsPage.PROFILE, IntelligenceSettingsPage.AUTOPLAY,
+            IntelligenceSettingsPage.AUTOMIX, IntelligenceSettingsPage.ADVANCED)
+    }
+    val entrance = remember(section, intelligencePage, pageMotionReduced, lightSettingsMotion) {
+        Animatable(if (pageMotionReduced) 1f else 0f)
     }
     LaunchedEffect(entrance) {
-        if (!reduceAnimation) entrance.animateTo(1f, tween(if (lightSettingsMotion) 150 else 240))
+        if (!pageMotionReduced) entrance.animateTo(1f, tween(if (showIntelligenceNav) 280 else if (lightSettingsMotion) 150 else 240))
     }
-    val showIntelligenceNav = section == SettingsCategory.INTELLIGENCE
     val intelligenceNavHaze = remember { HazeState() }
     SettingsPageLayout(
         floatingFooterHaze = intelligenceNavHaze.takeIf { showIntelligenceNav },
@@ -629,14 +660,23 @@ fun SettingsScreen(
         root = section == null && intelligencePage == null,
         scrollState = if (intelligencePage == null) scrollState else intelligenceDetailScroll,
         onNavigateBack = if (intelligencePage == null) onClose else closeIntelligencePage,
-        contentModifier = if (showIntelligenceNav && !reduceAnimation) Modifier.graphicsLayer {
+        contentModifier = if (showIntelligenceNav && !studioReduceMotion) Modifier.graphicsLayer {
             val amount = entrance.value
             alpha = 0.82f + amount * 0.18f
-            translationY = if (lightSettingsMotion) 0f else (1f - amount) * 7.dp.toPx()
+            translationX = (1f - amount) * studioDirection * 20.dp.toPx()
+            translationY = if (studioDirection == 0) (1f - amount) * 7.dp.toPx() else 0f
         } else Modifier,
         footer = {
             if (showIntelligenceNav) {
-                IntelligenceHubNavigation(intelligencePage, intelligenceNavHaze) { intelligencePage = it }
+                IntelligenceHubNavigation(intelligencePage, intelligenceNavHaze) { next ->
+                    val previous = when (intelligencePage) {
+                        IntelligenceSettingsPage.LEARNING -> IntelligenceSettingsPage.PROFILE
+                        IntelligenceSettingsPage.DIAGNOSTICS -> IntelligenceSettingsPage.ADVANCED
+                        else -> intelligencePage
+                    }
+                    studioDirection = studioDestinations.indexOf(next).compareTo(studioDestinations.indexOf(previous))
+                    intelligencePage = next
+                }
             }
         },
         modifier = modifier.graphicsLayer {
@@ -654,7 +694,7 @@ fun SettingsScreen(
                     clearing = clearingIntelligence,
                     displayName = if (signedIn) account?.name.orEmpty().ifBlank { localName } else localName,
                     avatarUrl = if (signedIn) account?.thumbnailUrl ?: localPhoto else localPhoto,
-                    reduceMotion = reduceAnimation || lightSettingsMotion,
+                    reduceMotion = studioReduceMotion,
                     onReplay = onOpenReplay,
                     onClear = { confirmClearIntelligence = true },
                     onLearning = { intelligencePage = IntelligenceSettingsPage.LEARNING },
@@ -662,7 +702,7 @@ fun SettingsScreen(
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.ADVANCED -> {
-                StudioModelOverview(modelReady, aiState, reduceAnimation || lightSettingsMotion)
+                StudioModelOverview(modelReady, aiState, studioReduceMotion)
                 IntelligenceAdvancedContent(
                     enabled = intelligenceEnabled,
                     modelReady = modelReady,
@@ -675,23 +715,23 @@ fun SettingsScreen(
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.LEARNING -> {
-                IntelligenceDiagnosticsContent(learned, aiDiagnostics, aiState, reduceAnimation || lightSettingsMotion, learningOnly = true)
+                IntelligenceDiagnosticsContent(learned, aiDiagnostics, aiState, studioReduceMotion, learningOnly = true)
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.DIAGNOSTICS -> {
-                IntelligenceDiagnosticsContent(learned, aiDiagnostics, aiState, reduceAnimation || lightSettingsMotion)
+                IntelligenceDiagnosticsContent(learned, aiDiagnostics, aiState, studioReduceMotion)
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.AUTOMIX -> {
                 if (section == SettingsCategory.INTELLIGENCE) {
                     val mixing by AppSettings.smartMixInProgress.collectAsStateWithLifecycle()
-                    StudioAutoMixStatus(smartFade, mixing, bitPerfectReady, reduceAnimation || lightSettingsMotion)
+                    StudioAutoMixStatus(smartFade, mixing, bitPerfectReady, studioReduceMotion)
                 }
                 autoMixControls(SettingsSearch("", inPage = true))
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.AUTOPLAY -> {
-                IntelligenceAutoPlayContent(intelligenceEnabled, autoplayEnabled, intelligenceAutoplay, aiDiagnostics, reduceAnimation || lightSettingsMotion)
+                IntelligenceAutoPlayContent(intelligenceEnabled, autoplayEnabled, intelligenceAutoplay, aiDiagnostics, studioReduceMotion)
                 return@SettingsPageLayout
             }
             null -> Unit
@@ -1154,8 +1194,8 @@ fun SettingsScreen(
         if (shows(SettingsCategory.INTELLIGENCE)) {
             val title = stringResource(R.string.intelligence_title)
             if (section == SettingsCategory.INTELLIGENCE) {
-                IntelligenceHubHeader(modelReady, aiState, intelligenceEnabled, reduceAnimation || lightSettingsMotion)
-                StudioHomeOverview(learned, aiDiagnostics, reduceAnimation || lightSettingsMotion,
+                IntelligenceHubHeader(modelReady, aiState, intelligenceEnabled, studioReduceMotion, learned.revision.takeIf { learned.tracks.isNotEmpty() } ?: 0L)
+                StudioHomeOverview(learned, aiDiagnostics, studioReduceMotion,
                     onProfile = { intelligencePage = IntelligenceSettingsPage.PROFILE },
                     onAutoPlay = { intelligencePage = IntelligenceSettingsPage.AUTOPLAY })
                 return@SettingsPageLayout
