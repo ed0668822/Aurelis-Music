@@ -61,8 +61,15 @@ def run_seed(spec, trial, dataset):
     generation = parent["generation"]
     if generation["seed"] != seed or generation["method"] != "balanced":
         raise ValueError("Refinement parent mismatch")
-    frozen = Ranker(len(parent["tags"]), "balanced", generation.get("width")).eval()
-    frozen.load_state_dict(parent["best"]["state"])
+    warm = Ranker(len(parent["tags"]), "balanced", generation.get("width")).eval()
+    warm.load_state_dict(parent["best"]["state"])
+    approved_sha = trial.get("approved_sha", trial["warm_sha"])
+    approved = torch.load(input_hash("checkpoint.pt", approved_sha), map_location="cpu", weights_only=True)
+    approved_gen = approved["generation"]
+    if approved_gen["seed"] != seed or approved_gen["method"] != "balanced":
+        raise ValueError("Approved checkpoint identity mismatch")
+    frozen = Ranker(len(approved["tags"]), "balanced", approved_gen.get("width")).eval()
+    frozen.load_state_dict(approved["best"]["state"])
     model = Ranker(len(tags), "balanced", 256)
     warm_start(model, tags, seed, trial["warm_sha"])
     train, validation = groups["train"], groups["validation"]
@@ -72,11 +79,16 @@ def run_seed(spec, trial, dataset):
     model.eval()
     with torch.no_grad():
         original = frozen(vx)[1].numpy()
-        np.testing.assert_allclose(model(vx)[1].numpy(), original, atol=1e-6, rtol=1e-5)
-    zero = paired(original, ced, vy, va)
+        start = warm(vx)[1].numpy()
+        np.testing.assert_allclose(model(vx)[1].numpy(), start, atol=1e-6, rtol=1e-5)
+    zero = paired(start, ced, vy, va)
     best = dict(metrics=zero, state={k: v.detach().clone() for k, v in model.state_dict().items()})
     best_epoch = 0
     history = [dict(zero, epoch=0)]
+    def selection_score(vectors):
+        p = paired(vectors, original, vy, va)
+        return p["lower95"] if p["delta_recall10"] >= -spec["maximum_recall_loss"] else float("-inf")
+    best_score = selection_score(start) if spec.get("continuation") else zero["ndcg10"]
     optimizer = torch.optim.AdamW(model.parameters(), lr=spec["learning_rate"])
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="max", patience=4, factor=.5)
     train = torch.as_tensor(train)
@@ -110,9 +122,10 @@ def run_seed(spec, trial, dataset):
             candidate = model(vx)[1].numpy()
         current = paired(candidate, ced, vy, va)
         history.append(dict(current, epoch=epoch))
-        if current["ndcg10"] >= best["metrics"]["ndcg10"] + .001:
+        score = selection_score(candidate) if spec.get("continuation") else current["ndcg10"]
+        if score >= best_score + .001 and (not spec.get("continuation") or current["ndcg10"] >= zero["ndcg10"] - .001):
             best = dict(metrics=current, state={k: v.detach().clone() for k, v in model.state_dict().items()})
-            best_epoch = epoch
+            best_epoch, best_score = epoch, score
         scheduler.step(current["ndcg10"])
     model.load_state_dict(best["state"])
     model.eval()
@@ -124,7 +137,7 @@ def run_seed(spec, trial, dataset):
     torch.save(dict(generation=dict(method="balanced", seed=seed, width=256, data_sha=spec["data_sha"]),
                     tags=tags, best=best, epoch=spec["epochs"], best_epoch=best_epoch,
                     parent_sha=trial["warm_sha"], history=history), checkpoint)
-    return dict(seed=seed, parent_sha=trial["warm_sha"], epoch=spec["epochs"], best_epoch=best_epoch,
+    return dict(seed=seed, parent_sha=trial["warm_sha"], approved_sha=approved_sha, epoch=spec["epochs"], best_epoch=best_epoch,
                 parameters=sum(p.numel() for p in model.parameters()), optimizer_steps=steps,
                 epoch_zero_vs_ced=zero, candidate_vs_ced=against_ced, candidate_vs_parent=against_parent,
                 history=history)
@@ -132,7 +145,10 @@ def run_seed(spec, trial, dataset):
 
 def main(spec):
     intensive = spec.get("strategy") == "anchored-contrastive"
-    expected = (.0001, 48) if intensive else (.00003, 12)
+    continuation = spec.get("continuation") is True
+    expected = (.00005, 24) if continuation and intensive else ((.0001, 48) if intensive else (.00003, 12))
+    if continuation and (not intensive or any(not t.get("approved_sha") for t in spec["trials"])):
+        raise ValueError("Continuation requires frozen approved references")
     if spec["device"] != "cpu" or (spec["learning_rate"], spec["epochs"]) != expected:
         raise ValueError("Unexpected refinement budget")
     if intensive and not spec.get("deadline"):
