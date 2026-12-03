@@ -16,8 +16,13 @@ jobs:
         with:
           node-version: 24
       - run: npm ci --prefix rooms
-      - run: npm test --prefix rooms
+      - name: Verify local server and private HTTP contract
+        run: npm test --prefix rooms
+      - name: Verify deployed Render room lifecycle
+        run: node --test rooms/server.test.mjs
         env:
           PARTY_TEST_ORIGIN: https://aurelis-listen-together.onrender.com
 
       - run: node rooms/cloudflare-smoke.mjs
+        env:
+          CLOUDFLARE_ROOMS_METRICS_TOKEN: ${{ secrets.CLOUDFLARE_ROOMS_METRICS_TOKEN }}

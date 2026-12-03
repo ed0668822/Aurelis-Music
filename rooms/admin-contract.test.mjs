@@ -1,0 +1,35 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {once} from 'node:events';
+import {createService} from './server.mjs';
+
+test('HTTP contract: health, version, capacity and private metrics across migration', {timeout:15000},async t=>{
+ const names=['ROOMS_METRICS_TOKEN','REQUIRE_ROOMS_METRICS_AUTH','RENDER_GIT_COMMIT'];
+ const original=Object.fromEntries(names.map(k=>[k,process.env[k]]));
+ for(const k of names)delete process.env[k];
+ t.after(()=>{for(const k of names){if(original[k]===undefined)delete process.env[k];else process.env[k]=original[k]}});
+ const server=createService().listen(0,'127.0.0.1');
+ await once(server,'listening');t.after(()=>new Promise(resolve=>server.close(resolve)));
+ const base='http://127.0.0.1:'+server.address().port, secret='A'.repeat(43);
+ const get=(p,token)=>fetch(base+p,{signal:AbortSignal.timeout(3000),redirect:'error',headers:token?{Authorization:'Bearer '+token}:{}});
+ const health=async()=>{const r=await get('/healthz');assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'no-store');return r.json()};
+ assert.deepEqual(await health(),{ok:true,provider:'render',healthSchema:1,release:null});
+ process.env.RENDER_GIT_COMMIT='b'.repeat(40);assert.equal((await health()).release,'b'.repeat(40));
+ process.env.RENDER_GIT_COMMIT='invalid';assert.equal((await health()).release,null);
+ assert.equal((await get('/admin/metrics')).status,503);
+ assert.equal((await get('/metrics')).status,200);
+ process.env.ROOMS_METRICS_TOKEN=secret;
+ assert.equal((await get('/admin/metrics')).status,401);
+ assert.equal((await get('/admin/metrics','B'.repeat(43))).status,401);
+ const r=await get('/admin/metrics',secret);
+ assert.equal(r.status,200);assert.equal(r.headers.get('cache-control'),'no-store');
+ assert.deepEqual(await r.json(),{activeRooms:0,connectedMembers:0});
+ process.env.REQUIRE_ROOMS_METRICS_AUTH='true';
+ assert.equal((await get('/metrics')).status,401);
+ assert.equal((await get('/metrics',secret)).status,200);
+ const capacity=await (await get('/capacity')).json();
+ assert.equal(capacity.schemaVersion,1);assert.equal(capacity.provider,'render');assert.equal(capacity.acceptingNewRooms,true);
+ delete process.env.ROOMS_METRICS_TOKEN;
+ assert.equal((await get('/metrics')).status,503);
+ assert.equal((await get('/healthz')).status,200);
+});

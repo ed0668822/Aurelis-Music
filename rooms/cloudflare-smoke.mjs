@@ -4,7 +4,7 @@ import {WebSocket} from 'ws';
 
 const origin='https://rooms.aurelis-together.workers.dev';
 const call=async(path,options={})=>{
-  const response=await fetch(origin+path,{...options,signal:AbortSignal.timeout(20000)});
+  const response=await fetch(origin+path,{...options,redirect:'error',signal:AbortSignal.timeout(20000)});
   assert.ok(response.ok, 'Unexpected HTTP '+response.status+' at '+path.split('/').at(-1));
   return response.json();
 };
@@ -32,7 +32,14 @@ try {
   const guest=await post('/api/parties/'+host.code+'/join',person());memberships.push(guest);
   assert.equal(guest.code,host.code);
   sockets.push(await connected(host),await connected(guest));
-  const metrics=await call('/metrics');
+  // Explicit opt-in after the private production endpoint is configured.
+  // Never send a production secret to a different provider.
+  const secret=process.env.CLOUDFLARE_ROOMS_METRICS_TOKEN;
+  const metrics=secret?await call('/admin/metrics',{headers:{Authorization:'Bearer '+secret}}):await call('/metrics');
+  if(secret){
+    const rejected=await fetch(origin+'/admin/metrics',{redirect:'error',signal:AbortSignal.timeout(10000)});
+    assert.equal(rejected.status,401);
+  }else console.log('Private production metrics authentication not tested: credential not configured for this workflow.');
   assert.deepEqual(Object.keys(metrics).sort(),['activeRooms','connectedMembers']);
   assert.ok(metrics.activeRooms>=1 && metrics.connectedMembers>=2);
   const first=sockets.shift();first.close();
