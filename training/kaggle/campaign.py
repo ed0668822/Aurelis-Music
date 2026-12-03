@@ -436,6 +436,8 @@ def main():
                     state["context"]["status"] = "INVALID_OUTPUT"
                 state["context_failure"] = state["context"]
                 state["context"] = None
+                if state.get("acceleration_plan"):
+                    stage_status(state, cfg)
                 persist(state,"Record terminal musical context job independently")
         if state.get("parallel"):
             try:
@@ -445,7 +447,9 @@ def main():
                     raise
                 state["parallel_failure"] = state["parallel"]
                 state["parallel"] = None
-                persist(state, "Record failed CPU prefetch while retaining the active GPU job")
+                if state.get("acceleration_plan"):
+                    stage_status(state, cfg)
+                persist(state, "Record terminal CPU job and preserve independent work")
         if state["armed"] and not state.get("blocked"):
             independent = context_job(state,cfg)
             if independent:
