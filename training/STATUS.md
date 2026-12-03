@@ -1,8 +1,8 @@
 # Aurelis Intelligence Beta
 
-- Gestor armado
+- Gestor en pausa
 - Etapa actual: campaign
-- Motivo: Reconcile the completed GPU notebook without resubmitting
+- Motivo: Campaign request failed (KeyError, HTTP None)
 - GPU imputada al presupuesto: 5.33 h
 - GPU reservada: 0.00 h
 - Cuota libre observada antes de la última solicitud: 29.90 h
