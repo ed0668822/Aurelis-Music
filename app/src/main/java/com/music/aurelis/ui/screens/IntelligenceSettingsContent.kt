@@ -150,13 +150,13 @@ internal fun IntelligenceProfileContent(
     var detailsExpanded by rememberSaveable(snapshot.resetEpoch) { mutableStateOf(true) }
 
     MusicProfileHeader(displayName, avatarUrl, rows.size, reduceMotion)
-    StudioLearningOverview(snapshot, reduceMotion, onLearning)
     SettingsGroup(topSpacing = 8.dp) {
         SettingsRow(icon = Icons.Rounded.BarChart, title = stringResource(R.string.intelligence_studio_learning_signals), onClick = onLearning)
     }
     IntelligenceMemoryPanel(snapshot)
     StudioMemoryExplorer(snapshot)
     StudioPersonalDetails()
+    StudioLearningOverview(snapshot, reduceMotion, onLearning)
     summary?.let { taste ->
         if (taste.preferred.isNotEmpty() || taste.albums.isNotEmpty()) {
             SettingsGroup(header = stringResource(R.string.intelligence_personalization)) {
@@ -643,6 +643,18 @@ internal fun IntelligenceAdvancedContent(
     performance: IntelligencePerformanceMode,
     onDiagnostics: () -> Unit,
 ) {
+    SettingsGroup(topSpacing = 12.dp) {
+        if (!modelReady) {
+            SettingsRow(
+                icon = Icons.Rounded.AutoAwesome,
+                title = stringResource(R.string.intelligence_dashboard_model_name),
+                subtitle = stringResource(R.string.intelligence_model_bundled_inactive),
+                subtitleMaxLines = Int.MAX_VALUE,
+            )
+            RowDivider()
+        }
+        SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_studio_engine_status), onClick = onDiagnostics)
+    }
     SettingsGroup(header = stringResource(R.string.intelligence_personalization), topSpacing = 12.dp) {
         SettingsRow(
             icon = Icons.Rounded.LibraryMusic, title = stringResource(R.string.intelligence_home),
@@ -686,18 +698,7 @@ internal fun IntelligenceAdvancedContent(
             modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
         )
     }
-    SettingsGroup(topSpacing = 12.dp) {
-        if (!modelReady) {
-            SettingsRow(
-                icon = Icons.Rounded.AutoAwesome,
-                title = stringResource(R.string.intelligence_dashboard_model_name),
-                subtitle = stringResource(R.string.intelligence_model_bundled_inactive),
-                subtitleMaxLines = Int.MAX_VALUE,
-            )
-            RowDivider()
-        }
-        SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_studio_engine_status), onClick = onDiagnostics)
-    }
+
 }
 
 @Composable
@@ -1032,12 +1033,6 @@ internal fun StudioLearningOverview(snapshot: IntelligenceSnapshot, reduceMotion
         .filter { it.isNotBlank() && it !in setOf("unknown artist", "<unknown>") }.distinct().size }
     Text(stringResource(R.string.intelligence_knowledge), Modifier.padding(horizontal = ROW_INSET, vertical = 10.dp)
         .semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-    StudioMetricGrid(listOf(
-        StudioMetric(R.string.intelligence_v2_remembered, total.toLong()),
-        StudioMetric(R.string.intelligence_v2_acoustic, acoustic.toLong()),
-        StudioMetric(R.string.intelligence_v2_examples, (trained?.examples ?: 0).toLong()),
-        StudioMetric(R.string.artists, artists.toLong()),
-    ), onDetails, reduceMotion)
     val fraction = if (total == 0) 0f else acoustic.toFloat() / total
     val progress by animateFloatAsState(fraction, animationSpec = if (reduceMotion) snap() else tween(360), label = "acoustic coverage")
     SettingsGroup(topSpacing = 8.dp) {
@@ -1058,6 +1053,12 @@ internal fun StudioLearningOverview(snapshot: IntelligenceSnapshot, reduceMotion
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+    StudioMetricGrid(listOf(
+        StudioMetric(R.string.intelligence_v2_remembered, total.toLong()),
+        StudioMetric(R.string.intelligence_v2_acoustic, acoustic.toLong()),
+        StudioMetric(R.string.intelligence_v2_examples, (trained?.examples ?: 0).toLong()),
+        StudioMetric(R.string.artists, artists.toLong()),
+    ), onDetails, reduceMotion)
 }
 
 /** Home is a compact overview. All detailed signals and controls live in their own destinations. */

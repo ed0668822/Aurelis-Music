@@ -42,7 +42,6 @@ internal fun StudioMemoryExplorer(snapshot: IntelligenceSnapshot) {
     SettingsGroup(topSpacing = 8.dp) {
         SettingsRow(
             title = stringResource(R.string.studio_memory_explore),
-            value = snapshot.tracks.size.toString(),
             onClick = { open = true },
         )
     }

@@ -4,9 +4,11 @@ package com.music.aurelis
 
 import android.app.UiAutomation
 import android.content.res.Configuration
+import android.graphics.Rect
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
+import android.os.ParcelFileDescriptor
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -272,7 +274,7 @@ class SettingsNavigationInstrumentedTest {
         do {
             val root = automation.rootInActiveWindow
             if (findClickable(root, label)?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true) return
-            scrollForward(root)
+            swipeStudioContent(automation, root)
             SystemClock.sleep(200)
         } while (SystemClock.uptimeMillis() < deadline)
         throw AssertionError("No visible, clickable control labelled '$label' after scrolling")
@@ -284,10 +286,21 @@ class SettingsNavigationInstrumentedTest {
         do {
             val root = automation.rootInActiveWindow
             if (hasText(root, label)) return
-            scrollForward(root)
+            swipeStudioContent(automation, root)
             SystemClock.sleep(200)
         } while (SystemClock.uptimeMillis() < deadline)
         throw AssertionError("No visible text labelled '$label' after scrolling")
+    }
+
+    private fun swipeStudioContent(automation: UiAutomation, root: AccessibilityNodeInfo?) {
+        if (root == null) return
+        val screen = Rect().also(root::getBoundsInScreen)
+        if (screen.isEmpty) return
+        val from = screen.top + (screen.height() * 0.73).toInt()
+        val to = screen.top + (screen.height() * 0.42).toInt()
+        val x = screen.centerX()
+        val gesture = automation.executeShellCommand("input swipe $x $from $x $to 280")
+        ParcelFileDescriptor.AutoCloseInputStream(gesture).use { it.readBytes() }
     }
 
     private fun awaitText(label: String) {
