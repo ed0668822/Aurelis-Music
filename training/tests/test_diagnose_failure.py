@@ -3,7 +3,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "kaggle"))
-from diagnose_failure import classify
+from diagnose_failure import classify, safe_probe
 
 
 class FailureDiagnosticsTests(unittest.TestCase):
@@ -28,3 +28,11 @@ class FailureDiagnosticsTests(unittest.TestCase):
         self.assertEqual(result["exit_statuses"], [1])
         self.assertEqual(result["process_stages"], ["ranking_worker"])
         self.assertNotIn("secret", str(result))
+
+    def test_probe_summary_does_not_publish_private_fields(self):
+        result = safe_probe(dict(passed=False, optimizer_steps=0, checks=[
+            dict(seed=2601, passed=False, stage="data", error_type="ValueError",
+                 private="not published")]))
+        self.assertEqual(result["checks"][0]["stage"], "data")
+        self.assertEqual(result["checks"][0]["error_type"], "ValueError")
+        self.assertNotIn("private", str(result))

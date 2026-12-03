@@ -53,10 +53,45 @@ def classify(log):
     }
 
 
+def safe_probe(result):
+    stages = {"data", "warm_start", "validation_forward", "train_fold_backward", "complete"}
+    return {"passed": result["passed"], "optimizer_steps": result["optimizer_steps"],
+            "checks": [{"seed": item["seed"], "passed": item["passed"],
+                        "stage": item["stage"] if item.get("stage") in stages else "unknown",
+                        "error_type": item["error_type"] if item.get("error_type") in EXCEPTIONS else
+                                      ("unknown" if not item["passed"] else None)}
+                       for item in result["checks"]]}
+
+
 def main():
-    from campaign import require_private, api
+    from campaign import require_private, api, fetch_outputs
+    from tempfile import TemporaryDirectory
 
     state = json.loads(Path("training/status.json").read_text())
+    # Prefer the latest real-input preflight, including a completed result
+    # not yet reconciled by the autonomous manager. Never submit a notebook.
+    probes = [row for row in state["jobs"].values()
+              if row["spec"]["kind"] == "probe"]
+    pending = state.get("parallel") or {}
+    if pending.get("spec", {}).get("kind") == "probe":
+        probes.append(pending)
+    if probes:
+        probe = max(probes, key=lambda row: row.get("created", ""))
+        try:
+            require_private(probe["ref"])
+            status = api.kernels_status(probe["ref"]).status.name
+            if status == "COMPLETE":
+                with TemporaryDirectory() as directory:
+                    result, _ = fetch_outputs(probe, Path(directory))
+                print(json.dumps({"probe_id": probe["id"], **safe_probe(result)}, sort_keys=True))
+                report = classify(api.kernels_logs(probe["ref"]))
+                print(json.dumps({"probe_id": probe["id"], **report}, sort_keys=True))
+                return
+            print(json.dumps({"probe_id": probe["id"], "status": status}))
+            return
+        except Exception as exc:
+            print(json.dumps({"probe_retrieval_error": type(exc).__name__}))
+            raise SystemExit(1) from None
     job = state.get("parallel_failure") or {}
     ref = job.get("ref", "")
     owner = state.get("owner", "")
