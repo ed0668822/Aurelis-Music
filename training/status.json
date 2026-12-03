@@ -44,7 +44,7 @@
       "target": 1000,
       "work_seconds": 600
     },
-    "status": "INTENT",
+    "status": "ACCEPTED",
     "timeout_seconds": 900
   },
   "dataset_level": 0,
