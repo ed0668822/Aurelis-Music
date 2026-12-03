@@ -2,7 +2,7 @@ name: Kaggle private Neural Core pilot
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/kaggle-train.yml']
+    paths: ['.github/workflows/kaggle-train.yml', 'training/kaggle/submit.py']
   workflow_dispatch:
     inputs:
       stage:
