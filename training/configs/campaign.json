@@ -51,5 +51,9 @@
     "failed_id": "e2c7198ef23616f2a3bf",
     "tracks": 3174,
     "width": 896
+  },
+  "compact_recovery": {
+    "failed_id": "2d08b96e73cbd84d57fe",
+    "tracks": 3174
   }
 }
