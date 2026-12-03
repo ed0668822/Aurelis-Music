@@ -25,7 +25,11 @@ export function createService() {
       res.end(JSON.stringify(body));
     };
     try {
-      if (req.method === 'GET' && req.url === '/healthz') return json(200,{ok:true});
+      if (req.method === 'GET' && req.url === '/healthz') return json(200,{ok:true,provider:'render'});
+      if (req.method === 'GET' && req.url === '/metrics') {
+        const active = [...rooms.values()].map(p => p.members().filter(m => m.connected).length).filter(n => n > 0);
+        return json(200,{activeRooms:active.length,connectedMembers:active.reduce((a,b)=>a+b,0)});
+      }
       const invite = /^\/invite\/([A-Z0-9]{6})$/i.exec(req.url);
       if (req.method === 'GET' && invite) {
         const code = invite[1].toUpperCase();
