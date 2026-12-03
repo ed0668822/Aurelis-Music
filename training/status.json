@@ -1923,7 +1923,8 @@
     }
   },
   "owner": "emmanuel503xd",
-  "parallel": {
+  "parallel": null,
+  "parallel_failure": {
     "created": "2026-12-03T17:43:30+00:00",
     "id": "e2c7198ef23616f2a3bf",
     "misses": 0,
@@ -1976,7 +1977,7 @@
       ],
       "work_seconds": 1800
     },
-    "status": "ACCEPTED",
+    "status": "ERROR",
     "timeout_seconds": 2400
   },
   "phase": "trial",
