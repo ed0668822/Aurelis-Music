@@ -20,33 +20,11 @@
   "armed": true,
   "blocked": false,
   "catalog_recovered": true,
-  "charged_gpu_seconds": 19200,
+  "charged_gpu_seconds": 22200,
   "context": null,
   "dataset_level": 0,
   "evaluation": null,
-  "expansion": {
-    "created": "2026-12-03T22:07:24+00:00",
-    "id": "60dd2aa15343adc7daaf",
-    "misses": 0,
-    "ref": "emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf/1",
-    "reserved_seconds": 3000,
-    "spec": {
-      "campaign_id": "aurelis-beta-20261203T220345Z",
-      "deadline": "2026-12-03T23:03:45+00:00",
-      "device": "cuda",
-      "kind": "prepare",
-      "parent_hash": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
-      "purpose": "campaign-new-fma",
-      "sources": [
-        "emmanuel503xd/aurelis-v3-prepare-a8077d2e3f5a/1",
-        "emmanuel503xd/aurelis-intelligence-prepare-445458a002086636e241/1"
-      ],
-      "target": 3400,
-      "work_seconds": 950
-    },
-    "status": "COMPLETE",
-    "timeout_seconds": 1500
-  },
+  "expansion": null,
   "experiment": 0,
   "failed_expansions": {
     "e26e3eaf25b8e250f264": {
@@ -3484,6 +3462,68 @@
       },
       "status": "COMPLETE",
       "timeout_seconds": 21600
+    },
+    "60dd2aa15343adc7daaf": {
+      "created": "2026-12-03T22:07:24+00:00",
+      "finished": "2026-12-03T22:15:42+00:00",
+      "id": "60dd2aa15343adc7daaf",
+      "misses": 0,
+      "ref": "emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf/1",
+      "reserved_seconds": 3000,
+      "result": {
+        "archive_reader": "zipfile",
+        "archived_tracks": 304,
+        "artist_split": {
+          "test": 51,
+          "train": 2769,
+          "validation": 51
+        },
+        "cached_tracks": 3174,
+        "counters": {
+          "archive_fallback": 0,
+          "artists_in_archive": 1,
+          "catalog_metadata": 381,
+          "decoded": 1,
+          "eligible_metadata": 1,
+          "present_in_archive": 1,
+          "queued_tracks": 1,
+          "reader_probes": 1
+        },
+        "distinct_artists": {
+          "test": 51,
+          "train": 439,
+          "validation": 51
+        },
+        "encoder_sha256": "a5cbed99d4c99f5b30b43c6ce5a2d6b2c70833cc66885139f4f0d48c3a3b2929",
+        "execution_provider": "CUDAExecutionProvider",
+        "ready": false,
+        "time_limited": false,
+        "tracks": 3175,
+        "wall_seconds": 23.746788767999988,
+        "workers": 2
+      },
+      "sha256": {
+        "campaign_result.json": "5ea23705ca6825aded85e9c3223aae64c8e93bb51f3c96d2198d6bef7cf76e09",
+        "data_manifest.json": "a1d6351fdc1168362eece920c2d6ccc8943bd323a08be877dc6bf3d9204ce5e3",
+        "features.npz": "9077d7f0b6df2926dd29de9ad81d806df8fdef611079392b124591fb0eb7a043",
+        "partitions.json": "cd2b63ceeb1fe8da1f86f4781a9b598a486c352b8e43054bfbc14f0571d8a79d"
+      },
+      "spec": {
+        "campaign_id": "aurelis-beta-20261203T220345Z",
+        "deadline": "2026-12-03T23:03:45+00:00",
+        "device": "cuda",
+        "kind": "prepare",
+        "parent_hash": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
+        "purpose": "campaign-new-fma",
+        "sources": [
+          "emmanuel503xd/aurelis-v3-prepare-a8077d2e3f5a/1",
+          "emmanuel503xd/aurelis-intelligence-prepare-445458a002086636e241/1"
+        ],
+        "target": 3400,
+        "work_seconds": 950
+      },
+      "status": "COMPLETE",
+      "timeout_seconds": 1500
     },
     "7056b7e3ea6606074863": {
       "created": "2026-12-03T05:07:30+00:00",
@@ -8364,15 +8404,19 @@
   "schema": 1,
   "two_hour_campaign": {
     "baseline": "d3176adf6fbba7439215ad9ae694abfeac11401d",
+    "data_notebook": "emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf/1",
+    "dataset_hash": "9077d7f0b6df2926dd29de9ad81d806df8fdef611079392b124591fb0eb7a043",
     "deadline": "2026-12-04T00:03:45+00:00",
     "id": "aurelis-beta-20261203T220345Z",
     "kaggle_status": "complete",
+    "new_recordings": 1,
     "notebook": "emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf/1",
     "optimizer_steps": null,
     "parent": "445458a002086636e241",
     "stage": "campaign-new-fma",
     "target": 3400,
     "validation_cutoff": "2026-12-03T23:03:45+00:00",
+    "verified_recordings": 3175,
     "warm": "994cb130849117b8c2b6"
   },
   "validated_progress_percent": 50.0
