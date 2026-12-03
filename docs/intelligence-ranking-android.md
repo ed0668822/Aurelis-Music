@@ -1,6 +1,6 @@
 # Aurelis Intelligence Beta · preparación de ranking en Android
 
-El ranking candidato consume un tensor FP32 `ced_embedding` de forma `[1,256]`, la media de dos cortes CED-Mini de 10 s conforme al manifiesto del entrenamiento. Produce `tag_logits` y `vector`. La dimensión de salida depende del método y deberá venir en el manifiesto del candidato aprobado. El Android actual conserva su ruta determinista y los modelos auxiliares de AutoMix.
+El ranking candidato consume un tensor FP32 `ced_embedding` de forma `[1,256]`, la media de dos cortes CED-Mini de 10 s conforme al manifiesto del entrenamiento. Produce `tag_logits` y `vector`. El balanceado aprobado devuelve 98 logits de etiquetas y un vector de 256 dimensiones. `BalancedMusicRanker` comprueba el hash y las formas, y solicita un hilo del presupuesto compartido antes de cargar o consultar la sesión. El Android actual conserva su ruta determinista y los modelos auxiliares de AutoMix.
 
 ## Comprobación de integración
 
@@ -14,7 +14,7 @@ La cabeza de ranking y el núcleo completo son entregables distintos. El modelo 
 
 ## Prueba numérica en ARM64
 
-La prueba instrumental `RankingOnnxArm64Test` usa un candidato aprobado y casos numéricos fijos. Las salidas de CPU se generan mediante `python training/android/ranking_fixture.py candidate.onnx SHA256 fixture.json` en un entorno con NumPy y ONNX Runtime. Las entradas de esta prueba validan el contrato del runtime.
+La prueba instrumental `RankingOnnxArm64Test` ejercita el runtime de Android con el candidato balanceado aprobado y casos numéricos fijos. Las salidas de CPU se generan mediante `python training/android/ranking_fixture.py candidate.onnx SHA256 fixture.json` en un entorno con NumPy y ONNX Runtime. Las entradas de esta prueba validan el contrato del runtime.
 
 Compilar e instalar la APK Dev Debug ARM64 y su APK de instrumentación. Copiar `candidate.onnx` y `fixture.json` a `files/ranking-verification/` usando `adb exec-in run-as com.dev.aurelis`. Ejecutar la clase con `adb shell am instrument -w -e class com.music.aurelis.intelligence.RankingOnnxArm64Test -e aurelisRankerSha256 SHA256 com.dev.aurelis.test/androidx.test.runner.AndroidJUnitRunner`. Repetir con cada empaquetado candidato del runtime. Los archivos temporales se mantienen fuera de Git.
 
