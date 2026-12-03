@@ -2412,7 +2412,7 @@
         }
       ]
     },
-    "status": "INTENT",
+    "status": "ACCEPTED",
     "timeout_seconds": 600
   },
   "parallel_failure": {
