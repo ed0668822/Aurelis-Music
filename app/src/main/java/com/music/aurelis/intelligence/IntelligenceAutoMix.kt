@@ -56,6 +56,7 @@ internal object IntelligenceAutoMix {
         plan: TransitionPlan,
         outgoing: TrackAnalysis,
         incoming: TrackAnalysis,
+        acousticAffinity: Double? = null,
     ): Float {
         if (profile == null || profile.revision != revision || plan.blocked ||
             plan.transitionStyle != TransitionStyle.DJ_BLEND || !plan.phaseLock || !plan.bassSwap ||
@@ -70,7 +71,9 @@ internal object IntelligenceAutoMix {
         val gridSupport = ((weakerGrid - MIN_ANALYSIS_CONFIDENCE) / (1.0 - MIN_ANALYSIS_CONFIDENCE))
             .coerceIn(0.0, 1.0)
         val voiceSupport = (1.0 - plan.vocalOverlap / MAX_LOW_CONFLICT_OVERLAP).coerceIn(0.0, 1.0)
-        return preference * ((0.5 + 0.5 * gridSupport) * voiceSupport).toFloat()
+        val acousticSupport = acousticAffinity?.takeIf { it.isFinite() && it in 0.0..1.0 }
+            ?.let { .75 + .25 * it } ?: 1.0
+        return preference * ((0.5 + 0.5 * gridSupport) * voiceSupport * acousticSupport).toFloat()
     }
 
     private fun measured(analysis: TrackAnalysis): Boolean =

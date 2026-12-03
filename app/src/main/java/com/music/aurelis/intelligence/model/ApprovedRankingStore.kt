@@ -9,6 +9,9 @@ import android.system.ErrnoException
 import android.system.Os
 import java.io.File
 import java.io.IOException
+import java.security.MessageDigest
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -17,6 +20,21 @@ internal object ApprovedRankingStore {
     const val VERSION = 1
     const val PARAMETERS = 156_770
     const val MAX_BYTES = 1_000_000L
+
+    private val installed = MutableStateFlow(false)
+    val verifiedInstallation = installed.asStateFlow()
+
+    suspend fun refresh(context: Context) = withContext(Dispatchers.IO) {
+        val current = file(context)
+        installed.value = try {
+            if (!current.isFile || current.length() !in 1..MAX_BYTES) false else {
+                val digest = MessageDigest.getInstance("SHA-256").digest(current.readBytes())
+                digest.joinToString("") { "%02x".format(it.toInt() and 0xff) } == BalancedMusicRanker.SHA256
+            }
+        } catch (_: IOException) {
+            false
+        }
+    }
 
     fun file(context: Context): File =
         File(context.noBackupFilesDir, "intelligence/ranking-v$VERSION.onnx")
@@ -46,6 +64,7 @@ internal object ApprovedRankingStore {
             }
             BalancedMusicRanker.open(staged)?.use { } ?: return@withContext false
             Os.rename(staged.absolutePath, current.absolutePath)
+            installed.value = true
             true
         } catch (_: IOException) {
             false

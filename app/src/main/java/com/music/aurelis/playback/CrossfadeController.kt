@@ -363,6 +363,11 @@ class CrossfadeController(
     private var tickerJob: Job? = null
     private var intelligenceMixJob: Job? = null
     @Volatile private var intelligenceMixProfile: IntelligenceAutoMixProfile? = null
+    private class RankingPair(val outgoing: List<Float>, val incoming: List<Float>) {
+        @Volatile var affinity: Double? = null
+    }
+    private var rankingPair: RankingPair? = null
+    private var rankingPairJob: Job? = null
 
     /** Length of the transition in flight, in ms. Fixed when it begins. */
     private var fadeMs = 0L
@@ -951,6 +956,9 @@ class CrossfadeController(
         intelligenceMixJob?.cancel()
         intelligenceMixJob = null
         intelligenceMixProfile = null
+        rankingPairJob?.cancel()
+        rankingPairJob = null
+        rankingPair = null
         loopBuildJob?.cancel()
         loopAlignJob?.cancel()
         loopSession?.let {
@@ -1308,6 +1316,7 @@ class CrossfadeController(
             AppSettings.intelligencePerformance.value != IntelligencePerformanceMode.REDUCED
         val intelligenceEase = if (intelligenceMixEligible) IntelligenceAutoMix.renderEase(
             intelligenceMixProfile, IntelligenceMemory.snapshot.value.revision, plan, currentAnalysis, nextAnalysis,
+            approvedMixAffinity(currentAnalysis.approvedRankingVector, nextAnalysis.approvedRankingVector),
         ) else 0f
         // One line per distinct verdict rather than one per 250ms tick, so the
         // log says what the planner decided for this pair without burying it.
@@ -3455,6 +3464,19 @@ class CrossfadeController(
     }
 
     // ---- Numbers ------------------------------------------------------------
+
+    private fun approvedMixAffinity(outgoing: List<Float>, incoming: List<Float>): Double? {
+        if (outgoing.isEmpty() || incoming.isEmpty()) return null
+        val previous = rankingPair
+        if (previous?.outgoing === outgoing && previous.incoming === incoming) return previous.affinity
+        rankingPairJob?.cancel()
+        val pair = RankingPair(outgoing, incoming)
+        rankingPair = pair
+        rankingPairJob = scope.launch(Dispatchers.Default) {
+            pair.affinity = com.music.aurelis.intelligence.AcousticTasteProfile.approvedSimilarity(outgoing, incoming)
+        }
+        return null
+    }
 
     private fun configuredFadeMs(): Long = AppSettings.crossfadeSeconds.value * 1000L
 

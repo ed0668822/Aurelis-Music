@@ -45,4 +45,14 @@ class AcousticTasteProfileTest {
         val profile = AcousticTasteProfile.fit(listOf(LearnedTrack("A", plays = 20, rating = -1, acoustic = audio)))
         assertTrue(profile.boost(audio) < 0.0)
     }
+
+    @Test
+    fun approvedAcousticVectorsAreBoundedAndFallBackWhenInvalid() {
+        val vector = List(256) { if (it == 0) 1f else 0f }
+        val opposite = vector.map { -it }
+        org.junit.Assert.assertEquals(1.0, AcousticTasteProfile.approvedSimilarity(vector, vector)!!, 0.0)
+        org.junit.Assert.assertEquals(0.0, AcousticTasteProfile.approvedSimilarity(vector, opposite)!!, 0.0)
+        org.junit.Assert.assertNull(AcousticTasteProfile.approvedSimilarity(vector, listOf(1f)))
+        org.junit.Assert.assertNull(AcousticTasteProfile.approvedSimilarity(vector, List(256) { Float.NaN }))
+    }
 }

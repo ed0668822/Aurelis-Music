@@ -173,7 +173,7 @@ import com.music.aurelis.data.scrobbling.LastFM
 import com.music.aurelis.data.listentogether.ListenTogether
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.IntelligenceMemory
-import com.music.aurelis.intelligence.model.BundledIntelligenceModel
+import com.music.aurelis.intelligence.model.ApprovedRankingStore
 import com.music.aurelis.playback.ReplayGainMode
 import com.music.aurelis.data.settings.AurelisFeatures
 import com.music.aurelis.data.settings.LocalProfile
@@ -327,7 +327,8 @@ fun SettingsScreen(
     val hideRecents by AppSettings.hideRecents.collectAsStateWithLifecycle()
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
     val intelligenceEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
-    val modelReady = BundledIntelligenceModel.runtimeReady
+    val modelReady by ApprovedRankingStore.verifiedInstallation.collectAsStateWithLifecycle()
+    LaunchedEffect(context.applicationContext) { ApprovedRankingStore.refresh(context.applicationContext) }
     val intelligenceHome by AppSettings.intelligenceHome.collectAsStateWithLifecycle()
     val intelligenceLibrary by AppSettings.intelligenceLibrary.collectAsStateWithLifecycle()
     val intelligenceAutoplay by AppSettings.intelligenceAutoplay.collectAsStateWithLifecycle()
