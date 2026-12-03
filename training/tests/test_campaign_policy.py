@@ -12,7 +12,9 @@ from notebook import build
 class CampaignPolicyTests(unittest.TestCase):
     def setUp(self):
         self.config = json.loads(Path("training/configs/campaign.json").read_text())
-        self.state = json.loads(Path("training/status.json").read_text())
+        self.state = dict(phase="preflight", active=None, armed=False, charged_gpu_seconds=0,
+                          dataset_level=0, experiment=0, jobs={}, progress={
+                              "automation": [], "training": [], "validation": [], "integration": []})
 
     def test_reservation_respects_both_limits(self):
         self.assertFalse(reserve(self.config,self.state,10800,1))
