@@ -339,6 +339,7 @@ fun SettingsScreen(
     var confirmClearIntelligence by remember { mutableStateOf(false) }
     var clearingIntelligence by remember { mutableStateOf(false) }
     var intelligencePage by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(null) }
+    var intelligenceLearningParent by rememberSaveable { mutableStateOf(IntelligenceSettingsPage.PROFILE) }
     val intelligenceDetailScroll = key(intelligencePage) { rememberScrollState() }
     val aiState = when {
         aiDiagnostics.storageError -> R.string.intelligence_storage_error
@@ -349,7 +350,7 @@ fun SettingsScreen(
     val closeIntelligencePage: () -> Unit = {
         intelligencePage = when (intelligencePage) {
             IntelligenceSettingsPage.DIAGNOSTICS -> IntelligenceSettingsPage.ADVANCED
-            IntelligenceSettingsPage.LEARNING -> IntelligenceSettingsPage.PROFILE
+            IntelligenceSettingsPage.LEARNING -> intelligenceLearningParent
             else -> null
         }
     }
@@ -668,9 +669,9 @@ fun SettingsScreen(
         } else Modifier,
         footer = {
             if (showIntelligenceNav) {
-                IntelligenceHubNavigation(intelligencePage, intelligenceNavHaze) { next ->
+                IntelligenceHubNavigation(intelligencePage, intelligenceNavHaze, intelligenceLearningParent) { next ->
                     val previous = when (intelligencePage) {
-                        IntelligenceSettingsPage.LEARNING -> IntelligenceSettingsPage.PROFILE
+                        IntelligenceSettingsPage.LEARNING -> intelligenceLearningParent
                         IntelligenceSettingsPage.DIAGNOSTICS, IntelligenceSettingsPage.AUTOPLAY,
                         IntelligenceSettingsPage.AUTOMIX -> IntelligenceSettingsPage.ADVANCED
                         else -> intelligencePage
@@ -695,8 +696,10 @@ fun SettingsScreen(
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.MEMORY -> {
-                StudioLearningOverview(learned, studioReduceMotion)
-                IntelligenceMemoryPanel(learned, compact = false)
+                StudioMemoryOverview(learned, studioReduceMotion) {
+                    intelligenceLearningParent = IntelligenceSettingsPage.MEMORY
+                    intelligencePage = IntelligenceSettingsPage.LEARNING
+                }
                 StudioMemoryExplorer(learned)
                 SettingsGroup(topSpacing = 12.dp) {
                     SettingsRow(title = stringResource(R.string.intelligence_v2_profile),
@@ -721,7 +724,11 @@ fun SettingsScreen(
                     reduceMotion = studioReduceMotion,
                     onReplay = onOpenReplay,
                     onClear = { confirmClearIntelligence = true },
-                    onLearning = { intelligencePage = IntelligenceSettingsPage.LEARNING },
+                    onLearning = {
+                        intelligenceLearningParent = IntelligenceSettingsPage.PROFILE
+                        intelligencePage = IntelligenceSettingsPage.LEARNING
+                    },
+                    onMemory = { intelligencePage = IntelligenceSettingsPage.MEMORY },
                 )
                 return@SettingsPageLayout
             }

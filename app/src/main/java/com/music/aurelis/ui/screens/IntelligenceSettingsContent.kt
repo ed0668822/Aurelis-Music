@@ -140,6 +140,7 @@ internal fun IntelligenceProfileContent(
     onReplay: () -> Unit,
     onClear: () -> Unit,
     onLearning: () -> Unit,
+    onMemory: () -> Unit,
 ) {
     val rows = snapshot.tracks.values
     val empty = stringResource(R.string.intelligence_no_data)
@@ -153,16 +154,23 @@ internal fun IntelligenceProfileContent(
         computed
     }
 
-    var detailsExpanded by rememberSaveable(snapshot.resetEpoch) { mutableStateOf(true) }
+    var detailsExpanded by rememberSaveable(snapshot.resetEpoch) { mutableStateOf(false) }
+    val counts = remember(snapshot.tracks) { IntelligenceProfileFacts.counts(snapshot.tracks) }
 
     MusicProfileHeader(displayName, avatarUrl, rows.size, reduceMotion)
+    StudioMetricGrid(listOf(
+        StudioMetric(R.string.intelligence_v2_remembered, counts.remembered),
+        StudioMetric(R.string.artists, counts.artists),
+        StudioMetric(R.string.like, counts.likes),
+        StudioMetric(R.string.dislike, counts.dislikes),
+    ), onClick = onMemory, reduceMotion = reduceMotion)
     SettingsGroup(topSpacing = 8.dp) {
         SettingsRow(icon = Icons.Rounded.BarChart, title = stringResource(R.string.intelligence_studio_learning_signals), onClick = onLearning)
+        RowDivider()
+        SettingsRow(icon = Icons.Rounded.Memory, title = stringResource(R.string.intelligence_memory_storage), onClick = onMemory)
     }
-    IntelligenceMemoryPanel(snapshot)
-    StudioMemoryExplorer(snapshot)
+    MusicProfileReplay(reduceMotion, onReplay)
     StudioPersonalDetails()
-    StudioLearningOverview(snapshot, reduceMotion, onLearning)
     summary?.let { taste ->
         if (taste.preferred.isNotEmpty() || taste.albums.isNotEmpty()) {
             SettingsGroup(header = stringResource(R.string.intelligence_personalization)) {
@@ -238,7 +246,6 @@ internal fun IntelligenceProfileContent(
             }
         }
     }
-    MusicProfileReplay(reduceMotion, onReplay)
     if (rows.isNotEmpty() || hasStorageError) {
         SettingsGroup {
             SettingsRow(icon = Icons.Rounded.DeleteSweep, title = stringResource(R.string.intelligence_clear),
@@ -780,11 +787,22 @@ internal fun IntelligenceDiagnosticsContent(
     val lastRun = diagnostics.lastRun.takeIf { it > 0L }?.let { DateFormat.getDateTimeInstance().format(Date(it)) } ?: empty
     if (learningOnly) {
         StudioLearningOverview(snapshot, reduceMotion)
+        SettingsGroup(header = stringResource(R.string.intelligence_training_readiness), topSpacing = 8.dp) {
+            SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(trainingState),
+                subtitle = stringResource(R.string.intelligence_training_readiness_description, positives, negatives),
+                subtitleMaxLines = Int.MAX_VALUE)
+            if (trained != null) {
+                RowDivider()
+                SettingsRow(title = stringResource(R.string.intelligence_v2_examples),
+                    value = NumberFormat.getIntegerInstance().format(trained.examples),
+                    subtitle = stringResource(R.string.studio_memory_examples, trained.positiveExamples, trained.negativeExamples))
+            }
+        }
     } else StudioMetricGrid(
         listOf(
             StudioMetric(R.string.intelligence_v2_home_runs, diagnostics.homeRuns),
             StudioMetric(R.string.intelligence_v2_autoplay_runs, diagnostics.autoplayRuns),
-            StudioMetric(R.string.intelligence_v2_examples, (trained?.examples ?: 0).toLong()),
+            StudioMetric(R.string.intelligence_v2_examples, trained?.examples?.toLong()),
             StudioMetric(R.string.intelligence_v2_acoustic, rows.count { it.acoustic != null }.toLong()),
         ), reduceMotion = reduceMotion,
     )
@@ -821,11 +839,13 @@ internal fun IntelligenceDiagnosticsContent(
             subtitleMaxLines = Int.MAX_VALUE,
         )
         RowDivider()
-        SettingsRow(icon = Icons.Rounded.BarChart, title = stringResource(R.string.intelligence_training_readiness),
-            subtitle = stringResource(trainingState) + "\n" +
-                stringResource(R.string.intelligence_training_readiness_description, positives, negatives),
-            subtitleMaxLines = Int.MAX_VALUE)
-        RowDivider()
+        if (!learningOnly) {
+            SettingsRow(icon = Icons.Rounded.BarChart, title = stringResource(R.string.intelligence_training_readiness),
+                subtitle = stringResource(trainingState) + "\n" +
+                    stringResource(R.string.intelligence_training_readiness_description, positives, negatives),
+                subtitleMaxLines = Int.MAX_VALUE)
+            RowDivider()
+        }
         SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_neural),
             subtitle = stringResource(R.string.intelligence_neural_description, rows.count { it.acoustic?.neural != null }) +
                 "\n" + stringResource(
@@ -877,6 +897,7 @@ internal fun IntelligenceDiagnosticsContent(
 internal fun IntelligenceHubNavigation(
     page: IntelligenceSettingsPage?,
     hazeState: HazeState,
+    learningParent: IntelligenceSettingsPage = IntelligenceSettingsPage.PROFILE,
     onSelect: (IntelligenceSettingsPage?) -> Unit,
 ) {
     val destinations = remember {
@@ -899,7 +920,7 @@ internal fun IntelligenceHubNavigation(
     }
     val selectedPage = when (page) {
         IntelligenceSettingsPage.DIAGNOSTICS -> IntelligenceSettingsPage.ADVANCED
-        IntelligenceSettingsPage.LEARNING -> IntelligenceSettingsPage.PROFILE
+        IntelligenceSettingsPage.LEARNING -> learningParent
         IntelligenceSettingsPage.AUTOPLAY, IntelligenceSettingsPage.AUTOMIX -> IntelligenceSettingsPage.ADVANCED
         else -> page
     }
@@ -1022,7 +1043,7 @@ private fun StudioEmblem(active: Boolean, reduceMotion: Boolean, memoryRevision:
     }
 }
 
-private data class StudioMetric(val label: Int, val value: Long)
+private data class StudioMetric(val label: Int, val value: Long?)
 
 @Composable
 private fun StudioAnimatedCount(value: Long, reduceMotion: Boolean, number: NumberFormat) {
@@ -1054,6 +1075,7 @@ private fun studioCardEntrance(index: Int, reduceMotion: Boolean): Modifier {
 private fun StudioMetricGrid(metrics: List<StudioMetric>, onClick: (() -> Unit)? = null, reduceMotion: Boolean = true) {
     val colors = MaterialTheme.colorScheme
     val number = remember { NumberFormat.getIntegerInstance() }
+    val unavailable = stringResource(R.string.intelligence_no_data)
     Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         metrics.chunked(2).forEachIndexed { rowIndex, pair ->
@@ -1066,7 +1088,9 @@ private fun StudioMetricGrid(metrics: List<StudioMetric>, onClick: (() -> Unit)?
                             .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        StudioAnimatedCount(metric.value, reduceMotion, number)
+                        if (metric.value != null) StudioAnimatedCount(metric.value, reduceMotion, number)
+                        else Text("—", style = MaterialTheme.typography.headlineMedium,
+                            modifier = Modifier.semantics { stateDescription = unavailable })
                         Text(stringResource(metric.label), style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant)
                     }
@@ -1085,16 +1109,17 @@ internal fun StudioLearningOverview(snapshot: IntelligenceSnapshot, reduceMotion
     val prepared by IntelligenceMemory.preparedProfile.collectAsStateWithLifecycle()
     val limit = IntelligenceBudget.resolve(context, performance).examples
     val trained = prepared?.takeIf { enabled && it.usableFor(snapshot, limit) }?.neural
-    val total = snapshot.tracks.size
-    val acoustic = remember(snapshot) { snapshot.tracks.values.count { it.acoustic != null } }
-    val artists = remember(snapshot) { snapshot.tracks.values.map { it.artist.trim().lowercase(Locale.ROOT) }
-        .filter { it.isNotBlank() && it !in setOf("unknown artist", "<unknown>") }.distinct().size }
+    val facts = remember(snapshot.tracks) { IntelligenceProfileFacts.counts(snapshot.tracks) }
+    val total = facts.remembered
+    val acoustic = facts.acoustic
+    val artists = facts.artists
     Text(stringResource(R.string.intelligence_knowledge), Modifier.padding(horizontal = ROW_INSET, vertical = 10.dp)
         .semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-    val fraction = if (total == 0) 0f else acoustic.toFloat() / total
-    val progress by animateFloatAsState(fraction, animationSpec = if (reduceMotion) snap() else tween(360), label = "acoustic coverage")
+    val fraction = facts.acousticCoverage
+    val progress by animateFloatAsState(fraction ?: 0f, animationSpec = if (reduceMotion) snap() else tween(360), label = "acoustic coverage")
     val coverageLabel = stringResource(R.string.intelligence_v2_coverage)
-    val counts = "$acoustic / $total"
+    val counts = if (fraction == null) stringResource(R.string.intelligence_no_data)
+        else NumberFormat.getPercentInstance().format(fraction.toDouble()) + " · $acoustic / $total"
     SettingsGroup(topSpacing = 8.dp) {
         Column(
             Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
@@ -1109,21 +1134,45 @@ internal fun StudioLearningOverview(snapshot: IntelligenceSnapshot, reduceMotion
                 Text(counts, style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = .12f))) {
-                Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight()
-                    .background(MaterialTheme.colorScheme.primary))
+            if (fraction != null) {
+                Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = .12f))) {
+                    Box(Modifier.fillMaxWidth(progress.coerceIn(0f, 1f)).fillMaxHeight()
+                        .background(MaterialTheme.colorScheme.primary))
+                }
             }
             Text(stringResource(R.string.intelligence_v2_coverage_note),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     StudioMetricGrid(listOf(
-        StudioMetric(R.string.intelligence_v2_remembered, total.toLong()),
-        StudioMetric(R.string.intelligence_v2_acoustic, acoustic.toLong()),
-        StudioMetric(R.string.intelligence_v2_examples, (trained?.examples ?: 0).toLong()),
-        StudioMetric(R.string.artists, artists.toLong()),
+        StudioMetric(R.string.intelligence_v2_remembered, total),
+        StudioMetric(R.string.intelligence_v2_acoustic, acoustic),
+        StudioMetric(R.string.intelligence_v2_examples, trained?.examples?.toLong()),
+        StudioMetric(R.string.artists, artists),
     ), onDetails, reduceMotion)
+}
+
+/** Memory inventory is distinct from Replay history and from examples actually used in fitting. */
+@Composable
+internal fun StudioMemoryOverview(snapshot: IntelligenceSnapshot, reduceMotion: Boolean, onLearning: () -> Unit) {
+    val facts = remember(snapshot.tracks) { IntelligenceProfileFacts.counts(snapshot.tracks) }
+    StudioMetricGrid(listOf(
+        StudioMetric(R.string.intelligence_v2_remembered, facts.remembered),
+        StudioMetric(R.string.intelligence_v2_acoustic, facts.acoustic),
+        StudioMetric(R.string.like, facts.likes),
+        StudioMetric(R.string.dislike, facts.dislikes),
+    ), reduceMotion = reduceMotion)
+    SettingsGroup(topSpacing = 8.dp) {
+        IntelligenceMemoryUsageRow(snapshot)
+        RowDivider()
+        SettingsRow(title = stringResource(R.string.intelligence_profile_updated),
+            value = facts.lastUpdated?.let { DateFormat.getDateTimeInstance().format(Date(it)) }
+                ?: stringResource(R.string.intelligence_no_data))
+        RowDivider()
+        SettingsRow(icon = Icons.Rounded.BarChart, title = stringResource(R.string.intelligence_studio_learning_signals),
+            onClick = onLearning)
+    }
 }
 
 /** Overview uses existing counters and never starts inference merely to fill a card. */

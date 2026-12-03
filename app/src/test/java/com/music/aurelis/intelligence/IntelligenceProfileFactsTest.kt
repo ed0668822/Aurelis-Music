@@ -6,9 +6,35 @@ package com.music.aurelis.intelligence
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class IntelligenceProfileFactsTest {
+    @Test fun emptyProfileHasNoCoverageOrTimestamp() {
+        val counts = IntelligenceProfileFacts.counts(emptyMap())
+        assertEquals(0L, counts.remembered)
+        assertEquals(0L, counts.acoustic)
+        assertNull(counts.acousticCoverage)
+        assertNull(counts.lastUpdated)
+    }
+
+    @Test fun coverageCountsRememberedTracksAndNormalizesArtists() {
+        val counts = IntelligenceProfileFacts.counts(mapOf(
+            "a" to LearnedTrack(" Artist ", plays = 3, rating = 1, last = 100, acoustic = AcousticSignature(bpm = 120.0)),
+            "b" to LearnedTrack("artist", skips = 2, rating = -1, last = 200),
+            "c" to LearnedTrack("<unknown>", plays = Int.MAX_VALUE),
+        ))
+        assertEquals(3L, counts.remembered)
+        assertEquals(1L, counts.acoustic)
+        assertEquals(1L, counts.artists)
+        assertEquals(1L, counts.likes)
+        assertEquals(1L, counts.dislikes)
+        assertEquals(Int.MAX_VALUE.toLong() + 3L, counts.plays)
+        assertEquals(2L, counts.skips)
+        assertEquals(200L, counts.lastUpdated)
+        assertEquals(1f / 3f, requireNotNull(counts.acousticCoverage), 0.00001f)
+    }
+
     @Test fun emptyProfileHasNoStoredPayload() {
         assertEquals(0L, IntelligenceProfileFacts.storedPayloadBytes(emptyMap()))
     }

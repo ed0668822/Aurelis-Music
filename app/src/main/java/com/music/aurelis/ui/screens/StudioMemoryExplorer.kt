@@ -23,6 +23,9 @@ import com.music.aurelis.intelligence.IntelligenceSnapshot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.text.DateFormat
+import java.text.NumberFormat
+import java.util.Date
 
 @Composable
 internal fun StudioMemoryExplorer(snapshot: IntelligenceSnapshot) {
@@ -33,7 +36,8 @@ internal fun StudioMemoryExplorer(snapshot: IntelligenceSnapshot) {
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     var undo by remember { mutableStateOf<IntelligenceMemory.MemoryUndo?>(null) }
-    var pending by remember { mutableStateOf<Set<String>?>(null) }
+    var pending by remember { mutableStateOf<Pair<Set<String>, Long>?>(null) }
+    val number = remember { NumberFormat.getIntegerInstance() }
     val scope = rememberCoroutineScope()
 
     SettingsGroup(topSpacing = 8.dp) {
@@ -53,18 +57,19 @@ internal fun StudioMemoryExplorer(snapshot: IntelligenceSnapshot) {
                     2 -> track.rating == -1
                     3 -> track.skips > 0
                     4 -> track.plays > 0
+                    5 -> track.acoustic != null
                     else -> true
                 }
         }
         if (filter == 4) matching.sortedByDescending { it.value.plays }
         else matching.sortedByDescending { it.value.last }
     }
-    fun edit(keys: Set<String>, rating: Int?) {
+    fun edit(keys: Set<String>, rating: Int?, expectedRevision: Long = snapshot.revision) {
         if (busy) return
         busy = true
         failed = false
         scope.launch {
-            undo = withContext(Dispatchers.IO) { IntelligenceMemory.editSelection(keys, rating, snapshot.revision) }
+            undo = withContext(Dispatchers.IO) { IntelligenceMemory.editSelection(keys, rating, expectedRevision) }
             failed = undo == null
             busy = false
             selectedId = null
@@ -110,11 +115,14 @@ internal fun StudioMemoryExplorer(snapshot: IntelligenceSnapshot) {
                         singleLine = true)
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(R.string.show_all, R.string.like, R.string.dislike,
-                            R.string.studio_memory_skipped, R.string.studio_memory_most_played).forEachIndexed { i, label ->
+                            R.string.studio_memory_skipped, R.string.studio_memory_most_played,
+                            R.string.intelligence_v2_acoustic).forEachIndexed { i, label ->
                             FilterChip(selected = filter == i, onClick = { filter = i },
                                 label = { Text(stringResource(label)) })
                         }
                     }
+                    Text("${number.format(rows.size)} / ${number.format(snapshot.tracks.size)}",
+                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (rows.isEmpty()) Text(stringResource(R.string.intelligence_no_data))
                     LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         items(rows, key = { it.key }) { (id, track) ->
@@ -133,6 +141,12 @@ internal fun StudioMemoryExplorer(snapshot: IntelligenceSnapshot) {
                     Text(selected.title ?: selected.artist, style = MaterialTheme.typography.headlineSmall)
                     Text(listOfNotNull(selected.artist, selected.album).joinToString(" · "))
                     Text(stringResource(R.string.studio_memory_counts, selected.plays, selected.skips))
+                    if (selected.last > 0L) {
+                        SettingsRow(title = stringResource(R.string.intelligence_profile_updated),
+                            value = DateFormat.getDateTimeInstance().format(Date(selected.last)))
+                    }
+                    SettingsRow(title = stringResource(R.string.intelligence_v2_acoustic),
+                        value = stringResource(if (selected.acoustic != null) R.string.enabled else R.string.intelligence_no_data))
                     SettingsRow(title = stringResource(R.string.like), enabled = !busy && selected.rating != 1,
                         onClick = { id?.let { edit(setOf(it), 1) } })
                     SettingsRow(title = stringResource(R.string.dislike), enabled = !busy && selected.rating != -1,
@@ -140,24 +154,24 @@ internal fun StudioMemoryExplorer(snapshot: IntelligenceSnapshot) {
                     SettingsRow(title = stringResource(R.string.clear), enabled = !busy && selected.rating != 0,
                         onClick = { id?.let { edit(setOf(it), 0) } })
                     SettingsRow(title = stringResource(R.string.studio_forget), enabled = !busy,
-                        onClick = { id?.let { pending = setOf(it) } })
+                        onClick = { id?.let { pending = setOf(it) to snapshot.revision } })
                     if (selected.artist.isNotBlank()) SettingsRow(title = stringResource(R.string.studio_forget_artist),
                         subtitle = selected.artist, enabled = !busy,
-                        onClick = { pending = snapshot.tracks.filterValues { it.artist.equals(selected.artist, true) }.keys })
+                        onClick = { pending = snapshot.tracks.filterValues { it.artist.equals(selected.artist, true) }.keys.toSet() to snapshot.revision })
                     if (!selected.album.isNullOrBlank()) SettingsRow(title = stringResource(R.string.studio_forget_album),
                         subtitle = selected.album, enabled = !busy,
                         onClick = { pending = snapshot.tracks.filterValues {
                             it.artist.equals(selected.artist, true) && it.album.equals(selected.album, true)
-                        }.keys })
+                        }.keys.toSet() to snapshot.revision })
                 }
             }
         }
     }
-    pending?.let { keys ->
+    pending?.let { (keys, revision) ->
         AlertDialog(onDismissRequest = { if (!busy) pending = null },
             title = { Text(stringResource(R.string.studio_forget)) },
             text = { Text(stringResource(R.string.studio_forget_confirm, keys.size)) },
-            confirmButton = { TextButton(enabled = !busy, onClick = { edit(keys, null) }) {
+            confirmButton = { TextButton(enabled = !busy, onClick = { edit(keys, null, revision) }) {
                 Text(stringResource(R.string.delete)) } },
             dismissButton = { TextButton(enabled = !busy, onClick = { pending = null }) {
                 Text(stringResource(R.string.cancel)) } })
