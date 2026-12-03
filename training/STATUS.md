@@ -47,11 +47,11 @@ Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73c
 ## Integración Android del modelo aprobado
 
 - Respaldo `pre-integracion` en `b67b7cb36e66b1338aa37314d5d1a8c3c59f2406`.
-- Código `7cc8be8a19c9e8badf6a1ffe05f7ff2ffe8da785`. ONNX FP32 con 156770 parámetros. SHA‑256 `5a95e4ccba5f1651f3a0bd40a671c1c9cf99a043d33d1ae8ea245c835b5c51c7`. Pasos del optimizador en esta integración: 0.
-- Compilación, pruebas unitarias y paridad ONNX del APK ARM64 en emulador x86_64. [Ejecución y APK](https://github.com/ed0668822/Aurelis-Music/actions/runs/47222732386).
-- Cabeza ONNX a 1 hilo, 64 muestras. p50 1.446 ms, p95 11.885 ms y p99 25.910 ms. PSS del proceso antes y después 389740 y 494262 KiB.
-- [Validación ONNX](https://github.com/ed0668822/Aurelis-Music/actions/runs/47222732386) · verificada.
-- [Compilación, lint y pruebas Android](https://github.com/ed0668822/Aurelis-Music/actions/runs/47222732285) · en ejecución.
+- Código `a5de61881c9e4d11cb4a8fbd732abf6acdacb868`. ONNX FP32 con 156770 parámetros. SHA‑256 `5a95e4ccba5f1651f3a0bd40a671c1c9cf99a043d33d1ae8ea245c835b5c51c7`. Pasos del optimizador en esta integración: 0.
+- Compilación, pruebas unitarias y paridad ONNX del APK ARM64 en emulador x86_64. [Ejecución y APK](https://github.com/ed0668822/Aurelis-Music/actions/runs/47226313159).
+- Cabeza ONNX a 1 hilo, 64 muestras. p50 1.422 ms, p95 5.401 ms y p99 35.480 ms. PSS del proceso antes y después 388844 y 491534 KiB.
+- [Validación ONNX](https://github.com/ed0668822/Aurelis-Music/actions/runs/47228455969) · en ejecución.
+- [Compilación, lint y pruebas Android](https://github.com/ed0668822/Aurelis-Music/actions/runs/47228455938) · en cola.
 - Prueba en ARM64 físico pendiente.
 
 ## Salidas comprobadas
