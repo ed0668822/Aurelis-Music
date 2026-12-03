@@ -15,7 +15,7 @@ from fma import LICENSE
 def licenses(text):
     accepted = {}
     seen = set()
-    for block in re.split(r"(?m)^\s*--\s*$", text):
+    for block in re.split(r"(?m)(?=^[\t ]*\d{2}/\d+\.mp3[\t ]*$)", text):
         match = re.search(r"(?m)^\s*(\d{2}/\d+\.mp3)\s*$", block)
         if not match:
             continue
