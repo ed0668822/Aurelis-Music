@@ -99,7 +99,7 @@
       "result": {
         "device": "cpu",
         "epochs": 24,
-        "learning_rate": 5e-05,
+        "learning_rate": 0.00005,
         "results": [
           {
             "approved_sha": "008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb",
@@ -1488,7 +1488,7 @@
         "device": "cpu",
         "epochs": 24,
         "kind": "refine",
-        "learning_rate": 5e-05,
+        "learning_rate": 0.00005,
         "maximum_recall_loss": 0.01,
         "minimum_delta": 0.01,
         "purpose": "intensive-validation",
@@ -1675,7 +1675,7 @@
       "result": {
         "device": "cpu",
         "epochs": 12,
-        "learning_rate": 3e-05,
+        "learning_rate": 0.00003,
         "results": [
           {
             "best_epoch": 4,
@@ -2029,7 +2029,7 @@
                 "delta_recall10": 0.02760222799677606,
                 "epoch": 2,
                 "fold_tracks": 51,
-                "lower95": -7.161577182117754e-05,
+                "lower95": -0.00007161577182117754,
                 "ndcg10": 0.4921401653447925,
                 "queries": 41,
                 "recall10": 0.5196642788106203,
@@ -2482,7 +2482,7 @@
         "device": "cpu",
         "epochs": 12,
         "kind": "refine",
-        "learning_rate": 3e-05,
+        "learning_rate": 0.00003,
         "maximum_recall_loss": 0.01,
         "minimum_delta": 0.01,
         "purpose": "low-rate-validation",
@@ -3628,7 +3628,7 @@
       "result": {
         "device": "cpu",
         "epochs": 12,
-        "learning_rate": 3e-05,
+        "learning_rate": 0.00003,
         "results": [
           {
             "approved_sha": "008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb",
@@ -4058,7 +4058,7 @@
         "epochs": 12,
         "finalization": true,
         "kind": "refine",
-        "learning_rate": 3e-05,
+        "learning_rate": 0.00003,
         "maximum_recall_loss": 0.01,
         "minimum_delta": 0.01,
         "purpose": "intensive-validation",
@@ -8399,7 +8399,7 @@
     ]
   },
   "quota_seconds": 107628,
-  "reason": "Additional licensed corpus or remaining validation window is insufficient",
+  "reason": "FMA small/medium added 1 eligible recording; minimum 12. No training notebook was submitted. The approved 156,770-parameter head remains selected.",
   "reports": {},
   "schema": 1,
   "two_hour_campaign": {
@@ -8407,25 +8407,50 @@
     "data_notebook": "emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf/1",
     "dataset_hash": "9077d7f0b6df2926dd29de9ad81d806df8fdef611079392b124591fb0eb7a043",
     "deadline": "2026-12-04T00:03:45+00:00",
-    "decision": "Additional licensed corpus or remaining validation window is insufficient",
+    "decision": "FMA small/medium added 1 eligible recording; minimum 12. No training notebook was submitted. The approved 156,770-parameter head remains selected.",
     "evidence": {
       "android": {
         "conclusion": "cancelled",
         "physical_arm64": "not_measured",
         "run": 47215654687
+      },
+      "external": {
+        "run": 47214092699,
+        "state": "running",
+        "minimum_artists_per_fold": 64,
+        "previous_verified_recordings": {
+          "validation": 45,
+          "test": 51
+        }
+      },
+      "android_retest": {
+        "run": 47216657107,
+        "state": "queued"
       }
     },
     "id": "aurelis-beta-20261203T220345Z",
     "kaggle_status": "complete",
     "new_recordings": 1,
     "notebook": "emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf/1",
-    "optimizer_steps": null,
+    "optimizer_steps": {
+      "2601": 0,
+      "2602": 0,
+      "2603": 0
+    },
     "parent": "445458a002086636e241",
     "stage": "finished",
     "target": 3400,
     "validation_cutoff": "2026-12-03T23:03:45+00:00",
     "verified_recordings": 3175,
-    "warm": "994cb130849117b8c2b6"
+    "warm": "994cb130849117b8c2b6",
+    "preparation_provider": "CUDAExecutionProvider",
+    "references": {
+      "approved_parameters": 156770,
+      "approved_test_ndcg10": 0.37738735197812195,
+      "comparison_parameters": 161139,
+      "comparison_mean_validation_ndcg10": 0.5014930583767039,
+      "original_recordings": 3174
+    }
   },
-  "validated_progress_percent": 50.0
+  "validated_progress_percent": 50
 }

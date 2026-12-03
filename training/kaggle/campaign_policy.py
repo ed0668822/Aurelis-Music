@@ -196,6 +196,10 @@ def render(state):
                       f"- Pasos verificados: {campaign.get('optimizer_steps')}",
                       f"- Grabaciones verificadas: {campaign.get('verified_recordings', 'pendiente')}",
                       f"- Decisión: {campaign.get('decision', 'pendiente')}"])
+        if refs := campaign.get("references"):
+            lines.append(f"- Referencias: {refs['approved_parameters']} parámetros aprobados, "
+                         f"{refs['comparison_parameters']} en comparación, "
+                         f"nDCG@10 de validación {refs['comparison_mean_validation_ndcg10']:.5f}")
         if campaign.get("notebook"):
             lines.append(f"- Notebook: {link(campaign['notebook'])}")
         for kind, run in campaign.get("evidence",{}).items():

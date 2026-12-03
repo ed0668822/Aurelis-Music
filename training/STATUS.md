@@ -33,13 +33,14 @@ Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73c
 ## Campaña de dos horas
 
 - ID: aurelis-beta-20261203T220345Z
-- Etapa: finished
-- Kaggle: complete
-- Pasos verificados: None
-- Grabaciones verificadas: 3175
-- Decisión: Additional licensed corpus or remaining validation window is insufficient
-- Notebook: [v1 de emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf/output)
-- [android](https://github.com/ed0668822/Aurelis-Music/actions/runs/47215654687) · conclusion=cancelled, physical_arm64=not_measured
+- Etapa Kaggle: preparación completada
+- Grabaciones verificadas: 3175 (1 nueva)
+- Pasos del optimizador: 0 en las tres semillas
+- Referencias: 156.770 parámetros aprobados; 161.139 parámetros de comparación, nDCG@10 medio en validación 0.50149
+- Decisión: FMA small/medium added 1 eligible recording; minimum 12. No training notebook was submitted. The approved 156,770-parameter head remains selected.
+- [Muestra externa](https://github.com/ed0668822/Aurelis-Music/actions/runs/47214092699) · en curso, mínimo de 64 artistas por grupo
+- [APK ARM64 y pruebas unitarias](https://github.com/ed0668822/Aurelis-Music/actions/runs/47214986837) · compilación y pruebas unitarias correctas; el emulador no llegó a la prueba numérica
+- [Repetición Android](https://github.com/ed0668822/Aurelis-Music/actions/runs/47216657107) · en cola
 
 ## Salidas comprobadas
 
