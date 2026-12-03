@@ -1,8 +1,8 @@
 # Aurelis Intelligence Beta
 
-- Gestor armado
+- Gestor en pausa
 - Etapa actual: recover
-- Motivo: Autonomous recovery authorized after the live preflight
+- Motivo: Kaggle permission HTTP 403
 - GPU imputada al presupuesto: 0.00 h
 - GPU reservada: 0.00 h
 - Cuota libre observada antes de la última solicitud: 29.99 h
@@ -11,9 +11,9 @@
 ## Trabajo comprobado
 
 - automation: authenticated, free quota and state persisted
+- integration: pendiente
 - training: pendiente
 - validation: pendiente
-- integration: pendiente
 
 ## Salidas comprobadas
 
