@@ -38,5 +38,10 @@
   "expansion_recovery": {
     "failed_id": "e26e3eaf25b8e250f264",
     "control_id": "7efd3406121fb03291e5"
-  }
+  },
+  "review_window": {
+    "starts": "2026-12-04T01:24:18Z",
+    "ends": "2026-12-04T03:24:18Z"
+  },
+  "context": true
 }

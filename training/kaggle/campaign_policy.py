@@ -169,9 +169,11 @@ def render(state):
              "## Trabajo comprobado", ""]
     lines += [f"- {group}: {', '.join(hits) or 'pendiente'}" for group, hits in progress.items()]
     for title, job in (("Notebook activo", active), ("Entrenamiento CPU", state.get("parallel")),
-                       ("Prueba reservada",state.get("evaluation")), ("Preparación ampliada",state.get("expansion"))):
+                       ("Prueba reservada",state.get("evaluation")), ("Preparación ampliada",state.get("expansion")), ("Contexto musical",state.get("context"))):
         if job:
             lines += ["", f"{title}: {link(job['ref'])} · {job['status']}"]
+    if state.get("review_wait"):
+        lines += ["", f"Ventana de revisión hasta {state['review_wait']}"]
     lines += ["", "## Salidas comprobadas", ""]
     for job in sorted(state["jobs"].values(), key=lambda row: row["finished"]):
         result = job["result"]

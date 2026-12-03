@@ -50,7 +50,7 @@ jobs:
                                 and failed.get("status") == "ERROR" and state.get("blocked")
                                 and failed["id"] not in state.get("failed_expansions",{}))
           requested = os.environ["MODE"] != "tick" or pending_repair
-          if requested or (not state.get("blocked") and (state["phase"] == "preflight" or state["armed"] or state["active"] or any(state.get(slot) for slot in ("parallel","evaluation","expansion")))):
+          if requested or (not state.get("blocked") and (state["phase"] == "preflight" or state["armed"] or state["active"] or any(state.get(slot) for slot in ("parallel","evaluation","expansion","context")))):
               with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
                   handle.write("needed=true\n")
           PY
@@ -77,11 +77,13 @@ jobs:
           from pathlib import Path
 
           state = json.loads(Path("training/status.json").read_text())
-          if state.get("blocked") or not (state["active"] or any(state.get(slot) for slot in ("parallel","evaluation","expansion")) or state["armed"]):
+          if state.get("blocked") or not (state["active"] or any(state.get(slot) for slot in ("parallel","evaluation","expansion","context")) or state["armed"]):
               raise SystemExit(0)
           # Cloud jobs outlive this runner. With one follow-up per run and a
           # shared concurrency group, every successor reads the latest ledger.
-          if state["active"] or any(state.get(slot) for slot in ("parallel","evaluation","expansion")):
+          if state.get("review_wait") and not (state["active"] or any(state.get(slot) for slot in ("parallel","evaluation","expansion","context"))):
+              raise SystemExit(0)  # Scheduled reconciliation resumes after the review window.
+          if state["active"] or any(state.get(slot) for slot in ("parallel","evaluation","expansion","context")):
               time.sleep(250)
           subprocess.run(["gh", "workflow", "run", "kaggle-train.yml",
                           "--repo", os.environ["GITHUB_REPOSITORY"], "--ref", "main",
