@@ -644,8 +644,8 @@ fun SettingsScreen(
     val pageMotionReduced = reduceAnimation || (showIntelligenceNav && studioReduceMotion)
     var studioDirection by remember { mutableStateOf(0) }
     val studioDestinations = remember {
-        listOf(null, IntelligenceSettingsPage.PROFILE, IntelligenceSettingsPage.AUTOPLAY,
-            IntelligenceSettingsPage.AUTOMIX, IntelligenceSettingsPage.ADVANCED)
+        listOf(null, IntelligenceSettingsPage.ACTIVITY, IntelligenceSettingsPage.MEMORY,
+            IntelligenceSettingsPage.PROFILE, IntelligenceSettingsPage.ADVANCED)
     }
     val entrance = remember(section, intelligencePage, pageMotionReduced, lightSettingsMotion) {
         Animatable(if (pageMotionReduced) 1f else 0f)
@@ -663,15 +663,16 @@ fun SettingsScreen(
         contentModifier = if (showIntelligenceNav && !studioReduceMotion) Modifier.graphicsLayer {
             val amount = entrance.value
             alpha = 0.82f + amount * 0.18f
-            translationX = (1f - amount) * studioDirection * 20.dp.toPx()
-            translationY = if (studioDirection == 0) (1f - amount) * 7.dp.toPx() else 0f
+            translationX = (1f - amount) * studioDirection * 14.dp.toPx()
+            translationY = if (studioDirection == 0) (1f - amount) * 6.dp.toPx() else 0f
         } else Modifier,
         footer = {
             if (showIntelligenceNav) {
                 IntelligenceHubNavigation(intelligencePage, intelligenceNavHaze) { next ->
                     val previous = when (intelligencePage) {
                         IntelligenceSettingsPage.LEARNING -> IntelligenceSettingsPage.PROFILE
-                        IntelligenceSettingsPage.DIAGNOSTICS -> IntelligenceSettingsPage.ADVANCED
+                        IntelligenceSettingsPage.DIAGNOSTICS, IntelligenceSettingsPage.AUTOPLAY,
+                        IntelligenceSettingsPage.AUTOMIX -> IntelligenceSettingsPage.ADVANCED
                         else -> intelligencePage
                     }
                     studioDirection = studioDestinations.indexOf(next).compareTo(studioDestinations.indexOf(previous))
@@ -687,6 +688,29 @@ fun SettingsScreen(
         },
     ) {
         when (intelligencePage) {
+            IntelligenceSettingsPage.ACTIVITY -> {
+                StudioActivityContent(aiDiagnostics, studioReduceMotion,
+                    onAutoMix = { intelligencePage = IntelligenceSettingsPage.AUTOMIX },
+                    onAutoPlay = { intelligencePage = IntelligenceSettingsPage.AUTOPLAY })
+                return@SettingsPageLayout
+            }
+            IntelligenceSettingsPage.MEMORY -> {
+                StudioLearningOverview(learned, studioReduceMotion)
+                IntelligenceMemoryPanel(learned, compact = false)
+                StudioMemoryExplorer(learned)
+                SettingsGroup(topSpacing = 12.dp) {
+                    SettingsRow(title = stringResource(R.string.intelligence_v2_profile),
+                        onClick = { intelligencePage = IntelligenceSettingsPage.PROFILE })
+                    if (learned.tracks.isNotEmpty() || aiDiagnostics.storageError) {
+                        RowDivider()
+                        SettingsRow(title = stringResource(R.string.intelligence_clear),
+                            subtitle = stringResource(R.string.intelligence_clear_description),
+                            enabled = !clearingIntelligence,
+                            onClick = { confirmClearIntelligence = true })
+                    }
+                }
+                return@SettingsPageLayout
+            }
             IntelligenceSettingsPage.PROFILE -> {
                 IntelligenceProfileContent(
                     snapshot = learned,
@@ -703,6 +727,13 @@ fun SettingsScreen(
             }
             IntelligenceSettingsPage.ADVANCED -> {
                 StudioModelOverview(modelReady, aiState, studioReduceMotion)
+                SettingsGroup(header = stringResource(R.string.intelligence_dashboard_playback), topSpacing = 8.dp) {
+                    SettingsRow(title = stringResource(R.string.intelligence_autoplay_title),
+                        onClick = { intelligencePage = IntelligenceSettingsPage.AUTOPLAY })
+                    RowDivider()
+                    SettingsRow(title = stringResource(R.string.smart_mix_title),
+                        onClick = { intelligencePage = IntelligenceSettingsPage.AUTOMIX })
+                }
                 IntelligenceAdvancedContent(
                     enabled = intelligenceEnabled,
                     modelReady = modelReady,
@@ -1198,7 +1229,10 @@ fun SettingsScreen(
                 StudioHomeOverview(learned, aiDiagnostics, studioReduceMotion,
                     onProfile = { intelligencePage = IntelligenceSettingsPage.PROFILE },
                     onAutoPlay = { intelligencePage = IntelligenceSettingsPage.AUTOPLAY },
-                    onAutoMix = { intelligencePage = IntelligenceSettingsPage.AUTOMIX })
+                    onAutoMix = { intelligencePage = IntelligenceSettingsPage.AUTOMIX },
+                    onActivity = { intelligencePage = IntelligenceSettingsPage.ACTIVITY },
+                    onMemory = { intelligencePage = IntelligenceSettingsPage.MEMORY },
+                    onModel = { intelligencePage = IntelligenceSettingsPage.ADVANCED })
                 return@SettingsPageLayout
             } else {
                 SearchableSettingsGroup(search, header = title) {
