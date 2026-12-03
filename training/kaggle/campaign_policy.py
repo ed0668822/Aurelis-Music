@@ -188,6 +188,16 @@ def render(state):
                 for row in job["result"]["results"]:
                     checksum = job["sha256"]["checkpoint-%s.pt" % row["seed"]]
                     lines.append(f"- Semilla {row['seed']}: {row['optimizer_steps']} pasos verificados, {row['epoch']} épocas; checkpoint {checksum}")
+    if campaign := state.get("two_hour_campaign"):
+        lines.extend(["", "## Campaña de dos horas", "",
+                      f"- ID: {campaign['id']}",
+                      f"- Etapa: {campaign.get('stage')}",
+                      f"- Kaggle: {campaign.get('kaggle_status')}",
+                      f"- Pasos verificados: {campaign.get('optimizer_steps')}",
+                      f"- Grabaciones verificadas: {campaign.get('verified_recordings', 'pendiente')}",
+                      f"- Decisión: {campaign.get('decision', 'pendiente')}"])
+        if campaign.get("notebook"):
+            lines.append(f"- Notebook: {link(campaign['notebook'])}")
     lines += ["", "## Salidas comprobadas", ""]
     for job in sorted(state["jobs"].values(), key=lambda row: row["finished"]):
         result = job["result"]

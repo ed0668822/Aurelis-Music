@@ -1,5 +1,8 @@
 name: Aurelis Intelligence private Kaggle manager
 on:
+  push:
+    branches: [main]
+    paths: ['training/configs/campaign.json']
   schedule:
     - cron: '2-57/5 * * * *'
   workflow_run:
@@ -57,7 +60,9 @@ jobs:
           catalog_resume = bool(cfg.get("catalog_recovery") and state["phase"] == "complete" and not state.get("catalog_recovered"))
           context_resume = finished_campaign_context(state, cfg)
           capacity_resume = finished_campaign_capacity(state, cfg)
-          requested = os.environ["MODE"] != "tick" or pending_repair or catalog_resume or context_resume or capacity_resume
+          request = cfg.get("two_hour_campaign", {})
+          pending_campaign = bool(request and state.get("two_hour_campaign", {}).get("id") != request["id"])
+          requested = pending_campaign or os.environ["MODE"] != "tick" or pending_repair or catalog_resume or context_resume or capacity_resume
           if requested or (not state.get("blocked") and (state["phase"] == "preflight" or state["armed"] or state["active"] or any(state.get(slot) for slot in ("parallel","evaluation","expansion","context")))):
               with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
                   handle.write("needed=true\n")

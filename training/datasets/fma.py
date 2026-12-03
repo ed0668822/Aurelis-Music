@@ -61,7 +61,10 @@ def select(per_genre, subset='small', excluded_artists=()):
     excluded = set([22774,19696,17332,9067,17198,14670,21394,11679,15495,6550,20823,14132,1433,23714,4271,15891,1977,13391,19671,19535,3228,18755,14026,14834,20475,23106,21076,22428,12347,17120,12271,2631,21484,22688,23527,6274,19803,23208,19058,13493,23212,19472,21803,19189,18673,22389,22014,20760,19692,1134,19607,11989,5798,21844,11431,19378,21081,129,21957,16630,15310,13115,19498,21287,21958,889,190,11018,19406,19164])  # Artists reserved for the earlier CED benchmark.
     excluded.update(excluded_artists)
     groups = defaultdict(list)
-    inventory = tracks if subset == "large" else tracks[tracks["set", "subset"] == subset]
+    if subset == "small-medium":
+        inventory = tracks[tracks["set","subset"].isin(("small","medium"))]
+    else:
+        inventory = tracks if subset == "large" else tracks[tracks["set", "subset"] == subset]
     for tid, row in inventory.iterrows():
         if tid not in raw.index or pd.isna(row["artist", "id"]) or pd.isna(row["track", "title"]):
             continue

@@ -12,7 +12,7 @@ URL = "https://3xgw9rgxhqmc3cof.public.blob.vercel-storage.com/aurelis-music/bet
 SHA = "a5cbed99d4c99f5b30b43c6ce5a2d6b2c70833cc66885139f4f0d48c3a3b2929"
 
 
-def encoder(model):
+def encoder(model, gpu=False):
     model.parent.mkdir(parents=True, exist_ok=True)
     if not model.exists():
         r = requests.get(URL, timeout=90)
@@ -24,7 +24,16 @@ def encoder(model):
         raise ValueError("Cached CED-Mini checksum mismatch")
     opts = ort.SessionOptions()
     opts.intra_op_num_threads = opts.inter_op_num_threads = 1
-    return ort.InferenceSession(str(model), opts, providers=["CPUExecutionProvider"])
+    providers = ["CPUExecutionProvider"]
+    if gpu:
+        ort.preload_dlls(directory="")
+        if "CUDAExecutionProvider" not in ort.get_available_providers():
+            raise RuntimeError("CUDA ONNX Runtime provider unavailable")
+        providers.insert(0, "CUDAExecutionProvider")
+    runtime = ort.InferenceSession(str(model), opts, providers=providers)
+    if gpu and runtime.get_providers()[0] != "CUDAExecutionProvider":
+        raise RuntimeError("CED-Mini could not initialize CUDA inference")
+    return runtime
 
 
 def main():

@@ -21,7 +21,10 @@ ENTRY = {"recover": "resume.py", "prepare": "prepare.py", "trial": "ranking.py",
 def build(cfg, spec, folder):
     kind = spec["kind"]
     gpu = kind in {"recover", "trial"} or kind == "batch" and spec["device"] == "cuda"
-    dependencies = (["numpy==2.2.6"] if kind in {"batch", "probe", "refine"} else
+    gpu_prepare = kind == "prepare" and spec.get("device") == "cuda"
+    gpu = gpu or gpu_prepare
+    dependencies = (["numpy==2.2.6","pandas==2.2.3","requests==2.32.5",
+                     "onnxruntime-gpu[cuda,cudnn]==1.23.2"] if gpu_prepare else ["numpy==2.2.6"] if kind in {"batch", "probe", "refine"} else
                     GPU_PACKAGES if gpu or kind in {"final","context"} else CPU_PACKAGES)
     sources = {Path(path).name: (Path("training") / path).read_text() for path in SCRIPTS[kind]}
     recipe = dict(spec=spec, sources=sources, packages=dependencies, name=cfg["name"],
@@ -62,6 +65,8 @@ def build(cfg, spec, folder):
         language="python", kernel_type="notebook", is_private=True, enable_gpu=gpu,
         enable_internet=True, enable_tpu=False, kernel_sources=spec["sources"])))
     timeout = {"recover": 600, "prepare": 21600, "trial": 1800, "probe": 600, "refine": 900, "batch": 600 if gpu else (2400 if spec.get("purpose") == "capacity" else 900), "final": 1800, "context": 900}[kind]
+    if gpu_prepare:
+        timeout = 1500
     if kind == "refine" and spec.get("strategy") == "anchored-contrastive":
         timeout = 900 if spec.get("finalization") else 1800
     return dict(id=job_id, ref=ref + "/1", spec=spec, timeout_seconds=timeout,

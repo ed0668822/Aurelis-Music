@@ -2,6 +2,7 @@
 from concurrent.futures import ThreadPoolExecutor
 from itertools import batched
 from collections import Counter
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
@@ -146,6 +147,7 @@ def choose_reader(archive, candidates, read_fast):
 
 def work(spec, model):
     started = time.monotonic()
+    incremental = spec.get("purpose")=="campaign-new-fma"
     inputs = Path("/kaggle/input")
     existing = list(inputs.rglob("data_manifest.json"))
     legacy, = list(inputs.rglob("dataset_manifest.json"))
@@ -174,15 +176,23 @@ def work(spec, model):
     fingerprints = {row["fingerprint"] for row in rows}
     titles = {row["title_key"] for row in rows if row["title_key"]}
     artists = {row["artist_id"]:partitions[str(row["id"])] for row in rows}
-    inventory = sorted(select(None,subset="large",excluded_artists=forbidden),
+    inventory = sorted(select(None,subset="small-medium" if incremental else "large",excluded_artists=forbidden),
                        key=lambda row:digest(f'aurelis-intelligence:{row["id"]}'.encode()))
+    artist_titles = {(row["artist_id"],normalized_title(row)) for row in rows}
+    old_vectors = None
+    new_vectors = []
+    if incremental:
+        old_vectors=np.asarray(vectors,dtype=np.float32).mean(axis=1)
+        old_vectors/=np.maximum(np.linalg.norm(old_vectors,axis=1,keepdims=True),1e-8)
     def eligible(row):
-        return (row["id"] not in known and normalized_title(row) not in titles
+        distinct_title = ((row["artist_id"],normalized_title(row)) not in artist_titles
+                          if incremental else normalized_title(row) not in titles)
+        return (row["id"] not in known and distinct_title
                 and artists.get(row["artist_id"]) not in {"archive","validation","test"})
     candidates = [row for row in inventory if eligible(row)]
     counters = Counter(catalog_metadata=len(inventory), eligible_metadata=len(candidates))
     time_limited = False
-    workers = min(4,len(os.sched_getaffinity(0)))
+    workers = min(2 if incremental else 4,len(os.sched_getaffinity(0)))
     with zipfile.ZipFile(RemoteFile(BASE+"fma_large.zip")) as archive, ThreadPoolExecutor(workers) as pool:
         candidates = [row for row in candidates if name_for(row) in archive.NameToInfo]
         counters["present_in_archive"] = len(candidates)
@@ -211,16 +221,18 @@ def work(spec, model):
             except (subprocess.CalledProcessError,subprocess.TimeoutExpired):
                 return "decode_rejected",used_fallback,None
             pcm = np.frombuffer(decoded,dtype="<f4").clip(-1,1)
-            if pcm.size < 400000 or not np.isfinite(pcm).all() or len(fp) < 320:
+            minimum_samples = 320000 if incremental else 400000
+            if pcm.size < minimum_samples or not np.isfinite(pcm).all() or len(fp) < 320:
                 return "short_or_invalid",used_fallback,None
             slices = []
-            for offset in row["offsets_seconds"]:
+            offsets = [0,10] if incremental and pcm.size<400000 else row["offsets_seconds"]
+            for offset in offsets:
                 clip = pcm[offset*16000:(offset+10)*16000][None,:]
                 emb, = model.run(["embedding"],{"waveform":clip})
                 if emb.shape != (1,256) or not np.isfinite(emb).all():
                     raise RuntimeError("Invalid CED-Mini output")
                 slices.append(emb[0])
-            return "decoded",used_fallback,(digest(audio),digest(fp),slices)
+            return "decoded",used_fallback,(digest(audio),digest(fp),slices,offsets)
 
         holdout = {"validation":set(),"test":set()}
         goal = max(MIN_ARTISTS,min(spec["target"]//10,200))
@@ -237,7 +249,8 @@ def work(spec, model):
             counters["queued_tracks"] += len(group)
             if len(rows) >= spec["target"]:
                 break
-            if time.monotonic()-started > spec.get("work_seconds",16200):
+            if (time.monotonic()-started > spec.get("work_seconds",16200)
+                or (incremental and datetime.now(timezone.utc)>=datetime.fromisoformat(spec["deadline"]))):
                 time_limited = True
                 break
             for row,(outcome,fallback,output) in zip(group,pool.map(extract,group),strict=True):
@@ -247,12 +260,20 @@ def work(spec, model):
                 counters["archive_fallback"] += int(fallback)
                 if output is None:
                     continue
-                sha,fingerprint,slices = output
+                sha,fingerprint,slices,offsets = output
                 title = normalized_title(row)
                 if not eligible(row) or sha in recordings or fingerprint in fingerprints:
                     counters["duplicate_or_existing"] += 1
                     continue
                 artist = row["artist_id"]
+                if incremental:
+                    vector = np.mean(slices,axis=0)
+                    vector /= max(np.linalg.norm(vector),1e-8)
+                    if np.max(old_vectors@vector)>=.9995 or any(float(v@vector)>=.9995 for v in new_vectors):
+                        counters["near_embedding_duplicate"] += 1
+                        continue
+                    new_vectors.append(vector)
+                    artist_titles.add((artist,title))
                 if fresh:
                     role = roles[str(artist)]
                     if role in holdout and len(holdout[role]) >= goal:
@@ -270,7 +291,7 @@ def work(spec, model):
                 recordings.add(sha)
                 fingerprints.add(fingerprint)
                 titles.add(title)
-                rows.append(dict(row,sha256=sha,fingerprint=fingerprint,title_key=title))
+                rows.append(dict(row,sha256=sha,fingerprint=fingerprint,title_key=title,offsets_seconds=offsets))
                 vectors.append(slices)
     if not rows:
         raise ValueError("No verified FMA tracks found")
@@ -284,6 +305,7 @@ def work(spec, model):
     result = dict(tracks=len(rows),cached_tracks=started_with,archived_tracks=archived,
                   artist_split=counts,distinct_artists=distinct,ready=ready,
                   encoder_sha256=SHA,time_limited=time_limited,workers=workers,
+                  execution_provider=model.get_providers()[0],
                   archive_reader="zipfile" if use_standard else "range", counters=dict(counters),
                   wall_seconds=time.monotonic()-started)
     Path("campaign_result.json").write_text(json.dumps(result,allow_nan=False))
@@ -296,4 +318,5 @@ if __name__ == "__main__":
     if "chromaprint" not in ffmpeg_formats:
         raise RuntimeError("Chromaprint muxer unavailable")
     with tempfile.TemporaryDirectory() as directory:
-        work(json.loads(Path(sys.argv[1]).read_text()),encoder(Path(directory)/"ced.onnx"))
+        spec=json.loads(Path(sys.argv[1]).read_text())
+        work(spec,encoder(Path(directory)/"ced.onnx",gpu=spec.get("device")=="cuda"))

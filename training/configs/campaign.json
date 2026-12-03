@@ -66,5 +66,14 @@
     "deadline": "2026-12-03T21:54:00+00:00",
     "continuation": true,
     "finalization": true
+  },
+  "two_hour_campaign": {
+    "id": "aurelis-beta-20261203T220345Z",
+    "baseline": "d3176adf6fbba7439215ad9ae694abfeac11401d",
+    "validation_cutoff": "2026-12-03T23:03:45+00:00",
+    "deadline": "2026-12-04T00:03:45+00:00",
+    "parent": "445458a002086636e241",
+    "warm": "994cb130849117b8c2b6",
+    "target": 3400
   }
 }

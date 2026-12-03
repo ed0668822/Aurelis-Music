@@ -38,6 +38,8 @@ def utc():
 
 
 def persist(state, message):
+    from two_hour_campaign import update_progress
+    update_progress(state)
     state["actions_run"] = os.environ.get("GITHUB_RUN_ID")
     if request := state.get("finalization_request"):
         completed = [job for job in state["jobs"].values() if job["spec"].get("finalization")]
@@ -276,10 +278,11 @@ def observe(state, cfg, slot="active"):
             state["progress"]["training"].append("musical context genre evaluated")
         if result.get("passed") and "FP32 context ONNX parity in CPU" not in state["progress"]["validation"]:
             state["progress"]["validation"].append("FP32 context ONNX parity in CPU")
-    if state.get("acceleration_plan"):
-        stage_status(state, cfg)
-    else:
-        phase_after(state, cfg, job, result)
+    if not job["spec"].get("campaign_id"):
+        if state.get("acceleration_plan"):
+            stage_status(state, cfg)
+        else:
+            phase_after(state, cfg, job, result)
     if job["spec"]["kind"] == "prepare" and completed_recovery(state) and "autonomous handoff verified" not in state["progress"]["automation"]:
         state["progress"]["automation"].append("autonomous handoff verified")
     persist(state, "Verify Kaggle outputs and record next experiment")
@@ -325,7 +328,7 @@ def launch(state, cfg, spec, slot="active"):
     with tempfile.TemporaryDirectory() as work:
         folder = Path(work)
         job = build(cfg, spec, folder)
-        if cfg.get("intensive_training") and not intensive_time_available(cfg, job["timeout_seconds"] + 300):
+        if not spec.get("campaign_id") and cfg.get("intensive_training") and not intensive_time_available(cfg, job["timeout_seconds"] + 300):
             state.update(armed=False, reason="Intensive deadline prevents new work; approved ranking retained")
             persist(state, "Enforce intensive training deadline")
             return
@@ -406,11 +409,13 @@ def main():
         state.update(armed=False, reason="Paused by maintainer")
         persist(state, "Pause new Aurelis Intelligence jobs")
         return
+    from two_hour_campaign import requested, tick
+    new_campaign = requested(state,cfg) or state["phase"]=="campaign" and state["armed"]
     repair = args.action == "tick" and recovery_requested(state,cfg)
     resume_catalog = args.action == "tick" and resume_exhausted_catalog(state,cfg)
     resume_context = args.action == "tick" and finished_campaign_context(state,cfg)
     resume_capacity = args.action == "tick" and finished_campaign_capacity(state,cfg)
-    if args.action == "tick" and not any((repair, resume_catalog, resume_context, resume_capacity)) and (state.get("blocked") or
+    if args.action == "tick" and not any((new_campaign, repair, resume_catalog, resume_context, resume_capacity)) and (state.get("blocked") or
                                   not state["armed"] and not state["active"] and not any(state.get(slot) for slot in ("parallel", "evaluation", "expansion", "context")) and state["phase"] != "preflight"):
         return
     try:
@@ -434,6 +439,9 @@ def main():
             if args.action == "arm":
                 state.update(armed=True, blocked=False, reason="Armed by maintainer")
             persist(state, "Verify Kaggle authentication, free quota and main state writes")
+            return
+        if new_campaign:
+            tick(state,cfg,launch,observe,persist,quota)
             return
         if repair:
             recover_expansion(state,cfg)
