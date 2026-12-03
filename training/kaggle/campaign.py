@@ -15,6 +15,7 @@ from requests.exceptions import HTTPError
 
 from campaign_policy import independent_batch, next_job, phase_after, reserve, render, validated_progress
 from notebook import build
+from scale_policy import initial_plan, jobs_for, stage_status
 
 ROOT = Path("training")
 STATE = ROOT / "status.json"
@@ -151,7 +152,8 @@ def fetch_outputs(job, dest):
         if (type(result.get("tracks")) is not int or not 0 < result["tracks"] <= job["spec"]["target"]
             or not isinstance(counts, dict) or set(counts) != {"train", "validation", "test"}
             or any(type(n) is not int or n < 10 for n in counts.values())
-            or sum(counts.values()) != result["tracks"]
+            or type(result.get("archived_tracks", 0)) is not int or result.get("archived_tracks", 0) < 0
+            or sum(counts.values()) + result.get("archived_tracks", 0) != result["tracks"]
             or result.get("encoder_sha256") != "a5cbed99d4c99f5b30b43c6ce5a2d6b2c70833cc66885139f4f0d48c3a3b2929"):
             raise Blocked("Kaggle preparation report disagrees with the expected corpus or encoder")
     return result, sums
@@ -193,7 +195,10 @@ def observe(state, cfg, slot="active"):
     state["jobs"][job["id"]] = {**job, "status": status, "finished": utc(),
                                "result": result, "sha256": sums}
     state[slot] = None
-    phase_after(state, cfg, job, result)
+    if state.get("acceleration_plan"):
+        stage_status(state, cfg)
+    else:
+        phase_after(state, cfg, job, result)
     if job["spec"]["kind"] == "prepare" and completed_recovery(state) and "autonomous handoff verified" not in state["progress"]["automation"]:
         state["progress"]["automation"].append("autonomous handoff verified")
     persist(state, "Verify Kaggle outputs and record next experiment")
@@ -220,7 +225,8 @@ def record_batch(state, job, result, sums):
                     if row["spec"].get("kind") == "trial"
                     and row["spec"].get("target") == planned[seed]["target"]
                     and row["spec"].get("method") == planned[seed]["method"]
-                    and row["spec"].get("seed") == seed]
+                    and row["spec"].get("seed") == seed
+                    and row["spec"].get("width") == planned[seed].get("width")]
         if previous and child_result["epoch"] <= max(previous):
             raise Blocked("Kaggle batch checkpoint did not advance its seed")
         child_id = f"{job['id']}-{seed}"
@@ -281,7 +287,7 @@ def main():
         persist(state, "Pause new Aurelis Intelligence jobs")
         return
     if args.action == "tick" and (state.get("blocked") or
-                                  not state["armed"] and not state["active"] and not state.get("parallel") and state["phase"] != "preflight"):
+                                  not state["armed"] and not state["active"] and not any(state.get(slot) for slot in ("parallel", "evaluation", "expansion")) and state["phase"] != "preflight"):
         return
     try:
         token = os.environ.get("KAGGLE_API_TOKEN", "").strip()
@@ -305,8 +311,18 @@ def main():
                 state.update(armed=True, blocked=False, reason="Armed by maintainer")
             persist(state, "Verify Kaggle authentication, free quota and main state writes")
             return
+        if state["armed"] and not state.get("acceleration_plan"):
+            plan = initial_plan(state, cfg)
+            if plan:
+                state["acceleration_plan"] = plan
+                state["quota_seconds"] = quota()
+                state["reason"] = "Balanced frozen by validation; independent test and corpus preparation can overlap"
+                persist(state, "Freeze the validation-selected balanced checkpoints before opening test")
         if state["active"]:
             observe(state, cfg)
+        for slot in ("evaluation","expansion"):
+            if state.get(slot):
+                observe(state, cfg, slot)
         if state.get("parallel"):
             try:
                 observe(state, cfg, "parallel")
@@ -317,7 +333,10 @@ def main():
                 state["parallel"] = None
                 persist(state, "Record failed CPU prefetch while retaining the active GPU job")
         if state["armed"] and not state.get("blocked"):
-            if not state["active"] and not state.get("parallel"):
+            if state.get("acceleration_plan"):
+                for slot, spec in jobs_for(state, cfg):
+                    launch(state, cfg, spec, slot)
+            elif not state["active"] and not state.get("parallel"):
                 spec = next_job(state, cfg)
                 if spec:
                     launch(state, cfg, spec)

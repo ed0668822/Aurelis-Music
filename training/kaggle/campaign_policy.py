@@ -168,7 +168,8 @@ def render(state):
              "- Progreso de convergencia: no estimable", "",
              "## Trabajo comprobado", ""]
     lines += [f"- {group}: {', '.join(hits) or 'pendiente'}" for group, hits in progress.items()]
-    for title, job in (("Notebook activo", active), ("Evaluación CPU en paralelo", state.get("parallel"))):
+    for title, job in (("Notebook activo", active), ("Entrenamiento CPU", state.get("parallel")),
+                       ("Prueba reservada",state.get("evaluation")), ("Preparación ampliada",state.get("expansion"))):
         if job:
             lines += ["", f"{title}: {link(job['ref'])} · {job['status']}"]
     lines += ["", "## Salidas comprobadas", ""]

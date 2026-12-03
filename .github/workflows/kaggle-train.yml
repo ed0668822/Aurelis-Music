@@ -1,7 +1,7 @@
 name: Aurelis Intelligence private Kaggle manager
 on:
   schedule:
-    - cron: '7,22,37,52 * * * *'
+    - cron: '2-57/5 * * * *'
   workflow_run:
     workflows: ['Neural pilot CPU checks']
     types: [completed]
@@ -45,7 +45,7 @@ jobs:
           from pathlib import Path
           state = json.loads(Path("training/status.json").read_text())
           requested = os.environ["MODE"] != "tick"
-          if requested or (not state.get("blocked") and (state["phase"] == "preflight" or state["armed"] or state["active"] or state.get("parallel"))):
+          if requested or (not state.get("blocked") and (state["phase"] == "preflight" or state["armed"] or state["active"] or any(state.get(slot) for slot in ("parallel","evaluation","expansion")))):
               with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
                   handle.write("needed=true\n")
           PY
@@ -72,12 +72,12 @@ jobs:
           from pathlib import Path
 
           state = json.loads(Path("training/status.json").read_text())
-          if state.get("blocked") or not (state["active"] or state.get("parallel") or state["armed"]):
+          if state.get("blocked") or not (state["active"] or any(state.get(slot) for slot in ("parallel","evaluation","expansion")) or state["armed"]):
               raise SystemExit(0)
           # Cloud jobs outlive this runner. With one follow-up per run and a
           # shared concurrency group, every successor reads the latest ledger.
-          if state["active"] or state.get("parallel"):
-              time.sleep(90)
+          if state["active"] or any(state.get(slot) for slot in ("parallel","evaluation","expansion")):
+              time.sleep(250)
           subprocess.run(["gh", "workflow", "run", "kaggle-train.yml",
                           "--repo", os.environ["GITHUB_REPOSITORY"], "--ref", "main",
                           "-f", "action=tick"], check=True)

@@ -22,5 +22,17 @@
     2603
   ],
   "minimum_delta": 0.01,
-  "maximum_recall_loss": 0.01
+  "maximum_recall_loss": 0.01,
+  "acceleration": {
+    "base": 1000,
+    "next": 5000,
+    "selection": "balanced",
+    "comparison": "wider",
+    "widths": [
+      896,
+      1920,
+      3840,
+      7680
+    ]
+  }
 }
