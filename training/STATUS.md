@@ -4,8 +4,8 @@
 - Etapa actual: trial
 - Motivo: Training on the frozen licensed corpus
 - GPU imputada al presupuesto: 1.33 h
-- GPU reservada: 0.00 h
-- Cuota libre observada antes de la última solicitud: 29.97 h
+- GPU reservada: 1.00 h
+- Cuota libre observada antes de la última solicitud: 29.96 h
 - Progreso general validado: 25 %
 - Progreso de convergencia: no estimable
 
@@ -15,6 +15,8 @@
 - integration: independent public identity change verified
 - training: pendiente
 - validation: pendiente
+
+Notebook activo: [v1 de emmanuel503xd/aurelis-intelligence-trial-d13a657d6b63053216bb](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-trial-d13a657d6b63053216bb/output) · INTENT
 
 ## Salidas comprobadas
 
