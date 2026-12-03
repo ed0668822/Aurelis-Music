@@ -2185,9 +2185,9 @@ fun NowPlayingScreen(
                             canvasRendered = canvasRendered,
                             isPlaying = isPlaying,
                             onCanvasRenderedChange = { canvasRendered = it },
-                            // A clip decoding behind a player on its way to the
-                            // bar or behind full-screen lyrics is work nobody sees.
-                            pausedForTransition = dockMoving || overlayOpen.value || lyricsOpen,
+                            // The artwork remains visible beside landscape lyrics.
+                            // Pause decoding only while docking or under an overlay.
+                            pausedForTransition = dockMoving || overlayOpen.value,
                             sleeveShape = landscapeArtShape,
                             // Let go of on the way to the mini player, whose
                             // cover sits flat in its bar.
