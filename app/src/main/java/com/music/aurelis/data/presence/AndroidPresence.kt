@@ -38,6 +38,7 @@ internal object AndroidPresence {
     private const val SESSION_HEADER = "X-Aurelis-Session"
     private const val INSTALL_HEADER = "X-Aurelis-Installation"
     private const val ACCOUNT_HEADER = "X-Aurelis-Signed-In"
+    private const val ACCOUNT_IN_HEADER = "X-Aurelis-Account-IN"
     private const val PING_INTERVAL_MS = 90_000L
     private const val PONG_TIMEOUT_MS = 20_000L
     private const val INITIAL_RETRY_MS = 5_000L
@@ -83,21 +84,53 @@ internal object AndroidPresence {
         }
     }.getOrNull()
 
-    // Do not read or transmit a name, handle, Google identifier or credential.
-    private fun accountCandidate(): Boolean = runCatching {
-        AurelisApplication.authStore.isSignedIn
-    }.getOrDefault(false)
+    private data class AccountPresence(val signedIn: Boolean, val accountIn: String? = null)
+    private data class LocalIdentity(val signedIn: Boolean, val stableId: String? = null)
+
+    // YouTube profile scope, not a verified Google-account subject. Never use
+    // the handle, name, email, cookie or the cookie-derived accountId fallback.
+    private fun localIdentity(): LocalIdentity = runCatching {
+        val store = AurelisApplication.authStore
+        if (!store.isSignedIn) return LocalIdentity(false)
+        val account = store.activeSession ?: return LocalIdentity(true)
+        val profile = account.profiles.firstOrNull { it.profileId == store.activeProfileId }
+            ?: account.profiles.firstOrNull { it.profileId == account.activeProfileId }
+            ?: account.profiles.singleOrNull()
+        val stable = (profile?.pageId?.takeIf { it.isNotBlank() } ?: profile?.dataSyncId)
+            ?.takeIf { it.isNotBlank() && it.length <= 256 }
+        LocalIdentity(true, stable)
+    }.getOrDefault(LocalIdentity(false))
 
     fun install(context: android.content.Context? = null) {
         ProcessLifecycleOwner.get().lifecycleScope.launch {
             val accountUpdates = flow {
+                var cachedIdentity: String? = null
+                var cachedIn: String? = null
+                var retryAt = 0L
+                var refreshAt = 0L
                 while (true) {
-                    emit(if (AppSettings.shareAccountPresence.value && AppSettings.shareLivePresence.value) withContext(Dispatchers.IO) { accountCandidate() } else false)
+                    val allowed = session.value != null && AppSettings.shareLivePresence.value &&
+                        AppSettings.shareAccountPresence.value
+                    val local = if (allowed) withContext(Dispatchers.IO) { localIdentity() } else LocalIdentity(false)
+                    if (cachedIdentity != local.stableId) {
+                        cachedIdentity = local.stableId
+                        cachedIn = null
+                        retryAt = 0L
+                        refreshAt = 0L
+                    }
+                    val now = SystemClock.elapsedRealtime()
+                    if (local.stableId != null && now >= retryAt && now >= refreshAt) {
+                        val result = withContext(Dispatchers.IO) { PrivateAccountIdentity.derive(client, local.stableId) }
+                        cachedIn = result
+                        retryAt = now + 60_000L
+                        refreshAt = if (result != null) now + 15 * 60_000L else 0L
+                    }
+                    emit(AccountPresence(local.signedIn, cachedIn))
                     delay(10_000L)
                 }
             }.distinctUntilChanged()
             combine(session, AppSettings.shareLivePresence, AppSettings.shareAccountPresence, accountUpdates) { id, enabled, consent, candidate ->
-                id.takeIf { enabled } to (candidate && consent && enabled)
+                id.takeIf { enabled } to if (consent && enabled) candidate else AccountPresence(false)
             }.distinctUntilChanged().collectLatest { (id, candidate) ->
                 if (id == null) return@collectLatest
 
@@ -116,7 +149,7 @@ internal object AndroidPresence {
         }
     }
 
-    private suspend fun keepConnectionOpen(id: String, installation: String?, candidate: Boolean): Long = coroutineScope {
+    private suspend fun keepConnectionOpen(id: String, installation: String?, candidate: AccountPresence): Long = coroutineScope {
         val opened = CompletableDeferred<Unit>()
         val disconnected = CompletableDeferred<Long>()
         val pong = Channel<Unit>(Channel.CONFLATED)
@@ -124,7 +157,8 @@ internal object AndroidPresence {
             Request.Builder().url(ENDPOINT).header(SESSION_HEADER, id).apply {
                 if (installation != null) {
                     header(INSTALL_HEADER, installation)
-                    if (candidate) header(ACCOUNT_HEADER, "1")
+                    if (candidate.signedIn) header(ACCOUNT_HEADER, "1")
+                    candidate.accountIn?.let { header(ACCOUNT_IN_HEADER, it) }
                 }
             }.build(),
             object : WebSocketListener() {
