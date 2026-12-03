@@ -508,7 +508,6 @@ private fun profileMinutes(minutes: Long): String = pluralStringResource(
 
 @Composable
 internal fun IntelligenceAutoPlayContent(
-    modelReady: Boolean,
     intelligenceEnabled: Boolean,
     autoplayEnabled: Boolean,
     personalized: Boolean,
@@ -547,25 +546,18 @@ internal fun IntelligenceAutoPlayContent(
             onClick = { AppSettings.setAutoplay(!autoplayEnabled) },
         )
         RowDivider()
-        if (!modelReady) {
-            SettingsRow(
-                icon = Icons.Rounded.AutoAwesome,
-                title = stringResource(R.string.intelligence_autoplay),
-                subtitle = stringResource(R.string.intelligence_model_bundled_inactive),
-            )
-        } else {
-            val available = intelligenceEnabled && autoplayEnabled
-            SettingsRow(
-                icon = Icons.Rounded.AutoAwesome,
-                title = stringResource(R.string.intelligence_autoplay),
-                subtitle = stringResource(R.string.intelligence_autoplay_description),
-                enabled = available,
-                trailing = {
-                    IosSwitch(checked = personalized, enabled = available, onCheckedChange = { if (available) AppSettings.setIntelligenceAutoplay(it) })
-                },
-                onClick = if (available) ({ AppSettings.setIntelligenceAutoplay(!personalized) }) else null,
-            )
-        }
+        val available = intelligenceEnabled && autoplayEnabled
+        SettingsRow(
+            icon = Icons.Rounded.AutoAwesome,
+            title = stringResource(R.string.intelligence_autoplay),
+            subtitle = stringResource(R.string.intelligence_autoplay_description),
+            enabled = available,
+            trailing = {
+                IosSwitch(checked = personalized && available, enabled = available,
+                    onCheckedChange = AppSettings::setIntelligenceAutoplay)
+            },
+            onClick = if (available) ({ AppSettings.setIntelligenceAutoplay(!personalized) }) else null,
+        )
     }
     SettingsGroup(topSpacing = 8.dp) {
         SettingsRow(
@@ -651,57 +643,55 @@ internal fun IntelligenceAdvancedContent(
     performance: IntelligencePerformanceMode,
     onDiagnostics: () -> Unit,
 ) {
-    if (modelReady) {
-        SettingsGroup(header = stringResource(R.string.intelligence_personalization), topSpacing = 12.dp) {
-            SettingsRow(
-                icon = Icons.Rounded.LibraryMusic, title = stringResource(R.string.intelligence_home),
-                subtitle = stringResource(R.string.intelligence_home_description), enabled = enabled,
-                trailing = {
-                    IosSwitch(checked = personalizeHome, enabled = enabled, onCheckedChange = AppSettings::setIntelligenceHome)
-                },
-                onClick = if (enabled) ({ AppSettings.setIntelligenceHome(!personalizeHome) }) else null,
-            )
-            RowDivider()
-            SettingsRow(
-                icon = Icons.Rounded.LibraryMusic, title = stringResource(R.string.intelligence_library_order),
-                subtitle = stringResource(R.string.intelligence_library_order_description), enabled = enabled,
-                trailing = {
-                    IosSwitch(checked = personalizeLibrary, enabled = enabled, onCheckedChange = AppSettings::setIntelligenceLibrary)
-                },
-                onClick = if (enabled) ({ AppSettings.setIntelligenceLibrary(!personalizeLibrary) }) else null,
-            )
-            RowDivider()
-            SettingsRow(
-                icon = Icons.Rounded.AutoAwesome, title = stringResource(R.string.intelligence_online),
-                subtitle = stringResource(R.string.intelligence_online_description), enabled = enabled,
-                subtitleMaxLines = Int.MAX_VALUE,
-                trailing = { IosSwitch(checked = online, enabled = enabled, onCheckedChange = AppSettings::setIntelligenceOnlineDiscovery) },
-                onClick = if (enabled) ({ AppSettings.setIntelligenceOnlineDiscovery(!online) }) else null,
-            )
-        }
-        SettingsGroup {
-            SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_performance),
-                subtitle = stringResource(R.string.intelligence_performance_description), enabled = enabled)
-            SegmentedControl(
-                options = listOf(
-                    stringResource(R.string.intelligence_mode_auto),
-                    stringResource(R.string.intelligence_mode_reduced),
-                    stringResource(R.string.intelligence_mode_balanced),
-                    stringResource(R.string.intelligence_mode_maximum),
-                ),
-                selectedIndex = performance.ordinal,
-                onSelect = { AppSettings.setIntelligencePerformance(IntelligencePerformanceMode.entries[it]) },
-                enabled = enabled,
-                modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
-            )
-        }
+    SettingsGroup(header = stringResource(R.string.intelligence_personalization), topSpacing = 12.dp) {
+        SettingsRow(
+            icon = Icons.Rounded.LibraryMusic, title = stringResource(R.string.intelligence_home),
+            subtitle = stringResource(R.string.intelligence_home_description), enabled = enabled,
+            trailing = {
+                IosSwitch(checked = personalizeHome, enabled = enabled, onCheckedChange = AppSettings::setIntelligenceHome)
+            },
+            onClick = if (enabled) ({ AppSettings.setIntelligenceHome(!personalizeHome) }) else null,
+        )
+        RowDivider()
+        SettingsRow(
+            icon = Icons.Rounded.LibraryMusic, title = stringResource(R.string.intelligence_library_order),
+            subtitle = stringResource(R.string.intelligence_library_order_description), enabled = enabled,
+            trailing = {
+                IosSwitch(checked = personalizeLibrary, enabled = enabled, onCheckedChange = AppSettings::setIntelligenceLibrary)
+            },
+            onClick = if (enabled) ({ AppSettings.setIntelligenceLibrary(!personalizeLibrary) }) else null,
+        )
+        RowDivider()
+        SettingsRow(
+            icon = Icons.Rounded.AutoAwesome, title = stringResource(R.string.intelligence_online),
+            subtitle = stringResource(R.string.intelligence_online_description), enabled = enabled,
+            subtitleMaxLines = Int.MAX_VALUE,
+            trailing = { IosSwitch(checked = online, enabled = enabled, onCheckedChange = AppSettings::setIntelligenceOnlineDiscovery) },
+            onClick = if (enabled) ({ AppSettings.setIntelligenceOnlineDiscovery(!online) }) else null,
+        )
+    }
+    SettingsGroup {
+        SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_performance),
+            subtitle = stringResource(R.string.intelligence_performance_description), enabled = enabled)
+        SegmentedControl(
+            options = listOf(
+                stringResource(R.string.intelligence_mode_auto),
+                stringResource(R.string.intelligence_mode_reduced),
+                stringResource(R.string.intelligence_mode_balanced),
+                stringResource(R.string.intelligence_mode_maximum),
+            ),
+            selectedIndex = performance.ordinal,
+            onSelect = { AppSettings.setIntelligencePerformance(IntelligencePerformanceMode.entries[it]) },
+            enabled = enabled,
+            modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+        )
     }
     SettingsGroup(topSpacing = 12.dp) {
         if (!modelReady) {
             SettingsRow(
                 icon = Icons.Rounded.AutoAwesome,
-                title = stringResource(R.string.intelligence_personalization),
-                subtitle = stringResource(R.string.intelligence_studio_engine_disabled),
+                title = stringResource(R.string.intelligence_dashboard_model_name),
+                subtitle = stringResource(R.string.intelligence_model_bundled_inactive),
                 subtitleMaxLines = Int.MAX_VALUE,
             )
             RowDivider()
@@ -934,19 +924,19 @@ internal fun IntelligenceHubHeader(modelReady: Boolean, state: Int, enabled: Boo
                     Text(stringResource(R.string.intelligence_v2_description),
                         style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 }
-                StudioEmblem(modelReady && enabled, reduceMotion)
+                StudioEmblem(enabled, reduceMotion)
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(7.dp).clip(CircleShape).background(
-                    if (modelReady && enabled) colors.primary else colors.onSurfaceVariant))
-                Text(stringResource(if (modelReady) state else R.string.intelligence_dashboard_model_included),
+                    if (enabled) colors.primary else colors.onSurfaceVariant))
+                Text(stringResource(state),
                     style = MaterialTheme.typography.labelMedium)
-            }
-            if (!modelReady || state == R.string.intelligence_storage_error) {
-                Text(stringResource(state), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
             }
             Text(bundledIntelligenceModelLabel(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             if (!modelReady) {
+                Text(stringResource(R.string.intelligence_dashboard_model_included), style = MaterialTheme.typography.labelMedium)
+                Text(stringResource(R.string.intelligence_model_bundled_inactive),
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 Text(stringResource(R.string.intelligence_model_bundled_description),
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
@@ -954,11 +944,8 @@ internal fun IntelligenceHubHeader(modelReady: Boolean, state: Int, enabled: Boo
         RowDivider()
         SettingsRow(
             title = stringResource(R.string.intelligence_personalization),
-            subtitle = if (modelReady) null else stringResource(R.string.intelligence_studio_engine_disabled),
-            enabled = modelReady,
-            trailing = { IosSwitch(checked = enabled && modelReady, enabled = modelReady,
-                onCheckedChange = { if (modelReady) AppSettings.setIntelligenceEnabled(it) }) },
-            onClick = if (modelReady) ({ AppSettings.setIntelligenceEnabled(!enabled) }) else null,
+            trailing = { IosSwitch(checked = enabled, onCheckedChange = AppSettings::setIntelligenceEnabled) },
+            onClick = { AppSettings.setIntelligenceEnabled(!enabled) },
         )
     }
 }

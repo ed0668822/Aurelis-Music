@@ -22,6 +22,8 @@ Aurelis Intelligence screen appears without a download control.
 
 Inclusion does not activate the model. The offline encoder is a candidate
 until its ONNX runtime and audio input/output contract are integrated and
-validated on target devices. Normal AutoMix, AutoPlay and lyrics continue
-independently of the inactive Intelligence switch. No user audio or listening
-history is sent to a remote service.
+validated on target devices. The Studio switch enables the existing on-device
+preference model independently of CED-Mini. First-time setup starts with
+personalization off. The local learner and AutoMix share up to four compute
+threads. The CED-Mini integrity check reads the installed asset and queries ONNX
+Runtime without starting CED-Mini inference.

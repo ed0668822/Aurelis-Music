@@ -36,6 +36,7 @@ import android.util.Log
 import androidx.media3.common.util.UnstableApi
 import com.music.aurelis.data.listentogether.ListenTogether
 import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.intelligence.IntelligenceComputeBudget
 import com.music.aurelis.data.settings.AutomixPerformanceMode
 import com.music.aurelis.playback.AudioCache
 import java.util.concurrent.ConcurrentHashMap
@@ -475,7 +476,12 @@ class TrackAnalyzer internal constructor(
         if (!canStart) return null
 
         return PendingAnalysis(storageKey, playbackKey ?: storageKey) run@{ threads, parallel ->
-            val session = AnalysisModels(threads, parallel)
+            val reserved = IntelligenceComputeBudget.reserveUpTo(threads)
+            if (reserved == 0) {
+                running.remove(storageKey)
+                return@run
+            }
+            val session = AnalysisModels(reserved, parallel)
             try {
                 if (session.isCancelled() || overheated) return@run
                 if (results[storageKey]?.isUsable == true && storageKey !in provisional) return@run
@@ -577,6 +583,7 @@ class TrackAnalyzer internal constructor(
                 try {
                     session.release()
                 } finally {
+                    IntelligenceComputeBudget.release(reserved)
                     running.remove(storageKey)
                 }
             }

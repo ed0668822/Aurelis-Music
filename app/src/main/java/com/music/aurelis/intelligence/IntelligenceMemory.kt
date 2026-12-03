@@ -132,11 +132,20 @@ internal object IntelligenceMemory {
                         val budget = IntelligenceBudget.resolve(context, performance)
                         if (budget.examples < 48) return@withContext null
                         val fitContext = coroutineContext
-                        PreparedIntelligenceProfile(
-                            source.resetEpoch, source.revision, budget.examples,
-                            NeuralPreferenceModel.fit(source.tracks.values, budget.examples) { fitContext.ensureActive() },
-                            AcousticTasteProfile.fit(source.tracks.values, limit = budget.examples),
-                        )
+                        var reserved = IntelligenceComputeBudget.reserveUpTo(1)
+                        while (reserved == 0) {
+                            delay(250)
+                            reserved = IntelligenceComputeBudget.reserveUpTo(1)
+                        }
+                        try {
+                            PreparedIntelligenceProfile(
+                                source.resetEpoch, source.revision, budget.examples,
+                                NeuralPreferenceModel.fit(source.tracks.values, budget.examples) { fitContext.ensureActive() },
+                                AcousticTasteProfile.fit(source.tracks.values, limit = budget.examples),
+                            )
+                        } finally {
+                            IntelligenceComputeBudget.release(reserved)
+                        }
                     } ?: return@collectLatest
                     coroutineContext.ensureActive()
                     publishPreparedProfile(source, prepared, performance)

@@ -164,7 +164,7 @@ class SettingsNavigationInstrumentedTest {
         val enabled = AppSettings.intelligenceEnabled.value
         val first = Song("studio-first-${System.nanoTime()}", "First", "Artist", null)
         val second = Song("studio-second-${System.nanoTime()}", "Second", "Artist", null)
-        AppSettings.intelligenceEnabled.value = true
+        AppSettings.setIntelligenceEnabled(true)
         try {
             IntelligenceMemory.play(first)
             IntelligenceMemory.rate(second, 1)
@@ -184,7 +184,7 @@ class SettingsNavigationInstrumentedTest {
         } finally {
             IntelligenceMemory.editRememberedTrack(first.videoId, null)
             IntelligenceMemory.editRememberedTrack(second.videoId, null)
-            AppSettings.intelligenceEnabled.value = enabled
+            AppSettings.setIntelligenceEnabled(enabled)
         }
     }
 

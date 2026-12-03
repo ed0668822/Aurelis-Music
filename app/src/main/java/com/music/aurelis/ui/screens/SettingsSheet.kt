@@ -338,9 +338,8 @@ fun SettingsScreen(
     val intelligenceDetailScroll = key(intelligencePage) { rememberScrollState() }
     val aiState = when {
         aiDiagnostics.storageError -> R.string.intelligence_storage_error
-        !modelReady -> R.string.intelligence_model_bundled_inactive
         !intelligenceEnabled -> R.string.intelligence_paused
-        learned.tracks.isEmpty() -> R.string.intelligence_waiting
+        learned.tracks.isEmpty() -> R.string.intelligence_no_data
         else -> R.string.intelligence_profile_ready
     }
     val closeIntelligencePage: () -> Unit = {
@@ -692,7 +691,7 @@ fun SettingsScreen(
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.AUTOPLAY -> {
-                IntelligenceAutoPlayContent(modelReady, intelligenceEnabled, autoplayEnabled, intelligenceAutoplay, aiDiagnostics, reduceAnimation || lightSettingsMotion)
+                IntelligenceAutoPlayContent(intelligenceEnabled, autoplayEnabled, intelligenceAutoplay, aiDiagnostics, reduceAnimation || lightSettingsMotion)
                 return@SettingsPageLayout
             }
             null -> Unit

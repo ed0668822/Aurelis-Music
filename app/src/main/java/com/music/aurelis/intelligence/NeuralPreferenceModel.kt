@@ -36,8 +36,14 @@ internal class NeuralPreferenceModel private constructor(
         val knownAlbum = b in albums
         val vector = features(a.takeIf { knownArtist }, b.takeIf { knownAlbum }, acoustic)
         if (!knownArtist && !knownAlbum && (63 until INPUT).none { vector[it] != 0.0 }) return 0.0
-        val probability = network.predict(vector)
-        return (12.0 * (2.0 * probability - 1.0)).takeIf { it.isFinite() } ?: 0.0
+        val reserved = IntelligenceComputeBudget.reserveUpTo(1)
+        if (reserved == 0) return 0.0
+        try {
+            val probability = network.predict(vector)
+            return (12.0 * (2.0 * probability - 1.0)).takeIf { it.isFinite() } ?: 0.0
+        } finally {
+            IntelligenceComputeBudget.release(reserved)
+        }
     }
 
     companion object {
