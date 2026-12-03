@@ -15,12 +15,15 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       BASELINE: 'd3176adf6fbba7439215ad9ae694abfeac11401d'
     steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ env.BASELINE }}
       - run: |
           set -euo pipefail
-          endpoint="repos/$GITHUB_REPOSITORY/git/ref/tags/pre-ai-campaign"
-          actual=$(gh api "$endpoint" --jq .object.sha 2>/dev/null || true)
+          ref=refs/tags/pre-ai-campaign
+          actual=$(git ls-remote origin "$ref" | cut -f1)
           if [[ -z "$actual" ]]; then
-            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref=refs/tags/pre-ai-campaign -f sha="$BASELINE" >/dev/null
+            git push origin "$BASELINE:$ref"
           fi
-          test "$(gh api "$endpoint" --jq .object.sha)" = "$BASELINE"
+          test "$(git ls-remote origin "$ref" | cut -f1)" = "$BASELINE"
           echo "Verified pre-ai-campaign at $BASELINE"
