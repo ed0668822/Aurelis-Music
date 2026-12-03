@@ -5,7 +5,7 @@ import { Party, check, identity, send } from './party.mjs';
 const origin = 'https://rooms.aurelis-together.workers.dev';
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const json = (body, status=200) => Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
-const bearer = req => /^Bearer ([\\w-]+)$/.exec(req.headers.get('Authorization') || '')?.[1];
+const bearer = req => /^Bearer ([\w-]+)$/.exec(req.headers.get('Authorization') || '')?.[1];
 const to64 = bytes => Buffer.from(bytes).toString('base64');
 const from64 = s => Buffer.from(s,'base64');
 function code() {
@@ -88,16 +88,18 @@ export class RoomCoordinator extends DurableObject {
       check(this.rooms.size<50,'server_full',503);
       const ip=req.headers.get('CF-Connecting-IP')||'unknown';
       const digest=to64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ip+Math.floor(Date.now()/60000))));
-      const rate='rate:'+digest;
-      const count=(await this.ctx.storage.get(rate))||0;
-      check(count<5,'create_rate_limited',429);
-      await this.ctx.storage.put(rate,count+1);
+      const minute=Math.floor(Date.now()/60000);
+      const bucket=await this.ctx.storage.get('rate')||{minute,counts:{}};
+      if(bucket.minute!==minute){bucket.minute=minute;bucket.counts={};}
+      const count=bucket.counts[digest]||0;
+      check(count<5&&Object.keys(bucket.counts).length<1000,'create_rate_limited',429);
+      bucket.counts[digest]=count+1;await this.ctx.storage.put('rate',bucket);
       let c; do{c=code()}while(this.rooms.has(c));
       const p=new Party(c,b,origin), response=p.join(person,b.deviceId);
       this.rooms.set(c,p); await this.save(p); await this.schedule();
       return json(response,201);
     }
-    const match=/^\\/(?:api\\/parties|ws\\/parties|invite)\\/(0[A-Z2-9]{5})(?:\\/(join|leave|preview|avatars\\/[0-9a-f-]{36}))?$/.exec(path);
+    const match=/^\/(?:api\/parties|ws\/parties|invite)\/(0[A-Z2-9]{5})(?:\/(join|leave|preview|avatars\/[0-9a-f-]{36}))?$/.exec(path);
     check(match,'not_found',404);
     const p=this.rooms.get(match[1]); check(p,'no_such_party',404);
     if(path.startsWith('/invite/')&&req.method==='GET')return new Response('<!doctype html><meta charset="utf-8"><title>Aurelis Music</title><h1>Escuchar juntos</h1><p><a href="aurelis://party/'+p.code+'">Abrir Aurelis Music</a></p>',{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store','Content-Security-Policy':"default-src 'none'; base-uri 'none'; frame-ancestors 'none'"}});
