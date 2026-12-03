@@ -275,6 +275,62 @@ internal object IntelligenceMemory {
         return saved
     }
 
+    /** A short-lived UI undo token. It cannot restore data across a reset or another edit. */
+    data class MemoryUndo internal constructor(
+        internal val previous: Map<String, LearnedTrack>,
+        internal val revision: Long,
+        internal val epoch: Long,
+    )
+
+    /** Edit or forget an exact selection in private memory only, on IO. */
+    @Synchronized
+    fun editSelection(keys: Set<String>, rating: Int?, expectedRevision: Long): MemoryUndo? {
+        require(rating == null || rating in -1..1)
+        val store = prefs ?: return null
+        val old = mutableSnapshot.value
+        if (old.revision != expectedRevision) return null
+        val previous = old.tracks.filterKeys { it in keys }
+        if (previous.isEmpty()) return null
+        val rows = old.tracks.toMutableMap()
+        val editor = store.edit()
+        previous.forEach { (key, track) ->
+            val replacement = rating?.let { track.copy(rating = it, last = System.currentTimeMillis()) }
+                ?.takeUnless { it.rating == 0 && it.plays == 0 && it.skips == 0 }
+            if (replacement == null) {
+                rows.remove(key)
+                editor.remove(key)
+            } else {
+                rows[key] = replacement
+                editor.putString(key, json.encodeToString(replacement))
+            }
+        }
+        val saved = editor.commit()
+        mutablePreparedProfile.value = null
+        val updated = IntelligenceSnapshot(rows.toMap(), old.revision + 1, old.resetEpoch + 1)
+        mutableSnapshot.value = updated
+        if (!saved) {
+            mutableDiagnostics.value = mutableDiagnostics.value.copy(storageError = true)
+            return null
+        }
+        return MemoryUndo(previous, updated.revision, updated.resetEpoch)
+    }
+
+    @Synchronized
+    fun undoSelection(token: MemoryUndo): Boolean {
+        val store = prefs ?: return false
+        val old = mutableSnapshot.value
+        if (old.revision != token.revision || old.resetEpoch != token.epoch) return false
+        val rows = old.tracks + token.previous
+        if (rows.size > MAX_TRACKS) return false
+        val editor = store.edit()
+        token.previous.forEach { (key, track) -> editor.putString(key, json.encodeToString(track)) }
+        val saved = editor.commit()
+        mutablePreparedProfile.value = null
+        mutableSnapshot.value = IntelligenceSnapshot(rows, old.revision + 1, old.resetEpoch + 1)
+        if (!saved) mutableDiagnostics.value = mutableDiagnostics.value.copy(storageError = true)
+        return saved
+    }
+
     /** Call on IO. The lock serializes reset with recording; stale evaluations are rejected. */
     @Synchronized
     fun clear(): Boolean {

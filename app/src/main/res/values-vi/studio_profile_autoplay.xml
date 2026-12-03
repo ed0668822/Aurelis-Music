@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_skipped">Đã bỏ qua</string>
+    <string name="studio_memory_most_played">Phát nhiều nhất</string>
+    <string name="studio_memory_counts">Lượt phát: %1$d · Bỏ qua: %2$d</string>
+    <string name="studio_forget">Quên mục này</string>
+    <string name="studio_forget_artist">Quên nghệ sĩ</string>
+    <string name="studio_forget_album">Quên album</string>
+    <string name="studio_forget_confirm">Xóa %1$d bài hát chỉ khỏi bộ nhớ AI?</string>
+    <string name="studio_edit_failed">Không thể chỉnh sửa. Bộ nhớ có thể đã thay đổi.</string>
+    <string name="studio_personal_note">Tuổi và giới tính là tùy chọn, lưu trong hồ sơ cục bộ và không dùng để suy luận sở thích. Có thể để trống.</string>
+    <string name="studio_profile_period">Khoảng thời gian</string>
+    <string name="studio_discovery_familiar_note">Ưu tiên bài hát quen thuộc.</string>
+    <string name="studio_discovery_balanced_note">Cân bằng sự quen thuộc và đa dạng.</string>
+    <string name="studio_discovery_explore_note">Ưu tiên đa dạng và khám phá.</string>
+    <string name="studio_more_like">Thêm bài tương tự</string>
+    <string name="studio_less_like">Bớt bài tương tự</string>
+    <string name="studio_feedback_note">Phản hồi ảnh hưởng đề xuất cục bộ trong tương lai, không thay đổi hàng đợi hiện tại.</string>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_skipped">Omitidas</string>
+    <string name="studio_memory_most_played">Más escuchadas</string>
+    <string name="studio_memory_counts">Reproducciones: %1$d · Omisiones: %2$d</string>
+    <string name="studio_forget">Olvidar esto</string>
+    <string name="studio_forget_artist">Olvidar artista</string>
+    <string name="studio_forget_album">Olvidar álbum</string>
+    <string name="studio_forget_confirm">¿Eliminar %1$d canciones recordadas solo de la memoria de la IA?</string>
+    <string name="studio_edit_failed">No se pudo completar la edición. La memoria puede haber cambiado.</string>
+    <string name="studio_personal_note">La edad y el género son opcionales, se guardan en el perfil local y no se usan para inferir gustos. Déjalos en blanco si prefieres omitirlos.</string>
+    <string name="studio_profile_period">Periodo</string>
+    <string name="studio_discovery_familiar_note">Prioriza canciones conocidas.</string>
+    <string name="studio_discovery_balanced_note">Equilibra familiaridad y variedad.</string>
+    <string name="studio_discovery_explore_note">Prioriza variedad y descubrimiento.</string>
+    <string name="studio_more_like">Más así</string>
+    <string name="studio_less_like">Menos así</string>
+    <string name="studio_feedback_note">Las valoraciones influyen en futuras recomendaciones locales, no en la cola actual.</string>
+</resources>

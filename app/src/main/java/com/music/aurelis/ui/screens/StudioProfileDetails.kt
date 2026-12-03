@@ -65,6 +65,7 @@ internal fun StudioPersonalDetails() {
         title = { Text(stringResource(R.string.studio_memory_personal)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(stringResource(R.string.studio_personal_note))
                 OutlinedTextField(
                     value = editedAge,
                     onValueChange = { if (it.length <= 3 && it.all(Char::isDigit)) editedAge = it },

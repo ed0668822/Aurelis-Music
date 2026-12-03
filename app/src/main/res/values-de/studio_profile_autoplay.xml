@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_skipped">Übersprungen</string>
+    <string name="studio_memory_most_played">Meistgespielt</string>
+    <string name="studio_memory_counts">Wiedergaben: %1$d · Übersprungen: %2$d</string>
+    <string name="studio_forget">Vergessen</string>
+    <string name="studio_forget_artist">Künstler vergessen</string>
+    <string name="studio_forget_album">Album vergessen</string>
+    <string name="studio_forget_confirm">%1$d Titel nur aus dem KI-Gedächtnis entfernen?</string>
+    <string name="studio_edit_failed">Bearbeitung fehlgeschlagen. Der Speicher wurde möglicherweise geändert.</string>
+    <string name="studio_personal_note">Alter und Geschlecht sind optional, bleiben im lokalen Profil und werden nicht zur Ableitung von Vorlieben genutzt. Felder können leer bleiben.</string>
+    <string name="studio_profile_period">Zeitraum</string>
+    <string name="studio_discovery_familiar_note">Bevorzugt vertraute Titel.</string>
+    <string name="studio_discovery_balanced_note">Gleicht Bekanntes und Vielfalt aus.</string>
+    <string name="studio_discovery_explore_note">Bevorzugt Vielfalt und Entdeckungen.</string>
+    <string name="studio_more_like">Mehr davon</string>
+    <string name="studio_less_like">Weniger davon</string>
+    <string name="studio_feedback_note">Feedback beeinflusst künftige lokale Empfehlungen, nicht die aktuelle Warteschlange.</string>
+</resources>

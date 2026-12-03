@@ -41,7 +41,10 @@ import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -353,10 +356,8 @@ private fun MusicProfileReplay(reduceMotion: Boolean, onReplay: () -> Unit) {
     val replay = (state as? ProfileReplayState.Ready)?.summary
     SettingsGroup(header = stringResource(R.string.intelligence_studio_listening_activity)) {
         SettingsRow(
-            title = periodLabel,
-            value = stringResource(
-                if (period == ReplayPeriod.ALL_TIME) R.string.this_month else R.string.replay_period_lifetime,
-            ),
+            title = stringResource(R.string.studio_profile_period),
+            value = periodLabel,
             onClick = {
                 period = if (period == ReplayPeriod.ALL_TIME) ReplayPeriod.THIS_MONTH else ReplayPeriod.ALL_TIME
             },
@@ -574,20 +575,28 @@ internal fun IntelligenceAutoPlayContent(
         withContext(Dispatchers.IO) { AutoplayDiscoverySettings.load(context) }
     }
     SettingsGroup(header = stringResource(R.string.studio_autoplay_local_discovery)) {
-        AutoplayDiscovery.entries.forEachIndexed { index, option ->
-            if (index > 0) RowDivider()
-            val title = when (option) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            val title = when (discovery) {
                 AutoplayDiscovery.FAMILIAR -> R.string.studio_autoplay_familiar
                 AutoplayDiscovery.BALANCED -> R.string.studio_autoplay_balanced
                 AutoplayDiscovery.EXPLORE -> R.string.studio_autoplay_explore
             }
-            SettingsRow(
-                title = stringResource(title),
-                trailing = {
-                    RadioButton(selected = discovery == option, onClick = null)
-                },
-                onClick = { AutoplayDiscoverySettings.set(context, option) },
-            )
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium)
+            Slider(value = discovery.ordinal.toFloat(), valueRange = 0f..2f, steps = 1,
+                onValueChange = { value ->
+                    val option = AutoplayDiscovery.entries[kotlin.math.round(value).toInt().coerceIn(0, 2)]
+                    if (option != AutoplayDiscoverySettings.mode.value) AutoplayDiscoverySettings.set(context, option)
+                }, modifier = Modifier.semantics { contentDescription = context.getString(title) })
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                Text(stringResource(R.string.studio_autoplay_familiar), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.studio_autoplay_explore), style = MaterialTheme.typography.bodySmall)
+            }
+            Text(stringResource(when (discovery) {
+                AutoplayDiscovery.FAMILIAR -> R.string.studio_discovery_familiar_note
+                AutoplayDiscovery.BALANCED -> R.string.studio_discovery_balanced_note
+                AutoplayDiscovery.EXPLORE -> R.string.studio_discovery_explore_note
+            }), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
     StudioMetricGrid(
@@ -598,6 +607,8 @@ internal fun IntelligenceAutoPlayContent(
         ),
         reduceMotion = reduceMotion,
     )
+    val memory by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
+    val feedbackScope = rememberCoroutineScope()
     if (upcoming.isNotEmpty()) SettingsGroup(header = stringResource(R.string.queue)) {
         upcoming.take(5).forEachIndexed { index, song ->
             if (index > 0) RowDivider()
@@ -628,7 +639,20 @@ internal fun IntelligenceAutoPlayContent(
                     )
                 },
             )
+            if (intelligenceEnabled && autoplayEnabled && personalized && !song.localUri.isNullOrBlank()) {
+                val rating = memory.tracks[song.localUri]?.rating ?: 0
+                Row(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(enabled = rating != 1, onClick = {
+                        feedbackScope.launch { withContext(Dispatchers.IO) { IntelligenceMemory.rate(song, 1) } }
+                    }) { Text(stringResource(R.string.studio_more_like) + if (rating == 1) " ✓" else "") }
+                    TextButton(enabled = rating != -1, onClick = {
+                        feedbackScope.launch { withContext(Dispatchers.IO) { IntelligenceMemory.rate(song, -1) } }
+                    }) { Text(stringResource(R.string.studio_less_like) + if (rating == -1) " ✓" else "") }
+                }
+            }
         }
+        SettingsRow(title = stringResource(R.string.studio_feedback_note), subtitleMaxLines = Int.MAX_VALUE)
     }
     SettingsGroup(topSpacing = 12.dp) {
         SettingsRow(title = stringResource(R.string.intelligence_privacy), subtitle = stringResource(R.string.intelligence_privacy_description), subtitleMaxLines = Int.MAX_VALUE)

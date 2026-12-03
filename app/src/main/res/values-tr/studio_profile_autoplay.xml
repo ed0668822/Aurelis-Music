@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_skipped">Atlananlar</string>
+    <string name="studio_memory_most_played">En çok dinlenenler</string>
+    <string name="studio_memory_counts">Dinleme: %1$d · Atlama: %2$d</string>
+    <string name="studio_forget">Bunu unut</string>
+    <string name="studio_forget_artist">Sanatçıyı unut</string>
+    <string name="studio_forget_album">Albümü unut</string>
+    <string name="studio_forget_confirm">%1$d şarkı yalnızca yapay zekâ belleğinden silinsin mi?</string>
+    <string name="studio_edit_failed">Düzenleme tamamlanamadı. Bellek değişmiş olabilir.</string>
+    <string name="studio_personal_note">Yaş ve cinsiyet isteğe bağlıdır, yerel profilde saklanır ve zevkleri çıkarmak için kullanılmaz. Boş bırakabilirsin.</string>
+    <string name="studio_profile_period">Dönem</string>
+    <string name="studio_discovery_familiar_note">Tanıdık şarkıları önceliklendirir.</string>
+    <string name="studio_discovery_balanced_note">Tanıdıklık ve çeşitliliği dengeler.</string>
+    <string name="studio_discovery_explore_note">Çeşitliliği ve keşfi önceliklendirir.</string>
+    <string name="studio_more_like">Bunun gibi daha fazla</string>
+    <string name="studio_less_like">Bunun gibi daha az</string>
+    <string name="studio_feedback_note">Geri bildirim gelecekteki yerel önerileri etkiler, mevcut sırayı değil.</string>
+</resources>

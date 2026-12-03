@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_skipped">ข้ามแล้ว</string>
+    <string name="studio_memory_most_played">เล่นบ่อยที่สุด</string>
+    <string name="studio_memory_counts">เล่น: %1$d · ข้าม: %2$d</string>
+    <string name="studio_forget">ลืมรายการนี้</string>
+    <string name="studio_forget_artist">ลืมศิลปิน</string>
+    <string name="studio_forget_album">ลืมอัลบั้ม</string>
+    <string name="studio_forget_confirm">ลบ %1$d เพลงจากความจำ AI เท่านั้นหรือไม่</string>
+    <string name="studio_edit_failed">แก้ไขไม่ได้ ความจำอาจเปลี่ยนแปลงแล้ว</string>
+    <string name="studio_personal_note">อายุและเพศเป็นข้อมูลเสริม เก็บในโปรไฟล์ในเครื่องและไม่ใช้อนุมานรสนิยม เว้นว่างได้</string>
+    <string name="studio_profile_period">ช่วงเวลา</string>
+    <string name="studio_discovery_familiar_note">เน้นเพลงที่คุ้นเคย</string>
+    <string name="studio_discovery_balanced_note">สมดุลระหว่างความคุ้นเคยและความหลากหลาย</string>
+    <string name="studio_discovery_explore_note">เน้นความหลากหลายและการค้นพบ</string>
+    <string name="studio_more_like">เพิ่มเพลงแบบนี้</string>
+    <string name="studio_less_like">ลดเพลงแบบนี้</string>
+    <string name="studio_feedback_note">ความคิดเห็นมีผลต่อคำแนะนำในเครื่องครั้งถัดไป ไม่เปลี่ยนคิวปัจจุบัน</string>
+</resources>

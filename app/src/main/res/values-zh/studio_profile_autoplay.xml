@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_skipped">已跳过</string>
+    <string name="studio_memory_most_played">播放最多</string>
+    <string name="studio_memory_counts">播放：%1$d · 跳过：%2$d</string>
+    <string name="studio_forget">忘记此项</string>
+    <string name="studio_forget_artist">忘记艺人</string>
+    <string name="studio_forget_album">忘记专辑</string>
+    <string name="studio_forget_confirm">仅从 AI 记忆中移除 %1$d 首歌曲？</string>
+    <string name="studio_edit_failed">无法完成编辑。记忆可能已更改。</string>
+    <string name="studio_personal_note">年龄和性别为选填，仅保存在本地资料中，不用于推断偏好。可以留空。</string>
+    <string name="studio_profile_period">时间范围</string>
+    <string name="studio_discovery_familiar_note">优先熟悉的歌曲。</string>
+    <string name="studio_discovery_balanced_note">平衡熟悉度和多样性。</string>
+    <string name="studio_discovery_explore_note">优先多样性与探索。</string>
+    <string name="studio_more_like">多推荐类似歌曲</string>
+    <string name="studio_less_like">少推荐类似歌曲</string>
+    <string name="studio_feedback_note">反馈影响今后的本地推荐，不改变当前队列。</string>
+</resources>

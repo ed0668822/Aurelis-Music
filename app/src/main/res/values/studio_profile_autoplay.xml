@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_skipped">Skipped</string>
+    <string name="studio_memory_most_played">Most played</string>
+    <string name="studio_memory_counts">Plays: %1$d · Skips: %2$d</string>
+    <string name="studio_forget">Forget this</string>
+    <string name="studio_forget_artist">Forget artist</string>
+    <string name="studio_forget_album">Forget album</string>
+    <string name="studio_forget_confirm">Remove %1$d remembered tracks from AI memory only?</string>
+    <string name="studio_edit_failed">Could not complete the edit. Memory may have changed.</string>
+    <string name="studio_personal_note">Age and gender are optional, stored locally for your profile and not used to infer preferences. Leave either blank to omit it.</string>
+    <string name="studio_profile_period">Period</string>
+    <string name="studio_discovery_familiar_note">Favors familiar songs.</string>
+    <string name="studio_discovery_balanced_note">Balances familiarity and variety.</string>
+    <string name="studio_discovery_explore_note">Favors variety and discovery.</string>
+    <string name="studio_more_like">More like this</string>
+    <string name="studio_less_like">Less like this</string>
+    <string name="studio_feedback_note">Feedback changes future local recommendations, not the current queue.</string>
+</resources>
