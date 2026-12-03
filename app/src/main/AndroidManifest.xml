@@ -245,6 +245,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="aurelis-listen-together.onrender.com" android:pathPrefix="/invite/" />
+                <data android:scheme="https" android:host="rooms.aurelis-together.workers.dev" android:pathPrefix="/invite/" />
             </intent-filter>
 
             <intent-filter>
