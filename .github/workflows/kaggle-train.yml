@@ -42,6 +42,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, os
+          from datetime import datetime, timezone
           from pathlib import Path
           state = json.loads(Path("training/status.json").read_text())
           repair_cfg = json.loads(Path("training/configs/campaign.json").read_text()).get("expansion_recovery", {})
@@ -50,18 +51,22 @@ jobs:
                                 and failed.get("status") == "ERROR" and state.get("blocked")
                                 and failed["id"] not in state.get("failed_expansions",{}))
           requested = os.environ["MODE"] != "tick" or pending_repair
-          if requested or (not state.get("blocked") and (state["phase"] == "preflight" or state["armed"] or state["active"] or any(state.get(slot) for slot in ("parallel","evaluation","expansion")))):
+          if requested or (not state.get("blocked") and (state["phase"] == "preflight" or state["armed"] or state["active"] or any(state.get(slot) for slot in ("parallel","evaluation","expansion","context")))):
               with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
                   handle.write("needed=true\n")
+                  if (not requested and state.get("review_wait") and not state["active"]
+                      and not any(state.get(slot) for slot in ("parallel","evaluation","expansion","context"))
+                      and datetime.now(timezone.utc) < datetime.fromisoformat(state["review_wait"].replace("Z","+00:00"))):
+                      handle.write("waiting=true\n")
           PY
       - name: Install pinned official Kaggle client and SDK
-        if: steps.state.outputs.needed == 'true'
+        if: steps.state.outputs.needed == 'true' && steps.state.outputs.waiting != 'true'
         run: |
           python3 -m venv "$RUNNER_TEMP/aurelis-kaggle"
           "$RUNNER_TEMP/aurelis-kaggle/bin/pip" install 'kagglesdk==0.1.38' 'git+https://github.com/Kaggle/kaggle-cli.git@74904f95726eeeea87313d0d9c11a46590657ec8'
           echo "$RUNNER_TEMP/aurelis-kaggle/bin" >> "$GITHUB_PATH"
       - name: Reconcile one Kaggle job and persist the campaign
-        if: steps.state.outputs.needed == 'true'
+        if: steps.state.outputs.needed == 'true' && steps.state.outputs.waiting != 'true'
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
           MODE: ${{ inputs.action || 'tick' }}
@@ -77,11 +82,11 @@ jobs:
           from pathlib import Path
 
           state = json.loads(Path("training/status.json").read_text())
-          if state.get("blocked") or not (state["active"] or any(state.get(slot) for slot in ("parallel","evaluation","expansion")) or state["armed"]):
+          if state.get("blocked") or not (state["active"] or any(state.get(slot) for slot in ("parallel","evaluation","expansion","context")) or state["armed"]):
               raise SystemExit(0)
           # Cloud jobs outlive this runner. With one follow-up per run and a
           # shared concurrency group, every successor reads the latest ledger.
-          if state["active"] or any(state.get(slot) for slot in ("parallel","evaluation","expansion")):
+          if state.get("review_wait") or state["active"] or any(state.get(slot) for slot in ("parallel","evaluation","expansion","context")):
               time.sleep(250)
           subprocess.run(["gh", "workflow", "run", "kaggle-train.yml",
                           "--repo", os.environ["GITHUB_REPOSITORY"], "--ref", "main",

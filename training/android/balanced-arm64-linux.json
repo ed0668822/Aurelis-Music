@@ -1,0 +1,19 @@
+{
+  "architecture": "aarch64",
+  "os": "Linux",
+  "provider": [
+    "CPUExecutionProvider"
+  ],
+  "torch": "2.11.0+cpu",
+  "ort": "1.23.2",
+  "model_sha256": "5a95e4ccba5f1651f3a0bd40a671c1c9cf99a043d33d1ae8ea245c835b5c51c7",
+  "checkpoint_sha256": "3d8468a2706bd0ef117030504d9995683fc59e416053f6554c781ac6b819f772",
+  "threads": 1,
+  "cases": 128,
+  "parameters": 156770,
+  "max_abs_error": 0.0000013113021850585938,
+  "ptime_ms_p50": 0.06965850000995033,
+  "ptime_ms_p95": 0.08144540000074585,
+  "process_peak_rss_kib": 314920,
+  "run": "https://github.com/ed0668822/Aurelis-Music/actions/runs/47163568948"
+}

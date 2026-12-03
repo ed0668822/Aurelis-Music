@@ -15,6 +15,7 @@ from requests.exceptions import HTTPError
 
 from campaign_policy import independent_batch, next_job, phase_after, reserve, render, validated_progress
 from notebook import build
+from operating_policy import context_job, review_blocked
 from scale_policy import initial_plan, jobs_for, stage_status
 
 ROOT = Path("training")
@@ -118,6 +119,8 @@ def fetch_outputs(job, dest):
     sums = {}
     permitted = {"campaign_result.json", "checkpoint.pt", "data_manifest.json",
                  "features.npz", "candidate.onnx", "partitions.json"}
+    if job["spec"]["kind"] == "context":
+        permitted |= {"context_labels.json", *[f"checkpoint-{seed}.pt" for seed in job["spec"]["seeds"]]}
     if job["spec"]["kind"] == "batch":
         permitted |= {f"checkpoint-{run['seed']}.pt" for run in job["spec"]["trials"]}
     for line in (dest / "SHA256SUMS").read_text().splitlines():
@@ -136,6 +139,8 @@ def fetch_outputs(job, dest):
         "prepare": {"data_manifest.json", "features.npz", "partitions.json"},
         "trial": {"checkpoint.pt"},
         "batch": set(),
+        "context": ({f"checkpoint-{seed}.pt" for seed in job["spec"].get("seeds",[])}
+                    | ({"candidate.onnx","context_labels.json"} if result.get("passed") else set())),
         "final": {"candidate.onnx"} if result.get("passed") else set(),
     }[job["spec"]["kind"]]
     if not required | {"campaign_result.json"} <= sums.keys():
@@ -159,6 +164,10 @@ def fetch_outputs(job, dest):
             raise Blocked("Kaggle preparation report disagrees with the expected corpus or encoder")
         if "ready" in result:
             verify_expansion_manifest(dest, result, job["spec"]["target"])
+    if job["spec"]["kind"] == "context":
+        validation = result.get("validation") or []
+        if [item.get("seed") for item in validation] != job["spec"]["seeds"] or result.get("tracks") != job["spec"]["target"]:
+            raise Blocked("Context results do not cover the expected corpus and three seeds")
     return result, sums
 
 
@@ -217,6 +226,7 @@ def observe(state, cfg, slot="active"):
     if status != "COMPLETE":
         job["status"] = status
         raise Blocked(f"Kaggle job stopped with {status}; inspect the referenced private notebook")
+    job["status"] = status
     with tempfile.TemporaryDirectory() as target:
         result, sums = fetch_outputs(job, Path(target))
     print("Verified campaign_result.json and private output SHA-256 checksums.", flush=True)
@@ -226,6 +236,11 @@ def observe(state, cfg, slot="active"):
     state["jobs"][job["id"]] = {**job, "status": status, "finished": utc(),
                                "result": result, "sha256": sums}
     state[slot] = None
+    if job["spec"]["kind"] == "context":
+        if "musical context genre evaluated" not in state["progress"]["training"]:
+            state["progress"]["training"].append("musical context genre evaluated")
+        if result.get("passed") and "FP32 context ONNX parity in CPU" not in state["progress"]["validation"]:
+            state["progress"]["validation"].append("FP32 context ONNX parity in CPU")
     if state.get("acceleration_plan"):
         stage_status(state, cfg)
     else:
@@ -275,6 +290,12 @@ def launch(state, cfg, spec, slot="active"):
     with tempfile.TemporaryDirectory() as work:
         folder = Path(work)
         job = build(cfg, spec, folder)
+        if review_blocked(cfg,spec["kind"],datetime.now(timezone.utc),job["timeout_seconds"]):
+            if not state.get("review_wait"):
+                state["review_wait"] = cfg["review_window"]["ends"]
+                persist(state,"Reserve the final review window before new training")
+            return
+        state.pop("review_wait",None)
         job["created"] = utc()
         if listed_by_owner(job["ref"]):
             # An existing private version may be reconciled independently of this runner.
@@ -348,7 +369,7 @@ def main():
         return
     repair = args.action == "tick" and recovery_requested(state,cfg)
     if args.action == "tick" and not repair and (state.get("blocked") or
-                                  not state["armed"] and not state["active"] and not any(state.get(slot) for slot in ("parallel", "evaluation", "expansion")) and state["phase"] != "preflight"):
+                                  not state["armed"] and not state["active"] and not any(state.get(slot) for slot in ("parallel", "evaluation", "expansion", "context")) and state["phase"] != "preflight"):
         return
     try:
         token = os.environ.get("KAGGLE_API_TOKEN", "").strip()
@@ -396,6 +417,17 @@ def main():
         for slot in ("evaluation","expansion"):
             if state.get(slot):
                 observe(state, cfg, slot)
+        if state.get("context"):
+            try:
+                observe(state,cfg,"context")
+            except Blocked:
+                if state["context"].get("status") not in {"ERROR","FAILED","CANCELLED","COMPLETE"}:
+                    raise
+                if state["context"].get("status") == "COMPLETE":
+                    state["context"]["status"] = "INVALID_OUTPUT"
+                state["context_failure"] = state["context"]
+                state["context"] = None
+                persist(state,"Record terminal musical context job independently")
         if state.get("parallel"):
             try:
                 observe(state, cfg, "parallel")
@@ -406,6 +438,9 @@ def main():
                 state["parallel"] = None
                 persist(state, "Record failed CPU prefetch while retaining the active GPU job")
         if state["armed"] and not state.get("blocked"):
+            independent = context_job(state,cfg)
+            if independent:
+                launch(state,cfg,independent,"context")
             if state.get("acceleration_plan"):
                 for slot, spec in jobs_for(state, cfg):
                     launch(state, cfg, spec, slot)

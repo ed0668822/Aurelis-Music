@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connection_diagnostics_title">אבחון חיבורים</string>
+    <string name="connection_diagnostics_hint">בדיקות ידניות ומקומיות. בדיקת Render עשויה להעיר את השרת.</string>
+    <string name="connection_diagnostics_primary">בדיקת Cloudflare</string>
+    <string name="connection_diagnostics_backup">בדיקת Render</string>
+    <string name="connection_diagnostics_checking">בודק…</string>
+    <string name="connection_diagnostics_ok">נגיש</string>
+    <string name="connection_diagnostics_http">שגיאת HTTP</string>
+    <string name="connection_diagnostics_invalid">תגובה לא צפויה</string>
+    <string name="connection_diagnostics_unknown">לא אומת</string>
+    <string name="connection_diagnostics_result">%1$s · %2$d ms · HTTP %3$s</string>
+</resources>

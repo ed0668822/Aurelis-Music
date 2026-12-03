@@ -145,5 +145,5 @@ def stage_status(state, cfg):
     if exhausted:
         state["reason"] = "Licensed expansion stopped without the required independent artist coverage; verified partial corpus retained"
     if initial and (completed_5000 or exhausted) and not any(jobs_for(state,cfg)):
-        if not any(state.get(slot) for slot in ("evaluation","expansion","parallel","active")):
+        if not any(state.get(slot) for slot in ("evaluation","expansion","parallel","active","context")):
             state.update(armed=False, phase="complete")

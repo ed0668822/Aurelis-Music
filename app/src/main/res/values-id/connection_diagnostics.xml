@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connection_diagnostics_title">Diagnostik koneksi</string>
+    <string name="connection_diagnostics_hint">Pengujian manual dan lokal. Menguji Render dapat mengaktifkan servernya.</string>
+    <string name="connection_diagnostics_primary">Uji Cloudflare</string>
+    <string name="connection_diagnostics_backup">Uji Render</string>
+    <string name="connection_diagnostics_checking">Memeriksa…</string>
+    <string name="connection_diagnostics_ok">Dapat diakses</string>
+    <string name="connection_diagnostics_http">Kesalahan HTTP</string>
+    <string name="connection_diagnostics_invalid">Respons tidak terduga</string>
+    <string name="connection_diagnostics_unknown">Belum dikonfirmasi</string>
+    <string name="connection_diagnostics_result">%1$s · %2$d ms · HTTP %3$s</string>
+</resources>
