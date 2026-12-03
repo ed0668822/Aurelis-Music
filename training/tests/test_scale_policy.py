@@ -134,6 +134,21 @@ class ScalePolicyTests(unittest.TestCase):
         state["jobs"]["probe"] = dict(id="probe", spec=probe, result=dict(passed=False))
         self.assertEqual(list(jobs_for(state,cfg)),[])
         self.assertFalse(finished_campaign_capacity(state,cfg))
+        # A verified NameError is eligible for one corrected preflight, not a
+        # direct training retry. Any other error or a failed repair stops.
+        cfg["compact_recovery"]["repair_probe_id"] = "probe"
+        state["jobs"]["probe"]["result"] = dict(passed=False, optimizer_steps=0,
+            device="cpu", target=5000, checks=[dict(seed=2601, passed=False,
+                stage="validation_forward", error_type="NameError")])
+        repaired = dict(jobs_for(state,cfg))["parallel"]
+        self.assertEqual(repaired["kind"], "probe")
+        self.assertEqual(repaired["repairs_probe"], "probe")
+        state["jobs"]["repaired"] = dict(id="repaired", spec=repaired, result=dict(passed=False))
+        self.assertEqual(list(jobs_for(state,cfg)), [])
+        state["jobs"]["repaired"]["result"]["passed"] = True
+        self.assertEqual(dict(jobs_for(state,cfg))["parallel"]["preflight"],"repaired")
+        state["jobs"].pop("repaired")
+        cfg["compact_recovery"].pop("repair_probe_id")
         state["jobs"]["probe"]["result"]["passed"] = True
         retry = dict(jobs_for(state,cfg))["parallel"]
         self.assertEqual(retry["retry_of"],"compact-failed")

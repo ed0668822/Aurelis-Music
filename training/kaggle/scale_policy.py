@@ -86,19 +86,39 @@ def compact_recovery_spec(state, cfg, spec, failed):
     if failed.get("id") != original:
         return spec if failed.get("spec") != spec else None
     probes = completed(state, "probe", diagnoses=original)
+    probe_spec = dict(kind="probe", purpose="compact-preflight", device="cpu",
+                      target=spec["target"], sources=spec["sources"], trials=spec["trials"],
+                      diagnoses=original, refines_rejected_width=spec["refines_rejected_width"])
+    repair_id = recovery.get("repair_probe_id")
+    verified_probe = probes[0] if len(probes) == 1 else None
+    if repair_id:
+        originals = [row for row in probes if row["id"] == repair_id]
+        repairs = [row for row in probes if row["spec"].get("repairs_probe") == repair_id]
+        if len(originals) != 1 or len(repairs) > 1 or len(probes) != 1 + len(repairs):
+            return None
+        result = originals[0]["result"]
+        checks = result.get("checks") or []
+        if (result.get("passed") is not False or result.get("optimizer_steps") != 0
+            or result.get("device") != "cpu" or result.get("target") != spec["target"]
+            or [item.get("seed") for item in checks] != cfg["seeds"]
+            or any(item.get("passed") is not False or item.get("stage") != "validation_forward"
+                   or item.get("error_type") != "NameError" for item in checks)):
+            return None
+        if not repairs:
+            return (dict(probe_spec, repairs_probe=repair_id, repair="explicit_validation_arguments")
+                    if previous_spec == spec else None)
+        verified_probe = repairs[0]
     # A changed spec is allowed only as continuation of a successful retry
     # with real new checkpoints; it must never resubmit the original experiment.
+    passed = verified_probe and verified_probe["result"].get("passed") is True
     if previous_spec != spec:
-        if (len(probes) == 1 and probes[0]["result"].get("passed") is True
-            and completed(state, "batch", retry_of=original)):
-            return dict(spec, workers=1, retry_of=original, preflight=probes[0]["id"])
+        if passed and completed(state, "batch", retry_of=original):
+            return dict(spec, workers=1, retry_of=original, preflight=verified_probe["id"])
         return None
     if not probes:
-        return dict(kind="probe", purpose="compact-preflight", device="cpu",
-                    target=spec["target"], sources=spec["sources"], trials=spec["trials"],
-                    diagnoses=original, refines_rejected_width=spec["refines_rejected_width"])
-    if len(probes) == 1 and probes[0]["result"].get("passed") is True:
-        return dict(spec, workers=1, retry_of=original, preflight=probes[0]["id"])
+        return probe_spec
+    if passed:
+        return dict(spec, workers=1, retry_of=original, preflight=verified_probe["id"])
     return None
 
 
@@ -235,7 +255,9 @@ def stage_status(state, cfg):
             failed = state.get("parallel_failure")
             recovery = cfg.get("compact_recovery") or {}
             probes = completed(state, "probe", diagnoses=recovery.get("failed_id")) if recovery else []
-            if probes and not probes[0]["result"].get("passed"):
+            repaired = [row for row in probes if row["spec"].get("repairs_probe")]
+            latest = repaired[0] if repaired else (probes[0] if probes else None)
+            if latest and not latest["result"].get("passed"):
                 state["reason"] = "Compact CPU preflight failed; no training retry authorized"
                 return
             if failed and failed.get("id") != cfg.get("capacity_recovery",{}).get("failed_id",""):

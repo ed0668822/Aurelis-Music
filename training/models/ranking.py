@@ -87,7 +87,10 @@ def quality(vectors, labels, artists):
 
 
 def compare(predictions, source, labels, artists):
-    candidate, baseline = (quality(matrix, labels, artists) for matrix in (predictions, source))
+    # Evaluate each explicitly named argument. Do not close over an ambient
+    # vectors variable: the notebook and standalone worker share this function.
+    candidate = quality(predictions, labels, artists)
+    baseline = quality(source, labels, artists)
     delta = candidate[:,1] - baseline[:,1]
     groups = np.unique(candidate[:,0])
     # Cluster bootstrap preserves dependence between queries by the same artist.

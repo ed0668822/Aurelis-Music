@@ -4,10 +4,13 @@ import sys
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
+import numpy as np
 import torch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"models"))
-from ranking import Ranker, warm_start
+from ranking import Ranker, warm_start, compare
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"kaggle"))
+from ranking_probe import probe
 
 
 def main():
@@ -32,6 +35,26 @@ def main():
         compact_logits,compact_vectors = compact(embeddings)
     torch.testing.assert_close(compact_logits[:,[2,0]],expected_logits,atol=1e-6,rtol=1e-5)
     torch.testing.assert_close(compact_vectors,expected_vectors,atol=1e-6,rtol=1e-5)
+
+    # Execute the full real-input preflight route on synthetic FP32 features,
+    # using an actual serialized parent and all three partitions. The test
+    # fold is never passed to compare or the training loss.
+    vectors = np.random.default_rng(2601).normal(size=(48,256)).astype(np.float32)
+    labels = np.eye(2,dtype=np.float32)[np.arange(48)%2]
+    artists = np.arange(48,dtype=np.int64)
+    groups = dict(train=np.arange(32),validation=np.arange(32,40),test=np.arange(40,48))
+    tags = ["ambient","rock"]
+    spec = dict(seed=2601,target=48,width=256,method="balanced",warm_sha="synthetic")
+    with TemporaryDirectory() as directory:
+        checkpoint = Path(directory)/"checkpoint.pt"
+        torch.save(dict(generation=dict(method="balanced",seed=2601),
+                        tags=tags,best=dict(state=parent.state_dict())),checkpoint)
+        with patch("ranking_probe.data",return_value=(vectors,labels,artists,groups,tags)), \
+                patch("ranking.input_hash",return_value=checkpoint):
+            result = probe(spec)
+    assert result == dict(seed=2601,passed=True,stage="complete",tracks=48), result
+    normalized = torch.nn.functional.normalize(torch.from_numpy(vectors[32:40]),dim=1).numpy()
+    assert compare(normalized,normalized,labels[32:40],artists[32:40])["delta_ndcg10"] == 0.0
 
 
 if __name__=="__main__":
