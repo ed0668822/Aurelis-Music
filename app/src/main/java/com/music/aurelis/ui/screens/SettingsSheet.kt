@@ -710,11 +710,11 @@ fun SettingsScreen(
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.MEMORY -> {
+                StudioMemoryExplorer(learned)
                 StudioMemoryOverview(learned, studioReduceMotion) {
                     intelligenceLearningParent = IntelligenceSettingsPage.MEMORY
                     intelligencePage = IntelligenceSettingsPage.LEARNING
                 }
-                StudioMemoryExplorer(learned)
                 SettingsGroup(topSpacing = 12.dp) {
                     SettingsRow(title = stringResource(R.string.intelligence_v2_profile),
                         onClick = { intelligencePage = IntelligenceSettingsPage.PROFILE })
