@@ -255,7 +255,7 @@ internal fun IntelligenceEmblem(enabled: Boolean, reduceMotion: Boolean) {
 private fun MusicProfileHeader(displayName: String, avatarUrl: String?, learnedTracks: Int, reduceMotion: Boolean) {
     val palette = MaterialTheme.colorScheme
     val context = LocalContext.current
-    val violet = palette.primary
+    val violet = palette.onSurface
     val teal = palette.onSurfaceVariant
     val gradient = remember(palette.surfaceContainer, violet, teal) {
         Brush.linearGradient(listOf(
@@ -784,14 +784,14 @@ private fun StudioEmblem(active: Boolean, reduceMotion: Boolean) {
         animation.animateFloat(0.65f, 1f, infiniteRepeatable(tween(1400), RepeatMode.Reverse),
             label = "ambient pulse")
     } else null
-    val ink = if (active) colors.primary else colors.onSurfaceVariant
+    val ink = if (active) colors.onSurface else colors.onSurfaceVariant
     Canvas(Modifier.size(82.dp).graphicsLayer { alpha = entrance.value }) {
         val r = size.minDimension / 2
         drawCircle(ink.copy(alpha = 0.08f), radius = r)
         drawCircle(ink.copy(alpha = 0.22f), radius = r * 0.84f, style = Stroke(width = 1.dp.toPx()))
         drawCircle(ink.copy(alpha = 0.13f), radius = r * 0.68f, style = Stroke(width = 1.dp.toPx()))
         val pulse = phase?.value ?: 1f
-        val heights = listOf(.20f, .40f, .62f, .94f, .62f, .40f, .20f)
+        val heights = floatArrayOf(.20f, .40f, .62f, .94f, .62f, .40f, .20f)
         heights.forEachIndexed { index, height ->
             val x = center.x + (index - 3) * r * 0.20f
             val half = r * height * .65f * pulse
@@ -815,7 +815,7 @@ private fun StudioMetricGrid(metrics: List<StudioMetric>, onClick: (() -> Unit)?
                 pair.forEach { metric ->
                     Column(
                         Modifier.weight(1f).clip(RoundedCornerShape(14.dp))
-                            .background(colors.surface)
+                            .background(colors.surfaceVariant)
                             .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
                             .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -878,17 +878,17 @@ internal fun StudioLearningOverview(snapshot: IntelligenceSnapshot, reduceMotion
 /** Home is a compact overview. All detailed signals and controls live in their own destinations. */
 @Composable
 internal fun StudioHomeOverview(snapshot: IntelligenceSnapshot, diagnostics: IntelligenceDiagnostics,
-    reduceMotion: Boolean, onProfile: () -> Unit, onModel: () -> Unit) {
+    reduceMotion: Boolean, onProfile: () -> Unit, onAutoPlay: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val number = remember { NumberFormat.getIntegerInstance() }
     val values = listOf(
         Triple(R.string.intelligence_v2_remembered, snapshot.tracks.size.toLong(), onProfile),
-        Triple(R.string.intelligence_v2_autoplay_runs, diagnostics.autoplayRuns, onModel),
+        Triple(R.string.intelligence_v2_autoplay_runs, diagnostics.autoplayRuns, onAutoPlay),
     )
     Row(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         values.forEach { (label, value, action) ->
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(colors.surface)
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(colors.surfaceVariant)
                 .clickable(role = Role.Button, onClick = action).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Crossfade(value, animationSpec = if (reduceMotion) snap() else tween(180), label = "studio overview") {
@@ -906,7 +906,7 @@ internal fun StudioModelOverview(modelReady: Boolean, state: Int, reduceMotion: 
     SettingsGroup(topSpacing = 12.dp) {
         Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StudioEmblem(modelReady, reduceMotion)
+            StudioEmblem(modelReady && state != R.string.intelligence_paused && state != R.string.intelligence_storage_error, reduceMotion)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.intelligence_dashboard_model_name), style = MaterialTheme.typography.titleLarge)
                 Text(bundledIntelligenceModelLabel(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)

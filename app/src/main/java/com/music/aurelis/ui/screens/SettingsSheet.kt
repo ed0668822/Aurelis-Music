@@ -630,6 +630,11 @@ fun SettingsScreen(
         root = section == null && intelligencePage == null,
         scrollState = if (intelligencePage == null) scrollState else intelligenceDetailScroll,
         onNavigateBack = if (intelligencePage == null) onClose else closeIntelligencePage,
+        contentModifier = if (showIntelligenceNav && !reduceAnimation) Modifier.graphicsLayer {
+            val amount = entrance.value
+            alpha = 0.82f + amount * 0.18f
+            translationY = if (lightSettingsMotion) 0f else (1f - amount) * 7.dp.toPx()
+        } else Modifier,
         footer = {
             if (showIntelligenceNav) {
                 IntelligenceHubNavigation(intelligencePage, intelligenceNavHaze) { intelligencePage = it }
@@ -1153,7 +1158,7 @@ fun SettingsScreen(
                 IntelligenceHubHeader(modelReady, aiState, intelligenceEnabled, reduceAnimation || lightSettingsMotion)
                 StudioHomeOverview(learned, aiDiagnostics, reduceAnimation || lightSettingsMotion,
                     onProfile = { intelligencePage = IntelligenceSettingsPage.PROFILE },
-                    onModel = { intelligencePage = IntelligenceSettingsPage.ADVANCED })
+                    onAutoPlay = { intelligencePage = IntelligenceSettingsPage.AUTOPLAY })
                 return@SettingsPageLayout
             } else {
                 SearchableSettingsGroup(search, header = title) {
