@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_live">实时混音</string>
+    <string name="studio_mix_preview">计划预览</string>
+    <string name="studio_mix_history">最近五次已完成混音 · 本次会话</string>
+    <string name="studio_mix_standard">标准淡入淡出</string>
+    <string name="studio_model_integrity">文件完整性</string>
+    <string name="studio_model_technical">技术详情</string>
+    <string name="studio_pause_memory">神经学习受限：内存不足。</string>
+    <string name="studio_pause_battery">神经学习受限：省电模式。</string>
+    <string name="studio_pause_thermal">神经学习受限：温度过高。</string>
+    <string name="studio_model_conditions">设备允许本地学习，活动取决于可用信号。</string>
+    <string name="studio_model_capabilities">功能</string>
+    <string name="studio_model_capabilities_note">本地偏好指导推荐。内置编码器与自适应学习相互独立。</string>
+</resources>

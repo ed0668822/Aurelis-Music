@@ -670,17 +670,10 @@ internal fun IntelligenceAdvancedContent(
     onDiagnostics: () -> Unit,
 ) {
     SettingsGroup(topSpacing = 12.dp) {
-        if (!modelReady) {
-            SettingsRow(
-                icon = Icons.Rounded.AutoAwesome,
-                title = stringResource(R.string.intelligence_dashboard_model_name),
-                subtitle = stringResource(R.string.intelligence_model_bundled_inactive),
-                subtitleMaxLines = Int.MAX_VALUE,
-            )
-            RowDivider()
-        }
         SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_studio_engine_status), onClick = onDiagnostics)
     }
+    StudioModelPerformance()
+    StudioAuditPanel()
     SettingsGroup(header = stringResource(R.string.intelligence_personalization), topSpacing = 12.dp) {
         SettingsRow(
             icon = Icons.Rounded.LibraryMusic, title = stringResource(R.string.intelligence_home),
@@ -1222,8 +1215,14 @@ internal fun StudioModelOverview(modelReady: Boolean, state: Int, reduceMotion: 
                 Text(stringResource(R.string.intelligence_dashboard_model_name), style = MaterialTheme.typography.titleLarge)
                 Text(bundledIntelligenceModelLabel(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 Text(stringResource(state), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(if (modelReady) R.string.intelligence_v2_description else R.string.studio_home_ranking_pending),
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
         }
+    }
+    SettingsGroup(topSpacing = 8.dp) {
+        SettingsRow(title = stringResource(R.string.studio_model_capabilities),
+            subtitle = stringResource(R.string.studio_model_capabilities_note), subtitleMaxLines = Int.MAX_VALUE)
     }
 }
 
@@ -1247,7 +1246,7 @@ internal fun StudioAutoMixStatus(enabled: Boolean, mixing: Boolean, bypassed: Bo
             }
         }
     }
-    StudioAutoMixMonitor(enabled, bypassed)
+    StudioAutoMixMonitor(enabled, bypassed, reduceMotion)
 }
 
 /** Counts persisted tracks separately from training examples and recorded signals. */

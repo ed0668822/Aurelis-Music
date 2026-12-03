@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_live">Mistura em direto</string>
+    <string name="studio_mix_preview">Pré-visualização planeada</string>
+    <string name="studio_mix_history">Últimas cinco misturas concluídas · esta sessão</string>
+    <string name="studio_mix_standard">Transição padrão</string>
+    <string name="studio_model_integrity">Integridade do ficheiro</string>
+    <string name="studio_model_technical">Detalhes técnicos</string>
+    <string name="studio_pause_memory">Aprendizagem neuronal limitada: pouca memória.</string>
+    <string name="studio_pause_battery">Aprendizagem neuronal limitada: poupança de bateria.</string>
+    <string name="studio_pause_thermal">Aprendizagem neuronal limitada: temperatura elevada.</string>
+    <string name="studio_model_conditions">O dispositivo permite aprendizagem local conforme os sinais disponíveis.</string>
+    <string name="studio_model_capabilities">Capacidades</string>
+    <string name="studio_model_capabilities_note">As preferências locais orientam recomendações. O codificador incluído é distinto da aprendizagem adaptativa.</string>
+</resources>

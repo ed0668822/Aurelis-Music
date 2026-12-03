@@ -4,6 +4,14 @@
 package com.music.aurelis.ui.screens
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.drawscope.clipRect
+import com.music.aurelis.playback.AutoMixVisualFeed
+import java.text.DateFormat
+import java.util.Date
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -36,8 +44,9 @@ import java.text.NumberFormat
 import kotlin.math.roundToInt
 
 @Composable
-internal fun StudioAutoMixMonitor(enabled: Boolean, bypassed: Boolean) {
+internal fun StudioAutoMixMonitor(enabled: Boolean, bypassed: Boolean, reduceMotion: Boolean = true) {
     val live by AppSettings.smartMixView.collectAsStateWithLifecycle()
+    val history by AutoMixVisualFeed.history.collectAsStateWithLifecycle()
     var previewRequested by rememberSaveable { mutableStateOf(false) }
     val canPreview = enabled && !bypassed
     val requestPreview = previewRequested && canPreview
@@ -63,6 +72,8 @@ internal fun StudioAutoMixMonitor(enabled: Boolean, bypassed: Boolean) {
             RowDivider()
             val progress = if (live != null) AppSettings.smartMixProgress.collectAsStateWithLifecycle() else null
             val palette = MaterialTheme.colorScheme
+            SettingsRow(title = stringResource(if (live != null) R.string.studio_mix_live else R.string.studio_mix_preview))
+            RowDivider()
             val duration = view.plannedDurationMs?.let { it / 1000.0 }
                 ?: (view.outEnd - view.outStart).coerceAtLeast(0.0)
             SettingsRow(
@@ -94,6 +105,12 @@ internal fun StudioAutoMixMonitor(enabled: Boolean, bypassed: Boolean) {
                 StudioMixDeck(view.outgoing, palette.onSurface)
                 val curvesLabel = stringResource(R.string.automix_effect)
                 if (view.fadeOut.isNotEmpty() && view.fadeIn.isNotEmpty()) {
+                    val reveal = remember(view.outgoing.title, view.incoming.title, live != null, reduceMotion) {
+                        Animatable(if (reduceMotion || live != null) 1f else 0f)
+                    }
+                    LaunchedEffect(reveal) {
+                        if (!reduceMotion && live == null) reveal.animateTo(1f, tween(450))
+                    }
                     Box(Modifier.fillMaxWidth().height(52.dp)
                         .semantics { contentDescription = curvesLabel }
                         .drawWithCache {
@@ -112,8 +129,10 @@ internal fun StudioAutoMixMonitor(enabled: Boolean, bypassed: Boolean) {
                                     val x = mark.coerceIn(0f, 1f) * size.width
                                     drawLine(palette.outlineVariant, Offset(x, 0f), Offset(x, size.height))
                                 }
-                                drawPath(outgoing, palette.onSurface, style = curveStroke)
-                                drawPath(incoming, palette.primary, style = curveStroke)
+                                clipRect(right = size.width * reveal.value) {
+                                    drawPath(outgoing, palette.onSurface, style = curveStroke)
+                                    drawPath(incoming, palette.primary, style = curveStroke)
+                                }
                                 progress?.value?.let {
                                     val x = it.coerceIn(0f, 1f) * size.width
                                     drawLine(palette.onSurface, Offset(x, 0f), Offset(x, size.height), 1.dp.toPx())
@@ -127,6 +146,29 @@ internal fun StudioAutoMixMonitor(enabled: Boolean, bypassed: Boolean) {
         } else if (requestPreview) {
             RowDivider()
             SettingsRow(title = stringResource(R.string.intelligence_no_data))
+        }
+    }
+    SettingsGroup(header = stringResource(R.string.studio_mix_history), topSpacing = 12.dp) {
+        if (history.isEmpty()) SettingsRow(title = stringResource(R.string.intelligence_no_data))
+        history.forEachIndexed { index, entry ->
+            if (index > 0) RowDivider()
+            val tempo = listOf(entry.outgoingBpm, entry.incomingBpm).joinToString(" → ") { bpm ->
+                if (bpm.isFinite() && bpm > 0) stringResource(R.string.intelligence_bpm, bpm.roundToInt())
+                else stringResource(R.string.intelligence_no_data)
+            }
+            val overlap = entry.vocalOverlap?.takeIf { it.isFinite() }?.let {
+                NumberFormat.getPercentInstance().format(it.coerceIn(0.0, 1.0))
+            } ?: stringResource(R.string.intelligence_no_data)
+            val reason = when {
+                entry.learnedFader == true -> R.string.studio_mix_learned_fader
+                entry.phaseCorrection == true -> R.string.studio_mix_phase
+                else -> R.string.studio_mix_standard
+            }
+            SettingsRow(title = "${entry.outgoingTitle} → ${entry.incomingTitle}",
+                subtitle = listOf(DateFormat.getDateTimeInstance().format(Date(entry.timestamp)),
+                    stringResource(R.string.seconds_short, entry.durationSeconds.roundToInt()), tempo,
+                    stringResource(R.string.studio_mix_vocal_overlap) + ": " + overlap,
+                    stringResource(reason)).joinToString("\n"), subtitleMaxLines = Int.MAX_VALUE)
         }
     }
 }

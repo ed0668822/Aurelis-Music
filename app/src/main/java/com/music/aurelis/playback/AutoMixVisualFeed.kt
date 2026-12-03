@@ -3,14 +3,30 @@
 package com.music.aurelis.playback
 
 import android.os.SystemClock
+import com.music.aurelis.data.settings.AppSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+
+/** Metadata only: no PCM, waveforms, model data or playback identifiers are retained. */
+internal data class StudioCompletedMix(
+    val timestamp: Long,
+    val outgoingTitle: String,
+    val incomingTitle: String,
+    val outgoingBpm: Double,
+    val incomingBpm: Double,
+    val durationSeconds: Double,
+    val vocalOverlap: Double?,
+    val phaseCorrection: Boolean?,
+    val learnedFader: Boolean?,
+)
 
 /** Main-thread writer shared by the playback service and the in-process player host. */
 internal object AutoMixVisualFeed {
     private val mutableState = MutableStateFlow<AutoMixVisualState?>(null)
     val state: StateFlow<AutoMixVisualState?> = mutableState.asStateFlow()
+    private val mutableHistory = MutableStateFlow<List<StudioCompletedMix>>(emptyList())
+    val history: StateFlow<List<StudioCompletedMix>> = mutableHistory.asStateFlow()
     private var generation = 0L
     private var armedAtMs = 0L
 
@@ -81,6 +97,21 @@ internal object AutoMixVisualFeed {
         if (!previous.mixActive || previous.swapSeconds == null) {
             cancel(id)
             return
+        }
+        // Only a confirmed handoff reaching the end of its audio clock is recorded.
+        AppSettings.smartMixView.value?.let { view ->
+            val entry = StudioCompletedMix(
+                timestamp = System.currentTimeMillis(),
+                outgoingTitle = view.outgoing.title,
+                incomingTitle = view.incoming.title,
+                outgoingBpm = view.outgoing.bpm,
+                incomingBpm = view.incoming.bpm,
+                durationSeconds = (previous.audioSeconds - (previous.overlapStartSeconds ?: 0.0)).coerceAtLeast(0.0),
+                vocalOverlap = view.vocalOverlap,
+                phaseCorrection = view.phaseCorrectionEnabled,
+                learnedFader = view.usesLearnedFader,
+            )
+            mutableHistory.value = (listOf(entry) + mutableHistory.value).take(5)
         }
         mutableState.value = previous.copy(phase = AutoMixVisualPhase.COMPLETED)
     }

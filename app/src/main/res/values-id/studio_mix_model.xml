@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_live">Mix langsung</string>
+    <string name="studio_mix_preview">Pratinjau rencana</string>
+    <string name="studio_mix_history">Lima mix terakhir selesai · sesi ini</string>
+    <string name="studio_mix_standard">Fade standar</string>
+    <string name="studio_model_integrity">Integritas berkas</string>
+    <string name="studio_model_technical">Detail teknis</string>
+    <string name="studio_pause_memory">Pembelajaran neural terbatas: memori rendah.</string>
+    <string name="studio_pause_battery">Pembelajaran neural terbatas: hemat baterai.</string>
+    <string name="studio_pause_thermal">Pembelajaran neural terbatas: suhu tinggi.</string>
+    <string name="studio_model_conditions">Perangkat memungkinkan pembelajaran lokal; aktivitas bergantung pada sinyal yang tersedia.</string>
+    <string name="studio_model_capabilities">Kemampuan</string>
+    <string name="studio_model_capabilities_note">Preferensi lokal memandu rekomendasi. Encoder bawaan terpisah dari pembelajaran adaptif.</string>
+</resources>

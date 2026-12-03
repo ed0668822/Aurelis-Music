@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_live">Canlı miks</string>
+    <string name="studio_mix_preview">Planlanan önizleme</string>
+    <string name="studio_mix_history">Son beş tamamlanmış miks · bu oturum</string>
+    <string name="studio_mix_standard">Standart geçiş</string>
+    <string name="studio_model_integrity">Dosya bütünlüğü</string>
+    <string name="studio_model_technical">Teknik ayrıntılar</string>
+    <string name="studio_pause_memory">Sinir ağı öğrenmesi sınırlı: düşük bellek.</string>
+    <string name="studio_pause_battery">Sinir ağı öğrenmesi sınırlı: pil tasarrufu.</string>
+    <string name="studio_pause_thermal">Sinir ağı öğrenmesi sınırlı: yüksek sıcaklık.</string>
+    <string name="studio_model_conditions">Cihaz yerel öğrenmeye izin verir; etkinlik mevcut sinyallere bağlıdır.</string>
+    <string name="studio_model_capabilities">Yetenekler</string>
+    <string name="studio_model_capabilities_note">Yerel tercihler önerileri yönlendirir. Dahil edilen kodlayıcı uyarlanabilir öğrenmeden ayrıdır.</string>
+</resources>

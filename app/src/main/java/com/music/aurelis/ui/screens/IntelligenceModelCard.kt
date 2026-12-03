@@ -23,12 +23,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.produceState
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import android.app.ActivityManager
+import android.os.Build
+import android.os.PowerManager
+import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.intelligence.IntelligencePerformanceMode
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -39,6 +49,7 @@ import com.music.aurelis.R
 import com.music.aurelis.intelligence.model.BundledIntelligenceModel
 import com.music.aurelis.intelligence.model.IntelligenceModelAudit
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
 import java.text.NumberFormat
 
 @Composable
@@ -51,7 +62,7 @@ internal fun bundledIntelligenceModelLabel(): String = stringResource(
 @Composable
 internal fun IntelligenceModelCard(modelReady: Boolean, state: Int) {
     val palette = MaterialTheme.colorScheme
-    val blue = Color(0xFF478BE8)
+    val blue = palette.primary
     // The app bar already carries the brand name. Use this card for the state,
     // and reserve motion for real analysis rather than making an idle model look busy.
     SettingsGroup(topSpacing = 12.dp) {
@@ -104,6 +115,8 @@ internal fun StudioAuditPanel() {
     val scope = rememberCoroutineScope()
     var auditing by remember { mutableStateOf(false) }
     var audit by remember { mutableStateOf<IntelligenceModelAudit?>(null) }
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    var failed by remember { mutableStateOf(false) }
     SettingsGroup(topSpacing = 12.dp) {
         SettingsRow(
             icon = Icons.Rounded.GraphicEq,
@@ -113,15 +126,31 @@ internal fun StudioAuditPanel() {
             value = if (auditing) stringResource(R.string.testing) else null,
             onClick = {
                 auditing = true
+                failed = false
+                audit = null
                 scope.launch {
                     try {
                         audit = IntelligenceModelAudit.inspect(context.applicationContext)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        failed = true
                     } finally {
                         auditing = false
                     }
                 }
             },
         )
+        if (failed || audit != null) {
+            RowDivider()
+            SettingsRow(title = stringResource(R.string.studio_model_integrity),
+                value = stringResource(if (audit?.assetValid == true) R.string.done else R.string.failed))
+        }
+        RowDivider()
+        SettingsRow(title = stringResource(R.string.studio_model_technical),
+            value = stringResource(if (expanded) R.string.less else R.string.more),
+            onClick = { expanded = !expanded })
+        if (expanded) {
         RowDivider()
         SettingsRow(
             title = stringResource(R.string.studio_model_parameters),
@@ -130,7 +159,6 @@ internal fun StudioAuditPanel() {
         RowDivider()
         SettingsRow(
             title = stringResource(R.string.studio_model_metrics),
-            subtitle = stringResource(R.string.intelligence_model_bundled_inactive),
             value = stringResource(R.string.intelligence_no_data),
         )
         audit?.let { result ->
@@ -147,5 +175,41 @@ internal fun StudioAuditPanel() {
                 value = result.runtimeVersion ?: stringResource(R.string.failed),
             )
         }
+        }
+    }
+}
+
+/** Presentation-only copy of the current device resource restrictions; never changes the budget. */
+@Composable
+internal fun StudioModelPerformance() {
+    val context = LocalContext.current
+    val enabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
+    val mode by AppSettings.intelligencePerformance.collectAsStateWithLifecycle()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val reason by produceState<Int?>(null, enabled, mode, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                val activity = context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as? ActivityManager
+                val power = context.getSystemService(android.content.Context.POWER_SERVICE) as? PowerManager
+                val memory = ActivityManager.MemoryInfo()
+                activity?.getMemoryInfo(memory)
+                value = when {
+                    !enabled -> R.string.intelligence_profile_training_paused
+                    memory.lowMemory -> R.string.studio_pause_memory
+                    power?.isPowerSaveMode == true -> R.string.studio_pause_battery
+                    Build.VERSION.SDK_INT >= 29 &&
+                        (power?.currentThermalStatus ?: 0) >= PowerManager.THERMAL_STATUS_SEVERE -> R.string.studio_pause_thermal
+                    mode == IntelligencePerformanceMode.REDUCED ||
+                        (mode == IntelligencePerformanceMode.AUTO && activity?.isLowRamDevice != false) -> R.string.intelligence_profile_training_limited
+                    else -> null
+                }
+                kotlinx.coroutines.delay(2000)
+            }
+        }
+    }
+    SettingsGroup(topSpacing = 12.dp) {
+        SettingsRow(title = stringResource(R.string.intelligence_performance),
+            subtitle = stringResource(reason ?: R.string.studio_model_conditions),
+            subtitleMaxLines = Int.MAX_VALUE)
     }
 }

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_live">מיקס פעיל</string>
+    <string name="studio_mix_preview">תצוגה מקדימה מתוכננת</string>
+    <string name="studio_mix_history">חמשת המיקסים האחרונים שהושלמו · הפעלה זו</string>
+    <string name="studio_mix_standard">מעבר רגיל</string>
+    <string name="studio_model_integrity">תקינות הקובץ</string>
+    <string name="studio_model_technical">פרטים טכניים</string>
+    <string name="studio_pause_memory">למידה עצבית מוגבלת: זיכרון נמוך.</string>
+    <string name="studio_pause_battery">למידה עצבית מוגבלת: חיסכון בסוללה.</string>
+    <string name="studio_pause_thermal">למידה עצבית מוגבלת: טמפרטורה גבוהה.</string>
+    <string name="studio_model_conditions">המכשיר מאפשר למידה מקומית בהתאם לנתונים הזמינים.</string>
+    <string name="studio_model_capabilities">יכולות</string>
+    <string name="studio_model_capabilities_note">העדפות מקומיות מנחות המלצות. המקודד המצורף נפרד מלמידה מסתגלת.</string>
+</resources>

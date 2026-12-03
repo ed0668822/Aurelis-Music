@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_live">มิกซ์สด</string>
+    <string name="studio_mix_preview">ตัวอย่างที่วางแผนไว้</string>
+    <string name="studio_mix_history">ห้ามิกซ์ล่าสุดที่เสร็จสิ้น · เซสชันนี้</string>
+    <string name="studio_mix_standard">เฟดมาตรฐาน</string>
+    <string name="studio_model_integrity">ความสมบูรณ์ของไฟล์</string>
+    <string name="studio_model_technical">รายละเอียดทางเทคนิค</string>
+    <string name="studio_pause_memory">จำกัดการเรียนรู้: หน่วยความจำต่ำ</string>
+    <string name="studio_pause_battery">จำกัดการเรียนรู้: ประหยัดแบตเตอรี่</string>
+    <string name="studio_pause_thermal">จำกัดการเรียนรู้: อุณหภูมิสูง</string>
+    <string name="studio_model_conditions">อุปกรณ์รองรับการเรียนรู้ในเครื่องตามสัญญาณที่มี</string>
+    <string name="studio_model_capabilities">ความสามารถ</string>
+    <string name="studio_model_capabilities_note">ความชอบในเครื่องช่วยแนะนำเพลง ตัวเข้ารหัสที่รวมมาแยกจากการเรียนรู้แบบปรับตัว</string>
+</resources>

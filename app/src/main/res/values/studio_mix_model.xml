@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_live">Live mix</string>
+    <string name="studio_mix_preview">Planned preview</string>
+    <string name="studio_mix_history">Last five completed mixes · this session</string>
+    <string name="studio_mix_standard">Standard fade</string>
+    <string name="studio_model_integrity">File integrity</string>
+    <string name="studio_model_technical">Technical details</string>
+    <string name="studio_pause_memory">Neural fitting limited: low memory.</string>
+    <string name="studio_pause_battery">Neural fitting limited: battery saver.</string>
+    <string name="studio_pause_thermal">Neural fitting limited: high temperature.</string>
+    <string name="studio_model_conditions">Device conditions allow local learning; activity depends on available evidence.</string>
+    <string name="studio_model_capabilities">What it can do</string>
+    <string name="studio_model_capabilities_note">Local preferences guide recommendations. The bundled encoder is separate from adaptive learning.</string>
+</resources>

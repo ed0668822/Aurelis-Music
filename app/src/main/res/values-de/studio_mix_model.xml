@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_live">Live-Mix</string>
+    <string name="studio_mix_preview">Geplante Vorschau</string>
+    <string name="studio_mix_history">Letzte fünf abgeschlossene Mixe · diese Sitzung</string>
+    <string name="studio_mix_standard">Standardüberblendung</string>
+    <string name="studio_model_integrity">Dateiintegrität</string>
+    <string name="studio_model_technical">Technische Details</string>
+    <string name="studio_pause_memory">Neuronales Lernen begrenzt: wenig Speicher.</string>
+    <string name="studio_pause_battery">Neuronales Lernen begrenzt: Energiesparmodus.</string>
+    <string name="studio_pause_thermal">Neuronales Lernen begrenzt: hohe Temperatur.</string>
+    <string name="studio_model_conditions">Gerät erlaubt lokales Lernen; Aktivität hängt von den Signalen ab.</string>
+    <string name="studio_model_capabilities">Funktionen</string>
+    <string name="studio_model_capabilities_note">Lokale Vorlieben steuern Empfehlungen. Der enthaltene Encoder ist vom adaptiven Lernen getrennt.</string>
+</resources>
