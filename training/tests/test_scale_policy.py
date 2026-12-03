@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"kaggle"))
-from scale_policy import approves_capacity, initial_plan, jobs_for
+from scale_policy import approves_capacity, initial_plan, jobs_for, stage_status
 
 
 class ScalePolicyTests(unittest.TestCase):
@@ -41,3 +41,32 @@ class ScalePolicyTests(unittest.TestCase):
         self.assertFalse(approves_capacity([{"result":result}]*3,cfg))
         result.update(parent_lower95=.001,parent_delta_ndcg10=.007)
         self.assertTrue(approves_capacity([{"result":result}]*3,cfg))
+
+    def test_terminal_capacity_notebook_does_not_block_context_or_requeue(self):
+        cfg = dict(acceleration=dict(base=1000,next=5000,selection="balanced",widths=[896,1792]),
+                   seeds=[2601],minimum_delta=.01,maximum_recall_loss=.01,
+                   legacy={"features":"owner/legacy/1"})
+        state = dict(armed=True,phase="trial",context={"ref":"owner/context/1"},
+                     acceleration_plan={"base":"base","selected":["parent"]},
+                     progress={"training":[],"validation":[]},
+                     jobs={
+                         "base":dict(id="base", spec=dict(kind="prepare",target=1000),
+                                     result=dict(tracks=1000),ref="owner/base/1"),
+                         "expansion":dict(id="expansion", spec=dict(kind="prepare",purpose="fresh-expansion"),
+                                          result=dict(tracks=5000,ready=True),ref="owner/expansion/1",
+                                          sha256={"features.npz":"data"}),
+                         "parent":dict(id="parent", spec=dict(kind="trial",seed=2601),
+                                       ref="owner/warm/1",sha256={"checkpoint.pt":"checkpoint"}),
+                         "heldout":dict(spec=dict(kind="final",purpose="balanced-base"),result=dict(passed=True)),
+                     })
+        # A batch at the first width may fail while the unrelated context job is still active.
+        spec = dict(jobs_for(state,cfg))["parallel"]
+        state["parallel_failure"] = dict(spec=spec,status="ERROR")
+        self.assertEqual(list(jobs_for(state,cfg)),[])
+        stage_status(state,cfg)
+        self.assertTrue(state["armed"])
+        state["context"] = None
+        stage_status(state,cfg)
+        self.assertEqual(state["phase"],"complete")
+        self.assertFalse(state["armed"])
+        self.assertIn("ERROR",state["reason"])

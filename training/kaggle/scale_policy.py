@@ -84,6 +84,9 @@ def jobs_for(state, cfg):
             continue
         spec = scale_batch(state,cfg,previous,selected,width)
         if spec:
+            failed = state.get("parallel_failure") or {}
+            if failed.get("spec") == spec:
+                break
             yield "parallel", spec
         return
     if (selected[0]["spec"].get("width") and not state.get("evaluation")
@@ -146,3 +149,6 @@ def stage_status(state, cfg):
     if initial and (completed_5000 or exhausted) and not any(jobs_for(state,cfg)) and not context_job(state,cfg):
         if not any(state.get(slot) for slot in ("evaluation","expansion","parallel","active","context")):
             state.update(armed=False, phase="complete")
+            failed = state.get("parallel_failure")
+            if failed:
+                state["reason"] = f"Capacity notebook ended with {failed['status']}; verified results retained"

@@ -172,12 +172,22 @@ def render(state):
                        ("Prueba reservada",state.get("evaluation")), ("Preparación ampliada",state.get("expansion")), ("Contexto musical",state.get("context"))):
         if job:
             lines += ["", f"{title}: {link(job['ref'])} · {job['status']}"]
+    for title, key in (("Entrenamiento CPU", "parallel_failure"), ("Contexto musical", "context_failure")):
+        if failure := state.get(key):
+            lines += ["", f"{title} · {link(failure['ref'])} · {failure['status']}"]
     if state.get("review_wait"):
         lines += ["", f"Ventana de revisión hasta {state['review_wait']}"]
     lines += ["", "## Salidas comprobadas", ""]
     for job in sorted(state["jobs"].values(), key=lambda row: row["finished"]):
         result = job["result"]
         checkpoint = job["sha256"].get("checkpoint.pt", "—")
+        if job["spec"]["kind"] == "context":
+            validation = next((item for item in result.get("validation", [])
+                               if item.get("seed") == result.get("selected_seed")), {})
+            lines.append(f"- contexto · {link(job['ref'])} · grabaciones {result['tracks']} · "
+                         f"parámetros {result['parameters']} · mAP de validación {validation.get('map', '—')} · "
+                         f"{'aprobado' if result['passed'] else 'sin aprobación'} · {result.get('seconds', '—')} s")
+            continue
         lines.append(f"- {job['spec']['kind']} · {link(job['ref'])} · "
                      f"grabaciones {result.get('tracks', '—')} · época {result.get('epoch', '—')} · "
                      f"parámetros {result.get('parameters', '—')} · "
