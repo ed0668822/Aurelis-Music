@@ -40,6 +40,9 @@ import com.music.aurelis.intelligence.IntelligenceComputeBudget
 import com.music.aurelis.intelligence.IntelligenceCore
 import com.music.aurelis.intelligence.IntelligenceWorker
 import com.music.aurelis.intelligence.model.ApprovedAcousticModel
+import com.music.aurelis.intelligence.model.ApprovedRankingStore
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.RejectedExecutionException
 import com.music.aurelis.data.settings.AutomixPerformanceMode
 import com.music.aurelis.playback.AudioCache
 import java.util.concurrent.ConcurrentHashMap
@@ -83,6 +86,7 @@ class TrackAnalyzer internal constructor(
 
     // File identity and saved results must be available even during a long decode.
     private val restoreExecutor = analysisExecutor("aurelis-smart-restore")
+    private val rankingPending = AtomicBoolean(false)
 
     private val models by lazy { AutomixModelDepot(context.applicationContext) }
     private val nativeGuard by lazy { AutomixNativeGuard(context) }
@@ -527,6 +531,15 @@ class TrackAnalyzer internal constructor(
                         if (!local || revision?.stamp != null) {
                             synchronized(store) { store.save(storageKey, whole) }
                         }
+                        if (AppSettings.intelligenceEnabled.value && whole.duration >= 25.0 &&
+                            ApprovedRankingStore.file(context).isFile
+                        ) {
+                            enqueueAcousticRanking(trackId, analysisUri, storageKey, playbackKey, whole,
+                                persist = !local || revision?.stamp != null) {
+                                if (local) LocalAudioSource.revision(resolver, uri) == revision?.stamp
+                                else cache.cacheKeyOf(uri) == playbackKey
+                            }
+                        }
                     } else if (outcome.decodedShort &&
                         shortDecodes.merge(storageKey, 1, Int::plus)!! >= MAX_SHORT_DECODE_ATTEMPTS
                     ) {
@@ -943,19 +956,45 @@ class TrackAnalyzer internal constructor(
             if (session.isCancelled()) return WholeTrack(null)
             val firstAttempt = triedRenditions.add(source.key)
             try {
-                val outcome = analyzeCopy(trackId, uri, source, knownDuration, storageKey, session)
-                val analysis = outcome.analysis
-                if (analysis == null || !AppSettings.intelligenceEnabled.value || analysis.duration < 25.0 ||
-                    !recordingStillMatches() || session.isCancelled()
-                ) return@use outcome
-                val ranked = ApprovedAcousticModel.analyze(context, source.open) {
-                    session.isCancelled() || !AppSettings.intelligenceEnabled.value
-                }
-                if (ranked.isEmpty() || !recordingStillMatches()) outcome
-                else WholeTrack(analysis.copy(approvedRankingVector = ranked), outcome.decodedShort)
+                analyzeCopy(trackId, uri, source, knownDuration, storageKey, session)
             } finally {
                 if (firstAttempt && session.isCancelled()) triedRenditions.remove(source.key)
             }
+        }
+    }
+
+    private fun enqueueAcousticRanking(
+        trackId: String,
+        uri: Uri,
+        storageKey: String,
+        playbackKey: String?,
+        analysis: TrackAnalysis,
+        persist: Boolean,
+        recordingStillMatches: () -> Boolean,
+    ) {
+        if (!rankingPending.compareAndSet(false, true)) return
+        try {
+            executor.execute {
+                fun abort() = stopped || overheated || !AppSettings.intelligenceEnabled.value
+                try {
+                    if (abort() || !recordingStillMatches()) return@execute
+                    Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+                    val source = copyToRead(trackId, uri, playbackKey, ::abort) ?: return@execute
+                    val ranked = source.use { ApprovedAcousticModel.analyze(context, it.open, ::abort) }
+                    if (ranked.isNotEmpty() && !abort() && recordingStillMatches()) {
+                        val enriched = analysis.copy(approvedRankingVector = ranked)
+                        if (results.replace(storageKey, analysis, enriched) && persist) {
+                            synchronized(store) { store.save(storageKey, enriched) }
+                        }
+                    }
+                } catch (error: Exception) {
+                    Log.w(TAG, "Optional acoustic ranking unavailable", error)
+                } finally {
+                    rankingPending.set(false)
+                }
+            }
+        } catch (_: RejectedExecutionException) {
+            rankingPending.set(false)
         }
     }
 
