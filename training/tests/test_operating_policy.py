@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"kaggle"))
 from notebook import build
-from operating_policy import context_job, resume_exhausted_catalog, review_blocked, usable_expansion
+from operating_policy import context_job, finished_campaign_context, resume_exhausted_catalog, review_blocked, usable_expansion
 
 
 class OperatingPolicyTests(unittest.TestCase):
@@ -50,3 +50,30 @@ class OperatingPolicyTests(unittest.TestCase):
         self.assertFalse(resume_exhausted_catalog(state,cfg))
         self.assertFalse(usable_expansion(dict(observed,time_limited=True),rules))
         self.assertFalse(usable_expansion(dict(observed,distinct_artists={"train":439,"validation":51,"test":29}),rules))
+
+    def test_failed_small_genre_head_can_use_the_fresh_fold_once(self):
+        settings = dict(next=5000,minimum_verified_tracks=2000,minimum_holdout_artists=30)
+        cfg = dict(acceleration=settings,context=True,seeds=[2601,2602,2603])
+        initial = dict(spec=dict(kind="context",purpose="genre-context"),result=dict(passed=False))
+        rows = dict(base=dict(ref="owner/base/1",sha256={"features.npz":"old"},result=dict(tracks=1000),
+                              spec=dict(kind="prepare")),
+                    parent=dict(ref="owner/reference/1",sha256={"checkpoint.pt":"weights"},
+                                result=dict(ndcg10=.49),spec=dict(kind="trial")),
+                    final=dict(spec=dict(kind="final",purpose="balanced-base"),result=dict(passed=True)),
+                    context=initial)
+        state = dict(acceleration_plan=dict(base="base",selected=["parent"]),jobs=rows)
+        self.assertIsNone(context_job(state,cfg))
+        rows["expanded"] = dict(spec=dict(kind="prepare",purpose="fresh-expansion"),ref="owner/fresh/1",
+                                sha256={"features.npz":"new"},result=dict(tracks=3174,archived_tracks=304,
+                                distinct_artists=dict(train=439,validation=51,test=51)))
+        proposed = context_job(state,cfg)
+        state["phase"] = "complete"
+        self.assertTrue(finished_campaign_context(state,cfg))
+        state["reason"] = "Paused by maintainer"
+        self.assertFalse(finished_campaign_context(state,cfg))
+        state.pop("reason")
+        self.assertEqual(proposed["sources"],["owner/fresh/1","owner/reference/1"])
+        self.assertEqual((proposed["data_sha"],proposed["reference_data_sha"]),("new","old"))
+        self.assertEqual(proposed["target"],3174)
+        rows["expanded-context"] = dict(spec=proposed,result=dict(passed=False))
+        self.assertIsNone(context_job(state,cfg))
