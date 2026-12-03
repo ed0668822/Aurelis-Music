@@ -53,6 +53,27 @@ def holdout(state, data, rows, purpose, parents=()):
     return spec
 
 
+def compact_refinement(state, cfg, target):
+    """One bounded, same-width alternative after the authorized scale retry regresses."""
+    recovery = cfg.get("capacity_recovery") or {}
+    if target != recovery.get("tracks"):
+        return None
+    rejected_width = recovery.get("width")
+    if rejected_width not in cfg["acceleration"]["widths"]:
+        return None
+    rows = cohort(state, cfg, target, cfg["acceleration"]["selection"], rejected_width)
+    if not rows or approves_capacity(rows, cfg):
+        return None
+    parents = [state["jobs"][key] for key in state["acceleration_plan"]["selected"]]
+    widths = {row["spec"].get("width") or 256 for row in parents}
+    if len(widths) != 1:
+        return None
+    width = widths.pop()
+    if width >= rejected_width or width in cfg["acceleration"]["widths"]:
+        return None
+    return width, rejected_width
+
+
 def jobs_for(state, cfg):
     plan = state["acceleration_plan"]
     settings = cfg["acceleration"]
@@ -79,7 +100,11 @@ def jobs_for(state, cfg):
     if state.get("parallel"):
         return
     parent = []
-    for width in settings["widths"]:
+    refinement = compact_refinement(state, cfg, previous["result"]["tracks"])
+    # Do not compare an already completed wider cohort against a different parent.
+    # Only one compact alternative is authorized; the original promotion gate stays intact.
+    widths = [refinement[0]] if refinement else settings["widths"]
+    for width in widths:
         latest = cohort(state,cfg,previous["result"]["tracks"],settings["selection"],width)
         if latest:
             if not approves_capacity(latest,cfg):
@@ -88,6 +113,8 @@ def jobs_for(state, cfg):
             continue
         spec = scale_batch(state,cfg,previous,selected,width)
         if spec:
+            if refinement:
+                spec["refines_rejected_width"] = refinement[1]
             failed = state.get("parallel_failure") or {}
             if failed.get("spec") == spec:
                 break
@@ -136,11 +163,15 @@ def scale_batch(state,cfg,data,parents,width):
 def finished_campaign_capacity(state,cfg):
     previous = state.get("parallel_failure") or {}
     recovery = cfg.get("capacity_recovery")
-    return (bool(recovery) and bool(state.get("acceleration_plan"))
-            and state.get("phase") == "complete" and not state.get("blocked") and not state.get("armed")
-            and state.get("reason") != "Paused by maintainer" and previous.get("id") == recovery["failed_id"]
-            and any(slot == "parallel" and spec.get("replaces_terminal_job") == previous["id"]
-                    for slot,spec in jobs_for(state,cfg)))
+    if not (recovery and state.get("acceleration_plan") and state.get("phase") == "complete"
+            and not state.get("blocked") and not state.get("armed")
+            and state.get("reason") != "Paused by maintainer"):
+        return False
+    return any(slot == "parallel" and (
+        (previous.get("id") == recovery["failed_id"] and spec.get("replaces_terminal_job") == previous["id"])
+        or (spec.get("refines_rejected_width") == recovery["width"]
+            and spec.get("target") == recovery["tracks"]))
+        for slot, spec in jobs_for(state,cfg))
 
 
 def stage_status(state, cfg):
@@ -167,6 +198,8 @@ def stage_status(state, cfg):
     if initial and (completed_5000 or exhausted) and not any(jobs_for(state,cfg)) and not context_job(state,cfg):
         if not any(state.get(slot) for slot in ("evaluation","expansion","parallel","active","context")):
             state.update(armed=False, phase="complete")
+            if last and compact_refinement(state, cfg, last["tracks"]):
+                state["reason"] = "Compact refinement evaluated or stopped; retain the independently approved ranking unless a new holdout passes"
             failed = state.get("parallel_failure")
             if failed and failed.get("id") != cfg.get("capacity_recovery",{}).get("failed_id",""):
                 state["reason"] = f"Capacity notebook ended with {failed['status']}; verified results retained"
