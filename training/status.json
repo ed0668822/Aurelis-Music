@@ -15,10 +15,10 @@
     ],
     "validation_ndcg10": 0.4974331317795657
   },
-  "actions_run": "47215221004",
+  "actions_run": "47215371790",
   "active": null,
-  "armed": false,
-  "blocked": true,
+  "armed": true,
+  "blocked": false,
   "catalog_recovered": true,
   "charged_gpu_seconds": 19200,
   "context": null,
@@ -8359,7 +8359,7 @@
     ]
   },
   "quota_seconds": 107628,
-  "reason": "Campaign request failed (KeyError, HTTP None)",
+  "reason": "Reconcile the completed GPU notebook without resubmitting",
   "reports": {},
   "schema": 1,
   "two_hour_campaign": {
