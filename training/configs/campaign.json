@@ -59,5 +59,9 @@
   },
   "low_rate_refinement": {
     "after": "e7093c13817e68a01dd3"
+  },
+  "intensive_training": {
+    "after": "21fb8f58fcea454511a7",
+    "deadline": "2026-12-03T23:09:48+00:00"
   }
 }
