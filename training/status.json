@@ -15,9 +15,9 @@
     ],
     "validation_ndcg10": 0.4974331317795657
   },
-  "actions_run": "47201455864",
+  "actions_run": "47202295359",
   "active": null,
-  "armed": true,
+  "armed": false,
   "blocked": false,
   "catalog_recovered": true,
   "charged_gpu_seconds": 19200,
@@ -56,18 +56,33 @@
       "checkpoint-2602.pt": "7929441de864424257f167e0d8a0f11606e1bb8f528b292fc3d04fcc71048a3f",
       "checkpoint-2603.pt": "e43c1bfd16d9652278bdf0b42e8d650dce4f6358ad78853d48e6abc47c226553"
     },
+    "completed_epochs": {
+      "2601": 4,
+      "2602": 4,
+      "2603": 4
+    },
     "deadline": "2026-12-03T21:54:00+00:00",
     "initial_evidence": {
       "android_failed_run": 47195846853,
+      "android_retest_run": 47201308541,
       "approved_cpu_run": 47195846967,
       "external_evaluation_run": 47192013708,
-      "finalization_cpu_tests_run": 47201308648,
-      "android_retest_run": 47201308541
+      "finalization_cpu_tests_run": 47201308648
     },
-    "status": "accepted",
-    "warm_from": "beb57240ceb6d82c932c",
     "notebook": "emmanuel503xd/aurelis-intelligence-refine-994cb130849117b8c2b6/1",
-    "optimizer_steps": null
+    "optimizer_steps": {
+      "2601": 88,
+      "2602": 88,
+      "2603": 88
+    },
+    "status": "optimizer_steps_verified",
+    "verified_output_sha256": {
+      "campaign_result.json": "29950e63500943998de6d08b5c0eb45fb7603d1209322412919fe66d2fbffae4",
+      "checkpoint-2601.pt": "bbd96dbf97e3d51f2731ec6de9a257396b29a24b7b9c7652bd933d9a97238caf",
+      "checkpoint-2602.pt": "19a8415973153f5f95d6bb9fed95dc939ad48c09ca12acdcf893685b8d56faac",
+      "checkpoint-2603.pt": "aa9823fa90e55134c65502ffc52c1af1198e65cff7424834cca986cbef3d0e6d"
+    },
+    "warm_from": "beb57240ceb6d82c932c"
   },
   "handoff": {
     "next_submission": "47040163405",
@@ -84,7 +99,7 @@
       "result": {
         "device": "cpu",
         "epochs": 24,
-        "learning_rate": 0.00005,
+        "learning_rate": 5e-05,
         "results": [
           {
             "approved_sha": "008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb",
@@ -1473,7 +1488,7 @@
         "device": "cpu",
         "epochs": 24,
         "kind": "refine",
-        "learning_rate": 0.00005,
+        "learning_rate": 5e-05,
         "maximum_recall_loss": 0.01,
         "minimum_delta": 0.01,
         "purpose": "intensive-validation",
@@ -1660,7 +1675,7 @@
       "result": {
         "device": "cpu",
         "epochs": 12,
-        "learning_rate": 0.00003,
+        "learning_rate": 3e-05,
         "results": [
           {
             "best_epoch": 4,
@@ -2014,7 +2029,7 @@
                 "delta_recall10": 0.02760222799677606,
                 "epoch": 2,
                 "fold_tracks": 51,
-                "lower95": -0.00007161577182117754,
+                "lower95": -7.161577182117754e-05,
                 "ndcg10": 0.4921401653447925,
                 "queries": 41,
                 "recall10": 0.5196642788106203,
@@ -2467,7 +2482,7 @@
         "device": "cpu",
         "epochs": 12,
         "kind": "refine",
-        "learning_rate": 0.00003,
+        "learning_rate": 3e-05,
         "maximum_recall_loss": 0.01,
         "minimum_delta": 0.01,
         "purpose": "low-rate-validation",
@@ -3540,6 +3555,479 @@
       },
       "status": "COMPLETE",
       "timeout_seconds": 1800
+    },
+    "994cb130849117b8c2b6": {
+      "created": "2026-12-03T20:57:50+00:00",
+      "finished": "2026-12-03T21:02:35+00:00",
+      "id": "994cb130849117b8c2b6",
+      "misses": 0,
+      "ref": "emmanuel503xd/aurelis-intelligence-refine-994cb130849117b8c2b6/1",
+      "reserved_seconds": 0,
+      "result": {
+        "device": "cpu",
+        "epochs": 12,
+        "learning_rate": 3e-05,
+        "results": [
+          {
+            "approved_sha": "008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb",
+            "best_epoch": 0,
+            "candidate_vs_ced": {
+              "artists": 41,
+              "baseline_ndcg10": 0.4617139759865453,
+              "baseline_recall10": 0.49206205081384424,
+              "delta_ndcg10": 0.03814027882366735,
+              "delta_recall10": 0.03367479005929509,
+              "fold_tracks": 51,
+              "lower95": 0.009138205167013467,
+              "ndcg10": 0.4998542548102127,
+              "queries": 41,
+              "recall10": 0.5257368408731392,
+              "recall_lower95": 0.0041478087909221405,
+              "recall_upper95": 0.06228519955654103,
+              "upper95": 0.06517672545388532
+            },
+            "candidate_vs_parent": {
+              "artists": 41,
+              "baseline_ndcg10": 0.48570181663498246,
+              "baseline_recall10": 0.5155622832452101,
+              "delta_ndcg10": 0.014152438175230255,
+              "delta_recall10": 0.010174557627929222,
+              "fold_tracks": 51,
+              "lower95": 0.002622831970656667,
+              "ndcg10": 0.4998542548102127,
+              "queries": 41,
+              "recall10": 0.5257368408731392,
+              "recall_lower95": -0.007317073170731704,
+              "recall_upper95": 0.03048780487804878,
+              "upper95": 0.025929893194117332
+            },
+            "epoch": 4,
+            "epoch_zero_vs_ced": {
+              "artists": 41,
+              "baseline_ndcg10": 0.4617139759865453,
+              "baseline_recall10": 0.49206205081384424,
+              "delta_ndcg10": 0.03814027882366735,
+              "delta_recall10": 0.03367479005929509,
+              "fold_tracks": 51,
+              "lower95": 0.009138205167013467,
+              "ndcg10": 0.4998542548102127,
+              "queries": 41,
+              "recall10": 0.5257368408731392,
+              "recall_lower95": 0.0041478087909221405,
+              "recall_upper95": 0.06228519955654103,
+              "upper95": 0.06517672545388532
+            },
+            "history": [
+              {
+                "artists": 41,
+                "baseline_ndcg10": 0.4617139759865453,
+                "baseline_recall10": 0.49206205081384424,
+                "delta_ndcg10": 0.03814027882366735,
+                "delta_recall10": 0.03367479005929509,
+                "epoch": 0,
+                "fold_tracks": 51,
+                "lower95": 0.009138205167013467,
+                "ndcg10": 0.4998542548102127,
+                "queries": 41,
+                "recall10": 0.5257368408731392,
+                "recall_lower95": 0.0041478087909221405,
+                "recall_upper95": 0.06228519955654103,
+                "upper95": 0.06517672545388532
+              },
+              {
+                "artists": 41,
+                "baseline_ndcg10": 0.4617139759865453,
+                "baseline_recall10": 0.49206205081384424,
+                "delta_ndcg10": 0.03955802731567023,
+                "delta_recall10": 0.034278024701267173,
+                "epoch": 1,
+                "fold_tracks": 51,
+                "lower95": 0.010261501628804634,
+                "ndcg10": 0.5012720033022157,
+                "queries": 41,
+                "recall10": 0.5263400755151113,
+                "recall_lower95": 0.006442527164370787,
+                "recall_upper95": 0.06124875841518597,
+                "upper95": 0.06508885247964198
+              },
+              {
+                "artists": 41,
+                "baseline_ndcg10": 0.4617139759865453,
+                "baseline_recall10": 0.49206205081384424,
+                "delta_ndcg10": 0.037841994054536615,
+                "delta_recall10": 0.034278024701267173,
+                "epoch": 2,
+                "fold_tracks": 51,
+                "lower95": 0.009540071845290576,
+                "ndcg10": 0.49955597004108204,
+                "queries": 41,
+                "recall10": 0.5263400755151113,
+                "recall_lower95": 0.006442527164370787,
+                "recall_upper95": 0.06124875841518597,
+                "upper95": 0.06298630127015173
+              },
+              {
+                "artists": 41,
+                "baseline_ndcg10": 0.4617139759865453,
+                "baseline_recall10": 0.49206205081384424,
+                "delta_ndcg10": 0.037519123345449955,
+                "delta_recall10": 0.03206072980104545,
+                "epoch": 3,
+                "fold_tracks": 51,
+                "lower95": 0.009668571053144075,
+                "ndcg10": 0.49923309933199533,
+                "queries": 41,
+                "recall10": 0.5241227806148896,
+                "recall_lower95": 0.004425735670355475,
+                "recall_upper95": 0.05906102326654694,
+                "upper95": 0.06319212456258566
+              },
+              {
+                "artists": 41,
+                "baseline_ndcg10": 0.4617139759865453,
+                "baseline_recall10": 0.49206205081384424,
+                "delta_ndcg10": 0.03279748331517378,
+                "delta_recall10": 0.023930648500232438,
+                "epoch": 4,
+                "fold_tracks": 51,
+                "lower95": 0.0038696303091268515,
+                "ndcg10": 0.49451145930171914,
+                "queries": 41,
+                "recall10": 0.5159926993140767,
+                "recall_lower95": -0.009660332493904942,
+                "recall_upper95": 0.05394771297568994,
+                "upper95": 0.059485729717468815
+              }
+            ],
+            "optimizer_steps": 88,
+            "parameters": 161139,
+            "parent_sha": "b7c6d13249473ea5c46b6c981f57b25f773c07fb3ef5feaf189ea6abd0671a1b",
+            "seed": 2601
+          },
+          {
+            "approved_sha": "681160a7bec35968474b5804fcb6ceadb27ecea5e6cbe711b456facfcd516e31",
+            "best_epoch": 0,
+            "candidate_vs_ced": {
+              "artists": 41,
+              "baseline_ndcg10": 0.4617139759865453,
+              "baseline_recall10": 0.49206205081384424,
+              "delta_ndcg10": 0.042246097877582565,
+              "delta_recall10": 0.030810784146508688,
+              "fold_tracks": 51,
+              "lower95": 0.012483480622769319,
+              "ndcg10": 0.5039600738641279,
+              "queries": 41,
+              "recall10": 0.5228728349603529,
+              "recall_lower95": -0.002302939169868869,
+              "recall_upper95": 0.061470914308073485,
+              "upper95": 0.07163429051259566
+            },
+            "candidate_vs_parent": {
+              "artists": 41,
+              "baseline_ndcg10": 0.49316720307444906,
+              "baseline_recall10": 0.5041432145090682,
+              "delta_ndcg10": 0.010792870789678909,
+              "delta_recall10": 0.018729620451284724,
+              "fold_tracks": 51,
+              "lower95": -0.008127699941708751,
+              "ndcg10": 0.5039600738641279,
+              "queries": 41,
+              "recall10": 0.5228728349603529,
+              "recall_lower95": -0.01657460545193687,
+              "recall_upper95": 0.0752152080344333,
+              "upper95": 0.032730057812953954
+            },
+            "epoch": 4,
+            "epoch_zero_vs_ced": {
+              "artists": 41,
+              "baseline_ndcg10": 0.4617139759865453,
+              "baseline_recall10": 0.49206205081384424,
+              "delta_ndcg10": 0.042246097877582565,
+              "delta_recall10": 0.030810784146508688,
+              "fold_tracks": 51,
+              "lower95": 0.012483480622769319,
+              "ndcg10": 0.5039600738641279,
+              "queries": 41,
+              "recall10": 0.5228728349603529,
+              "recall_lower95": -0.002302939169868869,
+              "recall_upper95": 0.061470914308073485,
+              "upper95": 0.07163429051259566
+            },
+            "history": [
+              {
+                "artists": 41,
+                "baseline_ndcg10": 0.4617139759865453,
+                "baseline_recall10": 0.49206205081384424,
+                "delta_ndcg10": 0.042246097877582565,
+                "delta_recall10": 0.030810784146508688,
+                "epoch": 0,
+                "fold_tracks": 51,
+                "lower95": 0.012483480622769319,
+                "ndcg10": 0.5039600738641279,
+                "queries": 41,
+                "recall10": 0.5228728349603529,
+                "recall_lower95": -0.002302939169868869,
+                "recall_upper95": 0.061470914308073485,
+                "upper95": 0.07163429051259566
+              },
+              {
+                "artists": 41,
+                "baseline_ndcg10": 0.4617139759865453,
+                "baseline_recall10": 0.49206205081384424,
+                "delta_ndcg10": 0.04169020804399367,
+                "delta_recall10": 0.030810784146508688,
+                "epoch": 1,
+                "fold_tracks": 51,
+                "lower95": 0.012176234846550213,
+                "ndcg10": 0.503404184030539,
+                "queries": 41,
+                "recall10": 0.5228728349603529,
+                "recall_lower95": -0.002302939169868869,
+                "recall_upper95": 0.061470914308073485,
+                "upper95": 0.07122688384253473
+              },
+              {
+                "artists": 41,
+                "baseline_ndcg10": 0.4617139759865453,
+                "baseline_recall10": 0.49206205081384424,
+                "delta_ndcg10": 0.041799462446999114,
+                "delta_recall10": 0.030810784146508688,
+                "epoch": 2,
+                "fold_tracks": 51,
+                "lower95": 0.01211545499643809,
+                "ndcg10": 0.5035134384335446,
+                "queries": 41,
+                "recall10": 0.5228728349603529,
+                "recall_lower95": -0.002302939169868869,
+                "recall_upper95": 0.061470914308073485,
+                "upper95": 0.07137156771675858
+              },
+              {
+                "artists": 41,
+                "baseline_ndcg10": 0.4617139759865453,
+                "baseline_recall10": 0.49206205081384424,
+                "delta_ndcg10": 0.04206247911228406,
+                "delta_recall10": 0.030810784146508688,
+                "epoch": 3,
+                "fold_tracks": 51,
+                "lower95": 0.012993451192449941,
+                "ndcg10": 0.5037764550988295,
+                "queries": 41,
+                "recall10": 0.5228728349603529,
+                "recall_lower95": -0.002302939169868869,
+                "recall_upper95": 0.061470914308073485,
+                "upper95": 0.07163301522687059
+              },
+              {
+                "artists": 41,
+                "baseline_ndcg10": 0.4617139759865453,
+                "baseline_recall10": 0.49206205081384424,
+                "delta_ndcg10": 0.04199824898410266,
+                "delta_recall10": 0.030810784146508688,
+                "epoch": 4,
+                "fold_tracks": 51,
+                "lower95": 0.012930826817473075,
+                "ndcg10": 0.503712224970648,
+                "queries": 41,
+                "recall10": 0.5228728349603529,
+                "recall_lower95": -0.002302939169868869,
+                "recall_upper95": 0.061470914308073485,
+                "upper95": 0.0715824880505455
+              }
+            ],
+            "optimizer_steps": 88,
+            "parameters": 161139,
+            "parent_sha": "7929441de864424257f167e0d8a0f11606e1bb8f528b292fc3d04fcc71048a3f",
+            "seed": 2602
+          },
+          {
+            "approved_sha": "3d8468a2706bd0ef117030504d9995683fc59e416053f6554c781ac6b819f772",
+            "best_epoch": 0,
+            "candidate_vs_ced": {
+              "artists": 41,
+              "baseline_ndcg10": 0.4617139759865453,
+              "baseline_recall10": 0.49206205081384424,
+              "delta_ndcg10": 0.038950870469225636,
+              "delta_recall10": 0.0389408654473217,
+              "fold_tracks": 51,
+              "lower95": 0.012674412539241085,
+              "ndcg10": 0.5006648464557709,
+              "queries": 41,
+              "recall10": 0.5310029162611658,
+              "recall_lower95": 0.011671612103821581,
+              "recall_upper95": 0.06655284009390894,
+              "upper95": 0.0655445057375904
+            },
+            "candidate_vs_parent": {
+              "artists": 41,
+              "baseline_ndcg10": 0.4831782560650243,
+              "baseline_recall10": 0.5236923645460231,
+              "delta_ndcg10": 0.01748659039074672,
+              "delta_recall10": 0.007310551715142822,
+              "fold_tracks": 51,
+              "lower95": 0.005204961090334927,
+              "ndcg10": 0.5006648464557709,
+              "queries": 41,
+              "recall10": 0.5310029162611658,
+              "recall_lower95": -0.0077192024259814754,
+              "recall_upper95": 0.021897009912612488,
+              "upper95": 0.029781808951891045
+            },
+            "epoch": 4,
+            "epoch_zero_vs_ced": {
+              "artists": 41,
+              "baseline_ndcg10": 0.4617139759865453,
+              "baseline_recall10": 0.49206205081384424,
+              "delta_ndcg10": 0.038950870469225636,
+              "delta_recall10": 0.0389408654473217,
+              "fold_tracks": 51,
+              "lower95": 0.012674412539241085,
+              "ndcg10": 0.5006648464557709,
+              "queries": 41,
+              "recall10": 0.5310029162611658,
+              "recall_lower95": 0.011671612103821581,
+              "recall_upper95": 0.06655284009390894,
+              "upper95": 0.0655445057375904
+            },
+            "history": [
+              {
+                "artists": 41,
+                "baseline_ndcg10": 0.4617139759865453,
+                "baseline_recall10": 0.49206205081384424,
+                "delta_ndcg10": 0.038950870469225636,
+                "delta_recall10": 0.0389408654473217,
+                "epoch": 0,
+                "fold_tracks": 51,
+                "lower95": 0.012674412539241085,
+                "ndcg10": 0.5006648464557709,
+                "queries": 41,
+                "recall10": 0.5310029162611658,
+                "recall_lower95": 0.011671612103821581,
+                "recall_upper95": 0.06655284009390894,
+                "upper95": 0.0655445057375904
+              },
+              {
+                "artists": 41,
+                "baseline_ndcg10": 0.4617139759865453,
+                "baseline_recall10": 0.49206205081384424,
+                "delta_ndcg10": 0.03739023571734876,
+                "delta_recall10": 0.0389408654473217,
+                "epoch": 1,
+                "fold_tracks": 51,
+                "lower95": 0.010255162150406023,
+                "ndcg10": 0.49910421170389413,
+                "queries": 41,
+                "recall10": 0.5310029162611658,
+                "recall_lower95": 0.011671612103821581,
+                "recall_upper95": 0.06655284009390894,
+                "upper95": 0.06334501079725016
+              },
+              {
+                "artists": 41,
+                "baseline_ndcg10": 0.4617139759865453,
+                "baseline_recall10": 0.49206205081384424,
+                "delta_ndcg10": 0.03737676101216764,
+                "delta_recall10": 0.0389408654473217,
+                "epoch": 2,
+                "fold_tracks": 51,
+                "lower95": 0.010568603049714522,
+                "ndcg10": 0.499090736998713,
+                "queries": 41,
+                "recall10": 0.5310029162611658,
+                "recall_lower95": 0.011671612103821581,
+                "recall_upper95": 0.06655284009390894,
+                "upper95": 0.06331620058586143
+              },
+              {
+                "artists": 41,
+                "baseline_ndcg10": 0.4617139759865453,
+                "baseline_recall10": 0.49206205081384424,
+                "delta_ndcg10": 0.040180948348273265,
+                "delta_recall10": 0.0389408654473217,
+                "epoch": 3,
+                "fold_tracks": 51,
+                "lower95": 0.013126057567704037,
+                "ndcg10": 0.5018949243348186,
+                "queries": 41,
+                "recall10": 0.5310029162611658,
+                "recall_lower95": 0.011467490543889404,
+                "recall_upper95": 0.06594249455709283,
+                "upper95": 0.06612649149667302
+              },
+              {
+                "artists": 41,
+                "baseline_ndcg10": 0.4617139759865453,
+                "baseline_recall10": 0.49206205081384424,
+                "delta_ndcg10": 0.039266323645667706,
+                "delta_recall10": 0.0389408654473217,
+                "epoch": 4,
+                "fold_tracks": 51,
+                "lower95": 0.012422808090162475,
+                "ndcg10": 0.500980299632213,
+                "queries": 41,
+                "recall10": 0.5310029162611658,
+                "recall_lower95": 0.011467490543889404,
+                "recall_upper95": 0.06594249455709283,
+                "upper95": 0.06476091160202006
+              }
+            ],
+            "optimizer_steps": 88,
+            "parameters": 161139,
+            "parent_sha": "e43c1bfd16d9652278bdf0b42e8d650dce4f6358ad78853d48e6abc47c226553",
+            "seed": 2603
+          }
+        ],
+        "strategy": "anchored-contrastive",
+        "tracks": 3174,
+        "validation_tracks": 51
+      },
+      "sha256": {
+        "campaign_result.json": "29950e63500943998de6d08b5c0eb45fb7603d1209322412919fe66d2fbffae4",
+        "checkpoint-2601.pt": "bbd96dbf97e3d51f2731ec6de9a257396b29a24b7b9c7652bd933d9a97238caf",
+        "checkpoint-2602.pt": "19a8415973153f5f95d6bb9fed95dc939ad48c09ca12acdcf893685b8d56faac",
+        "checkpoint-2603.pt": "aa9823fa90e55134c65502ffc52c1af1198e65cff7424834cca986cbef3d0e6d"
+      },
+      "spec": {
+        "after": "06a6294998d3cb60e69a",
+        "continuation": true,
+        "data_sha": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
+        "deadline": "2026-12-03T21:54:00+00:00",
+        "device": "cpu",
+        "epochs": 12,
+        "finalization": true,
+        "kind": "refine",
+        "learning_rate": 3e-05,
+        "maximum_recall_loss": 0.01,
+        "minimum_delta": 0.01,
+        "purpose": "intensive-validation",
+        "refines_rejected_width": 896,
+        "sources": [
+          "emmanuel503xd/aurelis-intelligence-prepare-445458a002086636e241/1",
+          "emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b/1",
+          "emmanuel503xd/aurelis-intelligence-refine-beb57240ceb6d82c932c/1"
+        ],
+        "strategy": "anchored-contrastive",
+        "target": 3174,
+        "trials": [
+          {
+            "approved_sha": "008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb",
+            "seed": 2601,
+            "warm_sha": "b7c6d13249473ea5c46b6c981f57b25f773c07fb3ef5feaf189ea6abd0671a1b"
+          },
+          {
+            "approved_sha": "681160a7bec35968474b5804fcb6ceadb27ecea5e6cbe711b456facfcd516e31",
+            "seed": 2602,
+            "warm_sha": "7929441de864424257f167e0d8a0f11606e1bb8f528b292fc3d04fcc71048a3f"
+          },
+          {
+            "approved_sha": "3d8468a2706bd0ef117030504d9995683fc59e416053f6554c781ac6b819f772",
+            "seed": 2603,
+            "warm_sha": "e43c1bfd16d9652278bdf0b42e8d650dce4f6358ad78853d48e6abc47c226553"
+          }
+        ]
+      },
+      "status": "COMPLETE",
+      "timeout_seconds": 900
     },
     "9aaa9d48408ef2676b04": {
       "created": "2026-12-03T17:57:41+00:00",
@@ -7770,54 +8258,7 @@
     }
   },
   "owner": "emmanuel503xd",
-  "parallel": {
-    "created": "2026-12-03T20:57:50+00:00",
-    "id": "994cb130849117b8c2b6",
-    "misses": 0,
-    "ref": "emmanuel503xd/aurelis-intelligence-refine-994cb130849117b8c2b6/1",
-    "reserved_seconds": 0,
-    "spec": {
-      "after": "06a6294998d3cb60e69a",
-      "continuation": true,
-      "data_sha": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
-      "deadline": "2026-12-03T21:54:00+00:00",
-      "device": "cpu",
-      "epochs": 12,
-      "finalization": true,
-      "kind": "refine",
-      "learning_rate": 0.00003,
-      "maximum_recall_loss": 0.01,
-      "minimum_delta": 0.01,
-      "purpose": "intensive-validation",
-      "refines_rejected_width": 896,
-      "sources": [
-        "emmanuel503xd/aurelis-intelligence-prepare-445458a002086636e241/1",
-        "emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b/1",
-        "emmanuel503xd/aurelis-intelligence-refine-beb57240ceb6d82c932c/1"
-      ],
-      "strategy": "anchored-contrastive",
-      "target": 3174,
-      "trials": [
-        {
-          "approved_sha": "008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb",
-          "seed": 2601,
-          "warm_sha": "b7c6d13249473ea5c46b6c981f57b25f773c07fb3ef5feaf189ea6abd0671a1b"
-        },
-        {
-          "approved_sha": "681160a7bec35968474b5804fcb6ceadb27ecea5e6cbe711b456facfcd516e31",
-          "seed": 2602,
-          "warm_sha": "7929441de864424257f167e0d8a0f11606e1bb8f528b292fc3d04fcc71048a3f"
-        },
-        {
-          "approved_sha": "3d8468a2706bd0ef117030504d9995683fc59e416053f6554c781ac6b819f772",
-          "seed": 2603,
-          "warm_sha": "e43c1bfd16d9652278bdf0b42e8d650dce4f6358ad78853d48e6abc47c226553"
-        }
-      ]
-    },
-    "status": "ACCEPTED",
-    "timeout_seconds": 900
-  },
+  "parallel": null,
   "parallel_failure": {
     "created": "2026-12-03T18:23:43+00:00",
     "id": "2d08b96e73cbd84d57fe",
@@ -7875,7 +8316,7 @@
     "status": "ERROR",
     "timeout_seconds": 2400
   },
-  "phase": "trial",
+  "phase": "complete",
   "preflight": "2026-12-03T05:01:23+00:00",
   "progress": {
     "automation": [
@@ -7896,8 +8337,8 @@
     ]
   },
   "quota_seconds": 107628,
-  "reason": "Refine the approved compact architecture on the expanded training fold",
+  "reason": "Intensive refinement rejected; approved ranking retained",
   "reports": {},
   "schema": 1,
-  "validated_progress_percent": 50
+  "validated_progress_percent": 50.0
 }
