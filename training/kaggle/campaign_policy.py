@@ -69,11 +69,16 @@ def independent_batch(state, cfg):
     if (not active or state.get("parallel") or state["phase"] != "trial"
         or active["spec"].get("method") != "control"
         or not active["reserved_seconds"] or active["spec"]["target"] > 1000
-        or state.get("parallel_failure")
-        or completed(state, "batch", target=active["spec"]["target"], method="residual")):
+        or state.get("parallel_failure")):
         return None
     data = completed(state, "prepare", target=active["spec"]["target"])[0]
-    return batch_for(state, cfg, "residual", data)
+    # The methods are already fixed and share a frozen corpus. Compute them
+    # ahead of time while the control runs, but advance the gate in order.
+    for method in EXPERIMENTS[1:]:
+        spec = batch_for(state, cfg, method, data)
+        if spec:
+            return spec
+    return None
 
 
 def policy_result(jobs, cfg):

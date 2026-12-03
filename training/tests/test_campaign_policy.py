@@ -69,6 +69,13 @@ class CampaignPolicyTests(unittest.TestCase):
         self.state["parallel"] = dict(ref="owner/residual/1")
         self.assertIsNone(independent_batch(self.state,self.config))
         del self.state["parallel"]
+        for seed in self.config["seeds"]:
+            self.state["jobs"][str(seed)] = dict(
+                spec=dict(kind="trial", target=1000, method="residual", seed=seed),
+                result=dict(epoch=24, converged=True))
+        following = independent_batch(self.state,self.config)
+        self.assertEqual(following["method"],"contrastive")
+        self.assertEqual(self.state["experiment"],0)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             built = build(self.config,spec,root)
