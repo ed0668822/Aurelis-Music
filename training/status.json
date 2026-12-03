@@ -1,5 +1,5 @@
 {
-  "actions_run": "47093484018",
+  "actions_run": "47103822733",
   "active": {
     "created": "2026-12-03T11:09:49+00:00",
     "id": "7efd3406121fb03291e5",
@@ -348,6 +348,54 @@
     }
   },
   "owner": "emmanuel503xd",
+  "parallel": {
+    "created": "2026-12-03T12:15:47+00:00",
+    "id": "223147acd395a608bde5",
+    "misses": 0,
+    "ref": "emmanuel503xd/aurelis-intelligence-batch-223147acd395a608bde5/1",
+    "reserved_seconds": 0,
+    "spec": {
+      "device": "cpu",
+      "kind": "batch",
+      "method": "residual",
+      "sources": [
+        "emmanuel503xd/aurelis-intelligence-prepare-7056b7e3ea6606074863/1"
+      ],
+      "target": 1000,
+      "trials": [
+        {
+          "checkpoint_sha": null,
+          "data_sha": "83aa83fe63ef84a69cbd52370ac45a0ba623b02edfa964d167d777bd09fe620b",
+          "epochs": 150,
+          "kind": "trial",
+          "method": "residual",
+          "seed": 2601,
+          "target": 1000
+        },
+        {
+          "checkpoint_sha": null,
+          "data_sha": "83aa83fe63ef84a69cbd52370ac45a0ba623b02edfa964d167d777bd09fe620b",
+          "epochs": 150,
+          "kind": "trial",
+          "method": "residual",
+          "seed": 2602,
+          "target": 1000
+        },
+        {
+          "checkpoint_sha": null,
+          "data_sha": "83aa83fe63ef84a69cbd52370ac45a0ba623b02edfa964d167d777bd09fe620b",
+          "epochs": 150,
+          "kind": "trial",
+          "method": "residual",
+          "seed": 2603,
+          "target": 1000
+        }
+      ],
+      "work_seconds": 650
+    },
+    "status": "INTENT",
+    "timeout_seconds": 900
+  },
   "phase": "trial",
   "preflight": "2026-12-03T05:01:23+00:00",
   "progress": {
