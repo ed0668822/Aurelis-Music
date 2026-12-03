@@ -267,9 +267,9 @@
     <string name="storage">Storage</string>
     <string name="your_data">Your data</string>
     <string name="share_live_presence">Include my session in the live count</string>
-    <string name="share_account_presence">Count this installation as signed in</string>
-    <string name="share_account_presence_subtitle">Optional. Sends only a signed-in flag, not your account identity. Counts signed-in installations, not unique accounts across devices.</string>
-    <string name="share_live_presence_subtitle">Counts activity while the app is open or playing in the background using random installation and session IDs over TLS. Only aggregate counts are published. No names, account identifiers, credentials or listening history are sent. Historical installation estimates remain if disabled.</string>
+    <string name="share_account_presence">Count my profile once</string>
+    <string name="share_account_presence_subtitle">Uses a cryptographic account IN to count the same YouTube profile once across devices. No name, email, original profile ID or credentials are sent. You can turn this off at any time.</string>
+    <string name="share_live_presence_subtitle">Counts activity while the app is open or playing in the background using random installation and session IDs over TLS. Only aggregate counts are published; no listening history is sent. Turn off to stop sharing; historical totals remain.</string>
     <string name="miscellaneous">Miscellaneous</string>
     <string name="lossless_hq_audio">Lossless / HQ Audio</string>
     <string name="on_wifi">On Wi-Fi</string>
