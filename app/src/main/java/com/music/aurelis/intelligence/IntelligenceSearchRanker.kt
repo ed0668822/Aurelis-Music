@@ -40,10 +40,13 @@ internal class IntelligenceSearchRanker(
         rank(rows) { (it as? SearchResult.Track)?.song }
 
     private fun <T> rank(rows: List<T>, songOf: (T) -> Song?): List<T> {
+        val context = rows.asSequence().take(MAX_RANKED).mapNotNull(songOf)
+            .filter { relevance(it) == 5 }.mapNotNull { snapshot.tracks[it.localUri ?: it.videoId]?.acoustic }
+            .firstOrNull { it.approvedVector.size == 256 }
         val candidates = rows.take(MAX_RANKED).mapIndexedNotNull { index, row ->
             val song = songOf(row) ?: return@mapIndexedNotNull null
             val relevance = relevance(song)
-            if (relevance == 0) null else Candidate(index, row, relevance, preference(song))
+            if (relevance == 0) null else Candidate(index, row, relevance, preference(song, context))
         }
         if (candidates.size < 2) return rows
         val ordered = candidates.sortedWith(
@@ -55,11 +58,16 @@ internal class IntelligenceSearchRanker(
         }
     }
 
-    private fun preference(song: Song): Double {
+    private fun preference(song: Song, context: AcousticSignature?): Double {
         if (snapshot.tracks.isEmpty()) return 0.0
         val learned = snapshot.tracks[song.localUri ?: song.videoId]
         val rating = (learned?.rating ?: 0) * 20.0
-        return rating + snapshot.model().boost(song.artist, song.albumName) +
+        val similarity = if (context != null && learned?.acoustic != null) {
+            AcousticTasteProfile.approvedSimilarity(context.approvedVector, learned.acoustic.approvedVector)
+                ?.let { (2.0 * it - 1.0) * 6.0 } ?: 0.0
+        } else 0.0
+        return rating + snapshot.model().boost(song.artist, song.albumName) + similarity +
+            (snapshot.acousticTaste(128)?.boost(learned?.acoustic) ?: 0.0) +
             (neural?.boost(song.artist, song.albumName, learned?.acoustic) ?: 0.0)
     }
 

@@ -37,6 +37,7 @@ internal data class LearnedTrack(
     val last: Long = 0,
     val acoustic: AcousticSignature? = null,
     val title: String? = null,
+    val lastPlayPeriod: Int? = null,
 ) {
     fun evidence() = TasteEvidence(artist, album, plays, rating == 1, skips, rating == -1)
 }
@@ -131,7 +132,6 @@ internal object IntelligenceMemory {
                     val prepared = withContext(dispatcher) {
                         val budget = IntelligenceBudget.resolve(context, performance)
                         if (budget.examples < 48) return@withContext null
-                        val fitContext = coroutineContext
                         var reserved = IntelligenceComputeBudget.reserveUpTo(1)
                         while (reserved == 0) {
                             delay(250)
@@ -140,7 +140,7 @@ internal object IntelligenceMemory {
                         try {
                             PreparedIntelligenceProfile(
                                 source.resetEpoch, source.revision, budget.examples,
-                                NeuralPreferenceModel.fit(source.tracks.values, budget.examples) { fitContext.ensureActive() },
+                                null,
                                 AcousticTasteProfile.fit(source.tracks.values, limit = budget.examples),
                             )
                         } finally {
@@ -164,7 +164,7 @@ internal object IntelligenceMemory {
             current.resetEpoch == source.resetEpoch && current.revision == source.revision
         ) {
             mutablePreparedProfile.value = prepared
-            if (prepared.neural != null) IntelligenceCore.record(IntelligenceWorker.LEARNING)
+            if (prepared.acoustic != null) IntelligenceCore.record(IntelligenceWorker.LEARNING)
         }
     }
 
@@ -202,6 +202,9 @@ internal object IntelligenceMemory {
             artist = song.artist, album = song.albumName ?: before.album,
             title = song.title.takeIf { it.isNotBlank() } ?: before.title,
             last = if (refreshInteraction) System.currentTimeMillis() else before.last,
+            lastPlayPeriod = if (played == true) {
+                java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY) / 6
+            } else before.lastPlayPeriod,
         )
         val editor = store.edit()
         if (updated.plays == 0 && updated.skips == 0 && updated.rating == 0) {

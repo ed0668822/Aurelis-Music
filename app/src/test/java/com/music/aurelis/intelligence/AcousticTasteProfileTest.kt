@@ -55,4 +55,18 @@ class AcousticTasteProfileTest {
         org.junit.Assert.assertNull(AcousticTasteProfile.approvedSimilarity(vector, listOf(1f)))
         org.junit.Assert.assertNull(AcousticTasteProfile.approvedSimilarity(vector, List(256) { Float.NaN }))
     }
+
+    @Test
+    fun recentPositiveCentroidWinsAndNegativeEvidenceRemainsSeparate() {
+        val now = 90L * 86_400_000
+        val first = AcousticSignature(approvedVector = List(256) { if (it == 0) 1f else 0f })
+        val second = AcousticSignature(approvedVector = List(256) { if (it == 1) 1f else 0f })
+        val profile = AcousticTasteProfile.fit(listOf(
+            LearnedTrack("A", rating = 1, last = now, acoustic = first, lastPlayPeriod = 1),
+            LearnedTrack("B", rating = 1, last = 1, acoustic = second),
+            LearnedTrack("C", rating = -1, last = now, acoustic = second),
+        ), nowMs = now, hour = 6)
+        assertTrue(profile.boost(first) > 0.0)
+        assertTrue(profile.boost(second) < 0.0)
+    }
 }

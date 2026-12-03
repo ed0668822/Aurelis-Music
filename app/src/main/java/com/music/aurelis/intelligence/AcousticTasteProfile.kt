@@ -6,6 +6,7 @@ package com.music.aurelis.intelligence
 import com.music.aurelis.playback.smart.TrackAnalysis
 import kotlinx.serialization.Serializable
 import kotlin.math.abs
+import kotlin.math.pow
 import kotlin.math.sqrt
 
 /** Compact features from existing AutoMix results, never a new decode or model run. */
@@ -42,6 +43,8 @@ internal data class AcousticSignature(
 /** Signed, bounded kernel affinity; missing dimensions contribute no evidence. */
 internal class AcousticTasteProfile private constructor(
     private val examples: List<Pair<AcousticSignature, Double>>,
+    private val preferred: List<Float>,
+    private val avoided: List<Float>,
 ) {
     val sampleCount: Int get() = examples.size
 
@@ -50,16 +53,23 @@ internal class AcousticTasteProfile private constructor(
         var total = 0.0
         var weight = 0.0
         for ((signature, preference) in examples) {
-            val similarity = similarity(signature, candidate) ?: continue
+            val similarity = conventionalSimilarity(signature, candidate) ?: continue
             total += preference * similarity
             weight += abs(preference)
         }
-        if (weight == 0.0) return 0.0
-        return (10.0 * total / weight).coerceIn(-10.0, 10.0)
+        val conventional = if (weight == 0.0) 0.0 else 6.0 * total / weight
+        val like = approvedSimilarity(preferred, candidate.approvedVector)?.let { 2 * it - 1 } ?: 0.0
+        val dislike = approvedSimilarity(avoided, candidate.approvedVector)?.let { (2 * it - 1).coerceAtLeast(0.0) } ?: 0.0
+        return (conventional + 4.0 * (like - dislike)).coerceIn(-10.0, 10.0)
     }
 
     companion object {
-        fun fit(rows: Collection<LearnedTrack>, limit: Int = 64): AcousticTasteProfile {
+        fun fit(
+            rows: Collection<LearnedTrack>,
+            limit: Int = 64,
+            nowMs: Long = System.currentTimeMillis(),
+            hour: Int = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY),
+        ): AcousticTasteProfile {
             val examples = rows.asSequence().sortedByDescending { it.last }.mapNotNull { row ->
                 val signature = row.acoustic ?: return@mapNotNull null
                 val observed = row.plays.coerceIn(0, 4) - row.skips.coerceIn(0, 4) * 0.5
@@ -68,12 +78,36 @@ internal class AcousticTasteProfile private constructor(
                     -1 -> -4.0 + observed.coerceAtMost(0.0)
                     else -> observed
                 }
-                if (abs(weight) < 0.01) null else signature to weight
+                val elapsed = if (row.last > 0) (nowMs - row.last).coerceAtLeast(0) else 0
+                val decay = 0.5.pow(elapsed / (30.0 * 24 * 60 * 60 * 1_000))
+                val timeAffinity = if (row.lastPlayPeriod == hour / 6) 1.25 else 1.0
+                val effectiveWeight = weight * decay * timeAffinity
+                if (abs(effectiveWeight) < 0.01) null else signature to effectiveWeight
             }.take(limit.coerceIn(0, 128)).toList()
-            return AcousticTasteProfile(examples)
+            return AcousticTasteProfile(examples, centroid(examples, 1), centroid(examples, -1))
+        }
+
+        private fun centroid(samples: List<Pair<AcousticSignature, Double>>, sign: Int): List<Float> {
+            val sum = DoubleArray(256)
+            var mass = 0.0
+            for ((signature, weight) in samples) {
+                val vector = signature.approvedVector
+                if (weight * sign <= 0 || vector.size != sum.size || vector.any { !it.isFinite() }) continue
+                val norm = sqrt(vector.sumOf { it.toDouble() * it })
+                if (norm <= 1e-6) continue
+                for (index in sum.indices) sum[index] += abs(weight) * vector[index] / norm
+                mass += abs(weight)
+            }
+            return if (mass == 0.0) emptyList() else sum.map { (it / mass).toFloat() }
         }
 
         fun similarity(a: AcousticSignature, b: AcousticSignature): Double? {
+            val conventional = conventionalSimilarity(a, b)
+            val approved = approvedSimilarity(a.approvedVector, b.approvedVector) ?: return conventional
+            return if (conventional == null) approved else .75 * conventional + .25 * approved
+        }
+
+        private fun conventionalSimilarity(a: AcousticSignature, b: AcousticSignature): Double? {
             var total = 0.0
             var dimensions = 0
             fun add(x: Double?, y: Double?, range: Double) {
@@ -91,13 +125,11 @@ internal class AcousticTasteProfile private constructor(
             add(a.vocalActivity, b.vocalActivity, 0.7)
             val scalar = if (dimensions == 0) null else total / dimensions
             val neural = a.neural?.let { left -> b.neural?.let(left::similarity) }
-            val conventional = when {
+            return when {
                 scalar != null && neural != null -> 0.6 * scalar + 0.4 * neural
                 neural != null -> neural
                 else -> scalar
             }
-            val approved = approvedSimilarity(a.approvedVector, b.approvedVector) ?: return conventional
-            return if (conventional == null) approved else .75 * conventional + .25 * approved
         }
 
         internal fun approvedSimilarity(a: List<Float>, b: List<Float>): Double? {
