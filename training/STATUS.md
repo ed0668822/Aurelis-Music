@@ -16,6 +16,8 @@
 - training: independent ranking evaluated, musical context genre evaluated
 - validation: FP32 ranking ONNX parity in CPU
 
+Preparación ampliada: [v1 de emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf/output) · INTENT
+
 Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73cbd84d57fe](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-2d08b96e73cbd84d57fe/output) · ERROR
 
 ## Finalización acotada
@@ -33,11 +35,12 @@ Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73c
 ## Campaña de dos horas
 
 - ID: aurelis-beta-20261203T220345Z
-- Etapa: preflight
-- Kaggle: not_submitted
+- Etapa: campaign-new-fma
+- Kaggle: intent
 - Pasos verificados: None
 - Grabaciones verificadas: pendiente
 - Decisión: pendiente
+- Notebook: [v1 de emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf/output)
 
 ## Salidas comprobadas
 

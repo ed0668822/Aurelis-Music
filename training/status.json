@@ -24,7 +24,29 @@
   "context": null,
   "dataset_level": 0,
   "evaluation": null,
-  "expansion": null,
+  "expansion": {
+    "created": "2026-12-03T22:07:24+00:00",
+    "id": "60dd2aa15343adc7daaf",
+    "misses": 0,
+    "ref": "emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf/1",
+    "reserved_seconds": 3000,
+    "spec": {
+      "campaign_id": "aurelis-beta-20261203T220345Z",
+      "deadline": "2026-12-03T23:03:45+00:00",
+      "device": "cuda",
+      "kind": "prepare",
+      "parent_hash": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
+      "purpose": "campaign-new-fma",
+      "sources": [
+        "emmanuel503xd/aurelis-v3-prepare-a8077d2e3f5a/1",
+        "emmanuel503xd/aurelis-intelligence-prepare-445458a002086636e241/1"
+      ],
+      "target": 3400,
+      "work_seconds": 950
+    },
+    "status": "INTENT",
+    "timeout_seconds": 1500
+  },
   "experiment": 0,
   "failed_expansions": {
     "e26e3eaf25b8e250f264": {
@@ -8344,10 +8366,11 @@
     "baseline": "d3176adf6fbba7439215ad9ae694abfeac11401d",
     "deadline": "2026-12-04T00:03:45+00:00",
     "id": "aurelis-beta-20261203T220345Z",
-    "kaggle_status": "not_submitted",
+    "kaggle_status": "intent",
+    "notebook": "emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf/1",
     "optimizer_steps": null,
     "parent": "445458a002086636e241",
-    "stage": "preflight",
+    "stage": "campaign-new-fma",
     "target": 3400,
     "validation_cutoff": "2026-12-03T23:03:45+00:00",
     "warm": "994cb130849117b8c2b6"
