@@ -276,7 +276,7 @@ fun rememberLocalFolderGroups(
     query: String,
 ): List<LocalGroup> {
     val sort = folder.sort.takeIf {
-        folder.tabs == LocalFolderTab.DEVICE_HOME &&
+        (folder.tabs == LocalFolderTab.DEVICE || folder.tabs == LocalFolderTab.DEVICE_HOME) &&
             (tab == LocalFolderTab.ARTISTS || tab == LocalFolderTab.ALBUMS || tab == LocalFolderTab.FOLDERS)
     }
     return remember(browseId, tab, songs, folder.collections, folder.playlists, query, sort) {
@@ -323,18 +323,13 @@ internal fun LazyListScope.localFolderItems(
             state.tab = selected
             folder.onTabSelected?.invoke(selected)
         }
-        if (tabs == LocalFolderTab.DEVICE || tabs == LocalFolderTab.DEVICE_HOME) {
-            Column(Modifier.fillMaxWidth().background(sectionTint)) {
-                LocalMusicCategories(tabs, state.tab, onSelect)
-            }
-        } else {
-            SegmentedControl(
-                options = tabs.map { it.label() },
-                selectedIndex = tabs.indexOf(state.tab).coerceAtLeast(0),
-                onSelect = { index -> onSelect(tabs[index]) },
-                modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 14.dp),
-            )
-        }
+        // BitChord's original folder selector; the inline library uses the same control.
+        SegmentedControl(
+            options = tabs.map { it.label() },
+            selectedIndex = tabs.indexOf(state.tab).coerceAtLeast(0),
+            onSelect = { index -> onSelect(tabs[index]) },
+            modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 14.dp),
+        )
     }
 
     if (state.tab == LocalFolderTab.HOME && query.isBlank()) return
@@ -414,7 +409,7 @@ internal fun LazyListScope.localFolderItems(
             }
         } else {
             itemsIndexed(songs, key = { index, song ->
-                if (tabs == LocalFolderTab.DEVICE_HOME && song.localUri != null) {
+                if ((tabs == LocalFolderTab.DEVICE || tabs == LocalFolderTab.DEVICE_HOME) && song.localUri != null) {
                     "device-song-${song.localUri}"
                 } else localFolderSongRowKey(index, song)
             }) { index, song ->

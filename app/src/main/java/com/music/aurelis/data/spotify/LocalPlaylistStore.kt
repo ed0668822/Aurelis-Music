@@ -120,6 +120,21 @@ object LocalPlaylistStore {
         persist(updated)
     }
 
+    /** Remove one matching entry, preserving order and the protected guest likes list. */
+    @Synchronized
+    fun removeSong(browseId: String, song: Song) {
+        val cleanId = browseId.removePrefix("local:playlist:").removePrefix("VL")
+        if (cleanId == GUEST_LIKED_ID) return
+        val updated = _playlists.value.map { playlist ->
+            if (playlist.id != cleanId) playlist else {
+                val index = playlist.songs.indexOfFirst { it.videoId == song.videoId }
+                if (index < 0) playlist else playlist.copy(songs = playlist.songs.filterIndexed { i, _ -> i != index })
+            }
+        }
+        _playlists.value = updated
+        persist(updated)
+    }
+
     fun getPlaylist(id: String): LocalPlaylist? {
         val cleanId = id.removePrefix("local:playlist:").removePrefix("VL")
         return _playlists.value.firstOrNull { it.id == cleanId || it.id == id || it.browseId == id }

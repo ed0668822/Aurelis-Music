@@ -121,7 +121,9 @@ object LocalMediaRepository {
                         val albumId = cursor.getLong(albumIdCol)
                         val tags = ScannedTags(
                             albumName = cursor.getString(albumCol).cleanTag(),
-                            artworkUrl = if (albumId > 0) {
+                            artworkUrl = if (android.os.Build.VERSION.SDK_INT >= 29) {
+                                trackArtworkUrl(contentUri)
+                            } else if (albumId > 0) {
                                 ContentUris.withAppendedId(albumArtBaseUri, albumId).toString()
                             } else {
                                 null
@@ -348,7 +350,11 @@ object LocalMediaRepository {
                 videoId = videoIdByUri[contentUri] ?: contentUri,
                 title = songTitle,
                 artist = cursor.getString(artist).cleanTag() ?: "Unknown Artist",
-                thumbnailUrl = if (artId > 0) ContentUris.withAppendedId(ALBUM_ART_URI, artId).toString() else null,
+                thumbnailUrl = if (android.os.Build.VERSION.SDK_INT >= 29) {
+                    trackArtworkUrl(contentUri)
+                } else if (artId > 0) {
+                    ContentUris.withAppendedId(ALBUM_ART_URI, artId).toString()
+                } else null,
                 durationText = durationMs.takeIf { it > 0 }?.let { formatDuration(it) },
                 albumName = cursor.getString(album).cleanTag(),
                 localUri = contentUri,
@@ -363,6 +369,9 @@ object LocalMediaRepository {
     // Lazy so loading this object doesn't touch the framework: unit tests of
     // the pure helpers here run against a stub Uri.parse that returns null.
     private val ALBUM_ART_URI: Uri by lazy { Uri.parse("content://media/external/audio/albumart") }
+
+    /** Per-track embedded artwork URI, adapted from BitChord (GPL-3.0). */
+    internal fun trackArtworkUrl(contentUri: String): String = "$contentUri/albumart"
 
     /**
      * Which of [songs] still have a file behind them, in their order — for an

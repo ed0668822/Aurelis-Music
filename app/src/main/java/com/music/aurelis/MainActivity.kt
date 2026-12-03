@@ -1356,7 +1356,7 @@ private fun AurelisApp(
     val moodGenreListState = rememberLazyListState()
     val libraryListState = rememberLazyListState()
     // Keep the on-device category selected when opening an album or returning from another tab.
-    val libraryLocalFolderState = remember { LocalFolderState(LocalFolderTab.HOME) }
+    val libraryLocalFolderState = remember { LocalFolderState(LocalFolderTab.SONGS) }
     val historyListState = rememberLazyListState()
     val libraryShowAllGridState = rememberLazyGridState()
     val moodsGridState = rememberLazyGridState()
@@ -2395,7 +2395,7 @@ private fun AurelisApp(
         state = state,
         sort = localMusicCategorySort(state.tab),
         viewType = localMusicViewType,
-        tabs = LocalFolderTab.DEVICE_HOME,
+        tabs = LocalFolderTab.DEVICE,
         playlists = localOnlyPlaylistGroups,
         onCreatePlaylist = { creatingOfflinePlaylist = true },
         onOpenGroup = viewModel::openLocalGroup,
@@ -3332,7 +3332,7 @@ private fun AurelisApp(
                                 onConfirmJioSaavn = { confirmJioSaavn = true },
                             )
                         } else if (pageRoute == AppRoute.LocalMusicHome) {
-                            val folderState = remember(key) { LocalFolderState(LocalFolderTab.HOME) }
+                            val folderState = remember(key) { LocalFolderState(LocalFolderTab.SONGS) }
                             LocalMusicHomeScreen(
                                 deviceSongs = deviceSongs,
                                 canRead = canReadLocal,
@@ -4857,6 +4857,18 @@ private fun AurelisApp(
                         {
                             songActions = null
                             OfflinePlaylists.remove(id, song)
+                        }
+                    } ?: detail?.browseId
+                    ?.takeIf { id ->
+                        !fromPlayer &&
+                            id != com.music.aurelis.data.spotify.LocalPlaylistStore.GUEST_LIKED_BROWSE_ID &&
+                            localPlaylists.any { it.browseId == id }
+                    }
+                    ?.let { id ->
+                        {
+                            songActions = null
+                            com.music.aurelis.data.spotify.LocalPlaylistStore.removeSong(id, song)
+                            viewModel.reloadLocalDetail(id)
                         }
                     },
                 onRemoveFromCache = if (inCache) {
