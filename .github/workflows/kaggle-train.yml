@@ -50,6 +50,7 @@ jobs:
           sys.path.insert(0, "training/kaggle")
           from operating_policy import finished_campaign_context
           from scale_policy import finished_campaign_capacity
+          from two_hour_campaign import repairable
           state = json.loads(Path("training/status.json").read_text())
           cfg = json.loads(Path("training/configs/campaign.json").read_text())
           repair_cfg = cfg.get("expansion_recovery", {})
@@ -62,7 +63,7 @@ jobs:
           capacity_resume = finished_campaign_capacity(state, cfg)
           request = cfg.get("two_hour_campaign", {})
           pending_campaign = bool(request and state.get("two_hour_campaign", {}).get("id") != request["id"])
-          requested = pending_campaign or os.environ["MODE"] != "tick" or pending_repair or catalog_resume or context_resume or capacity_resume
+          requested = pending_campaign or repairable(state, cfg) or os.environ["MODE"] != "tick" or pending_repair or catalog_resume or context_resume or capacity_resume
           if requested or (not state.get("blocked") and (state["phase"] == "preflight" or state["armed"] or state["active"] or any(state.get(slot) for slot in ("parallel","evaluation","expansion","context")))):
               with open(os.environ["GITHUB_OUTPUT"], "a") as handle:
                   handle.write("needed=true\n")

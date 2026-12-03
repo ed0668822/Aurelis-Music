@@ -158,7 +158,7 @@ def fetch_outputs(job, dest):
         "trial": {"checkpoint.pt"},
         "batch": set(),
         "probe": set(),
-        "multitask": {f"checkpoint-{row['seed']}.pt" for row in result["results"] if row["optimizer_steps"]>0},
+        "multitask": {f"checkpoint-{row['seed']}.pt" for row in result.get("results",[]) if row.get("optimizer_steps",0)>0},
         "refine": {f"checkpoint-{trial['seed']}.pt" for trial in job["spec"]["trials"]},
         "context": ({f"checkpoint-{seed}.pt" for seed in job["spec"].get("seeds",[])}
                     | ({"candidate.onnx","context_labels.json"} if result.get("passed") else set())),
@@ -416,8 +416,8 @@ def main():
         state.update(armed=False, reason="Paused by maintainer")
         persist(state, "Pause new Aurelis Intelligence jobs")
         return
-    from two_hour_campaign import requested, tick
-    new_campaign = requested(state,cfg) or state["phase"]=="campaign" and state["armed"]
+    from two_hour_campaign import repairable, requested, tick
+    new_campaign = requested(state,cfg) or repairable(state,cfg) or state["phase"]=="campaign" and state["armed"]
     repair = args.action == "tick" and recovery_requested(state,cfg)
     resume_catalog = args.action == "tick" and resume_exhausted_catalog(state,cfg)
     resume_context = args.action == "tick" and finished_campaign_context(state,cfg)

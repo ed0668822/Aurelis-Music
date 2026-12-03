@@ -9,6 +9,14 @@ def requested(state, cfg):
                 and not any(state.get(slot) for slot in ("active","parallel","evaluation","expansion","context")))
 
 
+def repairable(state,cfg):
+    job=state.get("expansion") or {}
+    request=cfg.get("two_hour_campaign") or {}
+    return bool(state.get("blocked") and request.get("reconcile_repair")
+                and job.get("id")==request["reconcile_repair"] and job.get("status")=="COMPLETE"
+                and state.get("reason")=="Campaign request failed (KeyError, HTTP None)")
+
+
 def prep_spec(state, cfg):
     request = cfg["two_hour_campaign"]
     data = state["jobs"][request["parent"]]
@@ -57,6 +65,9 @@ def tick(state,cfg,launch,observe,persist,quota):
         status=state["two_hour_campaign"]=dict(request,stage="preflight",kaggle_status="not_submitted",optimizer_steps=None)
         state["quota_seconds"]=quota()
         persist(state,"Record the single bounded campaign and verified free quota")
+    if repairable(state,cfg):
+        state.update(blocked=False,armed=True,reason="Reconcile the completed GPU notebook without resubmitting")
+        persist(state,"Recover verification for the existing GPU notebook")
     if not status or status["id"]!=request["id"] or not state["armed"]:
         return
     for slot in ("expansion","parallel"):
