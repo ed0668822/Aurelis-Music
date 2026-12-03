@@ -1,41 +1,73 @@
 {
-  "actions_run": "47040093445",
-  "active": {
-    "created": "2026-12-03T05:05:42+00:00",
-    "id": "ab4dbe516f104a12082b",
-    "misses": 0,
-    "ref": "emmanuel503xd/aurelis-intelligence-recover-ab4dbe516f104a12082b/1",
-    "reserved_seconds": 1200,
-    "spec": {
-      "input_hash": "f228767574eb722ef17bb6371ac0ba8bcdfbd9b65f24a5f6cd3acc6914545cdc",
-      "kind": "recover",
-      "sources": [
-        "emmanuel503xd/aurelis-v3-prepare-a8077d2e3f5a/1",
-        "emmanuel503xd/aurelis-v3-pilot-fa7c43d7cf69/1"
-      ]
-    },
-    "status": "RUNNING",
-    "timeout_seconds": 600
-  },
+  "actions_run": "47040161874",
+  "active": null,
   "armed": true,
   "blocked": false,
-  "charged_gpu_seconds": 0,
+  "charged_gpu_seconds": 1200,
   "dataset_level": 0,
   "experiment": 0,
-  "jobs": {},
+  "jobs": {
+    "ab4dbe516f104a12082b": {
+      "created": "2026-12-03T05:05:42+00:00",
+      "finished": "2026-12-03T05:07:02+00:00",
+      "id": "ab4dbe516f104a12082b",
+      "misses": 0,
+      "ref": "emmanuel503xd/aurelis-intelligence-recover-ab4dbe516f104a12082b/1",
+      "reserved_seconds": 1200,
+      "result": {
+        "baseline_ndcg10": 0.491627984167277,
+        "cuda": "13.0",
+        "devices": [
+          {
+            "name": "Tesla T4",
+            "vram_bytes": 15636037632
+          },
+          {
+            "name": "Tesla T4",
+            "vram_bytes": 15636037632
+          }
+        ],
+        "epoch": 4,
+        "ndcg10": 0.49045079236808425,
+        "optimizer_steps": 12,
+        "parameters": 105525,
+        "parent_sha256": "f228767574eb722ef17bb6371ac0ba8bcdfbd9b65f24a5f6cd3acc6914545cdc",
+        "resumed": true,
+        "torch": "2.11.0+cu130",
+        "tracks": 127,
+        "train_loss": 0.7754278189680549,
+        "val_loss": 0.6645668148994446
+      },
+      "sha256": {
+        "campaign_result.json": "e9cd610712d552027eb122bb3935c0692851b7b99b010c68988d43ac27b33c87",
+        "checkpoint.pt": "04b0800b98b00112513ccb04a1c20199928e9ff61996f8035bbf55ed9cd09fbf"
+      },
+      "spec": {
+        "input_hash": "f228767574eb722ef17bb6371ac0ba8bcdfbd9b65f24a5f6cd3acc6914545cdc",
+        "kind": "recover",
+        "sources": [
+          "emmanuel503xd/aurelis-v3-prepare-a8077d2e3f5a/1",
+          "emmanuel503xd/aurelis-v3-pilot-fa7c43d7cf69/1"
+        ]
+      },
+      "status": "COMPLETE",
+      "timeout_seconds": 600
+    }
+  },
   "owner": "emmanuel503xd",
-  "phase": "recover",
+  "phase": "prepare",
   "preflight": "2026-12-03T05:01:23+00:00",
   "progress": {
     "automation": [
-      "authenticated, free quota and state persisted"
+      "authenticated, free quota and state persisted",
+      "checkpoint recovered in another GPU session"
     ],
     "integration": [],
     "training": [],
     "validation": []
   },
   "quota_seconds": 107952,
-  "reason": "Retrying recovery with authenticated SDK inventory",
+  "reason": "Preparing the first licensed expansion in CPU",
   "reports": {},
   "schema": 1
 }

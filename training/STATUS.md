@@ -1,23 +1,22 @@
 # Aurelis Intelligence Beta
 
 - Gestor armado
-- Etapa actual: recover
-- Motivo: Retrying recovery with authenticated SDK inventory
-- GPU imputada al presupuesto: 0.00 h
-- GPU reservada: 0.33 h
+- Etapa actual: prepare
+- Motivo: Preparing the first licensed expansion in CPU
+- GPU imputada al presupuesto: 0.33 h
+- GPU reservada: 0.00 h
 - Cuota libre observada antes de la última solicitud: 29.99 h
 - Progreso de convergencia: no estimable
 
 ## Trabajo comprobado
 
-- automation: authenticated, free quota and state persisted
+- automation: authenticated, free quota and state persisted, checkpoint recovered in another GPU session
 - integration: pendiente
 - training: pendiente
 - validation: pendiente
 
-Notebook activo: [v1 de emmanuel503xd/aurelis-intelligence-recover-ab4dbe516f104a12082b](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-recover-ab4dbe516f104a12082b/output) · RUNNING
-
 ## Salidas comprobadas
 
+- recover · [v1 de emmanuel503xd/aurelis-intelligence-recover-ab4dbe516f104a12082b](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-recover-ab4dbe516f104a12082b/output) · grabaciones 127 · época 4 · parámetros 105525 · nDCG@10 0.49045079236808425 · referencia 0.491627984167277 · checkpoint 04b0800b98b00112513ccb04a1c20199928e9ff61996f8035bbf55ed9cd09fbf
 
-[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47040093445)
+[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47040161874)
