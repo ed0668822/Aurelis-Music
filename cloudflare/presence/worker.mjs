@@ -3,6 +3,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import { dashboard } from "./dashboard.mjs";
+import { evaluateIdentity } from "./identity.mjs";
 
 const PRESENCE_PATH = "/v1/presence";
 const STATS_PATH = "/v1/stats/live";
@@ -10,6 +11,8 @@ const STATS_CACHE_SECONDS = 20;
 const METRICS_PATH = "/v2/stats";
 const INSTALL_HEADER = "X-Aurelis-Installation";
 const ACCOUNT_HEADER = "X-Aurelis-Signed-In";
+const ACCOUNT_IN_HEADER = "X-Aurelis-Account-IN";
+const IN_PATTERN = /^[0-9a-f]{64}$/;
 const HISTORY_KEY = "history-v2";
 const DOWNLOAD_KEY = "apk-downloads-v2";
 const DOWNLOAD_TTL = 15 * 60 * 1000;
@@ -71,6 +74,7 @@ const SESSION_TIMEOUT_MS = 4 * 60 * 1000;
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === "/v2/identity") return evaluateIdentity(request, env);
     if (url.pathname !== "/" && url.pathname !== PRESENCE_PATH && url.pathname !== STATS_PATH && url.pathname !== METRICS_PATH) {
       return new Response(null, { status: 404 });
     }
@@ -108,9 +112,9 @@ export default {
       // cookies, or the client IP to the Durable Object.
       const headers = new Headers(request.headers);
       for (const name of [...headers.keys()]) {
-        if (![SESSION_HEADER.toLowerCase(), INSTALL_HEADER.toLowerCase(), ACCOUNT_HEADER.toLowerCase(), "upgrade", "connection", "sec-websocket-key", "sec-websocket-version", "sec-websocket-extensions"].includes(name.toLowerCase())) headers.delete(name);
+        if (![SESSION_HEADER.toLowerCase(), INSTALL_HEADER.toLowerCase(), ACCOUNT_HEADER.toLowerCase(), ACCOUNT_IN_HEADER.toLowerCase(), "upgrade", "connection", "sec-websocket-key", "sec-websocket-version", "sec-websocket-extensions"].includes(name.toLowerCase())) headers.delete(name);
       }
-      for (const name of [SESSION_HEADER, INSTALL_HEADER, ACCOUNT_HEADER]) {
+      for (const name of [SESSION_HEADER, INSTALL_HEADER, ACCOUNT_HEADER, ACCOUNT_IN_HEADER]) {
         const value = request.headers.get(name);
         if (value !== null) headers.set(name, value);
       }
@@ -168,6 +172,12 @@ export class AurelisPresence extends DurableObject {
     const installation = request.headers.get(INSTALL_HEADER);
     const signedIn = request.headers.get(ACCOUNT_HEADER) === "1";
     if (installation !== null && !SESSION_ID.test(installation)) return new Response(null, { status: 400 });
+    const accountIn = request.headers.get(ACCOUNT_IN_HEADER);
+    if (accountIn !== null && (!signedIn || !IN_PATTERN.test(accountIn))) return new Response(null, { status: 400 });
+    // Only live socket attachments retain a domain-separated digest of the pseudonym.
+    // No account history or per-account endpoint is maintained.
+    const accountTag = accountIn ? Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",
+      enc.encode("aurelis-live-account-v1:" + accountIn))), x => x.toString(16).padStart(2, "0")).join("") : null;
     let installationTag = null;
     if (installation !== null) {
       const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode("aurelis-install-v2:" + installation)));
@@ -187,12 +197,12 @@ export class AurelisPresence extends DurableObject {
       this.ctx.acceptWebSocket(server);
     } else {
       this.ctx.acceptWebSocket(server, [id]);
-      server.serializeAttachment({ connectedAt: Date.now(), installationTag, signedIn });
+      server.serializeAttachment({ connectedAt: Date.now(), installationTag, signedIn, accountTag });
       for (const socket of current) {
         if (socket.readyState === WebSocket.OPEN) socket.close(1000, "Session reconnected");
       }
     }
-    if (id === null) server.serializeAttachment({ connectedAt: Date.now(), installationTag, signedIn });
+    if (id === null) server.serializeAttachment({ connectedAt: Date.now(), installationTag, signedIn, accountTag });
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -212,13 +222,14 @@ export class AurelisPresence extends DurableObject {
 
   async metrics() {
     const sockets = this.liveSockets();
-    const installs = new Set(), signedIn = new Set();
+    const installs = new Set(), signedIn = new Set(), accounts = new Set(), identifiedInstalls = new Set();
     let unidentifiedSessions = 0;
     for (const socket of sockets) {
       const meta = socket.deserializeAttachment();
       if (!meta?.installationTag) { unidentifiedSessions++; continue; }
       installs.add(meta.installationTag);
       if (meta.signedIn) signedIn.add(meta.installationTag);
+      if (meta.signedIn && meta.accountTag) { accounts.add(meta.accountTag); identifiedInstalls.add(meta.installationTag); }
     }
     const history = await this.ctx.storage.get(HISTORY_KEY);
     let downloads = await this.ctx.storage.get(DOWNLOAD_KEY);
@@ -235,6 +246,9 @@ export class AurelisPresence extends DurableObject {
       schemaVersion: 2, activeSessions: sockets.length,
       activeInstallations: installs.size,
       activeSignedInInstallations: signedIn.size,
+      activeUniqueAccounts: accounts.size,
+      signedInInstallationsWithoutAccountIN: [...signedIn].filter(x => !identifiedInstalls.has(x)).length,
+      activeIdentitiesEstimate: accounts.size + [...installs].filter(x => !identifiedInstalls.has(x)).length,
       unidentifiedSessions,
       historicalInstallationsEstimate: history ? estimateInstallations(history) : 0,
       historicalInstallationsRelativeError: 1.04 / Math.sqrt(HLL_SIZE),
