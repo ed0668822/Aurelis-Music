@@ -6361,7 +6361,7 @@
         }
       ]
     },
-    "status": "INTENT",
+    "status": "ACCEPTED",
     "timeout_seconds": 1800
   },
   "parallel_failure": {
