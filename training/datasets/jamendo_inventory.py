@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 import sys
+import unicodedata
 from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -14,6 +15,7 @@ from fma import LICENSE
 
 def licenses(text):
     accepted = {}
+    names = {}
     seen = set()
     for block in re.split(r"(?m)(?=^[\t ]*\d{2}/\d+\.mp3[\t ]*$)", text):
         match = re.search(r"(?m)^\s*(\d{2}/\d+\.mp3)\s*$", block)
@@ -28,11 +30,14 @@ def licenses(text):
             url = urls.pop()
             if LICENSE.fullmatch(url.path):
                 accepted[path] = url.geturl()
-    return accepted, len(seen)
+                matches = re.findall(r'(?m)^.* by (.+?) from Jamendo:', block)
+                if len(matches) == 1:
+                    names[path] = matches[0]
+    return accepted, names, len(seen)
 
 
 def inventory(folder):
-    rights, listed = licenses((folder/"audio_licenses.txt").read_text())
+    rights, names, listed = licenses((folder/"audio_licenses.txt").read_text())
     groups = {"validation": set(), "test": set()}
     counts = Counter()
     tag_counts = Counter()
@@ -57,13 +62,19 @@ def inventory(folder):
             rows.append([track, artist, album, path, rights[path], role])
     if groups["test"] & groups["validation"] or not all(groups.values()):
         raise ValueError("No artist-disjoint external candidate split")
-    return dict(source_revision="cafd8e20c265ed84f1e61f1c875327971f43a62f", listed_licenses=listed,
+    report = dict(source_revision="cafd8e20c265ed84f1e61f1c875327971f43a62f", listed_licenses=listed,
                 eligible_licenses=len(rights), metadata_tracks=dict(counts),
                 metadata_artists={role: len(artists) for role, artists in groups.items()},
                 track_counts_by_tag_family=dict(tag_counts),
                 manifest_sha256=hashlib.sha256(json.dumps(sorted(rows)).encode()).hexdigest(),
                 readiness="metadata-only; verify audio and overlap with frozen FMA before qualification")
+    return report, rows, names
+
+
+def normalized_artist(name):
+    text = unicodedata.normalize("NFKD",name.casefold())
+    return "".join(c for c in text if c.isalnum())
 
 
 if __name__ == "__main__":
-    print(json.dumps(inventory(Path(sys.argv[1])), indent=2, sort_keys=True))
+    print(json.dumps(inventory(Path(sys.argv[1]))[0], indent=2, sort_keys=True))
