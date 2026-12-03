@@ -13,7 +13,7 @@ from kaggle import api
 from kagglesdk.kernels.types.kernels_api_service import ApiGetKernelRequest
 from requests.exceptions import HTTPError
 
-from campaign_policy import next_job, phase_after, reserve, render, validated_progress
+from campaign_policy import independent_batch, next_job, phase_after, reserve, render, validated_progress
 from notebook import build
 
 ROOT = Path("training")
@@ -117,6 +117,8 @@ def fetch_outputs(job, dest):
     sums = {}
     permitted = {"campaign_result.json", "checkpoint.pt", "data_manifest.json",
                  "features.npz", "candidate.onnx", "partitions.json"}
+    if job["spec"]["kind"] == "batch":
+        permitted |= {f"checkpoint-{run['seed']}.pt" for run in job["spec"]["trials"]}
     for line in (dest / "SHA256SUMS").read_text().splitlines():
         digest, name = line.split()
         if name not in permitted or name in sums or not re.fullmatch(r"[a-f0-9]{64}", digest):
@@ -132,6 +134,7 @@ def fetch_outputs(job, dest):
         "recover": {"checkpoint.pt"},
         "prepare": {"data_manifest.json", "features.npz", "partitions.json"},
         "trial": {"checkpoint.pt"},
+        "batch": set(),
         "final": {"candidate.onnx"} if result.get("passed") else set(),
     }[job["spec"]["kind"]]
     if not required | {"campaign_result.json"} <= sums.keys():
@@ -159,8 +162,8 @@ def completed_recovery(state):
                for row in state['jobs'].values())
 
 
-def observe(state, cfg):
-    job = state["active"]
+def observe(state, cfg, slot="active"):
+    job = state[slot]
     if job["status"] == "INTENT" and not listed_by_owner(job["ref"]):
         job["misses"] += 1
         if job["misses"] >= 3:
@@ -184,17 +187,50 @@ def observe(state, cfg):
     with tempfile.TemporaryDirectory() as target:
         result, sums = fetch_outputs(job, Path(target))
     print("Verified campaign_result.json and private output SHA-256 checksums.", flush=True)
+    if job["spec"]["kind"] == "batch":
+        record_batch(state, job, result, sums)
     state["charged_gpu_seconds"] += job["reserved_seconds"]
     state["jobs"][job["id"]] = {**job, "status": status, "finished": utc(),
                                "result": result, "sha256": sums}
-    state["active"] = None
+    state[slot] = None
     phase_after(state, cfg, job, result)
     if job["spec"]["kind"] == "prepare" and completed_recovery(state) and "autonomous handoff verified" not in state["progress"]["automation"]:
         state["progress"]["automation"].append("autonomous handoff verified")
     persist(state, "Verify Kaggle outputs and record next experiment")
 
 
-def launch(state, cfg, spec):
+def record_batch(state, job, result, sums):
+    planned = {trial["seed"]:trial for trial in job["spec"]["trials"]}
+    entries = result.get("results")
+    if not isinstance(entries, list) or not entries or result.get("device") != job["spec"]["device"]:
+        raise Blocked("Missing completed runs in Kaggle batch")
+    verified = {}
+    for entry in entries:
+        seed = entry.get("seed")
+        child_result = entry.get("result", {})
+        name = f"checkpoint-{seed}.pt"
+        if (seed not in planned or seed in verified or entry.get("checkpoint") != name
+            or name not in sums or child_result.get("seed") != seed
+            or child_result.get("device") != result["device"]
+            or child_result.get("tracks") != job["spec"]["target"]
+            or not isinstance(child_result.get("epoch"), int)
+            or not 0 < child_result["epoch"] <= planned[seed]["epochs"]):
+            raise Blocked("Kaggle batch result differs from the planned seeds")
+        previous = [row["result"]["epoch"] for row in state["jobs"].values()
+                    if row["spec"].get("kind") == "trial"
+                    and row["spec"].get("target") == planned[seed]["target"]
+                    and row["spec"].get("method") == planned[seed]["method"]
+                    and row["spec"].get("seed") == seed]
+        if previous and child_result["epoch"] <= max(previous):
+            raise Blocked("Kaggle batch checkpoint did not advance its seed")
+        child_id = f"{job['id']}-{seed}"
+        verified[seed] = dict(id=child_id, ref=job["ref"], status="COMPLETE",
+                              spec=planned[seed], result=child_result, finished=utc(),
+                              sha256={"checkpoint.pt":sums[name]})
+    state["jobs"].update({row["id"]:row for row in verified.values()})
+
+
+def launch(state, cfg, spec, slot="active"):
     for ref in spec["sources"]:
         require_private(ref)
         if api.kernels_status(ref).status.name != "COMPLETE":
@@ -207,7 +243,7 @@ def launch(state, cfg, spec):
             # An existing private version may be reconciled independently of this runner.
             require_private(job["ref"])
             job["status"] = "ACCEPTED"
-            state["active"] = job
+            state[slot] = job
             persist(state, "Reconcile previously submitted private notebook")
             return
         if job["reserved_seconds"]:
@@ -215,7 +251,7 @@ def launch(state, cfg, spec):
             state["quota_seconds"] = remaining
             if not reserve(cfg, state, remaining, job["reserved_seconds"]):
                 raise Blocked("Kaggle free quota or the campaign budget is insufficient")
-        state["active"] = job
+        state[slot] = job
         persist(state, "Reserve Kaggle session and persist exact submission intent")
         command = ["kaggle", "kernels", "push", "-p", str(folder),
                    "--timeout", str(job["timeout_seconds"])]
@@ -245,7 +281,7 @@ def main():
         persist(state, "Pause new Aurelis Intelligence jobs")
         return
     if args.action == "tick" and (state.get("blocked") or
-                                  not state["armed"] and not state["active"] and state["phase"] != "preflight"):
+                                  not state["armed"] and not state["active"] and not state.get("parallel") and state["phase"] != "preflight"):
         return
     try:
         token = os.environ.get("KAGGLE_API_TOKEN", "").strip()
@@ -271,10 +307,24 @@ def main():
             return
         if state["active"]:
             observe(state, cfg)
-        if not state["active"] and state["armed"] and not state.get("blocked"):
-            spec = next_job(state, cfg)
-            if spec:
-                launch(state, cfg, spec)
+        if state.get("parallel"):
+            try:
+                observe(state, cfg, "parallel")
+            except Blocked:
+                if state["parallel"].get("status") not in {"ERROR", "FAILED", "CANCELLED"}:
+                    raise
+                state["parallel_failure"] = state["parallel"]
+                state["parallel"] = None
+                persist(state, "Record failed CPU prefetch while retaining the active GPU job")
+        if state["armed"] and not state.get("blocked"):
+            if not state["active"] and not state.get("parallel"):
+                spec = next_job(state, cfg)
+                if spec:
+                    launch(state, cfg, spec)
+            elif state["active"]:
+                spec = independent_batch(state, cfg)
+                if spec:
+                    launch(state, cfg, spec, "parallel")
     except Blocked as exc:
         state.update(armed=False, reason=str(exc), blocked=True)
         persist(state, "Pause Kaggle campaign with a verified diagnostic")

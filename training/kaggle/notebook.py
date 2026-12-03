@@ -9,15 +9,17 @@ SCRIPTS = {
     "recover": ["models/pilot.py", "kaggle/resume.py"],
     "prepare": ["datasets/fma.py", "preprocessing/features.py", "kaggle/prepare.py"],
     "trial": ["models/ranking.py"],
+    "batch": ["models/ranking.py", "kaggle/ranking_batch.py"],
     "final": ["models/ranking.py"],
 }
-ENTRY = {"recover": "resume.py", "prepare": "prepare.py", "trial": "ranking.py", "final": "ranking.py"}
+ENTRY = {"recover": "resume.py", "prepare": "prepare.py", "trial": "ranking.py", "batch": "ranking_batch.py", "final": "ranking.py"}
 
 
 def build(cfg, spec, folder):
     kind = spec["kind"]
-    gpu = kind in {"recover", "trial"}
-    dependencies = GPU_PACKAGES if gpu or kind == "final" else CPU_PACKAGES
+    gpu = kind in {"recover", "trial"} or kind == "batch" and spec["device"] == "cuda"
+    dependencies = (["numpy==2.2.6"] if kind == "batch" else
+                    GPU_PACKAGES if gpu or kind == "final" else CPU_PACKAGES)
     sources = {Path(path).name: (Path("training") / path).read_text() for path in SCRIPTS[kind]}
     recipe = dict(spec=spec, sources=sources, packages=dependencies, name=cfg["name"],
                   notebook_sha=hashlib.sha256(Path(__file__).read_bytes()).hexdigest())
@@ -43,7 +45,7 @@ def build(cfg, spec, folder):
         "def checksum(path):\n    with path.open('rb') as stream:\n"
         "        return hashlib.file_digest(stream,'sha256').hexdigest()\n"
         "files = ('campaign_result.json','checkpoint.pt','data_manifest.json','features.npz',"
-        "'partitions.json','candidate.onnx')\n"
+        "'partitions.json','candidate.onnx') + tuple(p.name for p in Path('.').glob('checkpoint-*.pt'))\n"
         "Path('SHA256SUMS').write_text(''.join(f'{checksum(Path(name))}  {name}\\n' "
         "for name in files if Path(name).is_file()))",
     ]
@@ -56,6 +58,6 @@ def build(cfg, spec, folder):
         id=ref, title=f"Aurelis Intelligence {kind} {job_id}", code_file="campaign.ipynb",
         language="python", kernel_type="notebook", is_private=True, enable_gpu=gpu,
         enable_internet=True, enable_tpu=False, kernel_sources=spec["sources"])))
-    timeout = {"recover": 600, "prepare": 21600, "trial": 1800, "final": 1800}[kind]
+    timeout = {"recover": 600, "prepare": 21600, "trial": 1800, "batch": 600 if gpu else 900, "final": 1800}[kind]
     return dict(id=job_id, ref=ref + "/1", spec=spec, timeout_seconds=timeout,
                 reserved_seconds=timeout * 2 if gpu else 0, status="INTENT", misses=0)

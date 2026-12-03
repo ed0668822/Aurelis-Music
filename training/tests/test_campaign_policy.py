@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"kaggle"))
-from campaign_policy import next_job, phase_after, reserve
+from campaign_policy import independent_batch, next_job, phase_after, reserve
 from notebook import build
 
 
@@ -51,6 +51,35 @@ class CampaignPolicyTests(unittest.TestCase):
         self.assertEqual(spec["sources"][-1],"owner/old/1")
         phase_after(self.state,self.config,{"spec":spec},{"tracks":2000})
         self.assertEqual(self.state["phase"],"prepare")
+
+    def test_independent_cpu_batch_never_replaces_an_active_gpu(self):
+        self.state.update(phase="trial",dataset_level=0,experiment=0)
+        active = dict(ref="owner/third/1", reserved_seconds=3600,
+                      spec=dict(kind="trial",method="control",seed=2603,target=1000))
+        self.state["active"] = active
+        self.state["jobs"] = {"prepared": dict(spec=dict(kind="prepare",target=1000),
+                                                ref="owner/prepared/1",
+                                                sha256={"features.npz":"verified"})}
+        spec = independent_batch(self.state,self.config)
+        self.assertEqual((spec["kind"],spec["method"],spec["device"]),("batch","residual","cpu"))
+        self.assertEqual([trial["seed"] for trial in spec["trials"]],self.config["seeds"])
+        self.assertIs(self.state["active"],active)
+        self.state["parallel"] = dict(ref="owner/residual/1")
+        self.assertIsNone(independent_batch(self.state,self.config))
+        del self.state["parallel"]
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            built = build(self.config,spec,root)
+            self.assertEqual(built["reserved_seconds"],0)
+            for cell in json.loads((root/"campaign.ipynb").read_text())["cells"]:
+                compile("".join(cell["source"]),"<batch notebook>","exec")
+        self.state["jobs"]["prepared"]["spec"]["target"] = 10000
+        self.state.update(dataset_level=2,active=None)
+        gpu = next_job(self.state,self.config)
+        self.assertEqual(gpu["device"],"cuda")
+        with tempfile.TemporaryDirectory() as directory:
+            built = build(self.config,gpu,Path(directory))
+            self.assertEqual(built["reserved_seconds"],1200)
 
     def test_failed_recovery_disarms(self):
         self.state.update(phase="recover",armed=True)
