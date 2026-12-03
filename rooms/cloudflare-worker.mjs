@@ -3,6 +3,8 @@ import { Buffer } from 'node:buffer';
 import { Party, check, identity, send } from './party.mjs';
 
 const origin = 'https://rooms.aurelis-together.workers.dev';
+// Conservative admission threshold, not a Cloudflare platform quota.
+const ROOM_LIMIT = 40;
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const json = (body, status=200) => Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 const bearer = req => /^Bearer ([\w-]+)$/.exec(req.headers.get('Authorization') || '')?.[1];
@@ -29,7 +31,7 @@ export default {
 };
 export class RoomCoordinator extends DurableObject {
   constructor(ctx,env) {
-    super(ctx,env); this.rooms=new Map(); this.tail=Promise.resolve(); this.sockets=new Map();
+    super(ctx,env); this.ctx=ctx; this.env=env; this.rooms=new Map(); this.tail=Promise.resolve(); this.sockets=new Map();
     this.ready=ctx.blockConcurrencyWhile(async()=>{
       this.key=await crypto.subtle.importKey('raw',from64(env.ROOM_STORAGE_KEY),'AES-GCM',false,['encrypt','decrypt']);
       for(const [key,value] of await ctx.storage.list({prefix:'room:'})) {
@@ -76,6 +78,10 @@ export class RoomCoordinator extends DurableObject {
   fetch(req) { return this.serial(async()=>{try{
     const url=new URL(req.url), path=url.pathname;
     if(req.method==='GET' && path==='/healthz') return json({ok:true,provider:'cloudflare'});
+    if(req.method==='GET' && path==='/capacity') {
+      await this.sweep();
+      return json({schemaVersion:1,provider:'cloudflare',acceptingNewRooms:this.rooms.size<ROOM_LIMIT,allocatedRooms:this.rooms.size,roomLimit:ROOM_LIMIT,observedAtMs:Date.now()});
+    }
     if(req.method==='GET' && path==='/metrics') {
       await this.sweep();
       const rooms=[...this.rooms.values()];
@@ -85,7 +91,7 @@ export class RoomCoordinator extends DurableObject {
     if(req.method==='POST' && path==='/api/parties'){
       await this.sweep();
       const b=await body(req), person=identity(b);
-      check(this.rooms.size<50,'server_full',503);
+      if(this.rooms.size>=ROOM_LIMIT) return json({code:'server_full',error:'server_full',message:'Room capacity reached',created:false},503);
       const ip=req.headers.get('CF-Connecting-IP')||'unknown';
       const digest=to64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ip+Math.floor(Date.now()/60000))));
       const minute=Math.floor(Date.now()/60000);
