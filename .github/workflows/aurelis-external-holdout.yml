@@ -13,6 +13,8 @@ on:
     paths:
       - 'training/datasets/jamendo_verify_sample.py'
       - 'training/tests/test_jamendo_download.py'
+      - 'training/datasets/jamendo_evaluate.py'
+      - 'training/configs/external-intensive-evaluation.json'
       - '.github/workflows/aurelis-external-holdout.yml'
   workflow_dispatch:
 permissions:
@@ -60,9 +62,9 @@ jobs:
           corpus="$RUNNER_TEMP/jamendo"
           mkdir -p "$corpus/approved" "$corpus/intensive"
           cli="$RUNNER_TEMP/aurelis-kaggle/bin/kaggle"
-          "$cli" kernels output 'emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b/1' -p "$corpus/approved" --file-pattern '^checkpoint-(2601|2602|2603)\.pt
+          "$cli" kernels output 'emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b/1' -p "$corpus/approved" --file-pattern '^checkpoint-(2601|2602|2603)\.pt$'
 
-          "$cli" kernels output 'emmanuel503xd/aurelis-intelligence-refine-beb57240ceb6d82c932c/1' -p "$corpus/intensive" --file-pattern '^checkpoint-(2601|2602|2603)\.pt
+          "$cli" kernels output 'emmanuel503xd/aurelis-intelligence-refine-beb57240ceb6d82c932c/1' -p "$corpus/intensive" --file-pattern '^checkpoint-(2601|2602|2603)\.pt$'
 
       - name: Evaluate frozen heads without training or export
         if: github.repository == 'ed0668822/Aurelis-Music' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
