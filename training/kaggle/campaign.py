@@ -406,8 +406,12 @@ def main():
             state.update(phase="trial", armed=True, reason="Independent musical genre experiment on the verified expanded corpus")
             persist(state,"Resume independent genre evaluation after the ranking campaign")
         if resume_capacity and not state["armed"]:
-            state.update(phase="trial", armed=True, reason="Retry the failed capacity stage with verified parent weight transfer")
-            persist(state,"Resume the corrected capacity stage")
+            compact = any(slot == "parallel" and spec.get("refines_rejected_width")
+                          for slot, spec in jobs_for(state, cfg))
+            state.update(phase="trial", armed=True,
+                         reason=("Refine the approved compact architecture on the expanded training fold"
+                                 if compact else "Retry the failed capacity stage with verified parent weight transfer"))
+            persist(state,"Resume bounded compact refinement" if compact else "Resume the corrected capacity stage")
         if state["armed"] and not state.get("acceleration_plan"):
             plan = initial_plan(state, cfg)
             if plan:
