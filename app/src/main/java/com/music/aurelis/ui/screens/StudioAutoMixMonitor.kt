@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.aurelis.R
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.data.settings.MixDeck
+import java.text.NumberFormat
 import kotlin.math.roundToInt
 
 @Composable
@@ -62,11 +63,30 @@ internal fun StudioAutoMixMonitor(enabled: Boolean, bypassed: Boolean) {
             RowDivider()
             val progress = if (live != null) AppSettings.smartMixProgress.collectAsStateWithLifecycle() else null
             val palette = MaterialTheme.colorScheme
-            val duration = (view.outEnd - view.outStart).coerceAtLeast(0.0)
+            val duration = view.plannedDurationMs?.let { it / 1000.0 }
+                ?: (view.outEnd - view.outStart).coerceAtLeast(0.0)
             SettingsRow(
                 title = stringResource(R.string.automix_duration),
                 value = stringResource(R.string.seconds_short, duration.roundToInt()),
             )
+            view.phaseCorrectionEnabled?.let {
+                RowDivider()
+                SettingsRow(
+                    title = stringResource(R.string.studio_mix_phase),
+                    value = stringResource(if (it) R.string.enabled else R.string.off),
+                )
+            }
+            RowDivider()
+            SettingsRow(
+                title = stringResource(R.string.studio_mix_vocal_overlap),
+                value = view.vocalOverlap?.takeIf { it.isFinite() }?.let {
+                    NumberFormat.getPercentInstance().format(it.coerceIn(0.0, 1.0))
+                } ?: stringResource(R.string.intelligence_no_data),
+            )
+            if (view.usesLearnedFader == true) {
+                RowDivider()
+                SettingsRow(title = stringResource(R.string.studio_mix_learned_fader))
+            }
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),

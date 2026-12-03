@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_phase">การปรับเฟส</string>
+    <string name="studio_mix_vocal_overlap">เสียงร้องซ้อนกัน</string>
+    <string name="studio_mix_learned_fader">เส้นโค้งเฟดที่เรียนรู้</string>
+</resources>

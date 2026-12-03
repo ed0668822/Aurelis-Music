@@ -4,4 +4,7 @@
     <string name="studio_autoplay_familiar">Familier</string>
     <string name="studio_autoplay_balanced">Seimbang</string>
     <string name="studio_autoplay_explore">Jelajahi</string>
+    <string name="studio_autoplay_same_artist">Artis yang sama</string>
+    <string name="studio_autoplay_played_before">Pernah diputar</string>
+    <string name="studio_autoplay_similarity">Kemiripan akustik %1$s</string>
 </resources>

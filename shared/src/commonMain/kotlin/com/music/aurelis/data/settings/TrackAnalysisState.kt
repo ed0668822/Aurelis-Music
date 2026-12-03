@@ -119,8 +119,13 @@ class MixTransitionView(
     val fadeIn: FloatArray,
     /** Where in the blend, 0..1, the low end changes hands; negative when it does not. */
     val bassSwapAt: Float = -1f,
+    val plannedDurationMs: Long? = null,
+    val phaseCorrectionEnabled: Boolean? = null,
+    val vocalOverlap: Double? = null,
+    val usesLearnedFader: Boolean? = null,
 ) {
     fun withDecks(outgoing: MixDeck, incoming: MixDeck) = MixTransitionView(
         outgoing, incoming, outStart, outEnd, inStart, inEnd, beats, beatMarks, fadeOut, fadeIn, bassSwapAt,
+        plannedDurationMs, phaseCorrectionEnabled, vocalOverlap, usesLearnedFader,
     )
 }

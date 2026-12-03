@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_phase">Korekcja fazy</string>
+    <string name="studio_mix_vocal_overlap">Nakładanie się wokali</string>
+    <string name="studio_mix_learned_fader">Wyuczona krzywa przejścia</string>
+</resources>

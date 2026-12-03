@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_phase">위상 보정</string>
+    <string name="studio_mix_vocal_overlap">보컬 겹침</string>
+    <string name="studio_mix_learned_fader">학습된 페이드 곡선</string>
+</resources>

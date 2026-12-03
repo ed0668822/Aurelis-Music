@@ -4,4 +4,7 @@
     <string name="studio_autoplay_familiar">คุ้นเคย</string>
     <string name="studio_autoplay_balanced">สมดุล</string>
     <string name="studio_autoplay_explore">สำรวจ</string>
+    <string name="studio_autoplay_same_artist">ศิลปินเดียวกัน</string>
+    <string name="studio_autoplay_played_before">เคยเล่นแล้ว</string>
+    <string name="studio_autoplay_similarity">ความคล้ายกันของเสียง %1$s</string>
 </resources>

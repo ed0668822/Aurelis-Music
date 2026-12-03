@@ -2472,7 +2472,9 @@ class CrossfadeController(
         val ids = currentItem.mediaId to nextItem.mediaId
         val key = "${ids.first}|${ids.second}|${round(outStart * 20)}|${round(outEnd * 20)}|${round(inStart * 20)}|" +
             "$beats|$currentAnalysing|$nextAnalysing|${currentAnalysis.bpm}|${nextAnalysis.bpm}|" +
-            "${currentAnalysis.key}|${nextAnalysis.key}|${plan.transitionStyle}|${plan.bassSwap}|$intelligenceEase"
+            "${currentAnalysis.key}|${nextAnalysis.key}|${plan.transitionStyle}|${plan.bassSwap}|$intelligenceEase|" +
+            "${plan.fadeMs}|${plan.phaseLock}|${plan.vocalOverlap}|" +
+            "${currentAnalysis.vocalActivityMask.isNotEmpty()}|${nextAnalysis.vocalActivityMask.isNotEmpty()}"
         if (key == mixPreviewKey && mixPreviewIds == ids && AppSettings.smartMixPreview.value != null) return
         mixPreviewKey = key
 
@@ -2519,6 +2521,12 @@ class CrossfadeController(
                 beatMarks = beatMarks(currentAnalysis, outStart, outEnd, beatSeconds),
                 fadeOut = fadeOut,
                 fadeIn = fadeIn,
+                plannedDurationMs = plan.fadeMs.takeIf { it > 0 },
+                phaseCorrectionEnabled = planned.phaseLock,
+                vocalOverlap = plan.vocalOverlap.takeIf {
+                    currentAnalysis.vocalActivityMask.isNotEmpty() && nextAnalysis.vocalActivityMask.isNotEmpty()
+                },
+                usesLearnedFader = planned.intelligenceEase > 0f,
                 bassSwapAt = when {
                     plan.transitionStyle == TransitionStyle.DJ_FILTER &&
                         plan.filterVariant == FilterTransitionVariant.BASS_HANDOFF -> planned.filterSwapAtF
@@ -2608,6 +2616,12 @@ class CrossfadeController(
             beatMarks = marks,
             fadeOut = fadeOut,
             fadeIn = fadeIn,
+            plannedDurationMs = fadeMs.takeIf { it > 0 },
+            phaseCorrectionEnabled = render.phaseLock,
+            vocalOverlap = render.vocalOverlap.takeIf {
+                outgoingAnalysis.vocalActivityMask.isNotEmpty() && incomingAnalysis.vocalActivityMask.isNotEmpty()
+            },
+            usesLearnedFader = render.intelligenceEase > 0f,
             bassSwapAt = when {
                 render.style == TransitionStyle.DJ_FILTER && render.filterVariant == FilterTransitionVariant.BASS_HANDOFF ->
                     render.filterSwapAtF

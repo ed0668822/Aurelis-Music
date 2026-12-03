@@ -92,6 +92,8 @@ import com.music.aurelis.intelligence.IntelligencePerformanceMode
 import com.music.aurelis.intelligence.IntelligenceSnapshot
 import com.music.aurelis.intelligence.IntelligenceTasteSummary
 import com.music.aurelis.intelligence.NeuralPreferenceModel
+import com.music.aurelis.playback.AutoplayReason
+import com.music.aurelis.playback.LocalAutoplaySource
 import com.music.aurelis.playback.rememberMediaController
 import com.music.aurelis.playback.rememberPlayerState
 import com.music.aurelis.ui.components.IosSwitch
@@ -499,6 +501,7 @@ internal fun IntelligenceAutoPlayContent(
 ) {
     val context = LocalContext.current
     val playback = rememberPlayerState(rememberMediaController())
+    val evidence by LocalAutoplaySource.evidence.collectAsStateWithLifecycle()
     val queue = playback.queue
     val queueIndex = playback.queueIndex
     val preventRepeats by AppSettings.dontRepeatSuggestions.collectAsStateWithLifecycle()
@@ -581,15 +584,30 @@ internal fun IntelligenceAutoPlayContent(
         listOf(
             StudioMetric(R.string.intelligence_v2_autoplay_runs, diagnostics.autoplayRuns),
             StudioMetric(R.string.queued, upcoming.size.toLong()),
+            StudioMetric(R.string.artists, upcoming.map { it.artist }.distinct().size.toLong()),
         ),
         reduceMotion = reduceMotion,
     )
     if (upcoming.isNotEmpty()) SettingsGroup(header = stringResource(R.string.queue)) {
         upcoming.take(5).forEachIndexed { index, song ->
             if (index > 0) RowDivider()
+            val details = song.queueEntryId?.let(evidence::get)
+            val rationale = details?.let {
+                stringResource(when (it.reason) {
+                    AutoplayReason.FAVORITE -> R.string.like
+                    AutoplayReason.MIX -> R.string.smart_mix_title
+                    AutoplayReason.PREFERENCE -> R.string.intelligence_personalization
+                    AutoplayReason.ARTIST -> R.string.studio_autoplay_same_artist
+                    AutoplayReason.HISTORY -> R.string.studio_autoplay_played_before
+                    AutoplayReason.LIBRARY -> R.string.local_music
+                })
+            }
+            val similarity = details?.acousticSimilarity?.takeIf { it.isFinite() }?.let {
+                stringResource(R.string.studio_autoplay_similarity, NumberFormat.getPercentInstance().format(it))
+            }
             SettingsRow(
                 title = song.title,
-                subtitle = song.artist,
+                subtitle = listOfNotNull(song.artist, rationale, similarity).joinToString(" · "),
                 iconContent = {
                     AsyncImage(
                         model = song.thumbnailUrl,

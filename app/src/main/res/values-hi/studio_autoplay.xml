@@ -4,4 +4,7 @@
     <string name="studio_autoplay_familiar">परिचित</string>
     <string name="studio_autoplay_balanced">संतुलित</string>
     <string name="studio_autoplay_explore">खोजें</string>
+    <string name="studio_autoplay_same_artist">वही कलाकार</string>
+    <string name="studio_autoplay_played_before">पहले सुना गया</string>
+    <string name="studio_autoplay_similarity">ध्वनिक समानता %1$s</string>
 </resources>

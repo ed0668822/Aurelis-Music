@@ -71,7 +71,7 @@ internal class AcousticTasteProfile private constructor(
             return AcousticTasteProfile(examples)
         }
 
-        private fun similarity(a: AcousticSignature, b: AcousticSignature): Double? {
+        fun similarity(a: AcousticSignature, b: AcousticSignature): Double? {
             var total = 0.0
             var dimensions = 0
             fun add(x: Double?, y: Double?, range: Double) {

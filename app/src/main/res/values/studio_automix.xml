@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_phase">Phase correction</string>
+    <string name="studio_mix_vocal_overlap">Vocal overlap</string>
+    <string name="studio_mix_learned_fader">Learned fade curve</string>
+</resources>

@@ -4,4 +4,7 @@
     <string name="studio_autoplay_familiar">익숙한 음악</string>
     <string name="studio_autoplay_balanced">균형</string>
     <string name="studio_autoplay_explore">탐색</string>
+    <string name="studio_autoplay_same_artist">같은 아티스트</string>
+    <string name="studio_autoplay_played_before">재생 기록 있음</string>
+    <string name="studio_autoplay_similarity">음향 유사도 %1$s</string>
 </resources>

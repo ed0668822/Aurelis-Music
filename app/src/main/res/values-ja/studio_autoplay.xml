@@ -4,4 +4,7 @@
     <string name="studio_autoplay_familiar">なじみ重視</string>
     <string name="studio_autoplay_balanced">バランス</string>
     <string name="studio_autoplay_explore">探索</string>
+    <string name="studio_autoplay_same_artist">同じアーティスト</string>
+    <string name="studio_autoplay_played_before">再生履歴あり</string>
+    <string name="studio_autoplay_similarity">音響の類似度 %1$s</string>
 </resources>

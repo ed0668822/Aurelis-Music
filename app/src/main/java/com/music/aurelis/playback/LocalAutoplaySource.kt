@@ -18,6 +18,7 @@ import com.music.aurelis.data.settings.AutoplayDiscovery
 import com.music.aurelis.data.settings.AutoplayDiscoverySettings
 import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.intelligence.AcousticSignature
+import com.music.aurelis.intelligence.AcousticTasteProfile
 import com.music.aurelis.intelligence.IntelligenceBudget
 import com.music.aurelis.intelligence.IntelligencePerformanceMode
 import com.music.aurelis.intelligence.LocalMusicIntelligence
@@ -29,6 +30,9 @@ import com.music.aurelis.intelligence.NeuralPreferenceModel
 import com.music.aurelis.playback.audio.bitperfect.BitPerfectOutput
 import com.music.aurelis.playback.smart.TrackAnalysis
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -45,6 +49,8 @@ internal object LocalAutoplaySource {
     private const val ROTATION_TTL_MS = 90_000L
     private const val ARTIST_COOLDOWN_MS = 45_000L
     private val mutex = Mutex()
+    private val mutableEvidence = MutableStateFlow<Map<String, AutoplayEvidence>>(emptyMap())
+    val evidence = mutableEvidence.asStateFlow()
     private var recent: CachedWindow? = null
     private var rotating: CachedWindow? = null
     private var rotationAfterId: Long? = null
@@ -77,12 +83,38 @@ internal object LocalAutoplaySource {
 
         val snapshot = IntelligenceMemory.snapshot.value
         val discovery = AutoplayDiscoverySettings.load(context)
-        val disliked = snapshot.tracks.keys.filterTo(HashSet()) { snapshot.tracks[it]?.rating == -1 }
+        val disliked = snapshot.tracks.entries.filter { it.value.rating == -1 }.mapTo(HashSet()) { it.key }
+        fun acoustic(song: Song): AcousticSignature? =
+            song.localUri?.let(snapshot.tracks::get)?.acoustic ?: cached(song)?.let(AcousticSignature::from)
+
+        val seedSignature by lazy { acoustic(seed) }
+        fun describe(tracks: List<Song>, learnedReasons: Map<String, MusicReason> = emptyMap()) {
+            val records = tracks.mapNotNull { song ->
+                val entryId = song.queueEntryId ?: return@mapNotNull null
+                val dominant = learnedReasons[song.localUri]
+                val reason = when {
+                    song.localUri in liked || dominant == MusicReason.EXPLICIT_RATING -> AutoplayReason.FAVORITE
+                    dominant == MusicReason.TRANSITION_FIT -> AutoplayReason.MIX
+                    dominant != null -> AutoplayReason.PREFERENCE
+                    song.artist.equals(seed.artist, ignoreCase = true) -> AutoplayReason.ARTIST
+                    (replayCounts[song.videoId] ?: 0) > 0 -> AutoplayReason.HISTORY
+                    else -> AutoplayReason.LIBRARY
+                }
+                val similarity = seedSignature?.let { seedAudio ->
+                    acoustic(song)?.let { AcousticTasteProfile.similarity(seedAudio, it) }
+                }
+                entryId to AutoplayEvidence(reason, similarity)
+            }
+            if (records.isNotEmpty()) mutableEvidence.update { previous ->
+                (previous.entries.map { it.toPair() } + records).takeLast(64).toMap()
+            }
+        }
         val baseline = LocalAutoplayRanker.suggest(
             seed, pool, existing, liked, replayCounts, limit, bpmFor = ::bpm,
             dislikedUris = disliked,
             discovery = discovery,
         )
+        describe(baseline)
         val policy = policy() ?: return@withContext LocalAutoplaySuggestions(LocalMediaRepository.present(context, baseline))
         if (snapshot.revision != policy.revision || discovery != policy.discovery) {
             return@withContext LocalAutoplaySuggestions(LocalMediaRepository.present(context, baseline))
@@ -122,6 +154,13 @@ internal object LocalAutoplaySource {
                     dislikedUris = disliked,
                     discovery = discovery,
                 )
+            }
+            if (chosen !== baseline) {
+                val reasons = ranking.mapNotNull { candidate ->
+                    candidate.signals.maxByOrNull { it.points }
+                        ?.takeIf { it.points > 0 }?.let { candidate.candidate.id to it.reason }
+                }.toMap()
+                describe(chosen, reasons)
             }
             chosen to snapshot.neural(budget.examples)
         }
@@ -261,6 +300,10 @@ internal object LocalAutoplaySource {
         }.getOrNull()
     }
 }
+
+internal enum class AutoplayReason { FAVORITE, MIX, PREFERENCE, ARTIST, HISTORY, LIBRARY }
+
+internal data class AutoplayEvidence(val reason: AutoplayReason, val acousticSimilarity: Double?)
 
 internal data class LocalAutoplayPolicy(
     val revision: Long,

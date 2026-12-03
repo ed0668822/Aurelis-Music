@@ -4,4 +4,7 @@
     <string name="studio_autoplay_familiar">Familiar</string>
     <string name="studio_autoplay_balanced">Balanced</string>
     <string name="studio_autoplay_explore">Explore</string>
+    <string name="studio_autoplay_same_artist">Same artist</string>
+    <string name="studio_autoplay_played_before">Played before</string>
+    <string name="studio_autoplay_similarity">Acoustic similarity %1$s</string>
 </resources>
