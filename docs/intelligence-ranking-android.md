@@ -17,3 +17,10 @@ La cabeza de ranking y el núcleo completo son entregables distintos. El modelo 
 La prueba instrumental `RankingOnnxArm64Test` usa un candidato aprobado y casos numéricos fijos. Las salidas de CPU se generan mediante `python training/android/ranking_fixture.py candidate.onnx SHA256 fixture.json` en un entorno con NumPy y ONNX Runtime. Las entradas de esta prueba validan el contrato del runtime.
 
 Compilar e instalar la APK Dev Debug ARM64 y su APK de instrumentación. Copiar `candidate.onnx` y `fixture.json` a `files/ranking-verification/` usando `adb exec-in run-as com.dev.aurelis`. Ejecutar la clase con `adb shell am instrument -w -e class com.music.aurelis.intelligence.RankingOnnxArm64Test -e aurelisRankerSha256 SHA256 com.dev.aurelis.test/androidx.test.runner.AndroidJUnitRunner`. Repetir con cada empaquetado candidato del runtime. Los archivos temporales se mantienen fuera de Git.
+
+
+```bash
+adb shell run-as com.dev.aurelis mkdir -p files/ranking-verification
+adb exec-in run-as com.dev.aurelis sh -c 'cat > files/ranking-verification/candidate.onnx' < candidate.onnx
+adb exec-in run-as com.dev.aurelis sh -c 'cat > files/ranking-verification/fixture.json' < fixture.json
+```
