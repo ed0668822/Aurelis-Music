@@ -226,6 +226,7 @@ class AnalysisStore(
         val headBeats: StoredBeats? = null,
         val tailBeats: StoredBeats? = null,
         val vocalWindows: List<StoredCurve> = emptyList(),
+        val approvedRankingVector: List<Float> = emptyList(),
         val levelWindows: List<StoredCurve> = emptyList(),
     ) {
         fun toAnalysis(trackId: String) = TrackAnalysis(
@@ -256,6 +257,7 @@ class AnalysisStore(
             headBeats = headBeats?.toSide(),
             tailBeats = tailBeats?.toSide(),
             vocalWindows = vocalWindows.map { it.toWindow() },
+            approvedRankingVector = approvedRankingVector,
             levelWindows = levelWindows.map { it.toWindow() },
         )
 
@@ -286,6 +288,7 @@ class AnalysisStore(
                 headBeats = analysis.headBeats?.let(StoredBeats::of),
                 tailBeats = analysis.tailBeats?.let(StoredBeats::of),
                 vocalWindows = analysis.vocalWindows.map(StoredCurve::of),
+                approvedRankingVector = analysis.approvedRankingVector,
                 levelWindows = analysis.levelWindows.map(StoredCurve::of),
             )
         }

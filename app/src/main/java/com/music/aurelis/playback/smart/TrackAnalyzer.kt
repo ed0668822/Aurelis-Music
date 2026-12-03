@@ -39,6 +39,7 @@ import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.IntelligenceComputeBudget
 import com.music.aurelis.intelligence.IntelligenceCore
 import com.music.aurelis.intelligence.IntelligenceWorker
+import com.music.aurelis.intelligence.model.ApprovedAcousticModel
 import com.music.aurelis.data.settings.AutomixPerformanceMode
 import com.music.aurelis.playback.AudioCache
 import java.util.concurrent.ConcurrentHashMap
@@ -942,7 +943,16 @@ class TrackAnalyzer internal constructor(
             if (session.isCancelled()) return WholeTrack(null)
             val firstAttempt = triedRenditions.add(source.key)
             try {
-                analyzeCopy(trackId, uri, source, knownDuration, storageKey, session)
+                val outcome = analyzeCopy(trackId, uri, source, knownDuration, storageKey, session)
+                val analysis = outcome.analysis
+                if (analysis == null || !AppSettings.intelligenceEnabled.value || analysis.duration < 25.0 ||
+                    !recordingStillMatches() || session.isCancelled()
+                ) return@use outcome
+                val ranked = ApprovedAcousticModel.analyze(context, source.open) {
+                    session.isCancelled() || !AppSettings.intelligenceEnabled.value
+                }
+                if (ranked.isEmpty() || !recordingStillMatches()) outcome
+                else WholeTrack(analysis.copy(approvedRankingVector = ranked), outcome.decodedShort)
             } finally {
                 if (firstAttempt && session.isCancelled()) triedRenditions.remove(source.key)
             }

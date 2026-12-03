@@ -20,6 +20,7 @@ import java.security.MessageDigest
 internal class BalancedMusicRanker private constructor(
     private val environment: OrtEnvironment,
     private val session: OrtSession,
+    private val threads: Int,
 ) : Closeable {
     data class Prediction(val tagLogits: FloatArray, val vector: FloatArray)
 
@@ -28,8 +29,11 @@ internal class BalancedMusicRanker private constructor(
     @Synchronized
     fun infer(embedding: FloatArray): Prediction? {
         if (closed || embedding.size != EMBEDDING_DIMENSION || embedding.any { !it.isFinite() }) return null
-        val slots = IntelligenceComputeBudget.reserveUpTo(1)
-        if (slots == 0) return null
+        val slots = IntelligenceComputeBudget.reserveUpTo(threads)
+        if (slots < threads) {
+            if (slots > 0) IntelligenceComputeBudget.release(slots)
+            return null
+        }
         return try {
             OnnxTensor.createTensor(environment, FloatBuffer.wrap(embedding), inputShape).use { input ->
                 session.run(mapOf("ced_embedding" to input)).use { result ->
@@ -59,10 +63,14 @@ internal class BalancedMusicRanker private constructor(
         private const val MAX_MODEL_BYTES = 1_000_000L
         private val inputShape = longArrayOf(1, EMBEDDING_DIMENSION.toLong())
 
-        fun open(model: File): BalancedMusicRanker? {
+        fun open(model: File, threads: Int = 1): BalancedMusicRanker? {
+            require(threads in 1..2)
             if (model.length() !in 1..MAX_MODEL_BYTES) return null
-            val slots = IntelligenceComputeBudget.reserveUpTo(1)
-            if (slots == 0) return null
+            val slots = IntelligenceComputeBudget.reserveUpTo(threads)
+            if (slots < threads) {
+                if (slots > 0) IntelligenceComputeBudget.release(slots)
+                return null
+            }
             return try {
                 val bytes = model.readBytes()
                 val hash = MessageDigest.getInstance("SHA-256").digest(bytes)
@@ -70,7 +78,7 @@ internal class BalancedMusicRanker private constructor(
                 if (hash != SHA256) return null
                 val environment = OrtEnvironment.getEnvironment()
                 val session = OrtSession.SessionOptions().use { options ->
-                    options.setIntraOpNumThreads(1)
+                    options.setIntraOpNumThreads(threads)
                     options.setInterOpNumThreads(1)
                     options.setExecutionMode(OrtSession.SessionOptions.ExecutionMode.SEQUENTIAL)
                     environment.createSession(bytes, options)
@@ -81,7 +89,7 @@ internal class BalancedMusicRanker private constructor(
                     isFloatRow(session.outputInfo["tag_logits"]?.info as? TensorInfo, TAG_DIMENSION) &&
                     isFloatRow(session.outputInfo["vector"]?.info as? TensorInfo, EMBEDDING_DIMENSION)
                 ) {
-                    BalancedMusicRanker(environment, session)
+                    BalancedMusicRanker(environment, session, threads)
                 } else {
                     session.close()
                     null

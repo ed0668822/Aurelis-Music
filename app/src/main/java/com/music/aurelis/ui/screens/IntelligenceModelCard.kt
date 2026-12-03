@@ -4,6 +4,9 @@
 package com.music.aurelis.ui.screens
 
 import android.text.format.Formatter
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import com.music.aurelis.intelligence.model.ApprovedRankingStore
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.height
@@ -124,6 +127,20 @@ internal fun IntelligenceModelCard(modelReady: Boolean, state: Int) {
 internal fun StudioAuditPanel() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var importing by remember { mutableStateOf(false) }
+    var imported by remember { mutableStateOf<Boolean?>(null) }
+    val chooseRanker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                importing = true
+                try {
+                    imported = ApprovedRankingStore.install(context.applicationContext, uri)
+                } finally {
+                    importing = false
+                }
+            }
+        }
+    }
     var auditing by remember { mutableStateOf(false) }
     var audit by remember { mutableStateOf<IntelligenceModelAudit?>(null) }
     var expanded by rememberSaveable { mutableStateOf(true) }
@@ -131,6 +148,14 @@ internal fun StudioAuditPanel() {
     SettingsGroup(header = stringResource(R.string.studio_model_technical), topSpacing = 12.dp) {
         SettingsRow(title = stringResource(R.string.intelligence_dashboard_model_name),
             subtitle = bundledIntelligenceModelLabel())
+        RowDivider()
+        SettingsRow(
+            title = stringResource(R.string.choose_file),
+            subtitle = "ONNX FP32 · v${ApprovedRankingStore.VERSION} · ${ApprovedRankingStore.PARAMETERS}",
+            enabled = !importing,
+            value = imported?.let { stringResource(if (it) R.string.done else R.string.failed) },
+            onClick = { chooseRanker.launch(arrayOf("application/octet-stream", "application/onnx", "*/*")) },
+        )
         RowDivider()
         SettingsRow(title = stringResource(R.string.studio_model_parameters),
             value = NumberFormat.getIntegerInstance().format(BundledIntelligenceModel.PARAMETERS))

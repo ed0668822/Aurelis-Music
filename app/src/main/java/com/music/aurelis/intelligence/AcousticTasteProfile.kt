@@ -15,10 +15,12 @@ internal data class AcousticSignature(
     val dynamics: Double? = null,
     val vocalActivity: Double? = null,
     val neural: NeuralMusicEmbedding? = null,
+    val approvedVector: List<Float> = emptyList(),
 ) {
     companion object {
         fun from(analysis: TrackAnalysis): AcousticSignature? {
-            if (!analysis.isUsable) return null
+            val approved = analysis.approvedRankingVector.takeIf { it.size == 256 && it.all(Float::isFinite) }.orEmpty()
+            if (!analysis.isUsable && approved.isEmpty()) return null
             val bpm = analysis.bpm.takeIf { it.isFinite() && it in 45.0..230.0 && analysis.beatConfidence >= 0.35 }
             // Relative variation is less dependent on the analyzer's absolute energy scale.
             val energy = analysis.energyCurve.asSequence().map { it.energy }
@@ -31,8 +33,8 @@ internal data class AcousticSignature(
             val vocal = analysis.vocalActivityMask.asSequence().filter { it.isFinite() && it in 0.0..1.0 }
                 .take(240).toList().takeIf { it.size >= 8 }?.average()
             val neural = NeuralMusicEmbedding.from(analysis)
-            return if (bpm == null && dynamics == null && vocal == null && neural == null) null
-                else AcousticSignature(bpm, dynamics, vocal, neural)
+            return if (bpm == null && dynamics == null && vocal == null && neural == null && approved.isEmpty()) null
+                else AcousticSignature(bpm, dynamics, vocal, neural, approved)
         }
     }
 }
@@ -89,11 +91,30 @@ internal class AcousticTasteProfile private constructor(
             add(a.vocalActivity, b.vocalActivity, 0.7)
             val scalar = if (dimensions == 0) null else total / dimensions
             val neural = a.neural?.let { left -> b.neural?.let(left::similarity) }
-            return when {
+            val conventional = when {
                 scalar != null && neural != null -> 0.6 * scalar + 0.4 * neural
                 neural != null -> neural
                 else -> scalar
             }
+            val approved = approvedSimilarity(a.approvedVector, b.approvedVector) ?: return conventional
+            return if (conventional == null) approved else .75 * conventional + .25 * approved
+        }
+
+        internal fun approvedSimilarity(a: List<Float>, b: List<Float>): Double? {
+            if (a.size != 256 || b.size != 256) return null
+            var dot = 0.0
+            var aa = 0.0
+            var bb = 0.0
+            for (i in a.indices) {
+                val x = a[i].toDouble()
+                val y = b[i].toDouble()
+                if (!x.isFinite() || !y.isFinite()) return null
+                dot += x * y
+                aa += x * x
+                bb += y * y
+            }
+            if (aa <= 1e-12 || bb <= 1e-12) return null
+            return ((1.0 + dot / sqrt(aa * bb)) * .5).coerceIn(0.0, 1.0)
         }
     }
 }

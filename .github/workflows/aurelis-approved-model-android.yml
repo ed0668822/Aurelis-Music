@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/aurelis-approved-model-android.yml'
       - 'scripts/test-approved-ranking-android.sh'
+      - 'app/src/main/java/com/music/aurelis/intelligence/model/**'
+      - 'app/src/main/java/com/music/aurelis/ui/screens/SettingsSheet.kt'
       - 'app/src/androidTest/java/com/music/aurelis/intelligence/RankingOnnxArm64Test.kt'
   workflow_dispatch:
 permissions:
@@ -43,7 +45,9 @@ jobs:
           chmod +x gradlew
           ./gradlew :app:assembleDevDebug :app:assembleDevDebugAndroidTest --build-cache -Paurelis.abis=arm64-v8a
           if [[ -c /dev/kvm ]]; then sudo chmod a+rw /dev/kvm; fi
-      - name: Numerical parity using ARM64 APK on Android 15
+      - name: Run Android unit tests with ARM64 build settings
+        run: ./gradlew :app:testDevDebugUnitTest --tests com.music.aurelis.intelligence.AcousticTasteProfileTest --build-cache -Paurelis.abis=arm64-v8a
+      - name: Numerical parity of the ARM64 APK through the x86_64 Android emulator
         uses: reactivecircus/android-emulator-runner@1dcd0090116d15e7c562f8db72807de5e036a4ed
         timeout-minutes: 12
         with:

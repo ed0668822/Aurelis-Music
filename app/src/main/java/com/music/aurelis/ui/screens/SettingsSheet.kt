@@ -747,8 +747,6 @@ fun SettingsScreen(
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.ADVANCED -> {
-                StudioModelOverview(modelReady, aiState, studioReduceMotion,
-                    onDiagnostics = { intelligencePage = IntelligenceSettingsPage.DIAGNOSTICS })
                 val mixing by AppSettings.smartMixInProgress.collectAsStateWithLifecycle()
                 StudioServiceOverview(intelligenceEnabled, autoplayEnabled, intelligenceAutoplay,
                     smartFade, mixing, bitPerfectReady,
@@ -760,6 +758,8 @@ fun SettingsScreen(
                         intelligencePlaybackParent = IntelligenceSettingsPage.ADVANCED
                         intelligencePage = IntelligenceSettingsPage.AUTOMIX
                     })
+                StudioModelOverview(modelReady, aiState, studioReduceMotion,
+                    onDiagnostics = { intelligencePage = IntelligenceSettingsPage.DIAGNOSTICS })
                 IntelligenceAdvancedContent(
                     enabled = intelligenceEnabled,
                     modelReady = modelReady,
