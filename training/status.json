@@ -21,7 +21,33 @@
   "blocked": false,
   "catalog_recovered": true,
   "charged_gpu_seconds": 19200,
-  "context": null,
+  "context": {
+    "created": "2026-12-03T17:52:53+00:00",
+    "id": "33e1859c7925721d49db",
+    "misses": 0,
+    "ref": "emmanuel503xd/aurelis-intelligence-context-33e1859c7925721d49db/1",
+    "reserved_seconds": 0,
+    "spec": {
+      "data_sha": "1c808a044654fdb0cc1585e1b926539de1e5a834df401b2e93cd0a753b659124",
+      "kind": "context",
+      "purpose": "genre-context-expanded",
+      "reference_data_sha": "83aa83fe63ef84a69cbd52370ac45a0ba623b02edfa964d167d777bd09fe620b",
+      "reference_sha": "3d8468a2706bd0ef117030504d9995683fc59e416053f6554c781ac6b819f772",
+      "seeds": [
+        2601,
+        2602,
+        2603
+      ],
+      "sources": [
+        "emmanuel503xd/aurelis-intelligence-prepare-445458a002086636e241/1",
+        "emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b/1"
+      ],
+      "target": 3174,
+      "work_seconds": 600
+    },
+    "status": "INTENT",
+    "timeout_seconds": 900
+  },
   "dataset_level": 0,
   "evaluation": null,
   "expansion": null,
