@@ -1,18 +1,25 @@
 {
-  "schema": 1,
-  "armed": false,
-  "phase": "preflight",
-  "reason": "Pending live authentication and durable state test",
-  "charged_gpu_seconds": 0,
+  "actions_run": "47039469917",
   "active": null,
-  "jobs": {},
-  "reports": {},
+  "armed": false,
+  "blocked": false,
+  "charged_gpu_seconds": 0,
   "dataset_level": 0,
   "experiment": 0,
+  "jobs": {},
+  "owner": "emmanuel503xd",
+  "phase": "recover",
+  "preflight": "2026-12-03T05:01:23+00:00",
   "progress": {
-    "automation": [],
+    "automation": [
+      "authenticated, free quota and state persisted"
+    ],
+    "integration": [],
     "training": [],
-    "validation": [],
-    "integration": []
-  }
+    "validation": []
+  },
+  "quota_seconds": 107952,
+  "reason": "Kaggle preflight verified",
+  "reports": {},
+  "schema": 1
 }
