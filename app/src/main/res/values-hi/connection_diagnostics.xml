@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connection_diagnostics_title">कनेक्शन की जाँच</string>
+    <string name="connection_diagnostics_hint">मैन्युअल और स्थानीय परीक्षण। Render की जाँच से उसका सर्वर जाग सकता है।</string>
+    <string name="connection_diagnostics_primary">Cloudflare की जाँच करें</string>
+    <string name="connection_diagnostics_backup">Render की जाँच करें</string>
+    <string name="connection_diagnostics_checking">जाँच हो रही है…</string>
+    <string name="connection_diagnostics_ok">पहुँच योग्य</string>
+    <string name="connection_diagnostics_http">HTTP त्रुटि</string>
+    <string name="connection_diagnostics_invalid">अनपेक्षित प्रतिक्रिया</string>
+    <string name="connection_diagnostics_unknown">पुष्टि नहीं हुई</string>
+    <string name="connection_diagnostics_result">%1$s · %2$d ms · HTTP %3$s</string>
+</resources>

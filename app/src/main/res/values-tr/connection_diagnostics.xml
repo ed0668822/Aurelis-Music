@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connection_diagnostics_title">Bağlantı tanılama</string>
+    <string name="connection_diagnostics_hint">Elle yapılan yerel testler. Render testi sunucuyu uyandırabilir.</string>
+    <string name="connection_diagnostics_primary">Cloudflare bağlantısını test et</string>
+    <string name="connection_diagnostics_backup">Render bağlantısını test et</string>
+    <string name="connection_diagnostics_checking">Kontrol ediliyor…</string>
+    <string name="connection_diagnostics_ok">Erişilebilir</string>
+    <string name="connection_diagnostics_http">HTTP hatası</string>
+    <string name="connection_diagnostics_invalid">Beklenmeyen yanıt</string>
+    <string name="connection_diagnostics_unknown">Doğrulanmadı</string>
+    <string name="connection_diagnostics_result">%1$s · %2$d ms · HTTP %3$s</string>
+</resources>

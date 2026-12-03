@@ -121,6 +121,7 @@ class SettingsNavigationInstrumentedTest {
                 click(context.getString(R.string.activity))
                 awaitHeading(context.getString(R.string.activity))
                 click(context.getString(R.string.intelligence_v2_model))
+                awaitHeading(context.getString(R.string.intelligence_v2_model))
                 clickScrolling(context.getString(R.string.intelligence_autoplay_title))
                 awaitTextScrolling(context.getString(R.string.intelligence_dashboard_autoplay))
                 val automation = instrumentation.uiAutomation
@@ -138,12 +139,15 @@ class SettingsNavigationInstrumentedTest {
                     click(context.getString(R.string.intelligence_v2_profile))
                     awaitText(context.getString(R.string.intelligence_profile_title))
                     click(context.getString(R.string.intelligence_v2_model))
+                    awaitHeading(context.getString(R.string.intelligence_v2_model))
                     clickScrolling(context.getString(R.string.intelligence_autoplay_title))
                     awaitHeading(context.getString(R.string.intelligence_autoplay_title))
                 } finally {
                     automation.setRotation(UiAutomation.ROTATION_UNFREEZE)
                 }
+                awaitHeading(context.getString(R.string.intelligence_autoplay_title))
                 click(backLabel)
+                awaitHeading(context.getString(R.string.intelligence_v2_model))
                 clickScrolling(context.getString(R.string.smart_mix_title))
                 awaitTextScrolling(context.getString(R.string.intelligence_dashboard_automix))
                 click(backLabel)
@@ -343,11 +347,30 @@ class SettingsNavigationInstrumentedTest {
         if (root == null) return
         val screen = Rect().also(root::getBoundsInScreen)
         if (screen.isEmpty) return
-        val from = screen.top + (screen.height() * 0.73).toInt()
-        val to = screen.top + (screen.height() * 0.42).toInt()
-        val x = screen.centerX()
+        // Accessibility scroll targets the content rather than the floating footer.
+        // In landscape the old screen-relative swipe started on the navigation bar.
+        if (scrollForward(root)) return
+        val bounds = findVerticalScrollBounds(root) ?: screen
+        if (bounds.height() < 30) return
+        val from = bounds.top + (bounds.height() * 0.58).toInt()
+        val to = bounds.top + (bounds.height() * 0.22).toInt()
+        val x = bounds.centerX()
         val gesture = automation.executeShellCommand("input swipe $x $from $x $to 280")
         ParcelFileDescriptor.AutoCloseInputStream(gesture).use { it.readBytes() }
+    }
+
+    private fun findVerticalScrollBounds(node: AccessibilityNodeInfo?): Rect? {
+        if (node == null || !node.isVisibleToUser) return null
+        val actions = node.actionList
+        if (node.isScrollable && (actions.contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD) ||
+                actions.contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD))) {
+            val bounds = Rect().also(node::getBoundsInScreen)
+            if (!bounds.isEmpty) return bounds
+        }
+        for (i in 0 until node.childCount) {
+            findVerticalScrollBounds(node.getChild(i))?.let { return it }
+        }
+        return null
     }
 
     private fun awaitHeading(label: String) {

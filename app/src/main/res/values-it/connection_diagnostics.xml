@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connection_diagnostics_title">Diagnostica delle connessioni</string>
+    <string name="connection_diagnostics_hint">Test manuali e locali. Testare Render può riattivare il server.</string>
+    <string name="connection_diagnostics_primary">Testa Cloudflare</string>
+    <string name="connection_diagnostics_backup">Testa Render</string>
+    <string name="connection_diagnostics_checking">Verifica in corso…</string>
+    <string name="connection_diagnostics_ok">Raggiungibile</string>
+    <string name="connection_diagnostics_http">Errore HTTP</string>
+    <string name="connection_diagnostics_invalid">Risposta imprevista</string>
+    <string name="connection_diagnostics_unknown">Non confermato</string>
+    <string name="connection_diagnostics_result">%1$s · %2$d ms · HTTP %3$s</string>
+</resources>

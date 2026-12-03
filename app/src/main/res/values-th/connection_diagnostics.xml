@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connection_diagnostics_title">การวินิจฉัยการเชื่อมต่อ</string>
+    <string name="connection_diagnostics_hint">การทดสอบด้วยตนเองบนอุปกรณ์ การทดสอบ Render อาจปลุกเซิร์ฟเวอร์</string>
+    <string name="connection_diagnostics_primary">ทดสอบ Cloudflare</string>
+    <string name="connection_diagnostics_backup">ทดสอบ Render</string>
+    <string name="connection_diagnostics_checking">กำลังตรวจสอบ…</string>
+    <string name="connection_diagnostics_ok">เข้าถึงได้</string>
+    <string name="connection_diagnostics_http">ข้อผิดพลาด HTTP</string>
+    <string name="connection_diagnostics_invalid">การตอบกลับที่ไม่คาดคิด</string>
+    <string name="connection_diagnostics_unknown">ยังไม่ได้ยืนยัน</string>
+    <string name="connection_diagnostics_result">%1$s · %2$d มิลลิวินาที · HTTP %3$s</string>
+</resources>
