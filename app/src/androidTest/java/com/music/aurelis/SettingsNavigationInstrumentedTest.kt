@@ -108,8 +108,9 @@ class SettingsNavigationInstrumentedTest {
                 assertFalse(hasText(instrumentation.uiAutomation.rootInActiveWindow, coverage))
                 click(context.getString(R.string.intelligence_v2_profile))
                 awaitText(context.getString(R.string.intelligence_profile_title))
-                clickScrolling(context.getString(R.string.intelligence_studio_learning_signals))
-                awaitText(context.getString(R.string.intelligence_knowledge))
+                val learning = context.getString(R.string.intelligence_studio_learning_signals)
+                clickScrolling(learning)
+                awaitHeading(learning)
                 awaitTextScrolling(coverage)
                 click(backLabel)
                 awaitText(context.getString(R.string.intelligence_profile_title))
@@ -303,6 +304,16 @@ class SettingsNavigationInstrumentedTest {
         ParcelFileDescriptor.AutoCloseInputStream(gesture).use { it.readBytes() }
     }
 
+    private fun awaitHeading(label: String) {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val deadline = SystemClock.uptimeMillis() + 10_000L
+        do {
+            if (hasHeading(automation.rootInActiveWindow, label)) return
+            SystemClock.sleep(150)
+        } while (SystemClock.uptimeMillis() < deadline)
+        throw AssertionError("No screen heading labelled '$label'")
+    }
+
     private fun awaitText(label: String) {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         val deadline = SystemClock.uptimeMillis() + 15_000L
@@ -315,7 +326,8 @@ class SettingsNavigationInstrumentedTest {
 
     private fun hasText(node: AccessibilityNodeInfo?, label: String): Boolean {
         if (node == null || !node.isVisibleToUser) return false
-        return node.text?.toString() == label || (0 until node.childCount).any { hasText(node.getChild(it), label) }
+        return node.text?.toString() == label || node.contentDescription?.toString() == label ||
+            (0 until node.childCount).any { hasText(node.getChild(it), label) }
     }
 
     private fun enterSearch(query: String) {

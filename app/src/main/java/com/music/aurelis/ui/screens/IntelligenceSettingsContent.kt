@@ -66,6 +66,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -116,7 +118,7 @@ import kotlin.math.sin
 
 internal enum class IntelligenceSettingsPage(val title: Int) {
     PROFILE(R.string.intelligence_profile_title),
-    LEARNING(R.string.intelligence_knowledge),
+    LEARNING(R.string.intelligence_studio_learning_signals),
     ADVANCED(R.string.intelligence_v2_model),
     DIAGNOSTICS(R.string.intelligence_dashboard_diagnostics),
     AUTOMIX(R.string.smart_mix_title),
@@ -1035,13 +1037,20 @@ internal fun StudioLearningOverview(snapshot: IntelligenceSnapshot, reduceMotion
         .semantics { heading() }, style = MaterialTheme.typography.titleMedium)
     val fraction = if (total == 0) 0f else acoustic.toFloat() / total
     val progress by animateFloatAsState(fraction, animationSpec = if (reduceMotion) snap() else tween(360), label = "acoustic coverage")
+    val coverageLabel = stringResource(R.string.intelligence_v2_coverage)
+    val counts = "$acoustic / $total"
     SettingsGroup(topSpacing = 8.dp) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)) {
+        Column(
+            Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
+                contentDescription = coverageLabel
+                stateDescription = counts
+            }.padding(horizontal = ROW_INSET, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(9.dp),
+        ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(R.string.intelligence_v2_coverage), Modifier.weight(1f),
+                Text(coverageLabel, Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium)
-                Text("$acoustic / $total", style = MaterialTheme.typography.labelMedium,
+                Text(counts, style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape)
