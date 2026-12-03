@@ -152,10 +152,12 @@ internal fun StudioAutoMixMonitor(enabled: Boolean, bypassed: Boolean, reduceMot
         if (history.isEmpty()) SettingsRow(title = stringResource(R.string.intelligence_no_data))
         history.forEachIndexed { index, entry ->
             if (index > 0) RowDivider()
-            val tempo = listOf(entry.outgoingBpm, entry.incomingBpm).joinToString(" → ") { bpm ->
-                if (bpm.isFinite() && bpm > 0) stringResource(R.string.intelligence_bpm, bpm.roundToInt())
-                else stringResource(R.string.intelligence_no_data)
-            }
+            val unknownTempo = stringResource(R.string.intelligence_no_data)
+            val outgoingTempo = if (entry.outgoingBpm.isFinite() && entry.outgoingBpm > 0)
+                stringResource(R.string.intelligence_bpm, entry.outgoingBpm.roundToInt()) else unknownTempo
+            val incomingTempo = if (entry.incomingBpm.isFinite() && entry.incomingBpm > 0)
+                stringResource(R.string.intelligence_bpm, entry.incomingBpm.roundToInt()) else unknownTempo
+            val tempo = "$outgoingTempo → $incomingTempo"
             val overlap = entry.vocalOverlap?.takeIf { it.isFinite() }?.let {
                 NumberFormat.getPercentInstance().format(it.coerceIn(0.0, 1.0))
             } ?: stringResource(R.string.intelligence_no_data)
