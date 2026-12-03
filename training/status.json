@@ -15,38 +15,13 @@
     ],
     "validation_ndcg10": 0.4974331317795657
   },
-  "actions_run": "47165565901",
+  "actions_run": "47166474107",
   "active": null,
   "armed": true,
   "blocked": false,
   "catalog_recovered": true,
   "charged_gpu_seconds": 19200,
-  "context": {
-    "created": "2026-12-03T17:43:26+00:00",
-    "id": "278731f2c563543a4a5c",
-    "misses": 0,
-    "ref": "emmanuel503xd/aurelis-intelligence-context-278731f2c563543a4a5c/1",
-    "reserved_seconds": 0,
-    "spec": {
-      "data_sha": "83aa83fe63ef84a69cbd52370ac45a0ba623b02edfa964d167d777bd09fe620b",
-      "kind": "context",
-      "purpose": "genre-context",
-      "reference_sha": "3d8468a2706bd0ef117030504d9995683fc59e416053f6554c781ac6b819f772",
-      "seeds": [
-        2601,
-        2602,
-        2603
-      ],
-      "sources": [
-        "emmanuel503xd/aurelis-intelligence-prepare-7056b7e3ea6606074863/1",
-        "emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b/1"
-      ],
-      "target": 1000,
-      "work_seconds": 600
-    },
-    "status": "ACCEPTED",
-    "timeout_seconds": 900
-  },
+  "context": null,
   "dataset_level": 0,
   "evaluation": null,
   "expansion": null,
@@ -450,6 +425,93 @@
         "target": 1000
       },
       "status": "COMPLETE"
+    },
+    "278731f2c563543a4a5c": {
+      "created": "2026-12-03T17:43:26+00:00",
+      "finished": "2026-12-03T17:48:14+00:00",
+      "id": "278731f2c563543a4a5c",
+      "misses": 0,
+      "ref": "emmanuel503xd/aurelis-intelligence-context-278731f2c563543a4a5c/1",
+      "reserved_seconds": 0,
+      "result": {
+        "eligible_tags": 62,
+        "parameters": 40894,
+        "passed": false,
+        "seconds": 9.259872294000019,
+        "selected_seed": 2602,
+        "task": "genre_multilabel",
+        "torch_version": "2.11.0+cpu",
+        "tracks": 1000,
+        "validation": [
+          {
+            "artists": 40,
+            "balanced_tag_map": 0.219364448596988,
+            "best_epoch": 19,
+            "centroid_map": 0.293934344001549,
+            "delta": -0.034135487815987964,
+            "epoch": 31,
+            "labels": 19,
+            "lower95": -0.1462099926120285,
+            "map": 0.25979885618556103,
+            "seed": 2601,
+            "tracks": 90,
+            "train_loss": 0.5786839579713756
+          },
+          {
+            "artists": 40,
+            "balanced_tag_map": 0.219364448596988,
+            "best_epoch": 35,
+            "centroid_map": 0.293934344001549,
+            "delta": -0.02832489697844548,
+            "epoch": 47,
+            "labels": 19,
+            "lower95": -0.1312490192901818,
+            "map": 0.2656094470231035,
+            "seed": 2602,
+            "tracks": 90,
+            "train_loss": 0.49233722412723235
+          },
+          {
+            "artists": 40,
+            "balanced_tag_map": 0.219364448596988,
+            "best_epoch": 20,
+            "centroid_map": 0.293934344001549,
+            "delta": -0.03123358747767152,
+            "epoch": 32,
+            "labels": 19,
+            "lower95": -0.13438132075829773,
+            "map": 0.2627007565238775,
+            "seed": 2603,
+            "tracks": 90,
+            "train_loss": 0.572589992106646
+          }
+        ]
+      },
+      "sha256": {
+        "campaign_result.json": "1633b6f2803f1f34f59219ab2ce6d9a5bfdc06d7a9cf74f201c1c5673663ab83",
+        "checkpoint-2601.pt": "b662e6ab00b5cc8f27b7b9268a90a67ff6e2c91a82289334dd8aac36621282ff",
+        "checkpoint-2602.pt": "8ba2e3257c9c45381358f9ba3e54604fecfacf52e59f0261a949b196e896f32b",
+        "checkpoint-2603.pt": "3deb76fda77954afd4aa3ca1ec6d6699937fbb6706310bd27084d6fd882e18f2"
+      },
+      "spec": {
+        "data_sha": "83aa83fe63ef84a69cbd52370ac45a0ba623b02edfa964d167d777bd09fe620b",
+        "kind": "context",
+        "purpose": "genre-context",
+        "reference_sha": "3d8468a2706bd0ef117030504d9995683fc59e416053f6554c781ac6b819f772",
+        "seeds": [
+          2601,
+          2602,
+          2603
+        ],
+        "sources": [
+          "emmanuel503xd/aurelis-intelligence-prepare-7056b7e3ea6606074863/1",
+          "emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b/1"
+        ],
+        "target": 1000,
+        "work_seconds": 600
+      },
+      "status": "COMPLETE",
+      "timeout_seconds": 900
     },
     "3411a02d84e84c55c05d": {
       "created": "2026-12-03T12:26:07+00:00",
@@ -1930,15 +1992,16 @@
       "independent public identity change verified"
     ],
     "training": [
-      "independent ranking evaluated"
+      "independent ranking evaluated",
+      "musical context genre evaluated"
     ],
     "validation": [
       "FP32 ranking ONNX parity in CPU"
     ]
   },
   "quota_seconds": 107628,
-  "reason": "Verified independent artist coverage on the exhausted licensed corpus",
+  "reason": "Balanced qualified; use the verified corpus and compare each width on its fresh validation fold",
   "reports": {},
   "schema": 1,
-  "validated_progress_percent": 40.0
+  "validated_progress_percent": 50.0
 }

@@ -2,23 +2,21 @@
 
 - Gestor armado
 - Etapa actual: trial
-- Motivo: Verified independent artist coverage on the exhausted licensed corpus
+- Motivo: Balanced qualified; use the verified corpus and compare each width on its fresh validation fold
 - GPU imputada al presupuesto: 5.33 h
 - GPU reservada: 0.00 h
 - Cuota libre observada antes de la última solicitud: 29.90 h
-- Progreso general validado: 40 %
+- Progreso general validado: 50 %
 - Progreso de convergencia: no estimable
 
 ## Trabajo comprobado
 
 - automation: authenticated, free quota and state persisted, checkpoint recovered in another GPU session, autonomous handoff verified, licensed data and features verified
 - integration: independent public identity change verified
-- training: independent ranking evaluated
+- training: independent ranking evaluated, musical context genre evaluated
 - validation: FP32 ranking ONNX parity in CPU
 
 Entrenamiento CPU: [v1 de emmanuel503xd/aurelis-intelligence-batch-e2c7198ef23616f2a3bf](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-e2c7198ef23616f2a3bf/output) · ACCEPTED
-
-Contexto musical: [v1 de emmanuel503xd/aurelis-intelligence-context-278731f2c563543a4a5c](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-context-278731f2c563543a4a5c/output) · ACCEPTED
 
 ## Salidas comprobadas
 
@@ -47,9 +45,10 @@ Contexto musical: [v1 de emmanuel503xd/aurelis-intelligence-context-278731f2c563
 - final · [v1 de emmanuel503xd/aurelis-intelligence-final-368404ad3d85eaf58a81](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-final-368404ad3d85eaf58a81/output) · grabaciones 1000 · época — · parámetros 156770 · nDCG@10 0.37738735197812195 · referencia 0.3298589573742196 · checkpoint —
 - trial · [v1 de emmanuel503xd/aurelis-intelligence-trial-7efd3406121fb03291e5](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-trial-7efd3406121fb03291e5/output) · grabaciones 1000 · época 19 · parámetros 111330 · nDCG@10 0.4589691338316418 · referencia 0.4485227913146227 · checkpoint fede880d1f240d732b62e1fef3ca0886a5dd998e05666a40e4c786cc52ccfcf1
 - prepare · [v1 de emmanuel503xd/aurelis-intelligence-prepare-445458a002086636e241](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-prepare-445458a002086636e241/output) · grabaciones 3174 · época — · parámetros — · nDCG@10 — · referencia — · checkpoint —
+- context · [v1 de emmanuel503xd/aurelis-intelligence-context-278731f2c563543a4a5c](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-context-278731f2c563543a4a5c/output) · grabaciones 1000 · época — · parámetros 40894 · nDCG@10 — · referencia — · checkpoint —
 
 [Recuperación automática verificada](https://github.com/ed0668822/Aurelis-Music/actions/runs/47040161874)
 
 [Envío automático de la siguiente etapa](https://github.com/ed0668822/Aurelis-Music/actions/runs/47040163405)
 
-[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47165565901)
+[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47166474107)
