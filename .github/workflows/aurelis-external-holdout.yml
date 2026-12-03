@@ -34,6 +34,19 @@ jobs:
           curl -fsSL --retry 2 --max-time 60 "$root/data/raw_30s.tsv" -o "$RUNNER_TEMP/jamendo/raw_30s.tsv"
           set -o pipefail
           python training/datasets/jamendo_inventory.py "$RUNNER_TEMP/jamendo" | tee "$GITHUB_STEP_SUMMARY"
+      - name: Install and verify FFmpeg audio tooling
+        if: github.repository == 'ed0668822/Aurelis-Music' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version
+          ffmpeg -nostdin -v error -f lavfi -i 'sine=frequency=440:sample_rate=44100:duration=10' -f chromaprint -fp_format raw -y "$RUNNER_TEMP/ffmpeg-fingerprint-test.bin"
+          test -s "$RUNNER_TEMP/ffmpeg-fingerprint-test.bin"
+          ffmpeg -nostdin -v error -f lavfi -i 'sine=frequency=440:sample_rate=44100:duration=1' -ac 1 -ar 16000 -f f32le -y "$RUNNER_TEMP/ffmpeg-pcm-test.bin"
+          test "$(wc -c < "$RUNNER_TEMP/ffmpeg-pcm-test.bin")" -eq 64000
       - name: Retrieve the verified private FMA manifest
         if: github.repository == 'ed0668822/Aurelis-Music' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         env:
