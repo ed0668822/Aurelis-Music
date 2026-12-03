@@ -1683,4 +1683,14 @@
     <string name="rewind_discoveries">नए मिले कलाकार</string>
     <string name="rewind_streak">लगातार सुनने की सबसे लंबी अवधि</string>
     <string name="rewind_days">%1$s दिन</string>
+    <string name="share_intelligence_reports_subtitle">लाइव मौजूदगी चालू होने पर सुविधाओं के इस्तेमाल की गिनती और तकनीकी नतीजे एडमिन डैशबोर्ड पर भेजे जाते हैं। खोजें, गाने और सुनने का इतिहास डिवाइस पर रहते हैं।</string>
+    <string name="listen_together_room_mood">कमरे का मूड</string>
+    <string name="listen_together_mood_hint">मौजूदा गाने के बाद साझा कतार में मिक्स जोड़ने के लिए मूड चुनें।</string>
+    <string name="listen_together_mood_loading">%1$s तैयार हो रहा है…</string>
+    <string name="listen_together_mood_added">%1$s साझा कतार में जोड़ दिया गया।</string>
+    <string name="listen_together_mood_room_ended">अब आप इस कमरे में नहीं हैं।</string>
+    <string name="listen_together_mood_queue_sync">साझा कतार सिंक हो रही है…</string>
+    <string name="listen_together_mood_queue_full">साझा कतार भर गई है।</string>
+    <string name="listen_together_mood_no_new_tracks">इस मिक्स में कोई नया गाना नहीं है।</string>
+    <string name="listen_together_mood_unconfirmed">कमरे ने मिक्स की पुष्टि नहीं की। फिर से कोशिश करने से पहले कतार देखें।</string>
 </resources>

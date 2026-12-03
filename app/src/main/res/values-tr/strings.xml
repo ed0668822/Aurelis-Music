@@ -1640,4 +1640,14 @@
     <string name="rewind_discoveries">Keşfedilen sanatçılar</string>
     <string name="rewind_streak">En uzun dinleme serisi</string>
     <string name="rewind_days">%1$s gün</string>
+    <string name="share_intelligence_reports_subtitle">Canlı varlık açıkken özellik kullanım sayılarını ve teknik sonuçları yönetici paneline gönderir. Aramalar, şarkılar ve dinleme geçmişi cihazda kalır.</string>
+    <string name="listen_together_room_mood">Odanın ruh hâli</string>
+    <string name="listen_together_mood_hint">Çalan parçadan sonra paylaşılan sıraya bir miks eklemek için bir ruh hâli seçin.</string>
+    <string name="listen_together_mood_loading">%1$s hazırlanıyor…</string>
+    <string name="listen_together_mood_added">%1$s paylaşılan sıraya eklendi.</string>
+    <string name="listen_together_mood_room_ended">Artık bu odada değilsiniz.</string>
+    <string name="listen_together_mood_queue_sync">Paylaşılan sıra eşitleniyor…</string>
+    <string name="listen_together_mood_queue_full">Paylaşılan sıra dolu.</string>
+    <string name="listen_together_mood_no_new_tracks">Bu mikste yeni parça yok.</string>
+    <string name="listen_together_mood_unconfirmed">Oda, miksin eklendiğini doğrulamadı. Tekrar denemeden önce sırayı kontrol edin.</string>
 </resources>

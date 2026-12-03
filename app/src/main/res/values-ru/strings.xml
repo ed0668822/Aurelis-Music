@@ -1717,4 +1717,14 @@
     <string name="rewind_discoveries">Открытые исполнители</string>
     <string name="rewind_streak">Самая длинная серия прослушиваний</string>
     <string name="rewind_days">Дней: %1$s</string>
+    <string name="share_intelligence_reports_subtitle">Когда включено присутствие в реальном времени, на панель администратора отправляются счётчики использования и технические результаты. Запросы, треки и история прослушиваний остаются на устройстве.</string>
+    <string name="listen_together_room_mood">Настроение комнаты</string>
+    <string name="listen_together_mood_hint">Выберите настроение, чтобы добавить микс после текущего трека в общей очереди.</string>
+    <string name="listen_together_mood_loading">Подготовка микса «%1$s»…</string>
+    <string name="listen_together_mood_added">Микс «%1$s» добавлен в общую очередь.</string>
+    <string name="listen_together_mood_room_ended">Вы больше не в этой комнате.</string>
+    <string name="listen_together_mood_queue_sync">Синхронизация общей очереди…</string>
+    <string name="listen_together_mood_queue_full">Общая очередь заполнена.</string>
+    <string name="listen_together_mood_no_new_tracks">В этом миксе нет новых треков.</string>
+    <string name="listen_together_mood_unconfirmed">Комната не подтвердила добавление микса. Проверьте очередь перед повторной попыткой.</string>
 </resources>

@@ -1659,4 +1659,14 @@
     <string name="rewind_discoveries">Artis yang ditemukan</string>
     <string name="rewind_streak">Rekor hari mendengarkan berturut-turut</string>
     <string name="rewind_days">%1$s hari</string>
+    <string name="share_intelligence_reports_subtitle">Mengirim jumlah penggunaan fitur dan hasil teknis ke dasbor admin saat kehadiran langsung aktif. Penelusuran, lagu, dan riwayat mendengarkan tetap di perangkat.</string>
+    <string name="listen_together_room_mood">Suasana ruangan</string>
+    <string name="listen_together_mood_hint">Pilih suasana untuk menambahkan mix ke antrean bersama setelah lagu saat ini.</string>
+    <string name="listen_together_mood_loading">Menyiapkan %1$s…</string>
+    <string name="listen_together_mood_added">%1$s ditambahkan ke antrean bersama.</string>
+    <string name="listen_together_mood_room_ended">Anda sudah keluar dari ruangan ini.</string>
+    <string name="listen_together_mood_queue_sync">Menyinkronkan antrean bersama…</string>
+    <string name="listen_together_mood_queue_full">Antrean bersama penuh.</string>
+    <string name="listen_together_mood_no_new_tracks">Mix ini tidak memiliki lagu baru.</string>
+    <string name="listen_together_mood_unconfirmed">Ruangan belum mengonfirmasi mix. Periksa antrean sebelum mencoba lagi.</string>
 </resources>

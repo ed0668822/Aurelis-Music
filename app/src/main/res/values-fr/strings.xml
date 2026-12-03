@@ -1684,4 +1684,14 @@
     <string name="rewind_discoveries">Artistes découverts</string>
     <string name="rewind_streak">Plus longue série de jours d’écoute</string>
     <string name="rewind_days">%1$s jours</string>
+    <string name="share_intelligence_reports_subtitle">Envoie les compteurs d’utilisation et les résultats techniques au tableau de bord administrateur lorsque la présence en direct est activée. Vos recherches, titres et historique d’écoute restent sur votre appareil.</string>
+    <string name="listen_together_room_mood">Ambiance du salon</string>
+    <string name="listen_together_mood_hint">Choisissez une ambiance pour ajouter un mix après le titre en cours dans la file partagée.</string>
+    <string name="listen_together_mood_loading">Préparation de %1$s…</string>
+    <string name="listen_together_mood_added">%1$s a été ajouté à la file partagée.</string>
+    <string name="listen_together_mood_room_ended">Vous n’êtes plus dans ce salon.</string>
+    <string name="listen_together_mood_queue_sync">Synchronisation de la file partagée…</string>
+    <string name="listen_together_mood_queue_full">La file partagée est pleine.</string>
+    <string name="listen_together_mood_no_new_tracks">Ce mix ne contient aucun nouveau titre.</string>
+    <string name="listen_together_mood_unconfirmed">Le salon n’a pas confirmé le mix. Vérifiez la file avant de réessayer.</string>
 </resources>

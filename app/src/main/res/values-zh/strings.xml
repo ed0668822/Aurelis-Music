@@ -1659,4 +1659,14 @@
     <string name="rewind_discoveries">发现的艺人</string>
     <string name="rewind_streak">最长连续收听纪录</string>
     <string name="rewind_days">%1$s 天</string>
+    <string name="share_intelligence_reports_subtitle">启用实时在线状态后，将功能使用次数和技术结果发送到管理控制台。搜索内容、歌曲和收听记录保留在设备上。</string>
+    <string name="listen_together_room_mood">房间氛围</string>
+    <string name="listen_together_mood_hint">选择一种氛围，将混音添加到共享队列中当前歌曲之后。</string>
+    <string name="listen_together_mood_loading">正在准备 %1$s…</string>
+    <string name="listen_together_mood_added">已将 %1$s 添加到共享队列。</string>
+    <string name="listen_together_mood_room_ended">你已不在此房间。</string>
+    <string name="listen_together_mood_queue_sync">正在同步共享队列…</string>
+    <string name="listen_together_mood_queue_full">共享队列已满。</string>
+    <string name="listen_together_mood_no_new_tracks">此混音没有新歌曲。</string>
+    <string name="listen_together_mood_unconfirmed">房间尚未确认添加混音。请先查看队列再试一次。</string>
 </resources>

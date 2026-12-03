@@ -1599,4 +1599,14 @@
     <string name="rewind_discoveries">Nghệ sĩ đã khám phá</string>
     <string name="rewind_streak">Chuỗi ngày nghe nhạc dài nhất</string>
     <string name="rewind_days">%1$s ngày</string>
+    <string name="share_intelligence_reports_subtitle">Gửi số lượt sử dụng tính năng và kết quả kỹ thuật đến bảng điều khiển quản trị khi trạng thái trực tuyến được bật. Nội dung tìm kiếm, bài hát và lịch sử nghe vẫn nằm trên thiết bị.</string>
+    <string name="listen_together_room_mood">Tâm trạng của phòng</string>
+    <string name="listen_together_mood_hint">Chọn tâm trạng để thêm bản phối sau bài hiện tại trong hàng đợi chung.</string>
+    <string name="listen_together_mood_loading">Đang chuẩn bị %1$s…</string>
+    <string name="listen_together_mood_added">Đã thêm %1$s vào hàng đợi chung.</string>
+    <string name="listen_together_mood_room_ended">Bạn không còn ở trong phòng này.</string>
+    <string name="listen_together_mood_queue_sync">Đang đồng bộ hàng đợi chung…</string>
+    <string name="listen_together_mood_queue_full">Hàng đợi chung đã đầy.</string>
+    <string name="listen_together_mood_no_new_tracks">Bản phối này không có bài hát mới.</string>
+    <string name="listen_together_mood_unconfirmed">Phòng chưa xác nhận việc thêm bản phối. Hãy kiểm tra hàng đợi trước khi thử lại.</string>
 </resources>

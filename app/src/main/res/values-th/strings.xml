@@ -1665,4 +1665,14 @@
     <string name="rewind_discoveries">ศิลปินที่ค้นพบ</string>
     <string name="rewind_streak">สถิติการฟังต่อเนื่องยาวนานที่สุด</string>
     <string name="rewind_days">%1$s วัน</string>
+    <string name="share_intelligence_reports_subtitle">ส่งจำนวนการใช้ฟีเจอร์และผลทางเทคนิคไปยังแดชบอร์ดผู้ดูแลระบบเมื่อเปิดสถานะแบบสด การค้นหา เพลง และประวัติการฟังจะอยู่บนอุปกรณ์</string>
+    <string name="listen_together_room_mood">อารมณ์ของห้อง</string>
+    <string name="listen_together_mood_hint">เลือกอารมณ์เพื่อเพิ่มมิกซ์ต่อจากเพลงปัจจุบันในคิวที่ใช้ร่วมกัน</string>
+    <string name="listen_together_mood_loading">กำลังเตรียม %1$s…</string>
+    <string name="listen_together_mood_added">เพิ่ม %1$s ลงในคิวที่ใช้ร่วมกันแล้ว</string>
+    <string name="listen_together_mood_room_ended">คุณไม่ได้อยู่ในห้องนี้แล้ว</string>
+    <string name="listen_together_mood_queue_sync">กำลังซิงค์คิวที่ใช้ร่วมกัน…</string>
+    <string name="listen_together_mood_queue_full">คิวที่ใช้ร่วมกันเต็มแล้ว</string>
+    <string name="listen_together_mood_no_new_tracks">มิกซ์นี้ไม่มีเพลงใหม่</string>
+    <string name="listen_together_mood_unconfirmed">ห้องยังไม่ได้ยืนยันมิกซ์ โปรดตรวจสอบคิวก่อนลองอีกครั้ง</string>
 </resources>

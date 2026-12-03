@@ -1688,4 +1688,14 @@
     <string name="rewind_discoveries">Artistas descobertos</string>
     <string name="rewind_streak">Maior sequência de dias a ouvir</string>
     <string name="rewind_days">%1$s dias</string>
+    <string name="share_intelligence_reports_subtitle">Envia contagens de utilização e resultados técnicos para o painel de administração enquanto a presença em tempo real está ativa. Pesquisas, músicas e histórico de reprodução ficam no dispositivo.</string>
+    <string name="listen_together_room_mood">Ambiente da sala</string>
+    <string name="listen_together_mood_hint">Escolhe um ambiente para adicionar uma mistura à fila partilhada a seguir à faixa atual.</string>
+    <string name="listen_together_mood_loading">A preparar %1$s…</string>
+    <string name="listen_together_mood_added">%1$s foi adicionado à fila partilhada.</string>
+    <string name="listen_together_mood_room_ended">Já não estás nesta sala.</string>
+    <string name="listen_together_mood_queue_sync">A sincronizar a fila partilhada…</string>
+    <string name="listen_together_mood_queue_full">A fila partilhada está cheia.</string>
+    <string name="listen_together_mood_no_new_tracks">Esta mistura não tem novas faixas.</string>
+    <string name="listen_together_mood_unconfirmed">A sala ainda não confirmou a mistura. Verifica a fila antes de tentar novamente.</string>
 </resources>

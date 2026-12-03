@@ -1660,4 +1660,14 @@
     <string name="rewind_discoveries">新しく見つけたアーティスト</string>
     <string name="rewind_streak">最長の連続試聴日数</string>
     <string name="rewind_days">%1$s日</string>
+    <string name="share_intelligence_reports_subtitle">リアルタイムのプレゼンスが有効な間、機能の利用回数と技術的な結果を管理ダッシュボードに送信します。検索内容、曲、再生履歴は端末に残ります。</string>
+    <string name="listen_together_room_mood">ルームのムード</string>
+    <string name="listen_together_mood_hint">ムードを選ぶと、共有キューで再生中の曲の次にミックスが追加されます。</string>
+    <string name="listen_together_mood_loading">%1$s を準備しています…</string>
+    <string name="listen_together_mood_added">%1$s を共有キューに追加しました。</string>
+    <string name="listen_together_mood_room_ended">このルームから退出しています。</string>
+    <string name="listen_together_mood_queue_sync">共有キューを同期しています…</string>
+    <string name="listen_together_mood_queue_full">共有キューがいっぱいです。</string>
+    <string name="listen_together_mood_no_new_tracks">このミックスには新しい曲がありません。</string>
+    <string name="listen_together_mood_unconfirmed">ルームでミックスの追加を確認できませんでした。再試行の前にキューを確認してください。</string>
 </resources>

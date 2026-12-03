@@ -1661,4 +1661,14 @@
     <string name="rewind_discoveries">發掘的藝人</string>
     <string name="rewind_streak">最長連續聆聽紀錄</string>
     <string name="rewind_days">%1$s 天</string>
+    <string name="share_intelligence_reports_subtitle">開啟即時在線狀態後，會將功能使用次數與技術結果傳送至管理控制台。搜尋內容、歌曲和收聽記錄會留在裝置上。</string>
+    <string name="listen_together_room_mood">房間氛圍</string>
+    <string name="listen_together_mood_hint">選擇一種氛圍，將混音加入共享佇列中目前的歌曲之後。</string>
+    <string name="listen_together_mood_loading">正在準備 %1$s…</string>
+    <string name="listen_together_mood_added">已將 %1$s 加入共享佇列。</string>
+    <string name="listen_together_mood_room_ended">你已不在此房間。</string>
+    <string name="listen_together_mood_queue_sync">正在同步共享佇列…</string>
+    <string name="listen_together_mood_queue_full">共享佇列已滿。</string>
+    <string name="listen_together_mood_no_new_tracks">此混音沒有新歌曲。</string>
+    <string name="listen_together_mood_unconfirmed">房間尚未確認加入混音。請先查看佇列再試一次。</string>
 </resources>

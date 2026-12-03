@@ -1737,4 +1737,14 @@
     <string name="rewind_discoveries">Odkryci wykonawcy</string>
     <string name="rewind_streak">Najdłuższa seria dni słuchania</string>
     <string name="rewind_days">Liczba dni: %1$s</string>
+    <string name="share_intelligence_reports_subtitle">Wysyła liczniki użycia funkcji i wyniki techniczne do panelu administratora, gdy obecność na żywo jest włączona. Wyszukiwania, utwory i historia słuchania pozostają na urządzeniu.</string>
+    <string name="listen_together_room_mood">Nastrój pokoju</string>
+    <string name="listen_together_mood_hint">Wybierz nastrój, aby dodać miks za bieżącym utworem we wspólnej kolejce.</string>
+    <string name="listen_together_mood_loading">Przygotowywanie miksu %1$s…</string>
+    <string name="listen_together_mood_added">Dodano %1$s do wspólnej kolejki.</string>
+    <string name="listen_together_mood_room_ended">Nie jesteś już w tym pokoju.</string>
+    <string name="listen_together_mood_queue_sync">Synchronizowanie wspólnej kolejki…</string>
+    <string name="listen_together_mood_queue_full">Wspólna kolejka jest pełna.</string>
+    <string name="listen_together_mood_no_new_tracks">Ten miks nie zawiera nowych utworów.</string>
+    <string name="listen_together_mood_unconfirmed">Pokój nie potwierdził miksu. Przed ponowną próbą sprawdź kolejkę.</string>
 </resources>

@@ -1683,4 +1683,14 @@
     <string name="rewind_discoveries">Entdeckte Künstler</string>
     <string name="rewind_streak">Längste Hörserie</string>
     <string name="rewind_days">%1$s Tage</string>
+    <string name="share_intelligence_reports_subtitle">Sendet Funktionszähler und technische Ergebnisse an das Admin-Dashboard, solange die Live-Präsenz aktiv ist. Suchanfragen, Titel und Hörverlauf bleiben auf dem Gerät.</string>
+    <string name="listen_together_room_mood">Stimmung für den Raum</string>
+    <string name="listen_together_mood_hint">Wähle eine Stimmung für einen Mix in der gemeinsamen Warteschlange. Er folgt auf den aktuellen Titel.</string>
+    <string name="listen_together_mood_loading">%1$s wird vorbereitet…</string>
+    <string name="listen_together_mood_added">%1$s ist in der gemeinsamen Warteschlange.</string>
+    <string name="listen_together_mood_room_ended">Du bist nicht mehr in diesem Raum.</string>
+    <string name="listen_together_mood_queue_sync">Gemeinsame Warteschlange wird synchronisiert…</string>
+    <string name="listen_together_mood_queue_full">Die gemeinsame Warteschlange ist voll.</string>
+    <string name="listen_together_mood_no_new_tracks">Dieser Mix enthält keine neuen Titel.</string>
+    <string name="listen_together_mood_unconfirmed">Der Raum hat den Mix noch nicht bestätigt. Prüfe die Warteschlange vor einem neuen Versuch.</string>
 </resources>

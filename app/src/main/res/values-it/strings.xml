@@ -1622,4 +1622,14 @@
     <string name="rewind_discoveries">Artisti scoperti</string>
     <string name="rewind_streak">Serie di ascolti più lunga</string>
     <string name="rewind_days">%1$s giorni</string>
+    <string name="share_intelligence_reports_subtitle">Invia i conteggi di utilizzo e i risultati tecnici al pannello di amministrazione quando la presenza in tempo reale è attiva. Ricerche, brani e cronologia di ascolto restano sul dispositivo.</string>
+    <string name="listen_together_room_mood">Atmosfera della stanza</string>
+    <string name="listen_together_mood_hint">Scegli un’atmosfera per aggiungere un mix dopo il brano corrente nella coda condivisa.</string>
+    <string name="listen_together_mood_loading">Preparazione di %1$s…</string>
+    <string name="listen_together_mood_added">%1$s è stato aggiunto alla coda condivisa.</string>
+    <string name="listen_together_mood_room_ended">Non sei più in questa stanza.</string>
+    <string name="listen_together_mood_queue_sync">Sincronizzazione della coda condivisa…</string>
+    <string name="listen_together_mood_queue_full">La coda condivisa è piena.</string>
+    <string name="listen_together_mood_no_new_tracks">Questo mix non contiene nuovi brani.</string>
+    <string name="listen_together_mood_unconfirmed">La stanza non ha confermato il mix. Controlla la coda prima di riprovare.</string>
 </resources>
