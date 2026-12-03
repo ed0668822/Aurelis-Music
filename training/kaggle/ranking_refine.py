@@ -123,7 +123,7 @@ def run_seed(spec, trial, dataset):
         current = paired(candidate, ced, vy, va)
         history.append(dict(current, epoch=epoch))
         score = selection_score(candidate) if spec.get("continuation") else current["ndcg10"]
-        if score >= best_score + .001 and (not spec.get("continuation") or current["ndcg10"] >= zero["ndcg10"] - .001):
+        if np.isfinite(score) and score >= best_score + .001 and (not spec.get("continuation") or current["ndcg10"] >= zero["ndcg10"] - .001):
             best = dict(metrics=current, state={k: v.detach().clone() for k, v in model.state_dict().items()})
             best_epoch, best_score = epoch, score
         scheduler.step(current["ndcg10"])
