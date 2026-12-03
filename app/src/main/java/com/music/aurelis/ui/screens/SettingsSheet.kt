@@ -340,6 +340,7 @@ fun SettingsScreen(
     var clearingIntelligence by remember { mutableStateOf(false) }
     var intelligencePage by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(null) }
     var intelligenceLearningParent by rememberSaveable { mutableStateOf(IntelligenceSettingsPage.PROFILE) }
+    var intelligencePlaybackParent by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(null) }
     val intelligenceDetailScroll = key(intelligencePage) { rememberScrollState() }
     val aiState = when {
         aiDiagnostics.storageError -> R.string.intelligence_storage_error
@@ -349,8 +350,10 @@ fun SettingsScreen(
     }
     val closeIntelligencePage: () -> Unit = {
         intelligencePage = when (intelligencePage) {
-            IntelligenceSettingsPage.DIAGNOSTICS -> IntelligenceSettingsPage.ADVANCED
+            IntelligenceSettingsPage.DIAGNOSTICS, IntelligenceSettingsPage.RESOURCES,
+            IntelligenceSettingsPage.MODEL_DETAILS -> IntelligenceSettingsPage.ADVANCED
             IntelligenceSettingsPage.LEARNING -> intelligenceLearningParent
+            IntelligenceSettingsPage.AUTOPLAY, IntelligenceSettingsPage.AUTOMIX -> intelligencePlaybackParent
             else -> null
         }
     }
@@ -669,11 +672,12 @@ fun SettingsScreen(
         } else Modifier,
         footer = {
             if (showIntelligenceNav) {
-                IntelligenceHubNavigation(intelligencePage, intelligenceNavHaze, intelligenceLearningParent) { next ->
+                IntelligenceHubNavigation(intelligencePage, intelligenceNavHaze, intelligenceLearningParent, intelligencePlaybackParent) { next ->
                     val previous = when (intelligencePage) {
                         IntelligenceSettingsPage.LEARNING -> intelligenceLearningParent
-                        IntelligenceSettingsPage.DIAGNOSTICS, IntelligenceSettingsPage.AUTOPLAY,
-                        IntelligenceSettingsPage.AUTOMIX -> IntelligenceSettingsPage.ADVANCED
+                        IntelligenceSettingsPage.DIAGNOSTICS, IntelligenceSettingsPage.RESOURCES,
+                        IntelligenceSettingsPage.MODEL_DETAILS -> IntelligenceSettingsPage.ADVANCED
+                        IntelligenceSettingsPage.AUTOPLAY, IntelligenceSettingsPage.AUTOMIX -> intelligencePlaybackParent
                         else -> intelligencePage
                     }
                     studioDirection = studioDestinations.indexOf(next).compareTo(studioDestinations.indexOf(previous))
@@ -691,8 +695,14 @@ fun SettingsScreen(
         when (intelligencePage) {
             IntelligenceSettingsPage.ACTIVITY -> {
                 StudioActivityContent(aiDiagnostics, studioReduceMotion,
-                    onAutoMix = { intelligencePage = IntelligenceSettingsPage.AUTOMIX },
-                    onAutoPlay = { intelligencePage = IntelligenceSettingsPage.AUTOPLAY })
+                    onAutoMix = {
+                        intelligencePlaybackParent = IntelligenceSettingsPage.ACTIVITY
+                        intelligencePage = IntelligenceSettingsPage.AUTOMIX
+                    },
+                    onAutoPlay = {
+                        intelligencePlaybackParent = IntelligenceSettingsPage.ACTIVITY
+                        intelligencePage = IntelligenceSettingsPage.AUTOPLAY
+                    })
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.MEMORY -> {
@@ -734,13 +744,17 @@ fun SettingsScreen(
             }
             IntelligenceSettingsPage.ADVANCED -> {
                 StudioModelOverview(modelReady, aiState, studioReduceMotion)
-                SettingsGroup(header = stringResource(R.string.intelligence_dashboard_playback), topSpacing = 8.dp) {
-                    SettingsRow(title = stringResource(R.string.intelligence_autoplay_title),
-                        onClick = { intelligencePage = IntelligenceSettingsPage.AUTOPLAY })
-                    RowDivider()
-                    SettingsRow(title = stringResource(R.string.smart_mix_title),
-                        onClick = { intelligencePage = IntelligenceSettingsPage.AUTOMIX })
-                }
+                val mixing by AppSettings.smartMixInProgress.collectAsStateWithLifecycle()
+                StudioServiceOverview(intelligenceEnabled, autoplayEnabled, intelligenceAutoplay,
+                    smartFade, mixing, bitPerfectReady,
+                    onAutoPlay = {
+                        intelligencePlaybackParent = IntelligenceSettingsPage.ADVANCED
+                        intelligencePage = IntelligenceSettingsPage.AUTOPLAY
+                    },
+                    onAutoMix = {
+                        intelligencePlaybackParent = IntelligenceSettingsPage.ADVANCED
+                        intelligencePage = IntelligenceSettingsPage.AUTOMIX
+                    })
                 IntelligenceAdvancedContent(
                     enabled = intelligenceEnabled,
                     modelReady = modelReady,
@@ -749,7 +763,19 @@ fun SettingsScreen(
                     online = intelligenceOnlineDiscovery,
                     performance = intelligencePerformance,
                     onDiagnostics = { intelligencePage = IntelligenceSettingsPage.DIAGNOSTICS },
+                    onResources = { intelligencePage = IntelligenceSettingsPage.RESOURCES },
+                    onModelDetails = { intelligencePage = IntelligenceSettingsPage.MODEL_DETAILS },
                 )
+                return@SettingsPageLayout
+            }
+            IntelligenceSettingsPage.RESOURCES -> {
+                StudioModelPerformance()
+                StudioResourcePanel()
+                return@SettingsPageLayout
+            }
+            IntelligenceSettingsPage.MODEL_DETAILS -> {
+                StudioModelOverview(modelReady, aiState, studioReduceMotion)
+                StudioAuditPanel()
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.LEARNING -> {
@@ -1235,8 +1261,14 @@ fun SettingsScreen(
                 IntelligenceHubHeader(modelReady, aiState, intelligenceEnabled, studioReduceMotion, learned.revision.takeIf { learned.tracks.isNotEmpty() } ?: 0L)
                 StudioHomeOverview(learned, aiDiagnostics, studioReduceMotion,
                     onProfile = { intelligencePage = IntelligenceSettingsPage.PROFILE },
-                    onAutoPlay = { intelligencePage = IntelligenceSettingsPage.AUTOPLAY },
-                    onAutoMix = { intelligencePage = IntelligenceSettingsPage.AUTOMIX },
+                    onAutoPlay = {
+                        intelligencePlaybackParent = null
+                        intelligencePage = IntelligenceSettingsPage.AUTOPLAY
+                    },
+                    onAutoMix = {
+                        intelligencePlaybackParent = null
+                        intelligencePage = IntelligenceSettingsPage.AUTOMIX
+                    },
                     onActivity = { intelligencePage = IntelligenceSettingsPage.ACTIVITY },
                     onMemory = { intelligencePage = IntelligenceSettingsPage.MEMORY },
                     onModel = { intelligencePage = IntelligenceSettingsPage.ADVANCED })
@@ -1281,7 +1313,7 @@ fun SettingsScreen(
                         value = stringResource(if (autoplayEnabled) R.string.enabled else R.string.off),
                         subtitle = stringResource(R.string.intelligence_dashboard_autoplay),
                         subtitleMaxLines = Int.MAX_VALUE,
-                        onClick = { intelligencePage = IntelligenceSettingsPage.AUTOPLAY },
+                        onClick = { intelligencePlaybackParent = null; intelligencePage = IntelligenceSettingsPage.AUTOPLAY },
                     )
                 }
                 val autoMixTitle = stringResource(R.string.smart_mix_title)
@@ -1306,7 +1338,7 @@ fun SettingsScreen(
                             "\n" + if (bitPerfectReady) stringResource(R.string.bit_perfect_bypassed_footer)
                             else automixPerformance.localizedLabel(),
                         subtitleMaxLines = Int.MAX_VALUE,
-                        onClick = { intelligencePage = IntelligenceSettingsPage.AUTOMIX },
+                        onClick = { intelligencePlaybackParent = null; intelligencePage = IntelligenceSettingsPage.AUTOMIX },
                     )
                 }
             }
@@ -1335,7 +1367,7 @@ fun SettingsScreen(
                         title = autoMixTitle,
                         value = stringResource(if (smartFade) R.string.enabled else R.string.off),
                         badge = stringResource(R.string.intelligence_beta),
-                        onClick = { intelligencePage = IntelligenceSettingsPage.AUTOMIX },
+                        onClick = { intelligencePlaybackParent = null; intelligencePage = IntelligenceSettingsPage.AUTOMIX },
                     )
                 }
             }

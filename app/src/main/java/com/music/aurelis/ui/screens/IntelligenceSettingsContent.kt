@@ -124,6 +124,8 @@ internal enum class IntelligenceSettingsPage(val title: Int) {
     PROFILE(R.string.intelligence_profile_title),
     LEARNING(R.string.intelligence_studio_learning_signals),
     ADVANCED(R.string.intelligence_v2_model),
+    RESOURCES(R.string.studio_resources),
+    MODEL_DETAILS(R.string.studio_model_technical),
     DIAGNOSTICS(R.string.intelligence_dashboard_diagnostics),
     AUTOMIX(R.string.smart_mix_title),
     AUTOPLAY(R.string.intelligence_autoplay_title),
@@ -680,13 +682,19 @@ internal fun IntelligenceAdvancedContent(
     online: Boolean,
     performance: IntelligencePerformanceMode,
     onDiagnostics: () -> Unit,
+    onResources: () -> Unit,
+    onModelDetails: () -> Unit,
 ) {
     SettingsGroup(topSpacing = 12.dp) {
+        SettingsRow(icon = Icons.Rounded.BarChart, title = stringResource(R.string.studio_resources),
+            onClick = onResources)
+        RowDivider()
+        SettingsRow(icon = Icons.Rounded.Memory, title = stringResource(R.string.studio_model_technical),
+            value = stringResource(if (modelReady) R.string.enabled else R.string.intelligence_dashboard_model_included),
+            onClick = onModelDetails)
+        RowDivider()
         SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_studio_engine_status), onClick = onDiagnostics)
     }
-    StudioModelPerformance()
-    StudioResourcePanel()
-    StudioAuditPanel()
     SettingsGroup(header = stringResource(R.string.intelligence_personalization), topSpacing = 12.dp) {
         SettingsRow(
             icon = Icons.Rounded.LibraryMusic, title = stringResource(R.string.intelligence_home),
@@ -898,6 +906,7 @@ internal fun IntelligenceHubNavigation(
     page: IntelligenceSettingsPage?,
     hazeState: HazeState,
     learningParent: IntelligenceSettingsPage = IntelligenceSettingsPage.PROFILE,
+    playbackParent: IntelligenceSettingsPage? = null,
     onSelect: (IntelligenceSettingsPage?) -> Unit,
 ) {
     val destinations = remember {
@@ -919,9 +928,10 @@ internal fun IntelligenceHubNavigation(
         )
     }
     val selectedPage = when (page) {
-        IntelligenceSettingsPage.DIAGNOSTICS -> IntelligenceSettingsPage.ADVANCED
+        IntelligenceSettingsPage.DIAGNOSTICS, IntelligenceSettingsPage.RESOURCES,
+        IntelligenceSettingsPage.MODEL_DETAILS -> IntelligenceSettingsPage.ADVANCED
         IntelligenceSettingsPage.LEARNING -> learningParent
-        IntelligenceSettingsPage.AUTOPLAY, IntelligenceSettingsPage.AUTOMIX -> IntelligenceSettingsPage.ADVANCED
+        IntelligenceSettingsPage.AUTOPLAY, IntelligenceSettingsPage.AUTOMIX -> playbackParent
         else -> page
     }
     val selectedIndex = destinations.indexOf(selectedPage).coerceAtLeast(0)
@@ -1299,6 +1309,36 @@ internal fun StudioActivityContent(diagnostics: IntelligenceDiagnostics, reduceM
 }
 
 @Composable
+internal fun StudioServiceOverview(
+    intelligenceEnabled: Boolean, autoplayEnabled: Boolean, personalizedAutoplay: Boolean,
+    autoMixEnabled: Boolean, mixing: Boolean, bypassed: Boolean,
+    onAutoPlay: () -> Unit, onAutoMix: () -> Unit,
+) {
+    SettingsGroup(header = stringResource(R.string.intelligence_dashboard_playback), topSpacing = 8.dp) {
+        SettingsRow(icon = Icons.Rounded.PlaylistPlay,
+            title = stringResource(R.string.intelligence_autoplay_title),
+            subtitle = stringResource(R.string.intelligence_dashboard_autoplay),
+            subtitleMaxLines = Int.MAX_VALUE,
+            value = stringResource(if (autoplayEnabled) R.string.enabled else R.string.off),
+            onClick = onAutoPlay)
+        RowDivider()
+        SettingsRow(title = stringResource(R.string.intelligence_autoplay),
+            value = stringResource(if (intelligenceEnabled && autoplayEnabled && personalizedAutoplay) R.string.enabled else R.string.off),
+            onClick = onAutoPlay)
+        RowDivider()
+        SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.smart_mix_title),
+            subtitle = stringResource(if (bypassed) R.string.bit_perfect_bypassed_footer else R.string.intelligence_dashboard_automix),
+            subtitleMaxLines = Int.MAX_VALUE,
+            value = stringResource(when {
+                bypassed -> R.string.off
+                mixing && autoMixEnabled -> R.string.intelligence_dashboard_mixing
+                autoMixEnabled -> R.string.enabled
+                else -> R.string.off
+            }), onClick = onAutoMix)
+    }
+}
+
+@Composable
 internal fun StudioModelOverview(modelReady: Boolean, state: Int, reduceMotion: Boolean) {
     val colors = MaterialTheme.colorScheme
     SettingsGroup(topSpacing = 12.dp) {
@@ -1308,7 +1348,8 @@ internal fun StudioModelOverview(modelReady: Boolean, state: Int, reduceMotion: 
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(stringResource(R.string.intelligence_dashboard_model_name), style = MaterialTheme.typography.titleLarge)
                 Text(bundledIntelligenceModelLabel(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                Text(stringResource(state), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(if (modelReady) state else R.string.intelligence_dashboard_model_included),
+                    style = MaterialTheme.typography.bodyMedium)
                 Text(stringResource(if (modelReady) R.string.intelligence_v2_description else R.string.studio_home_ranking_pending),
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }

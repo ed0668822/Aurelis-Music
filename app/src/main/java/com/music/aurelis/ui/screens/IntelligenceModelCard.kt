@@ -5,6 +5,10 @@ package com.music.aurelis.ui.screens
 
 import android.text.format.Formatter
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -121,9 +125,24 @@ internal fun StudioAuditPanel() {
     val scope = rememberCoroutineScope()
     var auditing by remember { mutableStateOf(false) }
     var audit by remember { mutableStateOf<IntelligenceModelAudit?>(null) }
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
-    SettingsGroup(topSpacing = 12.dp) {
+    SettingsGroup(header = stringResource(R.string.studio_model_technical), topSpacing = 12.dp) {
+        SettingsRow(title = stringResource(R.string.intelligence_dashboard_model_name),
+            subtitle = bundledIntelligenceModelLabel())
+        RowDivider()
+        SettingsRow(title = stringResource(R.string.studio_model_parameters),
+            value = NumberFormat.getIntegerInstance().format(BundledIntelligenceModel.PARAMETERS))
+        RowDivider()
+        SettingsRow(title = stringResource(R.string.studio_model_integrity),
+            value = stringResource(when {
+                auditing -> R.string.testing
+                failed -> R.string.failed
+                audit == null -> R.string.intelligence_no_data
+                audit?.assetValid == true -> R.string.done
+                else -> R.string.failed
+            }))
+        RowDivider()
         SettingsRow(
             icon = Icons.Rounded.GraphicEq,
             title = stringResource(R.string.test),
@@ -147,21 +166,11 @@ internal fun StudioAuditPanel() {
                 }
             },
         )
-        if (failed || audit != null) {
-            RowDivider()
-            SettingsRow(title = stringResource(R.string.studio_model_integrity),
-                value = stringResource(if (audit?.assetValid == true) R.string.done else R.string.failed))
-        }
         RowDivider()
         SettingsRow(title = stringResource(R.string.studio_model_technical),
             value = stringResource(if (expanded) R.string.less else R.string.more),
             onClick = { expanded = !expanded })
         if (expanded) {
-        RowDivider()
-        SettingsRow(
-            title = stringResource(R.string.studio_model_parameters),
-            value = NumberFormat.getIntegerInstance().format(BundledIntelligenceModel.PARAMETERS),
-        )
         RowDivider()
         SettingsRow(
             title = stringResource(R.string.studio_model_metrics),
@@ -178,8 +187,12 @@ internal fun StudioAuditPanel() {
             RowDivider()
             SettingsRow(
                 title = "ONNX Runtime",
-                value = result.runtimeVersion ?: stringResource(R.string.failed),
+                value = result.runtimeVersion ?: stringResource(R.string.intelligence_no_data),
             )
+            RowDivider()
+            SettingsRow(title = stringResource(R.string.intelligence_dashboard_model_included),
+                value = result.installedBytes?.let { Formatter.formatShortFileSize(context, it) }
+                    ?: stringResource(R.string.intelligence_no_data))
         }
         }
     }
@@ -227,7 +240,7 @@ private data class StudioResourceSample(val slots: Int, val cpuCores: Double?, v
 internal fun StudioResourcePanel() {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val sample by produceState<StudioResourceSample?>(null, lifecycle) {
+    val samples by produceState<List<StudioResourceSample>>(emptyList(), lifecycle) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var previousWall = SystemClock.elapsedRealtime()
             var previousCpu = Process.getElapsedCpuTime()
@@ -245,25 +258,59 @@ internal fun StudioResourcePanel() {
                     val pss = withContext(Dispatchers.Default) {
                         Debug.getPss().takeIf { it > 0L }?.times(1024L)
                     }
-                    value = StudioResourceSample(IntelligenceComputeBudget.reservedSlots(), cpu, pss)
+                    value = (value + StudioResourceSample(IntelligenceComputeBudget.reservedSlots(), cpu, pss)).takeLast(20)
                     kotlinx.coroutines.delay(3000)
                 }
             } finally {
-                value = null
+                value = emptyList()
             }
         }
     }
+    val sample = samples.lastOrNull()
     val unknown = stringResource(R.string.intelligence_no_data)
     SettingsGroup(header = stringResource(R.string.studio_resources), topSpacing = 12.dp) {
         SettingsRow(title = stringResource(R.string.studio_reserved_slots),
             value = sample?.let { "${it.slots} / ${IntelligenceComputeBudget.MAX_THREADS}" } ?: unknown)
         RowDivider()
+        val cpuValues = samples.map { it.cpuCores }
+        val cpuScale = maxOf(1.0, cpuValues.filterNotNull().maxOrNull() ?: 0.0)
         SettingsRow(title = stringResource(R.string.studio_process_cpu),
             value = sample?.cpuCores?.let { NumberFormat.getPercentInstance().format(it) } ?: unknown)
+        StudioResourceTrend(cpuValues, cpuScale, NumberFormat.getPercentInstance().format(cpuScale))
         RowDivider()
+        val ramValues = samples.map { it.pssBytes?.toDouble() }
+        val ramScale = maxOf(1.0, ramValues.filterNotNull().maxOrNull() ?: 0.0)
         SettingsRow(title = stringResource(R.string.studio_process_ram),
             value = sample?.pssBytes?.let { Formatter.formatShortFileSize(context, it) } ?: unknown)
+        StudioResourceTrend(ramValues, ramScale, Formatter.formatShortFileSize(context, ramScale.toLong()))
         RowDivider()
         SettingsRow(title = stringResource(R.string.studio_resource_note), subtitleMaxLines = Int.MAX_VALUE)
+    }
+}
+
+/** A bounded, in-memory history of actual foreground samples; missing points are not interpolated. */
+@Composable
+private fun StudioResourceTrend(values: List<Double?>, scale: Double, ceilingLabel: String) {
+    if (values.count { it != null } < 2) return
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("0", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+            Text(ceilingLabel, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+        }
+        Canvas(Modifier.fillMaxWidth().height(52.dp)) {
+            drawLine(colors.outlineVariant, Offset(0f, size.height), Offset(size.width, size.height))
+            for (i in 1 until values.size) {
+                val previous = values[i - 1] ?: continue
+                val current = values[i] ?: continue
+                val x1 = size.width * (i - 1) / (values.size - 1)
+                val x2 = size.width * i / (values.size - 1)
+                val y1 = size.height * (1f - (previous / scale).toFloat().coerceIn(0f, 1f))
+                val y2 = size.height * (1f - (current / scale).toFloat().coerceIn(0f, 1f))
+                drawLine(colors.primary, Offset(x1, y1), Offset(x2, y2),
+                    strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+            }
+        }
     }
 }
