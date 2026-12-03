@@ -198,6 +198,9 @@ def render(state):
                       f"- Decisión: {campaign.get('decision', 'pendiente')}"])
         if campaign.get("notebook"):
             lines.append(f"- Notebook: {link(campaign['notebook'])}")
+        for kind, run in campaign.get("evidence",{}).items():
+            fields = ", ".join(f"{key}={value}" for key,value in run.items() if key!="run")
+            lines.append(f"- [{kind}](https://github.com/ed0668822/Aurelis-Music/actions/runs/{run['run']}) · {fields}")
     lines += ["", "## Salidas comprobadas", ""]
     for job in sorted(state["jobs"].values(), key=lambda row: row["finished"]):
         result = job["result"]

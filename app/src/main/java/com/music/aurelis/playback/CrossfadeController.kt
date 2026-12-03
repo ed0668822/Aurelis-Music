@@ -3468,7 +3468,7 @@ class CrossfadeController(
     private fun approvedMixAffinity(outgoing: List<Float>, incoming: List<Float>): Double? {
         if (outgoing.isEmpty() || incoming.isEmpty()) return null
         val previous = rankingPair
-        if (previous?.outgoing === outgoing && previous.incoming === incoming) return previous.affinity
+        if (previous != null && previous.outgoing === outgoing && previous.incoming === incoming) return previous.affinity
         rankingPairJob?.cancel()
         val pair = RankingPair(outgoing, incoming)
         rankingPair = pair

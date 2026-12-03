@@ -6,7 +6,7 @@ on:
   schedule:
     - cron: '2-57/5 * * * *'
   workflow_run:
-    workflows: ['Neural pilot CPU checks']
+    workflows: ['Neural pilot CPU checks', 'Aurelis external holdout inventory', 'Aurelis approved ONNX Android compatibility']
     types: [completed]
     branches: [main]
   workflow_dispatch:
@@ -29,7 +29,8 @@ jobs:
       github.repository == 'ed0668822/Aurelis-Music' &&
       github.ref == 'refs/heads/main' &&
       (github.event_name != 'workflow_run' ||
-        (github.event.workflow_run.event == 'push' &&
+        (github.event.workflow_run.name == 'Neural pilot CPU checks' &&
+         github.event.workflow_run.event == 'push' &&
          github.event.workflow_run.conclusion == 'success' &&
          github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-24.04
@@ -105,3 +106,31 @@ jobs:
                           "--repo", os.environ["GITHUB_REPOSITORY"], "--ref", "main",
                           "-f", "action=tick"], check=True)
           PY
+
+  campaign-evidence:
+    if: >-
+      github.event_name == 'workflow_run' &&
+      github.repository == 'ed0668822/Aurelis-Music' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.name != 'Neural pilot CPU checks'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+      - name: Record actual external or Android results
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN: ${{ github.event.workflow_run.id }}
+          SOURCE_KIND: ${{ github.event.workflow_run.name }}
+          SOURCE_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        run: |
+          set -euo pipefail
+          python training/kaggle/record_campaign_evidence.py
+          git add training/status.json training/STATUS.md
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Record verified campaign build or holdout outcome'
+          git push origin HEAD:refs/heads/main
