@@ -121,6 +121,15 @@ def phase_after(state, cfg, job, result):
                      else "Independent ranking evaluation did not pass")
 
 
+def validated_progress(state):
+    # Four equal automation checks, five module gates, three export gates
+    # and three Android/identity gates. Only observed milestones count.
+    weights = {"automation": (20, 4), "training": (50, 5),
+               "validation": (15, 3), "integration": (15, 3)}
+    return sum(weight * min(total, len(set(state["progress"].get(group, [])))) / total
+               for group, (weight, total) in weights.items())
+
+
 def render(state):
     active = state["active"] or {}
     progress = state["progress"]
@@ -131,6 +140,7 @@ def render(state):
              f"- GPU imputada al presupuesto: {state['charged_gpu_seconds'] / 3600:.2f} h",
              f"- GPU reservada: {active.get('reserved_seconds', 0) / 3600:.2f} h",
              f"- Cuota libre observada antes de la última solicitud: {state.get('quota_seconds', 0) / 3600:.2f} h",
+             f"- Progreso general validado: {validated_progress(state):g} %",
              "- Progreso de convergencia: no estimable", "",
              "## Trabajo comprobado", ""]
     lines += [f"- {group}: {', '.join(hits) or 'pendiente'}" for group, hits in progress.items()]
@@ -145,6 +155,11 @@ def render(state):
                      f"parámetros {result.get('parameters', '—')} · "
                      f"nDCG@10 {result.get('ndcg10', '—')} · referencia {result.get('baseline_ndcg10', '—')} · "
                      f"checkpoint {checkpoint}")
+    handoff = state.get("handoff", {})
+    for caption, key in (("Recuperación automática verificada", "recovery"),
+                         ("Envío automático de la siguiente etapa", "next_submission")):
+        if key in handoff:
+            lines += ["", f"[{caption}](https://github.com/ed0668822/Aurelis-Music/actions/runs/{handoff[key]})"]
     run = state.get("actions_run")
     if run:
         lines += ["", f"[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/{run})"]

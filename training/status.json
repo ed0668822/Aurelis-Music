@@ -76,14 +76,22 @@
   "progress": {
     "automation": [
       "authenticated, free quota and state persisted",
-      "checkpoint recovered in another GPU session"
+      "checkpoint recovered in another GPU session",
+      "autonomous handoff verified"
     ],
-    "integration": [],
+    "integration": [
+      "independent public identity change verified"
+    ],
     "training": [],
     "validation": []
   },
   "quota_seconds": 107952,
   "reason": "Preparing the first licensed expansion in CPU",
   "reports": {},
-  "schema": 1
+  "schema": 1,
+  "validated_progress_percent": 20,
+  "handoff": {
+    "recovery": "47040161874",
+    "next_submission": "47040163405"
+  }
 }

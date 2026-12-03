@@ -13,7 +13,7 @@ from kaggle import api
 from kagglesdk.kernels.types.kernels_api_service import ApiGetKernelRequest
 from requests.exceptions import HTTPError
 
-from campaign_policy import next_job, phase_after, reserve, render
+from campaign_policy import next_job, phase_after, reserve, render, validated_progress
 from notebook import build
 
 ROOT = Path("training")
@@ -37,6 +37,7 @@ def utc():
 
 def persist(state, message):
     state["actions_run"] = os.environ.get("GITHUB_RUN_ID")
+    state["validated_progress_percent"] = validated_progress(state)
     STATE.write_text(json.dumps(state, indent=2, sort_keys=True, allow_nan=False) + "\n")
     REPORT.write_text(render(state))
     run("git", "add", str(STATE), str(REPORT))
