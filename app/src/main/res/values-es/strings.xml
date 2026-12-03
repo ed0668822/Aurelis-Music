@@ -198,9 +198,9 @@
     <string name="storage">Almacenamiento</string>
     <string name="your_data">Tus datos</string>
     <string name="share_live_presence">Incluir mi sesión en el contador en vivo</string>
-    <string name="share_account_presence">Vincular mi perfil público de YouTube a las estadísticas</string>
-    <string name="share_account_presence_subtitle">Opcional. Envía un hash de tu identificador público para estimar perfiles únicos entre dispositivos. No envía nombres, correos ni credenciales. Desactivarlo detiene futuros envíos; los agregados históricos se conservan.</string>
-    <string name="share_live_presence_subtitle">Se conecta al servidor de Aurelis Music mientras la app está abierta, incluso en segundo plano. Envía un identificador aleatorio persistente de instalación y otro de sesión para contar el uso. No envía el historial de escucha.</string>
+    <string name="share_account_presence">Contar esta instalación con sesión iniciada</string>
+    <string name="share_account_presence_subtitle">Opcional. Solo envía si hay una sesión iniciada, no tu identidad. Cuenta instalaciones con sesión iniciada, no cuentas únicas entre dispositivos.</string>
+    <string name="share_live_presence_subtitle">Cuenta la actividad mientras la app está abierta o reproduce en segundo plano mediante identificadores aleatorios de instalación y sesión cifrados por TLS. Solo se publican cifras agregadas. No se envían nombres, identificadores de cuenta, credenciales ni historial musical. La estimación histórica de instalaciones se conserva al desactivar.</string>
     <string name="miscellaneous">Varios</string>
     <string name="lossless_hq_audio">Audio sin pérdida / alta calidad</string>
     <string name="on_wifi">Con Wi-Fi</string>
