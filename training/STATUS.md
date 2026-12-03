@@ -1,8 +1,8 @@
 # Aurelis Intelligence Beta
 
-- Gestor armado
-- Etapa actual: trial
-- Motivo: Refine the approved compact architecture on the expanded training fold
+- Gestor en pausa
+- Etapa actual: complete
+- Motivo: Capacity notebook ended with ERROR; verified results retained
 - GPU imputada al presupuesto: 5.33 h
 - GPU reservada: 0.00 h
 - Cuota libre observada antes de la última solicitud: 29.90 h
@@ -16,9 +16,7 @@
 - training: independent ranking evaluated, musical context genre evaluated
 - validation: FP32 ranking ONNX parity in CPU
 
-Entrenamiento CPU: [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73cbd84d57fe](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-2d08b96e73cbd84d57fe/output) · ACCEPTED
-
-Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-e2c7198ef23616f2a3bf](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-e2c7198ef23616f2a3bf/output) · ERROR
+Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73cbd84d57fe](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-2d08b96e73cbd84d57fe/output) · ERROR
 
 ## Salidas comprobadas
 
@@ -58,4 +56,4 @@ Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-e2c7198ef23
 
 [Envío automático de la siguiente etapa](https://github.com/ed0668822/Aurelis-Music/actions/runs/47040163405)
 
-[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47173199996)
+[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47174103227)
