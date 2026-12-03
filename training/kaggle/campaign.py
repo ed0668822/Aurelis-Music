@@ -114,9 +114,6 @@ def fetch_outputs(job, dest):
     for name in ("campaign_result.json", "SHA256SUMS"):
         run("kaggle", "kernels", "output", job["ref"], "-p", str(dest),
             "--file-pattern", "^" + re.escape(name) + "$")
-    result = json.loads((dest / "campaign_result.json").read_text())
-    if result.pop("job_id", None) != job["id"]:
-        raise Blocked("Kaggle result job ID mismatch")
     sums = {}
     permitted = {"campaign_result.json", "checkpoint.pt", "data_manifest.json",
                  "features.npz", "candidate.onnx", "partitions.json"}
@@ -125,6 +122,12 @@ def fetch_outputs(job, dest):
         if name not in permitted or name in sums or not re.fullmatch(r"[a-f0-9]{64}", digest):
             raise Blocked("Unexpected file or hash in Kaggle manifest")
         sums[name] = digest
+    manifest = dest / "campaign_result.json"
+    if not manifest.is_file() or sha(manifest) != sums.get(manifest.name):
+        raise Blocked("Kaggle result SHA-256 mismatch")
+    result = json.loads(manifest.read_text())
+    if not isinstance(result, dict) or result.pop("job_id", None) != job["id"]:
+        raise Blocked("Kaggle result job ID mismatch")
     required = {
         "recover": {"checkpoint.pt"},
         "prepare": {"data_manifest.json", "features.npz", "partitions.json"},
@@ -140,6 +143,14 @@ def fetch_outputs(job, dest):
                 "--file-pattern", "^" + re.escape(name) + "$")
         if not target.is_file() or sha(target) != digest:
             raise Blocked("Kaggle output SHA-256 mismatch")
+    if job["spec"]["kind"] == "prepare":
+        counts = result.get("artist_split")
+        if (type(result.get("tracks")) is not int or not 0 < result["tracks"] <= job["spec"]["target"]
+            or not isinstance(counts, dict) or set(counts) != {"train", "validation", "test"}
+            or any(type(n) is not int or n < 10 for n in counts.values())
+            or sum(counts.values()) != result["tracks"]
+            or result.get("encoder_sha256") != "a5cbed99d4c99f5b30b43c6ce5a2d6b2c70833cc66885139f4f0d48c3a3b2929"):
+            raise Blocked("Kaggle preparation report disagrees with the expected corpus or encoder")
     return result, sums
 
 
@@ -150,7 +161,7 @@ def completed_recovery(state):
 
 def observe(state, cfg):
     job = state["active"]
-    if not listed_by_owner(job["ref"]):
+    if job["status"] == "INTENT" and not listed_by_owner(job["ref"]):
         job["misses"] += 1
         if job["misses"] >= 3:
             state.update(armed=False, blocked=True, reason="Sent job not visible after three reconciliations")
@@ -158,6 +169,7 @@ def observe(state, cfg):
         return
     require_private(job["ref"])
     status = api.kernels_status(job["ref"]).status.name
+    print(f"Kaggle {job['ref']}: {status}", flush=True)
     if status in {"QUEUED", "RUNNING"}:
         age = (datetime.now(timezone.utc) - datetime.fromisoformat(job["created"])).total_seconds()
         if age > job["timeout_seconds"] + 21600:
@@ -171,6 +183,7 @@ def observe(state, cfg):
         raise Blocked(f"Kaggle job stopped with {status}; inspect the referenced private notebook")
     with tempfile.TemporaryDirectory() as target:
         result, sums = fetch_outputs(job, Path(target))
+    print("Verified campaign_result.json and private output SHA-256 checksums.", flush=True)
     state["charged_gpu_seconds"] += job["reserved_seconds"]
     state["jobs"][job["id"]] = {**job, "status": status, "finished": utc(),
                                "result": result, "sha256": sums}
@@ -258,7 +271,7 @@ def main():
             return
         if state["active"]:
             observe(state, cfg)
-        elif state["armed"]:
+        if not state["active"] and state["armed"] and not state.get("blocked"):
             spec = next_job(state, cfg)
             if spec:
                 launch(state, cfg, spec)
