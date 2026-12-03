@@ -873,7 +873,6 @@ internal fun IntelligenceDiagnosticsContent(
             subtitleMaxLines = Int.MAX_VALUE)
     }
     if (!learningOnly) {
-        StudioWorkerActivity()
         StudioAuditPanel()
         val autoPlay by AppSettings.autoplay.collectAsStateWithLifecycle()
         val autoMix by AppSettings.smartFadeEnabled.collectAsStateWithLifecycle()
@@ -894,6 +893,8 @@ internal fun IntelligenceDiagnosticsContent(
             )
         }
         SettingsGroup(header = stringResource(R.string.activity)) {
+            StudioWorkerActivity()
+            RowDivider()
             if (diagnostics.activity.isEmpty()) SettingsRow(title = empty)
             diagnostics.activity.forEachIndexed { index, event ->
                 if (index > 0) RowDivider()
@@ -1486,11 +1487,9 @@ private fun StudioWorkerActivity() {
         IntelligenceWorker.DISCOVERY to R.string.explore,
         IntelligenceWorker.LEARNING to R.string.intelligence_training_readiness,
     )
-    SettingsGroup(header = stringResource(R.string.activity)) {
-        labels.forEachIndexed { index, (worker, label) ->
-            if (index > 0) RowDivider()
-            SettingsRow(title = stringResource(label),
-                value = NumberFormat.getIntegerInstance().format(activity[worker] ?: 0L))
-        }
+    labels.forEachIndexed { index, (worker, label) ->
+        if (index > 0) RowDivider()
+        SettingsRow(title = stringResource(label),
+            value = NumberFormat.getIntegerInstance().format(activity[worker] ?: 0L))
     }
 }
