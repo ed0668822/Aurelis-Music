@@ -20,7 +20,7 @@ Notebook activo: [v1 de emmanuel503xd/aurelis-intelligence-trial-7efd3406121fb03
 
 Prueba reservada: [v1 de emmanuel503xd/aurelis-intelligence-final-368404ad3d85eaf58a81](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-final-368404ad3d85eaf58a81/output) · ACCEPTED
 
-Preparación ampliada: [v1 de emmanuel503xd/aurelis-intelligence-prepare-e26e3eaf25b8e250f264](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-prepare-e26e3eaf25b8e250f264/output) · INTENT
+Preparación ampliada: [v1 de emmanuel503xd/aurelis-intelligence-prepare-e26e3eaf25b8e250f264](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-prepare-e26e3eaf25b8e250f264/output) · ACCEPTED
 
 ## Salidas comprobadas
 
