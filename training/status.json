@@ -1914,7 +1914,7 @@
       ],
       "work_seconds": 1800
     },
-    "status": "INTENT",
+    "status": "ACCEPTED",
     "timeout_seconds": 2400
   },
   "phase": "trial",
