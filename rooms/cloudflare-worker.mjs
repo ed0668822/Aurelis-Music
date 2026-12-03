@@ -2,6 +2,7 @@ import { DurableObject } from 'cloudflare:workers';
 import { Buffer } from 'node:buffer';
 import { Party, check, identity, send } from './party.mjs';
 
+const origin = 'https://rooms.aurelis-together.workers.dev';
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const json = (body, status=200) => Response.json(body,{status,headers:{'Cache-Control':'no-store'}});
 const bearer = req => /^Bearer ([\\w-]+)$/.exec(req.headers.get('Authorization') || '')?.[1];
@@ -22,7 +23,7 @@ async function body(req) {
 export default {
   async fetch(req, env) {
     const url=new URL(req.url);
-    if(url.pathname==='/healthz') return json({ok:true,provider:'cloudflare'});
+    if(url.pathname==='/healthz') return env.ROOMS.get(env.ROOMS.idFromName('rooms-v1')).fetch(req);
     return env.ROOMS.get(env.ROOMS.idFromName('rooms-v1')).fetch(req);
   }
 };
@@ -33,7 +34,7 @@ export class RoomCoordinator extends DurableObject {
       this.key=await crypto.subtle.importKey('raw',from64(env.ROOM_STORAGE_KEY),'AES-GCM',false,['encrypt','decrypt']);
       for(const [key,value] of await ctx.storage.list({prefix:'room:'})) {
         const data=JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:from64(value.iv),additionalData:new TextEncoder().encode(key)},this.key,from64(value.data))));
-        const p=new Party(data.code,{maxMembers:data.capacity});
+        const p=new Party(data.code,{maxMembers:data.capacity},origin);
         Object.assign(p,{createdAtMs:data.createdAtMs,hostOnlyControl:data.hostOnlyControl,queue:data.queue,playback:data.playback,blocked:new Map(data.blocked)});
         for(const s of data.slots) { s.avatar=s.avatar?from64(s.avatar):null; s.ws=null; s.you.connected=false; p.slots.set(s.token,s); }
         this.rooms.set(p.code,p);
@@ -74,6 +75,7 @@ export class RoomCoordinator extends DurableObject {
   async alarm() { return this.serial(async()=>{await this.sweep();if(this.rooms.size)await this.ctx.storage.setAlarm(Date.now()+30000);}); }
   fetch(req) { return this.serial(async()=>{try{
     const url=new URL(req.url), path=url.pathname;
+    if(req.method==='GET' && path==='/healthz') return json({ok:true,provider:'cloudflare'});
     if(req.method==='GET' && path==='/metrics') {
       await this.sweep();
       const rooms=[...this.rooms.values()];
@@ -91,7 +93,7 @@ export class RoomCoordinator extends DurableObject {
       check(count<5,'create_rate_limited',429);
       await this.ctx.storage.put(rate,count+1);
       let c; do{c=code()}while(this.rooms.has(c));
-      const p=new Party(c,b), response=p.join(person,b.deviceId);
+      const p=new Party(c,b,origin), response=p.join(person,b.deviceId);
       this.rooms.set(c,p); await this.save(p); await this.schedule();
       return json(response,201);
     }
