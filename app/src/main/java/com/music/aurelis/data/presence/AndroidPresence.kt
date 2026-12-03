@@ -27,8 +27,6 @@ import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import java.util.UUID
-import java.security.MessageDigest
-import java.util.Locale
 import com.music.aurelis.AurelisApplication
 import okhttp3.ConnectionSpec
 import okhttp3.TlsVersion
@@ -39,7 +37,7 @@ internal object AndroidPresence {
     private const val ENDPOINT = "wss://aurelis-presence.ed0668822.workers.dev/v1/presence"
     private const val SESSION_HEADER = "X-Aurelis-Session"
     private const val INSTALL_HEADER = "X-Aurelis-Installation"
-    private const val ACCOUNT_HEADER = "X-Aurelis-Account"
+    private const val ACCOUNT_HEADER = "X-Aurelis-Signed-In"
     private const val PING_INTERVAL_MS = 90_000L
     private const val PONG_TIMEOUT_MS = 20_000L
     private const val INITIAL_RETRY_MS = 5_000L
@@ -85,29 +83,21 @@ internal object AndroidPresence {
         }
     }.getOrNull()
 
-    private fun accountCandidate(): String? = runCatching {
-        val store = AurelisApplication.authStore
-        if (!store.isSignedIn) return null
-        val account = store.activeSession ?: return null
-        val profile = account.profiles.firstOrNull { it.profileId == store.activeProfileId }
-            ?: account.profiles.firstOrNull { it.profileId == account.activeProfileId }
-            ?: account.profiles.singleOrNull() ?: return null
-        val handle = profile.handle.trim().lowercase(Locale.ROOT)
-        if (!handle.startsWith("@") || handle.length !in 3..128 || handle.any { it.isWhitespace() }) return null
-        MessageDigest.getInstance("SHA-256").digest(("aurelis-public-handle-v1:" + handle).toByteArray(Charsets.UTF_8))
-            .joinToString("") { "%02x".format(it.toInt() and 255) }
-    }.getOrNull()
+    // Do not read or transmit a name, handle, Google identifier or credential.
+    private fun accountCandidate(): Boolean = runCatching {
+        AurelisApplication.authStore.isSignedIn
+    }.getOrDefault(false)
 
     fun install(context: android.content.Context? = null) {
         ProcessLifecycleOwner.get().lifecycleScope.launch {
             val accountUpdates = flow {
                 while (true) {
-                    emit(if (AppSettings.shareAccountPresence.value && AppSettings.shareLivePresence.value) withContext(Dispatchers.IO) { accountCandidate() } else null)
+                    emit(if (AppSettings.shareAccountPresence.value && AppSettings.shareLivePresence.value) withContext(Dispatchers.IO) { accountCandidate() } else false)
                     delay(10_000L)
                 }
             }.distinctUntilChanged()
             combine(session, AppSettings.shareLivePresence, AppSettings.shareAccountPresence, accountUpdates) { id, enabled, consent, candidate ->
-                id.takeIf { enabled } to candidate.takeIf { consent && enabled }
+                id.takeIf { enabled } to (candidate && consent && enabled)
             }.distinctUntilChanged().collectLatest { (id, candidate) ->
                 if (id == null) return@collectLatest
 
@@ -126,7 +116,7 @@ internal object AndroidPresence {
         }
     }
 
-    private suspend fun keepConnectionOpen(id: String, installation: String?, candidate: String?): Long = coroutineScope {
+    private suspend fun keepConnectionOpen(id: String, installation: String?, candidate: Boolean): Long = coroutineScope {
         val opened = CompletableDeferred<Unit>()
         val disconnected = CompletableDeferred<Long>()
         val pong = Channel<Unit>(Channel.CONFLATED)
@@ -134,7 +124,7 @@ internal object AndroidPresence {
             Request.Builder().url(ENDPOINT).header(SESSION_HEADER, id).apply {
                 if (installation != null) {
                     header(INSTALL_HEADER, installation)
-                    if (candidate != null) header(ACCOUNT_HEADER, candidate)
+                    if (candidate) header(ACCOUNT_HEADER, "1")
                 }
             }.build(),
             object : WebSocketListener() {
