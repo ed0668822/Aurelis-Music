@@ -89,3 +89,50 @@ class ScalePolicyTests(unittest.TestCase):
         self.assertEqual(spec["sources"],["owner/fresh/1","owner/expanded/1","owner/balanced/1"])
         self.assertEqual(spec["parent_checkpoints"],["parent-2601","parent-2602","parent-2603"])
         self.assertEqual(spec["checkpoint_hashes"],["expanded-2601","expanded-2602","expanded-2603"])
+
+    def test_rejected_wider_cohort_resumes_once_with_compact_parent(self):
+        cfg = dict(acceleration=dict(base=1000,next=5000,selection="balanced",widths=[896,1920]),
+                   seeds=[2601],minimum_delta=.01,maximum_recall_loss=.01,
+                   legacy={"features":"owner/legacy/1"},
+                   capacity_recovery=dict(failed_id="failed",tracks=5000,width=896))
+        state = dict(armed=False,phase="complete",blocked=False,
+                     acceleration_plan={"base":"base","selected":["parent"]},
+                     progress={"training":[],"validation":[]},
+                     jobs={
+                         "base":dict(id="base",spec=dict(kind="prepare",target=1000),
+                                     result=dict(tracks=1000),ref="owner/base/1"),
+                         "expansion":dict(id="expansion",spec=dict(kind="prepare",purpose="fresh-expansion"),
+                                          result=dict(tracks=5000,ready=True),ref="owner/expansion/1",
+                                          sha256={"features.npz":"data"}),
+                         "parent":dict(id="parent",spec=dict(kind="trial",seed=2601),
+                                       ref="owner/warm/1",sha256={"checkpoint.pt":"parent"}),
+                         "heldout":dict(spec=dict(kind="final",purpose="balanced-base"),result=dict(passed=True)),
+                         "wide":dict(id="wide",spec=dict(kind="trial",target=5000,method="balanced",
+                                    seed=2601,width=896),result=dict(epoch=13,converged=True,ndcg10=.48,
+                                    lower95=.01,delta_ndcg10=.02,delta_recall10=0.,
+                                    parent_lower95=-.02,parent_delta_ndcg10=-.01,parent_delta_recall10=0.)),
+                     })
+        self.assertTrue(finished_campaign_capacity(state,cfg))
+        job = dict(jobs_for(state,cfg))["parallel"]
+        self.assertEqual(job["device"],"cpu")
+        self.assertEqual(job["refines_rejected_width"],896)
+        self.assertEqual(job["trials"][0]["width"],256)
+        self.assertEqual(job["trials"][0]["warm_sha"],"parent")
+        self.assertIsNone(job["trials"][0]["checkpoint_sha"])
+        state["reason"] = "Paused by maintainer"
+        self.assertFalse(finished_campaign_capacity(state,cfg))
+        state.pop("reason")
+        state["parallel_failure"] = dict(id="compact-failed",spec=job,status="ERROR")
+        self.assertFalse(finished_campaign_capacity(state,cfg))
+        self.assertEqual(list(jobs_for(state,cfg)),[])
+        state.pop("parallel_failure")
+        state["jobs"]["compact"] = dict(id="compact",ref="owner/compact/1",
+            spec=job["trials"][0],sha256={"checkpoint.pt":"compact"},
+            result=dict(state["jobs"]["wide"]["result"]))
+        self.assertFalse(finished_campaign_capacity(state,cfg))
+        self.assertEqual(list(jobs_for(state,cfg)),[])
+        state["jobs"]["compact"]["result"].update(parent_lower95=.01,parent_delta_ndcg10=.015)
+        final = dict(jobs_for(state,cfg))["evaluation"]
+        self.assertEqual(final["checkpoint_hashes"],["compact"])
+        self.assertEqual(final["parent_checkpoints"],["parent"])
+        self.assertEqual(final["purpose"],"expanded-ranking")
