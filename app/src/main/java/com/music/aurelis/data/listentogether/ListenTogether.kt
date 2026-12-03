@@ -335,9 +335,26 @@ object ListenTogether {
 
     // Select once, before a create request. Never retry a possibly committed POST
     // on another provider: that would make a second independent room.
+    private suspend fun acceptsNewRooms(origin: String, limitMs: Long): Boolean = try {
+        val response = http.get("$origin/capacity") {
+            timeout { requestTimeoutMillis = limitMs }
+        }
+        if (response.status.value == 404 && origin == JamInvite.BACKUP_ORIGIN) {
+            // Transitional compatibility with an older backup deployment.
+            probe(origin, limitMs)
+        } else {
+            response.status.isSuccess() &&
+                json.parseToJsonElement(response.bodyAsText()).jsonObject["acceptingNewRooms"]?.jsonPrimitive?.content == "true"
+        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        false
+    }
+
     private suspend fun originForCreate(): String {
-        if (probe(defaultServer, PRIMARY_PROBE_MS)) return defaultServer
-        if (probe(JamInvite.BACKUP_ORIGIN, BACKUP_PROBE_MS)) return JamInvite.BACKUP_ORIGIN
+        if (acceptsNewRooms(defaultServer, PRIMARY_PROBE_MS)) return defaultServer
+        if (acceptsNewRooms(JamInvite.BACKUP_ORIGIN, BACKUP_PROBE_MS)) return JamInvite.BACKUP_ORIGIN
         throw PartyException("server_unreachable", UNREACHABLE)
     }
 
@@ -490,15 +507,21 @@ object ListenTogether {
     private suspend fun doCreateParty(nickname: String, maxMembers: Int): String {
         _state.value.code?.let { return it }
         val who = identity(nickname) ?: throw PartyException("not_signed_in", "Sign in to listen together.")
-        val membership = post(
-            "${originForCreate()}/api/parties",
-            JoinRequest(
-                who.userId, who.deviceId, who.name,
-                maxMembers = maxMembers,
-                autoplayEnabled = AppSettings.autoplay.value,
-                avatarJpeg = encodeAvatar(who.avatar),
-            ),
+        val request = JoinRequest(
+            who.userId, who.deviceId, who.name,
+            maxMembers = maxMembers,
+            autoplayEnabled = AppSettings.autoplay.value,
+            avatarJpeg = encodeAvatar(who.avatar),
         )
+        val origin = originForCreate()
+        val membership = try {
+            post("$origin/api/parties", request)
+        } catch (failure: PartyException) {
+            // Only a definitive pre-commit refusal permits a second POST.
+            if (origin != defaultServer || failure.code != "capacity_no_room_created" ||
+                !acceptsNewRooms(JamInvite.BACKUP_ORIGIN, BACKUP_PROBE_MS)) throw failure
+            post("${JamInvite.BACKUP_ORIGIN}/api/parties", request)
+        }
 
         withContext(NonCancellable) {
             token = membership.token
@@ -1266,6 +1289,16 @@ object ListenTogether {
             rejoinToken?.let { header("Authorization", "Bearer $it") }
             contentType(ContentType.Application.Json)
             setBody(body)
+            timeout { requestTimeoutMillis = BACKUP_PROBE_MS }
+        }
+        if (response.status.value == 503 && url == "$defaultServer/api/parties") {
+            val raw = response.bodyAsText()
+            val refusal = runCatching { json.parseToJsonElement(raw).jsonObject }.getOrNull()
+            if (refusal?.get("code")?.jsonPrimitive?.content == "server_full" &&
+                refusal["created"]?.jsonPrimitive?.content == "false") {
+                throw PartyException("capacity_no_room_created", "Primary room capacity reached.", 503)
+            }
+            throw PartyException("http_503", UNREACHABLE, 503)
         }
         if (!response.status.isSuccess()) throw response.toPartyException()
         return response.body()
