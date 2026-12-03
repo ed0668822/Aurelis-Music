@@ -19,7 +19,9 @@ import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.download.DownloadStore
 import com.music.aurelis.download.Downloads
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
@@ -258,6 +260,8 @@ object LocalMediaRepository {
                 val treeUri = AppSettings.localMusicFolderUri.value
                 val chosen = if (treeUri.isBlank()) null else selectedFolder(treeUri)
                 while (cursor.moveToNext()) {
+                    // A superseded refresh must not keep probing metadata for thousands of files.
+                    coroutineContext.ensureActive()
                     val displayName = cursor.getString(columns.displayName).orEmpty()
                     val durationMs = cursor.getLong(columns.duration)
                     val path = cursor.getString(columns.data)
@@ -268,7 +272,10 @@ object LocalMediaRepository {
                     songs.add(fillMissingLocalTags(context, columns.song(cursor, videoIdByUri)))
                 }
             }
-        }.onFailure { Log.w(TAG, "Failed scanning device local music: ${it.message}") }
+        }.onFailure {
+            if (it is CancellationException) throw it
+            Log.w(TAG, "Failed scanning device local music: ${it.message}")
+        }
 
         songs
     }

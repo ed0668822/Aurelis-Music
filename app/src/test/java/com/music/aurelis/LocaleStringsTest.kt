@@ -111,6 +111,28 @@ class LocaleStringsTest(private val tag: String) {
     }
 
     @Test
+    fun localMusic_hasRequiredResourcesInEveryPackagedLocale() {
+        val required = setOf(
+            "local_music", "song_count_plural", "storage_required_read",
+            "local_music_allow_access", "local_music_loading", "play", "shuffle",
+            "sort_music", "songs", "artists", "albums", "playlists", "folders",
+            "new_playlist", "no_local_albums", "no_local_folders", "no_tracks_here",
+            "sort_title_ascending", "sort_title_descending", "sort_date_added",
+            "sort_date_modified", "nothing_matches",
+        )
+        // Include additional Android locale aliases even when the language picker
+        // uses the canonical qualifier, especially the Traditional Chinese variants.
+        val qualifiers = setOf(tagToQualifier(tag)) +
+            if (tagToQualifier(tag) == "zh-rTW") setOf("zh-rHK", "b+zh+Hant") else emptySet()
+        for (qualifier in qualifiers) {
+            val localeFile = File(resDir, "values-$qualifier/strings.xml")
+            assertTrue("Missing Local Music catalogue for $qualifier", localeFile.isFile)
+            val missing = required - translatableKeys(parse(localeFile))
+            assertTrue("Local Music missing keys for $qualifier: $missing", missing.isEmpty())
+        }
+    }
+
+    @Test
     fun strings_containsAllBaseKeys() {
         val qualifier = tagToQualifier(tag)
         val localeFile = File(resDir, "values-$qualifier/strings.xml")

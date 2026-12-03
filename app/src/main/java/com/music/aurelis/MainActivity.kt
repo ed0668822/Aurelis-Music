@@ -9,6 +9,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import android.provider.MediaStore
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -1388,6 +1392,37 @@ private fun AurelisApp(
         if (appForeground) canReadLocal = LocalMediaRepository.hasStoragePermission(context)
     }
     var localReload by remember { mutableIntStateOf(0) }
+    var localScanRequested by remember { mutableStateOf(false) }
+    // Activate once, not every time Library becomes visible after a detail page.
+    LaunchedEffect(currentFeed, route) {
+        if (currentFeed == MainViewModel.Feed.LIBRARY || route == AppRoute.LocalMusicHome) {
+            localScanRequested = true
+        }
+    }
+    // MediaStore sends several notifications for one import. Coalesce them,
+    // keep the current list visible while refreshing, and release the observer.
+    DisposableEffect(context, canReadLocal, localScanRequested, hideTopPicks) {
+        if (!canReadLocal || (!localScanRequested && hideTopPicks)) {
+            onDispose { }
+        } else {
+            val handler = Handler(Looper.getMainLooper())
+            val refresh = Runnable { localReload++ }
+            val observer = object : ContentObserver(handler) {
+                override fun onChange(selfChange: Boolean) {
+                    handler.removeCallbacks(refresh)
+                    handler.postDelayed(refresh, 400L)
+                }
+            }
+            val resolver = context.contentResolver
+            val registered = runCatching {
+                resolver.registerContentObserver(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, true, observer)
+            }.isSuccess
+            onDispose {
+                handler.removeCallbacks(refresh)
+                if (registered) runCatching { resolver.unregisterContentObserver(observer) }
+            }
+        }
+    }
     val deviceSongs by produceState<List<Song>?>(
         initialValue = null,
         canReadLocal,
@@ -1395,16 +1430,12 @@ private fun AurelisApp(
         filterNonMusicAudio,
         savedDownloads,
         localReload,
+        localScanRequested,
         hideTopPicks,
     ) {
         if (!canReadLocal) value = null
-        else if (localReload > 0 || !hideTopPicks) value = LocalMediaRepository.getLocalMusic(context)
-    }
-    LaunchedEffect(currentFeed, route, canReadLocal) {
-        if (canReadLocal && deviceSongs == null &&
-            (currentFeed == MainViewModel.Feed.LIBRARY || route == AppRoute.LocalMusicHome)
-        ) {
-            localReload++
+        else if (localScanRequested || localReload > 0 || !hideTopPicks) {
+            value = LocalMediaRepository.getLocalMusic(context)
         }
     }
     val discovery = rememberAurelisDiscovery(
@@ -1426,7 +1457,6 @@ private fun AurelisApp(
         // Likewise for Library: a playlist created or a song liked since it
         // was last fetched is a change to exactly this page.
         if (currentFeed == MainViewModel.Feed.LIBRARY) {
-            localReload++
             viewModel.onLibraryShown()
         }
     }

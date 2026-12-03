@@ -543,15 +543,16 @@ internal fun rememberLocalMusicItems(
 ): LazyListScope.() -> Unit {
     val tab = folder.state.tab
     val reduceMotion by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
-    val songs = remember(deviceSongs, folder.sort) {
-        deviceSongs.orEmpty().filter { !it.localUri.isNullOrBlank() }
-            .distinctBy(Song::localUri).sortedForLibrary(folder.sort)
+    // Normalize the MediaStore snapshot once; changing sort does not repeat deduplication.
+    val availableSongs = remember(deviceSongs) {
+        deviceSongs.orEmpty().filter { !it.localUri.isNullOrBlank() }.distinctBy(Song::localUri)
     }
+    val songs = remember(availableSongs, folder.sort) { availableSongs.sortedForLibrary(folder.sort) }
     // Presentation only: a taste-ranked tap must still use the original queue order.
     val displayedSongs = if (tab == LocalFolderTab.SONGS && canRead) {
         rememberIntelligentLibrarySongs(songs)
     } else songs
-    val groups = rememberLocalFolderGroups("local:all", folder, tab, songs, query = "")
+    val groups = rememberLocalFolderGroups("local:all", folder, tab, availableSongs, query = "")
     val colors = MaterialTheme.colorScheme
     val sectionTint = Color.Transparent
     // Local library controls follow the neutral foreground, not the app accent.
