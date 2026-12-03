@@ -282,9 +282,10 @@ def final(spec):
     test = groups["test"]
     x = torch.from_numpy(vectors[test])
     baseline = F.normalize(x,dim=1).numpy()
-    results = []
+    results, parent_results = [], []
     selected_model, best_val = None, -1.
-    for sha256 in spec["checkpoint_hashes"]:
+    parent_hashes = spec.get("parent_checkpoints",[None]*len(spec["checkpoint_hashes"]))
+    for sha256,parent_sha in zip(spec["checkpoint_hashes"],parent_hashes,strict=True):
         checkpoint = torch.load(input_hash("checkpoint.pt",sha256),map_location="cpu",weights_only=True)
         if checkpoint["generation"]["data_sha"] != spec["data_sha"] or checkpoint["tags"] != tags:
             raise ValueError("Final checkpoint belongs to another feature corpus")
@@ -294,12 +295,29 @@ def final(spec):
         with torch.no_grad():
             _, z = candidate(x)
         results.append(compare(z.numpy(),baseline,labels[test],artists[test]))
+        if parent_sha:
+            parent = torch.load(input_hash("checkpoint.pt",parent_sha),map_location="cpu",weights_only=True)
+            generation = parent["generation"]
+            if generation["seed"] != checkpoint["generation"]["seed"] or generation["method"] != "balanced":
+                raise ValueError("Independent capacity comparison must use the frozen parent seed")
+            reference_model = Ranker(len(parent["tags"]),generation["method"],generation.get("width")).eval()
+            reference_model.load_state_dict(parent["best"]["state"])
+            with torch.inference_mode():
+                _, reference_vectors = reference_model(x)
+            parent_results.append(compare(z.numpy(),reference_vectors.numpy(),labels[test],artists[test]))
         val_score = checkpoint["best"]["metrics"]["ndcg10"]
         if val_score > best_val:
             selected_model,best_val = candidate,val_score
     report = {key:float(np.mean([row[key] for row in results])) for key in results[0]}
     report["passed"] = (min(row["lower95"] for row in results)>0 and report["delta_ndcg10"]>=.01
                         and report["delta_recall10"]>=-.01)
+    if parent_results:
+        parent_delta = float(np.mean([row["delta_ndcg10"] for row in parent_results]))
+        parent_recall_delta = float(np.mean([row["delta_recall10"] for row in parent_results]))
+        report["parent_comparison"] = dict(seeds=parent_results,delta_ndcg10=parent_delta,
+                                           delta_recall10=parent_recall_delta)
+        report["passed"] = (report["passed"] and min(row["lower95"] for row in parent_results)>0
+                            and parent_delta>=.005 and parent_recall_delta>=-.01)
     report.update(frozen_validation=reference,seeds=results, tracks=len(vectors),parameters=sum(p.numel() for p in selected_model.parameters()))
     if report["passed"]:
         torch.onnx.export(selected_model,x[:1],"candidate.onnx",opset_version=17,dynamo=False,
