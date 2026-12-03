@@ -1,0 +1,23 @@
+name: Aurelis external holdout inventory
+on:
+  pull_request:
+    paths:
+      - 'training/datasets/jamendo_inventory.py'
+      - '.github/workflows/aurelis-external-holdout.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: |
+          python -m pip install 'requests==2.32.5'
+          mkdir -p "$RUNNER_TEMP/jamendo"
+          root="https://raw.githubusercontent.com/MTG/mtg-jamendo-dataset/cafd8e20c265ed84f1e61f1c875327971f43a62f"
+          curl -fsSL --retry 2 --max-time 60 "$root/audio_licenses.txt" -o "$RUNNER_TEMP/jamendo/audio_licenses.txt"
+          curl -fsSL --retry 2 --max-time 60 "$root/data/raw_30s.tsv" -o "$RUNNER_TEMP/jamendo/raw_30s.tsv"
+          set -o pipefail
+          python training/datasets/jamendo_inventory.py "$RUNNER_TEMP/jamendo" | tee "$GITHUB_STEP_SUMMARY"
