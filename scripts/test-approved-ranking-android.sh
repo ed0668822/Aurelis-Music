@@ -13,9 +13,13 @@ adb install -r -t "${test_apks[0]}"
 adb shell dumpsys package "$pkg" | grep -F 'primaryCpuAbi=arm64-v8a'
 adb shell run-as "$pkg" mkdir -p files/ranking-verification
 trap 'adb shell run-as "$pkg" rm -rf files/ranking-verification || true' EXIT
-adb exec-in run-as "$pkg" tee files/ranking-verification/candidate.onnx < "$folder/candidate.onnx" > /dev/null
-adb exec-in run-as "$pkg" tee files/ranking-verification/fixture.json < "$folder/fixture.json" > /dev/null
-adb shell run-as "$pkg" sha256sum files/ranking-verification/candidate.onnx | grep -F "$hash"
+for file in candidate.onnx fixture.json; do
+  echo "Copying fixture $file without a PTY"
+  adb shell -T "run-as $pkg sh -c 'cat > files/ranking-verification/$file'" < "$folder/$file"
+done
+actual=$(adb shell run-as "$pkg" sha256sum files/ranking-verification/candidate.onnx | tr -d '\r')
+echo "Device ranker checksum: $actual"
+[[ ${actual%% *} == "$hash" ]]
 adb logcat -c
 adb shell am instrument -w -r \
   -e class 'com.music.aurelis.intelligence.RankingOnnxArm64Test#verifiedCandidateMatchesReferenceInArm64Apk' \

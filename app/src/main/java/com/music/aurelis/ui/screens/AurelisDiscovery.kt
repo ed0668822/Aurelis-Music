@@ -13,6 +13,8 @@ import com.music.aurelis.data.LocalGroups
 import com.music.aurelis.data.model.MoodGenreSection
 import com.music.aurelis.data.model.ShelfItem
 import com.music.aurelis.data.model.Song
+import com.music.aurelis.data.model.TopPickMood
+import com.music.aurelis.intelligence.AcousticTasteProfile
 import com.music.aurelis.data.model.UiState
 import com.music.aurelis.data.model.isUnresolvedSpotify
 import com.music.aurelis.data.settings.AppSettings
@@ -164,7 +166,35 @@ internal fun rememberAurelisDiscovery(
                 ranker.sourceRevision, home = true, candidates = ranking.orderById.size,
                 neural = intelligenceSnapshot.neural(budget.examples),
             )
+            val localEvidence = if (ranker == null) emptyList() else aiCandidates.asSequence()
+                .filter { !it.localUri.isNullOrBlank() && !ranker.isExplicitlyRejected(songKey(it)) }
+                .mapNotNull { song -> intelligenceSnapshot.tracks[songKey(song)]?.acoustic?.let { song to it } }
+                .take(850).toList()
+            val localMoods = listOf(TopPickMood.ENERGY, TopPickMood.RELAX).mapNotNull { mood ->
+                val matches = localEvidence.filter { (_, signal) ->
+                    val bpm = signal.bpm ?: return@filter false
+                    val dynamics = signal.dynamics ?: return@filter false
+                    if (mood == TopPickMood.ENERGY) bpm >= 115.0 && dynamics >= .40
+                    else bpm <= 105.0 && dynamics <= .40
+                }.map { it.first }
+                val ordered = IntelligenceFeedRanker.reorderHomeMix(matches, ranking).take(40)
+                ordered.takeIf { it.size >= 3 }?.let { mood to it }
+            }.toMap()
+            val seed = localEvidence.firstOrNull { (song, acoustic) ->
+                acoustic.approvedVector.isNotEmpty() && intelligenceSnapshot.tracks[songKey(song)]?.rating == 1
+            }
+            val similar = seed?.let { (song, acoustic) ->
+                val related = localEvidence.asSequence().filter { songKey(it.first) != songKey(song) }
+                    .mapNotNull { (candidate, other) ->
+                        AcousticTasteProfile.approvedSimilarity(acoustic.approvedVector, other.approvedVector)
+                            ?.takeIf { it >= .75 }?.let { candidate to it }
+                    }.sortedByDescending { it.second }.map { it.first }
+                    .distinctBy { it.artist.lowercase(java.util.Locale.ROOT) }.take(24).toList()
+                related.takeIf { it.size >= 3 }?.let { song to it }
+            }
             DailyPicksTaste(
+                localMoodMixes = localMoods,
+                localSimilar = similar,
                 artists = (if (model == null) artists else artists.sortedByDescending { model.boost(it, null) }).take(24),
                 albums = history?.albums.orEmpty().map { it.title }.take(24),
                 genres = genres,

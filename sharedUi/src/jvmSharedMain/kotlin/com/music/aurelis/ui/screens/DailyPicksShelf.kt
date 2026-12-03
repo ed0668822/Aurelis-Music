@@ -73,6 +73,8 @@ data class DailyPicksTaste(
     val genres: List<String> = emptyList(),
     val genreMixes: Map<String, List<Song>> = emptyMap(),
     val intelligenceMix: List<Song> = emptyList(),
+    val localMoodMixes: Map<TopPickMood, List<Song>> = emptyMap(),
+    val localSimilar: Pair<Song, List<Song>>? = null,
     val artistMixes: Map<String, List<Song>> = emptyMap(),
 )
 
@@ -185,9 +187,11 @@ internal fun DailyPicksShelf(
     val artistMixes = remember(taste.artistMixes, online) {
         taste.artistMixes.mapValues { it.value.availableForPicks(online) }.filterValues { it.size >= 3 }
     }
+    val localSimilar = taste.localSimilar
+    val localMoods = taste.localMoodMixes
     val showIntelligence = intelligenceMixTitle != null && playIntelligence != null && intelligenceMix.isNotEmpty()
     if (favoriteMix.isEmpty() && picks.featured.isEmpty() && genreMixes.isEmpty() &&
-        artistMixes.isEmpty() && !showIntelligence && playMood == null
+        artistMixes.isEmpty() && !showIntelligence && playMood == null && localSimilar == null && localMoods.isEmpty()
     ) return
 
     val sectionTitle = stringResource(Res.string.top_picks_for_you)
@@ -262,14 +266,24 @@ internal fun DailyPicksShelf(
             })
         }
     } else null
-    val moodCard: (@Composable (Dp) -> Unit)? = playMood?.let { play ->
+    val moodCard: (@Composable (Dp) -> Unit)? = if (playMood != null || localMoods.isNotEmpty()) {
         { width ->
-            val moods = TopPickMood.entries.filter { it.isCoreMood }
+            val moods = localMoods.keys.toList().ifEmpty { TopPickMood.entries.filter { it.isCoreMood } }
             val mood = moods[Math.floorMod(day, moods.size.toLong()).toInt()]
             val label = stringResource(mood.titleRes())
             PickBanner(width, label, madeForYou, "", mood.ordinal, onClick = {
                 expanded = false
-                play(mood, label)
+                val localQueue = localMoods[mood]
+                if (localQueue != null) play(localQueue, label) else playMood?.invoke(mood, label)
+            })
+        }
+    } else null
+    val similarCard: (@Composable (Dp) -> Unit)? = localSimilar?.let { (seed, tracks) ->
+        { width ->
+            val label = stringResource(Res.string.shelf_similar_to, seed.title)
+            PickBanner(width, label, libraryLabel, "", seed.videoId.hashCode(), onClick = {
+                expanded = false
+                play(tracks, label)
             })
         }
     }
@@ -283,7 +297,7 @@ internal fun DailyPicksShelf(
         }
         card
     }
-    val mixCards = listOfNotNull(intelligenceCard, mixCard) + genreCards + artistCards + listOfNotNull(moodCard)
+    val mixCards = listOfNotNull(intelligenceCard, similarCard, mixCard) + genreCards + artistCards + listOfNotNull(moodCard)
 
     Column(Modifier.padding(bottom = 24.dp)) {
         Row(

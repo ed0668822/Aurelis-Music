@@ -160,10 +160,16 @@ internal class PreparedMusicRanker internal constructor(
         exp(-(nowMs - event.atMs).coerceAtLeast(0) / 600_000.0)
 
     private fun transitionFit(current: AcousticSignature?, next: AcousticSignature?): Double {
-        val a = current?.bpm?.takeIf { it.isFinite() && it in 45.0..230.0 } ?: return 0.0
-        val b = next?.bpm?.takeIf { it.isFinite() && it in 45.0..230.0 } ?: return 0.0
+        val a = current?.bpm?.takeIf { it.isFinite() && it in 45.0..230.0 }
+        val b = next?.bpm?.takeIf { it.isFinite() && it in 45.0..230.0 }
+        val approved = if (current != null && next != null) {
+            AcousticTasteProfile.approvedSimilarity(current.approvedVector, next.approvedVector)
+                ?.let { 2.0 * it - 1.0 }
+        } else null
+        if (a == null || b == null) return approved?.times(.3) ?: 0.0
         val octave = log2(a / b)
         val alignedOctave = octave.roundToInt().coerceIn(-1, 1)
-        return (1.0 - abs(octave - alignedOctave) / 0.18).coerceIn(-1.0, 1.0)
+        val tempo = (1.0 - abs(octave - alignedOctave) / 0.18).coerceIn(-1.0, 1.0)
+        return if (approved == null) tempo else .7 * tempo + .3 * approved
     }
 }
