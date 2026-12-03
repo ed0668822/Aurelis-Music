@@ -38,7 +38,8 @@ export function send(ws, payload) {
   ws.send(JSON.stringify(payload));
 }
 export class Party {
-  constructor(code, options) {
+  constructor(code, options, origin = avatarOrigin) {
+    this.avatarOrigin = origin;
     this.code = code;
     this.createdAtMs = Date.now();
     this.capacity = options.maxMembers ?? 5;
@@ -63,7 +64,7 @@ export class Party {
     const you = {
       ...profile,
       memberId,
-      avatarUrl: avatar ? `${avatarOrigin}/api/parties/${this.code}/avatars/${memberId}` : null,
+      avatarUrl: avatar ? `${this.avatarOrigin}/api/parties/${this.code}/avatars/${memberId}` : null,
       isHost: !this.slots.size,
       connected: false,
       joinedAtMs: Date.now(),
