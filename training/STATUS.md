@@ -18,8 +18,6 @@
 
 Notebook activo: [v1 de emmanuel503xd/aurelis-intelligence-trial-7efd3406121fb03291e5](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-trial-7efd3406121fb03291e5/output) · QUEUED
 
-Evaluación CPU en paralelo: [v1 de emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b/output) · ACCEPTED
-
 ## Salidas comprobadas
 
 - recover · [v1 de emmanuel503xd/aurelis-intelligence-recover-ab4dbe516f104a12082b](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-recover-ab4dbe516f104a12082b/output) · grabaciones 127 · época 4 · parámetros 105525 · nDCG@10 0.49045079236808425 · referencia 0.491627984167277 · checkpoint 04b0800b98b00112513ccb04a1c20199928e9ff61996f8035bbf55ed9cd09fbf
@@ -32,13 +30,17 @@ Evaluación CPU en paralelo: [v1 de emmanuel503xd/aurelis-intelligence-batch-c31
 - trial · [v1 de emmanuel503xd/aurelis-intelligence-batch-223147acd395a608bde5](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-223147acd395a608bde5/output) · grabaciones 1000 · época 15 · parámetros 156770 · nDCG@10 0.45389634268462337 · referencia 0.4485227913146227 · checkpoint 43f929bb191f28987f25134e79ccd18c53438cf10a3e21ec993d53df9f0d25cf
 - trial · [v1 de emmanuel503xd/aurelis-intelligence-batch-223147acd395a608bde5](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-223147acd395a608bde5/output) · grabaciones 1000 · época 23 · parámetros 156770 · nDCG@10 0.4544213777793903 · referencia 0.4485227913146227 · checkpoint 5cc393634df4dc26b76ef9972785ed254ddca1a5282756a9873a72ddfbc5ef24
 - trial · [v1 de emmanuel503xd/aurelis-intelligence-batch-223147acd395a608bde5](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-223147acd395a608bde5/output) · grabaciones 1000 · época 14 · parámetros 156770 · nDCG@10 0.45196818457765353 · referencia 0.4485227913146227 · checkpoint a140790a5d94596ec00d44c61d4d7dd712649bded7c19fa42deba4d5184a80f9
+- batch · [v1 de emmanuel503xd/aurelis-intelligence-batch-e67d78f19f23a13a155e](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-e67d78f19f23a13a155e/output) · grabaciones 1000 · época — · parámetros — · nDCG@10 — · referencia — · checkpoint —
 - trial · [v1 de emmanuel503xd/aurelis-intelligence-batch-e67d78f19f23a13a155e](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-e67d78f19f23a13a155e/output) · grabaciones 1000 · época 36 · parámetros 156770 · nDCG@10 0.4717468854924279 · referencia 0.4485227913146227 · checkpoint da3353f5b0bbec2ce8a1e9894f8a875ac93a13579c69f9d1d2131bd3d0fca298
 - trial · [v1 de emmanuel503xd/aurelis-intelligence-batch-e67d78f19f23a13a155e](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-e67d78f19f23a13a155e/output) · grabaciones 1000 · época 39 · parámetros 156770 · nDCG@10 0.470335766426656 · referencia 0.4485227913146227 · checkpoint 9ec6132748a209911a31fecc19e7696dedff6a20b21d67c81f4cfdf5077fd7a6
 - trial · [v1 de emmanuel503xd/aurelis-intelligence-batch-e67d78f19f23a13a155e](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-e67d78f19f23a13a155e/output) · grabaciones 1000 · época 36 · parámetros 156770 · nDCG@10 0.4713580261139916 · referencia 0.4485227913146227 · checkpoint f9679d21155590b6058d31c9807a6f5c85154dfed9a23a488e8664f0fbd95d25
-- batch · [v1 de emmanuel503xd/aurelis-intelligence-batch-e67d78f19f23a13a155e](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-e67d78f19f23a13a155e/output) · grabaciones 1000 · época — · parámetros — · nDCG@10 — · referencia — · checkpoint —
+- trial · [v1 de emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b/output) · grabaciones 1000 · época 35 · parámetros 156770 · nDCG@10 0.4992105387048976 · referencia 0.4485227913146227 · checkpoint 008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb
+- trial · [v1 de emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b/output) · grabaciones 1000 · época 38 · parámetros 156770 · nDCG@10 0.49330929086929165 · referencia 0.4485227913146227 · checkpoint 681160a7bec35968474b5804fcb6ceadb27ecea5e6cbe711b456facfcd516e31
+- trial · [v1 de emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b/output) · grabaciones 1000 · época 35 · parámetros 156770 · nDCG@10 0.4997795657645079 · referencia 0.4485227913146227 · checkpoint 3d8468a2706bd0ef117030504d9995683fc59e416053f6554c781ac6b819f772
+- batch · [v1 de emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-batch-c31e209ec85bf252b44b/output) · grabaciones 1000 · época — · parámetros — · nDCG@10 — · referencia — · checkpoint —
 
 [Recuperación automática verificada](https://github.com/ed0668822/Aurelis-Music/actions/runs/47040161874)
 
 [Envío automático de la siguiente etapa](https://github.com/ed0668822/Aurelis-Music/actions/runs/47040163405)
 
-[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47105133869)
+[Última ejecución de control](https://github.com/ed0668822/Aurelis-Music/actions/runs/47105493300)
