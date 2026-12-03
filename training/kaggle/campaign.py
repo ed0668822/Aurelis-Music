@@ -121,7 +121,7 @@ def fetch_outputs(job, dest):
                  "features.npz", "candidate.onnx", "partitions.json"}
     if job["spec"]["kind"] == "context":
         permitted |= {"context_labels.json", *[f"checkpoint-{seed}.pt" for seed in job["spec"]["seeds"]]}
-    if job["spec"]["kind"] == "batch":
+    if job["spec"]["kind"] in {"batch", "refine"}:
         permitted |= {f"checkpoint-{run['seed']}.pt" for run in job["spec"]["trials"]}
     for line in (dest / "SHA256SUMS").read_text().splitlines():
         digest, name = line.split()
@@ -140,6 +140,7 @@ def fetch_outputs(job, dest):
         "trial": {"checkpoint.pt"},
         "batch": set(),
         "probe": set(),
+        "refine": {f"checkpoint-{trial['seed']}.pt" for trial in job["spec"]["trials"]},
         "context": ({f"checkpoint-{seed}.pt" for seed in job["spec"].get("seeds",[])}
                     | ({"candidate.onnx","context_labels.json"} if result.get("passed") else set())),
         "final": {"candidate.onnx"} if result.get("passed") else set(),
@@ -178,6 +179,10 @@ def fetch_outputs(job, dest):
             or any(item["passed"] and item.get("tracks") != job["spec"]["target"] for item in checks)
             or set(sums) != {"campaign_result.json"}):
             raise Blocked("Compact CPU preflight report differs from its immutable plan")
+    if job["spec"]["kind"] == "refine":
+        from scale_policy import verify_refinement
+        if not verify_refinement(job["spec"], result, sums):
+            raise Blocked("Low-rate refinement report disagrees with its frozen plan")
     if job["spec"]["kind"] == "context":
         validation = result.get("validation") or []
         if [item.get("seed") for item in validation] != job["spec"]["seeds"] or result.get("tracks") != job["spec"]["target"]:

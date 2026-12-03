@@ -11,6 +11,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"models"))
 from ranking import Ranker, warm_start, compare
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"kaggle"))
 from ranking_probe import probe
+from ranking_refine import run_seed
 
 
 def main():
@@ -58,6 +59,24 @@ def main():
     assert metrics["delta_ndcg10"] == 0.0
     assert metrics["fold_tracks"] == 8
     assert metrics["queries"] == 8
+    import os
+    with TemporaryDirectory() as directory:
+        checkpoint = Path(directory)/"parent.pt"
+        torch.save(dict(generation=dict(method="balanced",seed=2601),
+                        tags=tags,best=dict(state=parent.state_dict())),checkpoint)
+        original = checkpoint.read_bytes()
+        cwd = Path.cwd()
+        try:
+            os.chdir(directory)
+            with patch("ranking_refine.input_hash",return_value=checkpoint), patch("ranking.input_hash",return_value=checkpoint):
+                result = run_seed(dict(target=48,epochs=12,learning_rate=.00003,data_sha="fixture"),
+                    dict(seed=2601,warm_sha="fixture"),(vectors,labels,artists,groups,tags))
+            assert result["optimizer_steps"] == 12
+            assert result["history"][0]["epoch"] == 0
+            assert result["candidate_vs_parent"]["fold_tracks"] == 8
+            assert checkpoint.read_bytes() == original
+        finally:
+            os.chdir(cwd)
 
 
 if __name__=="__main__":

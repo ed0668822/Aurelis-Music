@@ -41,7 +41,7 @@ jobs:
       - name: Check for changes that require model or audio smoke tests
         id: smoke
         run: |
-          if ! git diff --quiet HEAD^1 HEAD -- training/models/ranking.py training/kaggle/ranking_probe.py training/tests/probe_ranking_transfer.py; then
+          if ! git diff --quiet HEAD^1 HEAD -- training/models/ranking.py training/kaggle/ranking_probe.py training/kaggle/ranking_refine.py training/tests/probe_ranking_transfer.py; then
             echo 'ranker=true' >> "$GITHUB_OUTPUT"
           fi
           if ! git diff --quiet HEAD^1 HEAD -- training/datasets training/preprocessing training/kaggle/prepare.py training/tests/probe_fma_large_reader.py training/configs/pilot-requirements.txt; then

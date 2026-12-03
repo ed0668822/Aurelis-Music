@@ -5,7 +5,7 @@ from campaign_policy import completed
 
 
 def review_blocked(cfg, kind, now, timeout):
-    if kind not in {"trial","batch","context","prepare","recover","probe"} or not cfg.get("review_window"):
+    if kind not in {"trial","batch","context","prepare","recover","probe","refine"} or not cfg.get("review_window"):
         return False
     window = cfg["review_window"]
     start,end = (datetime.fromisoformat(window[key].replace("Z","+00:00")) for key in ("starts","ends"))

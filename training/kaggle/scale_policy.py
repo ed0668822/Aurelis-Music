@@ -1,5 +1,6 @@
 """Freeze the first holdout submission and prepare expansion without reading it."""
 from statistics import mean
+from math import isfinite
 
 from campaign_policy import completed, policy_result
 from operating_policy import context_job, usable_expansion
@@ -122,6 +123,68 @@ def compact_recovery_spec(state, cfg, spec, failed):
     return None
 
 
+def low_rate_job(state, cfg, data, parents):
+    """One distinct experiment after a completed rejected compact cohort."""
+    request = cfg.get("low_rate_refinement") or {}
+    previous = state["jobs"].get(request.get("after"), {})
+    if (not request or previous.get("status") != "COMPLETE"
+        or previous.get("spec", {}).get("kind") != "batch"
+        or previous.get("spec", {}).get("target") != data["result"]["tracks"]
+        or previous.get("spec", {}).get("retry_of") is None
+        or state.get("reason") == "Paused by maintainer"
+        or completed(state, "refine", after=request["after"])
+        or (state.get("parallel_failure") or {}).get("spec", {}).get("kind") == "refine"):
+        return None
+    rejected = cohort(state, cfg, data["result"]["tracks"], "balanced", 256)
+    if (len(rejected) != len(cfg["seeds"]) or approves_capacity(rejected, cfg)
+        or [row["id"] for row in rejected] != [f"{request['after']}-{seed}" for seed in cfg["seeds"]]):
+        return None
+    if [row["spec"]["seed"] for row in parents] != cfg["seeds"]:
+        return None
+    return dict(kind="refine", purpose="low-rate-validation", after=request["after"],
+                target=data["result"]["tracks"], data_sha=data["sha256"]["features.npz"],
+                sources=list(dict.fromkeys([data["ref"], *[row["ref"] for row in parents]])),
+                trials=[dict(seed=row["spec"]["seed"], warm_sha=row["sha256"]["checkpoint.pt"])
+                        for row in parents], device="cpu", epochs=12, learning_rate=0.00003,
+                refines_rejected_width=cfg["capacity_recovery"]["width"],
+                minimum_delta=cfg["minimum_delta"], maximum_recall_loss=cfg["maximum_recall_loss"])
+
+
+def verify_refinement(spec, result, sums):
+    rows = result.get("results")
+    if (result.get("device") != "cpu" or result.get("tracks") != spec["target"]
+        or result.get("learning_rate") != spec["learning_rate"]
+        or result.get("epochs") != spec["epochs"] or not isinstance(rows, list)
+        or len(rows) != len(spec["trials"])
+        or set(sums) != {"campaign_result.json", *[f"checkpoint-{t['seed']}.pt" for t in spec["trials"]]}):
+        return False
+    metrics = ("ndcg10", "recall10", "delta_ndcg10", "delta_recall10",
+               "lower95", "upper95", "recall_lower95", "recall_upper95")
+    for row, trial in zip(rows, spec["trials"], strict=True):
+        if (row.get("seed") != trial["seed"] or row.get("parent_sha") != trial["warm_sha"]
+            or row.get("epoch") != spec["epochs"] or type(row.get("best_epoch")) is not int
+            or not 0 <= row["best_epoch"] <= row["epoch"]
+            or type(row.get("optimizer_steps")) is not int or row["optimizer_steps"] <= 0):
+            return False
+        for name in ("epoch_zero_vs_ced", "candidate_vs_ced", "candidate_vs_parent"):
+            values = row.get(name, {})
+            if any(type(values.get(k)) not in (int, float) or not isfinite(values[k]) for k in metrics):
+                return False
+            if values.get("fold_tracks") != result.get("validation_tracks"):
+                return False
+    return True
+
+
+def refinement_passes(result, spec):
+    rows = []
+    for row in result["results"]:
+        parent = row["candidate_vs_parent"]
+        rows.append({"result": dict(row["candidate_vs_ced"],
+                         parent_delta_ndcg10=parent["delta_ndcg10"],
+                         parent_delta_recall10=parent["delta_recall10"], parent_lower95=parent["lower95"])})
+    return approves_capacity(rows, spec)
+
+
 def jobs_for(state, cfg):
     plan = state["acceleration_plan"]
     settings = cfg["acceleration"]
@@ -151,6 +214,11 @@ def jobs_for(state, cfg):
     refinement = compact_refinement(state, cfg, previous["result"]["tracks"])
     # Do not compare an already completed wider cohort against a different parent.
     # Only one compact alternative is authorized; the original promotion gate stays intact.
+    if refinement:
+        alternative = low_rate_job(state, cfg, previous, selected)
+        if alternative:
+            yield "parallel", alternative
+            return
     widths = [refinement[0]] if refinement else settings["widths"]
     for width in widths:
         latest = cohort(state,cfg,previous["result"]["tracks"],settings["selection"],width)
@@ -252,6 +320,17 @@ def stage_status(state, cfg):
             state.update(armed=False, phase="complete")
             refinement = compact_refinement(state, cfg, last["tracks"]) if last else None
             if refinement:
+                low_rate = completed(state, "refine", after=(cfg.get("low_rate_refinement") or {}).get("after"))
+                if low_rate:
+                    job = low_rate[0]
+                    state["reason"] = ("Low-rate validation gate passed; independent evaluation required before promotion"
+                                       if refinement_passes(job["result"], job["spec"]) else
+                                       "Low-rate refinement rejected on validation; approved ranking retained")
+                    return
+                failure = state.get("parallel_failure") or {}
+                if failure.get("spec", {}).get("kind") == "refine":
+                    state["reason"] = "Low-rate notebook stopped; approved ranking retained without retry"
+                    return
                 rows = cohort(state, cfg, last["tracks"], cfg["acceleration"]["selection"], refinement[0])
                 if rows and not approves_capacity(rows, cfg):
                     # Retain the old failure in history; it does not describe a

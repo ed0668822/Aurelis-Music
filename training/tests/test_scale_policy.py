@@ -3,7 +3,7 @@ from pathlib import Path
 import unittest
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"kaggle"))
-from scale_policy import approves_capacity, finished_campaign_capacity, holdout, initial_plan, jobs_for, stage_status
+from scale_policy import approves_capacity, finished_campaign_capacity, holdout, initial_plan, jobs_for, stage_status, low_rate_job, refinement_passes, verify_refinement
 
 
 class ScalePolicyTests(unittest.TestCase):
@@ -178,3 +178,12 @@ class ScalePolicyTests(unittest.TestCase):
         self.assertEqual(final["checkpoint_hashes"],["compact"])
         self.assertEqual(final["parent_checkpoints"],["parent"])
         self.assertEqual(final["purpose"],"expanded-ranking")
+
+    def test_low_rate_promotion_preserves_existing_gate(self):
+        spec = dict(minimum_delta=.01, maximum_recall_loss=.01)
+        ced = dict(ndcg10=.50, delta_ndcg10=.04, delta_recall10=0., lower95=.01)
+        parent = dict(delta_ndcg10=.006, delta_recall10=0., lower95=.001)
+        result = dict(results=[dict(candidate_vs_ced=ced, candidate_vs_parent=parent)]*3)
+        self.assertTrue(refinement_passes(result,spec))
+        parent["lower95"] = 0.
+        self.assertFalse(refinement_passes(result,spec))
