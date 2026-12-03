@@ -6,6 +6,7 @@ on:
   pull_request:
     paths:
       - 'training/**'
+      - 'app/src/androidTest/java/com/music/aurelis/intelligence/RankingOnnxArm64Test.kt'
       - '.github/workflows/*kaggle*.yml'
       - '.github/workflows/neural-pilot-check.yml'
 permissions:
@@ -26,3 +27,30 @@ jobs:
           if ! command -v ffmpeg; then sudo apt-get update -qq && sudo apt-get install -y ffmpeg; fi
           python training/datasets/fma.py --per-genre 1
           python training/preprocessing/features.py
+
+  android-ranking:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 2
+      - name: Check for changes to the ranking device test
+        id: paths
+        run: |
+          if ! git diff --quiet HEAD^1 HEAD -- app/src/androidTest/java/com/music/aurelis/intelligence/RankingOnnxArm64Test.kt; then
+            echo 'ranking=true' >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/setup-java@v5
+        if: steps.paths.outputs.ranking == 'true'
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+        if: steps.paths.outputs.ranking == 'true'
+      - name: Compile the ARM64 instrumentation APK
+        if: steps.paths.outputs.ranking == 'true'
+        run: |
+          bash scripts/prepare-android-ndk.sh
+          ./gradlew :app:assembleDevDebugAndroidTest --build-cache -Paurelis.abis=arm64-v8a
