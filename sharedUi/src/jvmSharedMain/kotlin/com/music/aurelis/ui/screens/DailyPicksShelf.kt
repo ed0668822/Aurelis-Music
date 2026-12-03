@@ -27,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -72,6 +73,7 @@ data class DailyPicksTaste(
     val genres: List<String> = emptyList(),
     val genreMixes: Map<String, List<Song>> = emptyMap(),
     val intelligenceMix: List<Song> = emptyList(),
+    val artistMixes: Map<String, List<Song>> = emptyMap(),
 )
 
 private data class DailyPicks(
@@ -175,8 +177,18 @@ internal fun DailyPicksShelf(
             localAlbums, day, taste,
         )
     }
-    val showIntelligence = intelligenceMixTitle != null && playIntelligence != null && taste.intelligenceMix.isNotEmpty()
-    if (favorites.isEmpty() && picks.featured.isEmpty() && taste.genreMixes.isEmpty() && !showIntelligence && playMood == null) return
+    val favoriteMix = remember(favorites, online) { favorites.availableForPicks(online) }
+    val intelligenceMix = remember(taste.intelligenceMix, online) { taste.intelligenceMix.availableForPicks(online) }
+    val genreMixes = remember(taste.genreMixes, online) {
+        taste.genreMixes.mapValues { it.value.availableForPicks(online) }.filterValues { it.size >= 3 }
+    }
+    val artistMixes = remember(taste.artistMixes, online) {
+        taste.artistMixes.mapValues { it.value.availableForPicks(online) }.filterValues { it.size >= 3 }
+    }
+    val showIntelligence = intelligenceMixTitle != null && playIntelligence != null && intelligenceMix.isNotEmpty()
+    if (favoriteMix.isEmpty() && picks.featured.isEmpty() && genreMixes.isEmpty() &&
+        artistMixes.isEmpty() && !showIntelligence && playMood == null
+    ) return
 
     val sectionTitle = stringResource(Res.string.top_picks_for_you)
     val showAll = stringResource(Res.string.show_all)
@@ -185,8 +197,8 @@ internal fun DailyPicksShelf(
     val libraryLabel = stringResource(Res.string.shelf_from_your_library)
     val playlistLabel = stringResource(Res.string.playlist_action)
     val albumLabel = stringResource(Res.string.top_pick_album)
-    val artists = remember(favorites) {
-        favorites.asSequence().map { it.artist }.filter { it.isNotBlank() }.distinct().take(3).joinToString(", ")
+    val artists = remember(favoriteMix) {
+        favoriteMix.asSequence().map { it.artist }.filter { it.isNotBlank() }.distinct().take(3).joinToString(", ")
     }
     val releaseLabel = stringResource(Res.string.shelf_new_releases)
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -217,16 +229,16 @@ internal fun DailyPicksShelf(
             AlbumPickCard(width, card, label, onClick, onLongClick)
         }
     }
-    val mixCard: (@Composable (Dp) -> Unit)? = if (favorites.isNotEmpty()) {
+    val mixCard: (@Composable (Dp) -> Unit)? = if (favoriteMix.isNotEmpty()) {
         { width ->
             PickBanner(width, mix, madeForYou, artists, 0, onClick = {
                 expanded = false
-                play(favorites, mix)
+                play(favoriteMix, mix)
             })
         }
     } else null
 
-    val genreCards: List<@Composable (Dp) -> Unit> = taste.genreMixes.map { (genre, songs) ->
+    val genreCards: List<@Composable (Dp) -> Unit> = genreMixes.map { (genre, songs) ->
         val label: @Composable (Dp) -> Unit = { width ->
             val artistsInMix = remember(songs) {
                 songs.map(Song::artist).filter { it.isNotBlank() }.distinct().take(3).joinToString(", ")
@@ -241,12 +253,12 @@ internal fun DailyPicksShelf(
     val intelligenceCard: (@Composable (Dp) -> Unit)? = if (showIntelligence) {
         { width ->
             val label = requireNotNull(intelligenceMixTitle)
-            val mixArtists = remember(taste.intelligenceMix) {
-                taste.intelligenceMix.map(Song::artist).filter { it.isNotBlank() }.distinct().take(3).joinToString(", ")
+            val mixArtists = remember(intelligenceMix) {
+                intelligenceMix.map(Song::artist).filter { it.isNotBlank() }.distinct().take(3).joinToString(", ")
             }
             PickBanner(width, label, madeForYou, mixArtists, label.hashCode(), onClick = {
                 expanded = false
-                playIntelligence?.invoke(taste.intelligenceMix, label)
+                playIntelligence?.invoke(intelligenceMix, label)
             })
         }
     } else null
@@ -261,7 +273,17 @@ internal fun DailyPicksShelf(
             })
         }
     }
-    val mixCards = listOfNotNull(intelligenceCard, mixCard) + genreCards + listOfNotNull(moodCard)
+    val artistCards: List<@Composable (Dp) -> Unit> = artistMixes.map { (artist, tracks) ->
+        val card: @Composable (Dp) -> Unit = { width ->
+            val label = stringResource(Res.string.top_pick_featuring, artist)
+            PickBanner(width, artist, label, "", artist.hashCode(), onClick = {
+                expanded = false
+                play(tracks, artist)
+            })
+        }
+        card
+    }
+    val mixCards = listOfNotNull(intelligenceCard, mixCard) + genreCards + artistCards + listOfNotNull(moodCard)
 
     Column(Modifier.padding(bottom = 24.dp)) {
         Row(
@@ -285,42 +307,47 @@ internal fun DailyPicksShelf(
         },
         sheetMaxWidth = 720.dp,
     ) {
-        LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            item {
-                Text(if (allReleases) releaseLabel else sectionTitle,
-                    Modifier.padding(horizontal = PAGE_GUTTER).semantics { heading() },
-                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            }
-            if (allReleases) {
+        key(allReleases) {
+            LazyColumn(contentPadding = PaddingValues(bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 item {
-                    TextButton(onClick = { allReleases = false }, modifier = Modifier.padding(horizontal = PAGE_GUTTER)) {
-                        Text(sectionTitle)
+                    Text(if (allReleases) releaseLabel else sectionTitle,
+                        Modifier.padding(horizontal = PAGE_GUTTER).semantics { heading() },
+                        style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                }
+                if (allReleases) {
+                    item {
+                        TextButton(onClick = { allReleases = false }, modifier = Modifier.padding(horizontal = PAGE_GUTTER)) {
+                            Text(sectionTitle)
+                        }
                     }
-                }
-                items(picks.releases, key = { requireNotNull(it.browseId) }) { release ->
-                    Row(Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER)) {
-                        collectionCard(release, 240.dp)
+                    items(picks.releases, key = { requireNotNull(it.browseId) }) { release ->
+                        Row(Modifier.fillMaxWidth().padding(horizontal = PAGE_GUTTER)) {
+                            collectionCard(release, 240.dp)
+                        }
                     }
-                }
-            } else {
-                if (mixCards.isNotEmpty()) item {
-                    Text(madeForYou, Modifier.padding(horizontal = PAGE_GUTTER).semantics { heading() },
-                        style = MaterialTheme.typography.titleMedium)
-                    PicksRow(emptyList(), mixCards, collectionCard)
-                }
-                if (picks.libraryAlbums.isNotEmpty()) item {
-                    PicksGroup(libraryLabel, picks.libraryAlbums, collectionCard)
-                }
-                if (picks.releases.isNotEmpty()) item {
-                    PicksGroup(releaseLabel, picks.releases.take(6), collectionCard) { allReleases = true }
-                }
-                if (picks.provider.isNotEmpty()) item {
-                    PicksGroup("YouTube Music", picks.provider, collectionCard)
+                } else {
+                    if (mixCards.isNotEmpty()) item {
+                        Text(madeForYou, Modifier.padding(horizontal = PAGE_GUTTER).semantics { heading() },
+                            style = MaterialTheme.typography.titleMedium)
+                        PicksRow(emptyList(), mixCards, collectionCard)
+                    }
+                    if (picks.libraryAlbums.isNotEmpty()) item {
+                        PicksGroup(libraryLabel, picks.libraryAlbums, collectionCard)
+                    }
+                    if (picks.releases.isNotEmpty()) item {
+                        PicksGroup(releaseLabel, picks.releases.take(6), collectionCard) { allReleases = true }
+                    }
+                    if (picks.provider.isNotEmpty()) item {
+                        PicksGroup("YouTube Music", picks.provider, collectionCard)
+                    }
                 }
             }
         }
     }
 }
+
+private fun List<Song>.availableForPicks(online: Boolean): List<Song> =
+    if (online) this else filter { !it.localUri.isNullOrBlank() }
 
 @Composable
 private fun PicksGroup(

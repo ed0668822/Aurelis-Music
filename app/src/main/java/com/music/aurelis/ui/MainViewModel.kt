@@ -1966,6 +1966,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         val snapshotKey = feedListener()
         val generation = homeLoadGeneration.get()
         val recent = if (_signedIn.value) async { YtMusicRepository.homeRecentlyPlayed() } else null
+        val releases = async { YtMusicRepository.homeSupplement(YtMusicRepository.NEW_RELEASES_BROWSE_ID) }
         YtMusicRepository.home().onSuccess { feed ->
             if (!isCurrentHomeLoad(identity, generation)) return@onSuccess
             homeContinuation = feed.continuation
@@ -1976,6 +1977,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
         recent?.await()?.onSuccess { shelf ->
             if (isCurrentHomeLoad(identity, generation)) shelf?.let { publishHomeShelves(listOf(it), prepend = true) }
+        }
+        releases.await().onSuccess { shelves ->
+            if (isCurrentHomeLoad(identity, generation)) {
+                _homeNewReleases.value = shelves
+                publishHomeShelves(shelves)
+            }
         }
         if (isCurrentHomeLoad(identity, generation)) saveHome(snapshotKey)
     }

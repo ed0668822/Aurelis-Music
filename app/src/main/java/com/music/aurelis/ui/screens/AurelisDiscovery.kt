@@ -148,6 +148,17 @@ internal fun rememberAurelisDiscovery(
             }.take(3).toMap()
             val artists = (history?.artists.orEmpty().map { it.title } + favoriteSongsForPicks.map { it.artist })
                 .filter { it.isNotBlank() }.distinct()
+            val leadArtists = playable.groupBy { song ->
+                (ListeningStats.primaryArtist(song.artist) ?: song.artist).lowercase(java.util.Locale.ROOT)
+            }
+            val artistMixes = artists.asSequence()
+                .mapNotNull { artist ->
+                    val tracks = leadArtists[artist.lowercase(java.util.Locale.ROOT)].orEmpty()
+                    tracks.takeIf { it.size >= 3 }?.let {
+                        artist to IntelligenceFeedRanker.reorderHomeMix(it, ranking).take(40)
+                    }
+                }
+                .take(2).toMap()
             val model = if (useIntelligenceOnline) intelligenceSnapshot.model() else null
             if (ranker != null) IntelligenceMemory.evaluated(
                 ranker.sourceRevision, home = true, candidates = ranking.orderById.size,
@@ -158,6 +169,7 @@ internal fun rememberAurelisDiscovery(
                 albums = history?.albums.orEmpty().map { it.title }.take(24),
                 genres = genres,
                 genreMixes = mixes,
+                artistMixes = artistMixes,
                 intelligenceMix = ranking.mix,
             )
         }
