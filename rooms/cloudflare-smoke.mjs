@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import {randomUUID} from 'node:crypto';
+import {WebSocket} from 'ws';
+
+const origin='https://rooms.aurelis-together.workers.dev';
+const call=async(path,options={})=>{
+  const response=await fetch(origin+path,{...options,signal:AbortSignal.timeout(20000)});
+  assert.ok(response.ok, 'Unexpected HTTP '+response.status+' at '+path.split('/').at(-1));
+  return response.json();
+};
+const person=()=>({userId:randomUUID(),deviceId:randomUUID(),displayName:'CI synthetic'});
+const post=(path,b,token)=>call(path,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(b)});
+const connected=(membership)=>{
+  const socket=new WebSocket(origin.replace('https','wss')+'/ws/parties/'+membership.code,{headers:{Authorization:'Bearer '+membership.token}});
+  return new Promise((resolve,reject)=>{
+    const timer=setTimeout(()=>{socket.terminate();reject(new Error('Welcome timeout'));},10000);
+    socket.once('error',err=>{clearTimeout(timer);reject(err);});
+    socket.on('message',raw=>{const frame=JSON.parse(raw);if(frame.type==='welcome'){clearTimeout(timer);resolve(socket);}});
+  });
+};
+assert.equal((await call('/healthz')).provider,'cloudflare');
+const memberships=[], sockets=[];
+try {
+  const host=await post('/api/parties',{...person(),maxMembers:2}); memberships.push(host);
+  assert.match(host.code,/^0[A-Z2-9]{5}$/);
+  const guest=await post('/api/parties/'+host.code+'/join',person());memberships.push(guest);
+  assert.equal(guest.code,host.code);
+  sockets.push(await connected(host),await connected(guest));
+  const metrics=await call('/metrics');
+  assert.deepEqual(Object.keys(metrics).sort(),['activeRooms','connectedMembers']);
+  assert.ok(metrics.activeRooms>=1 && metrics.connectedMembers>=2);
+  const first=sockets.shift();first.close();
+  await new Promise(resolve=>first.once('close',resolve));
+  sockets.push(await connected(host));
+  const preview=await call('/api/parties/'+host.code+'/preview');
+  assert.equal(preview.memberCount,2);
+  console.log('Cloudflare room create, join, websocket, rejoin and aggregate metrics verified.');
+} finally {
+  for(const socket of sockets)socket.close();
+  for(const membership of memberships)await post('/api/parties/'+membership.code+'/leave',{},membership.token).catch(()=>{});
+}
