@@ -40,17 +40,9 @@ Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73c
 - Decisión: FMA small/medium added 1 eligible recording; minimum 12. No training notebook was submitted. The approved 156,770-parameter head remains selected.
 - Referencias: 156770 parámetros aprobados, 161139 en comparación, nDCG@10 de validación 0.50149
 - Notebook: [v1 de emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf/output)
-- [android](https://github.com/ed0668822/Aurelis-Music/actions/runs/47216657107) · conclusion=success, Prepare Android SDK and ARM64 APKs=success, Run Android unit tests with ARM64 build settings=success, Numerical parity of the ARM64 APK through the x86_64 Android emulator=success, physical_arm64=not_measured
+- [android](https://github.com/ed0668822/Aurelis-Music/actions/runs/47220175256) · conclusion=cancelled, physical_arm64=not_measured
 - [android_retest](https://github.com/ed0668822/Aurelis-Music/actions/runs/47216657107) · state=queued
 - [external](https://github.com/ed0668822/Aurelis-Music/actions/runs/47214092699) · minimum_artists_per_fold=64, previous_verified_recordings={'test': 51, 'validation': 45}, state=running
-
-## Integración Android del modelo aprobado
-
-- Respaldo `pre-integracion` verificado en `b67b7cb36e66b1338aa37314d5d1a8c3c59f2406`.
-- Los cambios de `e1474654e39e` conectan embeddings, caché persistente, perfil local, ranking y AutoMix con sus reglas. Letras usa metadatos disponibles y preferencias locales. El ONNX de 156.770 parámetros sigue en FP32 y la integración realiza cero pasos del optimizador.
-- SHA‑256 `5a95e4ccba5f1651f3a0bd40a671c1c9cf99a043d33d1ae8ea245c835b5c51c7`. [Prueba previa del APK ARM64 y paridad ONNX en emulador x86_64](https://github.com/ed0668822/Aurelis-Music/actions/runs/47216657107).
-- En esa prueba previa, la inferencia del modelo de ranking registró p50 de 1,219 ms y p95 de 3,966 ms. El PSS total del proceso fue 389.576 KiB antes y 495.075 KiB después. Queda pendiente la validación en un teléfono ARM64 físico.
-- [Validación de los cambios actuales](https://github.com/ed0668822/Aurelis-Music/actions/runs/47219054936). [Compilación y pruebas Android de los cambios actuales](https://github.com/ed0668822/Aurelis-Music/actions/runs/47219054928).
 
 ## Salidas comprobadas
 
