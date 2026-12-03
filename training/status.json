@@ -14,7 +14,7 @@
       ],
       "target": 1000
     },
-    "status": "INTENT",
+    "status": "ACCEPTED",
     "timeout_seconds": 21600
   },
   "armed": true,
