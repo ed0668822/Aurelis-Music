@@ -52,7 +52,7 @@ object JamInviteLink {
 
         val path = when {
             scheme == CUSTOM_SCHEME && host == CUSTOM_HOST -> APP_INVITE_PATH
-            scheme == "https" && host == ORIGIN.substringAfter("://") -> WEB_INVITE_PATH
+            scheme == "https" && host in listOf(ORIGIN, JamInvite.BACKUP_ORIGIN).map { it.substringAfter("://") } -> WEB_INVITE_PATH
             else -> return null
         }
         val match = path.matchEntire(uri.rawPath.orEmpty()) ?: return null
