@@ -19,6 +19,12 @@ const connected=(membership)=>{
   });
 };
 assert.equal((await call('/healthz')).provider,'cloudflare');
+const capacity=await call('/capacity');
+assert.equal(capacity.provider,'cloudflare');
+assert.equal(capacity.schemaVersion,1);
+assert.equal(capacity.roomLimit,40);
+assert.equal(capacity.acceptingNewRooms,capacity.allocatedRooms<capacity.roomLimit);
+assert.ok(Number.isSafeInteger(capacity.observedAtMs));
 const memberships=[], sockets=[];
 try {
   const host=await post('/api/parties',{...person(),maxMembers:2}); memberships.push(host);
