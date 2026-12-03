@@ -1,5 +1,21 @@
 {
-  "actions_run": "47105835476",
+  "acceleration_plan": {
+    "base": "7056b7e3ea6606074863",
+    "baseline_ndcg10": 0.4485227913146227,
+    "comparison": [
+      "3411a02d84e84c55c05d-2601",
+      "3411a02d84e84c55c05d-2602",
+      "3411a02d84e84c55c05d-2603"
+    ],
+    "comparison_ndcg10": 0.4955178536988784,
+    "selected": [
+      "c31e209ec85bf252b44b-2601",
+      "c31e209ec85bf252b44b-2602",
+      "c31e209ec85bf252b44b-2603"
+    ],
+    "validation_ndcg10": 0.4974331317795657
+  },
+  "actions_run": "47112124532",
   "active": {
     "created": "2026-12-03T11:09:49+00:00",
     "id": "7efd3406121fb03291e5",
@@ -1625,7 +1641,7 @@
     "validation": []
   },
   "quota_seconds": 107683,
-  "reason": "Training on the frozen licensed corpus",
+  "reason": "Balanced frozen by validation; independent test and corpus preparation can overlap",
   "reports": {},
   "schema": 1,
   "validated_progress_percent": 25.0
