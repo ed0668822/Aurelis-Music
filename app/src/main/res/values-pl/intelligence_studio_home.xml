@@ -1,9 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="studio_home_first_steps">Pierwsze kroki</string>
-    <string name="studio_home_guide">Słuchaj i oceniaj utwory, aby utworzyć lokalny profil. Te cele są wskazówką, a nie warunkiem treningu.</string>
-    <string name="studio_home_listen">Posłuchaj 10 utworów</string>
-    <string name="studio_home_rate">Oceń 3 utwory</string>
     <string name="studio_home_recent">Ostatnio zaktualizowane wspomnienia</string>
-    <string name="studio_home_ranking_pending">Dołączony model nie jest jeszcze używany do rankingu. Rekomendacje mogą korzystać z lokalnych preferencji.</string>
+    <string name="studio_home_ranking_pending">Zaimportuj akustyczny model rankingu w szczegółach technicznych. Lokalne sugestie mogą korzystać z Twojego profilu słuchania.</string>
+    <string name="studio_home_ranking_installed">Akustyczny model rankingu jest zainstalowany. Może pomóc znaleźć podobne utwory, gdy Aurelis analizuje ich dźwięk.</string>
+    <string name="studio_home_title">Studio</string>
+    <string name="studio_home_waiting_for_listens">Oczekiwanie na aktywność słuchania</string>
+    <string name="studio_home_profile_ready">Profil lokalny jest gotowy</string>
+    <string name="studio_home_storage_notice">Aurelis nie mogła odczytać lub zapisać niektórych preferencji słuchania. Otwórz Prywatność, aby zarządzać pamięcią lokalną.</string>
+    <string name="studio_home_model_status">Dostępność modelu</string>
+    <string name="studio_home_view_model">Zobacz model</string>
+    <string name="studio_home_build_profile">Słuchaj muzyki i oceniaj utwory, aby zacząć tworzyć profil lokalny.</string>
+    <string name="studio_home_recent_evaluations">Ostatnie analizy</string>
+    <string name="studio_home_no_evaluations">Brak analiz w tej sesji</string>
+    <string name="studio_home_counted_tracks">Utwory w tej analizie: %1$s</string>
+    <string name="studio_home_autoplay_state">Personalizacja: %1$s</string>
 </resources>

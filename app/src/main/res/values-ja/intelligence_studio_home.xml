@@ -1,9 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="studio_home_first_steps">はじめのステップ</string>
-    <string name="studio_home_guide">音楽を聴いて曲を評価し、端末内のプロフィールを作成しましょう。これらは目安であり、学習の必須条件ではありません。</string>
-    <string name="studio_home_listen">10曲聴く</string>
-    <string name="studio_home_rate">3曲評価する</string>
     <string name="studio_home_recent">最近更新された記憶</string>
-    <string name="studio_home_ranking_pending">同梱モデルはまだ順位付けに使われていません。おすすめには端末内の好みを利用できます。</string>
+    <string name="studio_home_ranking_pending">技術情報の画面から音響ランキングモデルをインポートできます。ローカルのおすすめにはリスニングプロフィールを使用できます。</string>
+    <string name="studio_home_ranking_installed">音響ランキングモデルをインストール済みです。Aurelis が音声を分析すると、似た曲を探すのに役立ちます。</string>
+    <string name="studio_home_title">スタジオ</string>
+    <string name="studio_home_waiting_for_listens">リスニングアクティビティを待機中</string>
+    <string name="studio_home_profile_ready">ローカルプロフィールの準備完了</string>
+    <string name="studio_home_storage_notice">Aurelis は一部のリスニング設定を読み込めなかったか、保存できませんでした。ローカルメモリはプライバシー画面で管理できます。</string>
+    <string name="studio_home_model_status">モデルの利用状況</string>
+    <string name="studio_home_view_model">モデルを表示</string>
+    <string name="studio_home_build_profile">音楽を聴いて曲を評価すると、ローカルプロフィールの作成が始まります。</string>
+    <string name="studio_home_recent_evaluations">最近の評価</string>
+    <string name="studio_home_no_evaluations">このセッションの評価はまだありません</string>
+    <string name="studio_home_counted_tracks">この評価の曲数：%1$s</string>
+    <string name="studio_home_autoplay_state">パーソナライズ：%1$s</string>
 </resources>

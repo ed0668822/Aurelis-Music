@@ -661,9 +661,13 @@ fun SettingsScreen(
         if (!pageMotionReduced) entrance.animateTo(1f, tween(if (showIntelligenceNav) 280 else if (lightSettingsMotion) 150 else 240))
     }
     val intelligenceNavHaze = remember { HazeState() }
+    val pageTitle = intelligencePage?.title ?: when (section) {
+        SettingsCategory.INTELLIGENCE -> R.string.studio_home_title
+        else -> section?.title ?: R.string.settings
+    }
     SettingsPageLayout(
         floatingFooterHaze = intelligenceNavHaze.takeIf { showIntelligenceNav },
-        title = stringResource(intelligencePage?.title ?: section?.title ?: R.string.settings),
+        title = stringResource(pageTitle),
         root = section == null && intelligencePage == null,
         scrollState = if (intelligencePage == null) scrollState else intelligenceDetailScroll,
         onNavigateBack = if (intelligencePage == null) onClose else closeIntelligencePage,
@@ -1272,8 +1276,11 @@ fun SettingsScreen(
         if (shows(SettingsCategory.INTELLIGENCE)) {
             val title = stringResource(R.string.intelligence_title)
             if (section == SettingsCategory.INTELLIGENCE) {
-                IntelligenceHubHeader(modelReady, aiState, intelligenceEnabled, studioReduceMotion, learned.revision.takeIf { learned.tracks.isNotEmpty() } ?: 0L)
-                StudioHomeOverview(learned, aiDiagnostics, studioReduceMotion,
+                IntelligenceHubHeader(aiState, intelligenceEnabled, studioReduceMotion,
+                    memoryRevision = if (learned.tracks.isNotEmpty()) learned.revision else 0L)
+                StudioHomeOverview(learned, aiDiagnostics, modelReady, intelligenceEnabled,
+                    personalizedAutoplay = intelligenceEnabled && autoplayEnabled && intelligenceAutoplay,
+                    reduceMotion = studioReduceMotion,
                     onProfile = { intelligencePage = IntelligenceSettingsPage.PROFILE },
                     onAutoPlay = {
                         intelligencePlaybackParent = null

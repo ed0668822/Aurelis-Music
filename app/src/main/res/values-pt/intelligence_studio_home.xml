@@ -1,9 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="studio_home_first_steps">Primeiros passos</string>
-    <string name="studio_home_guide">Ouve música e avalia faixas para criar o teu perfil local. Estas metas são uma orientação, não um requisito de treino.</string>
-    <string name="studio_home_listen">Ouve 10 faixas</string>
-    <string name="studio_home_rate">Avalia 3 faixas</string>
     <string name="studio_home_recent">Memórias atualizadas recentemente</string>
-    <string name="studio_home_ranking_pending">O modelo incluído ainda não é usado na classificação. As recomendações podem usar as preferências locais.</string>
+    <string name="studio_home_ranking_pending">Importe o modelo de classificação acústica nos detalhes técnicos. As sugestões locais podem usar o seu perfil de escuta.</string>
+    <string name="studio_home_ranking_installed">Modelo de classificação acústica instalado. Pode ajudar a encontrar faixas semelhantes à medida que o Aurelis analisa o áudio.</string>
+    <string name="studio_home_title">Estúdio</string>
+    <string name="studio_home_waiting_for_listens">A aguardar atividade de escuta</string>
+    <string name="studio_home_profile_ready">Perfil local pronto</string>
+    <string name="studio_home_storage_notice">O Aurelis não conseguiu ler ou guardar algumas preferências de escuta. Abra Privacidade para gerir a memória local.</string>
+    <string name="studio_home_model_status">Disponibilidade do modelo</string>
+    <string name="studio_home_view_model">Ver modelo</string>
+    <string name="studio_home_build_profile">Ouça música e avalie faixas para começar a criar o seu perfil local.</string>
+    <string name="studio_home_recent_evaluations">Avaliações recentes</string>
+    <string name="studio_home_no_evaluations">Ainda não há avaliações nesta sessão</string>
+    <string name="studio_home_counted_tracks">Faixas nesta avaliação: %1$s</string>
+    <string name="studio_home_autoplay_state">Personalização: %1$s</string>
 </resources>

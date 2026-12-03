@@ -1,9 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="studio_home_first_steps">İlk adımlar</string>
-    <string name="studio_home_guide">Yerel profilini oluşturmak için müzik dinle ve şarkıları değerlendir. Bu hedefler eğitim şartı değil, bir rehberdir.</string>
-    <string name="studio_home_listen">10 şarkı dinle</string>
-    <string name="studio_home_rate">3 şarkıyı değerlendir</string>
     <string name="studio_home_recent">Yakın zamanda güncellenen anılar</string>
-    <string name="studio_home_ranking_pending">Dahil edilen model henüz sıralamada kullanılmıyor. Öneriler yerel dinleme tercihlerini kullanabilir.</string>
+    <string name="studio_home_ranking_pending">Akustik sıralama modelini teknik ayrıntılar ekranından içe aktarın. Yerel öneriler dinleme profilinizi kullanabilir.</string>
+    <string name="studio_home_ranking_installed">Akustik sıralama modeli yüklendi. Aurelis sesleri analiz ettikçe benzer şarkıları bulmaya yardımcı olabilir.</string>
+    <string name="studio_home_title">Stüdyo</string>
+    <string name="studio_home_waiting_for_listens">Dinleme etkinliği bekleniyor</string>
+    <string name="studio_home_profile_ready">Yerel profil hazır</string>
+    <string name="studio_home_storage_notice">Aurelis bazı dinleme tercihlerini okuyamadı veya kaydedemedi. Yerel belleği yönetmek için Gizlilik bölümünü açın.</string>
+    <string name="studio_home_model_status">Model kullanılabilirliği</string>
+    <string name="studio_home_view_model">Modeli görüntüle</string>
+    <string name="studio_home_build_profile">Yerel profilini oluşturmaya başlamak için müzik dinle ve şarkıları puanla.</string>
+    <string name="studio_home_recent_evaluations">Son değerlendirmeler</string>
+    <string name="studio_home_no_evaluations">Bu oturumda henüz değerlendirme yok</string>
+    <string name="studio_home_counted_tracks">Bu değerlendirmedeki şarkılar: %1$s</string>
+    <string name="studio_home_autoplay_state">Kişiselleştirme: %1$s</string>
 </resources>

@@ -96,10 +96,15 @@ class SettingsNavigationInstrumentedTest {
                 // Use the same Settings search and bundled model card as the user.
                 enterSearch("onnx")
                 click(modelLabel)
-                awaitText(rankingPending)
+                val context = instrumentation.targetContext
+                awaitHeading(context.getString(R.string.studio_home_title))
+                awaitTextScrolling(rankingPending)
+                clickScrolling(context.getString(R.string.studio_home_view_model))
+                awaitHeading(context.getString(R.string.intelligence_v2_model))
+                click(backLabel)
+                awaitHeading(context.getString(R.string.studio_home_title))
                 assertFalse(hasText(InstrumentationRegistry.getInstrumentation().uiAutomation.rootInActiveWindow, downloadLabel))
                 assertFalse(AppSettings.intelligenceEnabled.value)
-                val context = instrumentation.targetContext
                 val coverage = context.getString(R.string.intelligence_v2_coverage)
                 assertFalse(hasText(instrumentation.uiAutomation.rootInActiveWindow, coverage))
                 click(context.getString(R.string.intelligence_v2_profile))
@@ -171,7 +176,7 @@ class SettingsNavigationInstrumentedTest {
                 assertFalse(AppSettings.intelligenceEnabled.value)
                 click(backLabel)
                 click(context.getString(R.string.home))
-                awaitText(rankingPending)
+                awaitTextScrolling(rankingPending)
                 click(backLabel)
                 await(closeLabel)
             }

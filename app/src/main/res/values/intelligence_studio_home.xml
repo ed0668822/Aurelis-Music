@@ -1,9 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="studio_home_first_steps">Getting started</string>
-    <string name="studio_home_guide">Listen to music and rate songs to build your local profile. These goals are a guide, not a training requirement.</string>
-    <string name="studio_home_listen">Listen to 10 songs</string>
-    <string name="studio_home_rate">Rate 3 songs</string>
     <string name="studio_home_recent">Recently updated memories</string>
-    <string name="studio_home_ranking_pending">The bundled model is not used for ranking yet. Recommendations can use your local listening preferences.</string>
+    <string name="studio_home_ranking_pending">Import the acoustic ranking model from the technical details screen. Local suggestions can use your listening profile.</string>
+    <string name="studio_home_ranking_installed">Acoustic ranking model installed. It can help match tracks as Aurelis analyzes their audio.</string>
+    <string name="studio_home_title">Studio</string>
+    <string name="studio_home_waiting_for_listens">Waiting for listening activity</string>
+    <string name="studio_home_profile_ready">Local profile ready</string>
+    <string name="studio_home_storage_notice">Aurelis couldn’t read or save some listening preferences. Open Privacy to manage local memory.</string>
+    <string name="studio_home_model_status">Model availability</string>
+    <string name="studio_home_view_model">View model</string>
+    <string name="studio_home_build_profile">Play music and rate songs to start building your local profile.</string>
+    <string name="studio_home_recent_evaluations">Recent evaluations</string>
+    <string name="studio_home_no_evaluations">No evaluations in this session</string>
+    <string name="studio_home_counted_tracks">Tracks in this run: %1$s</string>
+    <string name="studio_home_autoplay_state">Personalization: %1$s</string>
 </resources>

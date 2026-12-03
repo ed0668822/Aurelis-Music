@@ -1,9 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="studio_home_first_steps">Bắt đầu</string>
-    <string name="studio_home_guide">Nghe và đánh giá bài hát để tạo hồ sơ trên thiết bị. Các mục tiêu này chỉ là hướng dẫn, không phải điều kiện huấn luyện.</string>
-    <string name="studio_home_listen">Nghe 10 bài hát</string>
-    <string name="studio_home_rate">Đánh giá 3 bài hát</string>
     <string name="studio_home_recent">Ký ức mới cập nhật</string>
-    <string name="studio_home_ranking_pending">Mô hình đi kèm chưa được dùng để xếp hạng. Đề xuất có thể sử dụng sở thích nghe nhạc trên thiết bị.</string>
+    <string name="studio_home_ranking_pending">Nhập mô hình xếp hạng âm học từ màn hình chi tiết kỹ thuật. Đề xuất cục bộ có thể dùng hồ sơ nghe nhạc của bạn.</string>
+    <string name="studio_home_ranking_installed">Đã cài đặt mô hình xếp hạng âm học. Mô hình có thể giúp tìm bài hát tương tự khi Aurelis phân tích âm thanh.</string>
+    <string name="studio_home_title">Studio</string>
+    <string name="studio_home_waiting_for_listens">Đang chờ hoạt động nghe nhạc</string>
+    <string name="studio_home_profile_ready">Hồ sơ cục bộ đã sẵn sàng</string>
+    <string name="studio_home_storage_notice">Aurelis không thể đọc hoặc lưu một số tùy chọn nghe nhạc. Mở Quyền riêng tư để quản lý bộ nhớ cục bộ.</string>
+    <string name="studio_home_model_status">Khả năng sử dụng mô hình</string>
+    <string name="studio_home_view_model">Xem mô hình</string>
+    <string name="studio_home_build_profile">Nghe nhạc và đánh giá bài hát để bắt đầu xây dựng hồ sơ cục bộ.</string>
+    <string name="studio_home_recent_evaluations">Đánh giá gần đây</string>
+    <string name="studio_home_no_evaluations">Chưa có đánh giá trong phiên này</string>
+    <string name="studio_home_counted_tracks">Bài hát trong lần đánh giá này: %1$s</string>
+    <string name="studio_home_autoplay_state">Cá nhân hóa: %1$s</string>
 </resources>

@@ -1,9 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="studio_home_first_steps">시작하기</string>
-    <string name="studio_home_guide">음악을 듣고 곡을 평가해 기기 내 프로필을 만드세요. 이 목표는 안내이며 학습의 필수 조건이 아닙니다.</string>
-    <string name="studio_home_listen">곡 10개 듣기</string>
-    <string name="studio_home_rate">곡 3개 평가하기</string>
     <string name="studio_home_recent">최근 업데이트된 기억</string>
-    <string name="studio_home_ranking_pending">포함된 모델은 아직 순위 결정에 사용되지 않습니다. 추천에는 기기 내 청취 취향을 사용할 수 있습니다.</string>
+    <string name="studio_home_ranking_pending">기술 세부정보 화면에서 음향 순위 모델을 가져오세요. 로컬 추천에는 청취 프로필을 사용할 수 있습니다.</string>
+    <string name="studio_home_ranking_installed">음향 순위 모델이 설치되었습니다. Aurelis가 오디오를 분석하면서 비슷한 곡을 찾는 데 도움이 될 수 있습니다.</string>
+    <string name="studio_home_title">스튜디오</string>
+    <string name="studio_home_waiting_for_listens">청취 활동 대기 중</string>
+    <string name="studio_home_profile_ready">로컬 프로필 준비됨</string>
+    <string name="studio_home_storage_notice">Aurelis가 일부 청취 환경설정을 읽거나 저장하지 못했습니다. 개인정보 보호에서 로컬 메모리를 관리하세요.</string>
+    <string name="studio_home_model_status">모델 사용 가능 여부</string>
+    <string name="studio_home_view_model">모델 보기</string>
+    <string name="studio_home_build_profile">음악을 듣고 곡을 평가하여 로컬 프로필을 만들기 시작하세요.</string>
+    <string name="studio_home_recent_evaluations">최근 평가</string>
+    <string name="studio_home_no_evaluations">이번 세션에는 평가가 없습니다</string>
+    <string name="studio_home_counted_tracks">이 평가의 곡 수: %1$s</string>
+    <string name="studio_home_autoplay_state">개인화: %1$s</string>
 </resources>

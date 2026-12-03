@@ -1,9 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="studio_home_first_steps">Primi passi</string>
-    <string name="studio_home_guide">Ascolta e valuta brani per creare il tuo profilo locale. Questi obiettivi sono una guida, non un requisito di addestramento.</string>
-    <string name="studio_home_listen">Ascolta 10 brani</string>
-    <string name="studio_home_rate">Valuta 3 brani</string>
     <string name="studio_home_recent">Ricordi aggiornati di recente</string>
-    <string name="studio_home_ranking_pending">Il modello incluso non viene ancora usato per ordinare i brani. I suggerimenti possono usare le preferenze locali.</string>
+    <string name="studio_home_ranking_pending">Importa il modello di classificazione acustica dai dettagli tecnici. I suggerimenti locali possono usare il tuo profilo di ascolto.</string>
+    <string name="studio_home_ranking_installed">Modello di classificazione acustica installato. Può aiutare a trovare brani simili mentre Aurelis ne analizza l’audio.</string>
+    <string name="studio_home_title">Studio</string>
+    <string name="studio_home_waiting_for_listens">In attesa di attività di ascolto</string>
+    <string name="studio_home_profile_ready">Profilo locale pronto</string>
+    <string name="studio_home_storage_notice">Aurelis non è riuscita a leggere o salvare alcune preferenze di ascolto. Apri Privacy per gestire la memoria locale.</string>
+    <string name="studio_home_model_status">Disponibilità del modello</string>
+    <string name="studio_home_view_model">Vedi modello</string>
+    <string name="studio_home_build_profile">Ascolta musica e valuta i brani per iniziare a creare il tuo profilo locale.</string>
+    <string name="studio_home_recent_evaluations">Valutazioni recenti</string>
+    <string name="studio_home_no_evaluations">Nessuna valutazione in questa sessione</string>
+    <string name="studio_home_counted_tracks">Brani in questa valutazione: %1$s</string>
+    <string name="studio_home_autoplay_state">Personalizzazione: %1$s</string>
 </resources>

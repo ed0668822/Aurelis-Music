@@ -1,9 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="studio_home_first_steps">צעדים ראשונים</string>
-    <string name="studio_home_guide">האזינו למוזיקה ודרגו שירים כדי ליצור פרופיל מקומי. היעדים הם מדריך ולא תנאי לאימון.</string>
-    <string name="studio_home_listen">האזנה ל־10 שירים</string>
-    <string name="studio_home_rate">דירוג 3 שירים</string>
     <string name="studio_home_recent">זיכרונות שעודכנו לאחרונה</string>
-    <string name="studio_home_ranking_pending">המודל הכלול עדיין אינו משמש לדירוג. ההמלצות יכולות להשתמש בהעדפות ההאזנה המקומיות.</string>
+    <string name="studio_home_ranking_pending">אפשר לייבא את מודל הדירוג האקוסטי ממסך הפרטים הטכניים. הצעות מקומיות יכולות להסתמך על פרופיל ההאזנה שלכם.</string>
+    <string name="studio_home_ranking_installed">מודל הדירוג האקוסטי מותקן. הוא יכול לעזור למצוא שירים דומים ככל ש-Aurelis מנתחת את השמע שלהם.</string>
+    <string name="studio_home_title">סטודיו</string>
+    <string name="studio_home_waiting_for_listens">ממתין לפעילות האזנה</string>
+    <string name="studio_home_profile_ready">הפרופיל המקומי מוכן</string>
+    <string name="studio_home_storage_notice">Aurelis לא הצליחה לקרוא או לשמור חלק מהעדפות ההאזנה. אפשר לנהל את הזיכרון המקומי במסך הפרטיות.</string>
+    <string name="studio_home_model_status">זמינות המודל</string>
+    <string name="studio_home_view_model">הצגת המודל</string>
+    <string name="studio_home_build_profile">האזינו למוזיקה ודרגו שירים כדי להתחיל לבנות את הפרופיל המקומי שלכם.</string>
+    <string name="studio_home_recent_evaluations">הערכות אחרונות</string>
+    <string name="studio_home_no_evaluations">אין הערכות בהפעלה הנוכחית</string>
+    <string name="studio_home_counted_tracks">שירים בהערכה הזו: %1$s</string>
+    <string name="studio_home_autoplay_state">התאמה אישית: %1$s</string>
 </resources>

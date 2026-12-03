@@ -1,9 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="studio_home_first_steps">Primeros pasos</string>
-    <string name="studio_home_guide">Escucha música y valora canciones para crear tu perfil local. Estas metas son una guía, no un requisito de entrenamiento.</string>
-    <string name="studio_home_listen">Escucha 10 canciones</string>
-    <string name="studio_home_rate">Valora 3 canciones</string>
     <string name="studio_home_recent">Recuerdos actualizados recientemente</string>
-    <string name="studio_home_ranking_pending">El modelo incluido aún no se usa para clasificar canciones. Las recomendaciones pueden usar tus preferencias de escucha locales.</string>
+    <string name="studio_home_ranking_pending">Importa el modelo de clasificación acústica desde los detalles técnicos. Las sugerencias locales pueden usar tu perfil de escucha.</string>
+    <string name="studio_home_ranking_installed">Modelo de clasificación acústica instalado. Puede ayudar a encontrar canciones similares a medida que Aurelis analiza su audio.</string>
+    <string name="studio_home_title">Estudio</string>
+    <string name="studio_home_waiting_for_listens">Esperando actividad de escucha</string>
+    <string name="studio_home_profile_ready">Perfil local listo</string>
+    <string name="studio_home_storage_notice">Aurelis no pudo leer o guardar algunas preferencias de escucha. Abre Privacidad para gestionar la memoria local.</string>
+    <string name="studio_home_model_status">Disponibilidad del modelo</string>
+    <string name="studio_home_view_model">Ver modelo</string>
+    <string name="studio_home_build_profile">Escucha música y valora canciones para empezar a crear tu perfil local.</string>
+    <string name="studio_home_recent_evaluations">Evaluaciones recientes</string>
+    <string name="studio_home_no_evaluations">Aún no hay evaluaciones en esta sesión</string>
+    <string name="studio_home_counted_tracks">Canciones en esta evaluación: %1$s</string>
+    <string name="studio_home_autoplay_state">Personalización: %1$s</string>
 </resources>

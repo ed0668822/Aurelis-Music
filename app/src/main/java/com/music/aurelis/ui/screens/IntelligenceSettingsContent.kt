@@ -28,8 +28,10 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -37,9 +39,11 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.MusicOff
 import androidx.compose.material.icons.rounded.PlaylistPlay
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -64,14 +68,17 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.res.stringResource
@@ -972,47 +979,103 @@ internal fun IntelligenceHubNavigation(
 }
 
 @Composable
-internal fun IntelligenceHubHeader(modelReady: Boolean, state: Int, enabled: Boolean, reduceMotion: Boolean, memoryRevision: Long = 0L) {
+internal fun IntelligenceHubHeader(state: Int, enabled: Boolean, reduceMotion: Boolean, memoryRevision: Long) {
     val colors = MaterialTheme.colorScheme
+    val accent = colors.onSurface
+    val status = when (state) {
+        R.string.intelligence_no_data -> R.string.studio_home_waiting_for_listens
+        R.string.intelligence_profile_ready -> R.string.studio_home_profile_ready
+        else -> state
+    }
+    val statusColor = when (state) {
+        R.string.intelligence_storage_error -> colors.error
+        R.string.intelligence_profile_ready -> colors.primary
+        else -> colors.onSurfaceVariant
+    }
+    val largeType = LocalDensity.current.fontScale >= 1.4f
     SettingsGroup(topSpacing = 8.dp) {
         Column(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxWidth()
+                .background(Brush.linearGradient(listOf(
+                    accent.copy(alpha = .10f).compositeOver(colors.surfaceVariant), colors.surfaceVariant,
+                )))
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Box(Modifier.clip(RoundedCornerShape(5.dp)).background(colors.primary.copy(alpha = 0.10f))
-                        .padding(horizontal = 7.dp, vertical = 3.dp)) {
-                        Text(stringResource(R.string.intelligence_beta), style = MaterialTheme.typography.labelSmall)
-                    }
-                    Text(stringResource(R.string.intelligence_title),
-                        style = MaterialTheme.typography.titleLarge, modifier = Modifier.semantics { heading() })
-                    Text(stringResource(R.string.intelligence_v2_description),
-                        style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        stringResource(R.string.intelligence_beta),
+                        modifier = Modifier.clip(CircleShape).background(accent.copy(alpha = .08f))
+                            .padding(horizontal = 9.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                    Text(
+                        stringResource(R.string.intelligence_title),
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.semantics { heading() },
+                    )
                 }
-                StudioEmblem(modelReady && enabled && state != R.string.intelligence_storage_error, reduceMotion, memoryRevision)
+                if (!largeType) {
+                    StudioEmblem(enabled && state != R.string.intelligence_storage_error, reduceMotion, memoryRevision)
+                }
             }
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.size(7.dp).clip(CircleShape).background(
-                    when {
-                        state == R.string.intelligence_storage_error -> colors.error
-                        enabled && modelReady -> colors.primary
-                        else -> colors.onSurfaceVariant
-                    }))
-                Text(stringResource(state),
-                    style = MaterialTheme.typography.labelMedium)
-            }
-            if (!modelReady) {
-                Text(stringResource(R.string.studio_home_ranking_pending),
-                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            Text(
+                stringResource(R.string.intelligence_v2_description),
+                style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant,
+            )
+            Row(
+                Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Box(Modifier.size(7.dp).clip(CircleShape).background(statusColor))
+                Text(stringResource(status), style = MaterialTheme.typography.labelLarge)
             }
         }
         RowDivider()
-        SettingsRow(
-            title = stringResource(R.string.intelligence_personalization),
-            trailing = { IosSwitch(checked = enabled, onCheckedChange = AppSettings::setIntelligenceEnabled) },
-            onClick = { AppSettings.setIntelligenceEnabled(!enabled) },
-        )
+        Row(
+            Modifier.fillMaxWidth()
+                .toggleable(value = enabled, role = Role.Switch, onValueChange = AppSettings::setIntelligenceEnabled)
+                .heightIn(min = 64.dp).padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(stringResource(R.string.intelligence_personalization), Modifier.weight(1f),
+                style = MaterialTheme.typography.titleMedium)
+            IosSwitch(checked = enabled, onCheckedChange = null)
+        }
+    }
+}
+
+@Composable
+private fun StudioNotice(
+    icon: ImageVector,
+    title: Int,
+    message: Int,
+    action: Int,
+    attention: Boolean = false,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val tint = if (attention) colors.error else colors.onSurfaceVariant
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        Modifier.fillMaxWidth().padding(start = ROW_INSET, end = ROW_INSET, top = 10.dp)
+            .clip(shape).background(tint.copy(alpha = .08f).compositeOver(colors.surfaceVariant))
+            .border(1.dp, tint.copy(alpha = .26f), shape)
+            .padding(start = 14.dp, end = 14.dp, top = 13.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            Text(stringResource(message), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            TextButton(onClick = onClick, modifier = Modifier.align(Alignment.End)) {
+                Text(stringResource(action))
+            }
+        }
     }
 }
 
@@ -1197,17 +1260,20 @@ internal fun StudioMemoryOverview(snapshot: IntelligenceSnapshot, reduceMotion: 
 /** Overview uses existing counters and never starts inference merely to fill a card. */
 @Composable
 internal fun StudioHomeOverview(snapshot: IntelligenceSnapshot, diagnostics: IntelligenceDiagnostics,
-    reduceMotion: Boolean, onProfile: () -> Unit, onAutoPlay: () -> Unit, onAutoMix: () -> Unit,
+    modelReady: Boolean, enabled: Boolean, personalizedAutoplay: Boolean, reduceMotion: Boolean,
+    onProfile: () -> Unit, onAutoPlay: () -> Unit, onAutoMix: () -> Unit,
     onActivity: () -> Unit, onMemory: () -> Unit, onModel: () -> Unit, onPrivacy: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val number = remember { NumberFormat.getIntegerInstance() }
-    val enabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
-    val autoplay by AppSettings.autoplay.collectAsStateWithLifecycle()
-    val personalizedAutoplay by AppSettings.intelligenceAutoplay.collectAsStateWithLifecycle()
-    val tracks = snapshot.tracks.values
-    val acoustic = remember(snapshot.tracks) { tracks.count { it.acoustic != null } }
-    val listened = remember(snapshot.tracks) { tracks.count { it.plays > 0 } }
-    val rated = remember(snapshot.tracks) { tracks.count { it.rating != 0 } }
+    if (diagnostics.storageError) {
+        StudioNotice(Icons.Rounded.Warning, R.string.intelligence_storage_error,
+            R.string.studio_home_storage_notice, R.string.intelligence_privacy, attention = true, onClick = onPrivacy)
+    }
+    val modelMessage = if (modelReady) R.string.studio_home_ranking_installed else R.string.studio_home_ranking_pending
+    StudioNotice(Icons.Rounded.Info, R.string.studio_home_model_status,
+        modelMessage, R.string.studio_home_view_model, onClick = onModel)
+
+    val acoustic = remember(snapshot.tracks) { snapshot.tracks.values.count { it.acoustic != null } }
     val values = listOf(
         Triple(R.string.intelligence_v2_remembered, snapshot.tracks.size.toLong(), onMemory),
         Triple(R.string.intelligence_v2_acoustic, acoustic.toLong(), onMemory),
@@ -1215,7 +1281,7 @@ internal fun StudioHomeOverview(snapshot: IntelligenceSnapshot, diagnostics: Int
         Triple(R.string.intelligence_v2_autoplay_runs, diagnostics.autoplayRuns, onActivity),
     )
     val columns = if (LocalDensity.current.fontScale >= 1.4f) 1 else 2
-    Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 10.dp),
+    Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         values.chunked(columns).forEachIndexed { rowIndex, pair ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1224,7 +1290,7 @@ internal fun StudioHomeOverview(snapshot: IntelligenceSnapshot, diagnostics: Int
                     Column(Modifier.weight(1f).then(studioCardEntrance(rowIndex * columns + index, reduceMotion))
                         .clip(shape).background(colors.surfaceVariant.copy(alpha = .60f).compositeOver(colors.surface))
                         .border(1.dp, colors.outlineVariant.copy(alpha = .55f), shape)
-                        .clickable(role = Role.Button, onClick = action).padding(14.dp),
+                            .clickable(role = Role.Button, onClick = action).heightIn(min = 88.dp).padding(14.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(stringResource(label), style = MaterialTheme.typography.labelMedium,
                             color = colors.onSurfaceVariant)
@@ -1234,43 +1300,16 @@ internal fun StudioHomeOverview(snapshot: IntelligenceSnapshot, diagnostics: Int
             }
         }
     }
-    StudioLiveMixSummary(onAutoMix)
     SettingsGroup(header = stringResource(R.string.intelligence_dashboard_playback), topSpacing = 8.dp) {
         SettingsRow(icon = Icons.Rounded.PlaylistPlay, title = stringResource(R.string.intelligence_autoplay_title),
-            value = stringResource(if (enabled && autoplay && personalizedAutoplay) R.string.enabled else R.string.off),
+            subtitle = stringResource(R.string.studio_home_autoplay_state,
+                stringResource(if (personalizedAutoplay) R.string.enabled else R.string.off)),
             onClick = onAutoPlay)
-        RowDivider()
-        SettingsRow(icon = Icons.Rounded.BarChart, title = stringResource(R.string.activity),
-            onClick = onActivity)
-        RowDivider()
-        SettingsRow(icon = Icons.Rounded.Memory, title = stringResource(R.string.intelligence_v2_model),
-            onClick = onModel)
-        RowDivider()
-        SettingsRow(icon = Icons.Rounded.Person, title = stringResource(R.string.intelligence_v2_profile),
-            onClick = onProfile)
     }
-    val autoplayReady = enabled && autoplay && personalizedAutoplay
-    val steps = (if (listened >= 10) 1 else 0) + (if (rated >= 3) 1 else 0) + (if (autoplayReady) 1 else 0)
-    if (steps < 3) {
-        var expanded by rememberSaveable { mutableStateOf(false) }
-        SettingsGroup(header = stringResource(R.string.studio_home_first_steps), topSpacing = 8.dp) {
-            SettingsRow(title = stringResource(R.string.studio_home_first_steps), value = "$steps / 3",
-                onClick = { expanded = !expanded })
-            if (expanded) {
-                RowDivider()
-                Text(stringResource(R.string.studio_home_guide),
-                    Modifier.padding(horizontal = ROW_INSET, vertical = 10.dp),
-                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                SettingsRow(title = stringResource(R.string.studio_home_listen),
-                    value = "${number.format(listened.coerceAtMost(10))} / 10")
-                RowDivider()
-                SettingsRow(title = stringResource(R.string.studio_home_rate),
-                    value = "${number.format(rated.coerceAtMost(3))} / 3", onClick = onProfile)
-                RowDivider()
-                SettingsRow(title = stringResource(R.string.intelligence_autoplay),
-                    value = if (autoplayReady) "✓" else "0 / 1", onClick = onAutoPlay)
-            }
-        }
+    StudioLiveMixSummary(onAutoMix)
+    if (enabled && snapshot.tracks.isEmpty() && !diagnostics.storageError) {
+        StudioNotice(Icons.Rounded.Person, R.string.studio_home_first_steps,
+            R.string.studio_home_build_profile, R.string.intelligence_v2_profile, onClick = onProfile)
     }
     SettingsGroup(topSpacing = 8.dp) {
         SettingsRow(title = stringResource(R.string.intelligence_privacy),
@@ -1327,22 +1366,18 @@ internal fun StudioActivityContent(diagnostics: IntelligenceDiagnostics, reduceM
         StudioMetric(R.string.intelligence_v2_home_runs, diagnostics.homeRuns),
         StudioMetric(R.string.intelligence_v2_autoplay_runs, diagnostics.autoplayRuns),
     ), reduceMotion = reduceMotion)
-    SettingsGroup(header = stringResource(R.string.activity), topSpacing = 12.dp) {
-        if (diagnostics.activity.isEmpty()) SettingsRow(title = stringResource(R.string.intelligence_no_data))
+    SettingsGroup(header = stringResource(R.string.studio_home_recent_evaluations), topSpacing = 12.dp) {
+        if (diagnostics.activity.isEmpty()) {
+            SettingsRow(title = stringResource(R.string.studio_home_no_evaluations))
+        }
         diagnostics.activity.forEachIndexed { index, event ->
             if (index > 0) RowDivider()
             SettingsRow(icon = if (event.home) Icons.Rounded.AutoAwesome else Icons.Rounded.PlaylistPlay,
                 title = stringResource(if (event.home) R.string.home else R.string.intelligence_autoplay_title),
-                subtitle = time.format(Date(event.timestamp)),
-                value = number.format(event.candidates),
+                subtitle = stringResource(R.string.studio_home_counted_tracks, number.format(event.candidates)) +
+                    "\n" + time.format(Date(event.timestamp)),
                 onClick = if (event.home) null else onAutoPlay)
         }
-        RowDivider()
-        SettingsRow(title = stringResource(R.string.intelligence_studio_engine_status),
-            subtitle = stringResource(R.string.intelligence_diagnostic_counts,
-                diagnostics.homeRuns, diagnostics.autoplayRuns, diagnostics.lastCandidates,
-                diagnostics.lastRun.takeIf { it > 0L }?.let { time.format(Date(it)) }
-                    ?: stringResource(R.string.intelligence_no_data)), subtitleMaxLines = Int.MAX_VALUE)
     }
     SettingsGroup(header = stringResource(R.string.studio_mix_history), topSpacing = 12.dp) {
         if (history.isEmpty()) SettingsRow(title = stringResource(R.string.intelligence_no_data))
@@ -1397,7 +1432,7 @@ internal fun StudioModelOverview(modelReady: Boolean, state: Int, reduceMotion: 
                 Text(bundledIntelligenceModelLabel(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 Text(stringResource(if (modelReady) state else R.string.intelligence_dashboard_model_included),
                     style = MaterialTheme.typography.bodyMedium)
-                Text(stringResource(if (modelReady) R.string.intelligence_v2_description else R.string.studio_home_ranking_pending),
+                Text(stringResource(if (modelReady) R.string.studio_home_ranking_installed else R.string.studio_home_ranking_pending),
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
         }

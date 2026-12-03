@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -40,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.aurelis.R
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.data.settings.MixDeck
+import com.music.aurelis.playback.audio.bitperfect.BitPerfectOutput
 import java.text.NumberFormat
 import kotlin.math.roundToInt
 
@@ -207,21 +209,28 @@ internal fun StudioLiveMixSummary(onOpen: () -> Unit) {
     val view by AppSettings.smartMixView.collectAsStateWithLifecycle()
     val active by AppSettings.smartMixInProgress.collectAsStateWithLifecycle()
     val enabled by AppSettings.smartFadeEnabled.collectAsStateWithLifecycle()
-    val progress = AppSettings.smartMixProgress.collectAsStateWithLifecycle()
-    val live = view.takeIf { active && enabled }
+    val bypassed by BitPerfectOutput.ready.collectAsStateWithLifecycle()
+    val live = view.takeIf { active && enabled && !bypassed }
     val palette = MaterialTheme.colorScheme
     SettingsGroup(topSpacing = 8.dp) {
         SettingsRow(title = stringResource(R.string.smart_mix_title),
-            subtitle = if (live != null) "${live.outgoing.title} → ${live.incoming.title}"
-                else stringResource(if (enabled) R.string.studio_mix_idle else R.string.off),
-            value = if (live != null) stringResource(R.string.studio_mix_live) else null,
-            subtitleMaxLines = 2, onClick = onOpen)
+            subtitle = when {
+                live != null -> "${live.outgoing.title} → ${live.incoming.title}"
+                bypassed && enabled -> stringResource(R.string.bit_perfect_bypassed_footer)
+                enabled -> stringResource(R.string.studio_mix_idle)
+                else -> stringResource(R.string.off)
+            },
+            badge = if (live != null) stringResource(R.string.studio_mix_live) else null,
+            subtitleMaxLines = Int.MAX_VALUE, onClick = onOpen)
         if (live != null) {
-            Canvas(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 8.dp).height(4.dp)) {
-                drawLine(palette.outlineVariant, Offset(0f, center.y), Offset(size.width, center.y), strokeWidth = size.height)
-                drawLine(palette.primary, Offset(0f, center.y),
-                    Offset(size.width * progress.value.coerceIn(0f, 1f), center.y), strokeWidth = size.height)
-            }
+            val progress = AppSettings.smartMixProgress.collectAsStateWithLifecycle()
+            val label = stringResource(R.string.studio_mix_live)
+            LinearProgressIndicator(
+                progress = { progress.value.coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 8.dp)
+                    .semantics { contentDescription = label },
+                color = palette.primary, trackColor = palette.outlineVariant,
+            )
         }
     }
 }

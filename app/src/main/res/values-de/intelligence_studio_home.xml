@@ -1,9 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="studio_home_first_steps">Erste Schritte</string>
-    <string name="studio_home_guide">Höre Musik und bewerte Titel, um dein lokales Profil aufzubauen. Diese Ziele sind eine Orientierung, keine Trainingsvoraussetzung.</string>
-    <string name="studio_home_listen">10 Titel anhören</string>
-    <string name="studio_home_rate">3 Titel bewerten</string>
     <string name="studio_home_recent">Kürzlich aktualisierte Erinnerungen</string>
-    <string name="studio_home_ranking_pending">Das enthaltene Modell wird noch nicht für die Rangfolge verwendet. Empfehlungen können deine lokalen Hörvorlieben nutzen.</string>
+    <string name="studio_home_ranking_pending">Importiere das akustische Ranking-Modell unter den technischen Details. Lokale Vorschläge können dein Hörprofil verwenden.</string>
+    <string name="studio_home_ranking_installed">Akustisches Ranking-Modell installiert. Es kann ähnliche Titel finden, während Aurelis deren Audio analysiert.</string>
+    <string name="studio_home_title">Studio</string>
+    <string name="studio_home_waiting_for_listens">Wartet auf Höraktivität</string>
+    <string name="studio_home_profile_ready">Lokales Profil bereit</string>
+    <string name="studio_home_storage_notice">Aurelis konnte einige Hörpräferenzen nicht lesen oder speichern. Öffne Datenschutz, um den lokalen Speicher zu verwalten.</string>
+    <string name="studio_home_model_status">Modellverfügbarkeit</string>
+    <string name="studio_home_view_model">Modell ansehen</string>
+    <string name="studio_home_build_profile">Höre Musik und bewerte Titel, um dein lokales Profil aufzubauen.</string>
+    <string name="studio_home_recent_evaluations">Letzte Auswertungen</string>
+    <string name="studio_home_no_evaluations">Keine Auswertungen in dieser Sitzung</string>
+    <string name="studio_home_counted_tracks">Titel in dieser Auswertung: %1$s</string>
+    <string name="studio_home_autoplay_state">Personalisierung: %1$s</string>
 </resources>
