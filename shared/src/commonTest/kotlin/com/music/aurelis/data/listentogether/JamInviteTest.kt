@@ -52,6 +52,15 @@ class JamInviteTest {
     }
 
     @Test
+    fun `room codes route to exactly one provider`() {
+        assertEquals(JamInvite.ORIGIN, JamInvite.originFor("0ABCDE"))
+        assertEquals(JamInvite.BACKUP_ORIGIN, JamInvite.originFor("ABC123"))
+        assertEquals("${JamInvite.ORIGIN}/invite/0ABCDE", JamInvite.url("0abcde"))
+        assertEquals("${JamInvite.BACKUP_ORIGIN}/invite/ABC123", JamInvite.url("abc123"))
+        assertEquals("ABC123", JamInvite.parse("${JamInvite.BACKUP_ORIGIN}/invite/abc123"))
+    }
+
+    @Test
     fun `a built url round-trips`() {
         assertEquals("ZZ99QQ", JamInvite.parse(JamInvite.url("zz99qq")))
     }
