@@ -17,7 +17,7 @@
   },
   "actions_run": "47215371790",
   "active": null,
-  "armed": true,
+  "armed": false,
   "blocked": false,
   "catalog_recovered": true,
   "charged_gpu_seconds": 22200,
@@ -8378,7 +8378,7 @@
     "status": "ERROR",
     "timeout_seconds": 2400
   },
-  "phase": "campaign",
+  "phase": "complete",
   "preflight": "2026-12-03T05:01:23+00:00",
   "progress": {
     "automation": [
@@ -8399,7 +8399,7 @@
     ]
   },
   "quota_seconds": 107628,
-  "reason": "Reconcile the completed GPU notebook without resubmitting",
+  "reason": "Additional licensed corpus or remaining validation window is insufficient",
   "reports": {},
   "schema": 1,
   "two_hour_campaign": {
@@ -8407,13 +8407,14 @@
     "data_notebook": "emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf/1",
     "dataset_hash": "9077d7f0b6df2926dd29de9ad81d806df8fdef611079392b124591fb0eb7a043",
     "deadline": "2026-12-04T00:03:45+00:00",
+    "decision": "Additional licensed corpus or remaining validation window is insufficient",
     "id": "aurelis-beta-20261203T220345Z",
     "kaggle_status": "complete",
     "new_recordings": 1,
     "notebook": "emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf/1",
     "optimizer_steps": null,
     "parent": "445458a002086636e241",
-    "stage": "campaign-new-fma",
+    "stage": "finished",
     "target": 3400,
     "validation_cutoff": "2026-12-03T23:03:45+00:00",
     "verified_recordings": 3175,

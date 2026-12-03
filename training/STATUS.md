@@ -1,8 +1,8 @@
 # Aurelis Intelligence Beta
 
-- Gestor armado
-- Etapa actual: campaign
-- Motivo: Reconcile the completed GPU notebook without resubmitting
+- Gestor en pausa
+- Etapa actual: complete
+- Motivo: Additional licensed corpus or remaining validation window is insufficient
 - GPU imputada al presupuesto: 6.17 h
 - GPU reservada: 0.00 h
 - Cuota libre observada antes de la última solicitud: 29.90 h
@@ -33,11 +33,11 @@ Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73c
 ## Campaña de dos horas
 
 - ID: aurelis-beta-20261203T220345Z
-- Etapa: campaign-new-fma
+- Etapa: finished
 - Kaggle: complete
 - Pasos verificados: None
 - Grabaciones verificadas: 3175
-- Decisión: pendiente
+- Decisión: Additional licensed corpus or remaining validation window is insufficient
 - Notebook: [v1 de emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf/output)
 
 ## Salidas comprobadas
