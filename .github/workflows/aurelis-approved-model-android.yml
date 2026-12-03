@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/aurelis-approved-model-android.yml'
+      - 'scripts/test-approved-ranking-android.sh'
       - 'app/src/androidTest/java/com/music/aurelis/intelligence/RankingOnnxArm64Test.kt'
   workflow_dispatch:
 permissions:

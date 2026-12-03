@@ -8,13 +8,14 @@ mapfile -t app_apks < <(find app/build/outputs/apk/dev/debug -maxdepth 1 -type f
 mapfile -t test_apks < <(find app/build/outputs/apk/androidTest/dev/debug -maxdepth 1 -type f -name '*.apk')
 [[ ${#app_apks[@]} == 1 && ${#test_apks[@]} == 1 ]]
 adb shell getprop ro.product.cpu.abilist | tr -d '\r' | grep -Eq '(^|,)arm64-v8a(,|$)'
-adb install --abi arm64-v8a -r "${app_apks[0]}"
-adb install -r "${test_apks[0]}"
+adb install --abi arm64-v8a -r -t "${app_apks[0]}"
+adb install -r -t "${test_apks[0]}"
 adb shell dumpsys package "$pkg" | grep -F 'primaryCpuAbi=arm64-v8a'
 adb shell run-as "$pkg" mkdir -p files/ranking-verification
 trap 'adb shell run-as "$pkg" rm -rf files/ranking-verification || true' EXIT
-adb exec-in run-as "$pkg" sh -c 'cat > files/ranking-verification/candidate.onnx' < "$folder/candidate.onnx"
-adb exec-in run-as "$pkg" sh -c 'cat > files/ranking-verification/fixture.json' < "$folder/fixture.json"
+adb exec-in run-as "$pkg" tee files/ranking-verification/candidate.onnx < "$folder/candidate.onnx" > /dev/null
+adb exec-in run-as "$pkg" tee files/ranking-verification/fixture.json < "$folder/fixture.json" > /dev/null
+adb shell run-as "$pkg" sha256sum files/ranking-verification/candidate.onnx | grep -F "$hash"
 adb logcat -c
 adb shell am instrument -w -r \
   -e class 'com.music.aurelis.intelligence.RankingOnnxArm64Test#verifiedCandidateMatchesReferenceInArm64Apk' \
