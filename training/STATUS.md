@@ -23,6 +23,7 @@ Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73c
 ## Finalización acotada
 
 - Límite UTC: 2026-12-03T21:54:00+00:00
+- Estado: ACCEPTED; pasos de optimizador de Kaggle todavía no comprobados. [33 pruebas CPU y prueba sintética aprobadas](https://github.com/ed0668822/Aurelis-Music/actions/runs/47201308648).
 - Checkpoints intensivos identificados; la carga vuelve a comprobar sus SHA-256.
 - CPU FP32, 4 hilos, batch 128, máximo 12 épocas por semilla; paciencia 4.
 - ONNX aprobado intacto; no se declara entrenamiento por estado ACCEPTED/RUNNING.

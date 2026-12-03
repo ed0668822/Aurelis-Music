@@ -178,7 +178,7 @@ def render(state):
     if state.get("review_wait"):
         lines += ["", f"Ventana de revisión hasta {state['review_wait']}"]
     if request := state.get("finalization_request"):
-        lines += ["", "## Finalización acotada", "", f"- Límite UTC: {request['deadline']}",
+        lines += ["", "## Finalización acotada", "", f"- Límite UTC: {request['deadline']}", f"- Estado: {request.get('status', 'solicitado')}",
                   "- Checkpoints intensivos identificados; la carga vuelve a comprobar sus SHA-256.",
                   "- CPU FP32, 4 hilos, batch 128, máximo 12 épocas por semilla; paciencia 4.",
                   "- ONNX aprobado intacto; no se declara entrenamiento por estado ACCEPTED/RUNNING.",

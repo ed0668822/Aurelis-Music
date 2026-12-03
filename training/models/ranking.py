@@ -4,6 +4,7 @@ import json
 import os
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 import numpy as np
@@ -278,6 +279,11 @@ def validate_frozen_candidates(spec, vectors, labels, artists, groups, tags):
 
 
 def final(spec):
+    def check_deadline():
+        if spec.get("deadline") and datetime.now(timezone.utc) >= datetime.fromisoformat(spec["deadline"]):
+            raise TimeoutError("Frozen evaluation deadline reached")
+
+    check_deadline()
     import onnx
     import onnxruntime as ort
 
@@ -324,6 +330,7 @@ def final(spec):
                             and parent_delta>=.005 and parent_recall_delta>=-.01)
     report.update(frozen_validation=reference,seeds=results, tracks=len(vectors),parameters=sum(p.numel() for p in selected_model.parameters()))
     if report["passed"]:
+        check_deadline()
         torch.onnx.export(selected_model,x[:1],"candidate.onnx",opset_version=17,dynamo=False,
                           input_names=["ced_embedding"],output_names=["tag_logits","vector"])
         graph = onnx.load("candidate.onnx",load_external_data=False)
@@ -343,6 +350,7 @@ def final(spec):
                     np.testing.assert_allclose(reference.numpy(),observed,atol=1e-4,rtol=1e-4)
         report["cpu_ms_p50"] = float(np.median(elapsed))
         report["cpu_ms_p95"] = float(np.quantile(elapsed,.95))
+    check_deadline()
     Path("campaign_result.json").write_text(json.dumps(report))
 
 

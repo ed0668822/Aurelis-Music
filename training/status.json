@@ -60,10 +60,14 @@
     "initial_evidence": {
       "android_failed_run": 47195846853,
       "approved_cpu_run": 47195846967,
-      "external_evaluation_run": 47192013708
+      "external_evaluation_run": 47192013708,
+      "finalization_cpu_tests_run": 47201308648,
+      "android_retest_run": 47201308541
     },
-    "status": "requested_not_submitted",
-    "warm_from": "beb57240ceb6d82c932c"
+    "status": "accepted",
+    "warm_from": "beb57240ceb6d82c932c",
+    "notebook": "emmanuel503xd/aurelis-intelligence-refine-994cb130849117b8c2b6/1",
+    "optimizer_steps": null
   },
   "handoff": {
     "next_submission": "47040163405",
@@ -80,7 +84,7 @@
       "result": {
         "device": "cpu",
         "epochs": 24,
-        "learning_rate": 5e-05,
+        "learning_rate": 0.00005,
         "results": [
           {
             "approved_sha": "008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb",
@@ -1469,7 +1473,7 @@
         "device": "cpu",
         "epochs": 24,
         "kind": "refine",
-        "learning_rate": 5e-05,
+        "learning_rate": 0.00005,
         "maximum_recall_loss": 0.01,
         "minimum_delta": 0.01,
         "purpose": "intensive-validation",
@@ -1656,7 +1660,7 @@
       "result": {
         "device": "cpu",
         "epochs": 12,
-        "learning_rate": 3e-05,
+        "learning_rate": 0.00003,
         "results": [
           {
             "best_epoch": 4,
@@ -2010,7 +2014,7 @@
                 "delta_recall10": 0.02760222799677606,
                 "epoch": 2,
                 "fold_tracks": 51,
-                "lower95": -7.161577182117754e-05,
+                "lower95": -0.00007161577182117754,
                 "ndcg10": 0.4921401653447925,
                 "queries": 41,
                 "recall10": 0.5196642788106203,
@@ -2463,7 +2467,7 @@
         "device": "cpu",
         "epochs": 12,
         "kind": "refine",
-        "learning_rate": 3e-05,
+        "learning_rate": 0.00003,
         "maximum_recall_loss": 0.01,
         "minimum_delta": 0.01,
         "purpose": "low-rate-validation",
@@ -7781,7 +7785,7 @@
       "epochs": 12,
       "finalization": true,
       "kind": "refine",
-      "learning_rate": 3e-05,
+      "learning_rate": 0.00003,
       "maximum_recall_loss": 0.01,
       "minimum_delta": 0.01,
       "purpose": "intensive-validation",
@@ -7895,5 +7899,5 @@
   "reason": "Refine the approved compact architecture on the expanded training fold",
   "reports": {},
   "schema": 1,
-  "validated_progress_percent": 50.0
+  "validated_progress_percent": 50
 }

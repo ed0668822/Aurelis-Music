@@ -24,3 +24,7 @@ adb shell run-as com.dev.aurelis mkdir -p files/ranking-verification
 adb exec-in run-as com.dev.aurelis sh -c 'cat > files/ranking-verification/candidate.onnx' < candidate.onnx
 adb exec-in run-as com.dev.aurelis sh -c 'cat > files/ranking-verification/fixture.json' < fixture.json
 ```
+
+## Verificación automatizada del ONNX aprobado
+
+El workflow `aurelis-approved-model-android.yml` recupera el ONNX privado por SHA-256, genera la referencia CPU e instala el APK Dev Debug con ABI ARM64 explícita. Ejecuta `verifiedCandidateMatchesReferenceInArm64Apk` con el artefacto real, compara valores y registra latencia y PSS del proceso. La imagen x86_64 con traducción ARM64 es una prueba de compatibilidad, no un benchmark nativo. `verifiedCandidateMatchesReferenceOnArm64` conserva la exigencia de dispositivo nativo. No se suben los pesos ni las referencias privadas como artefactos del repositorio público. Ningún resultado activa automáticamente el encoder o cambia el modelo aprobado.

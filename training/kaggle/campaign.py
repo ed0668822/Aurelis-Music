@@ -39,6 +39,22 @@ def utc():
 
 def persist(state, message):
     state["actions_run"] = os.environ.get("GITHUB_RUN_ID")
+    if request := state.get("finalization_request"):
+        completed = [job for job in state["jobs"].values() if job["spec"].get("finalization")]
+        active = state.get("parallel") or {}
+        failed = state.get("parallel_failure") or {}
+        if completed:
+            job = completed[-1]
+            request.update(status="optimizer_steps_verified", notebook=job["ref"],
+                           optimizer_steps={str(row["seed"]): row["optimizer_steps"] for row in job["result"]["results"]},
+                           completed_epochs={str(row["seed"]): row["epoch"] for row in job["result"]["results"]},
+                           verified_output_sha256=job["sha256"])
+        elif active.get("spec", {}).get("finalization"):
+            request.update(status=active["status"].lower(), notebook=active["ref"], optimizer_steps=None)
+        elif failed.get("spec", {}).get("finalization"):
+            request.update(status=failed["status"].lower(), notebook=failed["ref"], optimizer_steps=None)
+        elif not state["armed"] and datetime.now(timezone.utc) >= datetime.fromisoformat(request["deadline"]):
+            request.update(status="deadline_reached_without_verified_steps", optimizer_steps=None)
     state["validated_progress_percent"] = validated_progress(state)
     STATE.write_text(json.dumps(state, indent=2, sort_keys=True, allow_nan=False) + "\n")
     REPORT.write_text(render(state))
