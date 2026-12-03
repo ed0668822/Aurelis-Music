@@ -121,8 +121,22 @@ def scale_batch(state,cfg,data,parents,width):
     if trials:
         # Small heads are already faster end-to-end in CPU. Keep sampling
         # throughput and elapsed time in reports before considering GPUs.
-        return dict(kind="batch", purpose="capacity", target=data["result"]["tracks"], method="balanced",
+        spec = dict(kind="batch", purpose="capacity", target=data["result"]["tracks"], method="balanced",
                     device="cpu", work_seconds=1800, trials=trials, sources=list(dict.fromkeys(sources)))
+        recovery = cfg.get("capacity_recovery",{})
+        if (spec["target"],width) == (recovery.get("tracks"),recovery.get("width")):
+            spec["replaces_terminal_job"] = recovery["failed_id"]
+        return spec
+
+
+def finished_campaign_capacity(state,cfg):
+    previous = state.get("parallel_failure") or {}
+    recovery = cfg.get("capacity_recovery")
+    return (bool(recovery) and bool(state.get("acceleration_plan"))
+            and state.get("phase") == "complete" and not state.get("blocked") and not state.get("armed")
+            and state.get("reason") != "Paused by maintainer" and previous.get("id") == recovery["failed_id"]
+            and any(slot == "parallel" and spec.get("replaces_terminal_job") == previous["id"]
+                    for slot,spec in jobs_for(state,cfg)))
 
 
 def stage_status(state, cfg):
@@ -150,5 +164,5 @@ def stage_status(state, cfg):
         if not any(state.get(slot) for slot in ("evaluation","expansion","parallel","active","context")):
             state.update(armed=False, phase="complete")
             failed = state.get("parallel_failure")
-            if failed:
+            if failed and failed.get("id") != cfg.get("capacity_recovery",{}).get("failed_id",""):
                 state["reason"] = f"Capacity notebook ended with {failed['status']}; verified results retained"
