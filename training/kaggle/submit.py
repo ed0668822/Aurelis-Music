@@ -48,16 +48,16 @@ def submit():
     cell(
         "import os, subprocess, sys\nfrom pathlib import Path\n"
         "os.chdir('/kaggle/working')\n"
-        "env = Path('/tmp/aurelis-neural-env')\n"
-        "subprocess.run([sys.executable,'-m','venv','--system-site-packages',str(env)],check=True)\n"
-        "runner = str(env/'bin/python')\n"
-        f"subprocess.run([runner,'-m','pip','install','--only-binary=:all:',*{packages[stage]!r}],check=True)"
+        "dependencies = '/tmp/aurelis-neural-packages'\n"
+        "runner = sys.executable\n"
+        f"subprocess.run([runner,'-m','pip','install','--only-binary=:all:','--target',dependencies,*{packages[stage]!r}],check=True)\n"
+        "execution_env = dict(os.environ, PYTHONPATH=dependencies)"
     )
 
     def script(relative_path, arguments="[]"):
         source = (path / relative_path).read_text()
         cell(f"Path('/tmp/aurelis-stage.py').write_text({source!r})\n"
-             f"subprocess.run([runner,'/tmp/aurelis-stage.py',*({arguments})],check=True)")
+             f"subprocess.run([runner,'/tmp/aurelis-stage.py',*({arguments})],env=execution_env,check=True)")
 
     if stage == "prepare":
         script("datasets/fma.py")
