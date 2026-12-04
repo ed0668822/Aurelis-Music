@@ -35,6 +35,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,9 +44,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Alignment
@@ -55,7 +54,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -129,30 +127,42 @@ internal fun SettingsPageLayout(
     val secondary = if (dark) Color(0xFF98989F) else Color(0xFF6C6C70)
     val blue = if (dark) Color(0xFF0A84FF) else Color(0xFF0071E3)
     val outline = if (dark) Color(0xFF38383A) else Color(0xFFC6C6C8)
+    val v3 = studioNavigation
+    val hubSheet = if (v3 && dark) (if (amoled) Color.Black else Color(0xFF101013)) else sheet
+    val hubCard = if (v3 && dark) (if (amoled) Color(0xFF151519) else Color(0xFF1D1D22)) else card
+    val hubTile = if (v3 && dark) Color(0xFF26262D) else if (v3) Color(0xFFE9EDF4) else base.surfaceContainerHighest
+    val hubBlue = if (v3 && dark) Color(0xFF70B6FF) else blue
+    val hubSoft = if (v3 && dark) Color(0xFF26394C) else if (v3) Color(0xFFDCEBFA) else blue.copy(alpha = .16f)
+    val hubOutline = if (v3 && dark) Color(0xFF35343D) else outline
+    val hubMuted = if (v3 && dark) Color(0xFFA4A3B0) else secondary
     val typography = MaterialTheme.typography.copy(
-        bodyLarge = SettingsBody,
-        bodyMedium = SettingsBody.copy(fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = (-0.23).sp),
+        bodyLarge = if (v3) SettingsBody.copy(fontSize = 15.sp, lineHeight = 20.sp) else SettingsBody,
+        bodyMedium = SettingsBody.copy(fontSize = if (v3) 13.sp else 15.sp, lineHeight = if (v3) 18.sp else 20.sp, letterSpacing = (-0.23).sp),
         bodySmall = SettingsCaption,
         labelSmall = SettingsCaption.copy(fontSize = 11.sp),
+        labelMedium = if (v3) SettingsCaption.copy(fontSize = 11.sp, lineHeight = 15.sp) else MaterialTheme.typography.labelMedium,
         titleLarge = SettingsProfileTitle,
-        titleMedium = SettingsBody.copy(fontWeight = FontWeight.Medium),
+        titleMedium = SettingsBody.copy(fontSize = if (v3) 15.sp else 17.sp, lineHeight = if (v3) 20.sp else 23.sp, fontWeight = FontWeight.SemiBold),
     )
     MaterialTheme(
         colorScheme = base.copy(
-            background = sheet,
+            background = hubSheet,
             onBackground = text,
-            surface = sheet,
+            surface = hubSheet,
             onSurface = text,
-            surfaceVariant = card,
-            surfaceContainer = card,
-            onSurfaceVariant = secondary,
-            surfaceContainerLow = if (studioLayout) card else base.surfaceContainerLow,
-            surfaceContainerHigh = if (studioLayout) card else base.surfaceContainerHigh,
-            primaryContainer = if (studioLayout) blue.copy(alpha = .16f) else base.primaryContainer,
-            primary = blue,
-            onPrimary = Color.White,
-            outline = outline,
-            outlineVariant = outline,
+            surfaceVariant = hubCard,
+            surfaceContainer = hubCard,
+            surfaceContainerHighest = hubTile,
+            onSurfaceVariant = hubMuted,
+            surfaceContainerLow = if (studioLayout) hubCard else base.surfaceContainerLow,
+            surfaceContainerHigh = if (studioLayout) hubTile else base.surfaceContainerHigh,
+            primaryContainer = if (studioLayout) hubSoft else base.primaryContainer,
+            onPrimaryContainer = if (v3) hubBlue else base.onPrimaryContainer,
+            primary = hubBlue,
+            onPrimary = if (v3 && dark) Color(0xFF18283B) else Color.White,
+            tertiary = if (v3 && dark) Color(0xFF91C6DF) else base.tertiary,
+            outline = hubOutline,
+            outlineVariant = hubOutline,
         ),
         typography = typography,
     ) {
@@ -166,37 +176,31 @@ internal fun SettingsPageLayout(
                     .statusBarsPadding()
                     .padding(top = 10.dp)
                     .clip(panelShape)
-                    .background(sheet)
+                    .background(hubSheet)
                     .navigationBarsPadding()
                     .imePadding(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                SettingsPanelHeader(title, root, onNavigateBack, wrapTitle = studioLayout)
+                if (v3) IntelligenceV3Header(title, onNavigateBack)
+                else SettingsPanelHeader(title, root, onNavigateBack, wrapTitle = studioLayout)
                 if (studioLayout) {
                     val backdrop = rememberLayerBackdrop()
                     val glass = LocalLiquidGlassEnabled.current && isGlassSupported()
-                    // The glass footer stays fixed, but must not cover the scrollable
-                    // accessibility viewport or intercept gestures meant for its last rows.
-                    val density = LocalDensity.current
-                    var footerHeightPx by remember { mutableIntStateOf(0) }
-                    val footerInset = if (studioNavigation) {
-                        if (footerHeightPx > 0) with(density) { footerHeightPx.toDp() } else 112.dp
-                    } else 0.dp
-                    Box(Modifier.weight(1f).widthIn(max = 872.dp).fillMaxWidth()) {
+                    // Measure the footer as a sibling of the scrolling content.
+                    // Its glass still samples the content backdrop, without intercepting scroll gestures.
+                    Column(Modifier.weight(1f).widthIn(max = 872.dp).fillMaxWidth()) {
                         Column(
-                            Modifier.fillMaxSize()
+                            Modifier.weight(1f).fillMaxWidth()
                                 .then(if (glass) Modifier.layerBackdrop(backdrop) else Modifier)
-                                .background(sheet)
+                                .background(hubSheet)
                                 .then(contentModifier)
-                                .padding(bottom = footerInset)
                                 .semantics { testTagsAsResourceId = true }
                                 .testTag("aurelis_studio_scroll")
                                 .verticalScroll(scrollState)
                                 .padding(bottom = 16.dp),
                         ) { key(destinationKey) { content() } }
                         CompositionLocalProvider(LocalAppBackdrop provides backdrop) {
-                            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
-                                .onSizeChanged { footerHeightPx = it.height }) { footer() }
+                            Box(Modifier.fillMaxWidth()) { footer() }
                         }
                     }
                 } else {
@@ -405,4 +409,25 @@ private fun Modifier.settingsGlass(shape: RoundedCornerShape, button: Boolean = 
     }
     return clip(shape).background(Brush.verticalGradient(fill))
         .border(0.5.dp, Brush.verticalGradient(rim), shape)
+}
+
+@Composable
+private fun IntelligenceV3Header(title: String, onBack: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.widthIn(max = 872.dp).fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.size(36.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onBack), contentAlignment = Alignment.Center) {
+            SettingsGlyph(R.drawable.settings_back, colors.onSurface, Modifier.size(20.dp), stringResource(R.string.back))
+        }
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(colors.primaryContainer), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.AutoAwesome, null, tint = colors.primary, modifier = Modifier.size(24.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.intelligence_title), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+            Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+        }
+        Box(Modifier.clip(CircleShape).background(colors.primaryContainer).padding(horizontal = 8.dp, vertical = 4.dp)) {
+            Text(stringResource(R.string.intelligence_beta), color = colors.primary, style = MaterialTheme.typography.labelSmall)
+        }
+    }
 }
