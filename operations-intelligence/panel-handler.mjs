@@ -1,11 +1,13 @@
 import {collectOperations} from './collector.mjs';
 import {collectAdditional} from './operational-sources.mjs';
+import {createOperationsAnalyzer} from './neural/inference.mjs';
 
 // Integrate with the existing panel's server-side authentication and private response handling.
 // Never mount this route without authorize(req), and never forward credential values.
-export function createOperationsHandler({authorize,collect=collectOperations,additional=collectAdditional,readIntelligenceReport,readRenderRoomSnapshot,ttlMs=300000,clock=Date.now}={}){
+export function createOperationsHandler({authorize,collect=collectOperations,additional=collectAdditional,readIntelligenceReport,readRenderRoomSnapshot,loadModel,readHistory,neuralEnabled=false,ttlMs=300000,clock=Date.now}={}){
   if(typeof authorize!=='function')throw new TypeError('Existing administrator authentication is required');
   if(!Number.isFinite(ttlMs)||ttlMs<300000)throw new TypeError('Minimum cache duration: 5 minutes');
+  const analyze=createOperationsAnalyzer({loadModel,readHistory,enabled:neuralEnabled,clock});
   let cached=null,inFlight=null;
   return async function operationsSummary(req,res){
     res.setHeader('Cache-Control','private, no-store');
@@ -18,13 +20,15 @@ export function createOperationsHandler({authorize,collect=collectOperations,add
     const now=clock();
     if(cached&&now-cached.cachedAt<ttlMs)return send(200,cached.report);
     try{
-      if(!inFlight)inFlight=Promise.all([collect(),additional({readIntelligenceReport,readRenderRoomSnapshot})]).then(([report,extra])=>{
+      if(!inFlight)inFlight=Promise.all([collect(),additional({readIntelligenceReport,readRenderRoomSnapshot})]).then(async ([report,extra])=>{
         const safe={schemaVersion:report.schemaVersion,observedAt:report.observedAt,connections:report.connections,model:report.model,summary:report.summary,coverage:report.coverage,alerts:report.alerts,failures:report.failures,results:report.results};
         safe.operational=extra;
         const incomplete=extra.results.filter(r=>!['available','no_data'].includes(r.state));
         safe.alerts=[...safe.alerts,...incomplete.map(r=>({source:r.name,state:r.state,evidence:r.detail||r.state,observedAt:r.observedAt}))];
         safe.summary+=' Fuentes agregadas: '+extra.results.filter(r=>r.state==='available').length+' de '+extra.results.length+' disponibles.';
         if(!extra.roomTotals.complete)safe.summary+=' El total de salas es parcial o desconocido.';
+        safe.intelligence=await analyze(safe);
+        safe.model={...safe.model,status:safe.intelligence.validated?'validated_inference':'statistical_fallback',validated:safe.intelligence.validated};
         cached={cachedAt:clock(),report:safe};return safe;
       }).finally(()=>{inFlight=null;});
       return send(200,await inFlight);
