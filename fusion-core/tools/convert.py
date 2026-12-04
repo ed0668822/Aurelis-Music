@@ -1,4 +1,5 @@
 """CPU-only publisher adapters. Conversion freezes the original checkpoint."""
+from collections import Counter
 import hashlib
 import json
 import math
@@ -106,16 +107,16 @@ def verify_yamnet_license(model, inputs, root, reference):
     graph, = saved_root.rglob("saved_model.pb")
     saved = tf.saved_model.load(str(graph.parent))
 
-    def digest(values):
-        return sorted(hashlib.sha256(str(tuple(v.shape)).encode() + v.numpy().tobytes()).hexdigest()
-                      for v in values)
-    if getattr(saved, "variables", None):
-        variables = saved.variables
-        originals = reference.variables
-    else:
-        variables = saved.trainable_variables
-        originals = reference.trainable_variables
-    if digest(variables) != digest(originals):
+    def digests(values):
+        return Counter(hashlib.sha256(str(tuple(v.shape)).encode() + v.tobytes()).hexdigest() for v in values)
+
+    checkpoint = tf.train.load_checkpoint(str(graph.parent / "variables/variables"))
+    published = digests(
+        np.asarray(checkpoint.get_tensor(name)) for name in checkpoint.get_variable_to_shape_map()
+        if name.endswith("/.ATTRIBUTES/VARIABLE_VALUE")
+    )
+    original = digests(v.numpy() for v in reference.variables)
+    if original - published:
         raise ValueError("H5 weights differ from Google's Apache-2.0 SavedModel variant")
     for size in (15600, 32000):
         signal = tf.convert_to_tensor(audio_signal(size, 16000))

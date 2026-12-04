@@ -138,7 +138,7 @@ internal class ModelRuntime(root: Path, private val budget: Long = 512L * 1024 *
                     environment.createSession(path.toString(), options)
                 }
                 opened += session
-                check(session.inputNames.toList() == graph.inputs && session.outputNames.toList() == graph.outputs) {
+                check(session.inputNames == graph.inputs.toSet() && session.outputNames == graph.outputs.toSet()) {
                     "ONNX signature changed"
                 }
             }

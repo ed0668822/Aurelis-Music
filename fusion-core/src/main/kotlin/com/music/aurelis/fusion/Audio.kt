@@ -129,8 +129,9 @@ internal class Features {
         }
         val firstFrame = input.startSeconds.toLong() * rate
         val frameBytes = 2 * channels
-        val frames = minOf(rate.toLong() * input.durationSeconds, dataBytes / frameBytes - firstFrame).toInt()
-        require(frames > 0) { "Empty audio interval" }
+        val selectedFrames = minOf(rate.toLong() * input.durationSeconds, dataBytes / frameBytes - firstFrame)
+        require(selectedFrames > 0) { "Empty audio interval" }
+        val frames = selectedFrames.toInt()
         file.seek(dataOffset + firstFrame * frameBytes)
         val pcm = FloatArray(frames)
         val bytes = ByteArray(4096 * frameBytes)
