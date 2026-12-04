@@ -174,6 +174,13 @@ android {
         versionCode = rootProject.extra["aurelisVersionCode"] as Int
         versionName = rootProject.extra["aurelisVersionName"] as String
         buildConfigField("boolean", "DISCORD_SDK_BUNDLED", discordSocialSdk.isFile.toString())
+        // Empty until the immutable approved Vercel Blob artifact is published.
+        val rankingUrl = providers.gradleProperty("aurelis.rankingUrl")
+            .orElse(providers.environmentVariable("AURELIS_RANKING_URL")).orElse("").get()
+        require(rankingUrl.isEmpty() || rankingUrl.matches(Regex("https://3xgw9rgxhqmc3cof\\.public\\.blob\\.vercel-storage\\.com/aurelis-music/[A-Za-z0-9/_-]+\\.onnx"))) {
+            "Invalid approved ranking delivery URL"
+        }
+        buildConfigField("String", "APPROVED_RANKING_URL", "\"$rankingUrl\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild {
