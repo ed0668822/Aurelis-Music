@@ -36,6 +36,16 @@ import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
+import java.text.DateFormat
+import java.util.Date
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -128,6 +138,9 @@ internal fun IntelligenceOverview(
     val processing by AndroidFusionCore.isProcessing.collectAsStateWithLifecycle()
     val ranking by AcousticRankingActivity.state.collectAsStateWithLifecycle()
     val decisions by IntelligenceCore.activity.collectAsStateWithLifecycle()
+    val diagnostics by IntelligenceMemory.diagnostics.collectAsStateWithLifecycle()
+    val duration by AndroidFusionCore.latencyMs.collectAsStateWithLifecycle()
+    var selectedPeriod by rememberSaveable { mutableStateOf(0) }
     val tracks = snapshot.tracks
     val acoustic = if (tracks.isEmpty()) 0L else key(snapshot.resetEpoch) {
         val count by produceState<Long?>(null, tracks) {
@@ -162,92 +175,126 @@ internal fun IntelligenceOverview(
         else -> colors.onSurfaceVariant
     }
     val unknown = stringResource(R.string.song_info_unavailable)
-    val workers = listOf(
-        IntelligenceWorker.HOME to R.string.home,
-        IntelligenceWorker.DISCOVERY to R.string.studio_refine_recommendations,
-        IntelligenceWorker.SEARCH to R.string.search,
-        IntelligenceWorker.AUTOPLAY to R.string.intelligence_autoplay_title,
-        IntelligenceWorker.AUTOMIX to R.string.smart_mix_title,
-        IntelligenceWorker.LYRICS to R.string.lyrics_sources,
+    val intervals = listOf(24L * 60 * 60 * 1000, 7L * 24 * 60 * 60 * 1000, 30L * 24 * 60 * 60 * 1000)
+    val periodLabels = listOf(
+        "24 h",
+        stringResource(R.string.rewind_days, number.format(7)),
+        stringResource(R.string.rewind_days, number.format(30)),
     )
-    val counts = workers.map { (worker, label) -> label to (decisions[worker] ?: 0L).coerceAtLeast(0L) }
-    val maximum = counts.maxOfOrNull { it.second }?.coerceAtLeast(1L) ?: 1L
-
-    Column(Modifier.fillMaxWidth().padding(horizontal = GROUP_INSET, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        EnterprisePanel {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text(stringResource(R.string.intelligence_title), style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.semantics { heading() })
-                    Text("ENTERPRISE CONSOLE", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-                    Badge(stringResource(R.string.intelligence_beta))
-                }
-                IosSwitch(checked = enabled, onCheckedChange = AppSettings::setIntelligenceEnabled)
-            }
-            HorizontalDivider(color = colors.outlineVariant)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.size(9.dp).clip(CircleShape).background(statusTint))
-                Text(stringResource(engineStatus), color = statusTint, style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            }
-            Text(stringResource(R.string.studio_home_model_status) + " · " + stringResource(modelStatus),
-                color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.clickable(role = Role.Button, onClick = onModel).heightIn(min = 48.dp))
+    val now = remember(diagnostics.activity, selectedPeriod) { System.currentTimeMillis() }
+    val interval = intervals[selectedPeriod]
+    val windowStart = now - interval
+    val events = diagnostics.activity.filter { it.timestamp in windowStart..now }
+    val bucketCount = 7
+    val buckets = List(bucketCount) { i ->
+        events.count { event ->
+            ((event.timestamp - windowStart) * bucketCount / interval).toInt().coerceIn(0, bucketCount - 1) == i
         }
+    }
+    val highest = buckets.maxOrNull()?.coerceAtLeast(1) ?: 1
+    val axis = remember(locale, selectedPeriod) {
+        if (selectedPeriod == 0) java.text.SimpleDateFormat("HH:mm", locale)
+        else java.text.SimpleDateFormat("d MMM", locale)
+    }
+    val metrics = listOf(
+        EnterpriseMetric(R.string.activity, number.format(decisions.values.sum()), Icons.Rounded.BarChart, onActivity),
+        EnterpriseMetric(R.string.intelligence_v2_remembered, number.format(tracks.size), Icons.Rounded.Memory, onProfile),
+        EnterpriseMetric(R.string.studio_refine_analyzed, acoustic?.let { number.format(it) } ?: unknown, Icons.Rounded.LibraryMusic, onProfile),
+        EnterpriseMetric(R.string.studio_refine_fusion_duration,
+            duration?.let { stringResource(R.string.studio_refine_milliseconds, decimal.format(it)) } ?: unknown,
+            Icons.Rounded.GraphicEq, onResources),
+    )
 
-        Text(stringResource(R.string.intelligence_knowledge), style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.semantics { heading() })
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(colors.primaryContainer),
+                contentAlignment = Alignment.Center) {
+                Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = colors.primary)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(stringResource(R.string.intelligence_title), style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
+                Text("ENTERPRISE CONSOLE", fontSize = 11.sp, letterSpacing = 1.sp, color = colors.onSurfaceVariant)
+            }
+            IosSwitch(checked = enabled, onCheckedChange = AppSettings::setIntelligenceEnabled)
+        }
+        HorizontalDivider(color = colors.outlineVariant)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(stringResource(R.string.status).uppercase(locale), style = MaterialTheme.typography.labelSmall,
+                color = colors.onSurfaceVariant)
+            Text(stringResource(engineStatus), fontSize = 25.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(statusTint))
+                Text(stringResource(R.string.studio_home_model_status) + " · " + stringResource(modelStatus),
+                    color = statusTint, style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.clickable(role = Role.Button, onClick = onModel))
+            }
+        }
+        SegmentedControl(options = periodLabels, selectedIndex = selectedPeriod, onSelect = { selectedPeriod = it },
+            modifier = Modifier.fillMaxWidth())
         BoxWithConstraints {
-            val columns = if (maxWidth < 320.dp || LocalDensity.current.fontScale >= 1.25f) 1 else 2
-            val metrics = listOf(
-                Triple(R.string.intelligence_v2_remembered, tracks.size.toLong(), onProfile),
-                Triple(R.string.studio_refine_analyzed, acoustic, onProfile),
-                Triple(R.string.intelligence_v2_examples, examples?.toLong(), onProfile),
-                Triple(R.string.studio_refine_mix_decisions, decisions[IntelligenceWorker.AUTOMIX] ?: 0L, onActivity),
-            )
+            val columns = if (maxWidth < 280.dp || LocalDensity.current.fontScale >= 1.3f) 1 else 2
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 metrics.chunked(columns).forEach { row ->
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.forEach { (label, value, action) ->
-                            EnterprisePanel(Modifier.weight(1f).clickable(role = Role.Button, onClick = action)) {
-                                Text(stringResource(label), style = MaterialTheme.typography.labelMedium,
+                        row.forEach { metric ->
+                            EnterprisePanel(Modifier.weight(1f).heightIn(min = 108.dp)
+                                .clickable(role = Role.Button, onClick = metric.action)) {
+                                Icon(metric.icon, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(19.dp))
+                                Text(stringResource(metric.label), style = MaterialTheme.typography.labelMedium,
                                     color = colors.onSurfaceVariant)
-                                if (value == null) Text(unknown, style = MaterialTheme.typography.bodyMedium)
-                                else StudioAnimatedCount(value, reduceMotion, number)
+                                Text(metric.value, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
                 }
             }
         }
-
-        EnterprisePanel {
-            Text(stringResource(R.string.activity), style = MaterialTheme.typography.titleMedium,
+        Text(stringResource(R.string.studio_refine_process_scope), style = MaterialTheme.typography.labelSmall,
+            color = colors.onSurfaceVariant)
+        EnterprisePanel(Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.studio_home_recent_evaluations), style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() })
-            Text(stringResource(R.string.studio_refine_process_scope), style = MaterialTheme.typography.bodySmall,
-                color = colors.onSurfaceVariant)
-            counts.forEach { (label, count) ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-                    Text(number.format(count), style = MaterialTheme.typography.titleSmall)
+            Text(number.format(events.size) + " / " + number.format(diagnostics.activity.size),
+                color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            if (events.isEmpty()) {
+                Text(stringResource(R.string.studio_home_no_evaluations), color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall)
+            } else {
+                Canvas(Modifier.fillMaxWidth().height(126.dp)) {
+                    for (i in 0..4) {
+                        val y = size.height * i / 4f
+                        drawLine(colors.outlineVariant, androidx.compose.ui.geometry.Offset(0f, y),
+                            androidx.compose.ui.geometry.Offset(size.width, y), strokeWidth = 1.dp.toPx())
+                    }
                 }
-                Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(colors.outlineVariant)) {
-                    Box(Modifier.fillMaxWidth((count.toDouble() / maximum).toFloat().coerceIn(0f, 1f))
-                        .height(6.dp).background(colors.primary))
+                Row(Modifier.fillMaxWidth().height(96.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Bottom) {
+                    buckets.forEachIndexed { index, count ->
+                        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Bottom,
+                            horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(number.format(count), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                            Box(Modifier.fillMaxWidth(.72f).height((68f * count / highest).dp)
+                                .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                                .background(if (index == bucketCount - 1) colors.primary else colors.primary.copy(alpha = .55f)))
+                            Text(axis.format(Date(windowStart + interval * index / bucketCount)),
+                                fontSize = 8.sp, color = colors.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1)
+                        }
+                    }
                 }
             }
             TextButton(onClick = onActivity) { Text(stringResource(R.string.more)) }
         }
-
-        EnterprisePanel {
+        EnterprisePanel(Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.intelligence_studio_engine_status),
                 style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            EnterpriseValue(stringResource(R.string.studio_home_model_status), stringResource(modelStatus))
+            EnterpriseValue(stringResource(R.string.intelligence_v2_examples), examples?.let { number.format(it) } ?: unknown)
             EnterpriseValue(stringResource(R.string.studio_refine_acoustic_duration),
                 ranking.lastAnalysis?.let { stringResource(R.string.studio_refine_milliseconds, decimal.format(it.durationMs)) } ?: unknown)
-            EnterpriseValue(stringResource(R.string.studio_refine_ai_ram), unknown)
             HorizontalDivider(color = colors.outlineVariant)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 TextButton(onClick = onResources, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.studio_resources)) }
@@ -255,7 +302,10 @@ internal fun IntelligenceOverview(
             }
         }
     }
+
 }
+
+private data class EnterpriseMetric(val label: Int, val value: String, val icon: ImageVector, val action: () -> Unit)
 
 @Composable
 internal fun EnterprisePanel(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
