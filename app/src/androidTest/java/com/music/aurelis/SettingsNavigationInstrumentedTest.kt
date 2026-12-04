@@ -171,12 +171,10 @@ class SettingsNavigationInstrumentedTest {
                 // Exercise actual Settings rows, not just their presence or labels.
                 fun roundTrip(label: Int, current: () -> Boolean) {
                     val before = current()
-                    clickScrolling(context.getString(label))
-                    instrumentation.waitForIdleSync()
-                    assertEquals(context.getString(label), !before, current())
-                    clickScrolling(context.getString(label))
-                    instrumentation.waitForIdleSync()
-                    assertEquals(context.getString(label), before, current())
+                    clickSwitchScrolling(context.getString(label), before)
+                    awaitSwitchValue(context.getString(label), !before, current)
+                    clickSwitchScrolling(context.getString(label), !before)
+                    awaitSwitchValue(context.getString(label), before, current)
                 }
                 roundTrip(R.string.studio_panel_home) { AppSettings.intelligenceHome.value }
                 roundTrip(R.string.studio_panel_library) { AppSettings.intelligenceLibrary.value }
@@ -373,6 +371,27 @@ class SettingsNavigationInstrumentedTest {
         searchStudioContent(label, "clickable control") { root ->
             findClickable(root, label)?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
         }
+    }
+
+    private fun clickSwitchScrolling(label: String, expected: Boolean) {
+        searchStudioContent(label, "switch with checked=$expected") { root ->
+            val node = findClickable(root, label)
+            node != null && node.isCheckable && node.isChecked == expected &&
+                node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+        }
+    }
+
+    private fun awaitSwitchValue(label: String, expected: Boolean, current: () -> Boolean) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val deadline = SystemClock.uptimeMillis() + 5_000L
+        do {
+            instrumentation.waitForIdleSync()
+            val node = findClickable(instrumentation.uiAutomation.rootInActiveWindow, label)
+            if (current() == expected && node?.isCheckable == true && node.isChecked == expected) return
+            SystemClock.sleep(100)
+        } while (SystemClock.uptimeMillis() < deadline)
+        assertEquals(label, expected, current())
+        throw AssertionError("Switch '$label' did not expose checked=$expected")
     }
 
     private fun awaitTextScrolling(label: String) {
