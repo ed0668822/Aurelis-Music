@@ -194,8 +194,8 @@ internal fun IntelligenceOverview(
                 c.play()
             }
         })
-        TextButton(onClick = onActivity) { Text(stringResource(R.string.studio_panel_view_activity)) }
-        TextButton(onClick = onPreferences) { Text(stringResource(R.string.studio_panel_preferences)) }
+        V2NavigationButton(R.string.studio_panel_view_activity, onActivity)
+        V2NavigationButton(R.string.studio_panel_preferences, onPreferences)
     }
 }
 
@@ -266,7 +266,7 @@ internal fun IntelligenceActivityPanel(
                 Text(stringResource(if (allSongs) R.string.less else R.string.more))
             }
         }
-        TextButton(onClick = onUpcoming) { Text(stringResource(R.string.studio_panel_view_upcoming)) }
+        V2NavigationButton(R.string.studio_panel_view_upcoming, onUpcoming)
     }
     V2Panel {
         V2Heading(stringResource(R.string.studio_panel_mixes), Icons.Rounded.GraphicEq)
@@ -291,7 +291,7 @@ internal fun IntelligenceActivityPanel(
                 }
             }
         }
-        TextButton(onClick = onMixes) { Text(stringResource(R.string.studio_panel_view_mixes)) }
+        V2NavigationButton(R.string.studio_panel_view_mixes, onMixes)
     }
     val workers = listOf(
         IntelligenceWorker.AUTOPLAY to "AutoPlay",
@@ -399,10 +399,11 @@ internal fun IntelligenceTastesPanel(
     var editing by rememberSaveable { mutableStateOf(false) }
     var draft by rememberSaveable(localName) { mutableStateOf(localName) }
     var draftGender by rememberSaveable(gender) { mutableStateOf(gender) }
+    val photoError = stringResource(R.string.local_profile_photo_error)
     val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) scope.launch {
             val saved = withContext(Dispatchers.IO) { LocalProfile.setPhoto(context, uri) }
-            if (!saved) Toast.makeText(context, context.getString(R.string.local_profile_photo_error), Toast.LENGTH_SHORT).show()
+            if (!saved) Toast.makeText(context, photoError, Toast.LENGTH_SHORT).show()
         }
     }
     val summary by produceState<ReplaySummary?>(null, snapshot.revision) {
@@ -970,4 +971,10 @@ private fun V2Trend(values: List<Double?>, color: Color) {
             }
         }
     }
+}
+
+@Composable
+private fun V2NavigationButton(@StringRes label: Int, onClick: () -> Unit) {
+    val title = stringResource(label)
+    TextButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = title }) { Text(title) }
 }

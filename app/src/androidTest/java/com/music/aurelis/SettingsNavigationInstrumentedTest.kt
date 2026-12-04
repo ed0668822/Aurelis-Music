@@ -127,7 +127,7 @@ class SettingsNavigationInstrumentedTest {
                 assertFalse(hasText(instrumentation.uiAutomation.rootInActiveWindow, downloadLabel))
                 assertFalse(AppSettings.intelligenceEnabled.value)
 
-                clickScrolling(context.getString(R.string.studio_panel_view_activity))
+                click(activity)
                 awaitHeading(activity)
                 clickScrolling(context.getString(R.string.studio_panel_view_upcoming))
                 awaitHeading(upcoming)
@@ -166,7 +166,7 @@ class SettingsNavigationInstrumentedTest {
                 awaitHeading(overview)
                 clickSwitchScrolling(personalization, false)
                 awaitSwitchValue(personalization, true) { AppSettings.intelligenceEnabled.value }
-                clickScrolling(context.getString(R.string.studio_panel_preferences))
+                click(settings)
                 awaitHeading(settings)
                 assertTrue(AppSettings.intelligenceEnabled.value)
 
@@ -436,7 +436,7 @@ class SettingsNavigationInstrumentedTest {
                 val after = findStudioScrollNode(automation.rootInActiveWindow)
                 if (match(after)) return
                 unchanged = if (before == visibleLabels(after)) unchanged + 1 else 0
-                if (unchanged >= 3) break
+                if (unchanged >= 6) break
             }
         }
         throw AssertionError("No visible $kind labelled '$label'. Screen: ${visibleLabels(automation.rootInActiveWindow)}")
@@ -459,7 +459,7 @@ class SettingsNavigationInstrumentedTest {
         // Keep gestures above the glass footer and away from horizontal sliders.
         val lower = bounds.top + (bounds.height() * 0.65).toInt()
         val upper = bounds.top + (bounds.height() * 0.18).toInt()
-        val x = bounds.left + (bounds.width() * 0.12).toInt()
+        val x = bounds.left + (bounds.width() * 0.50).toInt()
         val from = if (forward) lower else upper
         val to = if (forward) upper else lower
         val gesture = automation.executeShellCommand("input swipe $x $from $x $to 250")
