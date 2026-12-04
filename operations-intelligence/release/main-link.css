@@ -19,3 +19,47 @@
 .aoi-native-beta{display:inline-block;border:1px solid var(--line);border-radius:99px;color:var(--muted);padding:2px 7px;font-size:10px}
 @media(max-width:850px){#app>aside{padding:11px 12px}#app>main{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}#app #nav{bottom:calc(8px + env(safe-area-inset-bottom,0px));width:calc(100vw - 18px);max-width:calc(100vw - 18px);padding:6px}#app #nav>button{min-width:67px;padding:7px 8px;font-size:10px}#app #nav>button[data-tab="IA operativa"]{min-width:82px}}
 @media(prefers-reduced-motion:reduce){#app #nav>button,#app #nav>button .navicon{transition:none!important;animation:none!important}}
+
+/* Compact 1.7: four equal destinations, no scrolling required. */
+#app #nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(440px,calc(100vw - 24px));max-width:calc(100vw - 24px);overflow:visible;touch-action:auto}
+#app #nav>button[hidden]{display:none!important}
+#app #nav>button[data-group]{min-width:0;min-height:54px;padding:8px 3px;font-size:11px;white-space:normal}
+#app #nav>button[data-group] .navicon{width:22px;height:22px}
+#app>main{max-width:1180px}
+.compact-subnav{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;padding:5px;border:1px solid var(--line);background:var(--panel);border-radius:13px}
+.compact-subnav button{flex:1 1 auto;min-height:36px;background:transparent;border-color:transparent;color:var(--muted);border-radius:9px;font-size:12px}
+.compact-subnav button.active{color:var(--fg);background:var(--hover);border-color:var(--line);font-weight:650}
+.compact-overview-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.compact-kpi{min-height:104px;padding:14px;background:var(--panel);border-radius:13px}
+.compact-kpi .value{font-size:clamp(26px,4vw,38px);line-height:1.1;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.045em}
+.compact-kpi .meta{font-size:11px;line-height:1.4}
+.compact-visual-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:12px;margin-bottom:12px}
+.compact-visual-grid>.panel{margin:0;border-radius:13px;min-width:0}
+.compact-link{white-space:nowrap;font-size:11px;padding:6px 9px}
+.compact-chart-total{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:10px}
+.compact-chart-number{font-size:clamp(25px,3vw,35px);font-weight:650;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.compact-spark{display:block;width:100%;height:auto;max-height:145px;margin-top:8px;overflow:visible}
+.compact-gridline{stroke:var(--line);stroke-width:1;stroke-dasharray:3 4}
+.compact-line{fill:none;stroke:var(--accent,var(--fg));stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.compact-fill{fill:var(--accent,var(--fg));opacity:.09}
+.compact-point{fill:var(--accent,var(--fg))}
+.compact-chart-axis{display:flex;justify-content:space-between;margin:0 3px}
+.compact-health-bar{display:flex;gap:3px;height:12px;border-radius:7px;overflow:hidden;margin:16px 0}
+.compact-health-bar>span{min-width:0;flex-basis:0;border-radius:3px}
+.compact-health-bar .good,.compact-dot.good{background:var(--green)}
+.compact-health-bar .bad,.compact-dot.bad{background:var(--red)}
+.compact-health-bar .pending,.compact-dot.pending{background:var(--yellow)}
+.compact-health-legend{display:grid;gap:10px}
+.compact-legend-row,.compact-legend-row>span,.compact-ai-row{display:flex;align-items:center;gap:9px}
+.compact-legend-row,.compact-ai-row{justify-content:space-between}
+.compact-dot{width:8px;height:8px;border-radius:50%;flex:none}
+.compact-empty{color:var(--muted);padding:12px 0;font-size:12px}
+.compact-ai-row{flex-wrap:wrap;padding:11px 0;border-bottom:1px solid var(--line)}
+.compact-ai-row>div{display:grid;gap:4px;flex:1;min-width:110px}
+.compact-ai-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:10px}
+.compact-ai-metrics .value{font-size:24px}
+.compact-details{margin-top:12px}
+.compact-details summary{cursor:pointer;font-weight:600;list-style-position:inside;padding:3px 0}
+.compact-detail-body{display:grid;gap:10px;margin-top:14px}
+.compact-detail-body .panel{margin:0}
+@media(max-width:700px){.compact-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.compact-visual-grid{grid-template-columns:1fr;gap:8px}.compact-kpi{padding:11px;min-height:90px}#app #nav{width:calc(100vw - 20px);max-width:440px}#app #nav>button[data-group]{font-size:10px;min-height:50px}.compact-subnav button{min-height:34px}}
