@@ -67,7 +67,7 @@ class Fusion(nn.Module):
 
 
 def squash(vector):
-    flat = np.resize(np.asarray(vector, dtype=np.float32), 256) if len(vector) >= 256 else np.pad(vector, (0, 256 - len(vector)))
+    flat = np.asarray(vector, dtype=np.float32)[:256] if len(vector) >= 256 else np.pad(vector, (0, 256 - len(vector)))
     return flat.reshape(32, 8).sum(1) / np.float32(np.sqrt(8))
 
 

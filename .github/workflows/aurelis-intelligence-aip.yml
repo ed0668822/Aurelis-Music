@@ -62,7 +62,8 @@ jobs:
         with:
           python-version: '3.12'
       - name: Restore the frozen prerelease bytes
-        uses: actions/cache@v4
+        id: frozen
+        uses: actions/cache/restore@v4
         with:
           path: work/reference
           key: aip-frozen-release-${{ hashFiles('fusion-core/aip/sources.json') }}
@@ -73,6 +74,12 @@ jobs:
           mkdir -p work/evidence work/jamendo
           python fusion-core/aip/prepare.py work/payload work/reference
           python fusion-core/aip/prepare.py work/evidence work/reference --probe
+      - name: Preserve the verified reference even if training fails
+        if: steps.frozen.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: work/reference
+          key: aip-frozen-release-${{ hashFiles('fusion-core/aip/sources.json') }}
       - name: Recover sealed independent corpus metadata
         env:
           GH_TOKEN: ${{ github.token }}
@@ -83,7 +90,10 @@ jobs:
         run: |
           python -m pip install 'numpy==1.26.4' 'scipy==1.13.1' 'onnx==1.17.0' 'onnxruntime==1.20.1' 'kagglesdk==0.1.38' 'git+https://github.com/Kaggle/kaggle-cli.git@74904f95726eeeea87313d0d9c11a46590657ec8'
           python -m pip install 'torch==2.6.0' --index-url https://download.pytorch.org/whl/cpu
-          command -v ffmpeg
+          if ! command -v ffmpeg >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
       - name: Train own heads and compare against the approved ranker
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
@@ -96,6 +106,7 @@ jobs:
             $(cd work/payload && find . -mindepth 2 -type f \( -name LICENSE.txt -o -name NOTICE.txt \) | sort)
           cp work/evidence/fusion-android-arm64-probe.tar.gz work/distribution/
           cp work/evidence/*-fixture.json work/distribution/
+          python fusion-core/aip/probe_fixtures.py work
           cp fusion-core/AIP.md work/distribution/integration.md
       - uses: actions/upload-artifact@v7
         with:

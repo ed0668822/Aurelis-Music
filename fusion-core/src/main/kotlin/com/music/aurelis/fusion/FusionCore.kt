@@ -38,7 +38,8 @@ class FusionCore(
     val metrics get() =
         RuntimeMetrics(scheduler.limit, scheduler.peakWorkers, models.residentParameters(), models.peakParameters)
     val providedParameters get() = models.totalParameters
-    val versions get() = models.availableExperts + (ExpertId.EQ to "DSP provisional v1")
+    val versions get() = if (neural.eqEnabled) models.availableExperts
+        else models.availableExperts + (ExpertId.EQ to "DSP provisional v1")
 
     private fun routed(task: Task): ExpertId = when (task) {
         Task.RHYTHM -> ExpertId.BEAT
@@ -218,12 +219,14 @@ class FusionCore(
 
     fun setPlaybackActive(active: Boolean) = scheduler.playback(active)
 
+    @Synchronized
     fun record(event: ListeningEvent): Preference {
         val profile = checkNotNull(localProfile)
         val snapshot = profile.record(event)
         return restore(snapshot)
     }
 
+    @Synchronized
     fun restoreProfile(): Preference = restore(checkNotNull(localProfile).read())
 
     private fun restore(snapshot: ListeningSnapshot): Preference {
@@ -231,12 +234,14 @@ class FusionCore(
         return learn(snapshot.observations(), snapshot.revision)
     }
 
+    @Synchronized
     fun eraseProfile(confirmed: Boolean) {
         checkNotNull(localProfile).erase(confirmed)
         preference.clear()
         profileSignals = FloatArray(8)
     }
 
+    @Synchronized
     fun learn(observations: List<Observation>, revision: Long): Preference {
         require(revision >= 0 && observations.size <= 10_000)
         return scheduler.await(scheduler.submit(Priority.LEARNING, 10_000) { preference.learn(observations, revision, it) })

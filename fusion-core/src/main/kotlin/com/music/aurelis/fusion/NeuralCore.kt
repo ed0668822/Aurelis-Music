@@ -7,7 +7,7 @@ import kotlinx.serialization.json.*
 import kotlin.math.exp
 
 internal class NeuralCore(directory: Path, private val runtime: ModelRuntime) {
-    private val policy = directory.resolve("configuration.json").takeIf { Files.isRegularFile(it) }?.let(::readJson)
+    private val policy = directory.resolve("configuration.json").takeIf { Files.isRegularFile(it) }?.let { runCatching { readJson(it) }.getOrNull() }
     val eqEnabled get() = allowed("neural_eq_enabled")
     val routingEnabled get() = allowed("neural_router_enabled")
     val available get() = runtime.modelOrNull(ExpertId.FUSION) != null
