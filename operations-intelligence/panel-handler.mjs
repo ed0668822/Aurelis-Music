@@ -1,6 +1,7 @@
 import {collectOperations} from './collector.mjs';
 import {collectAdditional} from './operational-sources.mjs';
 import {createOperationsAnalyzer} from './neural/inference.mjs';
+import {testRuntime} from './neural/self-test.mjs';
 
 // Integrate with the existing panel's server-side authentication and private response handling.
 // Never mount this route without authorize(req), and never forward credential values.
@@ -27,7 +28,9 @@ export function createOperationsHandler({authorize,collect=collectOperations,add
         safe.alerts=[...safe.alerts,...incomplete.map(r=>({source:r.name,state:r.state,evidence:r.detail||r.state,observedAt:r.observedAt}))];
         safe.summary+=' Fuentes agregadas: '+extra.results.filter(r=>r.state==='available').length+' de '+extra.results.length+' disponibles.';
         if(!extra.roomTotals.complete)safe.summary+=' El total de salas es parcial o desconocido.';
-        safe.intelligence=await analyze(safe);
+        const runtime=testRuntime({clock});
+        safe.intelligence=runtime.state==='passed'?await analyze(safe):{mode:'statistical',validated:false,reason:'runtime_self_test_failed',predictions:[],anomalies:[],explanation:'La prueba interna FP64 falló; se ha bloqueado la inferencia neuronal.'};
+        safe.intelligence.runtime=runtime;
         if(typeof readLearningStatus==='function'){
           try{const l=await readLearningStatus();safe.learning={state:typeof l?.state==='string'?l.state:'unavailable',windows:Number.isSafeInteger(l?.windows)&&l.windows>=0?l.windows:null,requiredWindows:6912,reason:typeof l?.reason==='string'?l.reason:'Historial sin verificar'};}
           catch{safe.learning={state:'unavailable',windows:null,requiredWindows:6912,reason:'No se pudo consultar el historial'};}
