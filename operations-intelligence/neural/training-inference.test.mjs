@@ -43,3 +43,19 @@ assert.equal((await createOperationsAnalyzer({enabled:true,publicKey:pem,loadMod
 const untrusted=generateKeyPairSync('ed25519').publicKey.export({type:'spki',format:'pem'});
 assert.equal((await createOperationsAnalyzer({enabled:true,publicKey:untrusted,loadModel:async()=>artifact,readHistory:async()=>history,clock:()=>now})(report)).mode,'statistical');
 console.log('Synthetic training and signed inference contract passed; no production model approved or published');
+
+const {promoteModel,rollbackModel}=await import('../learning/lifecycle.mjs');
+const artifacts=new Map();let active=null;
+const registry={getActive:async()=>active,putImmutable:async(sha,a)=>{artifacts.set(sha,a);},getImmutable:async sha=>artifacts.get(sha),compareAndSwap:async(expected,next)=>{if((active?.sha256??null)!==expected)return false;active=next;return true;}};
+const auth=()=>true;
+await assert.rejects(promoteModel({registry,artifact,publicKey:pem,expectedActive:null,authorize:auth,review:{approved:false}}));
+const first=await promoteModel({registry,artifact,publicKey:pem,expectedActive:null,authorize:auth,review:{approved:true,modelSha256:approved.sha256,reviewId:'fixture-review-1'}});
+assert.equal(first.changed,true);
+const secondArtifact=signed({...simulated,fixtureRevision:2}),second=loadApprovedModel(secondArtifact);
+const oldStats={reconstructionMSE:1,forecastMeanMAE:1,forecastMAE:Array(6).fill(1)},newStats={reconstructionMSE:.8,forecastMeanMAE:.8,forecastMAE:Array(6).fill(.8)};
+const review={approved:true,modelSha256:second.sha256,reviewId:'fixture-review-2',comparison:{holdoutSha256:'a'.repeat(64),candidateSha256:second.sha256,incumbentSha256:approved.sha256,samples:200,candidate:newStats,incumbent:oldStats}};
+await assert.rejects(promoteModel({registry,artifact:secondArtifact,publicKey:pem,expectedActive:null,authorize:auth,review}));
+await assert.rejects(promoteModel({registry,artifact:secondArtifact,publicKey:pem,expectedActive:first.sha256,authorize:auth,review:{...review,comparison:null}}));
+assert.equal((await promoteModel({registry,artifact:secondArtifact,publicKey:pem,expectedActive:first.sha256,authorize:auth,review})).sha256,second.sha256);
+assert.equal((await rollbackModel({registry,publicKey:pem,expectedActive:second.sha256,authorize:auth})).sha256,first.sha256);
+console.log('Signed model promotion, common-holdout requirement and rollback contracts passed');
