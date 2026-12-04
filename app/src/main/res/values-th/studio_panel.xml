@@ -32,4 +32,5 @@
     <string name="studio_panel_cleared">ล้างรสนิยมที่บันทึกไว้แล้ว</string>
     <string name="studio_panel_clear_failed">ล้างรสนิยมที่บันทึกไว้ไม่ได้</string>
     <string name="studio_panel_session">ปรับตามรสนิยมในเซสชันนี้</string>
+    <string name="studio_panel_animations">ภาพเคลื่อนไหวของแผง</string>
 </resources>

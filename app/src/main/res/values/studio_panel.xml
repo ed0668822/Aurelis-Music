@@ -32,4 +32,5 @@
     <string name="studio_panel_cleared">Saved tastes cleared</string>
     <string name="studio_panel_clear_failed">Could not clear your saved tastes</string>
     <string name="studio_panel_session">Personalized in this session</string>
+    <string name="studio_panel_animations">Panel animations</string>
 </resources>

@@ -32,4 +32,5 @@
     <string name="studio_panel_cleared">सहेजी गई पसंद मिटा दी गई</string>
     <string name="studio_panel_clear_failed">सहेजी गई पसंद नहीं मिटाई जा सकी</string>
     <string name="studio_panel_session">इस सत्र में आपकी पसंद के अनुसार</string>
+    <string name="studio_panel_animations">पैनल के ऐनिमेशन</string>
 </resources>

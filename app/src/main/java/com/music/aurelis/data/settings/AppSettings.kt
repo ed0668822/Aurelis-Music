@@ -457,6 +457,7 @@ object AppSettings {
 
     /** Freezes the main player's mesh gradient instead of letting it drift/crossfade. */
     val reduceAnimation = MutableStateFlow(false)
+    val intelligencePanelAnimations = MutableStateFlow(true)
 
     /**
      * Whether the welcome pages (party name, then YouTube sign-in) have been
@@ -1112,6 +1113,7 @@ object AppSettings {
         showBestPart.value = prefs.getBoolean(KEY_SHOW_BEST_PART, true)
         showListenTogetherButton.value = prefs.getBoolean(KEY_LISTEN_TOGETHER_BUTTON, false)
         reduceAnimation.value = prefs.getBoolean(KEY_REDUCE_ANIMATION, false)
+        intelligencePanelAnimations.value = prefs.getBoolean(KEY_INTELLIGENCE_PANEL_ANIMATIONS, true)
         onboardingComplete.value = prefs.getBoolean(KEY_ONBOARDING_COMPLETE, false)
         diwaliGreetingShown.value = prefs.getBoolean(KEY_DIWALI_GREETING_SHOWN, false)
         highPerformanceMode.value = prefs.getBoolean(KEY_HIGH_PERFORMANCE_MODE, false)
@@ -1611,6 +1613,11 @@ object AppSettings {
     fun setAppFont(value: AppFont) {
         appFont.value = value
         prefs.edit().putString(KEY_APP_FONT, value.name).apply()
+    }
+
+    fun setIntelligencePanelAnimations(value: Boolean) {
+        intelligencePanelAnimations.value = value
+        prefs.edit().putBoolean(KEY_INTELLIGENCE_PANEL_ANIMATIONS, value).apply()
     }
 
     fun setReduceAnimation(value: Boolean) {
@@ -2596,6 +2603,7 @@ object AppSettings {
     private const val KEY_LISTEN_TOGETHER_BUTTON = "show_listen_together_button"
     private const val KEY_CACHE_LIMIT = "audio_cache_limit_bytes"
     private const val KEY_REDUCE_ANIMATION = "reduce_animation"
+    private const val KEY_INTELLIGENCE_PANEL_ANIMATIONS = "intelligence_panel_animations"
     private const val KEY_ONBOARDING_COMPLETE = "onboarding_complete"
     private const val KEY_DIWALI_GREETING_SHOWN = "diwali_greeting_2026_shown"
     private const val KEY_HIGH_PERFORMANCE_MODE = "high_performance_mode"

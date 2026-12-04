@@ -32,4 +32,5 @@
     <string name="studio_panel_cleared">Gespeicherter Musikgeschmack gelöscht</string>
     <string name="studio_panel_clear_failed">Dein gespeicherter Musikgeschmack konnte nicht gelöscht werden</string>
     <string name="studio_panel_session">In dieser Sitzung personalisiert</string>
+    <string name="studio_panel_animations">Animationen im Panel</string>
 </resources>

@@ -5,9 +5,12 @@ package com.music.aurelis.ui.screens
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -37,8 +40,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -79,7 +85,10 @@ import kotlinx.coroutines.withContext
 internal fun IntelligenceOverview(
     enabled: Boolean,
     storageError: Boolean,
+    reduceMotion: Boolean,
     onActivity: () -> Unit,
+    onUpcoming: () -> Unit,
+    onMixes: () -> Unit,
     onPreferences: () -> Unit,
 ) {
     val upcoming = studioUpcomingSongs().firstOrNull()
@@ -100,13 +109,6 @@ internal fun IntelligenceOverview(
         storageError -> R.string.studio_panel_save_failed
         else -> R.string.studio_panel_active
     }
-    val statusIcon = when (status) {
-        R.string.studio_panel_paused -> Icons.Rounded.PauseCircleOutline
-        R.string.studio_panel_save_failed -> Icons.Rounded.ErrorOutline
-        else -> Icons.Rounded.CheckCircle
-    }
-    val statusColor = if (status == R.string.studio_panel_save_failed) colors.error else colors.onSurfaceVariant
-
     EnterprisePanel(Modifier.fillMaxWidth().padding(horizontal = GROUP_INSET, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
@@ -121,30 +123,43 @@ internal fun IntelligenceOverview(
                 style = MaterialTheme.typography.titleLarge,
             )
         }
-        Row(
-            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(statusIcon, contentDescription = null, tint = statusColor, modifier = Modifier.size(18.dp))
-            Text(stringResource(status), style = MaterialTheme.typography.titleMedium, color = statusColor)
+        Box(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+            if (reduceMotion) {
+                StudioStatus(status)
+            } else {
+                AnimatedContent(
+                    targetState = status,
+                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
+                    label = "personalization status",
+                ) { current -> StudioStatus(current) }
+            }
         }
         Text(
             stringResource(R.string.studio_panel_intro),
             style = MaterialTheme.typography.bodyMedium,
             color = colors.onSurfaceVariant,
         )
-        upcoming?.let {
-            Text(stringResource(R.string.studio_panel_next_song, it.title), style = MaterialTheme.typography.bodyMedium)
-        }
-        lastMix?.let {
-            Text(
-                stringResource(R.string.studio_panel_mix_pair, it.outgoingTitle, it.incomingTitle),
-                style = MaterialTheme.typography.bodyMedium,
-            )
+    }
+    if (upcoming != null || lastMix != null) {
+        SettingsGroup(topSpacing = 0.dp) {
+            upcoming?.let {
+                SettingsRow(
+                    icon = Icons.Rounded.PlaylistPlay,
+                    title = stringResource(R.string.studio_panel_next_song, it.title),
+                    onClick = onUpcoming,
+                )
+            }
+            if (upcoming != null && lastMix != null) RowDivider()
+            lastMix?.let {
+                SettingsRow(
+                    icon = Icons.Rounded.GraphicEq,
+                    title = stringResource(R.string.studio_panel_mix_pair, it.outgoingTitle, it.incomingTitle),
+                    onClick = onMixes,
+                )
+            }
         }
     }
-    SettingsGroup(topSpacing = 0.dp) {
+    SettingsGroup(topSpacing = 8.dp) {
         // Package availability is not the same as personalization or successful inference.
         SettingsRow(title = stringResource(R.string.studio_home_model_status),
             value = stringResource(modelStatus))
@@ -156,11 +171,31 @@ internal fun IntelligenceOverview(
 }
 
 @Composable
+private fun StudioStatus(@StringRes status: Int) {
+    val icon = when (status) {
+        R.string.studio_panel_paused -> Icons.Rounded.PauseCircleOutline
+        R.string.studio_panel_save_failed -> Icons.Rounded.ErrorOutline
+        else -> Icons.Rounded.CheckCircle
+    }
+    val colors = MaterialTheme.colorScheme
+    val tint = when (status) {
+        R.string.studio_panel_save_failed -> colors.error
+        R.string.studio_panel_active -> colors.primary
+        else -> colors.onSurfaceVariant
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
+        Text(stringResource(status), style = MaterialTheme.typography.titleMedium, color = tint)
+    }
+}
+
+@Composable
 internal fun IntelligenceActivityPanel(
     onUpcoming: () -> Unit,
     onMixes: () -> Unit,
     lyricsProviderStates: StateFlow<Map<LyricsSource, LyricsProviderState>>?,
     lyricsSource: StateFlow<LyricsSource?>?,
+    reduceMotion: Boolean,
 ) {
     val nextSong = studioUpcomingSongs().firstOrNull()
     val mixes by AutoMixVisualFeed.history.collectAsStateWithLifecycle()
@@ -204,9 +239,13 @@ internal fun IntelligenceActivityPanel(
         }
     }
     if (personalized.isNotEmpty()) {
-        SettingsGroup(header = stringResource(R.string.studio_panel_session)) {
-            personalized.forEachIndexed { index, (_, label) ->
-                if (index > 0) RowDivider()
+        StudioDisclosure(
+            title = stringResource(R.string.studio_panel_session),
+            preview = stringResource(personalized.first().second),
+            reduceMotion = reduceMotion,
+        ) {
+            personalized.forEach { (_, label) ->
+                RowDivider()
                 SettingsRow(title = stringResource(label))
             }
         }
@@ -253,7 +292,7 @@ internal fun IntelligenceMixesPanel() {
 private data class StudioTastes(val artists: List<String>, val songs: List<LearnedTrack>)
 
 @Composable
-internal fun IntelligenceTastesPanel(snapshot: IntelligenceSnapshot, onReplay: () -> Unit) {
+internal fun IntelligenceTastesPanel(snapshot: IntelligenceSnapshot, reduceMotion: Boolean, onReplay: () -> Unit) {
     val summary = key(snapshot.resetEpoch) {
         val tastes by produceState<StudioTastes?>(null, snapshot) {
             value = if (snapshot.tracks.isEmpty()) null else withContext(Dispatchers.Default) {
@@ -278,17 +317,17 @@ internal fun IntelligenceTastesPanel(snapshot: IntelligenceSnapshot, onReplay: (
         }
     }
     if (artists.isNotEmpty()) {
-        SettingsGroup(header = stringResource(R.string.artists)) {
-            artists.forEachIndexed { index, artist ->
-                if (index > 0) RowDivider()
+        StudioDisclosure(stringResource(R.string.artists), artists.first(), reduceMotion) {
+            artists.forEach { artist ->
+                RowDivider()
                 SettingsRow(title = artist)
             }
         }
     }
     if (songs.isNotEmpty()) {
-        SettingsGroup(header = stringResource(R.string.songs)) {
-            songs.forEachIndexed { index, song ->
-                if (index > 0) RowDivider()
+        StudioDisclosure(stringResource(R.string.songs), songs.first().title.orEmpty(), reduceMotion) {
+            songs.forEach { song ->
+                RowDivider()
                 SettingsRow(title = song.title.orEmpty(), subtitle = song.artist)
             }
         }
@@ -305,10 +344,40 @@ internal fun IntelligenceTastesPanel(snapshot: IntelligenceSnapshot, onReplay: (
 }
 
 @Composable
+private fun StudioDisclosure(
+    title: String,
+    preview: String,
+    reduceMotion: Boolean,
+    content: @Composable () -> Unit,
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    SettingsGroup(topSpacing = 8.dp) {
+        SettingsRow(
+            title = title,
+            subtitle = preview.takeUnless { expanded },
+            value = stringResource(if (expanded) R.string.less else R.string.more),
+            onClick = { expanded = !expanded },
+        )
+        if (reduceMotion) {
+            if (expanded) Column { content() }
+        } else {
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically(tween(200)) + fadeIn(tween(160)),
+                exit = shrinkVertically(tween(160)) + fadeOut(tween(100)),
+            ) {
+                Column { content() }
+            }
+        }
+    }
+}
+
+@Composable
 internal fun IntelligenceControlPanel(
     enabled: Boolean,
     autoplayEnabled: Boolean,
     mixingEnabled: Boolean,
+    panelAnimations: Boolean,
     clearing: Boolean,
     canClear: Boolean,
     onClear: () -> Unit,
@@ -341,6 +410,12 @@ internal fun IntelligenceControlPanel(
         )
         RowDivider()
         StudioToggleRow(R.string.studio_panel_mix, Icons.Rounded.GraphicEq, mixingEnabled, AppSettings::setSmartFadeEnabled)
+    }
+    SettingsGroup(header = stringResource(R.string.appearance)) {
+        StudioToggleRow(
+            R.string.studio_panel_animations, null, panelAnimations,
+            AppSettings::setIntelligencePanelAnimations,
+        )
     }
     SettingsGroup(header = stringResource(R.string.intelligence_privacy)) {
         // Reuse the single app-wide consent setting, not an independent telemetry switch.

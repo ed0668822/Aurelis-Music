@@ -32,4 +32,5 @@
     <string name="studio_panel_cleared">Usunięto zapisane upodobania</string>
     <string name="studio_panel_clear_failed">Nie udało się usunąć zapisanych upodobań</string>
     <string name="studio_panel_session">Spersonalizowano w tej sesji</string>
+    <string name="studio_panel_animations">Animacje panelu</string>
 </resources>

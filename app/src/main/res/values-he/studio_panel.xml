@@ -32,4 +32,5 @@
     <string name="studio_panel_cleared">הטעם השמור נמחק</string>
     <string name="studio_panel_clear_failed">לא ניתן היה למחוק את הטעם השמור</string>
     <string name="studio_panel_session">הותאם אישית בהפעלה זו</string>
+    <string name="studio_panel_animations">אנימציות בלוח</string>
 </resources>

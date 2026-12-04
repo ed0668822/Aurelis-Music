@@ -32,4 +32,5 @@
     <string name="studio_panel_cleared">保存した好みを消去しました</string>
     <string name="studio_panel_clear_failed">保存した好みを消去できませんでした</string>
     <string name="studio_panel_session">このセッションでパーソナライズ</string>
+    <string name="studio_panel_animations">パネルのアニメーション</string>
 </resources>

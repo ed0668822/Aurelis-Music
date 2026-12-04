@@ -622,8 +622,9 @@ fun SettingsScreen(
     val showIntelligenceNav = section == SettingsCategory.INTELLIGENCE
     val studioLayout = showIntelligenceNav ||
         (displayedDestination != null && displayedDestination != IntelligenceSettingsPage.PLAYBACK_AUTOMIX)
+    val panelAnimations by AppSettings.intelligencePanelAnimations.collectAsStateWithLifecycle()
     val pageMotionReduced = reduceAnimation || (studioLayout &&
-        (!visible || lightSettingsMotion || !android.animation.ValueAnimator.areAnimatorsEnabled()))
+        (!panelAnimations || !visible || lightSettingsMotion || !android.animation.ValueAnimator.areAnimatorsEnabled()))
     val entrance = remember(section, displayedDestination, pageMotionReduced, lightSettingsMotion) {
         Animatable(if (pageMotionReduced) 1f else 0f)
     }
@@ -644,10 +645,15 @@ fun SettingsScreen(
         onNavigateBack = if (displayedDestination == null) onClose else closeIntelligencePage,
         contentModifier = if (studioLayout && !pageMotionReduced) Modifier.graphicsLayer {
             alpha = 0.85f + entrance.value * 0.15f
+            translationY = (1f - entrance.value) * 6.dp.toPx()
         } else Modifier,
         footer = {
             if (showIntelligenceNav) {
-                IntelligenceHubNavigation(intelligenceParent ?: displayedDestination) { next ->
+                val selectedTab = when (displayedDestination) {
+                    IntelligenceSettingsPage.UPCOMING, IntelligenceSettingsPage.MIXES -> IntelligenceSettingsPage.ACTIVITY
+                    else -> displayedDestination
+                }
+                IntelligenceHubNavigation(selectedTab) { next ->
                     openIntelligencePage(next)
                 }
             }
@@ -664,13 +670,15 @@ fun SettingsScreen(
                 onMixes = { openIntelligencePage(IntelligenceSettingsPage.MIXES, displayedDestination) },
                 lyricsProviderStates = lyricsProviderStates,
                 lyricsSource = lyricsSource,
+                reduceMotion = pageMotionReduced,
             )
-            IntelligenceSettingsPage.TASTES -> IntelligenceTastesPanel(learned, onOpenReplay)
+            IntelligenceSettingsPage.TASTES -> IntelligenceTastesPanel(learned, pageMotionReduced, onOpenReplay)
             IntelligenceSettingsPage.PREFERENCES -> {
                 IntelligenceControlPanel(
                     enabled = intelligenceEnabled,
                     autoplayEnabled = autoplayEnabled,
                     mixingEnabled = smartFade,
+                    panelAnimations = panelAnimations,
                     clearing = clearingIntelligence,
                     canClear = learned.tracks.isNotEmpty() || aiDiagnostics.storageError ||
                     aiDiagnostics.homeRuns > 0 || aiDiagnostics.autoplayRuns > 0,
@@ -693,7 +701,10 @@ fun SettingsScreen(
             IntelligenceOverview(
                 enabled = intelligenceEnabled,
                 storageError = aiDiagnostics.storageError,
+                reduceMotion = pageMotionReduced,
                 onActivity = { openIntelligencePage(IntelligenceSettingsPage.ACTIVITY) },
+                onUpcoming = { openIntelligencePage(IntelligenceSettingsPage.UPCOMING) },
+                onMixes = { openIntelligencePage(IntelligenceSettingsPage.MIXES) },
                 onPreferences = { openIntelligencePage(IntelligenceSettingsPage.PREFERENCES) },
             )
             return@SettingsPageLayout

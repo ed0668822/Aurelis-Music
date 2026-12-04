@@ -83,6 +83,7 @@ class SettingsNavigationInstrumentedTest {
         val oldAutoplay = AppSettings.autoplay.value
         val oldQueueTastes = AppSettings.intelligenceAutoplay.value
         val oldMixing = AppSettings.smartFadeEnabled.value
+        val oldPanelAnimations = AppSettings.intelligencePanelAnimations.value
         instrumentation.runOnMainSync {
             AppSettings.onboardingComplete.value = true
             AppSettings.shareUsageData.value = false
@@ -193,9 +194,15 @@ class SettingsNavigationInstrumentedTest {
                     instrumentation.waitForIdleSync()
                     assertEquals(oldAutoplay, AppSettings.autoplay.value)
                 }
+                val animations = context.getString(R.string.studio_panel_animations)
+                val beforeAnimationToggle = AppSettings.intelligencePanelAnimations.value
+                clickSwitchScrolling(animations, beforeAnimationToggle)
+                awaitSwitchValue(animations, !beforeAnimationToggle) { AppSettings.intelligencePanelAnimations.value }
                 scenario.recreate()
                 awaitHeading(settings)
                 assertTrue(AppSettings.intelligenceEnabled.value)
+                awaitTextScrolling(animations)
+                awaitSwitchValue(animations, !beforeAnimationToggle) { AppSettings.intelligencePanelAnimations.value }
                 click(backLabel)
                 awaitHeading(overview)
                 awaitTextScrolling(context.getString(R.string.studio_panel_active))
@@ -219,6 +226,7 @@ class SettingsNavigationInstrumentedTest {
                 AppSettings.setAutoplay(oldAutoplay)
                 AppSettings.setIntelligenceAutoplay(oldQueueTastes)
                 AppSettings.setSmartFadeEnabled(oldMixing)
+                AppSettings.setIntelligencePanelAnimations(oldPanelAnimations)
                 AppSettings.setIntelligenceEnabled(oldIntelligence)
             }
         }

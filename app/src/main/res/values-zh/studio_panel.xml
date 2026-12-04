@@ -32,4 +32,5 @@
     <string name="studio_panel_cleared">已清除保存的偏好</string>
     <string name="studio_panel_clear_failed">无法清除已保存的偏好</string>
     <string name="studio_panel_session">本次使用期间已个性化</string>
+    <string name="studio_panel_animations">面板动画</string>
 </resources>

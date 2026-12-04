@@ -32,4 +32,5 @@
     <string name="studio_panel_cleared">Goûts enregistrés effacés</string>
     <string name="studio_panel_clear_failed">Impossible d’effacer les goûts enregistrés</string>
     <string name="studio_panel_session">Personnalisé pendant cette session</string>
+    <string name="studio_panel_animations">Animations du panneau</string>
 </resources>
