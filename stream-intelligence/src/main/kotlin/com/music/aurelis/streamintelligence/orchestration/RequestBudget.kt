@@ -10,9 +10,12 @@ data class RequestBudget(
     val totalTimeoutMs: Long = 4_000,
     val attemptTimeoutMs: Long = 1_500,
     val cleanupTimeoutMs: Long = 250,
+    val parallelProviders: Boolean = false,
+    val qualityWindowMs: Long = 120,
 ) {
     init {
-        require(maxConcurrentRequests in 1..3)
+        require(maxConcurrentRequests in 1..(if (parallelProviders) 8 else 3))
+        require(qualityWindowMs in 0..500)
         require(maxAttempts in 1..8)
         require(totalTimeoutMs in 1..60_000)
         require(attemptTimeoutMs in 1..totalTimeoutMs)

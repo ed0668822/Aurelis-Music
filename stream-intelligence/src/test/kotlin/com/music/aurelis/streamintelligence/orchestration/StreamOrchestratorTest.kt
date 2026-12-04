@@ -172,6 +172,37 @@ class StreamOrchestratorTest {
         assertEquals(1, first.releases)
     }
 
+    @Test fun authorizedParallelRaceStartsAllAndChoosesFastVerifiedQuality() = runTest {
+        val providers = List(8) { i -> Fake("p$i") { delay(if (i == 4) 40L else 200L); candidate() } }
+        val o = StreamOrchestrator(registry(*providers.toTypedArray()),
+            RequestBudget(maxConcurrentRequests = 8, maxAttempts = 8, parallelProviders = true),
+            allow, monotonicMs = { testScheduler.currentTime },
+            verifier = CandidateVerifier { _, id, _ -> if (id == "p4") 1.0 else 0.5 })
+        assertEquals("p4", assertIs<Resolution.Candidate>(o.resolve(request)).providerId)
+        assertTrue(providers.all { it.starts == 1 && it.releases == 1 })
+    }
+
+    @Test fun concurrentRaceRequiresVerifierAndRejectsUnvalidatedAudio() = runTest {
+        val p = Fake("invalid") { candidate() }
+        val q = Fake("valid") { delay(30); candidate() }
+        val budget = RequestBudget(parallelProviders = true)
+        assertEquals(Resolution.Failed(FailureReason.NOT_AUTHORIZED),
+            StreamOrchestrator(registry(p,q), budget, allow).resolve(request))
+        assertEquals(0, p.starts)
+        val o = StreamOrchestrator(registry(p,q), budget, allow,
+            verifier = CandidateVerifier { _, id, _ -> if (id == "valid") 1.0 else null })
+        assertEquals("valid", assertIs<Resolution.Candidate>(o.resolve(request)).providerId)
+    }
+
+    @Test fun concurrentRaceCancelsOnAccessDenial() = runTest {
+        val p = Fake("denial") { delay(10); ProviderResult.Failed(FailureReason.ACCESS_DENIED) }
+        val q = Fake("slow") { delay(200); candidate() }
+        val o = StreamOrchestrator(registry(p,q), RequestBudget(parallelProviders = true), allow,
+            verifier = CandidateVerifier { _, _, _ -> 1.0 })
+        assertEquals(Resolution.Failed(FailureReason.ACCESS_DENIED), o.resolve(request))
+        assertEquals(1,q.releases)
+    }
+
     @Test fun rejectsDuplicateIdsAndInvalidBudgets() {
         val p = Fake("one") { candidate() }
         assertFailsWith<IllegalArgumentException> { registry(p, p) }

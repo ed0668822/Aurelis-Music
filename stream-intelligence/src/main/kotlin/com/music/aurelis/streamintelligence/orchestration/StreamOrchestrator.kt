@@ -4,6 +4,9 @@
 package com.music.aurelis.streamintelligence.orchestration
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.channels.Channel
 import com.music.aurelis.streamintelligence.api.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -32,6 +35,11 @@ fun interface ProviderPreference {
     suspend fun order(authorizedIds: List<String>): List<String>
 }
 
+/** Trusted host must validate authorization, recording identity and playable audio; score is normalized quality. */
+fun interface CandidateVerifier {
+    suspend fun verify(request: AudioRequest, providerId: String, stream: AuthorizedAudioStream): Double?
+}
+
 class StreamOrchestrator(
     private val registry: ProviderRegistry,
     private val budget: RequestBudget = RequestBudget(),
@@ -39,6 +47,7 @@ class StreamOrchestrator(
     private val observer: AttemptObserver = AttemptObserver {},
     private val monotonicMs: () -> Long = { System.nanoTime() / 1_000_000L },
     private val preference: ProviderPreference? = null,
+    private val verifier: CandidateVerifier? = null,
 ) {
     private val permits = Semaphore(budget.maxConcurrentRequests)
 
@@ -54,7 +63,11 @@ class StreamOrchestrator(
                     Resolution.Failed(FailureReason.NOT_AUTHORIZED) else result
             }
             try {
-                permits.withPermit { resolveSequentially(request) }.also { owned.complete(it) }
+                val result = if (budget.parallelProviders) {
+                    if (verifier == null) Resolution.Failed(FailureReason.NOT_AUTHORIZED)
+                    else resolveConcurrent(request, verifier)
+                } else permits.withPermit { resolveSequentially(request) }
+                result.also { owned.complete(it) }
             } finally {
                 owned.complete(Resolution.Cancelled)
                 synchronized(inFlight) { inFlight.remove(request) }
@@ -146,6 +159,93 @@ class StreamOrchestrator(
             }
         }
         return last
+    }
+
+    private data class RaceResult(val resolution: Resolution, val quality: Double = 0.0)
+
+    /** Race only independently admitted providers. The host verifier is mandatory.
+     * A bounded quality window avoids waiting for slow candidates. No denied access
+     * or rate-limit outcome triggers additional attempts.
+     */
+    private suspend fun resolveConcurrent(request: AudioRequest, verify: CandidateVerifier): Resolution = coroutineScope {
+        val eligible = registry.eligible(request.serviceId)
+            .filter { permitted(request, it.id) }.take(budget.maxAttempts)
+        if (eligible.isEmpty()) return@coroutineScope Resolution.Failed(FailureReason.NOT_AUTHORIZED)
+        val results = Channel<RaceResult>(eligible.size)
+        val jobs = eligible.map { entry ->
+            launch {
+                val start = monotonicMs()
+                val result = try {
+                    withTimeoutOrNull(budget.attemptTimeoutMs) {
+                        permits.withPermit {
+                            val raw = entry.lifecycleLock.withLock { execute(entry, request) }
+                            when (raw) {
+                                is ProviderResult.Available -> {
+                                    val stream = raw.stream
+                                    when {
+                                        !permitted(request, entry.id) -> RaceResult(Resolution.Failed(FailureReason.NOT_AUTHORIZED))
+                                        stream.serviceId != request.serviceId || stream.recordingId != request.recordingId ->
+                                            RaceResult(Resolution.Failed(FailureReason.IDENTITY_MISMATCH))
+                                        else -> {
+                                            val quality = verify.verify(request, entry.id, stream)
+                                            if (quality == null || !quality.isFinite() || quality !in 0.0..1.0)
+                                                RaceResult(Resolution.Failed(FailureReason.INCOMPATIBLE_FORMAT))
+                                            else RaceResult(Resolution.Candidate(entry.id, stream), quality)
+                                        }
+                                    }
+                                }
+                                is ProviderResult.Failed -> RaceResult(Resolution.Failed(raw.reason, raw.retryAfterMs))
+                                is ProviderResult.Unavailable -> RaceResult(Resolution.Failed(raw.reason))
+                                ProviderResult.Cancelled -> RaceResult(Resolution.Cancelled)
+                            }
+                        }
+                    } ?: RaceResult(Resolution.Failed(FailureReason.TIMEOUT))
+                } catch (e: CancellationException) { throw e }
+                catch (_: Exception) { RaceResult(Resolution.Failed(FailureReason.INTERNAL_ERROR)) }
+                catch (_: LinkageError) { RaceResult(Resolution.Failed(FailureReason.INTERNAL_ERROR)) }
+                try {
+                    observer.onAttempt(AttemptEvent(entry.id, (monotonicMs() - start).coerceAtLeast(0),
+                        (result.resolution as? Resolution.Failed)?.reason))
+                } catch (e: CancellationException) { throw e }
+                catch (_: Exception) { } catch (_: LinkageError) { }
+                results.send(result)
+            }
+        }
+        var best: RaceResult? = null
+        var last: Resolution = Resolution.Failed(FailureReason.EMPTY_RESPONSE)
+        var remaining = jobs.size
+        var qualityDeadline = 0L
+        try {
+            while (remaining > 0) {
+                val next = if (best == null) results.receive()
+                    else {
+                        val left = qualityDeadline - monotonicMs()
+                        if (left <= 0) break
+                        withTimeoutOrNull(left) { results.receive() } ?: break
+                    }
+                remaining--
+                when (val outcome = next.resolution) {
+                    is Resolution.Failed -> {
+                        last = outcome
+                        if (!outcome.reason.permitsFallback || outcome.retryAfterMs != null)
+                            return@coroutineScope outcome
+                    }
+                    is Resolution.Candidate -> {
+                        if (best == null) qualityDeadline = monotonicMs() + budget.qualityWindowMs
+                        if (next.quality > (best?.quality ?: -1.0)) best = next
+                        if (next.quality == 1.0 || budget.qualityWindowMs == 0L) break
+                    }
+                    Resolution.Cancelled -> Unit
+                }
+            }
+            val winner = best?.resolution as? Resolution.Candidate
+            if (winner == null) last
+            else if (permitted(request, winner.providerId)) winner
+            else Resolution.Failed(FailureReason.NOT_AUTHORIZED)
+        } finally {
+            jobs.forEach { it.cancel() }
+            results.cancel()
+        }
     }
 
     private suspend fun execute(entry: ProviderRegistry.Entry, request: AudioRequest): ProviderResult {
