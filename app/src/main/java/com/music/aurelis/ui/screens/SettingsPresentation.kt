@@ -35,6 +35,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -111,8 +112,9 @@ internal fun SettingsPageLayout(
     footer: @Composable () -> Unit = {},
     floatingFooterHaze: HazeState? = null,
     contentModifier: Modifier = Modifier,
+    destinationKey: String? = null,
     content: @Composable () -> Unit,
-) {
+) = key(destinationKey) {
     val cornerPx = with(LocalDensity.current) { 38.dp.toPx() }
     val panelShape = remember(cornerPx) { sheetShape(cornerPx) }
     val base = MaterialTheme.colorScheme

@@ -343,12 +343,8 @@ fun SettingsScreen(
     var intelligenceLearningParent by rememberSaveable { mutableStateOf(IntelligenceSettingsPage.PROFILE) }
     var intelligencePlaybackParent by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(null) }
     var intelligencePrivacyParent by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(null) }
-    val intelligenceDetailScroll = key(intelligencePage) { rememberScrollState() }
-    // Each destination opens at its own header. Returning from a detail must
-    // reveal the model shortcuts instead of the former page's scroll offset.
-    LaunchedEffect(intelligencePage, intelligenceDetailScroll) {
-        if (intelligencePage != null) intelligenceDetailScroll.scrollTo(0)
-    }
+    val displayedDestination = intelligencePage
+    val intelligenceDetailScroll = key(displayedDestination) { rememberScrollState() }
     val aiState = when {
         aiDiagnostics.storageError -> R.string.intelligence_storage_error
         !intelligenceEnabled -> R.string.intelligence_paused
@@ -655,59 +651,43 @@ fun SettingsScreen(
     }
     val studioReduceMotion = reduceAnimation || lightSettingsMotion || !studioMotionAllowed
     val pageMotionReduced = reduceAnimation || (showIntelligenceNav && studioReduceMotion)
-    var studioDirection by remember { mutableStateOf(0) }
-    val studioDestinations = remember {
-        listOf(null, IntelligenceSettingsPage.ACTIVITY, IntelligenceSettingsPage.MEMORY,
-            IntelligenceSettingsPage.PROFILE, IntelligenceSettingsPage.ADVANCED)
-    }
-    val entrance = remember(section, intelligencePage, pageMotionReduced, lightSettingsMotion) {
+    val entrance = remember(section, displayedDestination, pageMotionReduced, lightSettingsMotion) {
         Animatable(if (pageMotionReduced) 1f else 0f)
     }
     LaunchedEffect(entrance) {
         if (!pageMotionReduced) entrance.animateTo(1f, tween(if (showIntelligenceNav) 280 else if (lightSettingsMotion) 150 else 240))
     }
-    val intelligenceNavHaze = remember { HazeState() }
-    val pageTitle = intelligencePage?.title ?: when (section) {
+    val intelligenceNavHaze = remember(section, displayedDestination) { HazeState() }
+    val pageTitle = displayedDestination?.title ?: when (section) {
         SettingsCategory.INTELLIGENCE -> R.string.studio_home_title
         else -> section?.title ?: R.string.settings
     }
     SettingsPageLayout(
         floatingFooterHaze = intelligenceNavHaze.takeIf { showIntelligenceNav },
         title = stringResource(pageTitle),
-        root = section == null && intelligencePage == null,
-        scrollState = if (intelligencePage == null) scrollState else intelligenceDetailScroll,
-        onNavigateBack = if (intelligencePage == null) onClose else closeIntelligencePage,
+        destinationKey = if (showIntelligenceNav) displayedDestination?.name ?: "studio-home" else null,
+        root = section == null && displayedDestination == null,
+        scrollState = if (displayedDestination == null) scrollState else intelligenceDetailScroll,
+        onNavigateBack = if (displayedDestination == null) onClose else closeIntelligencePage,
         contentModifier = if (showIntelligenceNav && !studioReduceMotion) Modifier.graphicsLayer {
-            val amount = entrance.value
-            alpha = 0.82f + amount * 0.18f
-            translationX = (1f - amount) * studioDirection * 14.dp.toPx()
-            translationY = if (studioDirection == 0) (1f - amount) * 6.dp.toPx() else 0f
+            alpha = 0.82f + entrance.value * 0.18f
         } else Modifier,
         footer = {
             if (showIntelligenceNav) {
-                IntelligenceHubNavigation(intelligencePage, intelligenceNavHaze, intelligenceLearningParent,
+                IntelligenceHubNavigation(displayedDestination, intelligenceNavHaze, intelligenceLearningParent,
                     intelligencePlaybackParent, intelligencePrivacyParent) { next ->
-                    val previous = when (intelligencePage) {
-                        IntelligenceSettingsPage.LEARNING -> intelligenceLearningParent
-                        IntelligenceSettingsPage.DIAGNOSTICS, IntelligenceSettingsPage.RESOURCES,
-                        IntelligenceSettingsPage.MODEL_DETAILS -> IntelligenceSettingsPage.ADVANCED
-                        IntelligenceSettingsPage.PRIVACY -> intelligencePrivacyParent
-                        IntelligenceSettingsPage.AUTOPLAY, IntelligenceSettingsPage.AUTOMIX -> intelligencePlaybackParent
-                        else -> intelligencePage
-                    }
-                    studioDirection = studioDestinations.indexOf(next).compareTo(studioDestinations.indexOf(previous))
                     intelligencePage = next
                 }
             }
         },
         modifier = modifier.graphicsLayer {
             val startAlpha = if (lightSettingsMotion) 0.84f else 0.70f
-            // The native floating footer stays stationary when Studio changes tabs.
+            // Keep the Studio toolbar and footer fixed while the body fades.
             alpha = if (showIntelligenceNav) 1f else startAlpha + entrance.value * (1f - startAlpha)
             translationY = if (lightSettingsMotion || showIntelligenceNav) 0f else (1f - entrance.value) * 8.dp.toPx()
         },
     ) {
-        when (intelligencePage) {
+        when (displayedDestination) {
             IntelligenceSettingsPage.ACTIVITY -> {
                 StudioActivityContent(aiDiagnostics, studioReduceMotion,
                     onAutoMix = {
