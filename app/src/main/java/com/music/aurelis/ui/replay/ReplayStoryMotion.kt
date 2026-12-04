@@ -2,37 +2,44 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 package com.music.aurelis.ui.replay
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 
 /**
- * Only the visible Replay story card receives its reveal. Offscreen pager
- * cards stay measured and ready but never animate a stale presentation.
+ * Each settled story gets its own entrance, including the first one and
+ * cards revisited by swiping back. Keep the pager and chrome independent.
+ * No infinite animations, bitmap allocation or offscreen rendering.
  */
 @Composable
 internal fun ReplayStoryMotion(
     visible: Boolean,
     modifier: Modifier = Modifier,
+    motionEnabled: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val opacity by animateFloatAsState(
-        targetValue = if (visible) 1f else 0.55f,
-        animationSpec = tween(310, easing = FastOutSlowInEasing),
-        label = "replayStoryOpacity",
-    )
-    val vertical by animateFloatAsState(
-        targetValue = if (visible) 0f else 0.035f,
-        animationSpec = tween(360, easing = FastOutSlowInEasing),
-        label = "replayStoryPosition",
-    )
+    val reveal = remember { Animatable(0f) }
+    LaunchedEffect(visible, motionEnabled) {
+        if (!motionEnabled) {
+            reveal.snapTo(1f)
+        } else if (visible) {
+            reveal.snapTo(0f)
+            reveal.animateTo(1f, tween(540, easing = FastOutSlowInEasing))
+        } else {
+            reveal.snapTo(0f)
+        }
+    }
     Box(modifier.graphicsLayer {
-        alpha = opacity
-        translationY = size.height * vertical
+        val t = if (motionEnabled) reveal.value else 1f
+        alpha = 0.48f + 0.52f * t
+        translationY = size.height * 0.045f * (1f - t)
+        scaleX = 0.955f + 0.045f * t
+        scaleY = scaleX
     }) { content() }
 }
