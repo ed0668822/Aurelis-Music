@@ -26,7 +26,7 @@ function aoiNativeView(){
  const anomalies=table('Desviaciones observadas',['Variable','Error de reconstrucción'],(model?.anomalies||[]).map(x=>[x.feature,x.error]));
  const alerts=table('Observaciones de las fuentes',['Fuente','Estado','Detalle'],(v?.alerts||[]).map(x=>[x.source,x.state,x.evidence]));
  const history=panel('Aprendizaje continuo',el('p',learning?.reason||'Historial no conectado'),el('p','La IA no sustituye modelos sin validación y firma independientes.','mini'));
- return [header,values,h('Indicadores operativos'),indicatorGrid,h('Conexiones y diagnósticos'),conn,alerts,h('Predicciones y aprendizaje'),predictions,anomalies,history];
+ return [header,values,history,compactDetails('Ver indicadores y conexiones',[indicatorGrid,conn,alerts]),compactDetails('Predicciones y detalles del modelo',[predictions,anomalies])];
 }
 async function loadOperationsIntelligence(force=false){
  if(!active||document.hidden||(!force&&paused)||!['Resumen',aoiTab].includes(tab))return;
