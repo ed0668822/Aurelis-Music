@@ -88,7 +88,6 @@ class SettingsNavigationInstrumentedTest {
                     laterLabel = activity.getString(R.string.later)
                     searchLabel = activity.getString(R.string.settings_search_hint)
                     modelLabel = activity.getString(R.string.intelligence_title)
-                    rankingInstalled = activity.getString(R.string.studio_home_ranking_installed)
                     downloadLabel = activity.getString(R.string.download_now)
                     backLabel = activity.getString(R.string.back)
                 }
@@ -100,8 +99,8 @@ class SettingsNavigationInstrumentedTest {
                 click(modelLabel)
                 val context = instrumentation.targetContext
                 awaitHeading(context.getString(R.string.studio_home_title))
-                awaitTextScrolling(rankingInstalled)
-                clickScrolling(context.getString(R.string.studio_home_view_model))
+                // The compact panel shows model availability as a row that opens the Model page.
+                clickScrolling(context.getString(R.string.studio_home_model_status))
                 awaitHeading(context.getString(R.string.intelligence_v2_model))
                 click(backLabel)
                 awaitHeading(context.getString(R.string.studio_home_title))
@@ -191,7 +190,7 @@ class SettingsNavigationInstrumentedTest {
                 click(backLabel)
                 click(context.getString(R.string.home))
                 awaitHeading(context.getString(R.string.studio_home_title))
-                awaitTextScrolling(rankingInstalled)
+                awaitTextScrolling(context.getString(R.string.studio_home_model_status))
                 click(backLabel)
                 await(closeLabel)
             }
@@ -483,7 +482,6 @@ class SettingsNavigationInstrumentedTest {
     }
 
     private lateinit var modelLabel: String
-    private lateinit var rankingInstalled: String
     private lateinit var downloadLabel: String
     private lateinit var searchLabel: String
     private lateinit var backLabel: String

@@ -762,6 +762,7 @@ fun SettingsScreen(
                     },
                 )
                 StudioModelOverview(modelReady, aiState, studioReduceMotion, showCapabilities = false)
+                StreamIntelligenceStatusCard(studioReduceMotion)
                 IntelligenceAdvancedContent(
                     enabled = intelligenceEnabled,
                     personalizeHome = intelligenceHome,
@@ -1266,12 +1267,16 @@ fun SettingsScreen(
         if (shows(SettingsCategory.INTELLIGENCE)) {
             val title = stringResource(R.string.intelligence_title)
             if (section == SettingsCategory.INTELLIGENCE) {
-                IntelligenceHubHeader(aiState, intelligenceEnabled, studioReduceMotion,
-                    memoryRevision = if (learned.tracks.isNotEmpty()) learned.revision else 0L)
-                StudioHomeOverview(learned, aiDiagnostics, modelReady, intelligenceEnabled,
-                    personalizedAutoplay = intelligenceEnabled && autoplayEnabled && intelligenceAutoplay,
+                IntelligenceControlPanel(
+                    snapshot = learned,
+                    diagnostics = aiDiagnostics,
+                    state = aiState,
+                    modelReady = modelReady,
+                    enabled = intelligenceEnabled,
+                    autoplayEnabled = autoplayEnabled,
                     reduceMotion = studioReduceMotion,
-                    onProfile = { intelligencePage = IntelligenceSettingsPage.PROFILE },
+                    onMemory = { intelligencePage = IntelligenceSettingsPage.MEMORY },
+                    onActivity = { intelligencePage = IntelligenceSettingsPage.ACTIVITY },
                     onAutoPlay = {
                         intelligencePlaybackParent = null
                         intelligencePage = IntelligenceSettingsPage.AUTOPLAY
@@ -1280,13 +1285,12 @@ fun SettingsScreen(
                         intelligencePlaybackParent = null
                         intelligencePage = IntelligenceSettingsPage.AUTOMIX
                     },
-                    onActivity = { intelligencePage = IntelligenceSettingsPage.ACTIVITY },
-                    onMemory = { intelligencePage = IntelligenceSettingsPage.MEMORY },
                     onModel = { intelligencePage = IntelligenceSettingsPage.ADVANCED },
                     onPrivacy = {
                         intelligencePrivacyParent = null
                         intelligencePage = IntelligenceSettingsPage.PRIVACY
-                    })
+                    },
+                )
                 return@SettingsPageLayout
             } else {
                 SearchableSettingsGroup(search, header = title) {
