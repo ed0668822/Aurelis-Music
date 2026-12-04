@@ -9,6 +9,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +26,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -32,6 +34,8 @@ import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,6 +50,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.boundsInWindow
@@ -79,6 +85,32 @@ import kotlin.math.PI
 import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+/** A scoped enterprise palette; the rest of the application keeps its own theme. */
+@Composable
+internal fun enterpriseIntelligenceColors(): androidx.compose.material3.ColorScheme {
+    val original = MaterialTheme.colorScheme
+    val dark = original.surface.luminance() < 0.5f
+    val black = dark && original.surface.luminance() < 0.005f
+    val background = if (black) Color.Black else if (dark) Color(0xFF0F172A) else Color(0xFFF1F5F9)
+    val panel = if (black) Color(0xFF111827) else if (dark) Color(0xFF1E293B) else Color.White
+    val ink = if (dark) Color(0xFFF8FAFC) else Color(0xFF0F172A)
+    val secondary = if (dark) Color(0xFF94A3B8) else Color(0xFF475569)
+    val blue = if (dark) Color(0xFF60A5FA) else Color(0xFF2563EB)
+    return original.copy(
+        primary = blue, onPrimary = if (dark) Color(0xFF0F172A) else Color.White,
+        primaryContainer = if (dark) Color(0xFF243B53) else Color(0xFFDBEAFE),
+        onPrimaryContainer = ink,
+        background = background, onBackground = ink,
+        surface = background, onSurface = ink, onSurfaceVariant = secondary,
+        surfaceVariant = panel, surfaceContainer = panel, surfaceContainerLow = panel,
+        surfaceContainerLowest = background, surfaceContainerHigh = panel,
+        surfaceContainerHighest = panel,
+        outline = if (dark) Color(0xFF64748B) else Color(0xFF64748B),
+        outlineVariant = if (dark) Color(0xFF334155) else Color(0xFFCBD5E1),
+        error = if (dark) Color(0xFFF87171) else Color(0xFFB91C1C),
+    )
+}
 
 @Composable
 internal fun IntelligenceOverview(
@@ -115,139 +147,131 @@ internal fun IntelligenceOverview(
     }
     val engineStatus = when {
         !enabled -> R.string.intelligence_paused
+        packageState.failed -> R.string.failed
+        packageState.checking -> R.string.testing
         processing -> R.string.studio_refine_processing
         modelReady && packageState.verifiedCurrent -> R.string.studio_refine_ready
         else -> modelStatus
     }
     val colors = MaterialTheme.colorScheme
+    val dark = colors.surface.luminance() < .5f
+    val statusTint = when (engineStatus) {
+        R.string.failed -> colors.error
+        R.string.studio_refine_ready -> if (dark) Color(0xFF34D399) else Color(0xFF047857)
+        R.string.testing, R.string.studio_refine_processing -> colors.primary
+        else -> colors.onSurfaceVariant
+    }
+    val unknown = stringResource(R.string.song_info_unavailable)
+    val workers = listOf(
+        IntelligenceWorker.HOME to R.string.home,
+        IntelligenceWorker.DISCOVERY to R.string.studio_refine_recommendations,
+        IntelligenceWorker.SEARCH to R.string.search,
+        IntelligenceWorker.AUTOPLAY to R.string.intelligence_autoplay_title,
+        IntelligenceWorker.AUTOMIX to R.string.smart_mix_title,
+        IntelligenceWorker.LYRICS to R.string.lyrics_sources,
+    )
+    val counts = workers.map { (worker, label) -> label to (decisions[worker] ?: 0L).coerceAtLeast(0L) }
+    val maximum = counts.maxOfOrNull { it.second }?.coerceAtLeast(1L) ?: 1L
 
-    Column(Modifier.fillMaxWidth().padding(horizontal = GROUP_INSET, vertical = 4.dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth()
-                .clip(SettingsCardShape).background(colors.surfaceVariant)
-                .toggleable(value = enabled, role = Role.Switch, onValueChange = AppSettings::setIntelligenceEnabled)
-                .padding(horizontal = ROW_INSET, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            IntelligenceEmblem(enabled, reduceMotion = true)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(
-                    stringResource(R.string.intelligence_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.semantics { heading() },
-                )
-                Badge(stringResource(R.string.intelligence_beta))
-                Text(
-                    stringResource(engineStatus),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (engineStatus == R.string.failed) colors.error else colors.onSurfaceVariant,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                )
+    Column(Modifier.fillMaxWidth().padding(horizontal = GROUP_INSET, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        EnterprisePanel {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(stringResource(R.string.intelligence_title), style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.semantics { heading() })
+                    Text("ENTERPRISE CONSOLE", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                    Badge(stringResource(R.string.intelligence_beta))
+                }
+                IosSwitch(checked = enabled, onCheckedChange = AppSettings::setIntelligenceEnabled)
             }
-            NeuralWave(active = enabled && processing, reduceMotion = reduceMotion)
-            IosSwitch(checked = enabled, onCheckedChange = null)
+            HorizontalDivider(color = colors.outlineVariant)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.size(9.dp).clip(CircleShape).background(statusTint))
+                Text(stringResource(engineStatus), color = statusTint, style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            }
+            Text(stringResource(R.string.studio_home_model_status) + " · " + stringResource(modelStatus),
+                color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.clickable(role = Role.Button, onClick = onModel).heightIn(min = 48.dp))
         }
 
+        Text(stringResource(R.string.intelligence_knowledge), style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() })
         BoxWithConstraints {
-            val stacked = maxWidth < 320.dp || LocalDensity.current.fontScale >= 1.25f
-            val analyzedLabel = stringResource(R.string.studio_refine_analyzed)
-            val examplesLabel = stringResource(R.string.intelligence_v2_examples)
-            if (stacked) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OverviewCount(analyzedLabel, acoustic, number, reduceMotion, onProfile, Modifier.fillMaxWidth())
-                    OverviewCount(examplesLabel, examples?.toLong(), number, reduceMotion, onProfile, Modifier.fillMaxWidth())
-                }
-            } else {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OverviewCount(analyzedLabel, acoustic, number, reduceMotion, onProfile, Modifier.weight(1f))
-                    OverviewCount(examplesLabel, examples?.toLong(), number, reduceMotion, onProfile, Modifier.weight(1f))
+            val columns = if (maxWidth < 320.dp || LocalDensity.current.fontScale >= 1.25f) 1 else 2
+            val metrics = listOf(
+                Triple(R.string.intelligence_v2_remembered, tracks.size.toLong(), onProfile),
+                Triple(R.string.studio_refine_analyzed, acoustic, onProfile),
+                Triple(R.string.intelligence_v2_examples, examples?.toLong(), onProfile),
+                Triple(R.string.studio_refine_mix_decisions, decisions[IntelligenceWorker.AUTOMIX] ?: 0L, onActivity),
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                metrics.chunked(columns).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { (label, value, action) ->
+                            EnterprisePanel(Modifier.weight(1f).clickable(role = Role.Button, onClick = action)) {
+                                Text(stringResource(label), style = MaterialTheme.typography.labelMedium,
+                                    color = colors.onSurfaceVariant)
+                                if (value == null) Text(unknown, style = MaterialTheme.typography.bodyMedium)
+                                else StudioAnimatedCount(value, reduceMotion, number)
+                            }
+                        }
+                    }
                 }
             }
         }
-    }
 
-    SettingsGroup(header = stringResource(R.string.activity)) {
-        val decisionCount = decisions[IntelligenceWorker.AUTOMIX] ?: 0L
-        SettingsRow(
-            title = stringResource(R.string.studio_refine_mix_decisions),
-            subtitle = stringResource(R.string.studio_refine_process_scope),
-            value = number.format(decisionCount),
-            onClick = onActivity,
-        )
-        RowDivider()
-        SettingsRow(
-            title = stringResource(R.string.studio_refine_acoustic_duration),
-            value = ranking.lastAnalysis?.let { stringResource(R.string.studio_refine_milliseconds, decimal.format(it.durationMs)) }
-                ?: stringResource(R.string.song_info_unavailable),
-            onClick = onResources,
-        )
-        RowDivider()
-        SettingsRow(
-            title = stringResource(R.string.studio_refine_ai_ram),
-            value = stringResource(R.string.song_info_unavailable),
-            onClick = onResources,
-        )
-        RowDivider()
-        SettingsRow(
-            title = stringResource(R.string.studio_home_model_status),
-            value = stringResource(modelStatus),
-            onClick = onModel,
-        )
+        EnterprisePanel {
+            Text(stringResource(R.string.activity), style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.semantics { heading() })
+            Text(stringResource(R.string.studio_refine_process_scope), style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant)
+            counts.forEach { (label, count) ->
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                    Text(number.format(count), style = MaterialTheme.typography.titleSmall)
+                }
+                Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(colors.outlineVariant)) {
+                    Box(Modifier.fillMaxWidth((count.toDouble() / maximum).toFloat().coerceIn(0f, 1f))
+                        .height(6.dp).background(colors.primary))
+                }
+            }
+            TextButton(onClick = onActivity) { Text(stringResource(R.string.more)) }
+        }
+
+        EnterprisePanel {
+            Text(stringResource(R.string.intelligence_studio_engine_status),
+                style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            EnterpriseValue(stringResource(R.string.studio_refine_acoustic_duration),
+                ranking.lastAnalysis?.let { stringResource(R.string.studio_refine_milliseconds, decimal.format(it.durationMs)) } ?: unknown)
+            EnterpriseValue(stringResource(R.string.studio_refine_ai_ram), unknown)
+            HorizontalDivider(color = colors.outlineVariant)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                TextButton(onClick = onResources, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.studio_resources)) }
+                TextButton(onClick = onModel, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.studio_model_technical)) }
+            }
+        }
     }
 }
 
 @Composable
-private fun NeuralWave(active: Boolean, reduceMotion: Boolean) {
-    val palette = MaterialTheme.colorScheme
-    val ink = if (active) palette.primary else palette.onSurfaceVariant
-    var visible by remember { mutableStateOf(false) }
-    val phase = remember { Animatable(0f) }
-    LaunchedEffect(active, reduceMotion, visible) {
-        phase.snapTo(0f)
-        if (active && visible && !reduceMotion) {
-            phase.animateTo(1f, infiniteRepeatable(tween(920, easing = LinearEasing)))
-        }
-    }
-    Canvas(Modifier.width(22.dp).height(18.dp).onGloballyPositioned { coordinates ->
-        visible = coordinates.boundsInWindow().height > 0f
-    }) {
-        val wave = Path()
-        for (step in 0..24) {
-            val progress = step / 24f
-            val envelope = sin(progress * PI).toFloat()
-            val height = if (active) size.height * 0.34f else size.height * 0.12f
-            val angle = (progress * 2f - phase.value) * 2.0 * PI
-            val y = center.y + height * envelope * sin(angle).toFloat()
-            if (step == 0) wave.moveTo(0f, y) else wave.lineTo(size.width * progress, y)
-        }
-        drawPath(wave, ink, style = Stroke(1.5.dp.toPx()))
-    }
-}
-
-@Composable
-private fun OverviewCount(
-    label: String,
-    value: Long?,
-    number: NumberFormat,
-    reduceMotion: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier,
-) {
+internal fun EnterprisePanel(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Column(
-        modifier.clip(SettingsCardShape).background(colors.surfaceVariant)
-            .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp),
-    ) {
-        Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-        if (value == null) {
-            Text(stringResource(R.string.song_info_unavailable), style = MaterialTheme.typography.bodyMedium)
-        } else {
-            StudioAnimatedCount(value, reduceMotion, number)
-        }
+    Column(modifier.clip(RoundedCornerShape(12.dp)).background(colors.surfaceVariant)
+        .border(1.dp, colors.outlineVariant, RoundedCornerShape(12.dp))
+        .padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+}
+
+@Composable
+private fun EnterpriseValue(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium)
+        Text(value, style = MaterialTheme.typography.titleSmall)
     }
 }
 
