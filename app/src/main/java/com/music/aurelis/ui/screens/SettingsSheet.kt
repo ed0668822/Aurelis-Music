@@ -721,8 +721,8 @@ fun SettingsScreen(
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.MEMORY -> {
-                StudioMemorySources()
                 StudioMemoryExplorer(learned)
+                StudioMemorySources()
                 StudioMemoryOverview(learned, studioReduceMotion) {
                     intelligenceLearningParent = IntelligenceSettingsPage.MEMORY
                     intelligencePage = IntelligenceSettingsPage.LEARNING
