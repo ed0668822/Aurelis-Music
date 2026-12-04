@@ -1,0 +1,4 @@
+<resources>
+    <string name="studio_aip_parameters">Parámetros del paquete</string>
+    <string name="studio_aip_experts">%1$d componentes verificados</string>
+</resources>

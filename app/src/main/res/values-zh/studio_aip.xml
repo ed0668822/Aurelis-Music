@@ -1,0 +1,4 @@
+<resources>
+    <string name="studio_aip_parameters">软件包参数</string>
+    <string name="studio_aip_experts">%1$d 个已验证组件</string>
+</resources>

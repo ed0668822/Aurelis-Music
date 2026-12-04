@@ -11,7 +11,7 @@ import android.content.Context
 import android.media.MediaDataSource
 import android.os.Looper
 import android.system.ErrnoException
-import android.system.Os
+import com.music.aurelis.fusion.AndroidFusionCore
 import com.music.aurelis.intelligence.IntelligenceComputeBudget
 import com.music.aurelis.intelligence.IntelligenceReportError
 import com.music.aurelis.intelligence.IntelligenceReports
@@ -152,7 +152,9 @@ internal object ApprovedAcousticModel {
                 IntelligenceReports.record("model_load", verifiedModel = true)
             } ?: return fallback()
             val features = encode(context, openSource, abort, threads) ?: return fallback()
-            if (abort()) emptyList() else head.embedding(features)?.toList() ?: fallback()
+            if (abort()) emptyList() else head.embedding(features)?.also {
+                AndroidFusionCore.observeApproved(context, it)
+            }?.toList() ?: fallback()
         } catch (_: OrtException) {
             fallback(IntelligenceReportError.INFERENCE_FAILED)
         } catch (_: IOException) {
@@ -213,29 +215,15 @@ internal object ApprovedAcousticModel {
         }
 
     private fun openEncoder(context: Context, environment: OrtEnvironment, threads: Int): OrtSession? {
-        val root = checkNotNull(ApprovedRankingStore.file(context).parentFile)
-        val file = File(root, "ced-mini-v${BundledIntelligenceModel.VERSION}.onnx")
+        val file = AndroidFusionCore.encoder() ?: File(
+            context.noBackupFilesDir, "intelligence/ced-mini-v${BundledIntelligenceModel.VERSION}.onnx",
+        )
         if (!file.isFile || file.length() != BundledIntelligenceModel.SIZE_BYTES ||
             file.inputStream().use(::sha256) != BundledIntelligenceModel.SHA_256
-        ) {
-            val staged = File.createTempFile("ced-", ".onnx", root)
-            try {
-                context.assets.open(BundledIntelligenceModel.ASSET_PATH).use { input ->
-                    staged.outputStream().use { output ->
-                        input.copyTo(output)
-                        output.fd.sync()
-                    }
-                }
-                if (staged.length() != BundledIntelligenceModel.SIZE_BYTES ||
-                    staged.inputStream().use(::sha256) != BundledIntelligenceModel.SHA_256
-                ) return null
-                Os.rename(staged.absolutePath, file.absolutePath)
-            } finally {
-                staged.delete()
-            }
-        }
+        ) return null
         return OrtSession.SessionOptions().use { options ->
             options.setIntraOpNumThreads(threads)
+            options.addConfigEntry("session.intra_op.allow_spinning", "0")
             options.setCPUArenaAllocator(false)
             options.setMemoryPatternOptimization(false)
             options.setInterOpNumThreads(1)

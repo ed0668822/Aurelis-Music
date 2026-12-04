@@ -1,0 +1,4 @@
+<resources>
+    <string name="studio_aip_parameters">पैकेज पैरामीटर</string>
+    <string name="studio_aip_experts">%1$d सत्यापित घटक</string>
+</resources>

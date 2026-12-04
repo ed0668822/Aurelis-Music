@@ -1,0 +1,4 @@
+<resources>
+    <string name="studio_aip_parameters">פרמטרים בחבילה</string>
+    <string name="studio_aip_experts">%1$d רכיבים מאומתים</string>
+</resources>

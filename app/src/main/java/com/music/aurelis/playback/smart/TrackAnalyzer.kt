@@ -36,6 +36,7 @@ import android.util.Log
 import androidx.media3.common.util.UnstableApi
 import com.music.aurelis.data.listentogether.ListenTogether
 import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.fusion.AndroidFusionCore
 import com.music.aurelis.intelligence.IntelligenceComputeBudget
 import com.music.aurelis.intelligence.IntelligenceCore
 import com.music.aurelis.intelligence.IntelligenceWorker
@@ -99,6 +100,7 @@ class TrackAnalyzer internal constructor(
     internal fun updateAcousticPlayback(requested: Boolean, urgent: Boolean) {
         playbackRequested = requested
         playbackUrgent = urgent
+        AndroidFusionCore.playback(context, requested || urgent)
         if (requested || stopped || !AppSettings.intelligenceEnabled.value) return
         synchronized(rankingLock) {
             val now = SystemClock.elapsedRealtime()

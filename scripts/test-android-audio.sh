@@ -14,7 +14,7 @@ if ! tr -d '\r' < build/audio-device/device.txt | tail -n 1 | grep -Eq '(^|,)arm
   exit 1
 fi
 
-classes=com.music.aurelis.LocalAutomixAudioInstrumentedTest,com.music.aurelis.NativeAutomixBindingsInstrumentedTest,com.music.aurelis.SettingsNavigationInstrumentedTest
+classes=com.music.aurelis.LocalAutomixAudioInstrumentedTest,com.music.aurelis.NativeAutomixBindingsInstrumentedTest,com.music.aurelis.SettingsNavigationInstrumentedTest,com.music.aurelis.intelligence.AipAndroidIntegrationTest
 timeout --kill-after=15s 5m ./gradlew :app:connectedDevDebugAndroidTest --build-cache -Paurelis.abis=arm64-v8a \
   "-Pandroid.testInstrumentationRunnerArguments.class=$classes"
 
@@ -34,6 +34,7 @@ expected = {
     "optionalDsdAndBitPerfectLibrariesLoad",
     "opensAndClosesSettingsWithLiquidGlass",
     "opensIntelligenceWithoutStartingDownload",
+    "usesTheVerifiedPackageAndRunsEqWithoutTakingOverPlayback",
     "correctsAndDeletesIndividualIntelligenceMemories",
     "showsLocalMusicInsideLibraryWithoutSecondSearch",
 }

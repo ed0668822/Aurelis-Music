@@ -1,0 +1,4 @@
+<resources>
+    <string name="studio_aip_parameters">パッケージのパラメータ</string>
+    <string name="studio_aip_experts">検証済みのコンポーネント %1$d 個</string>
+</resources>

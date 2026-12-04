@@ -17,7 +17,7 @@ import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.intelligence.model.ApprovedRankingStore
 import com.music.aurelis.intelligence.model.BalancedMusicRanker
-import com.music.aurelis.intelligence.model.BundledIntelligenceModel
+import com.music.aurelis.fusion.AndroidFusionCore
 import com.music.aurelis.intelligence.model.IntelligenceModelAudit
 import kotlinx.coroutines.runBlocking
 import java.security.MessageDigest
@@ -322,30 +322,18 @@ class SettingsNavigationInstrumentedTest {
         val audit = runBlocking { IntelligenceModelAudit.inspect(context) }
         assertTrue(audit.assetValid)
         assertFalse(audit.runtimeVersion.isNullOrBlank())
-        val assets = context.assets
-        val hash = MessageDigest.getInstance("SHA-256")
-        var total = 0L
-        assets.open(BundledIntelligenceModel.ASSET_PATH).use { input ->
-            val buffer = ByteArray(64 * 1024)
-            while (true) {
-                val count = input.read(buffer)
-                if (count < 0) break
-                total += count
-                hash.update(buffer, 0, count)
-            }
-        }
-        assertEquals(BundledIntelligenceModel.SIZE_BYTES, total)
-        assertEquals(BundledIntelligenceModel.SHA_256, hash.digest().joinToString("") { "%02x".format(it.toInt() and 255) })
-        val ranking = assets.open(ApprovedRankingStore.ASSET_PATH).use { it.readBytes() }
-        assertTrue(ranking.size.toLong() in 1..ApprovedRankingStore.MAX_BYTES)
-        assertEquals(BalancedMusicRanker.SHA256,
-            MessageDigest.getInstance("SHA-256").digest(ranking).joinToString("") { "%02x".format(it.toInt() and 255) })
+        assertEquals(AndroidFusionCore.ARCHIVE_BYTES, audit.installedBytes)
+        assertEquals(AndroidFusionCore.SHA256, audit.sha256)
         runBlocking { ApprovedRankingStore.refresh(context) }
         assertTrue(ApprovedRankingStore.verifiedInstallation.value)
-        assertEquals(
-            setOf("CED-Mini-APACHE-2.0.txt", "CED-Mini-NOTICE.txt", "ced-mini-fp32-v1.onnx", "ranking-fp32-v1.onnx"),
-            assets.list("aurelis_models").orEmpty().toSet(),
-        )
+        val installedRanker = ApprovedRankingStore.file(context)
+        assertTrue(installedRanker.isFile)
+        assertEquals(AndroidFusionCore.ranker(), installedRanker)
+        val hash = MessageDigest.getInstance("SHA-256").digest(installedRanker.readBytes())
+        assertEquals(BalancedMusicRanker.SHA256, hash.joinToString("") { "%02x".format(it.toInt() and 255) })
+        assertTrue(AndroidFusionCore.encoder()?.isFile == true)
+        assertEquals(setOf("AurelisIntelligence.aip", "manifest.json"),
+            context.assets.list("aurelis_models").orEmpty().toSet())
     }
 
     private fun awaitOrientation(scenario: ActivityScenario<MainActivity>, expected: Int) {

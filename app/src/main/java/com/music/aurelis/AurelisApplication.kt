@@ -47,6 +47,7 @@ import com.music.aurelis.download.PlaylistSync
 import androidx.work.Configuration
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlin.concurrent.thread
 
@@ -152,6 +153,11 @@ class AurelisApplication : Application(), SingletonImageLoader.Factory, Configur
         // Restores the addon token, so the first search after a process restart
         // doesn't have to attest the device again.
         com.music.aurelis.data.sources.addon.AddonAuth.init(this)
+        CoroutineScope(Dispatchers.Default).launch {
+            AppSettings.intelligencePerformance.collect {
+                com.music.aurelis.fusion.AndroidFusionCore.updateResources(this@AurelisApplication)
+            }
+        }
         // Before anything resolves a track: an addon with `checkValidLossless`
         // is gated on this, and the gate reads "no" until it has looked.
         com.music.aurelis.playback.audio.LosslessOutput.init(this)

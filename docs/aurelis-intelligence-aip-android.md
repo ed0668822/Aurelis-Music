@@ -1,0 +1,11 @@
+# Aurelis Intelligence 2.0 · validación Android
+
+La integración usa los bytes publicados en la [prerelease experimental](https://github.com/ed0668822/Aurelis-Music/releases/tag/aurelis-intelligence-aip-26f4b2b8c93e). El APK contiene un AIP Zstandard de 152.151.410 bytes, con 55.881.316 parámetros FP32. De ellos, 1.842.517 son de Fusion Core y 503.303 de Neural EQ. La tarea de Gradle verifica el hash fijado y GitHub Actions vuelve a comprobar el contenido firmado del APK.
+
+La instalación privada valida el AIP en segundo plano, comprueba espacio, verifica cada componente y conmuta la generación de forma atómica. La apertura del panel lee el estado de instalación y las mediciones existentes. La ruta del CED‑Mini y del ranker aprobado pasa al paquete instalado. Se conservan sus firmas y el almacén existente de preferencias, historial, estadísticas y vectores. Los archivos privados ya instalados se conservan como respaldo si falla el AIP. El APK trae una sola copia de CED‑Mini y del ranker.
+
+Las superficies que ya usan el ranking aprobado conservan sus contratos y reciben el mismo vector. Fusion Core dispone de inferencia bajo demanda para los expertos y de un presupuesto compartido de 2, 4 o 6 trabajadores. La adquisición se limita durante la reproducción o si Android indica presión de recursos. El ecualizador convencional conserva el control de reproducción y Neural EQ emite propuestas acotadas. El ranking experimental sigue desactivado y Whisper requiere una solicitud explícita de transcripción experimental. Las políticas de AutoMix, Best Part y letras conservan sus respaldos mientras falten pruebas de calidad por tarea. Stream Intelligence conserva su propio estado y sus puntos de entrada.
+
+## Comprobación física
+
+Instala el APK firmado desde el artefacto directo del workflow Android. En el Redmi Note 14 Pro 5G, prueba la actualización sobre una instalación real y una primera apertura sin red. Comprueba la conservación del historial y las preferencias, la apertura del panel durante la instalación, AutoMix con audio local y la reproducción continua al pausar y reanudar. Revisa la RAM y los cupos de IA en los tres modos. La publicación estable y la retirada de los archivos de recuperación quedan pendientes de esta validación.

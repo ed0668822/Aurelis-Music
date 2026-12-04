@@ -1,0 +1,4 @@
+<resources>
+    <string name="studio_aip_parameters">패키지 파라미터</string>
+    <string name="studio_aip_experts">검증된 구성 요소 %1$d개</string>
+</resources>

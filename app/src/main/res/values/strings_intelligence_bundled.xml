@@ -10,5 +10,5 @@
     <string name="intelligence_dashboard_mixing">Mixing now</string>
     <string name="intelligence_dashboard_diagnostics">Model and diagnostics</string>
     <string name="intelligence_dashboard_integrity">Verified during the build. On-device inference is not yet enabled.</string>
-    <string name="intelligence_dashboard_model_name" translatable="false">CED-Mini · ONNX FP32</string>
+    <string name="intelligence_dashboard_model_name" translatable="false">Aurelis Fusion Core 2.0 · ONNX FP32</string>
 </resources>

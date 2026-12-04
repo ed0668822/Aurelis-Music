@@ -1,0 +1,70 @@
+{
+  "archive": "zstandard",
+  "components": [
+    {
+      "contract": "beat/manifest.json",
+      "id": "beat",
+      "parameters": 2099960,
+      "version": "small0"
+    },
+    {
+      "contract": "ced/manifest.json",
+      "id": "ced",
+      "parameters": 9560704,
+      "version": "Aurelis CED-Mini FP32 release 1"
+    },
+    {
+      "contract": "eq/manifest.json",
+      "id": "eq",
+      "parameters": 503303,
+      "version": "aip-candidate-v1"
+    },
+    {
+      "contract": "fusion/manifest.json",
+      "id": "fusion",
+      "parameters": 1842517,
+      "version": "aip-candidate-v1"
+    },
+    {
+      "contract": "musicnn/manifest.json",
+      "id": "musicnn",
+      "parameters": 787159,
+      "version": "MTT_musicnn"
+    },
+    {
+      "contract": "pitch/manifest.json",
+      "id": "pitch",
+      "parameters": 16782,
+      "version": "icassp_2022/nmp.onnx"
+    },
+    {
+      "contract": "ranker/manifest.json",
+      "id": "ranker",
+      "parameters": 156770,
+      "version": "approved-fp32-v1"
+    },
+    {
+      "contract": "whisper/manifest.json",
+      "id": "whisper",
+      "parameters": 37184640,
+      "version": "tiny multilingual"
+    },
+    {
+      "contract": "yamnet/manifest.json",
+      "id": "yamnet",
+      "parameters": 3729481,
+      "version": "audioset/yamnet.h5"
+    }
+  ],
+  "compressed_bytes": 152151410,
+  "engine": "Aurelis Fusion Core 2.0",
+  "name": "Aurelis Intelligence",
+  "own_parameters": 2345820,
+  "parameters": 55881316,
+  "precision": "FP32",
+  "schema": 1,
+  "sha256": "fca17685fb255607a516ba01dffcbcee278f768874ff923e13793cb73eac4979",
+  "status": "experimental",
+  "uncompressed_bytes": 232645151,
+  "validated_expert_run": 47264925222
+}

@@ -68,15 +68,12 @@ val betaSuffix = rootProject.extra["aurelisBetaSuffix"] as String
 // Obtained separately from the Discord Developer Portal; never committed.
 val discordSocialSdk = file("libs/discord_partner_sdk.aar")
 
-// Pinned against the previously approved signed Aurelis Beta catalog. A
-// clean build MUST fetch and validate these exact bytes, or fail before packing.
+// The signed app ships the released candidate bytes and their verified contract.
 val prepareBundledIntelligenceModel = tasks.register<PrepareBundledIntelligenceModel>("prepareBundledIntelligenceModel") {
-    modelUrl.set("https://3xgw9rgxhqmc3cof.public.blob.vercel-storage.com/aurelis-music/beta/1/aurelis-music-ced-mini-fp32.onnx")
-    sizeInBytes.set(38_464_640L)
-    sha256.set("a5cbed99d4c99f5b30b43c6ce5a2d6b2c70833cc66885139f4f0d48c3a3b2929")
-    licenseFile.set(layout.projectDirectory.file("model-notices/CED-Mini-APACHE-2.0.txt"))
-    noticeFile.set(layout.projectDirectory.file("model-notices/CED-Mini-NOTICE.txt"))
-    rankingFile.set(layout.projectDirectory.file("build/private-ranking/candidate.onnx"))
+    modelUrl.set("https://github.com/ed0668822/Aurelis-Music/releases/download/aurelis-intelligence-aip-26f4b2b8c93e/AurelisIntelligence.aip")
+    sizeInBytes.set(152_151_410L)
+    sha256.set("fca17685fb255607a516ba01dffcbcee278f768874ff923e13793cb73eac4979")
+    manifestFile.set(layout.projectDirectory.file("model-notices/aurelis-intelligence/manifest.json"))
     outputDirectory.set(layout.buildDirectory.dir("generated/aurelisIntelligence/assets"))
 }
 androidComponents {
@@ -94,33 +91,33 @@ abstract class PrepareBundledIntelligenceModel : DefaultTask() {
     @get:Input abstract val sizeInBytes: Property<Long>
     @get:Input abstract val sha256: Property<String>
     @get:InputFile @get:PathSensitive(PathSensitivity.NONE)
-    abstract val licenseFile: RegularFileProperty
-    @get:InputFile @get:PathSensitive(PathSensitivity.NONE)
-    abstract val noticeFile: RegularFileProperty
-    @get:InputFile @get:PathSensitive(PathSensitivity.NONE)
-    abstract val rankingFile: RegularFileProperty
+    abstract val manifestFile: RegularFileProperty
     @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
 
     @TaskAction
     fun prepare() {
         val folder = outputDirectory.dir("aurelis_models").get().asFile
         check(folder.isDirectory || folder.mkdirs()) { "Unable to create model assets directory" }
-        val artifact = folder.resolve("ced-mini-fp32-v1.onnx")
+        for (obsolete in listOf("ced-mini-fp32-v1.onnx", "ranking-fp32-v1.onnx", "CED-Mini-APACHE-2.0.txt", "CED-Mini-NOTICE.txt")) {
+            val old = folder.resolve(obsolete)
+            check(!old.exists() || old.delete()) { "Unable to remove a stale generated asset" }
+        }
+        val artifact = folder.resolve("AurelisIntelligence.aip")
         if (!isVerified(artifact)) {
-            val partial = Files.createTempFile(folder.toPath(), "ced-mini-", ".part").toFile()
+            val partial = Files.createTempFile(folder.toPath(), "aip-", ".part").toFile()
             var connection: HttpURLConnection? = null
             try {
                 val source = URI.create(modelUrl.get())
                 check(source.scheme == "https") { "Bundled model must be fetched over HTTPS" }
                 val request = (source.toURL().openConnection() as HttpURLConnection).apply {
-                    instanceFollowRedirects = false
+                    instanceFollowRedirects = true
                     connectTimeout = 20_000
                     readTimeout = 30_000
                     setRequestProperty("Accept-Encoding", "identity")
                 }
                 connection = request
                 check(request.responseCode == HttpURLConnection.HTTP_OK) {
-                    "Unable to fetch pinned CED-Mini model (HTTP ${request.responseCode})"
+                    "Unable to fetch the pinned Aurelis Intelligence package (HTTP ${request.responseCode})"
                 }
                 request.inputStream.use { input ->
                     partial.outputStream().use { output ->
@@ -130,26 +127,22 @@ abstract class PrepareBundledIntelligenceModel : DefaultTask() {
                             val count = input.read(buffer)
                             if (count < 0) break
                             total += count
-                            check(total <= sizeInBytes.get()) { "Bundled CED-Mini model exceeded its pinned size" }
+                            check(total <= sizeInBytes.get()) { "Aurelis Intelligence package exceeded its pinned size" }
                             output.write(buffer, 0, count)
                         }
                     }
                 }
-                check(isVerified(partial)) { "Bundled CED-Mini model failed size or SHA-256 verification" }
+                check(isVerified(partial)) { "Aurelis Intelligence package failed length or SHA-256 verification" }
                 Files.move(partial.toPath(), artifact.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
             } finally {
                 connection?.disconnect()
                 partial.delete()
             }
         }
-        val ranking = rankingFile.get().asFile
-        check(ranking.length() in 1..1_000_000L) { "Invalid approved ranking size" }
-        check(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(ranking.readBytes())) == "5a95e4ccba5f1651f3a0bd40a671c1c9cf99a043d33d1ae8ea245c835b5c51c7") {
-            "Approved ranking SHA-256 mismatch"
-        }
-        ranking.copyTo(folder.resolve("ranking-fp32-v1.onnx"), overwrite = true)
-        licenseFile.get().asFile.copyTo(folder.resolve("CED-Mini-APACHE-2.0.txt"), overwrite = true)
-        noticeFile.get().asFile.copyTo(folder.resolve("CED-Mini-NOTICE.txt"), overwrite = true)
+        val manifest = manifestFile.get().asFile
+        val manifestHash = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(manifest.readBytes()))
+        check(manifestHash == "6ed5faa599dc1db916a22fc10300b0d0ced12890088dfbc24e90d47d55caaa41")
+        manifest.copyTo(folder.resolve("manifest.json"), overwrite = true)
     }
 
     private fun isVerified(artifact: java.io.File): Boolean {
@@ -168,6 +161,7 @@ abstract class PrepareBundledIntelligenceModel : DefaultTask() {
 }
 
 android {
+    androidResources { noCompress += "aip" }
     namespace = "com.music.aurelis"
     // InnerTubeX's AAR requires compiling against 37; targetSdk (runtime behaviour) stays 36.
     compileSdk = 37
@@ -532,14 +526,11 @@ dependencies {
     // The full android artifact, not onnxruntime-mobile: mobile only loads .ort
     // files, which would put an offline conversion step between the model and
     // the app for a saving that does not matter in a self-distributed APK.
-    // Optional locally verified ARM64-only reduced CPU runtime.
-    // Never make regular CI depend on a private/prebuilt AAR.
-    val slimAutomixRuntime = file("libs/onnxruntime-android-1.28.0-automix.aar")
-    if (slimAutomixRuntime.isFile) {
-        implementation(files(slimAutomixRuntime))
-    } else {
-        implementation("com.microsoft.onnxruntime:onnxruntime-android:1.28.0")
-    }
+    // One full runtime supplies AutoMix and all operators used by the AIP.
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.28.0")
+    implementation("com.github.luben:zstd-jni:1.5.6-9@aar")
+    implementation("org.apache.commons:commons-compress:1.27.1")
+    implementation("com.github.wendykierp:JTransforms:3.1")
 
     // ---- Casting: Google Cast sender + the route discovery it sits on ----
     // The framework and the router only. media3-cast is left out on purpose:

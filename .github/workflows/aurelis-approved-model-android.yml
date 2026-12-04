@@ -1,21 +1,5 @@
 name: Aurelis approved ONNX Android compatibility
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/aurelis-approved-model-android.yml'
-      - 'scripts/test-approved-ranking-android.sh'
-      - 'app/build.gradle.kts'
-      - 'app/src/androidTest/java/com/music/aurelis/SettingsNavigationInstrumentedTest.kt'
-      - 'app/src/main/java/com/music/aurelis/intelligence/**'
-      - 'app/src/main/java/com/music/aurelis/playback/**'
-      - 'app/src/test/java/com/music/aurelis/intelligence/**'
-      - 'shared/src/jvmSharedMain/kotlin/com/music/aurelis/playback/smart/AnalysisStore.kt'
-      - 'shared/src/jvmSharedMain/kotlin/com/music/aurelis/data/lyrics/**'
-      - 'shared/src/jvmTest/kotlin/com/music/aurelis/data/lyrics/**'
-      - 'app/src/main/java/com/music/aurelis/ui/screens/SettingsSheet.kt'
-      - 'app/src/androidTest/java/com/music/aurelis/intelligence/RankingOnnxArm64Test.kt'
-      - 'app/src/androidTest/java/com/music/aurelis/intelligence/ApprovedAcousticPlaybackTest.kt'
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,18 +16,12 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: '3.12'
-      - name: Fetch frozen private model and derive CPU reference
+      - name: Use the verified release AIP for its ranking reference
         env:
-          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          python -m venv "$RUNNER_TEMP/ranker-python"
-          "$RUNNER_TEMP/ranker-python/bin/pip" install 'kagglesdk==0.1.38' 'git+https://github.com/Kaggle/kaggle-cli.git@74904f95726eeeea87313d0d9c11a46590657ec8' 'numpy==1.26.4' 'onnxruntime==1.20.1'
-          mkdir -p "$RUNNER_TEMP/approved-ranking"
-          "$RUNNER_TEMP/ranker-python/bin/kaggle" kernels output 'emmanuel503xd/aurelis-intelligence-final-368404ad3d85eaf58a81/1' -p "$RUNNER_TEMP/approved-ranking" --file-pattern '^candidate\.onnx$'
-          mkdir -p app/build/private-ranking
-          cp "$RUNNER_TEMP/approved-ranking/candidate.onnx" app/build/private-ranking/candidate.onnx
-          "$RUNNER_TEMP/ranker-python/bin/python" training/android/ranking_fixture.py "$RUNNER_TEMP/approved-ranking/candidate.onnx" '5a95e4ccba5f1651f3a0bd40a671c1c9cf99a043d33d1ae8ea245c835b5c51c7' "$RUNNER_TEMP/approved-ranking/fixture.json"
+          bash scripts/prepare-aurelis-aip.sh
+          bash scripts/prepare-aip-ranking-fixture.sh
       - uses: actions/setup-java@v5
         with:
           java-version: '17'

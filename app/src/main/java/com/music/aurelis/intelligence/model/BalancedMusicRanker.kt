@@ -93,6 +93,7 @@ internal class BalancedMusicRanker private constructor(
                 val environment = OrtEnvironment.getEnvironment()
                 val session = OrtSession.SessionOptions().use { options ->
                     options.setIntraOpNumThreads(threads)
+                    options.addConfigEntry("session.intra_op.allow_spinning", "0")
                     options.setInterOpNumThreads(1)
                     options.setExecutionMode(OrtSession.SessionOptions.ExecutionMode.SEQUENTIAL)
                     options.setCPUArenaAllocator(useArena)

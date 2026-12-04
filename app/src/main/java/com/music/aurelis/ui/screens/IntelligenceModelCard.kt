@@ -4,6 +4,7 @@
 package com.music.aurelis.ui.screens
 
 import android.text.format.Formatter
+import com.music.aurelis.fusion.AndroidFusionCore
 import com.music.aurelis.intelligence.model.ApprovedRankingStore
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
@@ -58,7 +59,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.music.aurelis.R
-import com.music.aurelis.intelligence.model.BundledIntelligenceModel
 import com.music.aurelis.intelligence.model.IntelligenceModelAudit
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
@@ -67,8 +67,8 @@ import java.text.NumberFormat
 @Composable
 internal fun bundledIntelligenceModelLabel(): String = stringResource(
     R.string.intelligence_model_bundled_candidate,
-    BundledIntelligenceModel.VERSION,
-    Formatter.formatShortFileSize(LocalContext.current, BundledIntelligenceModel.SIZE_BYTES),
+    2,
+    Formatter.formatShortFileSize(LocalContext.current, AndroidFusionCore.ARCHIVE_BYTES),
 )
 
 @Composable
@@ -126,16 +126,19 @@ internal fun StudioAuditPanel() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val rankingReady by ApprovedRankingStore.verifiedInstallation.collectAsStateWithLifecycle()
+    val packageState by AndroidFusionCore.state.collectAsStateWithLifecycle()
+    val latency by AndroidFusionCore.latencyMs.collectAsStateWithLifecycle()
     var auditing by remember { mutableStateOf(false) }
     var audit by remember { mutableStateOf<IntelligenceModelAudit?>(null) }
     var expanded by rememberSaveable { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
     SettingsGroup(header = stringResource(R.string.studio_model_technical), topSpacing = 12.dp) {
-        SettingsRow(title = stringResource(R.string.studio_model_parameters),
-            value = NumberFormat.getIntegerInstance().format(BundledIntelligenceModel.PARAMETERS))
+        SettingsRow(title = stringResource(R.string.studio_aip_parameters),
+            value = NumberFormat.getIntegerInstance().format(AndroidFusionCore.PARAMETERS))
         RowDivider()
         SettingsRow(title = stringResource(R.string.intelligence_dashboard_model_name),
-            subtitle = bundledIntelligenceModelLabel())
+            subtitle = bundledIntelligenceModelLabel(),
+            value = if (packageState.verifiedCurrent) stringResource(R.string.studio_aip_experts, AndroidFusionCore.EXPERTS) else null)
         RowDivider()
         SettingsRow(
             title = stringResource(R.string.studio_home_model_status),
@@ -147,6 +150,9 @@ internal fun StudioAuditPanel() {
             value = stringResource(when {
                 auditing -> R.string.testing
                 failed -> R.string.failed
+                packageState.checking -> R.string.testing
+                packageState.failed && audit == null -> R.string.failed
+                packageState.verifiedCurrent && audit == null -> R.string.done
                 audit == null -> R.string.intelligence_no_data
                 audit?.assetValid == true -> R.string.done
                 else -> R.string.failed
@@ -183,7 +189,8 @@ internal fun StudioAuditPanel() {
         RowDivider()
         SettingsRow(
             title = stringResource(R.string.studio_model_metrics),
-            value = stringResource(R.string.intelligence_no_data),
+            value = latency?.let { "${NumberFormat.getNumberInstance().format(it)} ms" }
+                ?: stringResource(R.string.intelligence_no_data),
         )
         audit?.let { result ->
             RowDivider()
@@ -279,7 +286,7 @@ internal fun StudioResourcePanel() {
     val unknown = stringResource(R.string.intelligence_no_data)
     SettingsGroup(header = stringResource(R.string.studio_resources), topSpacing = 12.dp) {
         SettingsRow(title = stringResource(R.string.studio_reserved_slots),
-            value = sample?.let { "${it.slots} / ${IntelligenceComputeBudget.MAX_THREADS}" } ?: unknown)
+            value = sample?.let { "${it.slots} / ${IntelligenceComputeBudget.workerLimit()}" } ?: unknown)
         RowDivider()
         val cpuValues = samples.map { it.cpuCores }
         val cpuScale = maxOf(1.0, cpuValues.filterNotNull().maxOrNull() ?: 0.0)

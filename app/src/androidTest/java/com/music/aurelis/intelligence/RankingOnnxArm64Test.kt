@@ -89,8 +89,9 @@ class RankingOnnxArm64Test {
                 (SystemClock.elapsedRealtimeNanos() - start) / 1_000_000.0
             }.sorted()
             inferPss = Debug.getPss()
-            val slots = IntelligenceComputeBudget.reserveUpTo(IntelligenceComputeBudget.MAX_THREADS)
-            assertEquals(IntelligenceComputeBudget.MAX_THREADS, slots)
+            val limit = IntelligenceComputeBudget.workerLimit()
+            val slots = IntelligenceComputeBudget.reserveUpTo(limit)
+            assertEquals(limit, slots)
             try {
                 assertNull(ranker.infer(FloatArray(256)))
             } finally {
