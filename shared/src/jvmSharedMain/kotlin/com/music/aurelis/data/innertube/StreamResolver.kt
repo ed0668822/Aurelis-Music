@@ -682,7 +682,10 @@ object StreamResolver {
             TrackLog.w(TAG, "$videoId is marked as an upload but did not resolve as one; trying an ordinary ask")
             return innerTubeXStream(videoId, maxKbps, requireM4a, uploaded = false, escalateToUpload = false)
         }
-        return innerTubeXStream(videoId, maxKbps, requireM4a)
+        // A CDN refusal is not evidence that the listener owns an upload.
+        // Keep the verified upload path for known uploads only; avoid a speculative
+        // second network walk for ordinary catalogue tracks.
+        return innerTubeXStream(videoId, maxKbps, requireM4a, escalateToUpload = false)
     }
 
     /** The headers a media fetch for [url] must carry to match whoever minted it. */
