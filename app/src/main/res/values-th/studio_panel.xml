@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_panel_tastes">รสนิยมของคุณ</string>
+    <string name="studio_panel_review_tastes">ทบทวนรสนิยมของคุณ</string>
+    <string name="studio_panel_open_replay">เปิด Replay</string>
+    <string name="studio_panel_empty_tastes">รสนิยมของคุณจะปรากฏที่นี่เมื่อคุณฟังเพลง</string>
+    <string name="studio_panel_active">เปิดใช้การปรับตามรสนิยมแล้ว</string>
+    <string name="studio_panel_paused">พักการปรับตามรสนิยมแล้ว</string>
+    <string name="studio_panel_save_failed">บันทึกรสนิยมของคุณไม่ได้</string>
+    <string name="studio_panel_intro">ปรับคำแนะนำเพลงตามรสนิยมและเลือกว่าจะให้เกิดอะไรขึ้นระหว่างเพลง</string>
+    <string name="studio_panel_view_activity">ดูกิจกรรม</string>
+    <string name="studio_panel_preferences">เปลี่ยนค่ากำหนด</string>
+    <string name="studio_panel_upcoming">เพลงถัดไป</string>
+    <string name="studio_panel_view_upcoming">ดูเพลงถัดไป</string>
+    <string name="studio_panel_no_upcoming">ยังไม่มีเพลงที่เพิ่มโดยอัตโนมัติ</string>
+    <string name="studio_panel_next_song">ถัดไป: %1$s</string>
+    <string name="studio_panel_mixes">มิกซ์ล่าสุด</string>
+    <string name="studio_panel_view_mixes">ดูมิกซ์ล่าสุด</string>
+    <string name="studio_panel_no_mixes">ยังไม่มีมิกซ์ที่เสร็จสมบูรณ์ในเซสชันนี้</string>
+    <string name="studio_panel_mix_pair">มิกซ์ %1$s เข้ากับ %2$s</string>
+    <string name="studio_panel_home">ปรับหน้าแรกตามรสนิยม</string>
+    <string name="studio_panel_library">เรียงเพลงในอุปกรณ์ตามรสนิยม</string>
+    <string name="studio_panel_online">ปรับการค้นพบเพลงออนไลน์ตามรสนิยม</string>
+    <string name="studio_panel_online_note">ใช้รสนิยมของคุณกับเพลงแนะนำและผลการค้นหาออนไลน์</string>
+    <string name="studio_panel_playback">การเล่น</string>
+    <string name="studio_panel_continue">เล่นต่อ</string>
+    <string name="studio_panel_queue_tastes">ใช้รสนิยมของฉัน</string>
+    <string name="studio_panel_queue_note">แนะนำศิลปินและอัลบั้มที่คล้ายกันเมื่อเล่นเพลงในอุปกรณ์</string>
+    <string name="studio_panel_mix">มิกซ์เพลง</string>
+    <string name="studio_panel_clear">ล้างรสนิยมที่บันทึกไว้</string>
+    <string name="studio_panel_clear_confirm">ล้างรสนิยมที่ Aurelis เรียนรู้บนอุปกรณ์นี้หรือไม่ เพลง รายการโปรด และประวัติการฟังจะยังอยู่</string>
+    <string name="studio_panel_cleared">ล้างรสนิยมที่บันทึกไว้แล้ว</string>
+    <string name="studio_panel_clear_failed">ล้างรสนิยมที่บันทึกไว้ไม่ได้</string>
+    <string name="studio_panel_session">ปรับตามรสนิยมในเซสชันนี้</string>
+</resources>

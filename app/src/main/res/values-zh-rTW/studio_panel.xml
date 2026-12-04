@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_panel_tastes">你的音樂偏好</string>
+    <string name="studio_panel_review_tastes">檢視音樂偏好</string>
+    <string name="studio_panel_open_replay">開啟 Replay</string>
+    <string name="studio_panel_empty_tastes">隨著你聆聽音樂，這裡會顯示你的偏好。</string>
+    <string name="studio_panel_active">個人化已開啟</string>
+    <string name="studio_panel_paused">個人化已暫停</string>
+    <string name="studio_panel_save_failed">無法儲存你的偏好</string>
+    <string name="studio_panel_intro">自訂音樂推薦，並選擇歌曲之間如何銜接。</string>
+    <string name="studio_panel_view_activity">查看活動</string>
+    <string name="studio_panel_preferences">變更偏好設定</string>
+    <string name="studio_panel_upcoming">接下來播放</string>
+    <string name="studio_panel_view_upcoming">查看接下來播放的歌曲</string>
+    <string name="studio_panel_no_upcoming">尚未自動加入任何歌曲。</string>
+    <string name="studio_panel_next_song">下一首：%1$s</string>
+    <string name="studio_panel_mixes">最近的混音</string>
+    <string name="studio_panel_view_mixes">查看最近的混音</string>
+    <string name="studio_panel_no_mixes">這次使用期間尚未完成混音。</string>
+    <string name="studio_panel_mix_pair">已將 %1$s 混入 %2$s</string>
+    <string name="studio_panel_home">個人化首頁</string>
+    <string name="studio_panel_library">依偏好排列本機歌曲</string>
+    <string name="studio_panel_online">個人化線上音樂探索</string>
+    <string name="studio_panel_online_note">線上音樂推薦和搜尋結果會參考你的偏好。</string>
+    <string name="studio_panel_playback">播放</string>
+    <string name="studio_panel_continue">繼續播放</string>
+    <string name="studio_panel_queue_tastes">使用我的偏好</string>
+    <string name="studio_panel_queue_note">播放本機音樂時推薦相似的藝人和專輯。</string>
+    <string name="studio_panel_mix">混合歌曲</string>
+    <string name="studio_panel_clear">清除已儲存的偏好</string>
+    <string name="studio_panel_clear_confirm">要清除 Aurelis 在這部裝置上學習到的偏好嗎？你的音樂、收藏和聆聽紀錄將保留。</string>
+    <string name="studio_panel_cleared">已清除儲存的偏好</string>
+    <string name="studio_panel_clear_failed">無法清除已儲存的偏好</string>
+    <string name="studio_panel_session">這次使用期間已個人化</string>
+</resources>

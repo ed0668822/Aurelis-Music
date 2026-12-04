@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_panel_tastes">Vos goûts</string>
+    <string name="studio_panel_review_tastes">Consulter vos goûts</string>
+    <string name="studio_panel_open_replay">Ouvrir Replay</string>
+    <string name="studio_panel_empty_tastes">Vos goûts apparaîtront ici au fil de vos écoutes.</string>
+    <string name="studio_panel_active">Personnalisation activée</string>
+    <string name="studio_panel_paused">Personnalisation en pause</string>
+    <string name="studio_panel_save_failed">Impossible d’enregistrer vos goûts</string>
+    <string name="studio_panel_intro">Personnalisez vos suggestions musicales et choisissez ce qui se passe entre les morceaux.</string>
+    <string name="studio_panel_view_activity">Voir l’activité</string>
+    <string name="studio_panel_preferences">Modifier les préférences</string>
+    <string name="studio_panel_upcoming">Morceaux à venir</string>
+    <string name="studio_panel_view_upcoming">Voir les morceaux à venir</string>
+    <string name="studio_panel_no_upcoming">Aucun morceau n’a encore été ajouté automatiquement.</string>
+    <string name="studio_panel_next_song">À suivre : %1$s</string>
+    <string name="studio_panel_mixes">Mix récents</string>
+    <string name="studio_panel_view_mixes">Voir les mix récents</string>
+    <string name="studio_panel_no_mixes">Aucun mix terminé pendant cette session.</string>
+    <string name="studio_panel_mix_pair">Enchaînement de %1$s à %2$s</string>
+    <string name="studio_panel_home">Personnaliser l’accueil</string>
+    <string name="studio_panel_library">Trier la musique locale selon vos goûts</string>
+    <string name="studio_panel_online">Personnaliser la découverte en ligne</string>
+    <string name="studio_panel_online_note">Utilise vos goûts pour les suggestions musicales et les résultats de recherche en ligne.</string>
+    <string name="studio_panel_playback">Lecture</string>
+    <string name="studio_panel_continue">Continuer la lecture</string>
+    <string name="studio_panel_queue_tastes">Utiliser mes goûts</string>
+    <string name="studio_panel_queue_note">Suggère des artistes et des albums similaires pour la lecture locale.</string>
+    <string name="studio_panel_mix">Mixer les morceaux</string>
+    <string name="studio_panel_clear">Effacer les goûts enregistrés</string>
+    <string name="studio_panel_clear_confirm">Effacer les goûts appris par Aurelis sur cet appareil ? Votre musique, vos favoris et votre historique d’écoute seront conservés.</string>
+    <string name="studio_panel_cleared">Goûts enregistrés effacés</string>
+    <string name="studio_panel_clear_failed">Impossible d’effacer les goûts enregistrés</string>
+    <string name="studio_panel_session">Personnalisé pendant cette session</string>
+</resources>

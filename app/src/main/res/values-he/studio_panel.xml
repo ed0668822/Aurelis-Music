@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_panel_tastes">הטעם המוזיקלי שלך</string>
+    <string name="studio_panel_review_tastes">עיון בטעם המוזיקלי שלך</string>
+    <string name="studio_panel_open_replay">פתיחת Replay</string>
+    <string name="studio_panel_empty_tastes">הטעם המוזיקלי שלך יופיע כאן ככל שיצטברו האזנות.</string>
+    <string name="studio_panel_active">ההתאמה האישית פעילה</string>
+    <string name="studio_panel_paused">ההתאמה האישית מושהית</string>
+    <string name="studio_panel_save_failed">לא ניתן היה לשמור את הטעם המוזיקלי שלך</string>
+    <string name="studio_panel_intro">כאן אפשר להתאים את המלצות המוזיקה ולבחור מה יקרה בין השירים.</string>
+    <string name="studio_panel_view_activity">הצגת פעילות</string>
+    <string name="studio_panel_preferences">שינוי העדפות</string>
+    <string name="studio_panel_upcoming">השירים הבאים</string>
+    <string name="studio_panel_view_upcoming">הצגת השירים הבאים</string>
+    <string name="studio_panel_no_upcoming">עדיין לא נוספו שירים אוטומטית.</string>
+    <string name="studio_panel_next_song">השיר הבא: %1$s</string>
+    <string name="studio_panel_mixes">מיקסים אחרונים</string>
+    <string name="studio_panel_view_mixes">הצגת המיקסים האחרונים</string>
+    <string name="studio_panel_no_mixes">עדיין לא הושלמו מיקסים בהפעלה זו.</string>
+    <string name="studio_panel_mix_pair">מיקס של %1$s עם %2$s</string>
+    <string name="studio_panel_home">התאמה אישית של מסך הבית</string>
+    <string name="studio_panel_library">מיון שירים מקומיים לפי הטעם שלך</string>
+    <string name="studio_panel_online">התאמה אישית של גילוי מוזיקה ברשת</string>
+    <string name="studio_panel_online_note">התאמת המלצות המוזיקה ותוצאות החיפוש ברשת לטעם שלך.</string>
+    <string name="studio_panel_playback">השמעה</string>
+    <string name="studio_panel_continue">המשך השמעה</string>
+    <string name="studio_panel_queue_tastes">שימוש בטעם המוזיקלי שלי</string>
+    <string name="studio_panel_queue_note">הצעת אמנים ואלבומים דומים בעת השמעת מוזיקה מקומית.</string>
+    <string name="studio_panel_mix">מיקס בין שירים</string>
+    <string name="studio_panel_clear">מחיקת הטעם השמור</string>
+    <string name="studio_panel_clear_confirm">למחוק את העדפות ההאזנה ש-Aurelis למד במכשיר זה? המוזיקה, המועדפים והיסטוריית ההאזנה שלך יישמרו.</string>
+    <string name="studio_panel_cleared">הטעם השמור נמחק</string>
+    <string name="studio_panel_clear_failed">לא ניתן היה למחוק את הטעם השמור</string>
+    <string name="studio_panel_session">הותאם אישית בהפעלה זו</string>
+</resources>

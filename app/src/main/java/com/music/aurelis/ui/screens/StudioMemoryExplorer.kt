@@ -23,9 +23,6 @@ import com.music.aurelis.intelligence.IntelligenceSnapshot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.DateFormat
-import java.text.NumberFormat
-import java.util.Date
 
 @Composable
 internal fun StudioMemoryExplorer(snapshot: IntelligenceSnapshot) {
@@ -37,13 +34,9 @@ internal fun StudioMemoryExplorer(snapshot: IntelligenceSnapshot) {
     var failed by remember { mutableStateOf(false) }
     var undo by remember { mutableStateOf<IntelligenceMemory.MemoryUndo?>(null) }
     var pending by remember { mutableStateOf<Pair<Set<String>, Long>?>(null) }
-    val number = remember { NumberFormat.getIntegerInstance() }
     val scope = rememberCoroutineScope()
 
-    SettingsGroup(topSpacing = 8.dp) {
-        SettingsRow(title = stringResource(R.string.studio_memory_explore),
-            value = snapshot.tracks.size.toString(), onClick = { open = true })
-    }
+    SettingsRow(title = stringResource(R.string.studio_panel_review_tastes), onClick = { open = true })
     if (!open) return
     val selected = selectedId?.let(snapshot.tracks::get)
     val rows = remember(snapshot.tracks, query, filter) {
@@ -57,7 +50,6 @@ internal fun StudioMemoryExplorer(snapshot: IntelligenceSnapshot) {
                     2 -> track.rating == -1
                     3 -> track.skips > 0
                     4 -> track.plays > 0
-                    5 -> track.acoustic != null
                     else -> true
                 }
         }
@@ -91,13 +83,13 @@ internal fun StudioMemoryExplorer(snapshot: IntelligenceSnapshot) {
             Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding()
                 .padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.studio_memory_explore), Modifier.weight(1f),
+                    Text(stringResource(R.string.studio_panel_review_tastes), Modifier.weight(1f),
                         style = MaterialTheme.typography.titleLarge)
                     TextButton(onClick = { close() }, enabled = !busy) {
                         Text(stringResource(if (selected != null) R.string.back else R.string.close))
                     }
                 }
-                Text(stringResource(R.string.intelligence_clear_description), style = MaterialTheme.typography.bodySmall)
+                Text(stringResource(R.string.studio_refine_preferences_detail), style = MaterialTheme.typography.bodySmall)
                 if (failed) Text(stringResource(R.string.studio_edit_failed), color = MaterialTheme.colorScheme.error)
                 undo?.let { token ->
                     TextButton(enabled = !busy, onClick = {
@@ -115,15 +107,14 @@ internal fun StudioMemoryExplorer(snapshot: IntelligenceSnapshot) {
                         singleLine = true)
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(R.string.show_all, R.string.like, R.string.dislike,
-                            R.string.studio_memory_skipped, R.string.studio_memory_most_played,
-                            R.string.intelligence_v2_acoustic).forEachIndexed { i, label ->
+                            R.string.studio_memory_skipped, R.string.studio_memory_most_played).forEachIndexed { i, label ->
                             FilterChip(selected = filter == i, onClick = { filter = i },
                                 label = { Text(stringResource(label)) })
                         }
                     }
-                    Text("${number.format(rows.size)} / ${number.format(snapshot.tracks.size)}",
-                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (rows.isEmpty()) Text(stringResource(R.string.intelligence_no_data))
+                    if (rows.isEmpty()) Text(stringResource(
+                        if (snapshot.tracks.isEmpty()) R.string.studio_panel_empty_tastes else R.string.no_results,
+                    ))
                     LazyColumn(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         items(rows, key = { it.key }) { (id, track) ->
                             SettingsRow(title = track.title ?: track.artist,
@@ -140,13 +131,6 @@ internal fun StudioMemoryExplorer(snapshot: IntelligenceSnapshot) {
                     val id = selectedId
                     Text(selected.title ?: selected.artist, style = MaterialTheme.typography.headlineSmall)
                     Text(listOfNotNull(selected.artist, selected.album).joinToString(" · "))
-                    Text(stringResource(R.string.studio_memory_counts, selected.plays, selected.skips))
-                    if (selected.last > 0L) {
-                        SettingsRow(title = stringResource(R.string.intelligence_profile_updated),
-                            value = DateFormat.getDateTimeInstance().format(Date(selected.last)))
-                    }
-                    SettingsRow(title = stringResource(R.string.intelligence_v2_acoustic),
-                        value = stringResource(if (selected.acoustic != null) R.string.enabled else R.string.intelligence_no_data))
                     SettingsRow(title = stringResource(R.string.like), enabled = !busy && selected.rating != 1,
                         onClick = { id?.let { edit(setOf(it), 1) } })
                     SettingsRow(title = stringResource(R.string.dislike), enabled = !busy && selected.rating != -1,

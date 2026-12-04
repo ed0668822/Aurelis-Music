@@ -109,10 +109,11 @@ internal fun SettingsPageLayout(
     modifier: Modifier = Modifier,
     footer: @Composable () -> Unit = {},
     studioLayout: Boolean = false,
+    studioNavigation: Boolean = studioLayout,
     contentModifier: Modifier = Modifier,
     destinationKey: String? = null,
     content: @Composable () -> Unit,
-) = key(destinationKey) {
+) {
     val cornerPx = with(LocalDensity.current) { 38.dp.toPx() }
     val panelShape = remember(cornerPx) { sheetShape(cornerPx) }
     val base = MaterialTheme.colorScheme
@@ -179,8 +180,8 @@ internal fun SettingsPageLayout(
                                 .semantics { testTagsAsResourceId = true }
                                 .testTag("aurelis_studio_scroll")
                                 .verticalScroll(scrollState)
-                                .padding(bottom = 112.dp),
-                        ) { content() }
+                                .padding(bottom = if (studioNavigation) 112.dp else 16.dp),
+                        ) { key(destinationKey) { content() } }
                         CompositionLocalProvider(LocalAppBackdrop provides backdrop) {
                             Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) { footer() }
                         }
@@ -188,13 +189,10 @@ internal fun SettingsPageLayout(
                 } else {
                     Column(
                         Modifier.weight(1f).widthIn(max = 872.dp).fillMaxWidth()
-                            .then(if (studioLayout) contentModifier
-                                .semantics { testTagsAsResourceId = true }
-                                .testTag("aurelis_studio_scroll") else Modifier)
                             .verticalScroll(scrollState)
-                            .padding(bottom = if (studioLayout) 12.dp else 24.dp),
+                            .padding(bottom = 24.dp),
                     ) {
-                        content()
+                        key(destinationKey) { content() }
                     }
                     Box(Modifier.widthIn(max = 872.dp).fillMaxWidth()) {
                         footer()

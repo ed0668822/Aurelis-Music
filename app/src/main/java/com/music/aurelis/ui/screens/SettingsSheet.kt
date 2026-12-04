@@ -49,6 +49,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.ScrollState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.Apps
@@ -105,6 +106,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
+import com.music.aurelis.ui.LyricsProviderState
 import com.music.aurelis.ui.components.IosSwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -158,10 +160,6 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.repeatOnLifecycle
-import com.music.aurelis.intelligence.IntelligenceBudget
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import com.music.aurelis.ui.components.PillSegmentedControl
@@ -177,8 +175,8 @@ import com.music.aurelis.data.NerdStats
 import com.music.aurelis.data.scrobbling.LastFM
 import com.music.aurelis.data.listentogether.ListenTogether
 import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.data.lyrics.LyricsSource
 import com.music.aurelis.intelligence.IntelligenceMemory
-import com.music.aurelis.intelligence.model.ApprovedRankingStore
 import com.music.aurelis.playback.ReplayGainMode
 import com.music.aurelis.data.settings.AurelisFeatures
 import com.music.aurelis.data.settings.LocalProfile
@@ -203,12 +201,10 @@ import com.music.aurelis.playback.AudioCache
 import com.music.aurelis.playback.smart.AnalysisStore
 import com.music.aurelis.ui.player.fullBleedArtworkAvailable
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
-import com.music.aurelis.data.lyrics.LyricsSource
-import com.music.aurelis.ui.LyricsProviderState
-import kotlinx.coroutines.flow.StateFlow
 import java.util.Locale
 
 /**
@@ -338,21 +334,18 @@ fun SettingsScreen(
     val hideRecents by AppSettings.hideRecents.collectAsStateWithLifecycle()
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
     val intelligenceEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
-    val modelReady by ApprovedRankingStore.verifiedInstallation.collectAsStateWithLifecycle()
-    LaunchedEffect(context.applicationContext) { ApprovedRankingStore.refresh(context.applicationContext) }
-    val intelligenceAutoplay by AppSettings.intelligenceAutoplay.collectAsStateWithLifecycle()
     val autoplayEnabled by AppSettings.autoplay.collectAsStateWithLifecycle()
-    val intelligencePerformance by AppSettings.intelligencePerformance.collectAsStateWithLifecycle()
     val learned by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
     val aiDiagnostics by IntelligenceMemory.diagnostics.collectAsStateWithLifecycle()
     var confirmClearIntelligence by remember { mutableStateOf(false) }
     var clearingIntelligence by remember { mutableStateOf(false) }
     var intelligencePage by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(null) }
-    var intelligenceLearningParent by rememberSaveable { mutableStateOf(IntelligenceSettingsPage.PROFILE) }
-    var intelligencePlaybackParent by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(null) }
-    var intelligenceResourcesParent by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(null) }
-    var intelligenceTechnicalParent by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(IntelligenceSettingsPage.ADVANCED) }
-    var intelligencePrivacyParent by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(null) }
+    var intelligenceParent by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(null) }
+    fun openIntelligencePage(page: IntelligenceSettingsPage?, parent: IntelligenceSettingsPage? = null) {
+        intelligenceParent = parent
+        intelligencePage = page
+    }
+
     val displayedDestination = intelligencePage
     val intelligenceDetailScroll = key(section) {
         val destinations = listOf(null) + IntelligenceSettingsPage.entries
@@ -360,25 +353,7 @@ fun SettingsScreen(
             key(destination) { rememberScrollState() }
         }.getValue(displayedDestination)
     }
-    val aiState = when {
-        aiDiagnostics.storageError -> R.string.intelligence_storage_error
-        !intelligenceEnabled -> R.string.intelligence_paused
-        learned.tracks.isEmpty() -> R.string.intelligence_no_data
-        else -> R.string.intelligence_profile_ready
-    }
-    val closeIntelligencePage: () -> Unit = {
-        intelligencePage = when (intelligencePage) {
-            IntelligenceSettingsPage.DIAGNOSTICS -> intelligenceTechnicalParent
-            IntelligenceSettingsPage.RESOURCES -> intelligenceResourcesParent
-            IntelligenceSettingsPage.MODEL_DETAILS -> intelligenceTechnicalParent
-            IntelligenceSettingsPage.MEMORY -> null
-            IntelligenceSettingsPage.PROFILE -> if (section == SettingsCategory.INTELLIGENCE) IntelligenceSettingsPage.MEMORY else null
-            IntelligenceSettingsPage.LEARNING -> intelligenceLearningParent
-            IntelligenceSettingsPage.PRIVACY -> intelligencePrivacyParent
-            IntelligenceSettingsPage.AUTOPLAY, IntelligenceSettingsPage.AUTOMIX -> intelligencePlaybackParent
-            else -> null
-        }
-    }
+    val closeIntelligencePage: () -> Unit = { openIntelligencePage(intelligenceParent) }
     BackHandler(enabled = intelligencePage != null && !confirmClearIntelligence) {
         closeIntelligencePage()
     }
@@ -645,198 +620,75 @@ fun SettingsScreen(
 
     val lightSettingsMotion = glassPerformance || reduceDynamicBlur
     val showIntelligenceNav = section == SettingsCategory.INTELLIGENCE
-    val studioVisible = visible && showIntelligenceNav
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val initialStudioMotion = remember(studioVisible, intelligencePerformance) {
-        studioVisible && IntelligenceBudget.resolve(context, intelligencePerformance).examples > 0
-    }
-    val studioMotionAllowed by produceState(
-        initialValue = initialStudioMotion,
-        studioVisible, intelligencePerformance, lifecycle,
-    ) {
-        if (!studioVisible) {
-            value = false
-            return@produceState
-        }
-        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            try {
-                while (true) {
-                    value = IntelligenceBudget.resolve(context, intelligencePerformance).examples > 0
-                    kotlinx.coroutines.delay(2000)
-                }
-            } finally {
-                value = false
-            }
-        }
-    }
-    val studioReduceMotion = !studioVisible || reduceAnimation || lightSettingsMotion || !studioMotionAllowed ||
-        !android.animation.ValueAnimator.areAnimatorsEnabled()
-    val pageMotionReduced = reduceAnimation || (showIntelligenceNav && studioReduceMotion)
+    val studioLayout = showIntelligenceNav ||
+        (displayedDestination != null && displayedDestination != IntelligenceSettingsPage.PLAYBACK_AUTOMIX)
+    val pageMotionReduced = reduceAnimation || (studioLayout &&
+        (!visible || lightSettingsMotion || !android.animation.ValueAnimator.areAnimatorsEnabled()))
     val entrance = remember(section, displayedDestination, pageMotionReduced, lightSettingsMotion) {
         Animatable(if (pageMotionReduced) 1f else 0f)
     }
     LaunchedEffect(entrance) {
-        if (!pageMotionReduced) entrance.animateTo(1f, tween(if (showIntelligenceNav) 220 else if (lightSettingsMotion) 150 else 240))
+        if (!pageMotionReduced) entrance.animateTo(1f, tween(if (studioLayout) 220 else if (lightSettingsMotion) 150 else 240))
     }
     val pageTitle = displayedDestination?.title ?: when (section) {
         SettingsCategory.INTELLIGENCE -> R.string.studio_refine_overview
         else -> section?.title ?: R.string.settings
     }
     SettingsPageLayout(
-        studioLayout = showIntelligenceNav,
+        studioLayout = studioLayout,
+        studioNavigation = showIntelligenceNav,
         title = stringResource(pageTitle),
         destinationKey = displayedDestination?.name ?: if (showIntelligenceNav) "studio-home" else null,
         root = section == null && displayedDestination == null,
         scrollState = if (showIntelligenceNav || displayedDestination != null) intelligenceDetailScroll else scrollState,
         onNavigateBack = if (displayedDestination == null) onClose else closeIntelligencePage,
-        contentModifier = if (showIntelligenceNav && !studioReduceMotion) Modifier.graphicsLayer {
+        contentModifier = if (studioLayout && !pageMotionReduced) Modifier.graphicsLayer {
             alpha = 0.85f + entrance.value * 0.15f
         } else Modifier,
         footer = {
             if (showIntelligenceNav) {
-                IntelligenceHubNavigation(displayedDestination,
-                    intelligencePlaybackParent, intelligencePrivacyParent, intelligenceTechnicalParent) { next ->
-                    if (next == IntelligenceSettingsPage.RESOURCES) intelligenceResourcesParent = null
-                    intelligencePage = next
+                IntelligenceHubNavigation(intelligenceParent ?: displayedDestination) { next ->
+                    openIntelligencePage(next)
                 }
             }
         },
-        modifier = modifier.then(if (showIntelligenceNav) Modifier.background(MaterialTheme.colorScheme.background) else Modifier).graphicsLayer {
+        modifier = modifier.graphicsLayer {
             val startAlpha = if (lightSettingsMotion) 0.84f else 0.70f
-            // Keep the Studio toolbar and footer fixed while the body fades.
-            alpha = if (showIntelligenceNav) 1f else startAlpha + entrance.value * (1f - startAlpha)
-            translationY = if (lightSettingsMotion || showIntelligenceNav) 0f else (1f - entrance.value) * 8.dp.toPx()
+            alpha = if (studioLayout) 1f else startAlpha + entrance.value * (1f - startAlpha)
+            translationY = if (lightSettingsMotion || studioLayout) 0f else (1f - entrance.value) * 8.dp.toPx()
         },
     ) {
         when (displayedDestination) {
-            IntelligenceSettingsPage.ACTIVITY -> {
-                StudioActivityContent(
-                    aiDiagnostics, studioReduceMotion, lyricsProviderStates, lyricsSource,
-                    onAutoMix = {
-                        intelligencePlaybackParent = IntelligenceSettingsPage.ACTIVITY
-                        intelligencePage = IntelligenceSettingsPage.AUTOMIX
-                    },
-                    onAutoPlay = {
-                        intelligencePlaybackParent = IntelligenceSettingsPage.ACTIVITY
-                        intelligencePage = IntelligenceSettingsPage.AUTOPLAY
-                    })
-                return@SettingsPageLayout
-            }
-            IntelligenceSettingsPage.MEMORY -> {
-                StudioMemoryOverview(learned, studioReduceMotion) {
-                    intelligenceLearningParent = IntelligenceSettingsPage.MEMORY
-                    intelligencePage = IntelligenceSettingsPage.LEARNING
-                }
-                StudioMemoryExplorer(learned)
-                StudioMemorySources()
-                SettingsGroup(topSpacing = 12.dp) {
-                    SettingsRow(title = stringResource(R.string.intelligence_v2_profile),
-                        onClick = { intelligencePage = IntelligenceSettingsPage.PROFILE })
-                    if (learned.tracks.isNotEmpty() || aiDiagnostics.storageError) {
-                        RowDivider()
-                        SettingsRow(title = stringResource(R.string.intelligence_clear),
-                            subtitle = stringResource(R.string.intelligence_clear_description),
-                            enabled = !clearingIntelligence,
-                            onClick = { confirmClearIntelligence = true })
-                    }
-                }
-                return@SettingsPageLayout
-            }
-            IntelligenceSettingsPage.PROFILE -> {
-                IntelligenceProfileContent(
-                    snapshot = learned,
-                    hasStorageError = aiDiagnostics.storageError,
-                    clearing = clearingIntelligence,
-                    displayName = if (signedIn) account?.name.orEmpty().ifBlank { localName } else localName,
-                    avatarUrl = if (signedIn) account?.thumbnailUrl ?: localPhoto else localPhoto,
-                    reduceMotion = studioReduceMotion,
-                    onReplay = onOpenReplay,
-                    onClear = { confirmClearIntelligence = true },
-                    onLearning = {
-                        intelligenceLearningParent = IntelligenceSettingsPage.PROFILE
-                        intelligencePage = IntelligenceSettingsPage.LEARNING
-                    },
-                    onMemory = { intelligencePage = IntelligenceSettingsPage.MEMORY },
-                )
-                return@SettingsPageLayout
-            }
-            IntelligenceSettingsPage.ADVANCED -> {
-                StudioEngineLinks(
-                    onDiagnostics = {
-                        intelligenceTechnicalParent = IntelligenceSettingsPage.ADVANCED
-                        intelligencePage = IntelligenceSettingsPage.DIAGNOSTICS
-                    },
-                    onResources = {
-                        intelligenceResourcesParent = IntelligenceSettingsPage.ADVANCED
-                        intelligencePage = IntelligenceSettingsPage.RESOURCES
-                    },
-                    onModelDetails = {
-                        intelligenceTechnicalParent = IntelligenceSettingsPage.ADVANCED
-                        intelligencePage = IntelligenceSettingsPage.MODEL_DETAILS
-                    },
-                    onPrivacy = {
-                        intelligencePrivacyParent = IntelligenceSettingsPage.ADVANCED
-                        intelligencePage = IntelligenceSettingsPage.PRIVACY
-                    },
-                    onAutoPlay = {
-                        intelligencePlaybackParent = IntelligenceSettingsPage.ADVANCED
-                        intelligencePage = IntelligenceSettingsPage.AUTOPLAY
-                    },
-                    onAutoMix = {
-                        intelligencePlaybackParent = IntelligenceSettingsPage.ADVANCED
-                        intelligencePage = IntelligenceSettingsPage.AUTOMIX
-                    },
-                )
-                IntelligenceControlPanel(enabled = intelligenceEnabled, autoplayEnabled = autoplayEnabled)
-                return@SettingsPageLayout
-            }
-            IntelligenceSettingsPage.PRIVACY -> {
-                StudioPrivacyContent(learned, aiDiagnostics, clearingIntelligence,
-                    onClear = { confirmClearIntelligence = true })
-                return@SettingsPageLayout
-            }
-            IntelligenceSettingsPage.RESOURCES -> {
-                StudioResourcePanel(visible, studioReduceMotion)
-                StudioModelPerformance(visible)
-                SettingsGroup(topSpacing = 12.dp) {
-                    SettingsRow(title = stringResource(R.string.studio_model_technical), onClick = {
-                        intelligenceTechnicalParent = IntelligenceSettingsPage.RESOURCES
-                        intelligencePage = IntelligenceSettingsPage.MODEL_DETAILS
-                    })
-                    RowDivider()
-                    SettingsRow(title = stringResource(R.string.intelligence_dashboard_diagnostics), onClick = {
-                        intelligenceTechnicalParent = IntelligenceSettingsPage.RESOURCES
-                        intelligencePage = IntelligenceSettingsPage.DIAGNOSTICS
-                    })
-                }
-                return@SettingsPageLayout
-            }
-            IntelligenceSettingsPage.MODEL_DETAILS -> {
-                StudioAuditPanel(studioReduceMotion, initiallyExpanded = true)
-                StreamIntelligenceStatusCard(studioReduceMotion)
-                return@SettingsPageLayout
-            }
-            IntelligenceSettingsPage.LEARNING -> {
-                IntelligenceDiagnosticsContent(learned, aiDiagnostics, aiState, studioReduceMotion, learningOnly = true)
-                return@SettingsPageLayout
-            }
-            IntelligenceSettingsPage.DIAGNOSTICS -> {
-                IntelligenceDiagnosticsContent(learned, aiDiagnostics, aiState, studioReduceMotion)
-                return@SettingsPageLayout
-            }
-            IntelligenceSettingsPage.AUTOMIX -> {
-                if (section == SettingsCategory.INTELLIGENCE) {
-                    val mixing by AppSettings.smartMixInProgress.collectAsStateWithLifecycle()
-                    StudioAutoMixStatus(smartFade, mixing, bitPerfectReady, studioReduceMotion)
-                }
-                autoMixControls(SettingsSearch("", inPage = true))
-                return@SettingsPageLayout
-            }
-            IntelligenceSettingsPage.AUTOPLAY -> {
-                IntelligenceAutoPlayContent(intelligenceEnabled, autoplayEnabled, intelligenceAutoplay, aiDiagnostics, studioReduceMotion)
-                return@SettingsPageLayout
-            }
+            IntelligenceSettingsPage.ACTIVITY -> IntelligenceActivityPanel(
+                onUpcoming = { openIntelligencePage(IntelligenceSettingsPage.UPCOMING, displayedDestination) },
+                onMixes = { openIntelligencePage(IntelligenceSettingsPage.MIXES, displayedDestination) },
+                lyricsProviderStates = lyricsProviderStates,
+                lyricsSource = lyricsSource,
+            )
+            IntelligenceSettingsPage.TASTES -> IntelligenceTastesPanel(learned, onOpenReplay)
+            IntelligenceSettingsPage.PREFERENCES -> IntelligenceControlPanel(
+                enabled = intelligenceEnabled,
+                autoplayEnabled = autoplayEnabled,
+                mixingEnabled = smartFade,
+                clearing = clearingIntelligence,
+                canClear = learned.tracks.isNotEmpty() || aiDiagnostics.storageError ||
+                    aiDiagnostics.homeRuns > 0 || aiDiagnostics.autoplayRuns > 0,
+                onClear = { confirmClearIntelligence = true },
+            )
+            IntelligenceSettingsPage.UPCOMING -> IntelligenceUpcomingPanel()
+            IntelligenceSettingsPage.MIXES -> IntelligenceMixesPanel()
+            IntelligenceSettingsPage.PLAYBACK_AUTOMIX -> autoMixControls(SettingsSearch("", inPage = true))
             null -> Unit
+        }
+        if (displayedDestination != null) return@SettingsPageLayout
+        if (showIntelligenceNav) {
+            IntelligenceOverview(
+                enabled = intelligenceEnabled,
+                storageError = aiDiagnostics.storageError,
+                onActivity = { openIntelligencePage(IntelligenceSettingsPage.ACTIVITY) },
+                onPreferences = { openIntelligencePage(IntelligenceSettingsPage.PREFERENCES) },
+            )
+            return@SettingsPageLayout
         }
         if (section == null) {
             SettingsSearchBox(searchQuery) { searchQuery = it }
@@ -1295,105 +1147,35 @@ fun SettingsScreen(
 
         if (shows(SettingsCategory.INTELLIGENCE)) {
             val title = stringResource(R.string.intelligence_title)
-            if (section == SettingsCategory.INTELLIGENCE) {
-                IntelligenceOverview(
-                    snapshot = learned,
-                    enabled = intelligenceEnabled,
-                    modelReady = modelReady,
-                    reduceMotion = studioReduceMotion,
-                    onProfile = { intelligencePage = IntelligenceSettingsPage.MEMORY },
-                    onActivity = { intelligencePage = IntelligenceSettingsPage.ACTIVITY },
-                    onResources = {
-                        intelligenceResourcesParent = null
-                        intelligencePage = IntelligenceSettingsPage.RESOURCES
-                    },
-                    onModel = {
-                        intelligenceTechnicalParent = null
-                        intelligencePage = IntelligenceSettingsPage.MODEL_DETAILS
-                    },
-                )
-                return@SettingsPageLayout
-            } else {
-                SearchableSettingsGroup(search, header = title) {
-                    val modelTitle = title
-                    row(modelTitle, title, "ia", "ai", "onnx", "beta") {
-                        SettingsRow(
-                            iconContent = { IntelligenceEmblem(intelligenceEnabled, reduceAnimation) },
-                            title = modelTitle,
-                            subtitle = stringResource(aiState),
-                            onClick = { onOpenSection(SettingsCategory.INTELLIGENCE) },
-                        )
-                    }
-                }
-            }
-            SearchableSettingsGroup(search, topSpacing = 20.dp) {
-                val profileTitle = stringResource(R.string.intelligence_profile_title)
-                row(profileTitle, stringResource(R.string.intelligence_clear),
-                    stringResource(R.string.intelligence_preferred), stringResource(R.string.intelligence_acoustic),
-                    "profile", "learning", "tastes", "gustos", "memoria", "bpm", "ai", "ia") {
+            SearchableSettingsGroup(search) {
+                row(title, "ia", "ai") {
                     SettingsRow(
-                        icon = Icons.Rounded.LibraryMusic,
-                        title = profileTitle,
-                        subtitle = stringResource(R.string.intelligence_profile_summary, learned.tracks.size),
-                        onClick = { intelligencePage = IntelligenceSettingsPage.PROFILE },
+                        icon = Icons.Rounded.AutoAwesome,
+                        title = title,
+                        onClick = { onOpenSection(SettingsCategory.INTELLIGENCE) },
                     )
                 }
-            }
-            SearchableSettingsGroup(
-                search,
-                header = stringResource(R.string.intelligence_dashboard_playback),
-                showHeaderInPage = true,
-            ) {
-                val autoplayTitle = stringResource(R.string.intelligence_autoplay_title)
-                val autoplayPersonalization = stringResource(R.string.intelligence_autoplay)
-                row(autoplayTitle, autoplayPersonalization, "queue", "cola", "autoplay") {
-                    SettingsRow(
-                        icon = Icons.Rounded.PlaylistPlay,
-                        title = autoplayTitle,
-                        value = stringResource(if (autoplayEnabled) R.string.enabled else R.string.off),
-                        subtitle = stringResource(R.string.intelligence_dashboard_autoplay),
-                        subtitleMaxLines = Int.MAX_VALUE,
-                        onClick = { intelligencePlaybackParent = null; intelligencePage = IntelligenceSettingsPage.AUTOPLAY },
-                    )
+                val tastes = stringResource(R.string.studio_panel_tastes)
+                val reviewTastes = stringResource(R.string.studio_panel_review_tastes)
+                row(tastes, reviewTastes, stringResource(R.string.studio_panel_open_replay), "mis gustos", "my tastes") {
+                    SettingsRow(icon = Icons.Rounded.FavoriteBorder, title = tastes,
+                        onClick = { openIntelligencePage(IntelligenceSettingsPage.TASTES) })
                 }
-                val autoMixTitle = stringResource(R.string.smart_mix_title)
-                row(autoMixTitle, stringResource(R.string.automix_performance),
-                    stringResource(R.string.automix_artwork_transition),
-                    stringResource(R.string.automix_mini_artwork_transition),
-                    "automix", "crossfade", "smart fade", "mix", "cpu", "battery") {
-                    val actuallyMixing = if (section == SettingsCategory.INTELLIGENCE) {
-                        AppSettings.smartMixInProgress.collectAsStateWithLifecycle().value
-                    } else false
-                    SettingsRow(
-                        icon = SfIcons.Waves,
-                        title = autoMixTitle,
-                        value = stringResource(
-                            when {
-                                actuallyMixing -> R.string.intelligence_dashboard_mixing
-                                smartFade -> R.string.enabled
-                                else -> R.string.off
-                            },
-                        ),
-                        subtitle = stringResource(R.string.intelligence_dashboard_automix) +
-                            "\n" + if (bitPerfectReady) stringResource(R.string.bit_perfect_bypassed_footer)
-                            else automixPerformance.localizedLabel(),
-                        subtitleMaxLines = Int.MAX_VALUE,
-                        onClick = { intelligencePlaybackParent = null; intelligencePage = IntelligenceSettingsPage.AUTOMIX },
-                    )
+                val upcoming = stringResource(R.string.studio_panel_upcoming)
+                row(upcoming, stringResource(R.string.studio_panel_view_upcoming), "siguiente canción", "next song", "cola", "queue", "autoplay") {
+                    SettingsRow(icon = Icons.Rounded.PlaylistPlay, title = upcoming,
+                        onClick = { openIntelligencePage(IntelligenceSettingsPage.UPCOMING) })
                 }
-            }
-            SearchableSettingsGroup(search, topSpacing = 20.dp) {
-                val diagnosisTitle = stringResource(R.string.intelligence_dashboard_diagnostics)
-                row(diagnosisTitle, stringResource(R.string.intelligence_studio_engine_status),
-                    stringResource(R.string.intelligence_training_readiness), "diagnostics", "onnx", "ai", "ia") {
-                    SettingsRow(
-                        icon = SfIcons.Tune,
-                        title = diagnosisTitle,
-                        subtitle = stringResource(R.string.intelligence_storage_error).takeIf { aiDiagnostics.storageError },
-                        onClick = {
-                            intelligencePage = IntelligenceSettingsPage.ADVANCED
-                        },
-                    )
+                val mixes = stringResource(R.string.studio_panel_mixes)
+                row(mixes, stringResource(R.string.studio_panel_view_mixes), "automix") {
+                    SettingsRow(icon = Icons.Rounded.GraphicEq, title = mixes,
+                        onClick = { openIntelligencePage(IntelligenceSettingsPage.MIXES) })
+                }
+                val preferences = stringResource(R.string.studio_panel_preferences)
+                row(preferences, stringResource(R.string.studio_panel_continue), stringResource(R.string.studio_panel_mix),
+                    stringResource(R.string.studio_panel_clear), stringResource(R.string.studio_panel_online)) {
+                    SettingsRow(icon = Icons.Rounded.Tune, title = preferences,
+                        onClick = { openIntelligencePage(IntelligenceSettingsPage.PREFERENCES) })
                 }
             }
         }
@@ -1407,7 +1189,7 @@ fun SettingsScreen(
                         title = autoMixTitle,
                         value = stringResource(if (smartFade) R.string.enabled else R.string.off),
                         badge = stringResource(R.string.intelligence_beta),
-                        onClick = { intelligencePlaybackParent = null; intelligencePage = IntelligenceSettingsPage.AUTOMIX },
+                        onClick = { openIntelligencePage(IntelligenceSettingsPage.PLAYBACK_AUTOMIX) },
                     )
                 }
             }
@@ -2358,8 +2140,8 @@ fun SettingsScreen(
     if (confirmClearIntelligence && !clearingIntelligence) {
         AlertDialog(
             onDismissRequest = { confirmClearIntelligence = false },
-            title = { Text(stringResource(R.string.intelligence_clear)) },
-            text = { Text(stringResource(R.string.intelligence_clear_confirm)) },
+            title = { Text(stringResource(R.string.studio_panel_clear)) },
+            text = { Text(stringResource(R.string.studio_panel_clear_confirm)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmClearIntelligence = false
@@ -2368,7 +2150,7 @@ fun SettingsScreen(
                         try {
                             val ok = withContext(Dispatchers.IO) { IntelligenceMemory.clear() }
                             Toast.makeText(context,
-                                if (ok) R.string.intelligence_cleared else R.string.intelligence_storage_error,
+                                if (ok) R.string.studio_panel_cleared else R.string.studio_panel_clear_failed,
                                 Toast.LENGTH_LONG).show()
                         } finally { clearingIntelligence = false }
                     }

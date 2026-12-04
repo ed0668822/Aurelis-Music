@@ -3,298 +3,368 @@
 
 package com.music.aurelis.ui.screens
 
-import androidx.compose.foundation.Canvas
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.tween
+import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.PauseCircleOutline
 import androidx.compose.material.icons.rounded.PlaylistPlay
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
-import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.Memory
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.sp
-import java.util.Date
-import androidx.compose.material3.RadioButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
 import com.music.aurelis.R
+import com.music.aurelis.data.lyrics.LyricsSource
 import com.music.aurelis.data.settings.AppSettings
-import com.music.aurelis.fusion.AndroidFusionCore
+import com.music.aurelis.intelligence.DecisionMode
 import com.music.aurelis.intelligence.IntelligenceCore
-import com.music.aurelis.intelligence.IntelligenceMemory
-import com.music.aurelis.intelligence.IntelligencePerformanceMode
 import com.music.aurelis.intelligence.IntelligenceSnapshot
 import com.music.aurelis.intelligence.IntelligenceWorker
-import com.music.aurelis.playback.smart.AcousticRankingActivity
-import com.music.aurelis.playback.audio.bitperfect.BitPerfectOutput
-import com.music.aurelis.streamintelligence.android.AsiDiagnostics
+import com.music.aurelis.intelligence.IntelligenceTasteSummary
+import com.music.aurelis.intelligence.LearnedTrack
+import com.music.aurelis.playback.AutoMixVisualFeed
+import com.music.aurelis.ui.LyricsProviderState
 import com.music.aurelis.ui.components.IosSwitch
-import com.music.aurelis.ui.icons.SfIcons
-import java.text.NumberFormat
+import java.text.DateFormat
+import java.util.Date
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.withContext
 
 @Composable
 internal fun IntelligenceOverview(
-    snapshot: IntelligenceSnapshot,
     enabled: Boolean,
-    modelReady: Boolean,
-    reduceMotion: Boolean,
-    onProfile: () -> Unit,
+    storageError: Boolean,
     onActivity: () -> Unit,
-    onResources: () -> Unit,
-    onModel: () -> Unit,
+    onPreferences: () -> Unit,
 ) {
-    val prepared by IntelligenceMemory.preparedProfile.collectAsStateWithLifecycle()
-    val packageState by AndroidFusionCore.state.collectAsStateWithLifecycle()
-    val processing by AndroidFusionCore.isProcessing.collectAsStateWithLifecycle()
-    val ranking by AcousticRankingActivity.state.collectAsStateWithLifecycle()
-    val decisions by IntelligenceCore.activity.collectAsStateWithLifecycle()
-    val diagnostics by IntelligenceMemory.diagnostics.collectAsStateWithLifecycle()
-    val duration by AndroidFusionCore.latencyMs.collectAsStateWithLifecycle()
-    var selectedPeriod by rememberSaveable { mutableStateOf(0) }
-    var selectedBucket by rememberSaveable { mutableStateOf(-1) }
-    val tracks = snapshot.tracks
-    val acoustic = if (tracks.isEmpty()) 0L else key(snapshot.resetEpoch) {
-        val count by produceState<Long?>(null, tracks) {
-            value = withContext(Dispatchers.Default) { tracks.values.count { it.acoustic != null }.toLong() }
-        }
-        count
-    }
-    val examples = prepared?.takeIf { it.epoch == snapshot.resetEpoch }?.neural?.examples
-    val locale = LocalConfiguration.current.locales[0]
-    val number = remember(locale) { NumberFormat.getIntegerInstance(locale) }
-    val decimal = remember(locale) { NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1 } }
-    val modelStatus = when {
-        packageState.checking -> R.string.testing
-        packageState.failed -> R.string.failed
-        modelReady -> R.string.studio_refine_verified
-        else -> R.string.song_info_unavailable
-    }
-    val engineStatus = when {
-        !enabled -> R.string.intelligence_paused
-        packageState.failed -> R.string.failed
-        packageState.checking -> R.string.testing
-        processing -> R.string.studio_refine_processing
-        modelReady && packageState.verifiedCurrent -> R.string.studio_refine_ready
-        else -> modelStatus
-    }
+    val upcoming = studioUpcomingSongs().firstOrNull()
+    val mixes by AutoMixVisualFeed.history.collectAsStateWithLifecycle()
+    val lastMix = mixes.firstOrNull()
     val colors = MaterialTheme.colorScheme
-    val dark = colors.surface.luminance() < .5f
-    val statusTint = when (engineStatus) {
-        R.string.failed -> colors.error
-        R.string.studio_refine_ready -> if (dark) Color(0xFF34D399) else Color(0xFF047857)
-        R.string.testing, R.string.studio_refine_processing -> colors.primary
-        else -> colors.onSurfaceVariant
+    val status = when {
+        !enabled -> R.string.studio_panel_paused
+        storageError -> R.string.studio_panel_save_failed
+        else -> R.string.studio_panel_active
     }
-    val unknown = stringResource(R.string.song_info_unavailable)
-    val intervals = listOf(24L * 60 * 60 * 1000, 7L * 24 * 60 * 60 * 1000, 30L * 24 * 60 * 60 * 1000)
-    val periodLabels = listOf(
-        "24 h",
-        stringResource(R.string.rewind_days, number.format(7)),
-        stringResource(R.string.rewind_days, number.format(30)),
-    )
-    val now = remember(diagnostics.activity, selectedPeriod) { System.currentTimeMillis() }
-    val interval = intervals[selectedPeriod]
-    val windowStart = now - interval
-    val events = diagnostics.activity.filter { it.timestamp in windowStart..now }
-    val bucketCount = 7
-    val buckets = List(bucketCount) { i ->
-        events.count { event ->
-            ((event.timestamp - windowStart) * bucketCount / interval).toInt().coerceIn(0, bucketCount - 1) == i
-        }
+    val statusIcon = when (status) {
+        R.string.studio_panel_paused -> Icons.Rounded.PauseCircleOutline
+        R.string.studio_panel_save_failed -> Icons.Rounded.ErrorOutline
+        else -> Icons.Rounded.CheckCircle
     }
-    val highest = buckets.maxOrNull()?.coerceAtLeast(1) ?: 1
-    val axis = remember(locale, selectedPeriod) {
-        if (selectedPeriod == 0) java.text.SimpleDateFormat("HH:mm", locale)
-        else java.text.SimpleDateFormat("d MMM", locale)
-    }
-    val metrics = listOf(
-        EnterpriseMetric(R.string.activity, number.format(decisions.filterKeys { it in setOf(IntelligenceWorker.HOME, IntelligenceWorker.DISCOVERY, IntelligenceWorker.SEARCH, IntelligenceWorker.AUTOPLAY, IntelligenceWorker.AUTOMIX, IntelligenceWorker.LYRICS) }.values.sum()), Icons.Rounded.BarChart, onActivity),
-        EnterpriseMetric(R.string.intelligence_v2_remembered, number.format(tracks.size), Icons.Rounded.Memory, onProfile),
-        EnterpriseMetric(R.string.studio_refine_analyzed, acoustic?.let { number.format(it) } ?: unknown, Icons.Rounded.LibraryMusic, onProfile),
-        EnterpriseMetric(R.string.studio_refine_fusion_duration,
-            duration?.let { stringResource(R.string.studio_refine_milliseconds, decimal.format(it)) } ?: unknown,
-            Icons.Rounded.GraphicEq, onResources),
-    )
+    val statusColor = if (status == R.string.studio_panel_save_failed) colors.error else colors.onSurfaceVariant
 
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(colors.primaryContainer),
-                contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.GraphicEq, contentDescription = null, tint = colors.primary)
+    EnterprisePanel(Modifier.fillMaxWidth().padding(horizontal = GROUP_INSET, vertical = 12.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(
+                Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(colors.primary.copy(alpha = .12f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = colors.primary)
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(stringResource(R.string.intelligence_title), style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.SemiBold, modifier = Modifier.semantics { heading() })
-                Text("ENTERPRISE CONSOLE", fontSize = 11.sp, letterSpacing = 1.sp, color = colors.onSurfaceVariant)
-            }
-            IosSwitch(checked = enabled, onCheckedChange = AppSettings::setIntelligenceEnabled)
+            Text(
+                stringResource(R.string.intelligence_title),
+                Modifier.semantics { heading() },
+                style = MaterialTheme.typography.titleLarge,
+            )
         }
-        HorizontalDivider(color = colors.outlineVariant)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.status).uppercase(locale), style = MaterialTheme.typography.labelSmall,
-                color = colors.onSurfaceVariant)
-            Text(stringResource(engineStatus), fontSize = 25.sp, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(statusTint))
-                val label = stringResource(R.string.studio_home_model_status)
-                Text(label + " · " + stringResource(modelStatus),
-                    color = statusTint, style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.clickable(role = Role.Button, onClick = onModel)
-                        .semantics { contentDescription = label })
-            }
+        Row(
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(statusIcon, contentDescription = null, tint = statusColor, modifier = Modifier.size(18.dp))
+            Text(stringResource(status), style = MaterialTheme.typography.titleMedium, color = statusColor)
         }
-        BoxWithConstraints {
-            val columns = if (maxWidth < 280.dp || LocalDensity.current.fontScale >= 1.3f) 1 else 2
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                metrics.chunked(columns).forEach { row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.forEach { metric ->
-                            EnterprisePanel(Modifier.weight(1f).heightIn(min = 108.dp)
-                                .clickable(role = Role.Button, onClick = metric.action)) {
-                                Icon(metric.icon, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(19.dp))
-                                Text(stringResource(metric.label), style = MaterialTheme.typography.labelMedium,
-                                    color = colors.onSurfaceVariant)
-                                EnterpriseAnimatedValue(metric.value, reduceMotion)
-                            }
-                        }
-                    }
-                }
-            }
+        Text(
+            stringResource(R.string.studio_panel_intro),
+            style = MaterialTheme.typography.bodyMedium,
+            color = colors.onSurfaceVariant,
+        )
+        upcoming?.let {
+            Text(stringResource(R.string.studio_panel_next_song, it.title), style = MaterialTheme.typography.bodyMedium)
         }
-        Text(stringResource(R.string.studio_refine_process_scope), style = MaterialTheme.typography.labelSmall,
-            color = colors.onSurfaceVariant)
-        EnterprisePanel(Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.studio_home_recent_evaluations), style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.semantics { heading() })
-            SegmentedControl(options = periodLabels, selectedIndex = selectedPeriod, onSelect = { selectedPeriod = it; selectedBucket = -1 },
-                modifier = Modifier.fillMaxWidth())
-            Text(number.format(events.size) + " / " + number.format(diagnostics.activity.size),
-                color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            if (events.isEmpty()) {
-                Text(stringResource(R.string.studio_home_no_evaluations), color = colors.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall)
-            } else {
-                Box(Modifier.fillMaxWidth().height(138.dp)) {
-                    Canvas(Modifier.fillMaxWidth().height(112.dp)) {
-                        for (i in 0..4) {
-                            val y = size.height * i / 4f
-                            drawLine(colors.outlineVariant, androidx.compose.ui.geometry.Offset(0f, y),
-                                androidx.compose.ui.geometry.Offset(size.width, y), strokeWidth = 1.dp.toPx())
-                        }
-                    }
-                    Row(Modifier.fillMaxWidth().fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(5.dp),
-                        verticalAlignment = Alignment.Bottom) {
-                        buckets.forEachIndexed { index, count ->
-                            val height by animateFloatAsState(92f * count / highest,
-                                animationSpec = if (reduceMotion) snap() else tween(220), label = "activity bar")
-                            Column(Modifier.weight(1f).fillMaxHeight().clickable(role = Role.Button) { selectedBucket = index }, verticalArrangement = Arrangement.Bottom,
-                                horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text(number.format(count), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-                                Box(Modifier.fillMaxWidth(.72f).height(height.dp)
-                                    .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                                    .background(if (index == selectedBucket || (selectedBucket < 0 && index == bucketCount - 1)) colors.primary else colors.primary.copy(alpha = .45f)))
-                                Text(axis.format(Date(windowStart + interval * index / bucketCount)),
-                                    fontSize = 9.sp, color = colors.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1,
-                                    modifier = Modifier.padding(top = 4.dp))
-                            }
-                        }
-                    }
-                }
-            }
-            if (selectedBucket in buckets.indices) {
-                Text(axis.format(Date(windowStart + interval * selectedBucket / bucketCount)) + " · " + number.format(buckets[selectedBucket]),
-                    style = MaterialTheme.typography.titleSmall, color = colors.primary)
-            }
-            TextButton(onClick = onActivity) { Text(stringResource(R.string.more)) }
-        }
-        EnterprisePanel(Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.intelligence_studio_engine_status),
-                style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-            EnterpriseValue(stringResource(R.string.studio_home_model_status), stringResource(modelStatus), onModel)
-            EnterpriseValue(stringResource(R.string.intelligence_v2_examples), examples?.let { number.format(it) } ?: unknown)
-            EnterpriseValue(stringResource(R.string.studio_refine_acoustic_duration),
-                ranking.lastAnalysis?.let { stringResource(R.string.studio_refine_milliseconds, decimal.format(it.durationMs)) } ?: unknown)
-            HorizontalDivider(color = colors.outlineVariant)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                TextButton(onClick = onResources, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.studio_resources)) }
-                TextButton(onClick = onModel, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.studio_model_technical)) }
-            }
+        lastMix?.let {
+            Text(
+                stringResource(R.string.studio_panel_mix_pair, it.outgoingTitle, it.incomingTitle),
+                style = MaterialTheme.typography.bodyMedium,
+            )
         }
     }
-
+    SettingsGroup(topSpacing = 0.dp) {
+        SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.studio_panel_view_activity), onClick = onActivity)
+        RowDivider()
+        SettingsRow(icon = Icons.Rounded.Tune, title = stringResource(R.string.studio_panel_preferences), onClick = onPreferences)
+    }
 }
 
-private data class EnterpriseMetric(val label: Int, val value: String, val icon: ImageVector, val action: () -> Unit)
+@Composable
+internal fun IntelligenceActivityPanel(
+    onUpcoming: () -> Unit,
+    onMixes: () -> Unit,
+    lyricsProviderStates: StateFlow<Map<LyricsSource, LyricsProviderState>>?,
+    lyricsSource: StateFlow<LyricsSource?>?,
+) {
+    val nextSong = studioUpcomingSongs().firstOrNull()
+    val mixes by AutoMixVisualFeed.history.collectAsStateWithLifecycle()
+    val lastMix = mixes.firstOrNull()
+    val decisions by IntelligenceCore.decisionActivity.collectAsStateWithLifecycle()
+    val personalized = listOf(
+        IntelligenceWorker.HOME to R.string.home,
+        IntelligenceWorker.SEARCH to R.string.search,
+        IntelligenceWorker.LIBRARY to R.string.library,
+        IntelligenceWorker.AUTOPLAY to R.string.studio_panel_upcoming,
+        IntelligenceWorker.AUTOMIX to R.string.studio_panel_mix,
+        IntelligenceWorker.LYRICS to R.string.settings_lyrics,
+    ).filter { (worker, _) ->
+        val modes = decisions[worker].orEmpty()
+        (modes[DecisionMode.NEURAL] ?: 0L) > 0L || (modes[DecisionMode.LEARNING] ?: 0L) > 0L
+    }
+
+    SettingsGroup(topSpacing = 12.dp) {
+        SettingsRow(
+            icon = Icons.Rounded.PlaylistPlay,
+            title = stringResource(R.string.studio_panel_view_upcoming),
+            subtitle = nextSong?.let { stringResource(R.string.studio_panel_next_song, it.title) }
+                ?: stringResource(R.string.studio_panel_no_upcoming),
+            onClick = onUpcoming,
+        )
+        RowDivider()
+        SettingsRow(
+            icon = Icons.Rounded.GraphicEq,
+            title = stringResource(R.string.studio_panel_view_mixes),
+            subtitle = lastMix?.let { stringResource(R.string.studio_panel_mix_pair, it.outgoingTitle, it.incomingTitle) }
+                ?: stringResource(R.string.studio_panel_no_mixes),
+            onClick = onMixes,
+        )
+        if (lyricsProviderStates != null && lyricsSource != null) {
+            val sources by lyricsProviderStates.collectAsStateWithLifecycle()
+            val selected by lyricsSource.collectAsStateWithLifecycle()
+            if (selected?.let(sources::get) == LyricsProviderState.FOUND) {
+                RowDivider()
+                SettingsRow(title = stringResource(R.string.settings_lyrics), value = stringResource(R.string.studio_refine_found))
+            }
+        }
+    }
+    if (personalized.isNotEmpty()) {
+        SettingsGroup(header = stringResource(R.string.studio_panel_session)) {
+            personalized.forEachIndexed { index, (_, label) ->
+                if (index > 0) RowDivider()
+                SettingsRow(title = stringResource(label))
+            }
+        }
+    }
+}
+
+@Composable
+internal fun IntelligenceUpcomingPanel() {
+    val songs = studioUpcomingSongs()
+    SettingsGroup(topSpacing = 12.dp) {
+        if (songs.isEmpty()) SettingsRow(title = stringResource(R.string.studio_panel_no_upcoming))
+        songs.forEachIndexed { index, song ->
+            if (index > 0) RowDivider()
+            SettingsRow(title = song.title, subtitle = song.artist, iconContent = {
+                AsyncImage(
+                    model = song.thumbnailUrl,
+                    contentDescription = null,
+                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)),
+                    contentScale = ContentScale.Crop,
+                )
+            })
+        }
+    }
+}
+
+@Composable
+internal fun IntelligenceMixesPanel() {
+    val mixes by AutoMixVisualFeed.history.collectAsStateWithLifecycle()
+    val locale = LocalConfiguration.current.locales[0]
+    val time = remember(locale) { DateFormat.getTimeInstance(DateFormat.SHORT, locale) }
+    SettingsGroup(topSpacing = 12.dp) {
+        if (mixes.isEmpty()) SettingsRow(title = stringResource(R.string.studio_panel_no_mixes))
+        mixes.forEachIndexed { index, mix ->
+            if (index > 0) RowDivider()
+            SettingsRow(
+                icon = Icons.Rounded.GraphicEq,
+                title = stringResource(R.string.studio_panel_mix_pair, mix.outgoingTitle, mix.incomingTitle),
+                subtitle = time.format(Date(mix.timestamp)),
+            )
+        }
+    }
+}
+
+private data class StudioTastes(val artists: List<String>, val songs: List<LearnedTrack>)
+
+@Composable
+internal fun IntelligenceTastesPanel(snapshot: IntelligenceSnapshot, onReplay: () -> Unit) {
+    val summary = key(snapshot.resetEpoch) {
+        val tastes by produceState<StudioTastes?>(null, snapshot) {
+            value = if (snapshot.tracks.isEmpty()) null else withContext(Dispatchers.Default) {
+                val tracks = snapshot.tracks.values
+                val artists = IntelligenceTasteSummary.from(tracks, snapshot.model()).preferred.take(3)
+                val songs = tracks.asSequence()
+                    .filter { !it.title.isNullOrBlank() && (it.rating == 1 || (it.rating == 0 && it.plays > 0)) }
+                    .sortedWith(compareByDescending<LearnedTrack> { it.rating }.thenByDescending { it.plays }.thenByDescending { it.last })
+                    .distinctBy { it.title to it.artist }
+                    .take(3)
+                    .toList()
+                StudioTastes(artists, songs)
+            }
+        }
+        tastes
+    }
+    val artists = summary?.artists.orEmpty()
+    val songs = summary?.songs.orEmpty()
+    if (snapshot.tracks.isEmpty()) {
+        SettingsGroup(topSpacing = 12.dp) {
+            SettingsRow(title = stringResource(R.string.studio_panel_empty_tastes))
+        }
+    }
+    if (artists.isNotEmpty()) {
+        SettingsGroup(header = stringResource(R.string.artists)) {
+            artists.forEachIndexed { index, artist ->
+                if (index > 0) RowDivider()
+                SettingsRow(title = artist)
+            }
+        }
+    }
+    if (songs.isNotEmpty()) {
+        SettingsGroup(header = stringResource(R.string.songs)) {
+            songs.forEachIndexed { index, song ->
+                if (index > 0) RowDivider()
+                SettingsRow(title = song.title.orEmpty(), subtitle = song.artist)
+            }
+        }
+    }
+    SettingsGroup(topSpacing = 12.dp) {
+        StudioMemoryExplorer(snapshot)
+        RowDivider()
+        SettingsRow(
+            icon = Icons.Rounded.GraphicEq,
+            title = stringResource(R.string.studio_panel_open_replay),
+            onClick = onReplay,
+        )
+    }
+}
+
+@Composable
+internal fun IntelligenceControlPanel(
+    enabled: Boolean,
+    autoplayEnabled: Boolean,
+    mixingEnabled: Boolean,
+    clearing: Boolean,
+    canClear: Boolean,
+    onClear: () -> Unit,
+) {
+    val home by AppSettings.intelligenceHome.collectAsStateWithLifecycle()
+    val library by AppSettings.intelligenceLibrary.collectAsStateWithLifecycle()
+    val autoplayTaste by AppSettings.intelligenceAutoplay.collectAsStateWithLifecycle()
+    val online by AppSettings.intelligenceOnlineDiscovery.collectAsStateWithLifecycle()
+
+    SettingsGroup(topSpacing = 12.dp) {
+        StudioToggleRow(R.string.intelligence_personalization, Icons.Rounded.AutoAwesome, enabled, AppSettings::setIntelligenceEnabled)
+        RowDivider()
+        StudioToggleRow(R.string.studio_panel_home, Icons.Rounded.Home, home, AppSettings::setIntelligenceHome, enabled)
+        RowDivider()
+        StudioToggleRow(R.string.studio_panel_library, Icons.Rounded.LibraryMusic, library, AppSettings::setIntelligenceLibrary, enabled)
+        RowDivider()
+        StudioToggleRow(
+            R.string.studio_panel_online, Icons.Rounded.Language, online, AppSettings::setIntelligenceOnlineDiscovery, enabled,
+            subtitle = stringResource(R.string.studio_panel_online_note),
+        )
+    }
+    SettingsGroup(header = stringResource(R.string.studio_panel_playback)) {
+        StudioToggleRow(R.string.studio_panel_continue, Icons.Rounded.PlaylistPlay, autoplayEnabled, AppSettings::setAutoplay)
+        RowDivider()
+        StudioToggleRow(
+            R.string.studio_panel_queue_tastes, null, autoplayTaste,
+            AppSettings::setIntelligenceAutoplay, enabled && autoplayEnabled,
+            subtitle = stringResource(R.string.studio_panel_queue_note),
+        )
+        RowDivider()
+        StudioToggleRow(R.string.studio_panel_mix, Icons.Rounded.GraphicEq, mixingEnabled, AppSettings::setSmartFadeEnabled)
+    }
+    SettingsGroup(header = stringResource(R.string.intelligence_privacy)) {
+        SettingsRow(
+            icon = Icons.Rounded.DeleteSweep,
+            title = stringResource(R.string.studio_panel_clear),
+            iconTint = MaterialTheme.colorScheme.error,
+            enabled = canClear && !clearing,
+            onClick = onClear,
+        )
+    }
+}
+
+@Composable
+private fun StudioToggleRow(
+    @StringRes label: Int,
+    icon: ImageVector?,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
+    subtitle: String? = null,
+) {
+    SettingsRow(
+        icon = icon,
+        title = stringResource(label),
+        subtitle = subtitle,
+        enabled = enabled,
+        checked = checked,
+        trailing = { IosSwitch(checked, onCheckedChange = null) },
+        onClick = { onCheckedChange(!checked) },
+    )
+}
 
 @Composable
 internal fun EnterprisePanel(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Column(modifier.clip(RoundedCornerShape(12.dp)).background(colors.surfaceVariant)
-        .border(1.dp, colors.outlineVariant, RoundedCornerShape(12.dp))
-        .padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+    val shape = RoundedCornerShape(12.dp)
+    Column(
+        modifier.clip(shape).background(colors.surfaceVariant).border(1.dp, colors.outlineVariant, shape).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) { content() }
 }
 
 @Composable
@@ -305,121 +375,4 @@ internal fun EnterpriseAnimatedValue(value: String, reduceMotion: Boolean, size:
     }, label = "enterprise metric") { current ->
         Text(current, fontSize = size.sp, fontWeight = FontWeight.SemiBold)
     }
-}
-
-@Composable
-private fun EnterpriseValue(label: String, value: String, onClick: (() -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().then(if (onClick != null) Modifier
-        .heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick)
-        .semantics { contentDescription = label } else Modifier),
-        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium)
-        Text(value, style = MaterialTheme.typography.titleSmall)
-        if (onClick != null) Icon(Icons.Rounded.ChevronRight, null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-    }
-}
-
-@Composable
-internal fun IntelligenceControlPanel(
-    enabled: Boolean,
-    autoplayEnabled: Boolean,
-) {
-    val home by AppSettings.intelligenceHome.collectAsStateWithLifecycle()
-    val library by AppSettings.intelligenceLibrary.collectAsStateWithLifecycle()
-    val personalizedAutoplay by AppSettings.intelligenceAutoplay.collectAsStateWithLifecycle()
-    val online by AppSettings.intelligenceOnlineDiscovery.collectAsStateWithLifecycle()
-    val performance by AppSettings.intelligencePerformance.collectAsStateWithLifecycle()
-    val smartFade by AppSettings.smartFadeEnabled.collectAsStateWithLifecycle()
-    val mixing by AppSettings.smartMixInProgress.collectAsStateWithLifecycle()
-    val mixView by AppSettings.smartMixView.collectAsStateWithLifecycle()
-    val bitPerfectReady by BitPerfectOutput.ready.collectAsStateWithLifecycle()
-    val context = LocalContext.current
-    LaunchedEffect(context) { AsiDiagnostics.initialize(context) }
-    val stream by AsiDiagnostics.state.collectAsStateWithLifecycle()
-
-    SettingsGroup(header = stringResource(R.string.intelligence_personalization)) {
-        StudioToggleRow(R.string.intelligence_home, Icons.Rounded.AutoAwesome, home, AppSettings::setIntelligenceHome, enabled)
-        RowDivider()
-        StudioToggleRow(R.string.intelligence_library_order, Icons.Rounded.LibraryMusic, library, AppSettings::setIntelligenceLibrary, enabled)
-        RowDivider()
-        StudioToggleRow(R.string.intelligence_autoplay, Icons.Rounded.PlaylistPlay, personalizedAutoplay,
-            AppSettings::setIntelligenceAutoplay, enabled && autoplayEnabled,
-            subtitle = stringResource(R.string.intelligence_autoplay_description))
-        RowDivider()
-        StudioToggleRow(R.string.intelligence_online, Icons.Rounded.Language, online,
-            AppSettings::setIntelligenceOnlineDiscovery, enabled)
-    }
-    SettingsGroup(header = stringResource(R.string.intelligence_dashboard_playback)) {
-        StudioToggleRow(R.string.intelligence_autoplay_title, Icons.Rounded.PlaylistPlay, autoplayEnabled, AppSettings::setAutoplay)
-        RowDivider()
-        val liveMix = mixView.takeIf { mixing && smartFade && !bitPerfectReady }
-        StudioToggleRow(
-            R.string.smart_mix_title, SfIcons.Waves, smartFade, AppSettings::setSmartFadeEnabled,
-            subtitle = when {
-                liveMix != null -> stringResource(R.string.studio_refine_transition, liveMix.outgoing.title, liveMix.incoming.title)
-                bitPerfectReady && smartFade -> stringResource(R.string.bit_perfect_bypassed_footer)
-                else -> null
-            },
-        )
-        RowDivider()
-        StudioToggleRow(R.string.asi_diagnostics_mode, Icons.Rounded.GraphicEq, stream.enabled, AsiDiagnostics::setEnabled)
-    }
-
-    val modes = listOf(
-        stringResource(R.string.intelligence_mode_auto),
-        stringResource(R.string.intelligence_mode_reduced),
-        stringResource(R.string.intelligence_mode_balanced),
-        stringResource(R.string.intelligence_mode_maximum),
-    )
-    val selectMode: (Int) -> Unit = { AppSettings.setIntelligencePerformance(IntelligencePerformanceMode.entries[it]) }
-    SettingsGroup(header = stringResource(R.string.intelligence_performance)) {
-        if (LocalDensity.current.fontScale >= 1.25f || LocalConfiguration.current.screenWidthDp < 360) {
-            Column(Modifier.selectableGroup()) {
-                modes.forEachIndexed { index, label ->
-                    if (index > 0) RowDivider()
-                    val selected = index == performance.ordinal
-                    Row(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp)
-                            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton) { selectMode(index) }
-                            .padding(horizontal = ROW_INSET, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        RadioButton(selected = selected, onClick = null, enabled = enabled)
-                        Text(label, style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-            }
-        } else {
-            SegmentedControl(
-                options = modes,
-                selectedIndex = performance.ordinal,
-                onSelect = selectMode,
-                enabled = enabled,
-                modifier = Modifier.padding(horizontal = ROW_INSET, vertical = 10.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun StudioToggleRow(
-    title: Int,
-    icon: ImageVector,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    enabled: Boolean = true,
-    subtitle: String? = null,
-) {
-    SettingsRow(
-        icon = icon,
-        title = stringResource(title),
-        subtitle = subtitle,
-        enabled = enabled,
-        checked = checked,
-        trailing = { IosSwitch(checked = checked, enabled = enabled, onCheckedChange = null) },
-        onClick = { onCheckedChange(!checked) },
-    )
 }

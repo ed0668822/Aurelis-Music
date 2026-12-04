@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_panel_tastes">あなたの好み</string>
+    <string name="studio_panel_review_tastes">好みを見直す</string>
+    <string name="studio_panel_open_replay">Replay を開く</string>
+    <string name="studio_panel_empty_tastes">音楽を聴くと、ここにあなたの好みが表示されます。</string>
+    <string name="studio_panel_active">パーソナライズはオンです</string>
+    <string name="studio_panel_paused">パーソナライズは一時停止中です</string>
+    <string name="studio_panel_save_failed">好みを保存できませんでした</string>
+    <string name="studio_panel_intro">おすすめの音楽を好みに合わせたり、曲の切り替え方を選んだりできます。</string>
+    <string name="studio_panel_view_activity">アクティビティを見る</string>
+    <string name="studio_panel_preferences">設定を変更</string>
+    <string name="studio_panel_upcoming">次の曲</string>
+    <string name="studio_panel_view_upcoming">次の曲を見る</string>
+    <string name="studio_panel_no_upcoming">自動で追加された曲はまだありません。</string>
+    <string name="studio_panel_next_song">次の曲：%1$s</string>
+    <string name="studio_panel_mixes">最近のミックス</string>
+    <string name="studio_panel_view_mixes">最近のミックスを見る</string>
+    <string name="studio_panel_no_mixes">このセッションで完了したミックスはまだありません。</string>
+    <string name="studio_panel_mix_pair">%1$s から %2$s にミックスしました</string>
+    <string name="studio_panel_home">ホームをパーソナライズ</string>
+    <string name="studio_panel_library">好みに合わせて端末内の曲を並べる</string>
+    <string name="studio_panel_online">オンラインでの音楽探しをパーソナライズ</string>
+    <string name="studio_panel_online_note">あなたの好みをオンラインの音楽のおすすめや検索結果に反映します。</string>
+    <string name="studio_panel_playback">再生</string>
+    <string name="studio_panel_continue">続けて再生</string>
+    <string name="studio_panel_queue_tastes">自分の好みを反映</string>
+    <string name="studio_panel_queue_note">端末内の曲の再生時に似たアーティストやアルバムを提案します。</string>
+    <string name="studio_panel_mix">曲をミックス</string>
+    <string name="studio_panel_clear">保存した好みを消去</string>
+    <string name="studio_panel_clear_confirm">この端末で Aurelis が学習した好みを消去しますか？音楽、お気に入り、再生履歴は残ります。</string>
+    <string name="studio_panel_cleared">保存した好みを消去しました</string>
+    <string name="studio_panel_clear_failed">保存した好みを消去できませんでした</string>
+    <string name="studio_panel_session">このセッションでパーソナライズ</string>
+</resources>

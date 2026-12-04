@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_panel_tastes">आपकी संगीत पसंद</string>
+    <string name="studio_panel_review_tastes">अपनी पसंद देखें</string>
+    <string name="studio_panel_open_replay">Replay खोलें</string>
+    <string name="studio_panel_empty_tastes">संगीत सुनने के साथ आपकी पसंद यहाँ दिखेगी।</string>
+    <string name="studio_panel_active">वैयक्तिकरण चालू है</string>
+    <string name="studio_panel_paused">वैयक्तिकरण रुका है</string>
+    <string name="studio_panel_save_failed">आपकी पसंद सहेजी नहीं जा सकी</string>
+    <string name="studio_panel_intro">संगीत सुझाव अपनी पसंद के अनुसार बदलें और तय करें कि गानों के बीच क्या हो।</string>
+    <string name="studio_panel_view_activity">गतिविधि देखें</string>
+    <string name="studio_panel_preferences">प्राथमिकताएँ बदलें</string>
+    <string name="studio_panel_upcoming">आगामी गाने</string>
+    <string name="studio_panel_view_upcoming">आगामी गाने देखें</string>
+    <string name="studio_panel_no_upcoming">अभी तक कोई गाना अपने आप नहीं जोड़ा गया है।</string>
+    <string name="studio_panel_next_song">अगला गाना: %1$s</string>
+    <string name="studio_panel_mixes">हाल के मिक्स</string>
+    <string name="studio_panel_view_mixes">हाल के मिक्स देखें</string>
+    <string name="studio_panel_no_mixes">इस सत्र में अभी तक कोई मिक्स पूरा नहीं हुआ है।</string>
+    <string name="studio_panel_mix_pair">%1$s और %2$s को मिक्स किया गया</string>
+    <string name="studio_panel_home">होम को अपनी पसंद के अनुसार बनाएँ</string>
+    <string name="studio_panel_library">स्थानीय गानों को पसंद के अनुसार क्रम में रखें</string>
+    <string name="studio_panel_online">ऑनलाइन खोज को अपनी पसंद के अनुसार बनाएँ</string>
+    <string name="studio_panel_online_note">ऑनलाइन संगीत सुझावों और खोज परिणामों में अपनी पसंद का इस्तेमाल करें।</string>
+    <string name="studio_panel_playback">प्लेबैक</string>
+    <string name="studio_panel_continue">संगीत बजता रहे</string>
+    <string name="studio_panel_queue_tastes">मेरी पसंद का इस्तेमाल करें</string>
+    <string name="studio_panel_queue_note">स्थानीय संगीत चलाते समय मिलते-जुलते कलाकार और एल्बम सुझाता है।</string>
+    <string name="studio_panel_mix">गानों को मिक्स करें</string>
+    <string name="studio_panel_clear">सहेजी गई पसंद मिटाएँ</string>
+    <string name="studio_panel_clear_confirm">क्या इस डिवाइस पर Aurelis ने जो पसंद सीखी है, उसे मिटाएँ? आपका संगीत, पसंदीदा गाने और सुनने का इतिहास बने रहेंगे।</string>
+    <string name="studio_panel_cleared">सहेजी गई पसंद मिटा दी गई</string>
+    <string name="studio_panel_clear_failed">सहेजी गई पसंद नहीं मिटाई जा सकी</string>
+    <string name="studio_panel_session">इस सत्र में आपकी पसंद के अनुसार</string>
+</resources>
