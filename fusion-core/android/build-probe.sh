@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-ort_version=1.20.1
+ort_version=1.20.0
 ndk_version=27.2.12479018
 source_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 sdk_root="${ANDROID_HOME:?Requires the Android SDK}"
@@ -24,5 +24,8 @@ cp "$temporary/jni/arm64-v8a/libonnxruntime.so" "$output/"
   -std=c++17 -O2 -static-libstdc++ -I"$temporary/headers" -L"$output" \
   "$source_dir/probe.cpp" -lonnxruntime -o "$output/fusion-onnx-probe"
 cp "$source_dir/run-probe.sh" "$output/"
+ort_source="https://raw.githubusercontent.com/microsoft/onnxruntime/v$ort_version"
+curl -fsSL --retry 3 "$ort_source/LICENSE" -o "$output/ORT-LICENSE.txt"
+curl -fsSL --retry 3 "$ort_source/ThirdPartyNotices.txt" -o "$output/ORT-THIRD-PARTY-NOTICES.txt"
 file "$output/fusion-onnx-probe"
 readelf -h "$output/fusion-onnx-probe" | grep 'AArch64'

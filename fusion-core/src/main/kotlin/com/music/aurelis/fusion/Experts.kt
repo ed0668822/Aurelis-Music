@@ -81,8 +81,11 @@ internal class Experts(private val models: ModelRuntime, private val features: F
         val bpm = interval?.takeIf { it in 0.25..1.5 }?.let { 60.0 / it }
         val quality = if (beats.isEmpty()) 0.0 else beats.map { probability(beat.data[it]) }.average()
         val agreement = if (rawDownbeats.isEmpty()) 1.0 else aligned.size.toDouble() / rawDownbeats.size
+        val bars = aligned.zipWithNext { from, to -> beats.count { it in from until to } }
+            .filter { it in 2..12 }.groupingBy { it }.eachCount()
+        val meter = bars.maxByOrNull { it.value }?.takeIf { it.value >= 2 }?.key
         fun time(index: Int) = index * config.hop.toDouble() / config.rate
-        Result(Evidence.Rhythm(beats.map(::time), aligned.map(::time), bpm), quality * (0.5 + 0.5 * agreement))
+        Result(Evidence.Rhythm(beats.map(::time), aligned.map(::time), bpm, meter), quality * (0.5 + 0.5 * agreement))
     }
 
     private fun harmony(audio: Audio, context: WorkContext): Result = models.using(ExpertId.PITCH, context) { model, graph ->

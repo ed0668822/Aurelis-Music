@@ -9,9 +9,17 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutionException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 
 class FusionCore(packageDirectory: Path, mode: Mode = Mode.BALANCED) : AutoCloseable {
+    private companion object { val active = AtomicBoolean() }
+
+    init {
+        check(active.compareAndSet(false, true)) { "Fusion Core already owns the process AI worker budget" }
+    }
+
+    private var closed = false
     private val scheduler = Scheduler(mode.workers)
     private val features = Features()
     private val models = ModelRuntime(packageDirectory)
@@ -22,7 +30,8 @@ class FusionCore(packageDirectory: Path, mode: Mode = Mode.BALANCED) : AutoClose
     private val completed = MemoryCache<Key, Result>(8L * 1024 * 1024)
     private val inFlight = ConcurrentHashMap<Key, CompletableFuture<Result>>()
 
-    val metrics get() = RuntimeMetrics(scheduler.limit, scheduler.peakWorkers, models.peakParameters)
+    val metrics get() =
+        RuntimeMetrics(scheduler.limit, scheduler.peakWorkers, models.residentParameters(), models.peakParameters)
     val providedParameters get() = models.totalParameters
     val versions get() = models.availableExperts + (ExpertId.EQ to "DSP provisional v1")
 
@@ -135,11 +144,14 @@ class FusionCore(packageDirectory: Path, mode: Mode = Mode.BALANCED) : AutoClose
         if (tasks.isEmpty()) return Analysis(emptyList(), emptyList())
         val decoding = scheduler.submit(priority, 8_000) { features.audio(audio, it) }
         val pcm = scheduler.await(decoding)
-        val jobs = tasks.sortedBy { it.ordinal }.map { task ->
-            val id = routed(task)
-            task to scheduler.submit(priority, timeout(id)) { run(id, pcm, language.takeIf { task == Task.TRANSCRIPTION }, it) }
-        }
+        val jobs = mutableListOf<Pair<Task, Scheduler.Job<Outcome>>>()
         val outcomes = try {
+            tasks.sortedBy { it.ordinal }.forEach { task ->
+                val id = routed(task)
+                jobs += task to scheduler.submit(priority, timeout(id)) {
+                    run(id, pcm, language.takeIf { task == Task.TRANSCRIPTION }, it)
+                }
+            }
             jobs.map { (task, job) ->
                 val id = routed(task)
                 task to try {
@@ -190,9 +202,13 @@ class FusionCore(packageDirectory: Path, mode: Mode = Mode.BALANCED) : AutoClose
         return scheduler.await(scheduler.submit(Priority.LEARNING, 10_000) { preference.learn(observations, revision, it) })
     }
 
+    @Synchronized
     override fun close() {
+        if (closed) return
         scheduler.close()
         models.close()
+        closed = true
+        active.set(false)
     }
 }
 

@@ -9,7 +9,7 @@ repositories {
 }
 
 dependencies {
-    implementation("com.microsoft.onnxruntime:onnxruntime:1.20.1")
+    implementation("com.microsoft.onnxruntime:onnxruntime:1.20.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
     implementation("com.github.wendykierp:JTransforms:3.1")
     testImplementation(kotlin("test-junit5"))
@@ -28,3 +28,10 @@ val stageApprovedLearning by tasks.registering(Copy::class) {
 tasks.named("compileKotlin") { dependsOn(stageApprovedLearning) }
 tasks.test { useJUnitPlatform() }
 application { mainClass.set("com.music.aurelis.fusion.MainKt") }
+
+distributions.main {
+    contents {
+        from("../LICENSE")
+        from("RELEASE.md")
+    }
+}

@@ -100,6 +100,7 @@ internal class ModelRuntime(root: Path, private val budget: Long = 512L * 1024 *
 
     fun modelOrNull(id: ExpertId): Model? = models.getValue(id).getOrNull()
     val totalParameters get() = models.values.sumOf { it.getOrNull()?.parameters ?: 0L }
+    @Synchronized fun residentParameters() = loaded.values.sumOf { it.model.parameters }
     val availableExperts get() = models.mapValues { it.value.getOrNull()?.version }
 
     private fun remove(id: ExpertId) { loaded.remove(id)?.close() }

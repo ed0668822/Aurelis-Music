@@ -156,6 +156,8 @@ jobs:
           tar -xf jvm/distributions/*.tar
       - name: Profile the running ARM64 coordinator at 2, 4 and 6 workers
         run: |
+          bash aurelis-fusion-core/bin/aurelis-fusion-core models balanced analyze waves/probe-00.wav TRANSCRIPTION en > evidence/whisper-smoke.json
+          jq -e '.runs | any(.expert == "whisper" and .status == "READY")' evidence/whisper-smoke.json
           for mode in reduced balanced maximum; do
             python fusion-core/tools/benchmark.py aurelis-fusion-core/bin/aurelis-fusion-core models "$mode" waves/*.wav > "evidence/$mode.json"
             jq 'del(.casesReports)' "evidence/$mode.json" >> "$GITHUB_STEP_SUMMARY"

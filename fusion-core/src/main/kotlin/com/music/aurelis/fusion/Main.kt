@@ -21,6 +21,7 @@ private fun decision(item: Decision): JsonObject = buildJsonObject {
             put("beats", JsonArray(evidence.beats.map(::JsonPrimitive)))
             put("downbeats", JsonArray(evidence.downbeats.map(::JsonPrimitive)))
             evidence.bpm?.let { put("bpm", it) }
+            evidence.beatsPerBar?.let { put("beatsPerBar", it) }
         }
         is Evidence.Tags -> put("tags", tags(evidence.values))
         is Evidence.Acoustic -> put("events", tags(evidence.events))
@@ -68,6 +69,10 @@ private fun runs(items: List<ExpertRun>) = buildJsonArray {
 private fun report(core: FusionCore, analysis: Analysis) = buildJsonObject {
     put("decisions", JsonArray(analysis.decisions.map(::decision)))
     put("runs", runs(analysis.runs))
+    put("parametersUsedThisRequest", analysis.runs.groupBy { it.expert }.values.sumOf { entries ->
+        entries.maxOf { it.parametersUsed }
+    })
+    put("residentParameters", core.metrics.residentParameters)
     put("parametersAvailable", core.providedParameters)
     put("peakResidentParameters", core.metrics.peakResidentParameters)
     put("workers", core.metrics.workerLimit)

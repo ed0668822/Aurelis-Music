@@ -36,7 +36,7 @@
         {
           "name": "kaggle-yamnet.tar.gz",
           "url": "https://www.kaggle.com/api/v1/models/google/yamnet/TensorFlow2/yamnet/1/download",
-          "sha256": null
+          "sha256": "b80da2a1a56926fb0767205051a200dd7b3beaf3ea1ea126c42a53943996e5e0"
         }
       ],
       "license_reference": "Google Kaggle TensorFlow2/yamnet/1 (Apache 2.0), verified against the H5 checkpoint in CI"

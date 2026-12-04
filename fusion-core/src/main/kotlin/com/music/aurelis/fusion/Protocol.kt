@@ -31,7 +31,9 @@ data class Tag(val label: String, val score: Double)
 data class Note(val midi: Int, val startSeconds: Double, val endSeconds: Double, val score: Double)
 
 sealed interface Evidence {
-    data class Rhythm(val beats: List<Double>, val downbeats: List<Double>, val bpm: Double?) : Evidence
+    data class Rhythm(
+        val beats: List<Double>, val downbeats: List<Double>, val bpm: Double?, val beatsPerBar: Int? = null,
+    ) : Evidence
     data class Acoustic(val events: List<Tag>, val embedding: FloatArray) : Evidence
     data class Harmony(val notes: List<Note>, val chroma: List<Double>) : Evidence
     data class Tags(val values: List<Tag>) : Evidence
@@ -55,4 +57,6 @@ data class ExpertRun(
     val parametersUsed: Long, val cached: Boolean, val detail: String? = null,
 )
 data class Analysis(val decisions: List<Decision>, val runs: List<ExpertRun>)
-data class RuntimeMetrics(val workerLimit: Int, val peakWorkers: Int, val peakResidentParameters: Long)
+data class RuntimeMetrics(
+    val workerLimit: Int, val peakWorkers: Int, val residentParameters: Long, val peakResidentParameters: Long,
+)
