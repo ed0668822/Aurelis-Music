@@ -105,6 +105,8 @@ jobs:
         run: |
           node --check operations-intelligence/dashboard/dashboard.mjs
           node operations-intelligence/learning/lifecycle.test.mjs
+      - name: Test release gate and preview isolation
+        run: node operations-intelligence/release/readiness.test.mjs
   fp64-parity:
     runs-on: ubuntu-latest
     timeout-minutes: 12
