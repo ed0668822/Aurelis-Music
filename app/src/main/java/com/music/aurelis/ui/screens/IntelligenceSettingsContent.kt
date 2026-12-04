@@ -5,9 +5,10 @@ package com.music.aurelis.ui.screens
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Home
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.res.stringResource
@@ -49,10 +50,10 @@ internal fun IntelligenceHubNavigation(
     val settings = stringResource(R.string.settings)
     val tabs = remember(overview, activity, tastes, settings) {
         listOf(
-            BottomTab(overview, Icons.Rounded.AutoAwesome),
+            BottomTab(overview, Icons.Rounded.Home),
             BottomTab(activity, Icons.Rounded.GraphicEq),
-            BottomTab(tastes, Icons.Rounded.FavoriteBorder),
-            BottomTab(settings, Icons.Rounded.Tune),
+            BottomTab(tastes, Icons.Rounded.Person),
+            BottomTab(settings, Icons.Rounded.Settings),
         )
     }
     val selectedIndex = when (selectedPage) {
