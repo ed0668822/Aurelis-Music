@@ -101,6 +101,10 @@ jobs:
 
       - name: Test encrypted history
         run: node operations-intelligence/history/history.test.mjs
+      - name: Test dashboard and continuous learning lifecycle
+        run: |
+          node --check operations-intelligence/dashboard/dashboard.mjs
+          node operations-intelligence/learning/lifecycle.test.mjs
   fp64-parity:
     runs-on: ubuntu-latest
     timeout-minutes: 12
