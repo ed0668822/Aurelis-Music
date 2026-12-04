@@ -141,3 +141,22 @@ jobs:
           python operations-intelligence/neural/train.py --smoke --epochs 4 --output "$RUNNER_TEMP/operations-training-fixture.json"
           node operations-intelligence/neural/training-inference.test.mjs "$RUNNER_TEMP/operations-training-fixture.json"
           rm -f "$RUNNER_TEMP/operations-training-fixture.json" "$RUNNER_TEMP/operations-fp64-fixture.json"
+
+  dashboard-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - name: Install pinned browser test dependency
+        working-directory: operations-intelligence/dashboard
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Test mobile and desktop navigation with local synthetic fixtures
+        run: node operations-intelligence/dashboard/browser.test.mjs
