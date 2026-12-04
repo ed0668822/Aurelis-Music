@@ -13,9 +13,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - name: Verify Node.js runtime
+        run: node -e "if (process.versions.node.split('.')[0] !== '26') process.exit(1); console.log(process.version)"
       - name: Verify collector contract with synthetic fixtures only
         shell: bash
         run: |
@@ -92,3 +98,29 @@ jobs:
 
       - name: Test aggregate telemetry and administrator adapter
         run: node operations-intelligence/operational-sources.test.mjs
+
+      - name: Test encrypted history
+        run: node operations-intelligence/history/history.test.mjs
+  fp64-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Install CPU-only PyTorch
+        run: python -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.9.1
+      - name: Verify exact architecture and numerical parity (synthetic, no training)
+        env:
+          OMP_NUM_THREADS: '1'
+          MKL_NUM_THREADS: '1'
+        run: |
+          python operations-intelligence/neural/model.py "$RUNNER_TEMP/operations-fp64-fixture.json"
+          node operations-intelligence/neural/parity.test.mjs "$RUNNER_TEMP/operations-fp64-fixture.json"
