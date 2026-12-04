@@ -14,7 +14,7 @@ from registry import download, raw, sha256
 
 def upstream(model, root, paths):
     for path in paths:
-        download(raw(model, path), root / path)
+        download(raw(model, path), root / path, allow_empty=path.endswith("/__init__.py"))
     sys.path.insert(0, str(root))
 
 
@@ -97,13 +97,14 @@ def yamnet(model, inputs, root, package):
     import features
     import params
     import yamnet as source
+    from tf_keras import Input, Model
 
     settings = params.Params()
     frames_model = source.yamnet_frames_model(settings)
     frames_model.load_weights(str(inputs / "yamnet.h5"))
-    feature_input = tf.keras.Input((96, 64), name="mel")
+    feature_input = Input((96, 64), name="mel")
     predictions, embeddings = source.yamnet(feature_input, settings)
-    network = tf.keras.Model(feature_input, [predictions, embeddings])
+    network = Model(feature_input, [predictions, embeddings])
     for layer in network.layers:
         if layer.weights:
             layer.set_weights(frames_model.get_layer(layer.name).get_weights())
@@ -179,7 +180,7 @@ def whisper(model, inputs, root, package):
 
     with disable_sdpa():
         encoder = torch_export(weights.encoder, (mel_pad,), package / "encoder.onnx", ["mel"], ["audio_features"])
-        with torch.inference_mode():
+        with torch.no_grad():
             audio_features = weights.encoder(mel_pad)
         prompt = torch.tensor([tokenizer.sot_sequence_including_notimestamps])
         decoder = torch_export(Decoder(weights.decoder), (prompt, audio_features), package / "decoder.onnx",

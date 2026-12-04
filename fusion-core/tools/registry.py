@@ -38,7 +38,7 @@ def raw(model, path):
             + urllib.parse.quote(path, safe="/"))
 
 
-def download(url, path, digest=None, blob=None):
+def download(url, path, digest=None, blob=None, *, allow_empty=False):
     if urllib.parse.urlsplit(url).scheme != "https":
         raise ValueError("Only HTTPS publisher URLs are accepted")
     if path.is_file() and (digest or blob):
@@ -60,8 +60,8 @@ def download(url, path, digest=None, blob=None):
                         raise ValueError("Publisher asset exceeds maximum download size")
                     pending.write(block)
             pending.flush()
-            if not count or (digest and sha256(temporary) != digest) or (blob and git_blob(temporary) != blob):
-                raise ValueError("Publisher asset failed integrity check")
+            if (not count and not allow_empty) or (digest and sha256(temporary) != digest) or (blob and git_blob(temporary) != blob):
+                raise ValueError(f"Publisher asset failed integrity check: {path.name}")
             pending.close()
             temporary.replace(path)
         finally:

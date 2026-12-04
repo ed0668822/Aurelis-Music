@@ -84,3 +84,28 @@ jobs:
           path: ${{ matrix.model }}-manifest.json
           if-no-files-found: error
           retention-days: 14
+
+  coordinator:
+    if: github.ref == 'refs/heads/fusion-core/candidate'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test and assemble independent JVM CLI
+        run: ./gradlew -p fusion-core test installDist --no-daemon --console=plain
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fusion-jvm-coordinator
+          path: |
+            fusion-core/build/test-results/test/
+            fusion-core/build/install/
+          if-no-files-found: error
+          retention-days: 7

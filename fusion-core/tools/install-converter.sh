@@ -14,6 +14,9 @@ case "$1" in
     ;;
   yamnet|musicnn|pitch)
     python -m pip install 'tensorflow-cpu==2.15.1' 'tf2onnx==1.16.1'
+    if [[ "$1" == yamnet ]]; then
+      python -m pip install --no-deps 'tf-keras==2.15.1'
+    fi
     if [[ "$1" == musicnn ]]; then
       python -m pip install 'librosa==0.10.2.post1'
     fi
