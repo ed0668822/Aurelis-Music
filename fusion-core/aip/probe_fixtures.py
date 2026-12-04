@@ -8,7 +8,14 @@ import tarfile
 import numpy as np
 
 from prepare import SOURCES
-from train import session
+import onnxruntime as ort
+
+
+def session(path):
+    options = ort.SessionOptions()
+    options.intra_op_num_threads = options.inter_op_num_threads = 1
+    options.enable_cpu_mem_arena = False
+    return ort.InferenceSession(str(path), sess_options=options, providers=["CPUExecutionProvider"])
 
 
 def record(directory, inputs, outputs):
