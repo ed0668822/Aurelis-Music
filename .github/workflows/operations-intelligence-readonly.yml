@@ -89,3 +89,6 @@ jobs:
           assert.ok(denied.results.every(x=>x.state==='rate_limited'));
           console.log('Read-only, privacy, missing data and permission detection contracts passed');
           JS
+
+      - name: Test aggregate telemetry and administrator adapter
+        run: node operations-intelligence/operational-sources.test.mjs
