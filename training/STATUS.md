@@ -40,7 +40,7 @@ Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73c
 - Decisión: FMA small/medium added 1 eligible recording; minimum 12. No training notebook was submitted. The approved 156,770-parameter head remains selected.
 - Referencias: 156770 parámetros aprobados, 161139 en comparación, nDCG@10 de validación 0.50149
 - Notebook: [v1 de emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf/output)
-- [android](https://github.com/ed0668822/Aurelis-Music/actions/runs/47275148838) · conclusion=success, Prepare Android SDK and ARM64 APKs=success, Numerical parity of the ARM64 APK through the x86_64 Android emulator=success, Upload ARM64 debug APK and emulator measurements=success, physical_arm64=not_measured
+- [android](https://github.com/ed0668822/Aurelis-Music/actions/runs/47333717131) · conclusion=success, Prepare Android SDK and ARM64 APKs=success, Numerical parity of the ARM64 APK through the x86_64 Android emulator=success, Upload ARM64 debug APK and emulator measurements=success, physical_arm64=not_measured
 - [android_retest](https://github.com/ed0668822/Aurelis-Music/actions/runs/47216657107) · state=queued
 - [external](https://github.com/ed0668822/Aurelis-Music/actions/runs/47214092699) · conclusion=success, sample_sha256=60ff7e5d555b52d3f9520a718b4fa5f08a49519eb4bb3160f53ace26d2166f11, scoring_run=47233250613, state=sealed, verified_recordings={'test': 64, 'validation': 64}
 
