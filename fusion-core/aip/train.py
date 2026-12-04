@@ -370,8 +370,14 @@ def main(folder, corpus):
     except (ValueError, OSError, RuntimeError, AssertionError, subprocess.CalledProcessError) as error:
         unavailable = f"{type(error).__name__}: {error}"
         print(f"Independent run pending: {unavailable}", file=sys.stderr)
+    checkpoints = folder / "checkpoints"
+    checkpoints.mkdir(exist_ok=True)
     fusion, fusion_report = train_fusion(real)
+    torch.save({"model_state_dict": fusion.state_dict(), "seed": SEED,
+                "epochs": fusion_report["epochs"], "report": fusion_report}, checkpoints / "fusion.pt")
     eq, eq_report = train_eq(real)
+    torch.save({"model_state_dict": eq.state_dict(), "seed": SEED,
+                "epochs": eq_report["epochs"], "report": eq_report}, checkpoints / "eq.pt")
     export(fusion, work / "fusion", "fusion", routing_examples(2, 2)[:3], ["features", "present", "task"],
            ["route", "attention", "decision", "memory", "confidence", "representation"])
     export(eq, work / "eq", "eq", (torch.zeros(2, 14),), ["spectrum"], ["gains_db"])
