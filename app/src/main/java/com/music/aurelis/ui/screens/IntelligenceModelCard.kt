@@ -402,8 +402,9 @@ internal fun StudioResourcePanel(visible: Boolean, reduceMotion: Boolean = true)
     var paused by rememberSaveable { mutableStateOf(false) }
     var window by rememberSaveable { mutableStateOf(0) }
     val samples by produceState<List<StudioResourceSample>>(emptyList(), lifecycle, visible, inViewport, paused) {
+        if (paused) return@produceState
+        if (!visible || !inViewport) { value = emptyList(); return@produceState }
         value = emptyList()
-        if (!visible || !inViewport || paused) return@produceState
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var previousWall = SystemClock.elapsedRealtime()
             var previousCpu = Process.getElapsedCpuTime()
@@ -433,7 +434,7 @@ internal fun StudioResourcePanel(visible: Boolean, reduceMotion: Boolean = true)
                     kotlinx.coroutines.delay(3000)
                 }
             } finally {
-                value = emptyList()
+                // Keep the last sample available during a user-requested pause.
             }
         }
     }
@@ -447,7 +448,7 @@ internal fun StudioResourcePanel(visible: Boolean, reduceMotion: Boolean = true)
         EnterprisePanel(Modifier.fillMaxWidth().padding(horizontal = GROUP_INSET, vertical = 8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.studio_resources), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                TextButton(onClick = { paused = !paused }) { Text(stringResource(if (paused) R.string.enabled else R.string.intelligence_paused)) }
+                TextButton(onClick = { paused = !paused }) { Text(stringResource(if (paused) R.string.play else R.string.pause)) }
             }
             SegmentedControl(options = listOf("1 min", "3 min"), selectedIndex = window, onSelect = { window = it }, modifier = Modifier.fillMaxWidth())
             Text(stringResource(R.string.studio_resource_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -468,7 +469,7 @@ internal fun StudioResourcePanel(visible: Boolean, reduceMotion: Boolean = true)
                         group.forEach { (label, value) ->
                             EnterprisePanel(Modifier.weight(1f)) {
                                 Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
-                                Text(value, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                                EnterpriseAnimatedValue(value, reduceMotion, size = 24)
                             }
                         }
                     }
