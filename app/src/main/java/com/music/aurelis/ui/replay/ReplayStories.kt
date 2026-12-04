@@ -100,6 +100,8 @@ import com.music.aurelis.data.model.HEADER_ART_PX
 import com.music.aurelis.data.model.ROW_ART_PX
 import com.music.aurelis.data.model.artworkAt
 import com.music.aurelis.data.stats.ReplaySummary
+import com.music.aurelis.data.stats.ArtistFacts
+import com.music.aurelis.data.stats.ListeningStats
 import com.music.aurelis.ui.player.MeshGradientBackground
 import com.music.aurelis.ui.player.MeshPalette
 import com.music.aurelis.ui.player.rememberArtworkColors
@@ -242,7 +244,7 @@ fun ReplayStories(
 
     val page = pages.getOrElse(current) { ReplayStoryPage.INTRO }
     var soundEnabled by rememberSaveable { mutableStateOf(true) }
-    ReplayStoryAudio(summary, page, soundEnabled, held || paused)
+    ReplayStoryAudio(summary, pages, page, soundEnabled, held || paused)
     val artwork = summary.storyArtwork(page)
     // Rotated per card, so the backdrop is visibly a different colour on every
     // one — see [storyHue].
@@ -282,10 +284,92 @@ fun ReplayStories(
 }
 
 
+/**
+ * Assign distinct, playable recordings once for the entire story, not once
+ * per swipe. Reserve category-specific picks before filling general pages.
+ * Ranking follows Replay's listening time, then number of plays.
+ */
+internal fun replaySoundtrack(
+    summary: ReplaySummary,
+    pages: List<ReplayStoryPage>,
+    library: Map<String, Song>,
+): Map<ReplayStoryPage, String> {
+    val ranked = summary.songs
+        .sortedWith(compareByDescending<com.music.aurelis.data.stats.RankedSong> { it.ms }
+            .thenByDescending { it.plays }.thenBy { it.song.videoId })
+        .mapNotNull { entry ->
+            val song = entry.song
+            val local = library[song.videoId]
+            val source = local?.localUri ?: song.videoId.takeIf { it.startsWith("content://media/") }
+            source?.let { song to resolvePlaybackUri(it, local?.localPath) }
+        }
+        .distinctBy { it.first.videoId }
+    val result = linkedMapOf<ReplayStoryPage, String>()
+    val usedIds = mutableSetOf<String>()
+    val usedUris = mutableSetOf<String>()
+
+    fun assign(page: ReplayStoryPage, matches: (Song) -> Boolean) {
+        if (page !in pages || page in result) return
+        val (song, uri) = ranked.firstOrNull { (song, uri) ->
+            song.videoId !in usedIds && uri !in usedUris && matches(song)
+        } ?: return
+        result[page] = uri
+        usedIds += song.videoId
+        usedUris += uri
+    }
+
+    // The top-song card gets the most listened available track. Artist,
+    // album and genre get their strongest remaining matching recordings.
+    assign(ReplayStoryPage.SONGS) { true }
+    summary.artists.firstOrNull()?.let { artist ->
+        assign(ReplayStoryPage.ARTISTS) { song ->
+            (song.artistId != null && song.artistId == artist.browseId) ||
+                (ListeningStats.primaryArtist(song.artist) ?: song.artist).equals(artist.title, true)
+        }
+    }
+    summary.albums.firstOrNull()?.let { album ->
+        assign(ReplayStoryPage.ALBUMS) { song ->
+            (song.albumId != null && song.albumId == album.browseId) ||
+                (song.albumName.equals(album.title, true) &&
+                    (album.subtitle.isNullOrBlank() || song.artist.equals(album.subtitle, true)))
+        }
+    }
+    summary.genres.firstOrNull()?.let { genre ->
+        assign(ReplayStoryPage.GENRES) { song ->
+            ArtistFacts.genresFor(ListeningStats.primaryArtist(song.artist) ?: song.artist)
+                .any { it.equals(genre.title, true) }
+        }
+    }
+    summary.annual?.let { annual ->
+        annual.mostRepeatedSong?.let { title ->
+            assign(ReplayStoryPage.ANNUAL_MOMENTS) { it.title.equals(title, true) }
+        }
+        listOf(
+            ReplayStoryPage.ANNUAL_MONTHS_FIRST to 1..6,
+            ReplayStoryPage.ANNUAL_MONTHS_SECOND to 7..12,
+        ).forEach { (page, months) ->
+            val artist = annual.months.filter { it.month.monthValue in months }
+                .maxByOrNull { it.milliseconds }?.topArtist
+            if (!artist.isNullOrBlank()) {
+                assign(page) { song ->
+                    (ListeningStats.primaryArtist(song.artist) ?: song.artist).equals(artist, true)
+                }
+            }
+        }
+    }
+
+    // All other pages receive the next unused track in listening order.
+    // If the library is smaller than the story, leave remaining pages silent
+    // rather than repeating songs or inventing listening history.
+    pages.forEach { assign(it) { true } }
+    return result
+}
+
 /** A private, foreground-only preview. It never enters the MediaSession queue or listening recorder. */
 @Composable
 private fun ReplayStoryAudio(
     summary: ReplaySummary,
+    pages: List<ReplayStoryPage>,
     page: ReplayStoryPage,
     enabled: Boolean,
     paused: Boolean,
@@ -303,7 +387,7 @@ private fun ReplayStoryAudio(
 
     // History contains track IDs, not stream URLs. Resolve only exact recordings
     // in the user's device library, including locally saved tracks.
-    var library by remember(context) { mutableStateOf<Map<String, Song>>(emptyMap()) }
+    var library by remember(context) { mutableStateOf<Map<String, Song>?>(null) }
     LaunchedEffect(context) {
         library = try {
             LocalMediaRepository.getLocalMusic(context).associateBy { it.videoId }
@@ -313,24 +397,10 @@ private fun ReplayStoryAudio(
             emptyMap()
         }
     }
-    val ranked = summary.songs.map { it.song }
-    val preferred = when (page) {
-        ReplayStoryPage.ARTISTS -> summary.artists.firstOrNull()?.let { artist ->
-            ranked.filter { it.artistId != null && it.artistId == artist.browseId || it.artist.equals(artist.title, true) }
-        }.orEmpty()
-        ReplayStoryPage.ALBUMS -> summary.albums.firstOrNull()?.let { album ->
-            ranked.filter { it.albumId != null && it.albumId == album.browseId || it.albumName.equals(album.title, true) }
-        }.orEmpty()
-        ReplayStoryPage.INTRO, ReplayStoryPage.SONGS, ReplayStoryPage.SUMMARY -> ranked
-        else -> ranked.drop(page.ordinal % ranked.size.coerceAtLeast(1))
+    val soundtrack = remember(summary, pages, library) {
+        library?.let { local -> replaySoundtrack(summary, pages, local) }.orEmpty()
     }
-    val uri = remember(preferred, ranked, library) {
-        (preferred + ranked).firstNotNullOfOrNull { song ->
-            val local = library[song.videoId]
-            val source = local?.localUri ?: song.videoId.takeIf { it.startsWith("content://media/") }
-            source?.let { resolvePlaybackUri(it, local?.localPath) }
-        }
-    }
+    val uri = soundtrack[page]
     var player by remember { mutableStateOf<ExoPlayer?>(null) }
     var focused by remember { mutableStateOf(false) }
     DisposableEffect(context, page, uri, enabled, foreground) {
