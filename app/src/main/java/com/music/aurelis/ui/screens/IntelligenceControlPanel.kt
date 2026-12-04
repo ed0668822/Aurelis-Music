@@ -621,7 +621,6 @@ internal fun IntelligenceControlPanel(
     enabled: Boolean,
     autoplayEnabled: Boolean,
     mixingEnabled: Boolean,
-    panelAnimations: Boolean,
     clearing: Boolean,
     canClear: Boolean,
     onClear: () -> Unit,
