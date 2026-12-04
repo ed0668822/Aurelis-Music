@@ -92,6 +92,42 @@ class TrackAnalyzer internal constructor(
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Long>?): Boolean = size > 256
     }
     private var rankingScheduled = false
+    @Volatile private var playbackUrgent = true
+    @Volatile private var playbackRequested = true
+    private var nextCalibrationAttempt = 0L
+
+    internal fun updateAcousticPlayback(requested: Boolean, urgent: Boolean) {
+        playbackRequested = requested
+        playbackUrgent = urgent
+        if (requested || stopped || !AppSettings.intelligenceEnabled.value) return
+        synchronized(rankingLock) {
+            val now = SystemClock.elapsedRealtime()
+            if (now < nextCalibrationAttempt) return
+            nextCalibrationAttempt = now + 60_000L
+            try {
+                rankingExecutor.execute {
+                    if (stopped || playbackRequested) return@execute
+                    val battery = context.getSystemService(android.os.BatteryManager::class.java)
+                    if (battery?.isCharging != true || overheated || running.isNotEmpty()) {
+                        ApprovedAcousticModel.releaseIdle()
+                        return@execute
+                    }
+                    val memory = ActivityManager.MemoryInfo()
+                    context.getSystemService(ActivityManager::class.java)?.getMemoryInfo(memory)
+                    if (memory.lowMemory || ApprovedAcousticModel.hasCalibration(context)) {
+                        ApprovedAcousticModel.releaseIdle()
+                        return@execute
+                    }
+                    ApprovedAcousticModel.calibrate(context) {
+                        stopped || playbackRequested || overheated || battery.isCharging != true ||
+                            running.isNotEmpty() || !AppSettings.intelligenceEnabled.value
+                    }
+                }
+            } catch (_: RejectedExecutionException) {
+                // Service is shutting down.
+            }
+        }
+    }
 
     private val models by lazy { AutomixModelDepot(context.applicationContext) }
     private val nativeGuard by lazy { AutomixNativeGuard(context) }
@@ -995,7 +1031,7 @@ class TrackAnalyzer internal constructor(
                 fun matches(): Boolean = if (local) {
                     LocalAudioSource.revision(resolver, uri) == revision?.stamp
                 } else cache.cacheKeyOf(uri) == playbackKey
-                fun abort(): Boolean = stopped || overheated || running.isNotEmpty() ||
+                fun abort(): Boolean = stopped || overheated || playbackUrgent || running.isNotEmpty() ||
                     !AppSettings.intelligenceEnabled.value || Thread.currentThread().isInterrupted
 
                 try {
@@ -1590,8 +1626,13 @@ class TrackAnalyzer internal constructor(
     fun release() {
         released = true
         executor.shutdownNow()
+        try {
+            rankingExecutor.execute { ApprovedAcousticModel.releaseIdle() }
+        } catch (_: RejectedExecutionException) {
+            // Already closing.
+        }
+        rankingExecutor.shutdown()
         restoreExecutor.shutdownNow()
-        rankingExecutor.shutdownNow()
         synchronized(rankingLock) { rankingQueue.clear() }
         headAttempts.clear()
         unknownRuntime.clear()

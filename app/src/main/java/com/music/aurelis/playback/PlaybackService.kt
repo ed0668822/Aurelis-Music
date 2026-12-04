@@ -996,6 +996,7 @@ class PlaybackService : MediaLibraryService() {
          * on the audio, which is what the media notification shows too.
          */
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            trackAnalyzer.updateAcousticPlayback(requested = playWhenReady, urgent = playWhenReady)
             // Something started the phone's own player while a receiver is the
             // speaker — an internal path, since the session player's door
             // already sends a listener's play to the receiver. The phone goes
@@ -1104,6 +1105,8 @@ class PlaybackService : MediaLibraryService() {
         // Nothing follows the last track, so there is no transition to
         // pause on — the queue simply runs out and the timer is spent.
         override fun onPlaybackStateChanged(state: Int) {
+            val requested = player?.playWhenReady == true && state != Player.STATE_ENDED
+            trackAnalyzer.updateAcousticPlayback(requested, urgent = requested)
             // The player this fired on, which is by definition the one the
             // session is currently pointed at.
             val exoPlayer = player ?: return
@@ -7069,7 +7072,12 @@ class PlaybackService : MediaLibraryService() {
                     // reading the position. This loop is the only place in the app
                     // that ticks exactly while audio is coming out, which is what
                     // makes it the right place to count from.
-                    player.currentMediaItem?.takeUnless { it.isVideoOrigin }?.let { item ->
+                    val hasHeadroom = player.totalBufferedDuration >= 3_000L ||
+                        player.bufferedPosition >= player.duration
+                    val nearTransition = player.duration > 0 && player.duration - player.currentPosition < 15_000L
+                    val acousticUrgent = !hasHeadroom || nearTransition || crossfade?.isTransitioning() == true
+                    trackAnalyzer.updateAcousticPlayback(requested = true, urgent = acousticUrgent)
+                    player.currentMediaItem?.takeUnless { it.isVideoOrigin || acousticUrgent }?.let { item ->
                         item.localConfiguration?.uri?.let { uri ->
                             trackAnalyzer.requestAcoustic(TrackAnalyzer.Request(item.mediaId, uri, player.duration / 1000.0))
                         }

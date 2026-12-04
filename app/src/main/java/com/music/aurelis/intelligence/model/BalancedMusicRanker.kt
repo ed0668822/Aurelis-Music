@@ -26,8 +26,17 @@ internal class BalancedMusicRanker private constructor(
 
     private var closed = false
 
+    fun infer(embedding: FloatArray): Prediction? = run(embedding, allOutputs) { result ->
+        val tags = result.vector("tag_logits", TAG_DIMENSION) ?: return@run null
+        val vector = result.vector("vector", EMBEDDING_DIMENSION) ?: return@run null
+        Prediction(tags, vector)
+    }
+
+    fun embedding(ced: FloatArray): FloatArray? =
+        run(ced, vectorOutput) { it.vector("vector", EMBEDDING_DIMENSION) }
+
     @Synchronized
-    fun infer(embedding: FloatArray): Prediction? {
+    private fun <T> run(embedding: FloatArray, outputs: Set<String>, read: (OrtSession.Result) -> T?): T? {
         if (closed || embedding.size != EMBEDDING_DIMENSION || embedding.any { !it.isFinite() }) return null
         val slots = IntelligenceComputeBudget.reserveUpTo(threads)
         if (slots < threads) {
@@ -36,11 +45,7 @@ internal class BalancedMusicRanker private constructor(
         }
         return try {
             OnnxTensor.createTensor(environment, FloatBuffer.wrap(embedding), inputShape).use { input ->
-                session.run(mapOf("ced_embedding" to input)).use { result ->
-                    val tags = result.vector("tag_logits", TAG_DIMENSION) ?: return null
-                    val vector = result.vector("vector", EMBEDDING_DIMENSION) ?: return null
-                    Prediction(tags, vector)
-                }
+                session.run(mapOf("ced_embedding" to input), outputs).use(read)
             }
         } catch (_: OrtException) {
             null
@@ -62,9 +67,11 @@ internal class BalancedMusicRanker private constructor(
         private const val TAG_DIMENSION = 98
         private const val MAX_MODEL_BYTES = 1_000_000L
         private val inputShape = longArrayOf(1, EMBEDDING_DIMENSION.toLong())
+        private val allOutputs = setOf("tag_logits", "vector")
+        private val vectorOutput = setOf("vector")
 
-        fun open(model: File, threads: Int = 1): BalancedMusicRanker? {
-            require(threads in 1..2)
+        fun open(model: File, threads: Int = 1, useArena: Boolean = false): BalancedMusicRanker? {
+            require(threads in setOf(1, 2, 4))
             if (model.length() !in 1..MAX_MODEL_BYTES) return null
             val slots = IntelligenceComputeBudget.reserveUpTo(threads)
             if (slots < threads) {
@@ -72,16 +79,25 @@ internal class BalancedMusicRanker private constructor(
                 return null
             }
             return try {
-                val bytes = model.readBytes()
-                val hash = MessageDigest.getInstance("SHA-256").digest(bytes)
-                    .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+                val checksum = MessageDigest.getInstance("SHA-256")
+                model.inputStream().use { source ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val count = source.read(buffer)
+                        if (count < 0) break
+                        checksum.update(buffer, 0, count)
+                    }
+                }
+                val hash = checksum.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
                 if (hash != SHA256) return null
                 val environment = OrtEnvironment.getEnvironment()
                 val session = OrtSession.SessionOptions().use { options ->
                     options.setIntraOpNumThreads(threads)
                     options.setInterOpNumThreads(1)
                     options.setExecutionMode(OrtSession.SessionOptions.ExecutionMode.SEQUENTIAL)
-                    environment.createSession(bytes, options)
+                    options.setCPUArenaAllocator(useArena)
+                    options.setMemoryPatternOptimization(useArena)
+                    environment.createSession(model.absolutePath, options)
                 }
                 if (session.inputNames == setOf("ced_embedding") &&
                     session.outputNames == setOf("tag_logits", "vector") &&
