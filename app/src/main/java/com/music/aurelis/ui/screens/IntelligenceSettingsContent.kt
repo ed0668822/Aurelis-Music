@@ -6,7 +6,6 @@ package com.music.aurelis.ui.screens
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 import com.music.aurelis.playback.smart.AcousticRankingActivity
-import com.music.aurelis.ui.components.lightweightLiquidGlass
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.selectable
@@ -117,12 +116,6 @@ import com.music.aurelis.playback.rememberMediaController
 import com.music.aurelis.playback.rememberPlayerState
 import com.music.aurelis.ui.components.IosSwitch
 import com.music.aurelis.ui.components.BottomTab
-import com.music.aurelis.ui.components.FloatingBottomBar
-import com.music.aurelis.ui.components.GlassNavBar
-import com.music.aurelis.ui.components.LocalLiquidGlassEnabled
-import com.music.aurelis.ui.components.isGlassSupported
-import com.music.aurelis.ui.components.floatingtabbar.rememberFloatingTabBarScrollConnection
-import dev.chrisbanes.haze.HazeState
 import java.text.DateFormat
 import java.text.NumberFormat
 import kotlinx.coroutines.CancellationException
@@ -904,7 +897,6 @@ internal fun IntelligenceDiagnosticsContent(
 @Composable
 internal fun IntelligenceHubNavigation(
     page: IntelligenceSettingsPage?,
-    hazeState: HazeState,
     playbackParent: IntelligenceSettingsPage? = null,
     privacyParent: IntelligenceSettingsPage? = null,
     technicalParent: IntelligenceSettingsPage? = IntelligenceSettingsPage.ADVANCED,
@@ -938,55 +930,36 @@ internal fun IntelligenceHubNavigation(
         if (index in destinations.indices) onSelect(destinations[index])
     }
 
-    val needsWrappedLabels = LocalDensity.current.fontScale >= 1.3f ||
-        LocalConfiguration.current.screenWidthDp < 320
-    if (needsWrappedLabels) {
-        val colors = MaterialTheme.colorScheme
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
-                .lightweightLiquidGlass(RoundedCornerShape(20.dp), colors.surfaceVariant)
-                .selectableGroup(),
-        ) {
-            tabs.chunked(2).forEachIndexed { row, items ->
-                Row(Modifier.fillMaxWidth()) {
-                    items.forEachIndexed { column, tab ->
-                        val index = row * 2 + column
-                        val selected = index == selectedIndex
-                        Box(
-                            Modifier.weight(1f).heightIn(min = 48.dp)
-                                .selectable(selected = selected, role = Role.Tab) { selectTab(index) }
-                                .background(if (selected) colors.primaryContainer else Color.Transparent)
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(tab.label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
-                                color = if (selected) colors.onPrimaryContainer else colors.onSurface)
-                        }
+    val colors = MaterialTheme.colorScheme
+    val columns = if (LocalDensity.current.fontScale >= 1.3f ||
+        LocalConfiguration.current.screenWidthDp < 320) 2 else 4
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = GROUP_INSET, vertical = 4.dp)
+            .clip(SettingsCardShape).background(colors.surfaceVariant)
+            .selectableGroup(),
+    ) {
+        tabs.chunked(columns).forEachIndexed { row, items ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp)) {
+                items.forEachIndexed { column, tab ->
+                    val index = row * columns + column
+                    val selected = index == selectedIndex
+                    val tint = if (selected) colors.primary else colors.onSurfaceVariant
+                    Column(
+                        Modifier.weight(1f).heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .selectable(selected = selected, role = Role.Tab) { selectTab(index) }
+                            .background(if (selected) colors.primary.copy(alpha = 0.10f) else Color.Transparent)
+                            .padding(horizontal = 4.dp, vertical = 5.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+                    ) {
+                        Icon(tab.icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
+                        Text(tab.label, style = MaterialTheme.typography.labelSmall,
+                            textAlign = TextAlign.Center, color = tint)
                     }
                 }
             }
         }
-    } else if (LocalLiquidGlassEnabled.current && isGlassSupported()) {
-        GlassNavBar(
-            tabs = tabs,
-            selectedIndex = selectedIndex,
-            onTabSelected = selectTab,
-            scrollConnection = rememberFloatingTabBarScrollConnection(),
-            song = null,
-            isPlaying = false,
-            isLoading = false,
-            onPlayPause = {},
-            onNext = {},
-            onPrevious = {},
-            onExpand = {},
-        )
-    } else {
-        FloatingBottomBar(
-            tabs = tabs,
-            selectedIndex = selectedIndex,
-            onTabSelected = selectTab,
-            hazeState = hazeState,
-        )
     }
 }
 
@@ -1060,10 +1033,10 @@ private fun StudioMetricGrid(metrics: List<StudioMetric>, onClick: (() -> Unit)?
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { metric ->
                     Column(
-                        Modifier.weight(1f).lightweightLiquidGlass(RoundedCornerShape(14.dp), colors.surfaceVariant)
+                        Modifier.weight(1f).clip(SettingsCardShape).background(colors.surfaceVariant)
                             .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
                         if (metric.value != null) StudioAnimatedCount(metric.value, reduceMotion, number)
                         else Text(unavailable, style = MaterialTheme.typography.bodyMedium)

@@ -5,7 +5,6 @@
 
 package com.music.aurelis.ui.screens
 
-import com.music.aurelis.ui.components.lightweightLiquidGlass
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -166,7 +165,6 @@ import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import com.music.aurelis.ui.components.PillSegmentedControl
 import com.music.aurelis.ui.components.isGlassSupported
-import dev.chrisbanes.haze.HazeState
 import com.music.aurelis.ui.components.languageDisplayNameRes
 import com.music.aurelis.ui.components.MessageState
 import com.music.aurelis.ui.components.thumbnailBorder
@@ -676,13 +674,12 @@ fun SettingsScreen(
     LaunchedEffect(entrance) {
         if (!pageMotionReduced) entrance.animateTo(1f, tween(if (showIntelligenceNav) 280 else if (lightSettingsMotion) 150 else 240))
     }
-    val intelligenceNavHaze = remember(section, displayedDestination) { HazeState() }
     val pageTitle = displayedDestination?.title ?: when (section) {
         SettingsCategory.INTELLIGENCE -> R.string.studio_refine_overview
         else -> section?.title ?: R.string.settings
     }
     SettingsPageLayout(
-        floatingFooterHaze = intelligenceNavHaze.takeIf { showIntelligenceNav },
+        studioLayout = showIntelligenceNav,
         title = stringResource(pageTitle),
         destinationKey = displayedDestination?.name ?: if (showIntelligenceNav) "studio-home" else null,
         root = section == null && displayedDestination == null,
@@ -693,7 +690,7 @@ fun SettingsScreen(
         } else Modifier,
         footer = {
             if (showIntelligenceNav) {
-                IntelligenceHubNavigation(displayedDestination, intelligenceNavHaze,
+                IntelligenceHubNavigation(displayedDestination,
                     intelligencePlaybackParent, intelligencePrivacyParent, intelligenceTechnicalParent) { next ->
                     intelligencePage = next
                 }
@@ -3146,6 +3143,7 @@ internal fun SettingsGroup(
     topSpacing: Dp = 26.dp,
     content: @Composable () -> Unit,
 ) {
+    val studio = LocalStudioSettings.current
     if (header != null) {
         Text(
             text = header,
@@ -3154,20 +3152,16 @@ internal fun SettingsGroup(
             modifier = Modifier.padding(
                 start = GROUP_INSET + 4.dp,
                 end = GROUP_INSET,
-                top = 26.dp,
-                bottom = 8.dp,
+                top = if (studio) 12.dp else 26.dp,
+                bottom = if (studio) 5.dp else 8.dp,
             ),
         )
     } else {
-        Spacer(Modifier.height(topSpacing))
+        Spacer(Modifier.height(if (studio) minOf(topSpacing, 12.dp) else topSpacing))
     }
     val sheetStyle = LocalSettingsSheetStyle.current
     val color = MaterialTheme.colorScheme.surfaceVariant
-    val surface = if (LocalStudioSettings.current) {
-        Modifier.lightweightLiquidGlass(SettingsCardShape, color)
-    } else {
-        Modifier.clip(if (sheetStyle) SettingsCardShape else GroupShape).background(color)
-    }
+    val surface = Modifier.clip(if (sheetStyle) SettingsCardShape else GroupShape).background(color)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -3243,8 +3237,8 @@ internal fun SettingsRow(
             .fillMaxWidth()
             .then(interaction)
             .alpha(if (enabled) 1f else 0.45f)
-            .heightIn(min = 52.dp)
-            .padding(horizontal = ROW_INSET, vertical = 12.dp),
+            .heightIn(min = if (studio) 48.dp else 52.dp)
+            .padding(horizontal = ROW_INSET, vertical = if (studio) 8.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (iconContent != null) {
@@ -3264,7 +3258,9 @@ internal fun SettingsRow(
                 modifier = Modifier.size(ICON_SIZE),
             )
         }
-        Spacer(Modifier.width(ICON_GAP))
+        if (!studio || iconContent != null || iconPainter != null || icon != null) {
+            Spacer(Modifier.width(ICON_GAP))
+        }
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(

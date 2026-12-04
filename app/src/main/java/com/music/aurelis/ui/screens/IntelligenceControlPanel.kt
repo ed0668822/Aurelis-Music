@@ -25,7 +25,6 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.GraphicEq
@@ -45,6 +44,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -73,7 +73,6 @@ import com.music.aurelis.playback.smart.AcousticRankingActivity
 import com.music.aurelis.playback.audio.bitperfect.BitPerfectOutput
 import com.music.aurelis.streamintelligence.android.AsiDiagnostics
 import com.music.aurelis.ui.components.IosSwitch
-import com.music.aurelis.ui.components.lightweightLiquidGlass
 import com.music.aurelis.ui.icons.SfIcons
 import java.text.NumberFormat
 import kotlin.math.PI
@@ -122,13 +121,13 @@ internal fun IntelligenceOverview(
     }
     val colors = MaterialTheme.colorScheme
 
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = GROUP_INSET, vertical = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth()
-                .lightweightLiquidGlass(RoundedCornerShape(18.dp), colors.surfaceVariant)
+                .clip(SettingsCardShape).background(colors.surfaceVariant)
                 .toggleable(value = enabled, role = Role.Switch, onValueChange = AppSettings::setIntelligenceEnabled)
-                .padding(14.dp),
+                .padding(horizontal = ROW_INSET, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -238,9 +237,9 @@ private fun OverviewCount(
 ) {
     val colors = MaterialTheme.colorScheme
     Column(
-        modifier.lightweightLiquidGlass(RoundedCornerShape(14.dp), colors.surfaceVariant)
+        modifier.clip(SettingsCardShape).background(colors.surfaceVariant)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
