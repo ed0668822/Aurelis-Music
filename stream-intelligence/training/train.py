@@ -7,6 +7,7 @@ import numpy as np
 from schema import SCHEMA, SCHEMA_PATH, OUTPUTS, load_observations
 
 SEEDS = (17, 41, 97)
+LEARNING_RATES = (0.001, 0.0003, 0.0001)
 PROB = np.array([o["activation"] == "sigmoid" for o in OUTPUTS])
 SIZES = SCHEMA["architecture"]
 
@@ -36,27 +37,32 @@ def loss_grad(p,x,y,m,gradient=True):
     da2=dz@p[4].T*(z2>0); da1=da2@p[2].T*(z1>0)
     return loss,[x.T@da1,da1.sum(0),a1.T@da2,da2.sum(0),a2.T@dz,dz.sum(0)]
 
-def train(seed,train,validation):
+def train(seed,train,validation,learning_rate=0.001,max_epochs=100,patience=10):
+    if not (0 < learning_rate <= 0.01 and 1 <= max_epochs <= 100 and 1 <= patience <= max_epochs):
+        raise ValueError("Invalid training budget")
     p=init(seed); rng=np.random.default_rng(seed)
     mom=[np.zeros_like(a) for a in p]; var=[np.zeros_like(a) for a in p]
     best=float("inf"); saved=None; stale=0; step=0; epochs=0
-    for epoch in range(100):
+    best_epoch=0
+    for epoch in range(max_epochs):
         order=rng.permutation(len(train[0]))
         for i in range(0,len(order),128):
             idx=order[i:i+128]
             _,g=loss_grad(p,*(a[idx] for a in train));step+=1
             for j in range(len(p)):
                 mom[j]=.9*mom[j]+.1*g[j];var[j]=.999*var[j]+.001*g[j]**2
-                if j%2==0:p[j]*=1-.001*.0001
-                p[j]-=.001*(mom[j]/(1-.9**step))/(np.sqrt(var[j]/(1-.999**step))+1e-8)
+                if j%2==0:p[j]*=1-learning_rate*.0001
+                p[j]-=learning_rate*(mom[j]/(1-.9**step))/(np.sqrt(var[j]/(1-.999**step))+1e-8)
         score=loss_grad(p,*validation,False);epochs=epoch+1
         if not np.isfinite(score): raise ValueError("Nonfinite loss")
         if score<best-1e-7:
-            best=score;saved=[a.copy() for a in p];stale=0
+            best=score;saved=[a.copy() for a in p];stale=0;best_epoch=epochs
         else:
             stale+=1
-            if stale>=10:break
-    return saved,{"seed":seed,"epochs":epochs,"validation_loss":best}
+            if stale>=patience:break
+    if saved is None or any(a.dtype != np.float32 or not np.isfinite(a).all() for a in saved):
+        raise ValueError("Invalid FP32 checkpoint")
+    return saved,{"seed":seed,"learning_rate":learning_rate,"epochs":epochs,"best_epoch":best_epoch,"validation_loss":best}
 
 def export(p,path,features):
     import onnx
@@ -87,6 +93,42 @@ def export(p,path,features):
     np.testing.assert_allclose(actual,expected,atol=1e-5,rtol=1e-5)
     return float(np.max(np.abs(actual-expected)))
 
+def prediction_metrics(pred,y,m):
+    """Report each measured output in original units; no inferred causal routing gain."""
+    result={}
+    for i,output in enumerate(OUTPUTS):
+        active=m[:,i]>0
+        if not active.any():
+            result[output["name"]]={"count":0}
+            continue
+        a,b=pred[active,i],y[active,i]
+        scale=output["scale"]
+        result[output["name"]]={"count":int(active.sum()),
+             "mae":float(np.abs(a-b).mean()*scale),
+             "rmse":float(np.sqrt(np.square(a-b).mean())*scale)}
+        if output["name"] in ("valid_audio","stable_playback","transient_error"):
+            q=np.clip(a,1e-6,1-1e-6)
+            result[output["name"]]["brier"]=float(np.square(a-b).mean())
+            result[output["name"]]["log_loss"]=float((-b*np.log(q)-(1-b)*np.log1p(-q)).mean())
+    return result
+
+def historical_baseline(x,train):
+    # Training-only mean for unavailable labels, pre-request historical features
+    # where a direct counterpart exists. No test outcomes are used.
+    from schema import FEATURES
+    _,y,m=train
+    means=(y*m).sum(0)/np.maximum(m.sum(0),1)
+    pred=np.broadcast_to(means,(len(x),8)).copy()
+    indices={f["name"]:i for i,f in enumerate(FEATURES)}
+    for i,name in {0:"prior_confirmed_rate",1:"prior_resolve_mean_ms",
+                   2:"prior_first_audio_p50_ms",3:"prior_stable_rate",
+                   4:"prior_quality_mean",5:"prior_cpu_ms_mean",
+                   6:"prior_ram_mib_mean",7:"prior_transient_error_rate"}.items():
+        f=FEATURES[indices[name]]
+        values=x[:,indices[name]]*f["max"]/OUTPUTS[i]["scale"]
+        pred[:,i]=np.where(x[:,indices["prior_attempts"]]>0,values,means[i])
+    return pred
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--dataset",required=True)
@@ -102,17 +144,28 @@ def main():
         if np.any(m.sum(0)==0):raise ValueError("Missing measured task labels in "+s)
     out=Path(args.output);out.mkdir(parents=True,exist_ok=False)
     runs=[];models=[]
-    for seed in SEEDS:
-        p,metrics=train(seed,data["train"],data["validation"])
-        runs.append(metrics);models.append(p)
-    selected=min(range(len(runs)),key=lambda i:runs[i]["validation_loss"])
+    # Choose a learning rate by mean validation loss across all three seeds.
+    # Freeze the selected seed before touching held-out test results.
+    for rate in LEARNING_RATES:
+        for seed in SEEDS:
+            p,metrics=train(seed,data["train"],data["validation"],learning_rate=rate)
+            runs.append(metrics);models.append(p)
+            print(json.dumps(metrics),flush=True)
+    rate_scores={rate:float(np.mean([r["validation_loss"] for r in runs if r["learning_rate"]==rate])) for rate in LEARNING_RATES}
+    selected_rate=min(rate_scores,key=rate_scores.get)
+    selected=min((i for i,r in enumerate(runs) if r["learning_rate"]==selected_rate),
+                 key=lambda i:runs[i]["validation_loss"])
     p=models[selected]
-    for i,model in enumerate(models):
-        runs[i]["test_loss"]=loss_grad(model,*data["test"],False)
+    tx,ty,tm=data["test"]
+    test_metrics=prediction_metrics(forward(p,tx)[-1],ty,tm)
+    baseline_metrics=prediction_metrics(historical_baseline(tx,data["train"]),ty,tm)
+    selected_test_loss=loss_grad(p,tx,ty,tm,False)
     model_path=out/"asi_v1_fp32.onnx"
     error=export(p,model_path,data["test"][0][:128])
     manifest={"modelVersion":SCHEMA["modelVersion"],"schemaVersion":1,"parameters":sum(a.size for a in p),
-              "precision":"FP32","weightBytes":sum(a.nbytes for a in p),"selectedSeed":SEEDS[selected],
+              "precision":"FP32","weightBytes":sum(a.nbytes for a in p),"selectedSeed":runs[selected]["seed"],"selectedLearningRate":selected_rate,
+              "learningRateValidationMeans":rate_scores,"selectedTestLoss":selected_test_loss,
+              "testMetrics":test_metrics,"historicalBaselineMetrics":baseline_metrics,
               "datasetSha256":digest,"schemaSha256":hashlib.sha256(SCHEMA_PATH.read_bytes()).hexdigest(),
               "modelSha256":hashlib.sha256(model_path.read_bytes()).hexdigest(),
               "splitCounts":{s:len(r) for s,r in raw.items()},"runs":runs,"parityMaxAbsError":error,

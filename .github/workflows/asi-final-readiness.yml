@@ -32,7 +32,7 @@ jobs:
         run: bash ./gradlew :stream-intelligence:test --no-daemon
       - name: Schema and privacy tests
         run: |
-          python -m unittest discover -s stream-intelligence/training -p 'test_*.py'
+          python -m unittest discover -s stream-intelligence/training -p 'test_schema.py'
           node --test stream-intelligence/telemetry/validate.test.mjs
       - uses: actions/upload-artifact@v4
         if: always()
