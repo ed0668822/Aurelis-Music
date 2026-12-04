@@ -3,6 +3,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import { dashboard } from "./dashboard.mjs";
+import { observeAccountHistory } from "./account-history.mjs";
 import { evaluateIdentity } from "./identity.mjs";
 import {
   aggregateReports, decodeReport, INTELLIGENCE_REPORT, mergeDeviceReports,
@@ -208,7 +209,7 @@ export class AurelisPresence extends DurableObject {
     const accountIn = request.headers.get(ACCOUNT_IN_HEADER);
     if (accountIn !== null && (!signedIn || !IN_PATTERN.test(accountIn))) return new Response(null, { status: 400 });
     // Only live socket attachments retain a domain-separated digest of the pseudonym.
-    // No account history or per-account endpoint is maintained.
+    // Historical counting stores aggregate cardinality registers, not per-account records.
     const accountTag = accountIn ? Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",
       enc.encode("aurelis-live-account-v1:" + accountIn))), x => x.toString(16).padStart(2, "0")).join("") : null;
     let installationTag = null;
@@ -236,6 +237,7 @@ export class AurelisPresence extends DurableObject {
       }
     }
     if (id === null) server.serializeAttachment({ connectedAt: Date.now(), installationTag, signedIn, accountTag });
+    if (accountTag) await observeAccountHistory(this.ctx.storage, [accountTag]);
     if (installationTag && this.env.INTELLIGENCE_REPORT_TOKEN) server.send(INTELLIGENCE_REPORT);
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -336,6 +338,7 @@ export class AurelisPresence extends DurableObject {
       if (meta.signedIn) signedIn.add(meta.installationTag);
       if (meta.signedIn && meta.accountTag) { accounts.add(meta.accountTag); identifiedInstalls.add(meta.installationTag); }
     }
+    const accountHistory = await observeAccountHistory(this.ctx.storage, accounts);
     const historySeed = await this.seedHistory();
     const history = await this.ctx.storage.get(HISTORY_KEY);
     let downloads = await this.ctx.storage.get(DOWNLOAD_KEY);
@@ -349,7 +352,7 @@ export class AurelisPresence extends DurableObject {
       } catch { /* retain the last successful aggregate */ }
     }
     return {
-      schemaVersion: 2, activeSessions: sockets.length,
+      schemaVersion: 2, ...accountHistory, activeSessions: sockets.length,
       activeInstallations: installs.size,
       activeSignedInInstallations: signedIn.size,
       activeUniqueAccounts: accounts.size,
