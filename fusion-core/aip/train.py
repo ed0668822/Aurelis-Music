@@ -97,7 +97,8 @@ def eq_inputs(bands):
 
 def load_real(corpus, models, ranker):
     sys.path.insert(0, str(ROOT / "training/datasets"))
-    from jamendo_evaluate import recover_audio
+    from jamendo_verify_sample import index_audio_members, read_checksums
+    from sealed_audio import recover
     sample = corpus / "verified_sample.json"
     if sha(sample) != SAMPLE_SHA:
         raise ValueError("Independent sample seal changed")
@@ -118,7 +119,7 @@ def load_real(corpus, models, ranker):
             rows = usable
             break
     print(json.dumps({"sealed_artist_coverage": dict(counts), "archive_shards": sorted(selected)}), flush=True)
-    recover_audio(corpus, rows)
+    recover(corpus, rows, index_audio_members, read_checksums)
     enc = session(models / "ced/ced.onnx")
     parent = session(ranker)
     vectors, references, eq = [], [], []
