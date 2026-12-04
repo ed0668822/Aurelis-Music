@@ -146,6 +146,9 @@ jobs:
           echo "Keystore OK"
 
       - name: Build signed prod release APK
+        env:
+          # Public, immutable Vercel Blob URL. Never put a storage token in an APK.
+          AURELIS_RANKING_URL: ${{ vars.AURELIS_RANKING_URL }}
         run: ./gradlew :app:assembleProdRelease --profile --build-cache -Paurelis.abis="$ABIS" -Paurelis.buildNumber="$GITHUB_RUN_NUMBER"
 
       # Falla si el APK quedó sin firmar o si apksigner no lo da por válido.
