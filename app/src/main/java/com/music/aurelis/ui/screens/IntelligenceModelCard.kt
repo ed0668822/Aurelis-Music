@@ -26,6 +26,10 @@ import com.music.aurelis.intelligence.model.ApprovedRankingStore
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.foundation.layout.Arrangement
@@ -436,6 +440,29 @@ internal fun StudioResourcePanel(visible: Boolean) {
         milliseconds?.let { stringResource(R.string.studio_refine_milliseconds, decimal.format(it)) } ?: unknown
     }
     Column(Modifier.onGloballyPositioned { inViewport = it.boundsInWindow().height > 0f }) {
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = GROUP_INSET, vertical = 10.dp)) {
+            val columns = if (maxWidth < 280.dp || LocalDensity.current.fontScale >= 1.3f) 1 else 2
+            val metrics = listOf(
+                stringResource(R.string.studio_process_cpu) to (sample?.cpuCores?.let { percent.format(it) } ?: unknown),
+                stringResource(R.string.studio_process_ram) to (sample?.pssBytes?.let { Formatter.formatShortFileSize(context, it) } ?: unknown),
+                stringResource(R.string.studio_reserved_slots) to (sample?.let {
+                    stringResource(R.string.studio_refine_slots, number.format(it.slots), number.format(it.slotLimit))
+                } ?: unknown),
+                stringResource(R.string.studio_refine_fusion_duration) to inMilliseconds(duration),
+            )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                metrics.chunked(columns).forEach { group ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        group.forEach { (label, value) ->
+                            EnterprisePanel(Modifier.weight(1f)) {
+                                Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+                                Text(value, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                }
+            }
+        }
         SettingsGroup(header = stringResource(R.string.intelligence_studio_engine_status)) {
             SettingsRow(title = stringResource(R.string.studio_refine_fusion),
                 value = stringResource(if (processing) R.string.studio_refine_processing else R.string.status_idle))
