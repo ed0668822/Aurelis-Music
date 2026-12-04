@@ -124,3 +124,12 @@ jobs:
         run: |
           python operations-intelligence/neural/model.py "$RUNNER_TEMP/operations-fp64-fixture.json"
           node operations-intelligence/neural/parity.test.mjs "$RUNNER_TEMP/operations-fp64-fixture.json"
+
+      - name: Exercise training and approved-model inference contracts (synthetic only)
+        env:
+          OMP_NUM_THREADS: '1'
+          MKL_NUM_THREADS: '1'
+        run: |
+          python operations-intelligence/neural/train.py --smoke --epochs 4 --output "$RUNNER_TEMP/operations-training-fixture.json"
+          node operations-intelligence/neural/training-inference.test.mjs "$RUNNER_TEMP/operations-training-fixture.json"
+          rm -f "$RUNNER_TEMP/operations-training-fixture.json" "$RUNNER_TEMP/operations-fp64-fixture.json"
