@@ -622,9 +622,8 @@ fun SettingsScreen(
     val showIntelligenceNav = section == SettingsCategory.INTELLIGENCE
     val studioLayout = showIntelligenceNav ||
         (displayedDestination != null && displayedDestination != IntelligenceSettingsPage.PLAYBACK_AUTOMIX)
-    val panelAnimations by AppSettings.intelligencePanelAnimations.collectAsStateWithLifecycle()
     val pageMotionReduced = reduceAnimation || (studioLayout &&
-        (!panelAnimations || !visible || lightSettingsMotion || !android.animation.ValueAnimator.areAnimatorsEnabled()))
+        (!visible || lightSettingsMotion || !android.animation.ValueAnimator.areAnimatorsEnabled()))
     val entrance = remember(section, displayedDestination, pageMotionReduced, lightSettingsMotion) {
         Animatable(if (pageMotionReduced) 1f else 0f)
     }
@@ -672,13 +671,16 @@ fun SettingsScreen(
                 lyricsSource = lyricsSource,
                 reduceMotion = pageMotionReduced,
             )
-            IntelligenceSettingsPage.TASTES -> IntelligenceTastesPanel(learned, pageMotionReduced, onOpenReplay)
+            IntelligenceSettingsPage.TASTES -> IntelligenceTastesPanel(
+                learned, pageMotionReduced, onOpenReplay,
+                accountName = if (signedIn) account?.name.orEmpty() else null,
+                accountPhoto = if (signedIn) account?.thumbnailUrl else null,
+            )
             IntelligenceSettingsPage.PREFERENCES -> {
                 IntelligenceControlPanel(
                     enabled = intelligenceEnabled,
                     autoplayEnabled = autoplayEnabled,
                     mixingEnabled = smartFade,
-                    panelAnimations = panelAnimations,
                     clearing = clearingIntelligence,
                     canClear = learned.tracks.isNotEmpty() || aiDiagnostics.storageError ||
                     aiDiagnostics.homeRuns > 0 || aiDiagnostics.autoplayRuns > 0,
