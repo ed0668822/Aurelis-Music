@@ -145,6 +145,10 @@ class AurelisApplication : Application(), SingletonImageLoader.Factory, Configur
             CoroutineScope(Dispatchers.IO).launch { Innertube.ensureSessionScope() }
         }
         AppSettings.init(this, authStore)
+        // Optional verified ranking delivery is asynchronous and does not enable AI.
+        CoroutineScope(Dispatchers.IO).launch {
+            com.music.aurelis.intelligence.model.ApprovedRankingDelivery.scheduleIfMissing(this@AurelisApplication)
+        }
         // Restores the addon token, so the first search after a process restart
         // doesn't have to attest the device again.
         com.music.aurelis.data.sources.addon.AddonAuth.init(this)
