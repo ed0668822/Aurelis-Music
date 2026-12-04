@@ -107,6 +107,8 @@ jobs:
           node operations-intelligence/learning/lifecycle.test.mjs
       - name: Test release gate and preview isolation
         run: node operations-intelligence/release/readiness.test.mjs
+      - name: Test AI status and restored Liquid Glass navigation
+        run: node operations-intelligence/dashboard/dashboard.test.mjs
   fp64-parity:
     runs-on: ubuntu-latest
     timeout-minutes: 12
