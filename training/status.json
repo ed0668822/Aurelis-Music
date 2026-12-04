@@ -8522,12 +8522,9 @@
     "decision": "FMA small/medium added 1 eligible recording; minimum 12. No training notebook was submitted. The approved 156,770-parameter head remains selected.",
     "evidence": {
       "android": {
-        "Numerical parity of the ARM64 APK through the x86_64 Android emulator": null,
-        "Prepare Android SDK and ARM64 APKs": "success",
-        "Upload ARM64 debug APK and emulator measurements": null,
-        "conclusion": "failure",
+        "conclusion": "cancelled",
         "physical_arm64": "not_measured",
-        "run": 47235793798
+        "run": 47245324336
       },
       "android_retest": {
         "run": 47216657107,
