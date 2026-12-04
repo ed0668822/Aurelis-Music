@@ -42,7 +42,7 @@ Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73c
 - Notebook: [v1 de emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf/output)
 - [android](https://github.com/ed0668822/Aurelis-Music/actions/runs/47233996971) · conclusion=cancelled, physical_arm64=not_measured
 - [android_retest](https://github.com/ed0668822/Aurelis-Music/actions/runs/47216657107) · state=queued
-- [external](https://github.com/ed0668822/Aurelis-Music/actions/runs/47233250573) · conclusion=failure, state=blocked, verified_recordings={'test': 0, 'validation': 0}
+- [external](https://github.com/ed0668822/Aurelis-Music/actions/runs/47234213201) · conclusion=failure, verified_recordings={'validation': 0, 'test': 0}, state=blocked
 
 ## Integración Android del modelo aprobado
 
