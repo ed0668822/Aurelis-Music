@@ -4,11 +4,25 @@ package com.music.aurelis.fusion
 import com.music.aurelis.intelligence.AcousticSignature
 import java.nio.file.Path
 
-enum class Mode(val workers: Int) { REDUCED(2), BALANCED(4), MAXIMUM(6) }
+enum class Mode(val workers: Int) { REDUCED(2), BALANCED(4), MAXIMUM(6), AUTOMATIC(2) }
+
+data class DeviceCapacity(
+    val processors: Int = Runtime.getRuntime().availableProcessors(),
+    val heapMiB: Long = Runtime.getRuntime().maxMemory() / (1024 * 1024),
+    val hot: Boolean = false,
+    val batterySaver: Boolean = false,
+) {
+    fun workers(mode: Mode): Int = if (mode != Mode.AUTOMATIC) mode.workers else when {
+        hot || batterySaver || processors < 4 || heapMiB < 384 -> 2
+        processors < 8 || heapMiB < 1024 -> 4
+        else -> 6
+    }
+}
+
 enum class Task { RHYTHM, ACOUSTIC, HARMONY, TAGS, TRANSCRIPTION, EQ, SIMILARITY }
 enum class ExpertId(val key: String) {
     BEAT("beat"), YAMNET("yamnet"), PITCH("pitch"), MUSICNN("musicnn"), WHISPER("whisper"),
-    EQ("eq"), CED("ced"), RANKER("ranker"),
+    EQ("eq"), CED("ced"), RANKER("ranker"), FUSION("fusion"),
 }
 enum class Priority { INTERACTIVE, ANALYSIS, LEARNING }
 enum class Status { READY, FALLBACK, UNAVAILABLE, FAILED, TIMED_OUT, CANCELLED }
@@ -40,7 +54,7 @@ sealed interface Evidence {
     data class Transcript(val text: String, val language: String) : Evidence
     data class Equalization(val gainsDb: List<Double>, val preampDb: Double, val method: String) : Evidence
     data class Vector(val values: FloatArray) : Evidence
-    data class Similarity(val score: Double, val method: String, val preferenceBoost: Double) : Evidence
+    data class Similarity(val score: Double, val method: String, val preferenceBoost: Double, val neuralCandidateScore: Double? = null) : Evidence
 }
 
 data class Decision(
@@ -50,6 +64,7 @@ data class Decision(
     val evidence: Evidence? = null,
     val confidence: Double? = null,
     val detail: String? = null,
+    val neural: NeuralAssessment? = null,
 )
 
 data class ExpertRun(

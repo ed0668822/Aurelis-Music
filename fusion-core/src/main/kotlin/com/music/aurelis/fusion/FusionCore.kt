@@ -12,7 +12,10 @@ import java.util.concurrent.TimeoutException
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 
-class FusionCore(packageDirectory: Path, mode: Mode = Mode.BALANCED) : AutoCloseable {
+class FusionCore(
+    packageDirectory: Path, mode: Mode = Mode.BALANCED, capacity: DeviceCapacity = DeviceCapacity(),
+    private val localProfile: LocalProfile? = null,
+) : AutoCloseable {
     private companion object { val active = AtomicBoolean() }
 
     init {
@@ -20,13 +23,15 @@ class FusionCore(packageDirectory: Path, mode: Mode = Mode.BALANCED) : AutoClose
     }
 
     private var closed = false
-    private val scheduler = Scheduler(mode.workers)
+    private val scheduler = Scheduler(capacity.workers(mode))
     private val features = Features()
     private val models = ModelRuntime(packageDirectory)
-    private val experts = Experts(models, features)
+    private val neural = NeuralCore(packageDirectory, models)
+    private val experts = Experts(models, features, neural)
     private val preference = ApprovedPreference()
+    @Volatile private var profileSignals = FloatArray(8)
     private data class Key(val audio: String, val id: ExpertId, val version: String, val language: String?)
-    private data class Outcome(val run: ExpertRun, val result: Result?)
+    private data class Outcome(val run: ExpertRun, val result: Result?, val assessment: NeuralAssessment? = null)
     private val completed = MemoryCache<Key, Result>(8L * 1024 * 1024)
     private val inFlight = ConcurrentHashMap<Key, CompletableFuture<Result>>()
 
@@ -65,8 +70,10 @@ class FusionCore(packageDirectory: Path, mode: Mode = Mode.BALANCED) : AutoClose
         fun elapsed() = (System.nanoTime() - start) / 1e6
         return try {
             val (result, cached) = action()
-            val code = if (id == ExpertId.EQ) Status.FALLBACK else Status.READY
-            Outcome(ExpertRun(id, version, code, elapsed(), if (cached) 0 else model?.parameters ?: 0, cached), result)
+            val dsp = (result.evidence as? Evidence.Equalization)?.method == "DSP provisional"
+            val code = if (dsp) Status.FALLBACK else Status.READY
+            val actualVersion = if (dsp) version else model?.version
+            Outcome(ExpertRun(id, actualVersion, code, elapsed(), if (cached || dsp) 0 else model?.parameters ?: 0, cached), result)
         } catch (error: Exception) {
             val cause = if (error is ExecutionException) error.cause ?: error else error
             Outcome(ExpertRun(id, version, status(cause), elapsed(), 0, false, cause.message), null)
@@ -149,7 +156,12 @@ class FusionCore(packageDirectory: Path, mode: Mode = Mode.BALANCED) : AutoClose
             tasks.sortedBy { it.ordinal }.forEach { task ->
                 val id = routed(task)
                 jobs += task to scheduler.submit(priority, timeout(id)) {
-                    run(id, pcm, language.takeIf { task == Task.TRANSCRIPTION }, it)
+                    val expert = runCatching { neural.route(task, id, it) }.getOrDefault(id)
+                    val result = run(expert, pcm, language.takeIf { task == Task.TRANSCRIPTION }, it)
+                    val estimate = if (neural.routingEnabled && neural.available) runCatching {
+                        neural.observe(task, expert, result.result, profileSignals, it)
+                    }.getOrNull() else null
+                    result.copy(assessment = estimate)
                 }
             }
             jobs.map { (task, job) ->
@@ -164,7 +176,9 @@ class FusionCore(packageDirectory: Path, mode: Mode = Mode.BALANCED) : AutoClose
         } finally {
             jobs.filterNot { (_, job) -> job.isDone }.forEach { (_, job) -> scheduler.cancel(job) }
         }
-        return Analysis(outcomes.map { (task, outcome) -> resolve(task, outcome, tempoHint) }, outcomes.map { it.second.run })
+        return Analysis(outcomes.map { (task, outcome) ->
+            resolve(task, outcome, tempoHint).copy(neural = outcome.assessment)
+        }, outcomes.map { it.second.run })
     }
 
     fun compare(a: AudioInput, b: AudioInput, artist: String = "", album: String? = null): Analysis {
@@ -181,8 +195,13 @@ class FusionCore(packageDirectory: Path, mode: Mode = Mode.BALANCED) : AutoClose
                 )
             }
             val ranked = measured(ExpertId.RANKER) {
-                val score = experts.cosine(experts.rank(left, context), experts.rank(right, context))
-                Result(Evidence.Similarity(score, "CED + approved ranker", preference.boost(artist, album))) to false
+                val first = experts.rank(left, context)
+                val second = experts.rank(right, context)
+                val score = experts.cosine(first, second)
+                val candidate = if (neural.available) runCatching {
+                    experts.cosine(neural.representation(left, first, context), neural.representation(right, second, context))
+                }.getOrNull() else null
+                Result(Evidence.Similarity(score, "CED + approved ranker", preference.boost(artist, album), candidate)) to false
             }
             runs += ranked.run
             val decision = if (ranked.result != null) {
@@ -195,6 +214,27 @@ class FusionCore(packageDirectory: Path, mode: Mode = Mode.BALANCED) : AutoClose
             Analysis(listOf(decision), runs)
         }
         return scheduler.await(job)
+    }
+
+    fun setPlaybackActive(active: Boolean) = scheduler.playback(active)
+
+    fun record(event: ListeningEvent): Preference {
+        val profile = checkNotNull(localProfile)
+        val snapshot = profile.record(event)
+        return restore(snapshot)
+    }
+
+    fun restoreProfile(): Preference = restore(checkNotNull(localProfile).read())
+
+    private fun restore(snapshot: ListeningSnapshot): Preference {
+        profileSignals = snapshot.features()
+        return learn(snapshot.observations(), snapshot.revision)
+    }
+
+    fun eraseProfile(confirmed: Boolean) {
+        checkNotNull(localProfile).erase(confirmed)
+        preference.clear()
+        profileSignals = FloatArray(8)
     }
 
     fun learn(observations: List<Observation>, revision: Long): Preference {

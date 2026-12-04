@@ -13,7 +13,7 @@ import kotlin.math.sqrt
 
 internal data class Result(val evidence: Evidence, val confidence: Double? = null)
 
-internal class Experts(private val models: ModelRuntime, private val features: Features) {
+internal class Experts(private val models: ModelRuntime, private val features: Features, private val neural: NeuralCore) {
     private val spectra = MemoryCache<List<Any>, FloatArray>(16L * 1024 * 1024)
 
     private fun flo(data: FloatArray, vararg shape: Long) = Tensor.Floats(data, shape)
@@ -184,9 +184,18 @@ internal class Experts(private val models: ModelRuntime, private val features: F
     private fun eq(audio: Audio, context: WorkContext): Result {
         val energy = bands(audio, context)
         val median = energy.sorted()[3]
-        val gains = energy.map { level -> (-(level - median - 4.0) * 0.25).coerceIn(-6.0, 0.0) }
-        val preamp = (-1.0 - 20.0 * log10(peak(audio.pcm).coerceAtLeast(1e-5))).coerceAtMost(0.0)
-        return Result(Evidence.Equalization(gains, preamp, "DSP provisional"))
+        val proposed = if (neural.eqEnabled) runCatching {
+            models.using(ExpertId.EQ, context) { _, graph ->
+                val vector = FloatArray(14) { i -> if (i < 7) (energy[i] - median) / 24 else (energy[i - 7] + 45) / 40 }
+                graph.run(0, flo(vector, 1, 14)).single().data.also { require(it.size == 7) }
+                    .map { it.toDouble().coerceIn(-6.0, 6.0) }
+            }
+        }.getOrNull() else null
+        val gains = proposed ?: energy.map { level -> (-(level - median - 4.0) * 0.25).coerceIn(-6.0, 0.0) }
+        val preamp = (-1.0 - 20.0 * log10(peak(audio.pcm).coerceAtLeast(1e-5)) -
+            gains.max().coerceAtLeast(0.0)).coerceAtMost(0.0)
+        val method = if (proposed == null) "DSP provisional" else "Aurelis Neural EQ FP32"
+        return Result(Evidence.Equalization(gains, preamp, method))
     }
 
     fun run(id: ExpertId, audio: Audio, language: String?, context: WorkContext): Result = when (id) {
@@ -204,7 +213,7 @@ internal class Experts(private val models: ModelRuntime, private val features: F
             require(model.parameters > 0 && vector.size == 256)
             Result(Evidence.Vector(vector))
         }
-        ExpertId.RANKER -> error("The approved ranker accepts a CED vector")
+        ExpertId.RANKER, ExpertId.FUSION -> error("This expert accepts feature tensors")
     }
 
     fun rank(vector: FloatArray, context: WorkContext): FloatArray =

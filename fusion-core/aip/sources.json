@@ -1,0 +1,19 @@
+{
+  "base_run": 47264925222,
+  "base_tag": "fusion-candidate-8034cce7cca7",
+  "assets": {
+    "fusion-android-arm64-probe.tar.gz": "d99037c484d1fa7ee93b97c26084ebdfd637e1aaf39ec273839f9e83e6498e5e",
+    "fusion-beat-fp32.tar.gz": "45fd833c194b3f5814debfa2fd111fed7ba2e4e8a4b39bcd474783e1c37be479",
+    "fusion-ced-fp32.tar.gz": "c91ac90ee482d7d5c5c41b7627e3cdacbca5f7586c1b9b356345f42c8fe49a11",
+    "fusion-musicnn-fp32.tar.gz": "a6beb2c86183ee96f77781dee5385a9fe9cbcdabc576aefa30227242cdea7e2e",
+    "fusion-pitch-fp32.tar.gz": "a3ba18eaf2a19c54e2432c6e52fbf38ba200bebafa808890e74d65bb3736f3e7",
+    "fusion-whisper-fp32.tar.gz": "b2db1d47f4fdc41c813f8376bdbb2b66730d57472ae44baa97acfda5f6d5739a",
+    "fusion-yamnet-fp32.tar.gz": "0c227028676ef09df7bcb66b4d07d76de1657feacafea9874f78ebc7cdd985f3"
+  },
+  "ranker": {
+    "sha256": "5a95e4ccba5f1651f3a0bd40a671c1c9cf99a043d33d1ae8ea245c835b5c51c7",
+    "parameters": 156770,
+    "redistribute": true,
+    "decision": "Repository owner confirmed rights and explicitly authorized public redistribution of this exact SHA-256 inside AurelisIntelligence.aip."
+  }
+}

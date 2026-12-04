@@ -56,5 +56,11 @@ internal class ApprovedPreference {
     }
 
     @Synchronized
+    fun clear() {
+        current = null
+        revision = Long.MIN_VALUE
+    }
+
+    @Synchronized
     fun boost(artist: String, album: String?): Double = current?.boost(artist, album) ?: 0.0
 }

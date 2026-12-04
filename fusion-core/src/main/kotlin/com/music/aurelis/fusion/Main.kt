@@ -16,6 +16,11 @@ private fun decision(item: Decision): JsonObject = buildJsonObject {
     put("status", item.status.name)
     item.confidence?.let { put("confidence", it) }
     item.detail?.let { put("detail", it) }
+    item.neural?.let { assessment -> put("neural", buildJsonObject {
+        put("proposal", assessment.proposal.name)
+        put("confidence", assessment.confidence)
+        put("attention", JsonArray(assessment.attention.map(::JsonPrimitive)))
+    }) }
     when (val evidence = item.evidence) {
         is Evidence.Rhythm -> {
             put("beats", JsonArray(evidence.beats.map(::JsonPrimitive)))
@@ -49,6 +54,7 @@ private fun decision(item: Decision): JsonObject = buildJsonObject {
             put("similarity", evidence.score)
             put("method", evidence.method)
             put("preferenceBoost", evidence.preferenceBoost)
+            evidence.neuralCandidateScore?.let { put("neuralCandidateScore", it) }
         }
         else -> Unit
     }
@@ -110,6 +116,22 @@ private fun benchmark(models: Path, mode: Mode, inputs: List<AudioInput>) = Fusi
 }
 
 fun main(args: Array<String>) {
+    if (args.firstOrNull() == "install") {
+        require(args.size == 4) { "install ARCHIVE PUBLIC_MANIFEST PRIVATE_STORE" }
+        val archive = Path.of(args[1])
+        val manifest = readJson(Path.of(args[2]))
+        val expected = AipExpectation(manifest.text("sha256"), manifest.long("compressed_bytes"),
+            manifest.long("uncompressed_bytes"))
+        val executor = java.util.concurrent.Executors.newSingleThreadExecutor()
+        try {
+            val installer = AipInstaller(Path.of(args[3]))
+            val result = installer.installAsync(executor, expected) { Files.newInputStream(archive) }.get()
+            println(result)
+        } finally {
+            executor.shutdown()
+        }
+        return
+    }
     require(args.size >= 2) {
         "Usage: fusion-core MODEL_DIRECTORY MODE [analyze PCM.wav TASK[,TASK] [language] | compare A.wav B.wav | bench PCM.wav ...]"
     }

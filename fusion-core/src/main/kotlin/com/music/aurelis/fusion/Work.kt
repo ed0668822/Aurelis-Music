@@ -3,6 +3,7 @@ package com.music.aurelis.fusion
 
 import ai.onnxruntime.OrtSession
 import java.util.concurrent.Callable
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CancellationException
 import java.util.concurrent.FutureTask
 import java.util.concurrent.PriorityBlockingQueue
@@ -60,6 +61,13 @@ internal class Scheduler(val limit: Int) : AutoCloseable {
     private val active = AtomicInteger()
     private val peak = AtomicInteger()
     private val inFlight = Semaphore(64)
+    private val jobs = ConcurrentHashMap.newKeySet<Job<*>>()
+    @Volatile private var playing = false
+
+    fun playback(active: Boolean) {
+        playing = active
+        if (active) jobs.forEach(::cancel)
+    }
 
     private val executor = ThreadPoolExecutor(
         limit, limit, 0, TimeUnit.SECONDS, PriorityBlockingQueue(),
@@ -76,9 +84,11 @@ internal class Scheduler(val limit: Int) : AutoCloseable {
     }
 
     fun <T> submit(priority: Priority, timeoutMs: Long, work: (WorkContext) -> T): Job<T> {
+        if (playing) throw CancellationException("Playback has priority")
         if (!inFlight.tryAcquire()) throw RejectedExecutionException("Fusion Core queue full")
         val context = WorkContext(System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs))
-        val job = Job(context, priority, sequence.incrementAndGet(), inFlight::release, Callable {
+        lateinit var job: Job<T>
+        job = Job(context, priority, sequence.incrementAndGet(), { jobs.remove(job); inFlight.release() }, Callable {
             val running = active.incrementAndGet()
             peak.accumulateAndGet(running, ::maxOf)
             WorkContext.enter()
@@ -90,6 +100,11 @@ internal class Scheduler(val limit: Int) : AutoCloseable {
                 active.decrementAndGet()
             }
         })
+        jobs.add(job)
+        if (playing) {
+            cancel(job)
+            throw CancellationException("Playback has priority")
+        }
         try {
             executor.execute(job)
         } catch (error: RejectedExecutionException) {

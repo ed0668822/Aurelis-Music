@@ -1,11 +1,6 @@
 name: Aurelis Fusion Core candidate
 
 on:
-  push:
-    branches: [fusion-core/candidate]
-    paths:
-      - 'fusion-core/**'
-      - '.github/workflows/fusion-core-models.yml'
   workflow_dispatch:
 
 permissions:
