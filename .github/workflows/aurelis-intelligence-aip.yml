@@ -45,12 +45,13 @@ jobs:
           name: aip-coordinator
           path: aurelis-fusion-core.tar.gz
           if-no-files-found: error
-          retention-days: 1
+          compression-level: 0
+          retention-days: 7
 
-  train-and-package:
+  train:
     if: github.ref == 'refs/heads/fusion-core/candidate'
     runs-on: ubuntu-24.04
-    timeout-minutes: 37
+    timeout-minutes: 50
     permissions:
       contents: read
       actions: read
@@ -96,9 +97,128 @@ jobs:
           echo "$RUNNER_TEMP/aurelis-audio-bin" >> "$GITHUB_PATH"
           "$ffmpeg" -version
       - name: Train own heads and compare against the approved ranker
+        id: train
+        timeout-minutes: 40
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
         run: python fusion-core/aip/train.py work work/jamendo
+      - name: Seal trained graphs, checkpoints and evaluation report
+        run: |
+          cd work
+          test -s evidence/training-and-evaluation.json
+          test -s payload/configuration.json
+          test -s payload/fusion/fusion.onnx
+          test -s payload/eq/eq.onnx
+          test -s payload/ranker/ranker.onnx
+          test -s checkpoints/fusion.pt
+          test -s checkpoints/eq.pt
+          find payload/fusion payload/eq payload/ranker evidence checkpoints -type f ! -name 'fusion-android-arm64-probe.tar.gz' -print0 | sort -z | xargs -0 sha256sum > TRAINING-SHA256SUMS
+          sha256sum payload/configuration.json >> TRAINING-SHA256SUMS
+      - name: Preserve trained outputs before any compression
+        if: ${{ always() && steps.train.outcome != 'skipped' }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: aip-trained
+          path: |
+            work/payload/fusion/
+            work/payload/eq/
+            work/payload/ranker/
+            work/payload/configuration.json
+            work/evidence/*-fixture.json
+            work/evidence/training-and-evaluation.json
+            work/checkpoints/
+            work/TRAINING-SHA256SUMS
+          if-no-files-found: error
+          compression-level: 1
+          retention-days: 14
+
+  evaluate:
+    needs: train
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: aip-trained
+          path: work
+      - name: Verify trained artifact integrity and ONNX parity
+        run: |
+          (cd work && sha256sum --strict -c TRAINING-SHA256SUMS)
+          python -m pip install 'numpy==1.26.4' 'onnx==1.17.0' 'onnxruntime==1.20.1'
+          python fusion-core/aip/check.py work/payload work/evidence | tee parity.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          import onnx
+          p = Path("work")
+          for name in ("fusion", "eq", "ranker"):
+              onnx.checker.check_model(p / "payload" / name / (name + ".onnx"))
+          r = json.loads((p / "evidence/training-and-evaluation.json").read_text())
+          c = json.loads((p / "payload/configuration.json").read_text())
+          assert r["external_weights_updated"] == 0
+          assert c["neural_ranking_enabled"] is False
+          rank = r["ranking"]
+          if rank["status"] == "measured":
+              n = rank["metrics"]["ndcg_at_10"]
+              rec = rank["metrics"]["recall_at_10"]
+              gate = n["absolute_delta"] >= .01 and n["paired_ci95"][0] > 0 and rec["paired_ci95"][0] >= -.01
+              assert gate == rank["ranking_gate"]
+          else:
+              gate = False
+          assert bool(c["neural_eq_enabled"]) == bool(r["eq"]["real_gate"])
+          result = {"ranking_gate": gate, "ranking_activation": False, "eq_controlled_gate": r["eq"]["real_gate"], "ranking_status": rank["status"], "physical_android": "pending", "task_quality": "pending", "status": "experimental", "parity": json.loads(Path("parity.json").read_text())}
+          Path("evaluation-gates.json").write_text(json.dumps(result, indent=2) + "\n")
+          print(json.dumps(result, indent=2))
+          PY
+          cat evaluation-gates.json >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: aip-evaluation
+          path: evaluation-gates.json
+          if-no-files-found: error
+          retention-days: 14
+
+  package:
+    needs: [train, evaluate]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          name: aip-trained
+          path: work
+      - uses: actions/download-artifact@v4
+        with:
+          name: aip-evaluation
+          path: work/evaluation
+      - name: Verify trained outputs before assembling
+        run: (cd work && sha256sum --strict -c TRAINING-SHA256SUMS)
+      - name: Restore verified frozen release
+        uses: actions/cache/restore@v4
+        with:
+          path: work/reference
+          key: aip-frozen-release-${{ hashFiles('fusion-core/aip/sources.json') }}
+      - name: Recover existing FP32 graphs and Android probe
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python fusion-core/aip/prepare.py work/payload work/reference
+          python fusion-core/aip/prepare.py work/evidence work/reference --probe
+          python -m pip install 'numpy==1.26.4' 'onnxruntime==1.20.1'
+          command -v zstd
+          command -v xz
       - name: Compare Zstandard, ZIP and XZ and assemble AIP
         run: |
           python fusion-core/aip/package.py work
@@ -109,15 +229,17 @@ jobs:
           cp work/evidence/*-fixture.json work/distribution/
           python fusion-core/aip/probe_fixtures.py work
           cp fusion-core/AIP.md work/distribution/integration.md
+          cp work/evaluation/evaluation-gates.json work/distribution/
       - uses: actions/upload-artifact@v7
         with:
           name: aip-candidate
           path: work/distribution/
           if-no-files-found: error
-          retention-days: 1
+          compression-level: 0
+          retention-days: 3
 
   arm64:
-    needs: [coordinator, train-and-package]
+    needs: [coordinator, package]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
     steps:
@@ -179,7 +301,7 @@ jobs:
 
   publish:
     if: github.ref == 'refs/heads/fusion-core/candidate'
-    needs: [coordinator, train-and-package, arm64]
+    needs: [coordinator, package, arm64]
     runs-on: ubuntu-24.04
     timeout-minutes: 12
     permissions:
@@ -187,8 +309,16 @@ jobs:
     steps:
       - uses: actions/download-artifact@v4
         with:
-          pattern: aip-*
-          path: staged
+          name: aip-candidate
+          path: staged/aip-candidate
+      - uses: actions/download-artifact@v4
+        with:
+          name: aip-coordinator
+          path: staged/aip-coordinator
+      - uses: actions/download-artifact@v4
+        with:
+          name: aip-arm64-evidence
+          path: staged/aip-arm64-evidence
       - name: Publish only the independent experimental candidate
         env:
           GH_TOKEN: ${{ github.token }}
