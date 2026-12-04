@@ -90,6 +90,8 @@ internal object AndroidFusionCore {
     val latencyMs = latestLatency.asStateFlow()
     private val processing = MutableStateFlow(false)
     val isProcessing = processing.asStateFlow()
+    private val successfulCalls = MutableStateFlow(0L)
+    val successfulInferenceCalls = successfulCalls.asStateFlow()
     @Volatile private var runtime: Runtime? = null
     @Volatile private var retryAfter = 0L
     private var automaticRetries = 0
@@ -240,6 +242,7 @@ internal object AndroidFusionCore {
             onInference = {
                 if (state.value.verifiedRoot == root) {
                     onnx.update { it.copy(lastInferenceMs = System.currentTimeMillis(), inferenceFailure = null) }
+                    successfulCalls.update { if (it == Long.MAX_VALUE) it else it + 1L }
                 }
             },
         )

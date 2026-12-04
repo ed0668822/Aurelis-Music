@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="studio_panel_tastes">Your tastes</string>
+    <string name="studio_panel_tastes">Profile</string>
     <string name="studio_panel_review_tastes">Review your tastes</string>
     <string name="studio_panel_open_replay">Open Replay</string>
     <string name="studio_panel_empty_tastes">Your tastes will appear here as you listen.</string>

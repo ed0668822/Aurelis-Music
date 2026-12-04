@@ -123,7 +123,7 @@ class SettingsNavigationInstrumentedTest {
                 click(modelLabel)
                 awaitHeading(overview)
                 awaitTextScrolling(context.getString(R.string.studio_panel_paused))
-                awaitTextScrolling(context.getString(R.string.studio_home_model_status))
+                awaitTextScrolling("Fusion Core 2.0")
                 assertFalse(hasText(instrumentation.uiAutomation.rootInActiveWindow, downloadLabel))
                 assertFalse(AppSettings.intelligenceEnabled.value)
 
@@ -164,10 +164,10 @@ class SettingsNavigationInstrumentedTest {
                 awaitHeading(tastes)
                 click(overview)
                 awaitHeading(overview)
+                clickSwitchScrolling(personalization, false)
+                awaitSwitchValue(personalization, true) { AppSettings.intelligenceEnabled.value }
                 clickScrolling(context.getString(R.string.studio_panel_preferences))
                 awaitHeading(settings)
-                clickScrolling(personalization)
-                instrumentation.waitForIdleSync()
                 assertTrue(AppSettings.intelligenceEnabled.value)
 
                 // Exercise actual Settings rows, not just their presence or labels.
@@ -194,15 +194,10 @@ class SettingsNavigationInstrumentedTest {
                     instrumentation.waitForIdleSync()
                     assertEquals(oldAutoplay, AppSettings.autoplay.value)
                 }
-                val animations = context.getString(R.string.studio_panel_animations)
-                val beforeAnimationToggle = AppSettings.intelligencePanelAnimations.value
-                clickSwitchScrolling(animations, beforeAnimationToggle)
-                awaitSwitchValue(animations, !beforeAnimationToggle) { AppSettings.intelligencePanelAnimations.value }
                 scenario.recreate()
                 awaitHeading(settings)
                 assertTrue(AppSettings.intelligenceEnabled.value)
-                awaitTextScrolling(animations)
-                awaitSwitchValue(animations, !beforeAnimationToggle) { AppSettings.intelligencePanelAnimations.value }
+                assertEquals(oldPanelAnimations, AppSettings.intelligencePanelAnimations.value)
                 click(backLabel)
                 awaitHeading(overview)
                 awaitTextScrolling(context.getString(R.string.studio_panel_active))
