@@ -118,12 +118,12 @@ internal fun SettingsPageLayout(
     val base = MaterialTheme.colorScheme
     val dark = base.background.luminance() < 0.5f
     val amoled = dark && base.surface == Color(0xFF080808)
-    val sheet = if (studioLayout) base.background else if (amoled) Color.Black else if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
-    val card = if (studioLayout) base.surfaceVariant else if (amoled) Color(0xFF121212) else if (dark) Color(0xFF2C2C2E) else Color.White
-    val text = if (studioLayout) base.onSurface else if (dark) Color.White else Color.Black
-    val secondary = if (studioLayout) base.onSurfaceVariant else if (dark) Color(0xFF98989F) else Color(0xFF6C6C70)
-    val blue = if (studioLayout) base.primary else if (dark) Color(0xFF0A84FF) else Color(0xFF0071E3)
-    val outline = if (studioLayout) base.outlineVariant else if (dark) Color(0xFF38383A) else Color(0xFFC6C6C8)
+    val sheet = if (amoled) Color.Black else if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+    val card = if (amoled) Color(0xFF121212) else if (dark) Color(0xFF2C2C2E) else Color.White
+    val text = if (dark) Color.White else Color.Black
+    val secondary = if (dark) Color(0xFF98989F) else Color(0xFF6C6C70)
+    val blue = if (dark) Color(0xFF0A84FF) else Color(0xFF0071E3)
+    val outline = if (dark) Color(0xFF38383A) else Color(0xFFC6C6C8)
     val typography = MaterialTheme.typography.copy(
         bodyLarge = SettingsBody,
         bodyMedium = SettingsBody.copy(fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = (-0.23).sp),
@@ -141,8 +141,11 @@ internal fun SettingsPageLayout(
             surfaceVariant = card,
             surfaceContainer = card,
             onSurfaceVariant = secondary,
+            surfaceContainerLow = if (studioLayout) card else base.surfaceContainerLow,
+            surfaceContainerHigh = if (studioLayout) card else base.surfaceContainerHigh,
+            primaryContainer = if (studioLayout) blue.copy(alpha = .16f) else base.primaryContainer,
             primary = blue,
-            onPrimary = if (studioLayout) base.onPrimary else Color.White,
+            onPrimary = Color.White,
             outline = outline,
             outlineVariant = outline,
         ),
