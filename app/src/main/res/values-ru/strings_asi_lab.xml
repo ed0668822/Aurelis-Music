@@ -1,0 +1,8 @@
+<resources>
+    <string name="asi_lab_model">Экспериментальная модель FP32 — встроенный кандидат</string>
+    <string name="asi_lab_limit">Обучена на симуляциях. Выбор поставщиков не одобрен.</string>
+    <string name="asi_lab_test">Проверить локальный вывод ONNX</string>
+    <string name="asi_lab_testing">Проверка…</string>
+    <string name="asi_lab_passed">Целостность и вывод проверены</string>
+    <string name="asi_lab_failed">Модель недоступна или ошибка вывода</string>
+</resources>

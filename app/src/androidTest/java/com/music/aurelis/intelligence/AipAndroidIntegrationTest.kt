@@ -22,7 +22,9 @@ class AipAndroidIntegrationTest {
     @Test
     fun usesTheVerifiedPackageAndRunsEqWithoutTakingOverPlayback() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        val verified = checkNotNull(AndroidFusionCore.refresh(context).verifiedRoot)
+        val verified = checkNotNull(AndroidFusionCore.refresh(context, verifyAgain = true).verifiedRoot) {
+            "Bundled AIP installation failed; see AurelisAip logcat"
+        }
         assertEquals(verified, AndroidFusionCore.refresh(context).verifiedRoot)
         val layout = listOf("beat/beat.onnx", "yamnet/yamnet.onnx", "pitch/nmp.onnx", "musicnn/musicnn.onnx",
             "whisper/encoder.onnx", "whisper/decoder.onnx", "ced/ced.onnx", "ranker/ranker.onnx",

@@ -1,0 +1,8 @@
+<resources>
+    <string name="asi_lab_model">實驗性 FP32 模型 — 內建候選</string>
+    <string name="asi_lab_limit">使用模擬資料訓練。供應商選擇尚未核准。</string>
+    <string name="asi_lab_test">測試本機 ONNX 推論</string>
+    <string name="asi_lab_testing">測試中…</string>
+    <string name="asi_lab_passed">完整性與推論檢查通過</string>
+    <string name="asi_lab_failed">模型無法使用或推論失敗</string>
+</resources>

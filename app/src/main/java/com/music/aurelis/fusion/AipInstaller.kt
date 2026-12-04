@@ -54,7 +54,8 @@ class AipInstaller(private val privateStore: Path) {
             return@locked destination
         }
         val required = specification.compressedBytes + specification.uncompressedBytes + 16L * 1024 * 1024
-        check(Files.getFileStore(privateStore).usableSpace >= required) { "Insufficient private storage for Aurelis Intelligence" }
+        // Android denies Files.getFileStore(Path) even for app-private paths.
+        check(privateStore.toFile().usableSpace >= required) { "Insufficient private storage for Aurelis Intelligence" }
         val staging = privateStore.resolve("stage-$name")
         deleteTree(staging)
         Files.createDirectory(staging)

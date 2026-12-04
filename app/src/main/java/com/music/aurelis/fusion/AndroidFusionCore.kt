@@ -7,6 +7,7 @@ import android.content.Context
 import android.os.Build
 import android.os.PowerManager
 import android.os.SystemClock
+import android.util.Log
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.IntelligenceComputeBudget
 import com.music.aurelis.intelligence.IntelligencePerformanceMode
@@ -82,10 +83,12 @@ internal object AndroidFusionCore {
             } catch (cancelled: CancellationException) {
                 mutable.value = before
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (error: Exception) {
+                Log.w("AurelisAip", "Local package installation failed", error)
                 retryAfter = SystemClock.elapsedRealtime() + 60_000L
                 mutable.value = State(verifiedRoot = runCatching { installer.recoverActive() }.getOrNull(), failed = true)
-            } catch (_: LinkageError) {
+            } catch (error: LinkageError) {
+                Log.w("AurelisAip", "Local package runtime unavailable", error)
                 retryAfter = SystemClock.elapsedRealtime() + 60_000L
                 mutable.value = State(verifiedRoot = runCatching { installer.recoverActive() }.getOrNull(), failed = true)
             }

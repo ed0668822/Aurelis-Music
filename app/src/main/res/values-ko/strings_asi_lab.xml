@@ -1,0 +1,8 @@
+<resources>
+    <string name="asi_lab_model">실험용 FP32 모델 — 내장 후보</string>
+    <string name="asi_lab_limit">시뮬레이션으로 학습됨. 공급자 선택은 승인되지 않았습니다.</string>
+    <string name="asi_lab_test">로컬 ONNX 추론 테스트</string>
+    <string name="asi_lab_testing">테스트 중…</string>
+    <string name="asi_lab_passed">무결성 및 추론 검사 통과</string>
+    <string name="asi_lab_failed">모델을 사용할 수 없거나 추론 실패</string>
+</resources>

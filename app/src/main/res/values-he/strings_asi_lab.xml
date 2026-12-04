@@ -1,0 +1,8 @@
+<resources>
+    <string name="asi_lab_model">מודל FP32 ניסיוני — מועמד מובנה</string>
+    <string name="asi_lab_limit">אומן בסימולציות. בחירת ספקים לא אושרה.</string>
+    <string name="asi_lab_test">בדיקת היסק ONNX מקומי</string>
+    <string name="asi_lab_testing">מתבצעת בדיקה…</string>
+    <string name="asi_lab_passed">בדיקות השלמות וההיסק הצליחו</string>
+    <string name="asi_lab_failed">המודל אינו זמין או שההיסק נכשל</string>
+</resources>
