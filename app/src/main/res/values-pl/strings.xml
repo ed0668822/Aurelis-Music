@@ -1747,4 +1747,6 @@
     <string name="listen_together_mood_queue_full">Wspólna kolejka jest pełna.</string>
     <string name="listen_together_mood_no_new_tracks">Ten miks nie zawiera nowych utworów.</string>
     <string name="listen_together_mood_unconfirmed">Pokój nie potwierdził miksu. Przed ponowną próbą sprawdź kolejkę.</string>
+    <string name="share_usage_data">Wysyłaj dane o użytkowaniu</string>
+    <string name="share_usage_data_subtitle">Udostępnia aktywność sesji, dane diagnostyczne i kryptograficzny identyfikator profilu. Bez utworów, wyszukiwań ani danych logowania. Dotychczasowe sumy są zachowywane.</string>
 </resources>

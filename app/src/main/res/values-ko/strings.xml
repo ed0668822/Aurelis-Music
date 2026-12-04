@@ -1543,4 +1543,6 @@
     <string name="listen_together_mood_queue_full">공유 대기열이 가득 찼습니다.</string>
     <string name="listen_together_mood_no_new_tracks">이 믹스에는 새 곡이 없습니다.</string>
     <string name="listen_together_mood_unconfirmed">방에서 믹스 추가를 확인하지 않았습니다. 다시 시도하기 전에 대기열을 확인하세요.</string>
+    <string name="share_usage_data">사용 데이터 보내기</string>
+    <string name="share_usage_data_subtitle">세션 활동, 기술 진단 정보 및 암호 기술로 생성한 프로필 ID를 공유합니다. 노래, 검색 내용, 로그인 정보는 포함하지 않습니다. 이전 누적 통계는 유지됩니다.</string>
 </resources>

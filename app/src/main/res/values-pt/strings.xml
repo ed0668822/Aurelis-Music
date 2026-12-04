@@ -1698,4 +1698,6 @@
     <string name="listen_together_mood_queue_full">A fila partilhada está cheia.</string>
     <string name="listen_together_mood_no_new_tracks">Esta mistura não tem novas faixas.</string>
     <string name="listen_together_mood_unconfirmed">A sala ainda não confirmou a mistura. Verifica a fila antes de tentar novamente.</string>
+    <string name="share_usage_data">Enviar dados de uso</string>
+    <string name="share_usage_data_subtitle">Compartilha a atividade da sessão, dados de diagnóstico técnico e um ID criptográfico do perfil. Não inclui músicas, pesquisas nem credenciais. Os totais históricos são mantidos.</string>
 </resources>

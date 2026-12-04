@@ -1632,4 +1632,6 @@
     <string name="listen_together_mood_queue_full">La coda condivisa è piena.</string>
     <string name="listen_together_mood_no_new_tracks">Questo mix non contiene nuovi brani.</string>
     <string name="listen_together_mood_unconfirmed">La stanza non ha confermato il mix. Controlla la coda prima di riprovare.</string>
+    <string name="share_usage_data">Invia dati di utilizzo</string>
+    <string name="share_usage_data_subtitle">Condivide l’attività della sessione, i dati diagnostici tecnici e un ID crittografico del profilo. Non include brani, ricerche o credenziali. I totali storici vengono conservati.</string>
 </resources>

@@ -1721,4 +1721,6 @@
     <string name="listen_together_mood_queue_full">התור המשותף מלא.</string>
     <string name="listen_together_mood_no_new_tracks">אין במיקס הזה שירים חדשים.</string>
     <string name="listen_together_mood_unconfirmed">החדר לא אישר את הוספת המיקס. בדקו את התור לפני ניסיון נוסף.</string>
+    <string name="share_usage_data">שליחת נתוני שימוש</string>
+    <string name="share_usage_data_subtitle">משתף פעילות בהפעלה, נתוני אבחון טכניים ומזהה פרופיל קריפטוגרפי. לא נשלחים שירים, חיפושים או פרטי התחברות. הנתונים המצטברים מהעבר נשמרים.</string>
 </resources>

@@ -1650,4 +1650,6 @@
     <string name="listen_together_mood_queue_full">Paylaşılan sıra dolu.</string>
     <string name="listen_together_mood_no_new_tracks">Bu mikste yeni parça yok.</string>
     <string name="listen_together_mood_unconfirmed">Oda, miksin eklendiğini doğrulamadı. Tekrar denemeden önce sırayı kontrol edin.</string>
+    <string name="share_usage_data">Kullanım verilerini gönder</string>
+    <string name="share_usage_data_subtitle">Oturum etkinliğini, teknik tanılama verilerini ve kriptografik profil kimliğini paylaşır. Şarkılar, aramalar veya giriş bilgileri paylaşılmaz. Geçmiş toplamlar korunur.</string>
 </resources>

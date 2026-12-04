@@ -1693,4 +1693,6 @@
     <string name="listen_together_mood_queue_full">साझा कतार भर गई है।</string>
     <string name="listen_together_mood_no_new_tracks">इस मिक्स में कोई नया गाना नहीं है।</string>
     <string name="listen_together_mood_unconfirmed">कमरे ने मिक्स की पुष्टि नहीं की। फिर से कोशिश करने से पहले कतार देखें।</string>
+    <string name="share_usage_data">उपयोग डेटा भेजें</string>
+    <string name="share_usage_data_subtitle">सत्र की गतिविधि, तकनीकी निदान और प्रोफ़ाइल की क्रिप्टोग्राफ़िक आईडी साझा करता है। गाने, खोजें या लॉगिन की जानकारी साझा नहीं की जाती। पिछले कुल आँकड़े सुरक्षित रहते हैं।</string>
 </resources>

@@ -1609,4 +1609,6 @@
     <string name="listen_together_mood_queue_full">Hàng đợi chung đã đầy.</string>
     <string name="listen_together_mood_no_new_tracks">Bản phối này không có bài hát mới.</string>
     <string name="listen_together_mood_unconfirmed">Phòng chưa xác nhận việc thêm bản phối. Hãy kiểm tra hàng đợi trước khi thử lại.</string>
+    <string name="share_usage_data">Gửi dữ liệu sử dụng</string>
+    <string name="share_usage_data_subtitle">Chia sẻ hoạt động phiên, dữ liệu chẩn đoán kỹ thuật và mã định danh hồ sơ bằng mật mã. Không bao gồm bài hát, nội dung tìm kiếm hoặc thông tin đăng nhập. Số liệu tổng hợp trước đây được giữ lại.</string>
 </resources>

@@ -1727,4 +1727,6 @@
     <string name="listen_together_mood_queue_full">Общая очередь заполнена.</string>
     <string name="listen_together_mood_no_new_tracks">В этом миксе нет новых треков.</string>
     <string name="listen_together_mood_unconfirmed">Комната не подтвердила добавление микса. Проверьте очередь перед повторной попыткой.</string>
+    <string name="share_usage_data">Отправлять данные об использовании</string>
+    <string name="share_usage_data_subtitle">Передаёт сведения об активности сеанса, техническую диагностику и криптографический идентификатор профиля. Не передаёт данные о треках, поисковые запросы и учётные данные. Накопленные итоги сохраняются.</string>
 </resources>

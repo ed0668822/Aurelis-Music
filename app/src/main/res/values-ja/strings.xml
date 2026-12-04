@@ -1670,4 +1670,6 @@
     <string name="listen_together_mood_queue_full">共有キューがいっぱいです。</string>
     <string name="listen_together_mood_no_new_tracks">このミックスには新しい曲がありません。</string>
     <string name="listen_together_mood_unconfirmed">ルームでミックスの追加を確認できませんでした。再試行の前にキューを確認してください。</string>
+    <string name="share_usage_data">使用状況データを送信</string>
+    <string name="share_usage_data_subtitle">セッションのアクティビティ、技術診断情報、暗号技術で生成したプロフィール ID を共有します。楽曲、検索内容、認証情報は含みません。過去の集計値は保持されます。</string>
 </resources>

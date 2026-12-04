@@ -1694,4 +1694,6 @@
     <string name="listen_together_mood_queue_full">La file partagée est pleine.</string>
     <string name="listen_together_mood_no_new_tracks">Ce mix ne contient aucun nouveau titre.</string>
     <string name="listen_together_mood_unconfirmed">Le salon n’a pas confirmé le mix. Vérifiez la file avant de réessayer.</string>
+    <string name="share_usage_data">Envoyer les données d’utilisation</string>
+    <string name="share_usage_data_subtitle">Partage l’activité de session, les diagnostics techniques et un identifiant cryptographique du profil. Aucun morceau, aucune recherche ni aucun identifiant de connexion. Les totaux historiques sont conservés.</string>
 </resources>

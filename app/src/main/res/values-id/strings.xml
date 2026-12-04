@@ -1669,4 +1669,6 @@
     <string name="listen_together_mood_queue_full">Antrean bersama penuh.</string>
     <string name="listen_together_mood_no_new_tracks">Mix ini tidak memiliki lagu baru.</string>
     <string name="listen_together_mood_unconfirmed">Ruangan belum mengonfirmasi mix. Periksa antrean sebelum mencoba lagi.</string>
+    <string name="share_usage_data">Kirim data penggunaan</string>
+    <string name="share_usage_data_subtitle">Membagikan aktivitas sesi, diagnostik teknis, dan ID profil kriptografis. Tidak menyertakan lagu, penelusuran, atau kredensial. Total historis tetap disimpan.</string>
 </resources>

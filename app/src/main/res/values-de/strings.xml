@@ -1693,4 +1693,6 @@
     <string name="listen_together_mood_queue_full">Die gemeinsame Warteschlange ist voll.</string>
     <string name="listen_together_mood_no_new_tracks">Dieser Mix enthält keine neuen Titel.</string>
     <string name="listen_together_mood_unconfirmed">Der Raum hat den Mix noch nicht bestätigt. Prüfe die Warteschlange vor einem neuen Versuch.</string>
+    <string name="share_usage_data">Nutzungsdaten senden</string>
+    <string name="share_usage_data_subtitle">Übermittelt Sitzungsaktivität, technische Diagnosedaten und eine kryptografische Profil-ID. Keine Musiktitel, Suchanfragen oder Anmeldedaten. Bisherige Gesamtzahlen bleiben erhalten.</string>
 </resources>

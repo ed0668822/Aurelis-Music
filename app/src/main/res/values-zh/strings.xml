@@ -1669,4 +1669,6 @@
     <string name="listen_together_mood_queue_full">共享队列已满。</string>
     <string name="listen_together_mood_no_new_tracks">此混音没有新歌曲。</string>
     <string name="listen_together_mood_unconfirmed">房间尚未确认添加混音。请先查看队列再试一次。</string>
+    <string name="share_usage_data">发送使用数据</string>
+    <string name="share_usage_data_subtitle">分享会话活动、技术诊断信息和加密技术生成的个人资料 ID。不包含歌曲、搜索记录或登录凭据。历史汇总数据将保留。</string>
 </resources>
