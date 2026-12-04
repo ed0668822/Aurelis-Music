@@ -3,10 +3,6 @@
 
 package com.music.aurelis.ui.screens
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,12 +15,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -44,7 +38,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
-import java.text.DateFormat
 import java.util.Date
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
@@ -59,13 +52,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.boundsInWindow
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -91,8 +80,6 @@ import com.music.aurelis.streamintelligence.android.AsiDiagnostics
 import com.music.aurelis.ui.components.IosSwitch
 import com.music.aurelis.ui.icons.SfIcons
 import java.text.NumberFormat
-import kotlin.math.PI
-import kotlin.math.sin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -197,7 +184,7 @@ internal fun IntelligenceOverview(
         else java.text.SimpleDateFormat("d MMM", locale)
     }
     val metrics = listOf(
-        EnterpriseMetric(R.string.activity, number.format(decisions.values.sum()), Icons.Rounded.BarChart, onActivity),
+        EnterpriseMetric(R.string.activity, number.format(decisions.filterKeys { it in setOf(IntelligenceWorker.HOME, IntelligenceWorker.DISCOVERY, IntelligenceWorker.SEARCH, IntelligenceWorker.AUTOPLAY, IntelligenceWorker.AUTOMIX, IntelligenceWorker.LYRICS) }.values.sum()), Icons.Rounded.BarChart, onActivity),
         EnterpriseMetric(R.string.intelligence_v2_remembered, number.format(tracks.size), Icons.Rounded.Memory, onProfile),
         EnterpriseMetric(R.string.studio_refine_analyzed, acoustic?.let { number.format(it) } ?: unknown, Icons.Rounded.LibraryMusic, onProfile),
         EnterpriseMetric(R.string.studio_refine_fusion_duration,
@@ -233,8 +220,6 @@ internal fun IntelligenceOverview(
                     modifier = Modifier.clickable(role = Role.Button, onClick = onModel))
             }
         }
-        SegmentedControl(options = periodLabels, selectedIndex = selectedPeriod, onSelect = { selectedPeriod = it },
-            modifier = Modifier.fillMaxWidth())
         BoxWithConstraints {
             val columns = if (maxWidth < 280.dp || LocalDensity.current.fontScale >= 1.3f) 1 else 2
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -258,30 +243,35 @@ internal fun IntelligenceOverview(
         EnterprisePanel(Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.studio_home_recent_evaluations), style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() })
+            SegmentedControl(options = periodLabels, selectedIndex = selectedPeriod, onSelect = { selectedPeriod = it },
+                modifier = Modifier.fillMaxWidth())
             Text(number.format(events.size) + " / " + number.format(diagnostics.activity.size),
                 color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             if (events.isEmpty()) {
                 Text(stringResource(R.string.studio_home_no_evaluations), color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall)
             } else {
-                Canvas(Modifier.fillMaxWidth().height(126.dp)) {
-                    for (i in 0..4) {
-                        val y = size.height * i / 4f
-                        drawLine(colors.outlineVariant, androidx.compose.ui.geometry.Offset(0f, y),
-                            androidx.compose.ui.geometry.Offset(size.width, y), strokeWidth = 1.dp.toPx())
+                Box(Modifier.fillMaxWidth().height(138.dp)) {
+                    Canvas(Modifier.fillMaxWidth().height(112.dp)) {
+                        for (i in 0..4) {
+                            val y = size.height * i / 4f
+                            drawLine(colors.outlineVariant, androidx.compose.ui.geometry.Offset(0f, y),
+                                androidx.compose.ui.geometry.Offset(size.width, y), strokeWidth = 1.dp.toPx())
+                        }
                     }
-                }
-                Row(Modifier.fillMaxWidth().height(96.dp), horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.Bottom) {
-                    buckets.forEachIndexed { index, count ->
-                        Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Bottom,
-                            horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(number.format(count), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-                            Box(Modifier.fillMaxWidth(.72f).height((68f * count / highest).dp)
-                                .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                                .background(if (index == bucketCount - 1) colors.primary else colors.primary.copy(alpha = .55f)))
-                            Text(axis.format(Date(windowStart + interval * index / bucketCount)),
-                                fontSize = 8.sp, color = colors.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1)
+                    Row(Modifier.fillMaxWidth().fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        verticalAlignment = Alignment.Bottom) {
+                        buckets.forEachIndexed { index, count ->
+                            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Bottom,
+                                horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text(number.format(count), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+                                Box(Modifier.fillMaxWidth(.72f).height((92f * count / highest).dp)
+                                    .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                                    .background(if (index == bucketCount - 1) colors.primary else colors.primary.copy(alpha = .55f)))
+                                Text(axis.format(Date(windowStart + interval * index / bucketCount)),
+                                    fontSize = 9.sp, color = colors.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1,
+                                    modifier = Modifier.padding(top = 4.dp))
+                            }
                         }
                     }
                 }
