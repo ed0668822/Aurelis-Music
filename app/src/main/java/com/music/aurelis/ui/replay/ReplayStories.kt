@@ -1,8 +1,14 @@
 // SPDX-FileCopyrightText: © 2026 Aurelis
 
+@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+
 package com.music.aurelis.ui.replay
 
 import android.animation.ValueAnimator
+import android.content.Context
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.net.Uri
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -36,6 +42,8 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material3.Icon
@@ -43,6 +51,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -73,8 +83,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.ColorUtils
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.exoplayer.ExoPlayer
 import coil3.compose.AsyncImage
 import com.music.aurelis.R
+import com.music.aurelis.data.LocalMediaRepository
+import com.music.aurelis.data.model.Song
+import com.music.aurelis.playback.resolvePlaybackUri
 import com.music.aurelis.data.model.CARD_ART_PX
 import com.music.aurelis.data.model.HEADER_ART_PX
 import com.music.aurelis.data.model.ROW_ART_PX
@@ -221,6 +241,8 @@ fun ReplayStories(
 
 
     val page = pages.getOrElse(current) { ReplayStoryPage.INTRO }
+    var soundEnabled by rememberSaveable { mutableStateOf(true) }
+    ReplayStoryAudio(summary, page, soundEnabled, held || paused)
     val artwork = summary.storyArtwork(page)
     // Rotated per card, so the backdrop is visibly a different colour on every
     // one — see [storyHue].
@@ -252,8 +274,111 @@ fun ReplayStories(
                 onShare = onShare,
                 palette = palette,
                 page = page,
+                soundEnabled = soundEnabled,
+                onToggleSound = { soundEnabled = !soundEnabled },
             )
         }
+    }
+}
+
+
+/** A private, foreground-only preview. It never enters the MediaSession queue or listening recorder. */
+@Composable
+private fun ReplayStoryAudio(
+    summary: ReplaySummary,
+    page: ReplayStoryPage,
+    enabled: Boolean,
+    paused: Boolean,
+) {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var foreground by remember(lifecycle) { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, _ ->
+            foreground = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+
+    // History contains track IDs, not stream URLs. Resolve only exact recordings
+    // in the user's device library, including locally saved tracks.
+    var library by remember(context) { mutableStateOf<Map<String, Song>>(emptyMap()) }
+    LaunchedEffect(context) {
+        library = try {
+            LocalMediaRepository.getLocalMusic(context).associateBy { it.videoId }
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+    val ranked = summary.songs.map { it.song }
+    val preferred = when (page) {
+        ReplayStoryPage.ARTISTS -> summary.artists.firstOrNull()?.let { artist ->
+            ranked.filter { it.artistId != null && it.artistId == artist.browseId || it.artist.equals(artist.title, true) }
+        }.orEmpty()
+        ReplayStoryPage.ALBUMS -> summary.albums.firstOrNull()?.let { album ->
+            ranked.filter { it.albumId != null && it.albumId == album.browseId || it.albumName.equals(album.title, true) }
+        }.orEmpty()
+        ReplayStoryPage.INTRO, ReplayStoryPage.SONGS, ReplayStoryPage.SUMMARY -> ranked
+        else -> ranked.drop(page.ordinal % ranked.size.coerceAtLeast(1))
+    }
+    val uri = remember(preferred, ranked, library) {
+        (preferred + ranked).firstNotNullOfOrNull { song ->
+            val local = library[song.videoId]
+            val source = local?.localUri ?: song.videoId.takeIf { it.startsWith("content://media/") }
+            source?.let { resolvePlaybackUri(it, local?.localPath) }
+        }
+    }
+    var player by remember { mutableStateOf<ExoPlayer?>(null) }
+    var focused by remember { mutableStateOf(false) }
+    DisposableEffect(context, page, uri, enabled, foreground) {
+        val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        var preview: ExoPlayer? = null
+        var request: AudioFocusRequest? = null
+        focused = false
+        if (enabled && foreground && uri != null && audio != null) {
+            try {
+                val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                    .setAudioAttributes(android.media.AudioAttributes.Builder()
+                        .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                        .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                    .setOnAudioFocusChangeListener { change ->
+                        focused = change == AudioManager.AUDIOFOCUS_GAIN
+                        if (!focused) preview?.pause()
+                    }
+                    .build()
+                request = focusRequest
+                if (audio.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                    focused = true
+                    val deck = ExoPlayer.Builder(context.applicationContext).build()
+                    preview = deck
+                    deck.setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
+                        .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), false)
+                    deck.setHandleAudioBecomingNoisy(true)
+                    deck.volume = 0.65f
+                    deck.setMediaItem(MediaItem.fromUri(Uri.parse(uri)))
+                    deck.prepare()
+                    player = deck
+                }
+            } catch (_: Exception) {
+                preview?.release()
+                preview = null
+                request?.let { audio.abandonAudioFocusRequest(it) }
+                request = null
+                focused = false
+            }
+        }
+        onDispose {
+            player = null
+            focused = false
+            preview?.release()
+            request?.let { audio?.abandonAudioFocusRequest(it) }
+        }
+    }
+    LaunchedEffect(player, focused, paused) {
+        player?.playWhenReady = focused && !paused
     }
 }
 
@@ -300,6 +425,8 @@ private fun Stage(
     onShare: (ReplayStoryPage) -> Unit,
     palette: MeshPalette,
     page: ReplayStoryPage,
+    soundEnabled: Boolean,
+    onToggleSound: () -> Unit,
 ) {
     Box(
         Modifier
@@ -366,6 +493,8 @@ private fun Stage(
             current = current,
             progress = progress.value,
             onClose = onClose,
+            soundEnabled = soundEnabled,
+            onToggleSound = onToggleSound,
         )
     }
 }
@@ -385,9 +514,18 @@ private fun StoryChrome(
     current: Int,
     progress: Float,
     onClose: () -> Unit,
+    soundEnabled: Boolean,
+    onToggleSound: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.End) {
+            Icon(
+                imageVector = if (soundEnabled) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
+                contentDescription = stringResource(if (soundEnabled) R.string.pause else R.string.play),
+                tint = Color.White,
+                modifier = Modifier.size(30.dp).clip(CircleShape).clickable(onClick = onToggleSound).padding(4.dp),
+            )
+            Spacer(Modifier.width(8.dp))
             Icon(
                 imageVector = Icons.Rounded.Close,
                 contentDescription = stringResource(R.string.close_replay),
