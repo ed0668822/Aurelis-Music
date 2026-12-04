@@ -41,15 +41,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
@@ -57,6 +60,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -102,6 +106,7 @@ private val SettingsBody = TextStyle(
 private val SettingsCaption = SettingsBody.copy(fontSize = 13.sp, lineHeight = 17.sp, letterSpacing = (-0.08).sp)
 private val SettingsProfileTitle = SettingsBody.copy(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold)
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun SettingsPageLayout(
     title: String,
@@ -185,10 +190,15 @@ internal fun SettingsPageLayout(
                             !glass && !reduceBlur -> Modifier.hazeSource(floatingFooterHaze)
                             else -> Modifier
                         }
-                        Box(Modifier.fillMaxSize().then(source).background(sheet)) {
+                        Box(Modifier.fillMaxSize().then(source).background(sheet).clipToBounds()) {
+                            // Animate the viewport, not the potentially very tall scroll document.
+                            // Expose exactly one stable accessibility scroll target per destination.
                             Column(
-                                Modifier.fillMaxSize().verticalScroll(scrollState)
-                                    .padding(bottom = reserve + 16.dp).then(contentModifier),
+                                Modifier.fillMaxSize().then(contentModifier)
+                                    .semantics { testTagsAsResourceId = true }
+                                    .testTag("aurelis_studio_scroll")
+                                    .verticalScroll(scrollState)
+                                    .padding(bottom = reserve + 16.dp),
                             ) {
                                 content()
                             }

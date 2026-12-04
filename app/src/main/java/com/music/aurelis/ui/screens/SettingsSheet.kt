@@ -346,6 +346,11 @@ fun SettingsScreen(
     val displayedDestination = intelligencePage
     // Studio Home is a destination too. Never reuse the settings/search offset.
     val intelligenceDetailScroll = key(section, displayedDestination) { rememberScrollState() }
+    LaunchedEffect(section, displayedDestination) {
+        if (section == SettingsCategory.INTELLIGENCE || displayedDestination != null) {
+            intelligenceDetailScroll.scrollTo(0)
+        }
+    }
     val aiState = when {
         aiDiagnostics.storageError -> R.string.intelligence_storage_error
         !intelligenceEnabled -> R.string.intelligence_paused
@@ -666,7 +671,7 @@ fun SettingsScreen(
     SettingsPageLayout(
         floatingFooterHaze = intelligenceNavHaze.takeIf { showIntelligenceNav },
         title = stringResource(pageTitle),
-        destinationKey = if (showIntelligenceNav) displayedDestination?.name ?: "studio-home" else null,
+        destinationKey = displayedDestination?.name ?: if (showIntelligenceNav) "studio-home" else null,
         root = section == null && displayedDestination == null,
         scrollState = if (showIntelligenceNav || displayedDestination != null) intelligenceDetailScroll else scrollState,
         onNavigateBack = if (displayedDestination == null) onClose else closeIntelligencePage,

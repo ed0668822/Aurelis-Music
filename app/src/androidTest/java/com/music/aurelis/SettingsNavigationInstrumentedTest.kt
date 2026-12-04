@@ -130,6 +130,7 @@ class SettingsNavigationInstrumentedTest {
                 click(context.getString(R.string.intelligence_v2_model))
                 awaitHeading(context.getString(R.string.intelligence_v2_model))
                 clickScrolling(context.getString(R.string.intelligence_autoplay_title))
+                awaitHeading(context.getString(R.string.intelligence_autoplay_title))
                 awaitTextScrolling(context.getString(R.string.intelligence_dashboard_autoplay))
                 val automation = instrumentation.uiAutomation
                 try {
@@ -189,6 +190,7 @@ class SettingsNavigationInstrumentedTest {
                 assertFalse(AppSettings.intelligenceEnabled.value)
                 click(backLabel)
                 click(context.getString(R.string.home))
+                awaitHeading(context.getString(R.string.studio_home_title))
                 awaitTextScrolling(rankingInstalled)
                 click(backLabel)
                 await(closeLabel)
@@ -367,27 +369,41 @@ class SettingsNavigationInstrumentedTest {
         searchStudioContent(label, "text") { root -> hasText(root, label) }
     }
 
-    // A page may restore its scroll position when returning from a child or
-    // rotating. Search both ways, never assume that the desired row is below.
+    // Use the destination's own scroll viewport, not an arbitrary nested
+    // slider, the bottom navigation, or the underlying main application.
     private fun searchStudioContent(
         label: String, kind: String, match: (AccessibilityNodeInfo?) -> Boolean,
     ) {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val deadline = SystemClock.uptimeMillis() + 30_000L
-        // Check the current viewport before moving, then rewind and scan down.
-        if (match(automation.rootInActiveWindow)) return
+        val deadline = SystemClock.uptimeMillis() + 35_000L
+        // Wait for the new destination to expose its actual content before scrolling.
+        while (SystemClock.uptimeMillis() < deadline) {
+            val viewport = findStudioScrollNode(automation.rootInActiveWindow)
+            if (viewport != null) {
+                if (match(viewport)) return
+                break
+            }
+            SystemClock.sleep(100)
+        }
+        // First rewind to the top, then scan in reading order. Stop at the
+        // real boundary instead of exhausting the timeout on no-op swipes.
         for (forward in listOf(false, true)) {
-            val steps = if (forward) 45 else 20
-            for (step in 0 until steps) {
-                if (SystemClock.uptimeMillis() >= deadline) {
-                    throw AssertionError("No visible $kind labelled '$label'. Screen: ${visibleLabels(automation.rootInActiveWindow)}")
+            var unchanged = 0
+            for (step in 0 until 24) {
+                if (SystemClock.uptimeMillis() >= deadline) break
+                val viewport = findStudioScrollNode(automation.rootInActiveWindow)
+                if (viewport == null) {
+                    SystemClock.sleep(100)
+                    continue
                 }
-                val root = automation.rootInActiveWindow
-                if (match(root)) return
-                val moved = scrollStudioContent(automation, root, forward, preferGesture = step % 2 == 1)
-                SystemClock.sleep(240)
-                if (match(automation.rootInActiveWindow)) return
-                if (!moved && step >= 2) break
+                if (match(viewport)) return
+                val before = visibleLabels(viewport)
+                if (!scrollStudioContent(automation, viewport, forward, preferGesture = step % 2 == 1)) break
+                SystemClock.sleep(400)
+                val after = findStudioScrollNode(automation.rootInActiveWindow)
+                if (match(after)) return
+                unchanged = if (before == visibleLabels(after)) unchanged + 1 else 0
+                if (unchanged >= 3) break
             }
         }
         throw AssertionError("No visible $kind labelled '$label'. Screen: ${visibleLabels(automation.rootInActiveWindow)}")
@@ -400,48 +416,31 @@ class SettingsNavigationInstrumentedTest {
     }
 
     private fun scrollStudioContent(
-        automation: UiAutomation, root: AccessibilityNodeInfo?, forward: Boolean, preferGesture: Boolean,
+        automation: UiAutomation, viewport: AccessibilityNodeInfo, forward: Boolean, preferGesture: Boolean,
     ): Boolean {
-        if (root == null) return false
-        val node = findStudioScrollNode(root)
         val action = if (forward) AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD
             else AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD
-        // A nested Compose node can accept an accessibility scroll while a
-        // page is settling without advancing the visible document. Also try
-        // the same swipe a listener can use on the scroll viewport.
-        if (!preferGesture && node?.actionList?.contains(action) == true && node.performAction(action.id)) return true
-        val bounds = Rect().also((node ?: root)::getBoundsInScreen)
-        if (bounds.height() < 30) return false
-        val lower = bounds.top + (bounds.height() * 0.58).toInt()
-        val upper = bounds.top + (bounds.height() * 0.22).toInt()
-        val x = bounds.centerX()
+        if (!preferGesture && viewport.actionList.contains(action) && viewport.performAction(action.id)) return true
+        val bounds = Rect().also(viewport::getBoundsInScreen)
+        if (bounds.height() < 60 || bounds.width() < 40) return false
+        // Keep gestures above the glass footer and away from horizontal sliders.
+        val lower = bounds.top + (bounds.height() * 0.65).toInt()
+        val upper = bounds.top + (bounds.height() * 0.18).toInt()
+        val x = bounds.left + (bounds.width() * 0.12).toInt()
         val from = if (forward) lower else upper
         val to = if (forward) upper else lower
-        val gesture = automation.executeShellCommand("input swipe $x $from $x $to 280")
+        val gesture = automation.executeShellCommand("input swipe $x $from $x $to 250")
         ParcelFileDescriptor.AutoCloseInputStream(gesture).use { it.readBytes() }
         return true
     }
 
     private fun findStudioScrollNode(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
         if (node == null || !node.isVisibleToUser) return null
-        val actions = node.actionList
-        val bounds = Rect().also(node::getBoundsInScreen)
-        var best = node.takeIf {
-            !bounds.isEmpty && it.isScrollable &&
-                it.className?.toString() != "android.widget.HorizontalScrollView" &&
-                (actions.contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD) ||
-                    actions.contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD))
-        }
-        fun area(candidate: AccessibilityNodeInfo?): Long {
-            if (candidate == null) return 0L
-            val rect = Rect().also(candidate::getBoundsInScreen)
-            return rect.width().toLong() * rect.height()
-        }
+        if (node.viewIdResourceName == "aurelis_studio_scroll") return node
         for (i in 0 until node.childCount) {
-            val candidate = findStudioScrollNode(node.getChild(i))
-            if (area(candidate) > area(best)) best = candidate
+            findStudioScrollNode(node.getChild(i))?.let { return it }
         }
-        return best
+        return null
     }
 
     private fun awaitHeading(label: String) {
@@ -466,7 +465,8 @@ class SettingsNavigationInstrumentedTest {
 
     private fun hasText(node: AccessibilityNodeInfo?, label: String): Boolean {
         if (node == null || !node.isVisibleToUser) return false
-        return node.text?.toString() == label || node.contentDescription?.toString() == label ||
+        // Compose accessibility may merge several text descendants into a single node.
+        return node.text?.toString()?.lineSequence()?.any { it == label } == true || node.contentDescription?.toString() == label ||
             (0 until node.childCount).any { hasText(node.getChild(it), label) }
     }
 
