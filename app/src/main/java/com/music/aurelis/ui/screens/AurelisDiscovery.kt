@@ -29,6 +29,7 @@ import com.music.aurelis.intelligence.IntelligenceWorker
 import com.music.aurelis.intelligence.IntelligenceFeedRanker
 import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.intelligence.LocalMusicIntelligence
+import com.music.aurelis.playback.smart.LocalAcousticCache
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -63,6 +64,8 @@ internal fun rememberAurelisDiscovery(
     val useIntelligenceOnline = useIntelligenceHome && intelligenceOnlineDiscovery
     val intelligenceSnapshot by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
     val preparedProfile by IntelligenceMemory.preparedProfile.collectAsStateWithLifecycle()
+    val workerActivity by IntelligenceCore.activity.collectAsStateWithLifecycle()
+    val analysisRevision = workerActivity[IntelligenceWorker.AUDIO]
     val intelligencePerformance by AppSettings.intelligencePerformance.collectAsStateWithLifecycle()
     val songsForPicks = deviceSongs.takeUnless { hideTopPicks }.orEmpty()
     val localAlbumsForPicks by produceState(emptyList<ShelfItem>(), songsForPicks) {
@@ -96,7 +99,7 @@ internal fun rememberAurelisDiscovery(
     val homeTastePolicy = Triple(useIntelligenceHome, useIntelligenceOnline, intelligenceSnapshot.resetEpoch)
     val preparedHomeTaste by produceState<Pair<Triple<Boolean, Boolean, Long>, DailyPicksTaste>?>(
         null, listeningTaste, songsForPicks, favoriteSongsForPicks, genreFactsRevision, replayGenresAllowed,
-        hideTopPicks, hideHomeVideos, homeTastePolicy, intelligenceSnapshot, preparedProfile, intelligencePerformance, homeVisible,
+        hideTopPicks, hideHomeVideos, homeTastePolicy, intelligenceSnapshot, preparedProfile, intelligencePerformance, homeVisible, analysisRevision,
     ) {
         if (hideTopPicks || !homeVisible) return@produceState
         val taste = withContext(Dispatchers.Default) {
@@ -117,11 +120,17 @@ internal fun rememberAurelisDiscovery(
             val playable = (heard + favoriteSongsForPicks + songsForPicks)
                 .filterNot { it.isUnresolvedSpotify }.distinctBy(::songKey)
             val aiCandidates = if (hideHomeVideos) playable.filterNot { it.isVideo } else playable
+            val localAcoustics = withContext(Dispatchers.IO) {
+                val cache = LocalAcousticCache(context.applicationContext)
+                aiCandidates.asSequence().filter { !it.localUri.isNullOrBlank() }
+                    .take(minOf(budget.candidates, LocalAcousticCache.MAX_LOOKUPS))
+                    .mapNotNull { song -> cache.read(song)?.let { songKey(song) to it } }.toMap()
+            }
             val acousticContext = intelligenceSnapshot.tracks.values.asSequence()
                 .filter { it.rating != -1 && (it.rating == 1 || it.plays > 0) && !it.acoustic?.approvedVector.isNullOrEmpty() }
                 .maxByOrNull { it.last }?.acoustic
             val ranking = ranker?.let {
-                IntelligenceFeedRanker.home(it, aiCandidates, useIntelligenceOnline, acousticContext)
+                IntelligenceFeedRanker.home(it, aiCandidates, useIntelligenceOnline, acousticContext, localAcoustics)
             }
                 ?: HomeIntelligenceRanking()
             val genreCache = mutableMapOf<String, List<String>>()
@@ -175,7 +184,10 @@ internal fun rememberAurelisDiscovery(
             )
             val localEvidence = if (ranker == null) emptyList() else aiCandidates.asSequence()
                 .filter { !it.localUri.isNullOrBlank() && !ranker.isExplicitlyRejected(songKey(it)) }
-                .mapNotNull { song -> intelligenceSnapshot.tracks[songKey(song)]?.acoustic?.let { song to it } }
+                .mapNotNull { song ->
+                    (localAcoustics[songKey(song)] ?: intelligenceSnapshot.tracks[songKey(song)]?.acoustic)
+                        ?.let { song to it }
+                }
                 .take(850).toList()
             val localMoods = listOf(TopPickMood.ENERGY, TopPickMood.RELAX).mapNotNull { mood ->
                 val matches = localEvidence.filter { (_, signal) ->
@@ -187,9 +199,9 @@ internal fun rememberAurelisDiscovery(
                 val ordered = IntelligenceFeedRanker.reorderHomeMix(matches, ranking).take(40)
                 ordered.takeIf { it.size >= 3 }?.let { mood to it }
             }.toMap()
-            val seed = localEvidence.firstOrNull { (song, acoustic) ->
-                acoustic.approvedVector.isNotEmpty() && intelligenceSnapshot.tracks[songKey(song)]?.rating == 1
-            }
+            val visibleVectors = localEvidence.filter { (_, acoustic) -> acoustic.approvedVector.isNotEmpty() }
+            val seed = visibleVectors.firstOrNull { (song, _) -> intelligenceSnapshot.tracks[songKey(song)]?.rating == 1 }
+                ?: visibleVectors.maxByOrNull { (song, _) -> intelligenceSnapshot.tracks[songKey(song)]?.last ?: 0L }
             val similar = seed?.let { (song, acoustic) ->
                 val related = localEvidence.asSequence().filter { songKey(it.first) != songKey(song) }
                     .mapNotNull { (candidate, other) ->

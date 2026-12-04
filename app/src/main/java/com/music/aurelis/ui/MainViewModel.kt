@@ -305,9 +305,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 state !is UiState.Success -> state
                 !policy.enabled -> UiState.Success(state.data.filter { it.matchesSearch(term) })
                 else -> {
-                    val ranker = searchRanker(term, policy)
-                    val matches = state.data.filter { it.matchesSearch(term) || ranker.relevance(it) > 0 }
-                    val ranked = ranker.rankSongs(matches)
+                    val ranked = withContext(Dispatchers.IO) {
+                        val ranker = searchRanker(term, policy, readLocalAudio = true)
+                        val matches = state.data.filter { it.matchesSearch(term) || ranker.relevance(it) > 0 }
+                        ranker.rankSongs(matches)
+                    }
                     if (ranked.isNotEmpty()) IntelligenceCore.record(IntelligenceWorker.SEARCH)
                     UiState.Success(ranked)
                 }
@@ -315,10 +317,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }.flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    private fun searchRanker(query: String, policy: SearchPersonalization): IntelligenceSearchRanker {
+    private fun searchRanker(
+        query: String,
+        policy: SearchPersonalization,
+        readLocalAudio: Boolean = false,
+    ): IntelligenceSearchRanker {
         val snapshot = IntelligenceMemory.snapshot.value
         val budget = IntelligenceBudget.resolve(getApplication<Application>(), policy.performance)
-        return IntelligenceSearchRanker(query, snapshot, snapshot.neural(budget.examples))
+        val cache = if (readLocalAudio && budget.candidates > 0) {
+            com.music.aurelis.playback.smart.LocalAcousticCache(getApplication<Application>())
+        } else null
+        return IntelligenceSearchRanker(query, snapshot, snapshot.neural(budget.examples), cache?.let { it::read })
     }
 
     private fun personalizeSearch(

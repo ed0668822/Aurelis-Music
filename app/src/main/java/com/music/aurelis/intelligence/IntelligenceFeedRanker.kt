@@ -21,6 +21,7 @@ internal object IntelligenceFeedRanker {
         songs: List<Song>,
         includeOnline: Boolean,
         context: AcousticSignature? = null,
+        cached: Map<String, AcousticSignature> = emptyMap(),
     ): HomeIntelligenceRanking {
         val candidates = songs.asSequence().filter { includeOnline || !it.localUri.isNullOrBlank() }
             .distinctBy { it.key() }.take(LocalMusicIntelligence.MAX_CANDIDATES).toList()
@@ -28,7 +29,7 @@ internal object IntelligenceFeedRanker {
         val rejected = songs.asSequence().map { it.key() }.filter(ranker::isExplicitlyRejected).toSet()
         val ranked = ranker.rank(MusicRankingRequest(
             goal = MusicRankingGoal.HOME,
-            candidates = candidates.map { MusicCandidate(it.key(), it.artist, it.albumName) },
+            candidates = candidates.map { MusicCandidate(it.key(), it.artist, it.albumName, cached[it.key()]) },
             current = context,
             limit = candidates.size,
         ))

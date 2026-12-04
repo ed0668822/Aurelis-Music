@@ -84,8 +84,18 @@ internal object LocalAutoplaySource {
         val snapshot = IntelligenceMemory.snapshot.value
         val discovery = AutoplayDiscoverySettings.load(context)
         val disliked = snapshot.tracks.entries.filter { it.value.rating == -1 }.mapTo(HashSet()) { it.key }
-        fun acoustic(song: Song): AcousticSignature? =
-            song.localUri?.let(snapshot.tracks::get)?.acoustic ?: cached(song)?.let(AcousticSignature::from)
+        val localCache = com.music.aurelis.playback.smart.LocalAcousticCache(context.applicationContext)
+        val cachedDisk = mutableMapOf<String, AcousticSignature?>()
+        fun acoustic(song: Song): AcousticSignature? {
+            val local = song.localUri ?: return null
+            val memory = cached(song)?.let(AcousticSignature::from)
+                ?: snapshot.tracks[local]?.acoustic
+            if (memory?.approvedVector?.isNotEmpty() == true) return memory
+            if (local !in cachedDisk && cachedDisk.size < com.music.aurelis.playback.smart.LocalAcousticCache.MAX_LOOKUPS) {
+                cachedDisk[local] = localCache.read(song)
+            }
+            return cachedDisk[local] ?: memory
+        }
 
         val seedSignature by lazy { acoustic(seed) }
         fun describe(tracks: List<Song>, learnedReasons: Map<String, MusicReason> = emptyMap()) {
@@ -131,7 +141,7 @@ internal object LocalAutoplaySource {
         val (personalized, neural) = withContext(Dispatchers.Default) {
             val ranker = LocalMusicIntelligence.prepare(snapshot, true, SystemClock.elapsedRealtime(), budget)
             val candidates = shortlist.mapIndexed { index, song ->
-                val signature = if (index < budget.candidates) cached(song)?.let(AcousticSignature::from) else null
+                val signature = if (index < budget.candidates) acoustic(song) else null
                 MusicCandidate(song.localUri.orEmpty(), song.artist, song.albumName, signature)
             }
             val currentAcoustic = if (!current.isVideoOrigin && budget.candidates > 0) {

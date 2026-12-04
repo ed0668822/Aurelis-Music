@@ -14,6 +14,7 @@ internal class IntelligenceSearchRanker(
     query: String,
     private val snapshot: IntelligenceSnapshot,
     private val neural: NeuralPreferenceModel?,
+    private val lookup: ((Song) -> AcousticSignature?)? = null,
 ) {
     private val phrase = normalize(query)
     private val terms = phrase.split(' ').filter(String::isNotEmpty)
@@ -46,13 +47,21 @@ internal class IntelligenceSearchRanker(
         rank(rows) { (it as? SearchResult.Track)?.song }
 
     private fun <T> rank(rows: List<T>, songOf: (T) -> Song?): List<T> {
+        val cached = mutableMapOf<String, AcousticSignature?>()
+        fun audio(song: Song): AcousticSignature? {
+            val id = song.localUri ?: song.videoId
+            val learned = snapshot.tracks[id]?.acoustic
+            if (lookup == null || song.localUri == null || cached.size >= 32) return learned
+            if (id !in cached) cached[id] = lookup.invoke(song) ?: learned
+            return cached[id]
+        }
         val context = rows.asSequence().take(MAX_RANKED).mapNotNull(songOf)
-            .filter { relevance(it) == 5 }.mapNotNull { snapshot.tracks[it.localUri ?: it.videoId]?.acoustic }
+            .filter { relevance(it) == 5 }.mapNotNull(::audio)
             .firstOrNull { it.approvedVector.size == 256 }
         val candidates = rows.take(MAX_RANKED).mapIndexedNotNull { index, row ->
             val song = songOf(row) ?: return@mapIndexedNotNull null
             val relevance = relevance(song)
-            if (relevance == 0) null else Candidate(index, row, relevance, preference(song, context))
+            if (relevance == 0) null else Candidate(index, row, relevance, preference(song, context, audio(song)))
         }
         if (candidates.size < 2) return rows
         val ordered = candidates.sortedWith(
@@ -64,19 +73,18 @@ internal class IntelligenceSearchRanker(
         }
     }
 
-    private fun preference(song: Song, context: AcousticSignature?): Double {
-        if (snapshot.tracks.isEmpty()) return 0.0
+    private fun preference(song: Song, context: AcousticSignature?, target: AcousticSignature?): Double {
         val learned = snapshot.tracks[song.localUri ?: song.videoId]
         val rating = (learned?.rating ?: 0) * 20.0
-        val similarity = if (context != null && learned?.acoustic != null) {
-            AcousticTasteProfile.approvedSimilarity(context.approvedVector, learned.acoustic.approvedVector)
+        val similarity = if (context != null && target != null) {
+            AcousticTasteProfile.approvedSimilarity(context.approvedVector, target.approvedVector)
                 ?.let { (2.0 * it - 1.0) * 6.0 } ?: 0.0
         } else 0.0
         val genre = if (likedGenres.isEmpty()) 0.0 else artistGenreScores.getOrPut(song.artist) {
             if (ArtistFacts.genresFor(song.artist).any { IntelligenceFeedRanker.genreKey(it) in likedGenres }) 3.0 else 0.0
         }
         return rating + snapshot.model().boost(song.artist, song.albumName) + similarity + genre +
-            (snapshot.acousticTaste(128)?.boost(learned?.acoustic) ?: 0.0) +
+            (snapshot.acousticTaste(128)?.boost(target) ?: 0.0) +
             (neural?.boost(song.artist, song.albumName, learned?.acoustic) ?: 0.0)
     }
 
