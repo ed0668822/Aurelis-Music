@@ -30,7 +30,6 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -89,11 +88,10 @@ class ApprovedAcousticPlaybackTest {
                     }
                     monitoring = true
                     val positions = mutableListOf<Long>()
-                    var overlapMs = 0L
                     val result = async(Dispatchers.IO) {
                         val start = SystemClock.elapsedRealtime()
-                        val vector = infer(context, uri, threads = 2)
-                        vector to (SystemClock.elapsedRealtime() - start)
+                        val vectors = List(3) { infer(context, uri, threads = 2) }
+                        vectors to (SystemClock.elapsedRealtime() - start)
                     }
                     withTimeout(90_000) {
                         while (!result.isCompleted) {
@@ -102,14 +100,13 @@ class ApprovedAcousticPlaybackTest {
                             delay(80)
                         }
                     }
-                    val (vector, wallMs) = result.await()
+                    val (vectors, wallMs) = result.await()
                     val positionBefore = positions.firstOrNull() ?: player.currentPosition
-                    withTimeout(4_000) {
-                        while (player.currentPosition < positionBefore + 500L) delay(50)
+                    val overlapMs = (positions.lastOrNull() ?: positionBefore) - positionBefore
+                    vectors.forEach { vector ->
+                        assertEquals(256, vector.size)
+                        assertTrue(vector.all(Float::isFinite))
                     }
-                    overlapMs = (positions.lastOrNull() ?: positionBefore) - positionBefore
-                    assertEquals(256, vector.size)
-                    assertTrue(vector.all(Float::isFinite))
                     assertTrue("Playback did not advance during acoustic inference", overlapMs >= 160L)
                     assertEquals("Unexpected audio sink underruns during inference", 0, underruns)
                     assertEquals("Unexpected rebuffering during inference", 0, buffering)

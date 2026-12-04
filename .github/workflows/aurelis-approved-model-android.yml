@@ -73,6 +73,7 @@ jobs:
           name: Aurelis-approved-ARM64-Android-validation
           path: |
             app/build/outputs/apk/dev/debug/*.apk
+            app/build/outputs/apk/androidTest/dev/debug/*.apk
             ${{ runner.temp }}/ranking-benchmark.txt
             ${{ runner.temp }}/ranking-test-result.txt
           if-no-files-found: ignore

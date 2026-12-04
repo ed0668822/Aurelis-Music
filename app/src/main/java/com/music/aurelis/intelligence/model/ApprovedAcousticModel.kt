@@ -34,8 +34,11 @@ internal object ApprovedAcousticModel {
     private val tuningKey = "pipeline-${BundledIntelligenceModel.VERSION}-${BalancedMusicRanker.SHA256.take(12)}"
 
     fun selectedThreads(context: Context, maximum: Int): Int {
-        val calibrated = tuningPreferences(context).getInt(tuningKey, 2)
-        return if (calibrated in setOf(1, 2, 4)) calibrated.coerceAtMost(maximum) else 2.coerceAtMost(maximum)
+        val prefs = tuningPreferences(context)
+        val samples = listOf(1, 2, 4).filter { it <= maximum }.mapNotNull { count ->
+            prefs.getLong("$tuningKey-$count", 0L).takeIf { it > 0 }?.let { count to it }
+        }.toMap()
+        return AcousticThreadEfficiency.choose(samples).coerceAtMost(maximum)
     }
 
     private fun tuningPreferences(context: Context) =
@@ -113,8 +116,9 @@ internal object ApprovedAcousticModel {
                 times[threads] = rows.sorted()[1]
             }
             if (times.isNotEmpty() && !abort()) {
-                val selected = AcousticThreadEfficiency.choose(times)
-                tuningPreferences(context).edit().putInt(tuningKey, selected).apply()
+                val editor = tuningPreferences(context).edit().putBoolean(tuningKey, true)
+                times.forEach { (threadCount, nanos) -> editor.putLong("$tuningKey-$threadCount", nanos) }
+                editor.apply()
             }
         } catch (error: Exception) {
             android.util.Log.w("AurelisAcoustic", "Idle calibration did not complete", error)

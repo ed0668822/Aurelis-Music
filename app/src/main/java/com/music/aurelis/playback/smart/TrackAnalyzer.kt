@@ -1007,7 +1007,7 @@ class TrackAnalyzer internal constructor(
     /** Current and next tracks enter the queue even when Smart Fade is off. */
     internal fun requestAcoustic(request: Request, priority: Int = 3) {
         val (trackId, uri, duration) = request
-        if (stopped || !AppSettings.intelligenceEnabled.value || trackId.isBlank() ||
+        if (stopped || playbackUrgent || !AppSettings.intelligenceEnabled.value || trackId.isBlank() ||
             !duration.isFinite() || duration < 25.0
         ) return
         val local = LocalAudioSource.isLocal(uri)
@@ -1040,7 +1040,12 @@ class TrackAnalyzer internal constructor(
                         context.getSystemService(ActivityManager::class.java)?.getMemoryInfo(memory)
                         if (!memory.lowMemory) {
                             val source = copyToRead(trackId, uri, playbackKey, ::abort)
-                            val ranked = source?.use { ApprovedAcousticModel.analyze(context, it.open, ::abort) }.orEmpty()
+                            val charging = !playbackRequested &&
+                                context.getSystemService(android.os.BatteryManager::class.java)?.isCharging == true
+                            val threads = ApprovedAcousticModel.selectedThreads(context, if (charging) 4 else 2)
+                            val ranked = source?.use {
+                                ApprovedAcousticModel.analyze(context, it.open, ::abort, threads)
+                            }.orEmpty()
                             if (ranked.isNotEmpty() && !abort() && matches()) {
                                 synchronized(store) {
                                     val base = results[storageKey] ?: TrackAnalysis(trackId = trackId, duration = duration)

@@ -1,0 +1,18 @@
+{
+  "name": "Aurelis Intelligence acoustic expansion",
+  "status": "prepared_not_armed",
+  "budget_usd": 0,
+  "precision": "FP32",
+  "target_total_parameters_approx": 10000000,
+  "frozen_encoder_sha256": "a5cbed99d4c99f5b30b43c6ce5a2d6b2c70833cc66885139f4f0d48c3a3b2929",
+  "production_baseline_sha256": "5a95e4ccba5f1651f3a0bd40a671c1c9cf99a043d33d1ae8ea245c835b5c51c7",
+  "reuse": ["verified FMA recording manifests", "cached CED-Mini embeddings", "immutable approved baseline and checkpoint history"],
+  "training_sizes": [5000, 10000, 25000, 50000],
+  "allowed_audio_licenses_for_redistribution": ["CC0", "CC BY"],
+  "split": "Partition before feature extraction by artist and recording family. Keep the sealed MTG-Jamendo validation and test outside all training.",
+  "deduplication": ["published SHA-256", "decoded audio fingerprint", "near-duplicate acoustic search", "manual audit of ambiguous artist aliases"],
+  "pilot_gate": "Add a material tranche of new licensed artists and complete CPU storage and validation checks before authorizing a single FP32 pilot.",
+  "seeds": [2601, 2602, 2603],
+  "promotion": "Select by validation, compare with the approved head and CED-Mini, then use an independent test once. Confirm ONNX parity and physical ARM64 resource tests before activating a new model.",
+  "accelerator": "Use CPU on cached vectors. Benchmark a free GPU session only if encoder extraction is the measured bottleneck."
+}

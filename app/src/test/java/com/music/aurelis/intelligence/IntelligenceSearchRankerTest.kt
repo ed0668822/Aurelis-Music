@@ -57,4 +57,16 @@ class IntelligenceSearchRankerTest {
         assertEquals(listOf(exact, near, far),
             IntelligenceSearchRanker("Luna", snapshot, null).rankSongs(listOf(far, near, exact)))
     }
+
+    @Test
+    fun acousticsFromCacheWorkWithoutListeningHistory() {
+        val exact = song("q", "Luna").copy(localUri = "file:///q")
+        val near = song("a", "Luna acústica").copy(localUri = "file:///a")
+        val far = song("b", "Luna en vivo").copy(localUri = "file:///b")
+        val vector = List(256) { if (it == 0) 1f else 0f }
+        val ranker = IntelligenceSearchRanker("Luna", IntelligenceSnapshot(), null) {
+            AcousticSignature(approvedVector = if (it == far) vector.map { value -> -value } else vector)
+        }
+        assertEquals(listOf(exact, near, far), ranker.rankSongs(listOf(far, near, exact)))
+    }
 }

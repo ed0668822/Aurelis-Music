@@ -90,7 +90,9 @@ internal object LocalAutoplaySource {
             val local = song.localUri ?: return null
             val memory = cached(song)?.let(AcousticSignature::from)
                 ?: snapshot.tracks[local]?.acoustic
-            if (memory?.approvedVector?.isNotEmpty() == true) return memory
+            if (memory?.approvedVector?.isNotEmpty() == true ||
+                !AppSettings.intelligenceEnabled.value || !AppSettings.intelligenceAutoplay.value
+            ) return memory
             if (local !in cachedDisk && cachedDisk.size < com.music.aurelis.playback.smart.LocalAcousticCache.MAX_LOOKUPS) {
                 cachedDisk[local] = localCache.read(song)
             }
