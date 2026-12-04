@@ -4,11 +4,17 @@ package com.music.aurelis
 
 import android.app.UiAutomation
 import android.content.res.Configuration
-import android.graphics.Rect
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
 import android.os.ParcelFileDescriptor
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.performScrollTo
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -25,11 +31,15 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class SettingsNavigationInstrumentedTest {
+    @get:Rule
+    val compose = createEmptyComposeRule()
+
     @Test
     fun opensAndClosesSettingsWithLiquidGlass() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -383,7 +393,9 @@ class SettingsNavigationInstrumentedTest {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         InstrumentationRegistry.getInstrumentation().waitForIdleSync()
         SystemClock.sleep(350)
-        val command = automation.executeShellCommand("mkdir -p /data/local/tmp/aurelis-studio && screencap -p /data/local/tmp/aurelis-studio/$name.png")
+        val directory = automation.executeShellCommand("mkdir -p /data/local/tmp/aurelis-studio")
+        ParcelFileDescriptor.AutoCloseInputStream(directory).use { it.readBytes() }
+        val command = automation.executeShellCommand("screencap -p /data/local/tmp/aurelis-studio/$name.png")
         ParcelFileDescriptor.AutoCloseInputStream(command).use { it.readBytes() }
     }
 
@@ -418,94 +430,28 @@ class SettingsNavigationInstrumentedTest {
         searchStudioContent(label, "text") { root -> hasText(root, label) }
     }
 
-    // Use the destination's own scroll viewport, not an arbitrary nested
-    // slider, the bottom navigation, or the underlying main application.
+    // The Studio uses a composed, non-lazy Column. Locate its real semantics
+    // node even when clipped, then request BringIntoView via Compose rather
+    // than depending on shell swipes or accessibility viewport bounds.
     private fun searchStudioContent(
         label: String, kind: String, match: (AccessibilityNodeInfo?) -> Boolean,
     ) {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val readyDeadline = SystemClock.uptimeMillis() + 10_000L
-        while (SystemClock.uptimeMillis() < readyDeadline) {
-            val viewport = findStudioScrollNode(automation.rootInActiveWindow)
-            if (viewport != null) {
-                if (match(viewport)) return
-                break
-            }
+        val matcher = (hasText(label) or hasContentDescription(label)) and
+            hasAnyAncestor(hasTestTag("aurelis_studio_scroll"))
+        val targets = compose.onAllNodes(matcher, useUnmergedTree = true)
+        compose.waitUntil(timeoutMillis = 10_000) {
+            targets.fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+        }
+        val target = targets.onFirst()
+        target.performScrollTo()
+        target.assertIsDisplayed()
+        val deadline = SystemClock.uptimeMillis() + 5_000L
+        do {
+            if (match(automation.rootInActiveWindow)) return
             SystemClock.sleep(100)
-        }
-        // Search down from the current position first, then back up. Each direction
-        // has its own budget, and a real gesture follows any accessibility scroll
-        // that did not move the viewport. Do not infer a boundary from labels alone.
-        for (forward in listOf(true, false)) {
-            val deadline = SystemClock.uptimeMillis() + 30_000L
-            var unchanged = 0
-            for (step in 0 until 30) {
-                if (SystemClock.uptimeMillis() >= deadline) break
-                val viewport = findStudioScrollNode(automation.rootInActiveWindow)
-                if (viewport == null) {
-                    SystemClock.sleep(100)
-                    continue
-                }
-                if (match(viewport)) return
-                val before = viewportFingerprint(viewport)
-                scrollStudioContent(automation, viewport, forward, preferGesture = unchanged > 0 || step % 2 == 1)
-                SystemClock.sleep(500)
-                val after = findStudioScrollNode(automation.rootInActiveWindow)
-                if (match(after)) return
-                unchanged = if (before == viewportFingerprint(after)) unchanged + 1 else 0
-                if (unchanged >= 4) break
-            }
-        }
-        throw AssertionError("No visible $kind labelled '$label'. Screen: ${visibleLabels(automation.rootInActiveWindow)}")
-    }
-
-    private fun visibleLabels(root: AccessibilityNodeInfo?): List<String> {
-        if (root == null || !root.isVisibleToUser) return emptyList()
-        return (listOfNotNull(root.text?.toString(), root.contentDescription?.toString()) +
-            (0 until root.childCount).flatMap { visibleLabels(root.getChild(it)) }).distinct()
-    }
-
-    private fun viewportFingerprint(node: AccessibilityNodeInfo?): List<String> {
-        if (node == null || !node.isVisibleToUser) return emptyList()
-        val bounds = Rect().also(node::getBoundsInScreen)
-        val label = node.text?.toString() ?: node.contentDescription?.toString()
-        return (if (label == null) emptyList() else listOf("$label@${bounds.top}:${bounds.bottom}")) +
-            (0 until node.childCount).flatMap { viewportFingerprint(node.getChild(it)) }
-    }
-
-    private fun scrollStudioContent(
-        automation: UiAutomation, viewport: AccessibilityNodeInfo, forward: Boolean, preferGesture: Boolean,
-    ): Boolean {
-        val directional = if (forward) AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN
-            else AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP
-        val generic = if (forward) AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD
-            else AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD
-        if (!preferGesture) {
-            for (action in listOf(directional, generic)) {
-                if (viewport.actionList.contains(action) && viewport.performAction(action.id)) return true
-            }
-        }
-        val bounds = Rect().also(viewport::getBoundsInScreen)
-        if (bounds.height() < 60 || bounds.width() < 40) return false
-        // The measured viewport now excludes the fixed glass footer. Use the
-        // center of that viewport, not a point on the surrounding settings sheet.
-        val lower = bounds.top + (bounds.height() * 0.78).toInt()
-        val upper = bounds.top + (bounds.height() * 0.22).toInt()
-        val x = bounds.left + (bounds.width() * 0.50).toInt()
-        val from = if (forward) lower else upper
-        val to = if (forward) upper else lower
-        val gesture = automation.executeShellCommand("input swipe $x $from $x $to 300")
-        ParcelFileDescriptor.AutoCloseInputStream(gesture).use { it.readBytes() }
-        return true
-    }
-
-    private fun findStudioScrollNode(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
-        if (node == null || !node.isVisibleToUser) return null
-        if (node.viewIdResourceName == "aurelis_studio_scroll") return node
-        for (i in 0 until node.childCount) {
-            findStudioScrollNode(node.getChild(i))?.let { return it }
-        }
-        return null
+        } while (SystemClock.uptimeMillis() < deadline)
+        throw AssertionError("No visible $kind labelled '$label' after Compose scroll")
     }
 
     private fun awaitHeading(label: String) {
