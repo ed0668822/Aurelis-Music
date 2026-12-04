@@ -22,6 +22,15 @@ internal object IntelligenceComputeBudget {
         return granted
     }
 
+    /** All-or-nothing admission: a rejected request never holds a partial reservation. */
+    @Synchronized
+    fun reserveExactly(requested: Int): Boolean {
+        require(requested in 1..MAX_THREADS)
+        if (requested > (limit - held).coerceAtLeast(0)) return false
+        held += requested
+        return true
+    }
+
     @Synchronized
     fun release(reserved: Int) {
         check(reserved in 1..held)

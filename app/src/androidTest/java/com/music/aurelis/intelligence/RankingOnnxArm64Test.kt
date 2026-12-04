@@ -61,48 +61,61 @@ class RankingOnnxArm64Test {
         val fixturePss = Debug.getPss()
         OrtEnvironment.getEnvironment()
         val initializedOrtPss = Debug.getPss()
-        val candidate = checkNotNull(BalancedMusicRanker.open(model, threads, useArena = arena)) {
-            "Could not open the verified balanced candidate"
-        }
-        val loadedPss = Debug.getPss()
-        var inferPss = 0L
-        var latency = emptyList<Double>()
-        candidate.use { ranker ->
-            assertNull(ranker.infer(FloatArray(255)))
-            assertNull(ranker.infer(FloatArray(256) { Float.NaN }))
-            val examples = fixture.getJSONArray("examples")
-            assertTrue(examples.length() > 0)
-            for (i in 0 until examples.length()) {
-                val sample = examples.getJSONObject(i)
-                val embedding = floats(sample.getJSONArray("input"))
-                val actual = checkNotNull(ranker.infer(embedding))
-                compare("tag_logits", actual.tagLogits, floats(sample.getJSONArray("tag_logits")))
-                val expected = floats(sample.getJSONArray("vector"))
-                compare("vector", actual.vector, expected)
-                compare("deployed_vector_only", checkNotNull(ranker.embedding(embedding)), expected)
+        // This explicit benchmark runs off playback, including the four-thread variant.
+        // Refresh can configure a two-thread production budget; restore it even on failure.
+        val previousBudget = IntelligenceComputeBudget.workerLimit()
+        IntelligenceComputeBudget.configure(maxOf(previousBudget, threads))
+        try {
+            val opened = BalancedMusicRanker.openDetailed(model, threads, useArena = arena)
+            val candidate = checkNotNull(opened.ranker) {
+                "Could not open the verified balanced candidate: ${opened.status} ${opened.detail}"
             }
-            val benchmarkInput = floats(examples.getJSONObject(1).getJSONArray("input"))
-            repeat(8) { checkNotNull(ranker.embedding(benchmarkInput)) }
-            latency = List(64) {
-                val start = SystemClock.elapsedRealtimeNanos()
-                checkNotNull(ranker.embedding(benchmarkInput))
-                (SystemClock.elapsedRealtimeNanos() - start) / 1_000_000.0
-            }.sorted()
-            inferPss = Debug.getPss()
-            val limit = IntelligenceComputeBudget.workerLimit()
-            val slots = IntelligenceComputeBudget.reserveUpTo(limit)
-            assertEquals(limit, slots)
-            try {
-                assertNull(ranker.infer(FloatArray(256)))
-            } finally {
-                IntelligenceComputeBudget.release(slots)
+            val loadedPss = Debug.getPss()
+            var inferPss = 0L
+            var latency = emptyList<Double>()
+            candidate.use { ranker ->
+                assertNull(ranker.infer(FloatArray(255)))
+                assertNull(ranker.infer(FloatArray(256) { Float.NaN }))
+                val examples = fixture.getJSONArray("examples")
+                assertTrue(examples.length() > 0)
+                for (i in 0 until examples.length()) {
+                    val sample = examples.getJSONObject(i)
+                    val embedding = floats(sample.getJSONArray("input"))
+                    val actual = checkNotNull(ranker.infer(embedding))
+                    compare("tag_logits", actual.tagLogits, floats(sample.getJSONArray("tag_logits")))
+                    val expected = floats(sample.getJSONArray("vector"))
+                    compare("vector", actual.vector, expected)
+                    compare("deployed_vector_only", checkNotNull(ranker.embedding(embedding)), expected)
+                }
+                val benchmarkInput = floats(examples.getJSONObject(1).getJSONArray("input"))
+                repeat(8) { checkNotNull(ranker.embedding(benchmarkInput)) }
+                latency = List(64) {
+                    val start = SystemClock.elapsedRealtimeNanos()
+                    checkNotNull(ranker.embedding(benchmarkInput))
+                    (SystemClock.elapsedRealtimeNanos() - start) / 1_000_000.0
+                }.sorted()
+                inferPss = Debug.getPss()
+                val limit = IntelligenceComputeBudget.workerLimit()
+                val slots = IntelligenceComputeBudget.reserveUpTo(limit)
+                assertEquals(limit, slots)
+                try {
+                    assertNull(ranker.infer(FloatArray(256)))
+                    val blocked = BalancedMusicRanker.openDetailed(model, threads, useArena = arena)
+                    assertEquals(BalancedMusicRanker.OpenStatus.RESOURCES_BUSY, blocked.status)
+                    assertNull(blocked.ranker)
+                    assertEquals(limit, IntelligenceComputeBudget.reservedSlots())
+                } finally {
+                    IntelligenceComputeBudget.release(slots)
+                }
             }
+            assertNull(candidate.infer(FloatArray(256)))
+            Log.i("AurelisRankingBench", "run=$run hostAbi=${Build.SUPPORTED_ABIS.firstOrNull()} nativeRequired=$requireNative " +
+                "threads=$threads arena=$arena p50Ms=${latency[31]} p95Ms=${latency[60]} p99Ms=${latency.last()} " +
+                "processPssBeforeKiB=$pssBefore fixturePssKiB=$fixturePss initializedOrtPssKiB=$initializedOrtPss loadedPssKiB=$loadedPss " +
+                "inferencePssKiB=$inferPss closedPssKiB=${Debug.getPss()} nativeHeapKiB=${Debug.getNativeHeapAllocatedSize() / 1024}")
+        } finally {
+            IntelligenceComputeBudget.configure(previousBudget)
         }
-        assertNull(candidate.infer(FloatArray(256)))
-        Log.i("AurelisRankingBench", "run=$run hostAbi=${Build.SUPPORTED_ABIS.firstOrNull()} nativeRequired=$requireNative " +
-            "threads=$threads arena=$arena p50Ms=${latency[31]} p95Ms=${latency[60]} p99Ms=${latency.last()} " +
-            "processPssBeforeKiB=$pssBefore fixturePssKiB=$fixturePss initializedOrtPssKiB=$initializedOrtPss loadedPssKiB=$loadedPss " +
-            "inferencePssKiB=$inferPss closedPssKiB=${Debug.getPss()} nativeHeapKiB=${Debug.getNativeHeapAllocatedSize() / 1024}")
     }
 
     private fun compare(name: String, actual: FloatArray, expected: FloatArray) {

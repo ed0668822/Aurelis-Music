@@ -9,6 +9,7 @@ import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtException
 import ai.onnxruntime.OrtSession
 import ai.onnxruntime.TensorInfo
+import android.util.Log
 import com.music.aurelis.intelligence.IntelligenceComputeBudget
 import java.io.Closeable
 import java.io.File
@@ -24,6 +25,10 @@ internal class BalancedMusicRanker private constructor(
 ) : Closeable {
     data class Prediction(val tagLogits: FloatArray, val vector: FloatArray)
 
+    enum class OpenStatus { READY, INVALID_FILE, RESOURCES_BUSY, CHECKSUM_MISMATCH, FILE_IO, ONNX_SESSION, NATIVE_LIBRARY, TENSOR_CONTRACT }
+
+    data class OpenResult(val ranker: BalancedMusicRanker?, val status: OpenStatus, val detail: String = "")
+
     private var closed = false
 
     fun infer(embedding: FloatArray): Prediction? = run(embedding, allOutputs) { result ->
@@ -38,11 +43,7 @@ internal class BalancedMusicRanker private constructor(
     @Synchronized
     private fun <T> run(embedding: FloatArray, outputs: Set<String>, read: (OrtSession.Result) -> T?): T? {
         if (closed || embedding.size != EMBEDDING_DIMENSION || embedding.any { !it.isFinite() }) return null
-        val slots = IntelligenceComputeBudget.reserveUpTo(threads)
-        if (slots < threads) {
-            if (slots > 0) IntelligenceComputeBudget.release(slots)
-            return null
-        }
+        if (!IntelligenceComputeBudget.reserveExactly(threads)) return null
         return try {
             OnnxTensor.createTensor(environment, FloatBuffer.wrap(embedding), inputShape).use { input ->
                 session.run(mapOf("ced_embedding" to input), outputs).use(read)
@@ -50,7 +51,7 @@ internal class BalancedMusicRanker private constructor(
         } catch (_: OrtException) {
             null
         } finally {
-            IntelligenceComputeBudget.release(slots)
+            IntelligenceComputeBudget.release(threads)
         }
     }
 
@@ -70,14 +71,24 @@ internal class BalancedMusicRanker private constructor(
         private val allOutputs = setOf("tag_logits", "vector")
         private val vectorOutput = setOf("vector")
 
-        fun open(model: File, threads: Int = 1, useArena: Boolean = false): BalancedMusicRanker? {
+        fun open(model: File, threads: Int = 1, useArena: Boolean = false): BalancedMusicRanker? =
+            openDetailed(model, threads, useArena).ranker
+
+        /** Report bounded diagnostic codes; never include model paths or private inputs. */
+        fun openDetailed(model: File, threads: Int = 1, useArena: Boolean = false): OpenResult {
             require(threads in setOf(1, 2, 4))
-            if (model.length() !in 1..MAX_MODEL_BYTES) return null
-            val slots = IntelligenceComputeBudget.reserveUpTo(threads)
-            if (slots < threads) {
-                if (slots > 0) IntelligenceComputeBudget.release(slots)
-                return null
+            fun failure(status: OpenStatus, detail: String = ""): OpenResult {
+                if (status != OpenStatus.RESOURCES_BUSY) {
+                    Log.w("AurelisRanker", "open=${status.name} ${detail}")
+                }
+                return OpenResult(null, status, detail)
             }
+            if (!model.isFile || model.length() !in 1..MAX_MODEL_BYTES) return failure(OpenStatus.INVALID_FILE)
+            if (!IntelligenceComputeBudget.reserveExactly(threads)) {
+                return failure(OpenStatus.RESOURCES_BUSY,
+                    "requested=$threads limit=${IntelligenceComputeBudget.workerLimit()} held=${IntelligenceComputeBudget.reservedSlots()}")
+            }
+            var unownedSession: OrtSession? = null
             return try {
                 val checksum = MessageDigest.getInstance("SHA-256")
                 model.inputStream().use { source ->
@@ -89,7 +100,7 @@ internal class BalancedMusicRanker private constructor(
                     }
                 }
                 val hash = checksum.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
-                if (hash != SHA256) return null
+                if (hash != SHA256) return failure(OpenStatus.CHECKSUM_MISMATCH)
                 val environment = OrtEnvironment.getEnvironment()
                 val session = OrtSession.SessionOptions().use { options ->
                     options.setIntraOpNumThreads(threads)
@@ -100,25 +111,33 @@ internal class BalancedMusicRanker private constructor(
                     options.setMemoryPatternOptimization(useArena)
                     environment.createSession(model.absolutePath, options)
                 }
+                unownedSession = session
                 if (session.inputNames == setOf("ced_embedding") &&
                     session.outputNames == setOf("tag_logits", "vector") &&
                     isFloatRow(session.inputInfo["ced_embedding"]?.info as? TensorInfo, EMBEDDING_DIMENSION) &&
                     isFloatRow(session.outputInfo["tag_logits"]?.info as? TensorInfo, TAG_DIMENSION) &&
                     isFloatRow(session.outputInfo["vector"]?.info as? TensorInfo, EMBEDDING_DIMENSION)
                 ) {
-                    BalancedMusicRanker(environment, session, threads)
+                    val ranker = BalancedMusicRanker(environment, session, threads)
+                    unownedSession = null
+                    OpenResult(ranker, OpenStatus.READY)
                 } else {
-                    session.close()
-                    null
+                    failure(OpenStatus.TENSOR_CONTRACT)
                 }
-            } catch (_: IOException) {
-                null
-            } catch (_: OrtException) {
-                null
-            } catch (_: LinkageError) {
-                null
+            } catch (error: IOException) {
+                failure(OpenStatus.FILE_IO, error.javaClass.simpleName)
+            } catch (error: OrtException) {
+                failure(OpenStatus.ONNX_SESSION, error.javaClass.simpleName)
+            } catch (error: LinkageError) {
+                failure(OpenStatus.NATIVE_LIBRARY, error.javaClass.simpleName)
             } finally {
-                IntelligenceComputeBudget.release(slots)
+                try {
+                    unownedSession?.close()
+                } catch (_: OrtException) {
+                    Log.w("AurelisRanker", "unowned session cleanup failed")
+                } finally {
+                    IntelligenceComputeBudget.release(threads)
+                }
             }
         }
 

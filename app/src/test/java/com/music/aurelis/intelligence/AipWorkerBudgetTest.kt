@@ -5,6 +5,8 @@ package com.music.aurelis.intelligence
 import com.music.aurelis.fusion.DeviceCapacity
 import com.music.aurelis.fusion.Mode
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AipWorkerBudgetTest {
@@ -23,6 +25,28 @@ class AipWorkerBudgetTest {
                 if (held > 0) IntelligenceComputeBudget.release(held)
                 IntelligenceComputeBudget.configure(previous)
             }
+        }
+        assertEquals(0, IntelligenceComputeBudget.reservedSlots())
+    }
+
+    @Test
+    fun exactAdmissionNeverLeaksPartialReservations() {
+        val previous = IntelligenceComputeBudget.workerLimit()
+        IntelligenceComputeBudget.configure(2)
+        var held = 0
+        try {
+            assertFalse(IntelligenceComputeBudget.reserveExactly(4))
+            assertEquals(0, IntelligenceComputeBudget.reservedSlots())
+            assertTrue(IntelligenceComputeBudget.reserveExactly(1))
+            held = 1
+            assertFalse(IntelligenceComputeBudget.reserveExactly(2))
+            assertEquals(1, IntelligenceComputeBudget.reservedSlots())
+            assertTrue(IntelligenceComputeBudget.reserveExactly(1))
+            held = 2
+            assertFalse(IntelligenceComputeBudget.reserveExactly(1))
+        } finally {
+            if (held > 0) IntelligenceComputeBudget.release(held)
+            IntelligenceComputeBudget.configure(previous)
         }
         assertEquals(0, IntelligenceComputeBudget.reservedSlots())
     }
