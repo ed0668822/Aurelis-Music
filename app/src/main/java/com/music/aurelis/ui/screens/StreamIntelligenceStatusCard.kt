@@ -19,6 +19,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.aurelis.streamintelligence.android.AsiDiagnostics
+import com.music.aurelis.streamintelligence.android.AsiExperimentalModel
+import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import androidx.compose.ui.unit.dp
 import com.music.aurelis.R
@@ -33,9 +35,28 @@ internal fun StreamIntelligenceStatusCard(reduceMotion: Boolean) {
     val diagnostics by AsiDiagnostics.state.collectAsStateWithLifecycle()
     val number = remember { NumberFormat.getIntegerInstance() }
     var expanded by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    var testing by remember { mutableStateOf(false) }
+    var testResult by remember { mutableStateOf<AsiExperimentalModel.Result?>(null) }
     val details: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.asi_pending_model), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.asi_lab_model), style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.asi_lab_limit), style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurfaceVariant)
+            TextButton(enabled = !testing, onClick = {
+                testing = true
+                testResult = null
+                scope.launch {
+                    try { testResult = AsiExperimentalModel.selfTest(context.applicationContext) }
+                    finally { testing = false }
+                }
+            }) {
+                Text(stringResource(if (testing) R.string.asi_lab_testing else R.string.asi_lab_test))
+            }
+            testResult?.let { result ->
+                Text(stringResource(if (result == AsiExperimentalModel.Result.PASSED)
+                    R.string.asi_lab_passed else R.string.asi_lab_failed))
+            }
             if (diagnostics.enabled) {
                 Text(stringResource(R.string.asi_audio_events, number.format(diagnostics.audioAdvances)))
                 Text(stringResource(R.string.asi_buffer_events, number.format(diagnostics.bufferingEntries)))

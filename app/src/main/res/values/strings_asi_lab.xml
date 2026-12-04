@@ -1,0 +1,8 @@
+<resources>
+    <string name="asi_lab_model">Experimental FP32 model — bundled candidate</string>
+    <string name="asi_lab_limit">Trained on simulations. Provider routing is not approved.</string>
+    <string name="asi_lab_test">Test local ONNX inference</string>
+    <string name="asi_lab_testing">Testing…</string>
+    <string name="asi_lab_passed">Integrity and inference passed</string>
+    <string name="asi_lab_failed">Model unavailable or inference failed</string>
+</resources>
