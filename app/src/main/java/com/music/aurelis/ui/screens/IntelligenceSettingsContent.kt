@@ -903,25 +903,27 @@ internal fun IntelligenceHubNavigation(
     onSelect: (IntelligenceSettingsPage?) -> Unit,
 ) {
     val destinations = remember {
-        listOf(null, IntelligenceSettingsPage.ACTIVITY, IntelligenceSettingsPage.PROFILE, IntelligenceSettingsPage.ADVANCED)
+        listOf(null, IntelligenceSettingsPage.ACTIVITY, IntelligenceSettingsPage.MEMORY, IntelligenceSettingsPage.RESOURCES, IntelligenceSettingsPage.ADVANCED)
     }
     val overview = stringResource(R.string.studio_refine_overview)
-    val profile = stringResource(R.string.intelligence_v2_profile)
+    val memory = stringResource(R.string.intelligence_memory_storage)
+    val system = stringResource(R.string.studio_resources)
     val activity = stringResource(R.string.activity)
-    val control = stringResource(R.string.studio_refine_control)
-    val tabs = remember(overview, profile, activity, control) {
+    val control = stringResource(R.string.settings)
+    val tabs = remember(overview, memory, activity, system, control) {
         listOf(
             BottomTab(overview, Icons.Rounded.AutoAwesome),
             BottomTab(activity, Icons.Rounded.BarChart),
-            BottomTab(profile, Icons.Rounded.Person),
+            BottomTab(memory, Icons.Rounded.Memory),
+            BottomTab(system, Icons.Rounded.GraphicEq),
             BottomTab(control, Icons.Rounded.Tune),
         )
     }
     val selectedPage = when (page) {
-        IntelligenceSettingsPage.DIAGNOSTICS -> IntelligenceSettingsPage.ADVANCED
-        IntelligenceSettingsPage.RESOURCES, IntelligenceSettingsPage.MODEL_DETAILS -> technicalParent
-        IntelligenceSettingsPage.PRIVACY -> privacyParent
-        IntelligenceSettingsPage.MEMORY, IntelligenceSettingsPage.LEARNING -> IntelligenceSettingsPage.PROFILE
+        IntelligenceSettingsPage.DIAGNOSTICS -> IntelligenceSettingsPage.RESOURCES
+        IntelligenceSettingsPage.MODEL_DETAILS -> IntelligenceSettingsPage.RESOURCES
+        IntelligenceSettingsPage.PRIVACY -> IntelligenceSettingsPage.ADVANCED
+        IntelligenceSettingsPage.PROFILE, IntelligenceSettingsPage.LEARNING -> IntelligenceSettingsPage.MEMORY
         IntelligenceSettingsPage.AUTOPLAY, IntelligenceSettingsPage.AUTOMIX -> playbackParent
         else -> page
     }
@@ -932,10 +934,10 @@ internal fun IntelligenceHubNavigation(
 
     val colors = MaterialTheme.colorScheme
     val columns = if (LocalDensity.current.fontScale >= 1.3f ||
-        LocalConfiguration.current.screenWidthDp < 320) 2 else 4
+        LocalConfiguration.current.screenWidthDp < 360) 3 else 5
     Column(
         Modifier.fillMaxWidth().padding(horizontal = GROUP_INSET, vertical = 4.dp)
-            .clip(SettingsCardShape).background(colors.surfaceVariant)
+            .clip(RoundedCornerShape(12.dp)).background(colors.surfaceVariant)
             .selectableGroup(),
     ) {
         tabs.chunked(columns).forEachIndexed { row, items ->
@@ -946,7 +948,7 @@ internal fun IntelligenceHubNavigation(
                     val tint = if (selected) colors.primary else colors.onSurfaceVariant
                     Column(
                         Modifier.weight(1f).heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(16.dp))
+                            .clip(RoundedCornerShape(8.dp))
                             .selectable(selected = selected, role = Role.Tab) { selectTab(index) }
                             .background(if (selected) colors.primary.copy(alpha = 0.10f) else Color.Transparent)
                             .padding(horizontal = 4.dp, vertical = 5.dp),
