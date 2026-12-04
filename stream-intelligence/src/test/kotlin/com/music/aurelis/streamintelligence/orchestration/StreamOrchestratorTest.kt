@@ -1,0 +1,120 @@
+// SPDX-FileCopyrightText: 2026 Aurelis
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
+package com.music.aurelis.streamintelligence.orchestration
+
+import com.music.aurelis.streamintelligence.api.*
+import kotlinx.coroutines.*
+import kotlinx.coroutines.test.runTest
+import kotlin.test.*
+
+class StreamOrchestratorTest {
+    private val request = AudioRequest("test-service", "recording")
+    private val allow = AccessPolicy { _, _ -> true }
+    private fun candidate() = ProviderResult.Available(
+        AuthorizedAudioStream(request.serviceId, request.recordingId, "fixture:audio")
+    )
+
+    private class Fake(
+        override val id: String,
+        override val serviceId: String = "test-service",
+        val action: suspend () -> ProviderResult,
+    ) : AudioProvider {
+        override val version = "test"
+        var starts = 0
+        var releases = 0
+        override suspend fun initialize() { starts++ }
+        override suspend fun resolve(request: AudioRequest) = action()
+        override suspend fun health() = ProviderHealth.HEALTHY
+        override suspend fun release() { releases++ }
+    }
+
+    private fun registry(vararg providers: Fake) = ProviderRegistry(
+        providers.mapIndexed { i, p -> ProviderRegistry.Registration(p, i, true) }
+    )
+
+    @Test fun defaultDeniesAndDisabledProvidersNeverStart() = runTest {
+        val p = Fake("one") { candidate() }
+        assertEquals(Resolution.Failed(FailureReason.NOT_AUTHORIZED), StreamOrchestrator(registry(p)).resolve(request))
+        val disabled = ProviderRegistry(listOf(ProviderRegistry.Registration(p, 0)))
+        assertEquals(Resolution.Failed(FailureReason.NOT_AUTHORIZED), StreamOrchestrator(disabled, accessPolicy = allow).resolve(request))
+        assertEquals(0, p.starts)
+    }
+
+    @Test fun transientFallbackReturnsOnlyCandidate() = runTest {
+        val p = Fake("one") { ProviderResult.Failed(FailureReason.TRANSIENT_SERVER) }
+        val q = Fake("two") { candidate() }
+        val events = mutableListOf<AttemptEvent>()
+        val o = StreamOrchestrator(registry(p, q), accessPolicy = allow, observer = AttemptObserver { events.add(it) })
+        val result = assertIs<Resolution.Candidate>(o.resolve(request))
+        assertEquals("two", result.providerId)
+        assertEquals(listOf("one", "two"), events.map { it.providerId })
+        assertEquals(1, p.releases)
+        assertEquals(1, q.releases)
+    }
+
+    @Test fun accessDenialAndRateLimitStopAllFallback() = runTest {
+        for (reason in listOf(FailureReason.ACCESS_DENIED, FailureReason.AUTHENTICATION_REQUIRED,
+            FailureReason.RESTRICTED_CONTENT, FailureReason.RATE_LIMITED)) {
+            val p = Fake("one") { ProviderResult.Failed(reason, 2_000) }
+            val q = Fake("two") { candidate() }
+            assertEquals(Resolution.Failed(reason, 2_000),
+                StreamOrchestrator(registry(p, q), accessPolicy = allow).resolve(request))
+            assertEquals(0, q.starts)
+        }
+    }
+
+    @Test fun timeoutCleansAndFallsBackWithinBudget() = runTest {
+        val p = Fake("one") { delay(2_000); candidate() }
+        val q = Fake("two") { candidate() }
+        val o = StreamOrchestrator(registry(p, q), RequestBudget(attemptTimeoutMs = 100), allow)
+        assertEquals("two", assertIs<Resolution.Candidate>(o.resolve(request)).providerId)
+        assertEquals(1, p.releases)
+    }
+
+    @Test fun callerCancellationCleansWithoutFallback() = runTest {
+        val entered = CompletableDeferred<Unit>()
+        val p = Fake("one") { entered.complete(Unit); awaitCancellation() }
+        val q = Fake("two") { candidate() }
+        val o = StreamOrchestrator(registry(p, q), accessPolicy = allow)
+        val job = launch { o.resolve(request) }
+        entered.await()
+        job.cancelAndJoin()
+        assertEquals(1, p.releases)
+        assertEquals(0, q.starts)
+    }
+
+    @Test fun rejectsWrongRecordingAndForeignService() = runTest {
+        val wrong = Fake("one") { ProviderResult.Available(AuthorizedAudioStream(request.serviceId, "other", "fixture:audio")) }
+        val foreign = Fake("foreign", "other-service") { candidate() }
+        val q = Fake("two") { candidate() }
+        assertEquals(Resolution.Failed(FailureReason.IDENTITY_MISMATCH),
+            StreamOrchestrator(registry(foreign, wrong, q), accessPolicy = allow).resolve(request))
+        assertEquals(0, foreign.starts)
+        assertEquals(0, q.starts)
+    }
+
+    @Test fun serializesLifecycleAndBoundsAttempts() = runTest {
+        var active = 0
+        var peak = 0
+        val p = Fake("one") {
+            active++
+            peak = maxOf(peak, active)
+            try { delay(50); ProviderResult.Failed(FailureReason.EMPTY_RESPONSE) }
+            finally { active-- }
+        }
+        val q = Fake("two") { candidate() }
+        val o = StreamOrchestrator(registry(p, q), RequestBudget(maxAttempts = 1), allow)
+        val results = List(3) { async { o.resolve(request) } }.awaitAll()
+        assertEquals(1, peak)
+        assertEquals(0, q.starts)
+        assertTrue(results.all { it == Resolution.Failed(FailureReason.EMPTY_RESPONSE) })
+        assertEquals(3, p.releases)
+    }
+
+    @Test fun rejectsDuplicateIdsAndInvalidBudgets() {
+        val p = Fake("one") { candidate() }
+        assertFailsWith<IllegalArgumentException> { registry(p, p) }
+        assertFailsWith<IllegalArgumentException> { RequestBudget(maxConcurrentRequests = 4) }
+    }
+}
