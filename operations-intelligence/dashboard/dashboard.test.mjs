@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {buildDashboard} from './view-model.mjs';
+import {testRuntime} from '../neural/self-test.mjs';
+const probe=testRuntime();assert.equal(probe.state,'passed');assert.equal(probe.kind,'synthetic_runtime_probe');assert.ok(probe.durationMs>=0);
+const statistical={intelligence:{mode:'statistical',validated:false,reason:'model_disabled',runtime:probe}};
+assert.equal(buildDashboard(null).model.mode,'unknown');
+assert.equal(buildDashboard(statistical).model.mode,'statistical');
+assert.equal(buildDashboard(statistical).model.runtimeState,'passed');
+assert.equal(buildDashboard({...statistical,stale:true}).model.mode,'stale');
+assert.equal(buildDashboard({intelligence:{mode:'statistical',runtime:{state:'failed'}}}).model.mode,'error');
+assert.equal(buildDashboard({intelligence:{mode:'neural',validated:true,runtime:probe}}).model.mode,'neural');
+const css=readFileSync(new URL('./dashboard.css',import.meta.url),'utf8');
+assert.match(css,/\.aoi-nav\{position:fixed/);assert.match(css,/safe-area-inset-bottom/);assert.match(css,/backdrop-filter:blur\(24px\)/);assert.match(css,/prefers-reduced-motion/);
+console.log('AI state mapping, FP64 runtime self-test and fixed glass navigation contracts passed');
