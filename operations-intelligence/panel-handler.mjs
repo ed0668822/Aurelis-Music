@@ -4,7 +4,7 @@ import {createOperationsAnalyzer} from './neural/inference.mjs';
 
 // Integrate with the existing panel's server-side authentication and private response handling.
 // Never mount this route without authorize(req), and never forward credential values.
-export function createOperationsHandler({authorize,collect=collectOperations,additional=collectAdditional,readIntelligenceReport,readRenderRoomSnapshot,loadModel,readHistory,modelPublicKey,neuralEnabled=false,ttlMs=300000,clock=Date.now}={}){
+export function createOperationsHandler({authorize,collect=collectOperations,additional=collectAdditional,readIntelligenceReport,readRenderRoomSnapshot,loadModel,readHistory,modelPublicKey,readLearningStatus,neuralEnabled=false,ttlMs=300000,clock=Date.now}={}){
   if(typeof authorize!=='function')throw new TypeError('Existing administrator authentication is required');
   if(!Number.isFinite(ttlMs)||ttlMs<300000)throw new TypeError('Minimum cache duration: 5 minutes');
   const analyze=createOperationsAnalyzer({loadModel,readHistory,publicKey:modelPublicKey,enabled:neuralEnabled,clock});
@@ -28,6 +28,10 @@ export function createOperationsHandler({authorize,collect=collectOperations,add
         safe.summary+=' Fuentes agregadas: '+extra.results.filter(r=>r.state==='available').length+' de '+extra.results.length+' disponibles.';
         if(!extra.roomTotals.complete)safe.summary+=' El total de salas es parcial o desconocido.';
         safe.intelligence=await analyze(safe);
+        if(typeof readLearningStatus==='function'){
+          try{const l=await readLearningStatus();safe.learning={state:typeof l?.state==='string'?l.state:'unavailable',windows:Number.isSafeInteger(l?.windows)&&l.windows>=0?l.windows:null,requiredWindows:6912,reason:typeof l?.reason==='string'?l.reason:'Historial sin verificar'};}
+          catch{safe.learning={state:'unavailable',windows:null,requiredWindows:6912,reason:'No se pudo consultar el historial'};}
+        }
         safe.model={...safe.model,status:safe.intelligence.validated?'validated_inference':'statistical_fallback',validated:safe.intelligence.validated};
         cached={cachedAt:clock(),report:safe};return safe;
       }).finally(()=>{inFlight=null;});
