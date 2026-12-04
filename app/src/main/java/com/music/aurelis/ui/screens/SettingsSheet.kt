@@ -350,6 +350,7 @@ fun SettingsScreen(
     var intelligencePage by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(null) }
     var intelligenceLearningParent by rememberSaveable { mutableStateOf(IntelligenceSettingsPage.PROFILE) }
     var intelligencePlaybackParent by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(null) }
+    var intelligenceResourcesParent by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(null) }
     var intelligenceTechnicalParent by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(IntelligenceSettingsPage.ADVANCED) }
     var intelligencePrivacyParent by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(null) }
     val displayedDestination = intelligencePage
@@ -368,7 +369,7 @@ fun SettingsScreen(
     val closeIntelligencePage: () -> Unit = {
         intelligencePage = when (intelligencePage) {
             IntelligenceSettingsPage.DIAGNOSTICS -> intelligenceTechnicalParent
-            IntelligenceSettingsPage.RESOURCES -> intelligenceTechnicalParent.takeUnless { it == IntelligenceSettingsPage.RESOURCES }
+            IntelligenceSettingsPage.RESOURCES -> intelligenceResourcesParent
             IntelligenceSettingsPage.MODEL_DETAILS -> intelligenceTechnicalParent
             IntelligenceSettingsPage.MEMORY -> null
             IntelligenceSettingsPage.PROFILE -> if (section == SettingsCategory.INTELLIGENCE) IntelligenceSettingsPage.MEMORY else null
@@ -695,7 +696,7 @@ fun SettingsScreen(
             if (showIntelligenceNav) {
                 IntelligenceHubNavigation(displayedDestination,
                     intelligencePlaybackParent, intelligencePrivacyParent, intelligenceTechnicalParent) { next ->
-                    if (next == IntelligenceSettingsPage.RESOURCES) intelligenceTechnicalParent = null
+                    if (next == IntelligenceSettingsPage.RESOURCES) intelligenceResourcesParent = null
                     intelligencePage = next
                 }
             }
@@ -767,7 +768,7 @@ fun SettingsScreen(
                         intelligencePage = IntelligenceSettingsPage.DIAGNOSTICS
                     },
                     onResources = {
-                        intelligenceTechnicalParent = IntelligenceSettingsPage.ADVANCED
+                        intelligenceResourcesParent = IntelligenceSettingsPage.ADVANCED
                         intelligencePage = IntelligenceSettingsPage.RESOURCES
                     },
                     onModelDetails = {
@@ -1303,7 +1304,7 @@ fun SettingsScreen(
                     onProfile = { intelligencePage = IntelligenceSettingsPage.MEMORY },
                     onActivity = { intelligencePage = IntelligenceSettingsPage.ACTIVITY },
                     onResources = {
-                        intelligenceTechnicalParent = null
+                        intelligenceResourcesParent = null
                         intelligencePage = IntelligenceSettingsPage.RESOURCES
                     },
                     onModel = {
