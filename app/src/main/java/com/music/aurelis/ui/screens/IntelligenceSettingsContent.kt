@@ -927,8 +927,7 @@ internal fun IntelligenceHubNavigation(
         )
     }
     val selectedPage = when (page) {
-        IntelligenceSettingsPage.DIAGNOSTICS -> IntelligenceSettingsPage.RESOURCES
-        IntelligenceSettingsPage.MODEL_DETAILS -> IntelligenceSettingsPage.RESOURCES
+        IntelligenceSettingsPage.DIAGNOSTICS, IntelligenceSettingsPage.MODEL_DETAILS -> technicalParent
         IntelligenceSettingsPage.PRIVACY -> IntelligenceSettingsPage.ADVANCED
         IntelligenceSettingsPage.PROFILE, IntelligenceSettingsPage.LEARNING -> IntelligenceSettingsPage.MEMORY
         IntelligenceSettingsPage.AUTOPLAY, IntelligenceSettingsPage.AUTOMIX -> playbackParent
@@ -1017,7 +1016,7 @@ internal fun StudioAnimatedCount(value: Long, reduceMotion: Boolean, number: Num
     if (reduceMotion || value !in 0L..1_000_000L) {
         Text(number.format(value), style = MaterialTheme.typography.headlineMedium)
     } else {
-        val animated = animateFloatAsState(value.toFloat(), tween(420, easing = LinearOutSlowInEasing), label = "studio count")
+        val animated = animateFloatAsState(value.toFloat(), tween(220, easing = LinearOutSlowInEasing), label = "studio count")
         Text(number.format(kotlin.math.round(animated.value).toLong()), style = MaterialTheme.typography.headlineMedium)
     }
 }
@@ -1109,7 +1108,22 @@ internal fun StudioMemoryOverview(snapshot: IntelligenceSnapshot, reduceMotion: 
         StudioMetric(R.string.intelligence_v2_acoustic, facts.acoustic),
         StudioMetric(R.string.like, facts.likes),
         StudioMetric(R.string.dislike, facts.dislikes),
-    ), reduceMotion = reduceMotion)
+    ), onClick = onLearning, reduceMotion = reduceMotion)
+    val colors = MaterialTheme.colorScheme
+    val fraction = facts.acousticCoverage
+    val coverage by animateFloatAsState(fraction ?: 0f,
+        animationSpec = if (reduceMotion) snap() else tween(220), label = "memory coverage")
+    EnterprisePanel(Modifier.fillMaxWidth().padding(horizontal = GROUP_INSET, vertical = 8.dp)
+        .clickable(role = Role.Button, onClick = onLearning)) {
+        Text(stringResource(R.string.intelligence_v2_coverage), style = MaterialTheme.typography.titleMedium)
+        EnterpriseAnimatedValue(fraction?.let { NumberFormat.getPercentInstance().format(it.toDouble()) }
+            ?: stringResource(R.string.intelligence_no_data), reduceMotion)
+        Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(colors.outlineVariant)) {
+            Box(Modifier.fillMaxWidth(coverage.coerceIn(0f, 1f)).height(8.dp).background(colors.primary))
+        }
+        Text(stringResource(R.string.intelligence_v2_coverage_note), style = MaterialTheme.typography.bodySmall,
+            color = colors.onSurfaceVariant)
+    }
     SettingsGroup(topSpacing = 8.dp) {
         IntelligenceMemoryUsageRow(snapshot)
         RowDivider()
@@ -1200,6 +1214,7 @@ internal fun StudioActivityContent(
     )
     val maximum = labels.maxOfOrNull { (worker, _) -> workerActivity[worker] ?: 0L }?.coerceAtLeast(1L) ?: 1L
     val colors = MaterialTheme.colorScheme
+    var selectedWorker by rememberSaveable { mutableStateOf(-1) }
     StudioMetricGrid(listOf(
         StudioMetric(R.string.intelligence_v2_home_runs, diagnostics.homeRuns),
         StudioMetric(R.string.intelligence_v2_autoplay_runs, diagnostics.autoplayRuns),
@@ -1209,16 +1224,29 @@ internal fun StudioActivityContent(
             modifier = Modifier.semantics { heading() })
         Text(stringResource(R.string.studio_refine_process_scope),
             style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-        labels.forEach { (worker, label) ->
+        labels.forEachIndexed { index, (worker, label) ->
             val count = (workerActivity[worker] ?: 0L).coerceAtLeast(0L)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+            val ratio by animateFloatAsState((count.toDouble() / maximum).toFloat().coerceIn(0f, 1f),
+                animationSpec = if (reduceMotion) snap() else tween(220), label = "worker activity")
+            Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable(role = Role.Button) {
+                selectedWorker = if (selectedWorker == index) -1 else index
+            }, horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                 Text(number.format(count), style = MaterialTheme.typography.titleSmall)
             }
             Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(colors.outlineVariant)) {
-                Box(Modifier.fillMaxWidth((count.toDouble() / maximum).toFloat().coerceIn(0f, 1f))
-                    .height(6.dp).background(colors.primary))
+                Box(Modifier.fillMaxWidth(ratio)
+                    .height(6.dp).background(if (selectedWorker == index) colors.primary else colors.primary.copy(alpha = .65f)))
+            }
+            if (selectedWorker == index) {
+                Text(stringResource(R.string.studio_refine_process_scope) + " · " + number.format(count),
+                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                if (worker == IntelligenceWorker.AUTOMIX || worker == IntelligenceWorker.AUTOPLAY) {
+                    TextButton(onClick = if (worker == IntelligenceWorker.AUTOMIX) onAutoMix else onAutoPlay) {
+                        Text(stringResource(R.string.more))
+                    }
+                }
             }
         }
     }
