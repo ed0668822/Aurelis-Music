@@ -1,0 +1,12 @@
+<resources>
+    <string name="asi_diagnostics_mode">Diagnostik lokal</string>
+    <string name="asi_diagnostics_off">Nonaktif</string>
+    <string name="asi_diagnostics_on">Mengamati pemutar aktif</string>
+    <string name="asi_diagnostics_wait">Menunggu pemutar</string>
+    <string name="asi_audio_events">Peristiwa kemajuan audio: %1$s</string>
+    <string name="asi_buffer_events">Peristiwa buffering: %1$s</string>
+    <string name="asi_error_events">Kesalahan pemutaran: %1$s</string>
+    <string name="asi_session_only">Hanya proses saat ini; bukan metrik penyedia atau neural.</string>
+    <string name="asi_reset_events">Reset penghitung</string>
+    <string name="asi_neural_unavailable">Perutean neural menunggu persetujuan model dan penyedia.</string>
+</resources>

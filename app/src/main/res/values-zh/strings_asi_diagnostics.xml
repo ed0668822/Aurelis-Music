@@ -1,0 +1,12 @@
+<resources>
+    <string name="asi_diagnostics_mode">本地诊断</string>
+    <string name="asi_diagnostics_off">已禁用</string>
+    <string name="asi_diagnostics_on">正在观察当前播放器</string>
+    <string name="asi_diagnostics_wait">等待播放器</string>
+    <string name="asi_audio_events">音频推进事件：%1$s</string>
+    <string name="asi_buffer_events">缓冲事件：%1$s</string>
+    <string name="asi_error_events">播放错误：%1$s</string>
+    <string name="asi_session_only">仅当前进程；不是提供方或神经模型指标。</string>
+    <string name="asi_reset_events">重置计数器</string>
+    <string name="asi_neural_unavailable">神经路由正在等待模型及提供方批准。</string>
+</resources>

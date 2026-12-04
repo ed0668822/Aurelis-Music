@@ -1,0 +1,12 @@
+<resources>
+    <string name="asi_diagnostics_mode">Chẩn đoán cục bộ</string>
+    <string name="asi_diagnostics_off">Đã tắt</string>
+    <string name="asi_diagnostics_on">Đang theo dõi trình phát hoạt động</string>
+    <string name="asi_diagnostics_wait">Đang chờ trình phát</string>
+    <string name="asi_audio_events">Sự kiện tiến triển âm thanh: %1$s</string>
+    <string name="asi_buffer_events">Sự kiện bộ đệm: %1$s</string>
+    <string name="asi_error_events">Lỗi phát: %1$s</string>
+    <string name="asi_session_only">Chỉ tiến trình hiện tại; không phải chỉ số mô hình hoặc nhà cung cấp.</string>
+    <string name="asi_reset_events">Đặt lại bộ đếm</string>
+    <string name="asi_neural_unavailable">Định tuyến nơ-ron đang chờ phê duyệt mô hình và nhà cung cấp.</string>
+</resources>

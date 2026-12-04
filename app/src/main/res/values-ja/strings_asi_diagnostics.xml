@@ -1,0 +1,12 @@
+<resources>
+    <string name="asi_diagnostics_mode">ローカル診断</string>
+    <string name="asi_diagnostics_off">無効</string>
+    <string name="asi_diagnostics_on">アクティブなプレーヤーを監視中</string>
+    <string name="asi_diagnostics_wait">プレーヤーを待機中</string>
+    <string name="asi_audio_events">音声進行イベント: %1$s</string>
+    <string name="asi_buffer_events">バッファリングイベント: %1$s</string>
+    <string name="asi_error_events">再生エラー: %1$s</string>
+    <string name="asi_session_only">現在のプロセスのみ。プロバイダーやモデルの指標ではありません。</string>
+    <string name="asi_reset_events">カウンターをリセット</string>
+    <string name="asi_neural_unavailable">ニューラルルーティングはモデルとプロバイダーの承認待ちです。</string>
+</resources>

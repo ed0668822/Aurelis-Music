@@ -1,0 +1,12 @@
+<resources>
+    <string name="asi_diagnostics_mode">Yerel tanılama</string>
+    <string name="asi_diagnostics_off">Devre dışı</string>
+    <string name="asi_diagnostics_on">Etkin oynatıcı izleniyor</string>
+    <string name="asi_diagnostics_wait">Oynatıcı bekleniyor</string>
+    <string name="asi_audio_events">Ses ilerleme olayları: %1$s</string>
+    <string name="asi_buffer_events">Arabelleğe alma olayları: %1$s</string>
+    <string name="asi_error_events">Oynatma hataları: %1$s</string>
+    <string name="asi_session_only">Yalnızca mevcut süreç; sağlayıcı veya model ölçümü değildir.</string>
+    <string name="asi_reset_events">Sayaçları sıfırla</string>
+    <string name="asi_neural_unavailable">Sinir ağı yönlendirmesi model ve sağlayıcı onayını bekliyor.</string>
+</resources>

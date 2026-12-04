@@ -1,0 +1,12 @@
+<resources>
+    <string name="asi_diagnostics_mode">Lokale Diagnose</string>
+    <string name="asi_diagnostics_off">Deaktiviert</string>
+    <string name="asi_diagnostics_on">Aktiver Player wird beobachtet</string>
+    <string name="asi_diagnostics_wait">Warten auf Player</string>
+    <string name="asi_audio_events">Audiofortschritt-Ereignisse: %1$s</string>
+    <string name="asi_buffer_events">Pufferereignisse: %1$s</string>
+    <string name="asi_error_events">Wiedergabefehler: %1$s</string>
+    <string name="asi_session_only">Nur aktueller Prozess; keine Anbieter- oder Modellmetriken.</string>
+    <string name="asi_reset_events">Zähler zurücksetzen</string>
+    <string name="asi_neural_unavailable">Neuronale Auswahl wartet auf Modell- und Anbieterfreigabe.</string>
+</resources>

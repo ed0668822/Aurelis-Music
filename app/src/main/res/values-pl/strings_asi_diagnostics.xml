@@ -1,0 +1,12 @@
+<resources>
+    <string name="asi_diagnostics_mode">Diagnostyka lokalna</string>
+    <string name="asi_diagnostics_off">Wyłączona</string>
+    <string name="asi_diagnostics_on">Obserwacja aktywnego odtwarzacza</string>
+    <string name="asi_diagnostics_wait">Oczekiwanie na odtwarzacz</string>
+    <string name="asi_audio_events">Zdarzenia postępu audio: %1$s</string>
+    <string name="asi_buffer_events">Zdarzenia buforowania: %1$s</string>
+    <string name="asi_error_events">Błędy odtwarzania: %1$s</string>
+    <string name="asi_session_only">Tylko bieżący proces; bez metryk dostawców i modelu.</string>
+    <string name="asi_reset_events">Wyzeruj liczniki</string>
+    <string name="asi_neural_unavailable">Routing neuronowy oczekuje na zatwierdzenie modelu i dostawców.</string>
+</resources>

@@ -1333,6 +1333,7 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onCreate() {
         super.onCreate()
+        com.music.aurelis.streamintelligence.android.AsiDiagnostics.initialize(this)
 
         if (com.music.aurelis.data.innertube.Innertube.cookie == null) {
             com.music.aurelis.data.innertube.Innertube.cookie = com.music.aurelis.auth.AuthStore(this).cookie

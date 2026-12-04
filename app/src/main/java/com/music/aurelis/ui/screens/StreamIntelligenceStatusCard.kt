@@ -16,6 +16,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.aurelis.streamintelligence.android.AsiDiagnostics
+import java.text.NumberFormat
 import androidx.compose.ui.unit.dp
 import com.music.aurelis.R
 import com.music.aurelis.streamintelligence.StreamIntelligenceBoundary
@@ -24,19 +28,29 @@ import com.music.aurelis.streamintelligence.providers.AllProviderCandidates
 @Composable
 internal fun StreamIntelligenceStatusCard(reduceMotion: Boolean) {
     val colors = MaterialTheme.colorScheme
+    val context = LocalContext.current
+    LaunchedEffect(context) { AsiDiagnostics.initialize(context) }
+    val diagnostics by AsiDiagnostics.state.collectAsStateWithLifecycle()
+    val number = remember { NumberFormat.getIntegerInstance() }
     var expanded by rememberSaveable { mutableStateOf(false) }
     val details: @Composable () -> Unit = {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.asi_pending_model), style = MaterialTheme.typography.bodyMedium)
-            Text(stringResource(R.string.asi_no_measurements), style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant)
+            if (diagnostics.enabled) {
+                Text(stringResource(R.string.asi_audio_events, number.format(diagnostics.audioAdvances)))
+                Text(stringResource(R.string.asi_buffer_events, number.format(diagnostics.bufferingEntries)))
+                Text(stringResource(R.string.asi_error_events, number.format(diagnostics.playbackErrors)))
+                Text(stringResource(R.string.asi_session_only), style = MaterialTheme.typography.labelMedium,
+                    color = colors.onSurfaceVariant)
+                TextButton(onClick = { AsiDiagnostics.reset() }) {
+                    Text(stringResource(R.string.asi_reset_events))
+                }
+            } else Text(stringResource(R.string.asi_no_measurements), color = colors.onSurfaceVariant)
             Text(stringResource(R.string.asi_providers_count,
                 AllProviderCandidates.approvedIds.size, AllProviderCandidates.candidates.size))
             Text("64 → 128 → 80 → 8 · FP32 · 19,288", style = MaterialTheme.typography.labelMedium)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Stream Intelligence", Modifier.weight(1f))
-                Switch(checked = false, onCheckedChange = null, enabled = false)
-            }
+            Text(stringResource(R.string.asi_neural_unavailable), style = MaterialTheme.typography.labelMedium,
+                color = colors.onSurfaceVariant)
         }
     }
     SettingsGroup(topSpacing = 12.dp) {
@@ -54,7 +68,17 @@ internal fun StreamIntelligenceStatusCard(reduceMotion: Boolean) {
                         style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
                 }
             }
-            Text(stringResource(R.string.asi_inactive), color = colors.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.asi_diagnostics_mode), style = MaterialTheme.typography.titleSmall)
+                    Text(stringResource(when {
+                        !diagnostics.enabled -> R.string.asi_diagnostics_off
+                        diagnostics.attached -> R.string.asi_diagnostics_on
+                        else -> R.string.asi_diagnostics_wait
+                    }), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+                }
+                Switch(checked = diagnostics.enabled, onCheckedChange = AsiDiagnostics::setEnabled)
+            }
             TextButton(onClick = { expanded = !expanded }) {
                 Text(stringResource(if (expanded) R.string.asi_hide_details else R.string.asi_show_details))
             }

@@ -1,0 +1,12 @@
+<resources>
+    <string name="asi_diagnostics_mode">로컬 진단</string>
+    <string name="asi_diagnostics_off">비활성화</string>
+    <string name="asi_diagnostics_on">활성 플레이어 관찰 중</string>
+    <string name="asi_diagnostics_wait">플레이어 대기 중</string>
+    <string name="asi_audio_events">오디오 진행 이벤트: %1$s</string>
+    <string name="asi_buffer_events">버퍼링 이벤트: %1$s</string>
+    <string name="asi_error_events">재생 오류: %1$s</string>
+    <string name="asi_session_only">현재 프로세스만 해당하며 공급자 또는 모델 지표가 아닙니다.</string>
+    <string name="asi_reset_events">카운터 초기화</string>
+    <string name="asi_neural_unavailable">신경망 라우팅은 모델 및 공급자 승인을 기다립니다.</string>
+</resources>

@@ -1,0 +1,12 @@
+<resources>
+    <string name="asi_diagnostics_mode">אבחון מקומי</string>
+    <string name="asi_diagnostics_off">מושבת</string>
+    <string name="asi_diagnostics_on">מעקב אחר הנגן הפעיל</string>
+    <string name="asi_diagnostics_wait">ממתין לנגן</string>
+    <string name="asi_audio_events">אירועי התקדמות שמע: %1$s</string>
+    <string name="asi_buffer_events">אירועי אגירה: %1$s</string>
+    <string name="asi_error_events">שגיאות השמעה: %1$s</string>
+    <string name="asi_session_only">התהליך הנוכחי בלבד; ללא מדדי ספקים או מודל.</string>
+    <string name="asi_reset_events">איפוס מונים</string>
+    <string name="asi_neural_unavailable">ניתוב עצבי ממתין לאישור המודל והספקים.</string>
+</resources>

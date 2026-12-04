@@ -1,0 +1,12 @@
+<resources>
+    <string name="asi_diagnostics_mode">การวินิจฉัยในเครื่อง</string>
+    <string name="asi_diagnostics_off">ปิดใช้งาน</string>
+    <string name="asi_diagnostics_on">กำลังสังเกตตัวเล่นที่ใช้งาน</string>
+    <string name="asi_diagnostics_wait">กำลังรอตัวเล่น</string>
+    <string name="asi_audio_events">เหตุการณ์ความคืบหน้าเสียง: %1$s</string>
+    <string name="asi_buffer_events">เหตุการณ์บัฟเฟอร์: %1$s</string>
+    <string name="asi_error_events">ข้อผิดพลาดการเล่น: %1$s</string>
+    <string name="asi_session_only">เฉพาะกระบวนการปัจจุบัน ไม่ใช่เมตริกผู้ให้บริการหรือโมเดล</string>
+    <string name="asi_reset_events">รีเซ็ตตัวนับ</string>
+    <string name="asi_neural_unavailable">การเลือกด้วยโมเดลประสาทรอการอนุมัติโมเดลและผู้ให้บริการ</string>
+</resources>

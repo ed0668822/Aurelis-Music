@@ -13,6 +13,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.DecoderReuseEvaluation
 import androidx.media3.exoplayer.analytics.AnalyticsListener
+import com.music.aurelis.streamintelligence.diagnostics.PlaybackDiagnosticEvent
 import com.music.aurelis.streamintelligence.validation.AudioValidationEngine
 import com.music.aurelis.streamintelligence.validation.Evidence
 import com.music.aurelis.streamintelligence.validation.FailureCode
@@ -32,6 +33,7 @@ internal class AsiMedia3Bridge : AnalyticsListener {
     private var player: ExoPlayer? = null
     private var handler: Handler? = null
     private var binding: Binding? = null
+    private var attachedAtMs = Long.MAX_VALUE
     private val tick = object : Runnable {
         override fun run() {
             val b = binding ?: return
@@ -50,7 +52,9 @@ internal class AsiMedia3Bridge : AnalyticsListener {
         detach()
         player = value
         handler = Handler(value.applicationLooper)
+        attachedAtMs = SystemClock.elapsedRealtime()
         value.addAnalyticsListener(this)
+        AsiDiagnostics.attached(true)
     }
 
     fun detach() {
@@ -58,6 +62,8 @@ internal class AsiMedia3Bridge : AnalyticsListener {
         player?.removeAnalyticsListener(this)
         player = null
         handler = null
+        attachedAtMs = Long.MAX_VALUE
+        AsiDiagnostics.attached(false)
     }
 
     /** Future adapter must independently validate authorization, identity, bytes and container. */
@@ -72,6 +78,17 @@ internal class AsiMedia3Bridge : AnalyticsListener {
         handler?.removeCallbacks(tick)
         binding?.validator?.fail(FailureCode.E018)
         binding = null
+    }
+
+    /** Only current active-player period; ignore stale or ambiguous callbacks. */
+    private fun diagnosticEvent(event: AnalyticsListener.EventTime, kind: PlaybackDiagnosticEvent) {
+        if (!AsiDiagnostics.state.value.enabled || event.realtimeMs < attachedAtMs) return
+        val p = player ?: return
+        if (event.mediaPeriodId == null || event.mediaPeriodId != event.currentMediaPeriodId) return
+        if (event.windowIndex !in 0 until event.timeline.windowCount) return
+        val window = event.timeline.getWindow(event.windowIndex, androidx.media3.common.Timeline.Window())
+        if (window.mediaItem.mediaId != p.currentMediaItem?.mediaId) return
+        AsiDiagnostics.record(kind)
     }
 
     private fun matched(event: AnalyticsListener.EventTime): AudioValidationEngine? {
@@ -108,10 +125,12 @@ internal class AsiMedia3Bridge : AnalyticsListener {
     }
 
     override fun onAudioPositionAdvancing(eventTime: AnalyticsListener.EventTime, playoutStartSystemTimeMs: Long) {
+        diagnosticEvent(eventTime, PlaybackDiagnosticEvent.AUDIO_ADVANCING)
         matched(eventTime)?.audioPositionAdvancing()
     }
 
     override fun onPlaybackStateChanged(eventTime: AnalyticsListener.EventTime, state: Int) {
+        if (state == Player.STATE_BUFFERING) diagnosticEvent(eventTime, PlaybackDiagnosticEvent.BUFFERING)
         val v = matched(eventTime) ?: return
         when (state) {
             Player.STATE_BUFFERING, Player.STATE_IDLE -> v.interrupted()
@@ -134,6 +153,7 @@ internal class AsiMedia3Bridge : AnalyticsListener {
     }
 
     override fun onPlayerError(eventTime: AnalyticsListener.EventTime, error: PlaybackException) {
+        diagnosticEvent(eventTime, PlaybackDiagnosticEvent.PLAYER_ERROR)
         // Do not assign a provider fault from an ambiguous renderer/network error.
         matched(eventTime)?.interrupted()
     }

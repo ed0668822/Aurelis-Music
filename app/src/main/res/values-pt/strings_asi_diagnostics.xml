@@ -1,0 +1,12 @@
+<resources>
+    <string name="asi_diagnostics_mode">Diagnóstico local</string>
+    <string name="asi_diagnostics_off">Desativado</string>
+    <string name="asi_diagnostics_on">Observando o leitor ativo</string>
+    <string name="asi_diagnostics_wait">Aguardando o leitor</string>
+    <string name="asi_audio_events">Eventos de avanço de áudio: %1$s</string>
+    <string name="asi_buffer_events">Eventos de buffering: %1$s</string>
+    <string name="asi_error_events">Erros de reprodução: %1$s</string>
+    <string name="asi_session_only">Apenas o processo atual; não são métricas de fornecedores ou do modelo.</string>
+    <string name="asi_reset_events">Redefinir contadores</string>
+    <string name="asi_neural_unavailable">O roteamento neural aguarda aprovação do modelo e dos provedores.</string>
+</resources>
