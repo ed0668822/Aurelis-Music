@@ -122,6 +122,7 @@ class SettingsNavigationInstrumentedTest {
                 click(modelLabel)
                 awaitHeading(overview)
                 awaitTextScrolling(context.getString(R.string.studio_panel_paused))
+                awaitTextScrolling(context.getString(R.string.studio_home_model_status))
                 assertFalse(hasText(instrumentation.uiAutomation.rootInActiveWindow, downloadLabel))
                 assertFalse(AppSettings.intelligenceEnabled.value)
 
