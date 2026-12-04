@@ -404,9 +404,7 @@ fun SettingsScreen(
     val listenBrainzToken by AppSettings.listenBrainzToken.collectAsStateWithLifecycle()
 
     val replayGenres by AppSettings.replayGenres.collectAsStateWithLifecycle()
-    val shareLivePresence by AppSettings.shareLivePresence.collectAsStateWithLifecycle()
-    val shareIntelligenceReports by AppSettings.shareIntelligenceReports.collectAsStateWithLifecycle()
-    val shareAccountPresence by AppSettings.shareAccountPresence.collectAsStateWithLifecycle()
+    val shareUsageData by AppSettings.shareUsageData.collectAsStateWithLifecycle()
 
     // Read here so the row can say "In a party · ABC123" rather than making
     // somebody open the screen to find out whether they are still in one.
@@ -2069,44 +2067,19 @@ fun SettingsScreen(
                     onClick = { AppSettings.setReplayGenres(!replayGenres) },
                 )
             }
-            val livePresenceTitle = stringResource(R.string.share_live_presence)
-            row(livePresenceTitle, "privacy", "presence", "sessions") {
+            val usageDataTitle = stringResource(R.string.share_usage_data)
+            row(usageDataTitle, "privacy", "presence", "sessions", "intelligence", "diagnostics", "account", "analytics") {
                 SettingsRow(
                     icon = SfIcons.BarChart,
-                    title = livePresenceTitle,
-                    subtitle = stringResource(R.string.share_live_presence_subtitle),
+                    title = usageDataTitle,
+                    subtitle = stringResource(R.string.share_usage_data_subtitle),
                     trailing = {
                         IosSwitch(
-                            checked = shareLivePresence,
-                            onCheckedChange = AppSettings::setShareLivePresence,
+                            checked = shareUsageData,
+                            onCheckedChange = AppSettings::setShareUsageData,
                         )
                     },
-                    onClick = { AppSettings.setShareLivePresence(!shareLivePresence) },
-                )
-            }
-            val intelligenceReportsTitle = stringResource(R.string.share_intelligence_reports)
-            row(intelligenceReportsTitle, "intelligence", "diagnostics", "privacy") {
-                SettingsRow(
-                    icon = SfIcons.BarChart,
-                    title = intelligenceReportsTitle,
-                    subtitle = stringResource(R.string.share_intelligence_reports_subtitle),
-                    trailing = {
-                        IosSwitch(
-                            checked = shareIntelligenceReports,
-                            onCheckedChange = AppSettings::setShareIntelligenceReports,
-                        )
-                    },
-                    onClick = { AppSettings.setShareIntelligenceReports(!shareIntelligenceReports) },
-                )
-            }
-            val accountPresenceTitle = stringResource(R.string.share_account_presence)
-            row(accountPresenceTitle, "privacy", "presence", "account") {
-                SettingsRow(
-                    icon = SfIcons.BarChart,
-                    title = accountPresenceTitle,
-                    subtitle = stringResource(R.string.share_account_presence_subtitle),
-                    trailing = { IosSwitch(checked = shareAccountPresence, onCheckedChange = AppSettings::setShareAccountPresence) },
-                    onClick = { AppSettings.setShareAccountPresence(!shareAccountPresence) },
+                    onClick = { AppSettings.setShareUsageData(!shareUsageData) },
                 )
             }
             val exportDataTitle = stringResource(R.string.export_data)

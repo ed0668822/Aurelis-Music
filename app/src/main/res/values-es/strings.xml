@@ -197,6 +197,8 @@
     <string name="appearance">Apariencia</string>
     <string name="storage">Almacenamiento</string>
     <string name="your_data">Tus datos</string>
+    <string name="share_usage_data">Enviar datos de uso</string>
+    <string name="share_usage_data_subtitle">Comparte actividad, diagnósticos técnicos y un ID criptográfico del perfil. Sin canciones, búsquedas ni credenciales. Los totales históricos se conservan.</string>
     <string name="share_intelligence_reports">Compartir diagnósticos de Intelligence</string>
     <string name="share_intelligence_reports_subtitle">Envía recuentos de uso y resultados técnicos al panel administrativo cuando la presencia en vivo está activa. No se envían búsquedas, canciones ni historial musical.</string>
     <string name="share_live_presence">Incluir mi sesión en el contador en vivo</string>

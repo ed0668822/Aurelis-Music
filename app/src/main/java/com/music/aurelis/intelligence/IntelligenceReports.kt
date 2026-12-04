@@ -26,7 +26,7 @@ internal object IntelligenceReports {
         val errors = mutableMapOf<IntelligenceReportError, Int>()
     }
 
-    private fun allowed() = AppSettings.shareIntelligenceReports.value && AppSettings.shareLivePresence.value
+    private fun allowed() = AppSettings.shareUsageData.value
 
     @Synchronized
     fun clear() {

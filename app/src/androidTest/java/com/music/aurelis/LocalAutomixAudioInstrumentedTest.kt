@@ -121,9 +121,9 @@ class LocalAutomixAudioInstrumentedTest {
     @Test fun playbackServiceAdvancesThroughLocalWav() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val audio = File.createTempFile("local-playback", ".wav", context.cacheDir)
-        val oldPresence = AppSettings.shareLivePresence.value
+        val oldPresence = AppSettings.shareUsageData.value
         try {
-            AppSettings.setShareLivePresence(false)
+            AppSettings.setShareUsageData(false)
             audio.writeBytes(wave(8_000 * 10))
             val uri = Uri.fromFile(audio).toString()
             val song = Song(uri, "Local playback test", "Aurelis", null, localUri = uri)
@@ -160,7 +160,7 @@ class LocalAutomixAudioInstrumentedTest {
                 }
             }
         } finally {
-            AppSettings.setShareLivePresence(oldPresence)
+            AppSettings.setShareUsageData(oldPresence)
             audio.delete()
         }
     }

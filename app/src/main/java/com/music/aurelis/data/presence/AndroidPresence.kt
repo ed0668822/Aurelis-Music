@@ -111,8 +111,7 @@ internal object AndroidPresence {
                 var retryAt = 0L
                 var refreshAt = 0L
                 while (true) {
-                    val allowed = session.value != null && AppSettings.shareLivePresence.value &&
-                        AppSettings.shareAccountPresence.value
+                    val allowed = session.value != null && AppSettings.shareUsageData.value
                     val local = if (allowed) withContext(Dispatchers.IO) { localIdentity() } else LocalIdentity(false)
                     if (cachedIdentity != local.stableId) {
                         cachedIdentity = local.stableId
@@ -121,7 +120,7 @@ internal object AndroidPresence {
                         refreshAt = 0L
                     }
                     val now = SystemClock.elapsedRealtime()
-                    if (local.stableId != null && now >= retryAt && now >= refreshAt) {
+                    if (local.stableId != null && AppSettings.shareUsageData.value && now >= retryAt && now >= refreshAt) {
                         val result = withContext(Dispatchers.IO) { PrivateAccountIdentity.derive(client, local.stableId) }
                         cachedIn = result
                         retryAt = now + 60_000L
@@ -131,14 +130,14 @@ internal object AndroidPresence {
                     delay(10_000L)
                 }
             }.distinctUntilChanged()
-            combine(session, AppSettings.shareLivePresence, AppSettings.shareAccountPresence, accountUpdates) { id, enabled, consent, candidate ->
-                id.takeIf { enabled } to if (consent && enabled) candidate else AccountPresence(false)
+            combine(session, AppSettings.shareUsageData, accountUpdates) { id, enabled, candidate ->
+                id.takeIf { enabled } to if (enabled) candidate else AccountPresence(false)
             }.distinctUntilChanged().collectLatest { (id, candidate) ->
                 if (id == null) return@collectLatest
 
                 val installation = withContext(Dispatchers.IO) { context?.applicationContext?.let(::installationId) }
                 var retryMs = INITIAL_RETRY_MS
-                while (isActive) {
+                while (isActive && AppSettings.shareUsageData.value) {
                     val startedAt = SystemClock.elapsedRealtime()
                     val retryAfterMs = keepConnectionOpen(context, id, installation, candidate)
                     if (SystemClock.elapsedRealtime() - startedAt >= MAX_RETRY_MS) {
@@ -196,7 +195,7 @@ internal object AndroidPresence {
         var checkedRankingRelease = false
         suspend fun sendIntelligenceReport() {
             if (!reportCapability.isCompleted || installation == null || context == null ||
-                !AppSettings.shareIntelligenceReports.value || !AppSettings.shareLivePresence.value
+                !AppSettings.shareUsageData.value
             ) return
             if (!checkedRankingRelease) {
                 ApprovedRankingStore.refresh(context)
@@ -209,6 +208,7 @@ internal object AndroidPresence {
             opened.await()
             while (isActive) {
                 delay(PING_INTERVAL_MS)
+                if (!AppSettings.shareUsageData.value) break
                 if (!socket.send("ping") || withTimeoutOrNull(PONG_TIMEOUT_MS) { pong.receive() } == null) {
                     socket.cancel()
                     disconnected.complete(0L)
@@ -226,7 +226,7 @@ internal object AndroidPresence {
         } finally {
             keepalive.cancel()
             initialReport.cancel()
-            if (!opened.isCompleted || !socket.close(1000, null)) socket.cancel()
+            if (!AppSettings.shareUsageData.value || !opened.isCompleted || !socket.close(1000, null)) socket.cancel()
         }
     }
 }

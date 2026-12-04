@@ -266,6 +266,8 @@
     <string name="appearance">Appearance</string>
     <string name="storage">Storage</string>
     <string name="your_data">Your data</string>
+    <string name="share_usage_data" tools:ignore="MissingTranslation">Send usage data</string>
+    <string name="share_usage_data_subtitle" tools:ignore="MissingTranslation">Shares session activity, technical diagnostics and a cryptographic profile ID. No songs, searches or credentials. Historical totals remain.</string>
     <string name="share_intelligence_reports">Share Intelligence diagnostics</string>
     <string name="share_intelligence_reports_subtitle">Send feature counts and technical outcomes to the admin dashboard while live presence is enabled. No searches, songs or listening history are sent.</string>
     <string name="share_live_presence">Include my session in the live count</string>

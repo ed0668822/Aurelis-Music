@@ -710,9 +710,7 @@ object AppSettings {
      * quarter of the page exist; off, the genre chart simply isn't drawn.
      */
     val replayGenres = MutableStateFlow(true)
-    val shareLivePresence = MutableStateFlow(true)
-    val shareIntelligenceReports = MutableStateFlow(false)
-    val shareAccountPresence = MutableStateFlow(true)
+    val shareUsageData = MutableStateFlow(true)
 
     // ── Library ─────────────────────────────────────────────────────────────
 
@@ -1208,9 +1206,15 @@ object AppSettings {
         listenBrainzPrimaryArtistOnly.value = prefs.getBoolean(KEY_LISTENBRAINZ_PRIMARY_ARTIST_ONLY, false)
         spotifySpdcToken.value = runCatching { spotifySessionPrefs?.getString(KEY_SPOTIFY_SPDC_TOKEN, null) }.getOrNull().orEmpty()
         replayGenres.value = prefs.getBoolean(KEY_REPLAY_GENRES, true)
-        shareLivePresence.value = prefs.getBoolean(KEY_SHARE_LIVE_PRESENCE, true)
-        shareIntelligenceReports.value = prefs.getBoolean(KEY_SHARE_INTELLIGENCE_REPORTS, false)
-        shareAccountPresence.value = prefs.getBoolean(KEY_SHARE_ACCOUNT_PRESENCE, true)
+        // Default on for new installs, but never override an explicit legacy opt-out.
+        val usageDataEnabled = if (prefs.contains(KEY_SHARE_USAGE_DATA)) {
+            prefs.getBoolean(KEY_SHARE_USAGE_DATA, true)
+        } else {
+            listOf(KEY_SHARE_LIVE_PRESENCE, KEY_SHARE_INTELLIGENCE_REPORTS, KEY_SHARE_ACCOUNT_PRESENCE)
+                .all { key -> prefs.getBoolean(key, true) }
+                .also { prefs.edit().putBoolean(KEY_SHARE_USAGE_DATA, it).apply() }
+        }
+        shareUsageData.value = usageDataEnabled
         filterNonMusicAudio.value = prefs.getBoolean(KEY_FILTER_NON_MUSIC_AUDIO, false)
         localMusicTab.value = prefs.getString(KEY_LOCAL_MUSIC_TAB, "SONGS")
             ?.takeIf { it in setOf("SONGS", "ARTISTS", "ALBUMS", "PLAYLISTS", "FOLDERS") }
@@ -2203,21 +2207,10 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_DISCORD_INFO_DISMISSED, value).apply()
     }
 
-    fun setShareAccountPresence(value: Boolean) {
-        shareAccountPresence.value = value
-        prefs.edit().putBoolean(KEY_SHARE_ACCOUNT_PRESENCE, value).apply()
-    }
-
-    fun setShareIntelligenceReports(value: Boolean) {
-        shareIntelligenceReports.value = value
+    fun setShareUsageData(value: Boolean) {
+        shareUsageData.value = value
         if (!value) com.music.aurelis.intelligence.IntelligenceReports.clear()
-        prefs.edit().putBoolean(KEY_SHARE_INTELLIGENCE_REPORTS, value).apply()
-    }
-
-    fun setShareLivePresence(value: Boolean) {
-        shareLivePresence.value = value
-        if (!value) com.music.aurelis.intelligence.IntelligenceReports.clear()
-        prefs.edit().putBoolean(KEY_SHARE_LIVE_PRESENCE, value).apply()
+        prefs.edit().putBoolean(KEY_SHARE_USAGE_DATA, value).apply()
     }
 
     fun setReplayGenres(value: Boolean) {
@@ -2655,6 +2648,7 @@ object AppSettings {
     private const val KEY_PRIORITIZE_SYLLABLE_SYNC = "prioritize_syllable_sync"
     private const val KEY_PAXSENIX_API_KEY = "paxsenix_api_key"
     private const val KEY_REPLAY_GENRES = "replay_genres"
+    private const val KEY_SHARE_USAGE_DATA = "share_usage_data"
     private const val KEY_SHARE_INTELLIGENCE_REPORTS = "share_intelligence_reports"
     private const val KEY_SHARE_LIVE_PRESENCE = "share_live_presence"
     private const val KEY_SHARE_ACCOUNT_PRESENCE = "share_account_presence"

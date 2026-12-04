@@ -37,13 +37,13 @@ class SettingsNavigationInstrumentedTest {
         val oldGlass = AppSettings.liquidGlass.value
         val oldBlur = AppSettings.reduceDynamicBlur.value
         val oldMotion = AppSettings.reduceAnimation.value
-        val oldPresence = AppSettings.shareLivePresence.value
+        val oldPresence = AppSettings.shareUsageData.value
         instrumentation.runOnMainSync {
             AppSettings.onboardingComplete.value = true
             AppSettings.liquidGlass.value = true
             AppSettings.reduceDynamicBlur.value = false
             AppSettings.reduceAnimation.value = false
-            AppSettings.shareLivePresence.value = false
+            AppSettings.shareUsageData.value = false
         }
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -66,7 +66,7 @@ class SettingsNavigationInstrumentedTest {
                 AppSettings.liquidGlass.value = oldGlass
                 AppSettings.reduceDynamicBlur.value = oldBlur
                 AppSettings.reduceAnimation.value = oldMotion
-                AppSettings.shareLivePresence.value = oldPresence
+                AppSettings.shareUsageData.value = oldPresence
             }
         }
     }
@@ -75,10 +75,10 @@ class SettingsNavigationInstrumentedTest {
     fun opensIntelligenceWithoutStartingDownload() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val oldOnboarding = AppSettings.onboardingComplete.value
-        val oldPresence = AppSettings.shareLivePresence.value
+        val oldPresence = AppSettings.shareUsageData.value
         instrumentation.runOnMainSync {
             AppSettings.onboardingComplete.value = true
-            AppSettings.shareLivePresence.value = false
+            AppSettings.shareUsageData.value = false
         }
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -197,7 +197,7 @@ class SettingsNavigationInstrumentedTest {
         } finally {
             instrumentation.runOnMainSync {
                 AppSettings.onboardingComplete.value = oldOnboarding
-                AppSettings.shareLivePresence.value = oldPresence
+                AppSettings.shareUsageData.value = oldPresence
             }
         }
     }
@@ -267,10 +267,10 @@ class SettingsNavigationInstrumentedTest {
     fun showsLocalMusicInsideLibraryWithoutSecondSearch() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val oldOnboarding = AppSettings.onboardingComplete.value
-        val oldPresence = AppSettings.shareLivePresence.value
+        val oldPresence = AppSettings.shareUsageData.value
         instrumentation.runOnMainSync {
             AppSettings.onboardingComplete.value = true
-            AppSettings.shareLivePresence.value = false
+            AppSettings.shareUsageData.value = false
         }
         try {
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -298,7 +298,7 @@ class SettingsNavigationInstrumentedTest {
         } finally {
             instrumentation.runOnMainSync {
                 AppSettings.onboardingComplete.value = oldOnboarding
-                AppSettings.shareLivePresence.value = oldPresence
+                AppSettings.shareUsageData.value = oldPresence
             }
         }
     }
