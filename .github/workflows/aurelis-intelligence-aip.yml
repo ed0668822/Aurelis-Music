@@ -88,12 +88,13 @@ jobs:
           curl -fsSL --retry 2 --max-time 60 'https://raw.githubusercontent.com/MTG/mtg-jamendo-dataset/cafd8e20c265ed84f1e61f1c875327971f43a62f/data/download/raw_30s_audio-low_sha256_tars.txt' -o work/jamendo/sha256_tars.txt
       - name: Install free CPU training tools
         run: |
-          python -m pip install 'numpy==1.26.4' 'scipy==1.13.1' 'onnx==1.17.0' 'onnxruntime==1.20.1' 'kagglesdk==0.1.38' 'git+https://github.com/Kaggle/kaggle-cli.git@74904f95726eeeea87313d0d9c11a46590657ec8'
+          python -m pip install 'numpy==1.26.4' 'scipy==1.13.1' 'imageio-ffmpeg==0.6.0' 'onnx==1.17.0' 'onnxruntime==1.20.1' 'kagglesdk==0.1.38' 'git+https://github.com/Kaggle/kaggle-cli.git@74904f95726eeeea87313d0d9c11a46590657ec8'
           python -m pip install 'torch==2.6.0' --index-url https://download.pytorch.org/whl/cpu
-          if ! command -v ffmpeg >/dev/null 2>&1; then
-            sudo apt-get update -qq
-            sudo apt-get install -y --no-install-recommends ffmpeg
-          fi
+          mkdir -p "$RUNNER_TEMP/aurelis-audio-bin"
+          ffmpeg=$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')
+          ln -s "$ffmpeg" "$RUNNER_TEMP/aurelis-audio-bin/ffmpeg"
+          echo "$RUNNER_TEMP/aurelis-audio-bin" >> "$GITHUB_PATH"
+          "$ffmpeg" -version
       - name: Train own heads and compare against the approved ranker
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
