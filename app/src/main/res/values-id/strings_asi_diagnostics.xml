@@ -9,4 +9,8 @@
     <string name="asi_session_only">Hanya proses saat ini; bukan metrik penyedia atau neural.</string>
     <string name="asi_reset_events">Reset penghitung</string>
     <string name="asi_neural_unavailable">Perutean neural menunggu persetujuan model dan penyedia.</string>
+    <string name="asi_pilot_capture">Uji coba observasi</string>
+    <string name="asi_pilot_export">Ekspor draf lokal</string>
+    <string name="asi_pilot_clear">Hapus pembelajaran dan draf ASI</string>
+    <string name="asi_pilot_confirm">Hapus pengalaman dan draf ASI di perangkat ini?</string>
 </resources>

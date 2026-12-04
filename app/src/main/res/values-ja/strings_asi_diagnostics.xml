@@ -9,4 +9,8 @@
     <string name="asi_session_only">現在のプロセスのみ。プロバイダーやモデルの指標ではありません。</string>
     <string name="asi_reset_events">カウンターをリセット</string>
     <string name="asi_neural_unavailable">ニューラルルーティングはモデルとプロバイダーの承認待ちです。</string>
+    <string name="asi_pilot_capture">観測パイロット</string>
+    <string name="asi_pilot_export">ローカルの下書きをエクスポート</string>
+    <string name="asi_pilot_clear">ASI の学習データと下書きを消去</string>
+    <string name="asi_pilot_confirm">この端末の ASI の経験と下書きを消去しますか？</string>
 </resources>

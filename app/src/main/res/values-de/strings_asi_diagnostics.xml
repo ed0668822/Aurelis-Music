@@ -9,4 +9,8 @@
     <string name="asi_session_only">Nur aktueller Prozess; keine Anbieter- oder Modellmetriken.</string>
     <string name="asi_reset_events">Zähler zurücksetzen</string>
     <string name="asi_neural_unavailable">Neuronale Auswahl wartet auf Modell- und Anbieterfreigabe.</string>
+    <string name="asi_pilot_capture">Beobachtungspilot</string>
+    <string name="asi_pilot_export">Lokalen Entwurf exportieren</string>
+    <string name="asi_pilot_clear">ASI-Lerndaten und Entwürfe löschen</string>
+    <string name="asi_pilot_confirm">Auf diesem Gerät gespeicherte ASI-Erfahrungen und Entwürfe löschen?</string>
 </resources>

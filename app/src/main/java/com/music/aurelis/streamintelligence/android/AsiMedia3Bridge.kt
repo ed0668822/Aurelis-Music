@@ -5,6 +5,8 @@
 
 package com.music.aurelis.streamintelligence.android
 
+import com.music.aurelis.streamintelligence.learning.LearningFeedback
+import com.music.aurelis.streamintelligence.learning.PilotSample
 import android.os.Handler
 import android.os.SystemClock
 import androidx.media3.common.Format
@@ -29,6 +31,9 @@ internal class AsiMedia3Bridge : AnalyticsListener {
         val periodId: Any,
         val sinceMs: Long,
         val validator: AudioValidationEngine,
+        val pilot: PilotSample?,
+        val learning: LearningFeedback.Attempt?,
+        val resolutionLatencyMs: Int,
     )
     private var player: ExoPlayer? = null
     private var handler: Handler? = null
@@ -67,10 +72,19 @@ internal class AsiMedia3Bridge : AnalyticsListener {
     }
 
     /** Future adapter must independently validate authorization, identity, bytes and container. */
-    fun bind(mediaId: String, mediaPeriodId: Any, validator: AudioValidationEngine) {
+    fun bind(
+        mediaId: String,
+        mediaPeriodId: Any,
+        validator: AudioValidationEngine,
+        pilot: PilotSample? = null,
+        learning: LearningFeedback.Attempt? = null,
+        resolutionLatencyMs: Int = 0,
+    ) {
+        require(resolutionLatencyMs in 0..60_000)
         check(player?.currentMediaItem?.mediaId == mediaId)
         clearBinding()
-        binding = Binding(mediaId, mediaPeriodId, SystemClock.elapsedRealtime(), validator)
+        binding = Binding(mediaId, mediaPeriodId, SystemClock.elapsedRealtime(), validator,
+            pilot, learning, resolutionLatencyMs)
         handler?.post(tick)
     }
 
@@ -136,7 +150,8 @@ internal class AsiMedia3Bridge : AnalyticsListener {
             Player.STATE_BUFFERING, Player.STATE_IDLE -> v.interrupted()
             Player.STATE_ENDED -> {
                 v.finish()
-                handler?.removeCallbacks(tick)
+                binding?.let { AsiPilot.finish(it.pilot, it.learning, v.snapshot(), it.resolutionLatencyMs) }
+                clearBinding()
             }
         }
     }

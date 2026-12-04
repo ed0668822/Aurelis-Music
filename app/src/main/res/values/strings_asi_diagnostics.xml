@@ -9,4 +9,8 @@
     <string name="asi_session_only">Current process only; not provider or neural metrics.</string>
     <string name="asi_reset_events">Reset counters</string>
     <string name="asi_neural_unavailable">Neural routing remains unavailable until model and provider approval.</string>
+    <string name="asi_pilot_capture">Observation pilot</string>
+    <string name="asi_pilot_export">Export local draft</string>
+    <string name="asi_pilot_clear">Clear ASI learning and drafts</string>
+    <string name="asi_pilot_confirm">Erase ASI experiences and drafts stored on this device?</string>
 </resources>

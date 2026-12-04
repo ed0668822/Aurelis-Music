@@ -62,7 +62,11 @@ internal object AcousticRankingActivity {
     enum class Outcome { COMPLETED, FALLBACK, FAILED }
 
     data class Analysis(val finishedAtMs: Long, val durationMs: Double)
-    data class Snapshot(val lastAnalysis: Analysis? = null, val outcome: Outcome? = null)
+    data class Snapshot(
+        val lastAnalysis: Analysis? = null,
+        val outcome: Outcome? = null,
+        val fallbackReason: ApprovedAcousticModel.FallbackReason? = null,
+    )
 
     private val mutable = MutableStateFlow(Snapshot())
     val state = mutable.asStateFlow()
@@ -71,8 +75,8 @@ internal object AcousticRankingActivity {
         mutable.value = Snapshot(Analysis(System.currentTimeMillis(), durationMs), Outcome.COMPLETED)
     }
 
-    fun endedWithoutRanking(outcome: Outcome) {
-        mutable.update { it.copy(outcome = outcome) }
+    fun endedWithoutRanking(outcome: Outcome, reason: ApprovedAcousticModel.FallbackReason? = null) {
+        mutable.update { it.copy(outcome = outcome, fallbackReason = reason) }
     }
 }
 
@@ -1068,8 +1072,9 @@ class TrackAnalyzer internal constructor(
                                 context.getSystemService(android.os.BatteryManager::class.java)?.isCharging == true
                             val threads = ApprovedAcousticModel.selectedThreads(context, if (charging) 4 else 2)
                             val started = SystemClock.elapsedRealtimeNanos()
+                            var reason = ApprovedAcousticModel.FallbackReason.SOURCE_UNAVAILABLE
                             val ranked = source?.use {
-                                ApprovedAcousticModel.analyze(context, it.open, ::abort, threads)
+                                ApprovedAcousticModel.analyze(context, it.open, ::abort, threads) { cause -> reason = cause }
                             }.orEmpty()
                             val elapsedMs = (SystemClock.elapsedRealtimeNanos() - started) / 1_000_000.0
                             if (ranked.isNotEmpty() && !abort() && matches()) {
@@ -1081,8 +1086,8 @@ class TrackAnalyzer internal constructor(
                                 }
                                 IntelligenceCore.record(IntelligenceWorker.AUDIO)
                                 AcousticRankingActivity.completed(elapsedMs)
-                            } else if (source != null && ranked.isEmpty() && !abort()) {
-                                AcousticRankingActivity.endedWithoutRanking(AcousticRankingActivity.Outcome.FALLBACK)
+                            } else if (ranked.isEmpty() && !abort()) {
+                                AcousticRankingActivity.endedWithoutRanking(AcousticRankingActivity.Outcome.FALLBACK, reason)
                             }
                         } else {
                             ApprovedAcousticModel.releaseIdle()

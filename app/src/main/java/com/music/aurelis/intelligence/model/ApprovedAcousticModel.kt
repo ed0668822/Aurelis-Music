@@ -133,15 +133,21 @@ internal object ApprovedAcousticModel {
         }
     }
 
+    enum class FallbackReason { MODEL_MISSING, BUSY, RANKER_SESSION, WORKER_BUDGET, ENCODER_SESSION,
+        SOURCE_UNAVAILABLE, DECODE, WINDOW, TENSOR, INFERENCE, IO, NATIVE }
+
     fun analyze(
         context: Context,
         openSource: () -> MediaDataSource?,
         abort: () -> Boolean,
         threads: Int = selectedThreads(context, 2),
+        onFallback: (FallbackReason) -> Unit = {},
     ): List<Float> {
         if (Looper.myLooper() == Looper.getMainLooper() || abort()) return emptyList()
         val model = ApprovedRankingStore.file(context)
-        if (!model.isFile || !lock.tryLock()) {
+        val missing = !model.isFile
+        if (missing || !lock.tryLock()) {
+            onFallback(if (missing) FallbackReason.MODEL_MISSING else FallbackReason.BUSY)
             IntelligenceReports.record("inference", fallback = true)
             return emptyList()
         }
@@ -150,19 +156,19 @@ internal object ApprovedAcousticModel {
             val head = ranker ?: BalancedMusicRanker.open(model, threads)?.also {
                 ranker = it
                 IntelligenceReports.record("model_load", verifiedModel = true)
-            } ?: return fallback()
-            val features = encode(context, openSource, abort, threads) ?: return fallback()
+            } ?: return fallback().also { onFallback(FallbackReason.RANKER_SESSION) }
+            val features = encode(context, openSource, abort, threads, onFallback) ?: return fallback()
             if (abort()) emptyList() else head.embedding(features)?.also {
                 AndroidFusionCore.observeApproved(context, it)
-            }?.toList() ?: fallback()
+            }?.toList() ?: fallback().also { onFallback(FallbackReason.TENSOR) }
         } catch (_: OrtException) {
-            fallback(IntelligenceReportError.INFERENCE_FAILED)
+            fallback(IntelligenceReportError.INFERENCE_FAILED).also { onFallback(FallbackReason.INFERENCE) }
         } catch (_: IOException) {
-            fallback(IntelligenceReportError.IO)
+            fallback(IntelligenceReportError.IO).also { onFallback(FallbackReason.IO) }
         } catch (_: ErrnoException) {
-            fallback(IntelligenceReportError.IO)
+            fallback(IntelligenceReportError.IO).also { onFallback(FallbackReason.IO) }
         } catch (_: LinkageError) {
-            fallback(IntelligenceReportError.UNSUPPORTED)
+            fallback(IntelligenceReportError.UNSUPPORTED).also { onFallback(FallbackReason.NATIVE) }
         } finally {
             lock.unlock()
         }
@@ -178,26 +184,33 @@ internal object ApprovedAcousticModel {
         openSource: () -> MediaDataSource?,
         abort: () -> Boolean,
         threads: Int,
+        onFallback: (FallbackReason) -> Unit = {},
     ): FloatArray? {
+        fun reject(reason: FallbackReason): FloatArray? {
+            onFallback(reason)
+            return null
+        }
         val slots = IntelligenceComputeBudget.reserveUpTo(threads)
         if (slots < threads) {
             if (slots > 0) IntelligenceComputeBudget.release(slots)
-            return null
+            return reject(FallbackReason.WORKER_BUDGET)
         }
         try {
             val environment = OrtEnvironment.getEnvironment()
-            val session = encoder ?: openEncoder(context, environment, threads)?.also { encoder = it } ?: return null
+            val session = encoder ?: openEncoder(context, environment, threads)?.also { encoder = it } ?: return reject(FallbackReason.ENCODER_SESSION)
             val mean = FloatArray(256)
             for (start in listOf(0.0, 15.0)) {
                 if (abort()) return null
-                val decoded = openSource()?.use { AudioDecoder.decodeRegion(it, start, start + 10.0, abort) }
-                    ?: return null
-                if (kotlin.math.abs(decoded.second - start) > 0.10) return null
-                val mono = TrackFeatures.resample(decoded.first.samples, decoded.first.sampleRate, RATE.toDouble()) ?: return null
-                if (mono.size < SAMPLES) return null
+                val source = openSource() ?: return reject(FallbackReason.SOURCE_UNAVAILABLE)
+                val decoded = source.use { AudioDecoder.decodeRegion(it, start, start + 10.0, abort) }
+                    ?: return reject(FallbackReason.DECODE)
+                if (kotlin.math.abs(decoded.second - start) > 0.10) return reject(FallbackReason.WINDOW)
+                val mono = TrackFeatures.resample(decoded.first.samples, decoded.first.sampleRate, RATE.toDouble())
+                    ?: return reject(FallbackReason.WINDOW)
+                if (mono.size < SAMPLES) return reject(FallbackReason.WINDOW)
                 val waveform = FloatArray(SAMPLES) { mono[it].coerceIn(-1f, 1f) }
-                if (waveform.any { !it.isFinite() }) return null
-                val row = embed(environment, session, waveform) ?: return null
+                if (waveform.any { !it.isFinite() }) return reject(FallbackReason.TENSOR)
+                val row = embed(environment, session, waveform) ?: return reject(FallbackReason.TENSOR)
                 for (index in mean.indices) mean[index] += .5f * row[index]
             }
             return mean

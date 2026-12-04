@@ -3,6 +3,14 @@
 
 package com.music.aurelis.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.music.aurelis.streamintelligence.android.AsiPilot
+import com.music.aurelis.ui.components.IosSwitch
 import android.text.format.Formatter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -105,6 +113,16 @@ internal fun StudioStreamActivity(reduceMotion: Boolean) {
         diagnostics.attached -> R.string.asi_diagnostics_on
         else -> R.string.asi_diagnostics_wait
     }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(context.applicationContext) { AsiPilot.initialize(context.applicationContext) }
+    val pilot by AsiPilot.state.collectAsStateWithLifecycle()
+    var confirmClear by rememberSaveable { mutableStateOf(false) }
+    var exported by remember { mutableStateOf<Boolean?>(null) }
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/x-ndjson")) { uri ->
+        if (uri != null) scope.launch {
+            exported = try { AsiPilot.export(context, uri) } catch (_: IOException) { false }
+        }
+    }
     StudioEngineCard(
         title = stringResource(R.string.studio_refine_asi),
         reduceMotion = reduceMotion,
@@ -125,5 +143,36 @@ internal fun StudioStreamActivity(reduceMotion: Boolean) {
         RowDivider()
         SettingsRow(title = stringResource(R.string.asi_providers_count,
             AllProviderCandidates.approvedIds.size, AllProviderCandidates.candidates.size), subtitleMaxLines = Int.MAX_VALUE)
+        RowDivider()
+        SettingsRow(
+            title = stringResource(R.string.asi_pilot_capture),
+            checked = pilot.enabled,
+            trailing = { IosSwitch(checked = pilot.enabled, onCheckedChange = null) },
+            onClick = { scope.launch { AsiPilot.setEnabled(!pilot.enabled) } },
+        )
+        RowDivider()
+        SettingsRow(
+            title = stringResource(R.string.asi_pilot_export),
+            enabled = pilot.enabled && pilot.drafts > 0,
+            subtitle = number.format(pilot.drafts),
+            value = exported?.let { stringResource(if (it) R.string.done else R.string.failed) },
+            onClick = { export.launch("asi-pilot-draft.jsonl") },
+        )
+        RowDivider()
+        SettingsRow(title = stringResource(R.string.asi_pilot_clear), onClick = { confirmClear = true })
     }
+    if (confirmClear) AlertDialog(
+        onDismissRequest = { confirmClear = false },
+        title = { Text(stringResource(R.string.asi_pilot_clear)) },
+        text = { Text(stringResource(R.string.asi_pilot_confirm)) },
+        confirmButton = {
+            TextButton(onClick = {
+                confirmClear = false
+                scope.launch { AsiPilot.clear(confirmed = true) }
+            }) { Text(stringResource(R.string.clear)) }
+        },
+        dismissButton = {
+            TextButton(onClick = { confirmClear = false }) { Text(stringResource(R.string.cancel)) }
+        },
+    )
 }

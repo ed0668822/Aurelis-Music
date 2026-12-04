@@ -9,4 +9,8 @@
     <string name="asi_session_only">현재 프로세스만 해당하며 공급자 또는 모델 지표가 아닙니다.</string>
     <string name="asi_reset_events">카운터 초기화</string>
     <string name="asi_neural_unavailable">신경망 라우팅은 모델 및 공급자 승인을 기다립니다.</string>
+    <string name="asi_pilot_capture">관측 파일럿</string>
+    <string name="asi_pilot_export">로컬 초안 내보내기</string>
+    <string name="asi_pilot_clear">ASI 학습 데이터 및 초안 삭제</string>
+    <string name="asi_pilot_confirm">이 기기에 저장된 ASI 경험과 초안을 삭제하시겠습니까?</string>
 </resources>

@@ -3,6 +3,7 @@
 
 package com.music.aurelis.streamintelligence.orchestration
 
+import kotlinx.coroutines.CompletableDeferred
 import com.music.aurelis.streamintelligence.api.*
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
@@ -26,33 +27,69 @@ fun interface AttemptObserver {
 }
 
 /** Conventional routing only. No network implementation, ONNX, telemetry or app wiring. */
+/** Can reorder only the candidates already admitted by the registry and access policy. */
+fun interface ProviderPreference {
+    suspend fun order(authorizedIds: List<String>): List<String>
+}
+
 class StreamOrchestrator(
     private val registry: ProviderRegistry,
     private val budget: RequestBudget = RequestBudget(),
     private val accessPolicy: AccessPolicy = AccessPolicy.DENY_ALL,
     private val observer: AttemptObserver = AttemptObserver {},
     private val monotonicMs: () -> Long = { System.nanoTime() / 1_000_000L },
+    private val preference: ProviderPreference? = null,
 ) {
     private val permits = Semaphore(budget.maxConcurrentRequests)
 
+    private val inFlight = mutableMapOf<AudioRequest, CompletableDeferred<Resolution>>()
+
     suspend fun resolve(request: AudioRequest): Resolution =
         withTimeoutOrNull(budget.totalTimeoutMs) {
-            permits.withPermit { resolveSequentially(request) }
+            val owned = CompletableDeferred<Resolution>()
+            val flight = synchronized(inFlight) { inFlight.getOrPut(request) { owned } }
+            if (flight !== owned) {
+                val result = flight.await()
+                return@withTimeoutOrNull if (result is Resolution.Candidate && !permitted(request, result.providerId))
+                    Resolution.Failed(FailureReason.NOT_AUTHORIZED) else result
+            }
+            try {
+                permits.withPermit { resolveSequentially(request) }.also { owned.complete(it) }
+            } finally {
+                owned.complete(Resolution.Cancelled)
+                synchronized(inFlight) { inFlight.remove(request) }
+            }
         } ?: Resolution.Failed(FailureReason.TIMEOUT)
+
+    private fun permitted(request: AudioRequest, id: String): Boolean =
+        try {
+            accessPolicy.permits(request, id)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
 
     private suspend fun resolveSequentially(request: AudioRequest): Resolution {
         var last = Resolution.Failed(FailureReason.NOT_AUTHORIZED)
         var attempts = 0
-        for (entry in registry.eligible(request.serviceId)) {
+        val conventional = registry.eligible(request.serviceId).filter { permitted(request, it.id) }
+        val requestedOrder = try {
+            preference?.order(conventional.map { it.id })
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        } catch (_: LinkageError) {
+            null
+        }
+        val byId = conventional.associateBy { it.id }
+        val eligible = if (requestedOrder != null && requestedOrder.size == byId.size &&
+            requestedOrder.toSet() == byId.keys
+        ) requestedOrder.map(byId::getValue) else conventional
+        for (entry in eligible) {
             if (attempts >= budget.maxAttempts) break
-            val allowed = try {
-                accessPolicy.permits(request, entry.id)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                false
-            }
-            if (!allowed) continue
+            if (!permitted(request, entry.id)) continue
             attempts++
             val started = monotonicMs()
             val result = try {

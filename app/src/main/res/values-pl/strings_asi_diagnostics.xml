@@ -9,4 +9,8 @@
     <string name="asi_session_only">Tylko bieżący proces; bez metryk dostawców i modelu.</string>
     <string name="asi_reset_events">Wyzeruj liczniki</string>
     <string name="asi_neural_unavailable">Routing neuronowy oczekuje na zatwierdzenie modelu i dostawców.</string>
+    <string name="asi_pilot_capture">Pilotaż obserwacji</string>
+    <string name="asi_pilot_export">Eksportuj lokalny szkic</string>
+    <string name="asi_pilot_clear">Wyczyść dane uczenia i szkice ASI</string>
+    <string name="asi_pilot_confirm">Usunąć doświadczenia i szkice ASI zapisane na tym urządzeniu?</string>
 </resources>

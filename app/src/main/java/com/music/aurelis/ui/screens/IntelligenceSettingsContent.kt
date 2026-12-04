@@ -31,6 +31,7 @@ internal enum class IntelligenceSettingsPage(val title: Int) {
     PREFERENCES(R.string.settings),
     UPCOMING(R.string.studio_panel_upcoming),
     MIXES(R.string.studio_panel_mixes),
+    TECHNICAL(R.string.studio_model_technical),
     PLAYBACK_AUTOMIX(R.string.smart_mix_title),
 }
 

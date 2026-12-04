@@ -9,4 +9,8 @@
     <string name="asi_session_only">Solo el proceso actual; no son métricas neuronales ni de proveedores.</string>
     <string name="asi_reset_events">Restablecer contadores</string>
     <string name="asi_neural_unavailable">La selección neuronal sigue bloqueada hasta aprobar el modelo y los proveedores.</string>
+    <string name="asi_pilot_capture">Piloto de observación</string>
+    <string name="asi_pilot_export">Exportar borrador local</string>
+    <string name="asi_pilot_clear">Borrar aprendizaje y borradores de ASI</string>
+    <string name="asi_pilot_confirm">¿Borrar las experiencias y los borradores de ASI guardados en este dispositivo?</string>
 </resources>

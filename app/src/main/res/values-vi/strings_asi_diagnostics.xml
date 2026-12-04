@@ -9,4 +9,8 @@
     <string name="asi_session_only">Chỉ tiến trình hiện tại; không phải chỉ số mô hình hoặc nhà cung cấp.</string>
     <string name="asi_reset_events">Đặt lại bộ đếm</string>
     <string name="asi_neural_unavailable">Định tuyến nơ-ron đang chờ phê duyệt mô hình và nhà cung cấp.</string>
+    <string name="asi_pilot_capture">Thí điểm thu thập quan sát</string>
+    <string name="asi_pilot_export">Xuất bản nháp cục bộ</string>
+    <string name="asi_pilot_clear">Xóa dữ liệu học và bản nháp ASI</string>
+    <string name="asi_pilot_confirm">Xóa trải nghiệm và bản nháp ASI được lưu trên thiết bị này?</string>
 </resources>

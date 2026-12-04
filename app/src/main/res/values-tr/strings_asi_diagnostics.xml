@@ -9,4 +9,8 @@
     <string name="asi_session_only">Yalnızca mevcut süreç; sağlayıcı veya model ölçümü değildir.</string>
     <string name="asi_reset_events">Sayaçları sıfırla</string>
     <string name="asi_neural_unavailable">Sinir ağı yönlendirmesi model ve sağlayıcı onayını bekliyor.</string>
+    <string name="asi_pilot_capture">Gözlem pilotu</string>
+    <string name="asi_pilot_export">Yerel taslağı dışa aktar</string>
+    <string name="asi_pilot_clear">ASI öğrenimini ve taslaklarını temizle</string>
+    <string name="asi_pilot_confirm">Bu cihazda saklanan ASI deneyimleri ve taslakları silinsin mi?</string>
 </resources>

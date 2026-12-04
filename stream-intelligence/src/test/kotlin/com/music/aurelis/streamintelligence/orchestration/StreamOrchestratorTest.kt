@@ -33,6 +33,27 @@ class StreamOrchestratorTest {
         providers.mapIndexed { i, p -> ProviderRegistry.Registration(p, i, true) }
     )
 
+    @Test fun authorizedOrderAndDuplicateRequestShareOneAttempt() = runTest {
+        val p = Fake("first") { candidate() }
+        val q = Fake("preferred") { delay(50); candidate() }
+        val denied = Fake("denied") { candidate() }
+        val orchestrator = StreamOrchestrator(
+            registry(p, q, denied),
+            accessPolicy = AccessPolicy { _, id -> id != "denied" },
+            preference = ProviderPreference { ids ->
+                assertEquals(listOf("first", "preferred"), ids)
+                ids.reversed()
+            },
+        )
+        val one = async { orchestrator.resolve(request) }
+        val two = async { orchestrator.resolve(request) }
+        assertEquals("preferred", assertIs<Resolution.Candidate>(one.await()).providerId)
+        assertEquals("preferred", assertIs<Resolution.Candidate>(two.await()).providerId)
+        assertEquals(1, q.starts)
+        assertEquals(0, p.starts)
+        assertEquals(0, denied.starts)
+    }
+
     @Test fun defaultDeniesAndDisabledProvidersNeverStart() = runTest {
         val p = Fake("one") { candidate() }
         assertEquals(Resolution.Failed(FailureReason.NOT_AUTHORIZED), StreamOrchestrator(registry(p)).resolve(request))

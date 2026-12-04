@@ -3,6 +3,8 @@
 
 package com.music.aurelis.ui.screens
 
+import com.music.aurelis.playback.smart.AcousticRankingActivity
+import java.text.NumberFormat
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -151,17 +153,18 @@ internal fun IntelligenceActivityPanel(
     val mixes by AutoMixVisualFeed.history.collectAsStateWithLifecycle()
     val lastMix = mixes.firstOrNull()
     val decisions by IntelligenceCore.decisionActivity.collectAsStateWithLifecycle()
+    val acoustic by AcousticRankingActivity.state.collectAsStateWithLifecycle()
+    val locale = LocalConfiguration.current.locales[0]
+    val number = remember(locale) { NumberFormat.getIntegerInstance(locale) }
     val personalized = listOf(
         IntelligenceWorker.HOME to R.string.home,
+        IntelligenceWorker.DISCOVERY to R.string.studio_refine_recommendations,
         IntelligenceWorker.SEARCH to R.string.search,
         IntelligenceWorker.LIBRARY to R.string.library,
         IntelligenceWorker.AUTOPLAY to R.string.studio_panel_upcoming,
         IntelligenceWorker.AUTOMIX to R.string.studio_panel_mix,
         IntelligenceWorker.LYRICS to R.string.settings_lyrics,
-    ).filter { (worker, _) ->
-        val modes = decisions[worker].orEmpty()
-        (modes[DecisionMode.NEURAL] ?: 0L) > 0L || (modes[DecisionMode.LEARNING] ?: 0L) > 0L
-    }
+    ).filter { (worker, _) -> decisions[worker].orEmpty().isNotEmpty() }
 
     SettingsGroup(topSpacing = 12.dp) {
         SettingsRow(
@@ -190,11 +193,34 @@ internal fun IntelligenceActivityPanel(
     }
     if (personalized.isNotEmpty()) {
         SettingsGroup(header = stringResource(R.string.studio_panel_session)) {
-            personalized.forEachIndexed { index, (_, label) ->
+            personalized.forEachIndexed { index, (worker, label) ->
                 if (index > 0) RowDivider()
-                SettingsRow(title = stringResource(label))
+                val details = DecisionMode.entries.mapNotNull { mode ->
+                    val count = decisions[worker]?.get(mode) ?: return@mapNotNull null
+                    val description = when (mode) {
+                        DecisionMode.NEURAL -> R.string.studio_refine_neural_decision
+                        DecisionMode.LEARNING -> R.string.studio_refine_local_learning
+                        DecisionMode.RULES -> R.string.studio_refine_conventional
+                        DecisionMode.FALLBACK -> R.string.studio_refine_fallback
+                    }
+                    stringResource(description) + " · " + number.format(count)
+                }
+                SettingsRow(title = stringResource(label), subtitle = details.joinToString("\n"),
+                    subtitleMaxLines = Int.MAX_VALUE)
             }
         }
+    }
+    if (acoustic.outcome != null) SettingsGroup(topSpacing = 12.dp) {
+        SettingsRow(
+            title = stringResource(R.string.studio_refine_acoustic_ranking),
+            subtitle = acoustic.fallbackReason?.name,
+            value = stringResource(when (acoustic.outcome) {
+                AcousticRankingActivity.Outcome.COMPLETED -> R.string.done
+                AcousticRankingActivity.Outcome.FALLBACK -> R.string.studio_refine_fallback
+                AcousticRankingActivity.Outcome.FAILED -> R.string.failed
+                null -> R.string.status_idle
+            }),
+        )
     }
 }
 

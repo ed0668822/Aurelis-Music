@@ -9,4 +9,8 @@
     <string name="asi_session_only">Apenas o processo atual; não são métricas de fornecedores ou do modelo.</string>
     <string name="asi_reset_events">Redefinir contadores</string>
     <string name="asi_neural_unavailable">O roteamento neural aguarda aprovação do modelo e dos provedores.</string>
+    <string name="asi_pilot_capture">Piloto de observação</string>
+    <string name="asi_pilot_export">Exportar rascunho local</string>
+    <string name="asi_pilot_clear">Apagar aprendizagem e rascunhos ASI</string>
+    <string name="asi_pilot_confirm">Apagar as experiências e os rascunhos ASI guardados neste dispositivo?</string>
 </resources>

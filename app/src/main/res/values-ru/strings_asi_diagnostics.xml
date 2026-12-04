@@ -9,4 +9,8 @@
     <string name="asi_session_only">Только текущий процесс; не метрики модели или поставщиков.</string>
     <string name="asi_reset_events">Сбросить счётчики</string>
     <string name="asi_neural_unavailable">Нейронная маршрутизация ожидает одобрения модели и поставщиков.</string>
+    <string name="asi_pilot_capture">Пилот наблюдений</string>
+    <string name="asi_pilot_export">Экспорт локального черновика</string>
+    <string name="asi_pilot_clear">Очистить данные обучения и черновики ASI</string>
+    <string name="asi_pilot_confirm">Удалить опыт и черновики ASI на этом устройстве?</string>
 </resources>

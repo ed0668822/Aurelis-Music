@@ -37,10 +37,11 @@ def loss_grad(p,x,y,m,gradient=True):
     da2=dz@p[4].T*(z2>0); da1=da2@p[2].T*(z1>0)
     return loss,[x.T@da1,da1.sum(0),a1.T@da2,da2.sum(0),a2.T@dz,dz.sum(0)]
 
-def train(seed,train,validation,learning_rate=0.001,max_epochs=100,patience=10):
+def train(seed,train,validation,learning_rate=0.001,max_epochs=100,patience=10,initial=None):
     if not (0 < learning_rate <= 0.01 and 1 <= max_epochs <= 100 and 1 <= patience <= max_epochs):
         raise ValueError("Invalid training budget")
-    p=init(seed); rng=np.random.default_rng(seed)
+    p=init(seed) if initial is None else [layer.copy() for layer in initial]
+    rng=np.random.default_rng(seed)
     mom=[np.zeros_like(a) for a in p]; var=[np.zeros_like(a) for a in p]
     best=float("inf"); saved=None; stale=0; step=0; epochs=0
     best_epoch=0
@@ -129,11 +130,26 @@ def historical_baseline(x,train):
         pred[:,i]=np.where(x[:,indices["prior_attempts"]]>0,values,means[i])
     return pred
 
+def experimental_predictions(x):
+    import gzip
+    import onnxruntime as ort
+    asset = Path(__file__).resolve().parents[2] / "app/src/main/assets/aurelis_stream_intelligence/asi_lab_fp32.onnx.gz"
+    options = ort.SessionOptions()
+    options.intra_op_num_threads = 1
+    options.inter_op_num_threads = 1
+    session = ort.InferenceSession(gzip.decompress(asset.read_bytes()), options, providers=["CPUExecutionProvider"])
+    result = session.run(None, {session.get_inputs()[0].name: x})[0]
+    if result.shape != (len(x), len(OUTPUTS)) or result.dtype != np.float32 or not np.isfinite(result).all():
+        raise ValueError("Existing experimental baseline has an invalid output")
+    return result, hashlib.sha256(asset.read_bytes()).hexdigest()
+
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--dataset",required=True)
     parser.add_argument("--output",required=True)
     parser.add_argument("--reviewed-dataset-sha256",required=True)
+    parser.add_argument("--synthetic-warm-start", action="store_true")
     args=parser.parse_args()
     dataset=Path(args.dataset)
     digest=hashlib.sha256(dataset.read_bytes()).hexdigest()
@@ -144,28 +160,52 @@ def main():
         if np.any(m.sum(0)==0):raise ValueError("Missing measured task labels in "+s)
     out=Path(args.output);out.mkdir(parents=True,exist_ok=False)
     runs=[];models=[]
-    # Choose a learning rate by mean validation loss across all three seeds.
-    # Freeze the selected seed before touching held-out test results.
-    for rate in LEARNING_RATES:
-        for seed in SEEDS:
-            p,metrics=train(seed,data["train"],data["validation"],learning_rate=rate)
-            runs.append(metrics);models.append(p)
-            print(json.dumps(metrics),flush=True)
-    rate_scores={rate:float(np.mean([r["validation_loss"] for r in runs if r["learning_rate"]==rate])) for rate in LEARNING_RATES}
-    selected_rate=min(rate_scores,key=rate_scores.get)
-    selected=min((i for i,r in enumerate(runs) if r["learning_rate"]==selected_rate),
-                 key=lambda i:runs[i]["validation_loss"])
+    modes = ["measured"]
+    warm_starts = {}
+    if args.synthetic_warm_start:
+        import sys
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "lab"))
+        from pretrain import scenarios
+        synthetic_train = scenarios(6000, 260401)
+        synthetic_validation = scenarios(1500, 260402)
+        warm_starts = {seed: train(seed, synthetic_train, synthetic_validation, max_epochs=40)[0] for seed in SEEDS}
+        modes.append("synthetic_then_measured")
+    # Select mode and learning rate on real validation data, before evaluating test.
+    for mode in modes:
+        for rate in LEARNING_RATES:
+            for seed in SEEDS:
+                initial = warm_starts.get(seed) if mode == "synthetic_then_measured" else None
+                p, metrics = train(seed, data["train"], data["validation"], learning_rate=rate, initial=initial)
+                metrics["mode"] = mode
+                runs.append(metrics)
+                models.append(p)
+                print(json.dumps(metrics), flush=True)
+    rate_scores = {
+        (mode, rate): float(np.mean([r["validation_loss"] for r in runs if r["mode"] == mode and r["learning_rate"] == rate]))
+        for mode in modes for rate in LEARNING_RATES
+    }
+    selected_mode, selected_rate = min(rate_scores, key=rate_scores.get)
+    selected = min((i for i, r in enumerate(runs)
+                    if (r["mode"], r["learning_rate"]) == (selected_mode, selected_rate)),
+                   key=lambda i: runs[i]["validation_loss"])
     p=models[selected]
+    np.savez_compressed(out / "checkpoint_fp32.npz", *p)
     tx,ty,tm=data["test"]
     test_metrics=prediction_metrics(forward(p,tx)[-1],ty,tm)
     baseline_metrics=prediction_metrics(historical_baseline(tx,data["train"]),ty,tm)
+    experimental, experimental_asset_sha256 = experimental_predictions(tx)
     selected_test_loss=loss_grad(p,tx,ty,tm,False)
     model_path=out/"asi_v1_fp32.onnx"
     error=export(p,model_path,data["test"][0][:128])
     manifest={"modelVersion":SCHEMA["modelVersion"],"schemaVersion":1,"parameters":sum(a.size for a in p),
               "precision":"FP32","weightBytes":sum(a.nbytes for a in p),"selectedSeed":runs[selected]["seed"],"selectedLearningRate":selected_rate,
-              "learningRateValidationMeans":rate_scores,"selectedTestLoss":selected_test_loss,
+              "selectedMode": selected_mode,
+              "learningRateValidationMeans":{f"{mode}/{rate}": value for (mode,rate),value in rate_scores.items()},
+              "checkpointSha256": hashlib.sha256((out / "checkpoint_fp32.npz").read_bytes()).hexdigest(),
+              "selectedTestLoss":selected_test_loss,
               "testMetrics":test_metrics,"historicalBaselineMetrics":baseline_metrics,
+              "experimentalBaselineMetrics": prediction_metrics(experimental, ty, tm),
+              "experimentalBaselineAssetSha256": experimental_asset_sha256,
               "datasetSha256":digest,"schemaSha256":hashlib.sha256(SCHEMA_PATH.read_bytes()).hexdigest(),
               "modelSha256":hashlib.sha256(model_path.read_bytes()).hexdigest(),
               "splitCounts":{s:len(r) for s,r in raw.items()},"runs":runs,"parityMaxAbsError":error,

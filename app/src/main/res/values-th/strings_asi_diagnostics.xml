@@ -9,4 +9,8 @@
     <string name="asi_session_only">เฉพาะกระบวนการปัจจุบัน ไม่ใช่เมตริกผู้ให้บริการหรือโมเดล</string>
     <string name="asi_reset_events">รีเซ็ตตัวนับ</string>
     <string name="asi_neural_unavailable">การเลือกด้วยโมเดลประสาทรอการอนุมัติโมเดลและผู้ให้บริการ</string>
+    <string name="asi_pilot_capture">โครงการนำร่องเก็บข้อมูล</string>
+    <string name="asi_pilot_export">ส่งออกฉบับร่างในเครื่อง</string>
+    <string name="asi_pilot_clear">ล้างการเรียนรู้และฉบับร่างของ ASI</string>
+    <string name="asi_pilot_confirm">ลบประสบการณ์และฉบับร่างของ ASI บนอุปกรณ์นี้หรือไม่</string>
 </resources>

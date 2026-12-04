@@ -666,15 +666,29 @@ fun SettingsScreen(
                 lyricsSource = lyricsSource,
             )
             IntelligenceSettingsPage.TASTES -> IntelligenceTastesPanel(learned, onOpenReplay)
-            IntelligenceSettingsPage.PREFERENCES -> IntelligenceControlPanel(
-                enabled = intelligenceEnabled,
-                autoplayEnabled = autoplayEnabled,
-                mixingEnabled = smartFade,
-                clearing = clearingIntelligence,
-                canClear = learned.tracks.isNotEmpty() || aiDiagnostics.storageError ||
+            IntelligenceSettingsPage.PREFERENCES -> {
+                IntelligenceControlPanel(
+                    enabled = intelligenceEnabled,
+                    autoplayEnabled = autoplayEnabled,
+                    mixingEnabled = smartFade,
+                    clearing = clearingIntelligence,
+                    canClear = learned.tracks.isNotEmpty() || aiDiagnostics.storageError ||
                     aiDiagnostics.homeRuns > 0 || aiDiagnostics.autoplayRuns > 0,
-                onClear = { confirmClearIntelligence = true },
-            )
+                    onClear = { confirmClearIntelligence = true },
+                )
+                SettingsGroup(topSpacing = 12.dp) {
+                    SettingsRow(
+                        title = stringResource(R.string.studio_model_technical),
+                        onClick = { openIntelligencePage(IntelligenceSettingsPage.TECHNICAL, displayedDestination) },
+                    )
+                }
+            }
+            IntelligenceSettingsPage.TECHNICAL -> {
+                StudioAuditPanel(pageMotionReduced, initiallyExpanded = true)
+                StudioResourcePanel(visible = studioLayout && visible, reduceMotion = pageMotionReduced)
+                StreamIntelligenceStatusCard(pageMotionReduced)
+                StudioStreamActivity(pageMotionReduced)
+            }
             IntelligenceSettingsPage.UPCOMING -> IntelligenceUpcomingPanel()
             IntelligenceSettingsPage.MIXES -> IntelligenceMixesPanel()
             IntelligenceSettingsPage.PLAYBACK_AUTOMIX -> autoMixControls(SettingsSearch("", inPage = true))

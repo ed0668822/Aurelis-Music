@@ -3,6 +3,7 @@
 
 package com.music.aurelis.streamintelligence.learning
 
+import com.music.aurelis.streamintelligence.validation.FailureCode
 import kotlin.math.ln
 import kotlin.math.sqrt
 
@@ -12,8 +13,18 @@ data class ArmScore(val candidate: EligibleArm, val score: Double, val samples: 
 
 /** No exploration outside the caller's already authorized and resource-eligible set. */
 object ContextualBandit {
-    fun statistics(rows: List<Experience>, context: LearningContext, arm: EligibleArm): ProviderStatistics {
-        val r = rows.filter { it.context == context && it.arm == arm.arm && it.version == arm.version }
+    private const val transientWindowMs = 900_000L
+
+    fun statistics(
+        rows: List<Experience>,
+        context: LearningContext,
+        arm: EligibleArm,
+        nowMs: Long = System.currentTimeMillis(),
+    ): ProviderStatistics {
+        val r = rows.filter {
+            it.context == context && it.arm == arm.arm && it.version == arm.version &&
+                (it.failure != FailureCode.E007 || nowMs - it.recordedAtMs in 0..transientWindowMs)
+        }
         return ProviderStatistics(r.size, r.count { it.confirmed }, r.count { it.stable },
             if (r.isEmpty()) 0.0 else r.map { it.latencyMs }.average())
     }

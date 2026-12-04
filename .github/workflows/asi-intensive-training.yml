@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - 'stream-intelligence/training/**'
+      - 'stream-intelligence/lab/pretrain.py'
       - '.github/workflows/asi-intensive-training.yml'
   workflow_dispatch:
     inputs:
@@ -56,11 +57,11 @@ jobs:
           path: reviewed-input
           run-id: ${{ inputs.reviewed_run_id }}
           github-token: ${{ github.token }}
-      - name: Train nine independent candidates from reviewed data
+      - name: Compare measured training with synthetic initialization
         env:
           REVIEWED_SHA256: ${{ inputs.reviewed_sha256 }}
         run: |
-          python stream-intelligence/training/train.py --dataset reviewed-input/reviewed.jsonl --reviewed-dataset-sha256 "$REVIEWED_SHA256" --output asi-candidate
+          python stream-intelligence/training/train.py --dataset reviewed-input/reviewed.jsonl --reviewed-dataset-sha256 "$REVIEWED_SHA256" --output asi-candidate --synthetic-warm-start
       - uses: actions/upload-artifact@v4
         with:
           name: asi-unapproved-trained-candidate

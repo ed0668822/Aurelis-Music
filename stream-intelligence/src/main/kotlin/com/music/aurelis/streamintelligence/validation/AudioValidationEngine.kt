@@ -11,6 +11,7 @@ data class ValidationSnapshot(
     val evidence: Set<Evidence>,
     val failure: FailureCode?,
     val stableMs: Long,
+    val firstConfirmedAtMs: Long? = null,
 )
 
 /** One instance per playback attempt; never share between tracks or player generations. */
@@ -22,6 +23,7 @@ class AudioValidationEngine(
     private val evidence = mutableSetOf<Evidence>()
     private var advancing = false
     private var confirmed = false
+    private var firstConfirmedAtMs: Long? = null
     private var stableMs = 0L
     private var stable = false
     private var lastTime: Long? = null
@@ -57,6 +59,7 @@ class AudioValidationEngine(
             stableMs = 0
             return
         }
+        if (!confirmed) firstConfirmedAtMs = timeMs
         confirmed = true
         stableMs = (stableMs + dt).coerceAtMost(stableTargetMs)
         if (stableMs >= stableTargetMs) stable = true
@@ -92,6 +95,6 @@ class AudioValidationEngine(
             confirmed -> ValidationState.AUDIO_CONFIRMED
             else -> ValidationState.PENDING
         },
-        evidence.toSet(), failure, stableMs,
+        evidence.toSet(), failure, stableMs, firstConfirmedAtMs,
     )
 }

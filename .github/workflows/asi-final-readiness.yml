@@ -29,8 +29,10 @@ jobs:
       - name: Verify central source integrity
         run: python stream-intelligence/tools/final_readiness.py > asi-readiness.json
       - name: Isolated JVM tests
+        if: always()
         run: bash ./gradlew :stream-intelligence:test --no-daemon
       - name: Schema and privacy tests
+        if: always()
         run: |
           python -m unittest discover -s stream-intelligence/training -p 'test_schema.py'
           node --test stream-intelligence/telemetry/validate.test.mjs

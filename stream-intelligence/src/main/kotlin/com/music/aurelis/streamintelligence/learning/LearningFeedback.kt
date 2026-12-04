@@ -9,10 +9,14 @@ import kotlinx.coroutines.withContext
 
 /** Terminal validated outcomes only. The host owns an attempt token, not a track ID. */
 class LearningFeedback(private val store: ExperienceStore) {
-    class Attempt internal constructor(internal val arm: EligibleArm, internal val context: LearningContext) {
+    class Attempt internal constructor(
+        internal val arm: EligibleArm,
+        internal val context: LearningContext,
+        internal val generation: Long,
+    ) {
         internal var committed = false
     }
-    fun begin(arm: EligibleArm, context: LearningContext) = Attempt(arm, context)
+    fun begin(arm: EligibleArm, context: LearningContext) = Attempt(arm, context, store.generation())
 
     suspend fun complete(attempt: Attempt, snapshot: ValidationSnapshot, latencyMs: Int): Boolean =
         withContext(Dispatchers.IO) {
@@ -30,9 +34,9 @@ class LearningFeedback(private val store: ExperienceStore) {
                     }
                     else -> return@synchronized false
                 }
-                store.append(row)
+                val stored = store.appendIfCurrent(row, attempt.generation)
                 attempt.committed = true
-                true
+                stored
             }
         }
 }

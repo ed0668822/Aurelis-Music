@@ -9,4 +9,8 @@
     <string name="asi_session_only">Processus actuel uniquement ; pas de métriques neuronales ni de fournisseurs.</string>
     <string name="asi_reset_events">Réinitialiser les compteurs</string>
     <string name="asi_neural_unavailable">Le routage neuronal attend la validation du modèle et des fournisseurs.</string>
+    <string name="asi_pilot_capture">Pilote d’observation</string>
+    <string name="asi_pilot_export">Exporter le brouillon local</string>
+    <string name="asi_pilot_clear">Effacer les données et brouillons ASI</string>
+    <string name="asi_pilot_confirm">Effacer les expériences et brouillons ASI stockés sur cet appareil ?</string>
 </resources>

@@ -30,6 +30,15 @@ class TrainingTests(unittest.TestCase):
         minus=loss_grad(p,x,y,m,False)
         self.assertAlmostEqual(float(grad[i][j]),(plus-minus)/(2*delta),delta=.001)
 
+    def test_fine_tuning_does_not_mutate_the_initial_checkpoint(self):
+        x, y, m = self.fixture()
+        initial = init(17)
+        reference = [a.copy() for a in initial]
+        trained, _ = train(17, (x[:96], y[:96], m[:96]), (x[96:], y[96:], m[96:]),
+                           max_epochs=2, patience=2, initial=initial)
+        self.assertTrue(all(np.array_equal(a, b) for a, b in zip(initial, reference)))
+        self.assertTrue(any(not np.array_equal(a, b) for a, b in zip(trained, reference)))
+
     def test_three_seed_training_and_onnx_parity(self):
         x,y,m=self.fixture()
         tr=(x[:96],y[:96],m[:96])

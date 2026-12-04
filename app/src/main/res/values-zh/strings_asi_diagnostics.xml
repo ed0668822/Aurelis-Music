@@ -9,4 +9,8 @@
     <string name="asi_session_only">仅当前进程；不是提供方或神经模型指标。</string>
     <string name="asi_reset_events">重置计数器</string>
     <string name="asi_neural_unavailable">神经路由正在等待模型及提供方批准。</string>
+    <string name="asi_pilot_capture">观测试点</string>
+    <string name="asi_pilot_export">导出本地草稿</string>
+    <string name="asi_pilot_clear">清除 ASI 学习数据和草稿</string>
+    <string name="asi_pilot_confirm">要清除保存在此设备上的 ASI 经验和草稿吗？</string>
 </resources>
