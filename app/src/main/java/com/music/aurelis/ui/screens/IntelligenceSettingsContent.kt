@@ -1026,7 +1026,8 @@ internal fun StudioAnimatedCount(value: Long, reduceMotion: Boolean, number: Num
 @Composable
 private fun StudioMetricGrid(metrics: List<StudioMetric>, onClick: (() -> Unit)? = null, reduceMotion: Boolean = true) {
     val colors = MaterialTheme.colorScheme
-    val number = remember { NumberFormat.getIntegerInstance() }
+    val locale = LocalConfiguration.current.locales[0]
+    val number = remember(locale) { NumberFormat.getIntegerInstance(locale) }
     val unavailable = stringResource(R.string.song_info_unavailable)
     val columns = if (LocalDensity.current.fontScale >= 1.3f || LocalConfiguration.current.screenWidthDp < 320) 1 else 2
     Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 8.dp),
@@ -1034,16 +1035,12 @@ private fun StudioMetricGrid(metrics: List<StudioMetric>, onClick: (() -> Unit)?
         metrics.chunked(columns).forEach { pair ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { metric ->
-                    Column(
-                        Modifier.weight(1f).clip(SettingsCardShape).background(colors.surfaceVariant)
-                            .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
-                    ) {
+                    EnterprisePanel(Modifier.weight(1f)
+                        .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))) {
+                        Text(stringResource(metric.label), style = MaterialTheme.typography.labelMedium,
+                            color = colors.onSurfaceVariant)
                         if (metric.value != null) StudioAnimatedCount(metric.value, reduceMotion, number)
                         else Text(unavailable, style = MaterialTheme.typography.bodyMedium)
-                        Text(stringResource(metric.label), style = MaterialTheme.typography.bodySmall,
-                            color = colors.onSurfaceVariant)
                     }
                 }
             }
@@ -1193,10 +1190,40 @@ internal fun StudioActivityContent(
     val time = remember { DateFormat.getDateTimeInstance() }
     val history by AutoMixVisualFeed.history.collectAsStateWithLifecycle()
     val ranking by AcousticRankingActivity.state.collectAsStateWithLifecycle()
-    StudioLiveMixSummary(onAutoMix)
-    SettingsGroup(header = stringResource(R.string.studio_refine_process_scope)) {
-        StudioWorkerActivity(decisionsOnly = true)
-        RowDivider()
+    val workerActivity by IntelligenceCore.activity.collectAsStateWithLifecycle()
+    val labels = listOf(
+        IntelligenceWorker.HOME to R.string.home,
+        IntelligenceWorker.DISCOVERY to R.string.studio_refine_recommendations,
+        IntelligenceWorker.SEARCH to R.string.search,
+        IntelligenceWorker.AUTOPLAY to R.string.intelligence_autoplay_title,
+        IntelligenceWorker.AUTOMIX to R.string.smart_mix_title,
+        IntelligenceWorker.LYRICS to R.string.lyrics_sources,
+    )
+    val maximum = labels.maxOfOrNull { (worker, _) -> workerActivity[worker] ?: 0L }?.coerceAtLeast(1L) ?: 1L
+    val colors = MaterialTheme.colorScheme
+    StudioMetricGrid(listOf(
+        StudioMetric(R.string.intelligence_v2_home_runs, diagnostics.homeRuns),
+        StudioMetric(R.string.intelligence_v2_autoplay_runs, diagnostics.autoplayRuns),
+    ), reduceMotion = reduceMotion)
+    EnterprisePanel(Modifier.fillMaxWidth().padding(horizontal = GROUP_INSET, vertical = 8.dp)) {
+        Text(stringResource(R.string.activity), style = MaterialTheme.typography.titleMedium,
+            modifier = Modifier.semantics { heading() })
+        Text(stringResource(R.string.studio_refine_process_scope),
+            style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+        labels.forEach { (worker, label) ->
+            val count = (workerActivity[worker] ?: 0L).coerceAtLeast(0L)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                Text(number.format(count), style = MaterialTheme.typography.titleSmall)
+            }
+            Box(Modifier.fillMaxWidth().height(6.dp).clip(CircleShape).background(colors.outlineVariant)) {
+                Box(Modifier.fillMaxWidth((count.toDouble() / maximum).toFloat().coerceIn(0f, 1f))
+                    .height(6.dp).background(colors.primary))
+            }
+        }
+    }
+    SettingsGroup(header = stringResource(R.string.intelligence_studio_engine_status)) {
         SettingsRow(
             title = stringResource(R.string.studio_refine_acoustic_ranking),
             value = stringResource(when (ranking.outcome) {
@@ -1207,6 +1234,7 @@ internal fun StudioActivityContent(
             }),
         )
     }
+    StudioLiveMixSummary(onAutoMix)
     if (lyricsProviderStates != null && lyricsSource != null) {
         val providers by lyricsProviderStates.collectAsStateWithLifecycle()
         val selected by lyricsSource.collectAsStateWithLifecycle()
@@ -1229,10 +1257,6 @@ internal fun StudioActivityContent(
         }
     }
     StudioStreamActivity(reduceMotion)
-    StudioMetricGrid(listOf(
-        StudioMetric(R.string.intelligence_v2_home_runs, diagnostics.homeRuns),
-        StudioMetric(R.string.intelligence_v2_autoplay_runs, diagnostics.autoplayRuns),
-    ), reduceMotion = reduceMotion)
     SettingsGroup(header = stringResource(R.string.studio_home_recent_evaluations), topSpacing = 12.dp) {
         if (diagnostics.activity.isEmpty()) {
             SettingsRow(title = stringResource(R.string.studio_home_no_evaluations))
