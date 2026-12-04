@@ -63,3 +63,5 @@
 .compact-detail-body{display:grid;gap:10px;margin-top:14px}
 .compact-detail-body .panel{margin:0}
 @media(max-width:700px){.compact-overview-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.compact-visual-grid{grid-template-columns:1fr;gap:8px}.compact-kpi{padding:11px;min-height:90px}#app #nav{width:calc(100vw - 20px);max-width:440px}#app #nav>button[data-group]{font-size:10px;min-height:50px}.compact-subnav button{min-height:34px}}
+
+@media(min-width:701px){.compact-overview-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
