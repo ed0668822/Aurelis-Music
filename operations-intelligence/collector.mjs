@@ -1,7 +1,7 @@
 // Aurelis Operations Intelligence - read-only operational collector.
 // No credentials, raw provider payloads, personal data or mutations leave this module.
-const origins = Object.freeze({cloudflare:'https://api.cloudflare.com/client/v4',render:'https://api.render.com/v1',github:'https://api.github.com',vercel:'https://api.vercel.com'});
-const aliases = Object.freeze({cloudflare:['CLOUDFLARE_API_TOKEN','CLOUDFLARE_PRIMARY_API_TOKEN','CLOUDFLARE_ROOMS_API_TOKEN'],render:['RENDER_API_KEY'],github:['GITHUB_TOKEN'],vercel:['VERCEL_TOKEN']});
+const origins = Object.freeze({cloudflare_primary:'https://api.cloudflare.com/client/v4',cloudflare_rooms:'https://api.cloudflare.com/client/v4',render:'https://api.render.com/v1',github:'https://api.github.com',vercel:'https://api.vercel.com'});
+const aliases = Object.freeze({cloudflare_primary:['CLOUDFLARE_PRIMARY_API_TOKEN'],cloudflare_rooms:['CLOUDFLARE_ROOMS_API_TOKEN'],render:['RENDER_API_KEY'],github:['GITHUB_TOKEN'],vercel:['VERCEL_TOKEN']});
 const validId = (s) => typeof s === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(s);
 const validRepo = (s) => typeof s === 'string' && /^ed0668822\/(Aurelis-Music|Aurelis-Models|Aurelis-Operations)$/.test(s);
 const finite = n => typeof n === 'number' && Number.isFinite(n) ? n : null;
@@ -29,8 +29,10 @@ export async function collectOperations({env=process.env,fetcher=globalThis.fetc
   const add=(platform,name,permission,path,project)=>probes.push({platform,name,permission,path,project});
   const cfIds=[['primary',env.CLOUDFLARE_PRIMARY_ACCOUNT_ID],['rooms',env.CLOUDFLARE_ROOMS_ACCOUNT_ID]];
   for(const [label,id] of cfIds){
-    add('cloudflare',label+'.workers','Workers Metadata Read-Only',validId(id)?'/accounts/'+id+'/workers/scripts':null,x=>{const a=list(x.result);if(!a)throw new Error('schema');return {visible:a.length,aurelis:count(a,w=>['aurelis-presence','rooms'].includes(w.id||w.name))};});
-    add('cloudflare',label+'.d1','D1 Metadata Read',validId(id)?'/accounts/'+id+'/d1/database':null,x=>{const a=list(x.result);if(!a)throw new Error('schema');return {visible:a.length,aurelis:count(a,d=>['aurelis-usage','aurelis-operations'].includes(d.name))};});
+    const platform='cloudflare_'+label;
+    const scopedId=validId(id)&&cfIds[0][1]!==cfIds[1][1]?id:null;
+    add(platform,label+'.workers','Workers Metadata Read-Only',scopedId?'/accounts/'+scopedId+'/workers/scripts':null,x=>{const a=list(x.result);if(!a)throw new Error('schema');return {visible:a.length,aurelis:count(a,w=>['aurelis-presence','rooms'].includes(w.id||w.name))};});
+    add(platform,label+'.d1','D1 Metadata Read',scopedId?'/accounts/'+scopedId+'/d1/database':null,x=>{const a=list(x.result);if(!a)throw new Error('schema');return {visible:a.length,aurelis:count(a,d=>['aurelis-usage','aurelis-operations'].includes(d.name))};});
   }
   const repo=env.GITHUB_REPO||'ed0668822/Aurelis-Music';
   for(const r of [...new Set([repo,'ed0668822/Aurelis-Models'])]){
@@ -61,7 +63,7 @@ export async function collectOperations({env=process.env,fetcher=globalThis.fetc
       if(r.status===429)return out('rate_limited','Límite de solicitudes; no reintentar ahora',429);
       if(!r.ok)return out('provider_error','Respuesta no satisfactoria del proveedor',r.status);
       const raw=await r.json();
-      if(platform==='cloudflare'&&raw.success!==true)return out('provider_error','Cloudflare no confirmó éxito',r.status);
+      if(platform.startsWith('cloudflare_')&&raw.success!==true)return out('provider_error','Cloudflare no confirmó éxito',r.status);
       const data=project(raw);
       if(Object.hasOwn(data,'samples')&&data.samples===0)return out('no_data','Sin muestras en la ventana',r.status,data);
       return out('available','Lectura confirmada; no certifica permisos exclusivos de lectura',r.status,data);
@@ -74,5 +76,5 @@ export async function collectOperations({env=process.env,fetcher=globalThis.fetc
   const alerts=results.filter(r=>!['available','no_data'].includes(r.state)).map(r=>({source:r.platform,resource:r.name,state:r.state,evidence:r.detail,observedAt}));
   const failures=accessible.filter(r=>(r.data?.failed??0)>0).map(r=>({source:r.platform,resource:r.name,evidence:r.data.failed+' fallos en la muestra consultada',observedAt}));
   const summary=accessible.length===0?'No hay datos operativos verificados. Revisa las conexiones.':accessible.length+' de '+results.length+' consultas devolvieron datos verificables. '+alerts.length+' requieren revisión. '+(failures.length?failures.length+' fuentes muestran fallos en sus muestras.':'No se identificaron fallos en las muestras consultadas; esto no demuestra salud global.');
-  return {schemaVersion:1,observedAt,model:{status:'collecting_data',parameters:19778,precision:'FP64',validated:false},summary,coverage:{available:accessible.length,total:results.length},alerts,failures,results};
+  return {schemaVersion:1,observedAt,connections:Object.entries(aliases).map(([platform,names])=>({platform,variable:names[0],configured:!!credentials[platform],readOnlyConfirmed:confirmed.has(platform),available:results.filter(r=>r.platform===platform&&r.state==='available').length,total:results.filter(r=>r.platform===platform).length})),model:{status:'collecting_data',parameters:19778,precision:'FP64',validated:false},summary,coverage:{available:accessible.length,total:results.length},alerts,failures,results};
 }
