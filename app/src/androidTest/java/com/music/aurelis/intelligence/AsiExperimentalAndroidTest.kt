@@ -13,6 +13,6 @@ import org.junit.runner.RunWith
 class AsiExperimentalAndroidTest {
     @Test fun bundledExperimentalModelPassesLocalInference() = runBlocking {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
-        assertEquals(AsiExperimentalModel.Result.PASSED, AsiExperimentalModel.selfTest(context))
+        assertEquals(AsiExperimentalModel.Result.PASSED, AsiExperimentalModel.selfTest(context, throwOnFailure = true))
     }
 }

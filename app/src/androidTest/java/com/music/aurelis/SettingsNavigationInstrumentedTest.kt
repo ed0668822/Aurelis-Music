@@ -170,7 +170,7 @@ class SettingsNavigationInstrumentedTest {
                 val technical = context.getString(R.string.studio_model_technical)
                 val model = context.getString(R.string.intelligence_v2_model)
                 val slots = context.getString(R.string.studio_reserved_slots)
-                val parameters = context.getString(R.string.studio_model_parameters)
+                val parameters = context.getString(R.string.studio_aip_parameters)
                 repeat(2) {
                     clickScrolling(resources)
                     awaitHeading(resources)
