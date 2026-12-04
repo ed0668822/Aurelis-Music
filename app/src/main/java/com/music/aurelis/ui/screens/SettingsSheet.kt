@@ -676,12 +676,6 @@ fun SettingsScreen(
                     aiDiagnostics.homeRuns > 0 || aiDiagnostics.autoplayRuns > 0,
                     onClear = { confirmClearIntelligence = true },
                 )
-                SettingsGroup(topSpacing = 12.dp) {
-                    SettingsRow(
-                        title = stringResource(R.string.studio_model_technical),
-                        onClick = { openIntelligencePage(IntelligenceSettingsPage.TECHNICAL, displayedDestination) },
-                    )
-                }
             }
             IntelligenceSettingsPage.TECHNICAL -> {
                 StudioAuditPanel(pageMotionReduced, initiallyExpanded = true)
@@ -1168,6 +1162,16 @@ fun SettingsScreen(
                         title = title,
                         onClick = { onOpenSection(SettingsCategory.INTELLIGENCE) },
                     )
+                }
+                // Keep the ASI pilot tools discoverable from their explicit developer search.
+                if (searchQuery.trim().equals("ASI", ignoreCase = true)) {
+                    row("ASI") {
+                        SettingsRow(
+                            icon = Icons.Rounded.Tune,
+                            title = stringResource(R.string.studio_model_technical),
+                            onClick = { openIntelligencePage(IntelligenceSettingsPage.TECHNICAL) },
+                        )
+                    }
                 }
                 val tastes = stringResource(R.string.studio_panel_tastes)
                 val reviewTastes = stringResource(R.string.studio_panel_review_tastes)
