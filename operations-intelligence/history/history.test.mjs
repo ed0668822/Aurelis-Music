@@ -17,3 +17,17 @@ assert.equal((await insertWindow(db,w,{keyMaterial,keyId})).inserted,true);asser
 assert.deepEqual((await readWindows(db,{after:0,before:now,resolveKey:async()=>keyMaterial}))[0].values,w.values);
 await assert.rejects(readWindows(db,{limit:289,resolveKey:()=>keyMaterial}));
 console.log('40 features, missingness, AES-256-GCM tamper rejection, idempotency and bounded reads passed');
+
+const {createHistoryIngress,signedWindow}=await import('./ingress.mjs');
+let writes=0;
+const ingress=createHistoryIngress({clock:()=>now,store:async(_db,window)=>{writes++;return {inserted:writes===1,windowStart:window.windowStart};}});
+const env={OPERATIONS_HISTORY_ENABLED:'true',OPERATIONS_DB:db,OPERATIONS_HISTORY_AES_KEY:keyMaterial,OPERATIONS_HISTORY_HMAC_KEY:'BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBA',OPERATIONS_HISTORY_KEY_ID:keyId};
+const endpoint='https://example.invalid/v1/windows',opts=await signedWindow(w,env.OPERATIONS_HISTORY_HMAC_KEY,now);
+assert.equal((await ingress(new Request(endpoint,opts),{...env,OPERATIONS_HISTORY_ENABLED:'false'})).status,503);
+assert.equal((await ingress(new Request(endpoint,{...opts,body:opts.body+' '}),env)).status,401);
+assert.equal((await ingress(new Request(endpoint,{...opts,headers:{...opts.headers,'X-Operations-Time':String(now-600001)}}),env)).status,401);
+assert.equal(writes,0);
+assert.equal((await ingress(new Request(endpoint,opts),env)).status,201);
+assert.equal((await ingress(new Request(endpoint,opts),env)).status,200);
+assert.equal((await ingress(new Request(endpoint),env)).status,405);
+console.log('History ingress authentication, tamper rejection and idempotent replay contract passed');
