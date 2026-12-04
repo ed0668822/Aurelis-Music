@@ -60,9 +60,19 @@ function compactAI(){
   add(el('div',null,'compact-ai-row'),add(el('div'),el('strong','IA del sistema'),el('span','Beta · supervisión administrativa','mini')),el('span',a.label,'status '+a.cls),compactGo('Ver','IA operativa')),
   ...(current?[add(el('div',null,'compact-ai-metrics'),compactStat('IA activada',current.devices?.enabled,'Dispositivos que reportan'),compactStat('Operaciones correctas',o?.success,'Último intervalo'))]:[]));
 }
+function accountStats(){
+ const d=currentPresence();
+ const valid=d?.historicalAccountsScope==='observed_opt_in'&&Number.isSafeInteger(d.historicalAccountsEstimate)&&d.historicalAccountsEstimate>=0;
+ return {total:valid?d.historicalAccountsEstimate:null,active:d?.activeUniqueAccounts??null,signedIn:d?.activeSignedInInstallations??null,since:valid?d.historicalAccountsSince:null,error:valid?d.historicalAccountsRelativeError:null};
+}
+function compactAccountsSection(){
+ const a=accountStats(),since=a.since?new Date(a.since).toLocaleDateString('es-SV'):'';
+ return panel('Usuarios con cuenta',grid(compactStat('Cuentas totales observadas',a.total,since?'Estimación desde '+since:'Historial todavía no disponible'),compactStat('Cuentas activas',a.active,'Cuentas únicas conectadas'),compactStat('Instalaciones con sesión',a.signedIn,'Puede incluir varios dispositivos por cuenta')),el('p','El total cuenta cuentas observadas con estadísticas activadas, no todas las cuentas registradas. No se guardan nombres ni correos.','mini'));
+}
 function compactOverview(){
  const p=svc('presence')?.status==='ok'?m('presence'):{},r=totals('rooms'),s=health();
- const metrics=add(el('div',null,'grid compact-overview-grid'),compactStat('Sesiones activas',p.sessions,'Ahora · no personas únicas'),compactStat('Instalaciones',p.historical,p.historicalComplete===false?'Estimación parcial':'Total histórico estimado'),compactStat('Salas activas',r.v,r.v==null?'Sin lectura':r.d),compactStat('Incidencias',data?s.error:null,'Fuentes con error'));
+ const accounts=accountStats();
+ const metrics=add(el('div',null,'grid compact-overview-grid'),compactStat('Cuentas totales observadas',accounts.total,accounts.since?'Desde '+new Date(accounts.since).toLocaleDateString('es-SV'):'Historial pendiente'),compactStat('Cuentas activas',accounts.active,'Cuentas únicas conectadas'),compactStat('Sesiones activas',p.sessions,'Ahora · no personas únicas'),compactStat('Instalaciones',p.historical,p.historicalComplete===false?'Estimación parcial':'Total histórico estimado'),compactStat('Salas activas',r.v,r.v==null?'Sin lectura':r.d),compactStat('Incidencias',data?s.error:null,'Fuentes con error'));
  return [metrics,add(el('div',null,'compact-visual-grid'),compactTrend(),compactHealth()),compactAI()];
 }
 function compactDetails(title,nodes){
