@@ -54,14 +54,26 @@ internal object AsiExperimentalModel {
                             session.outputNames == setOf("predictions")) { "Unexpected ASI tensor names" }
                         check(input?.type == OnnxJavaType.FLOAT && input.shape.size == 2 && input.shape[1] == 64L) { "Unexpected ASI input type or shape" }
                         check(output?.type == OnnxJavaType.FLOAT && output.shape.size == 2 && output.shape[1] == 8L) { "Unexpected ASI output type or shape" }
-                        // Synthetic integrity probe, not an actual device or provider prediction.
-                        OnnxTensor.createTensor(env, FloatBuffer.wrap(FloatArray(64)), longArrayOf(1, 64)).use { tensor ->
-                            session.run(mapOf("features" to tensor)).use { result ->
-                                val row = (result.get("predictions").orElse(null)?.value as? Array<*>)?.singleOrNull() as? FloatArray
-                                check(row != null && row.size == 8 && row.all { it.isFinite() && it >= 0f }) {
-                                    "Invalid ASI probe output"
+                        // Controlled synthetic probes test the frozen graph, not actual provider performance.
+                        fun predict(features: FloatArray): FloatArray {
+                            return OnnxTensor.createTensor(env, FloatBuffer.wrap(features), longArrayOf(1, 64)).use { tensor ->
+                                session.run(mapOf("features" to tensor)).use { result ->
+                                    val row = (result.get("predictions").orElse(null)?.value as? Array<*>)?.singleOrNull() as? FloatArray
+                                    check(row != null && row.size == 8 && row.all { it.isFinite() && it >= 0f }) {
+                                        "Invalid ASI probe output"
+                                    }
+                                    check(listOf(0, 3, 4, 7).all { row[it] <= 1f }) { "ASI probability out of range" }
+                                    row.copyOf()
                                 }
-                                check(listOf(0, 3, 4, 7).all { row[it] <= 1f }) { "ASI probability out of range" }
+                            }
+                        }
+                        val probes = listOf(FloatArray(64), FloatArray(64) { 0.5f },
+                            FloatArray(64) { 1f }, FloatArray(64) { (it % 11) / 10f })
+                        for (probe in probes) {
+                            val first = predict(probe)
+                            val second = predict(probe)
+                            check(first.indices.all { kotlin.math.abs(first[it] - second[it]) <= 1e-5f }) {
+                                "ASI repeated CPU inference differs"
                             }
                         }
                     }

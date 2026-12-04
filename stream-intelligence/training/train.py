@@ -4,7 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import numpy as np
-from schema import SCHEMA, SCHEMA_PATH, OUTPUTS, load_observations
+from schema import SCHEMA, SCHEMA_PATH, FEATURES, OUTPUTS, load_observations
 
 SEEDS = (17, 41, 97)
 LEARNING_RATES = (0.001, 0.0003, 0.0001)
@@ -144,6 +144,42 @@ def experimental_predictions(x):
     return result, hashlib.sha256(asset.read_bytes()).hexdigest()
 
 
+PROVIDER_COLUMNS = [(i, f["name"]) for i, f in enumerate(FEATURES)
+                    if f["group"] == "provider" and f["name"].startswith("is_")]
+
+def provider_coverage(data):
+    """Require explicit single-provider attribution and comparable held-out coverage."""
+    coverage = {}
+    cohorts = []
+    for split, (x, y, mask) in data.items():
+        flags = x[:, [i for i, _ in PROVIDER_COLUMNS]]
+        if not np.all((flags == 0) | (flags == 1)) or not np.all(flags.sum(axis=1) == 1):
+            raise ValueError("Expected one measured provider per observation: " + split)
+        counts = {}
+        for j, (_, name) in enumerate(PROVIDER_COLUMNS):
+            selected = flags[:, j] == 1
+            if selected.any():
+                valid = y[selected, 0]
+                if not np.all(mask[selected, 0] == 1):
+                    raise ValueError("Missing provider playback outcomes: " + split)
+                counts[name] = {"attempts": int(selected.sum()),
+                                "confirmed": int((valid == 1).sum()),
+                                "not_confirmed": int((valid == 0).sum())}
+        coverage[split] = counts
+        cohorts.append(set(counts))
+    if not cohorts or len(cohorts[0]) < 2 or any(c != cohorts[0] for c in cohorts):
+        raise ValueError("Need at least two reviewed providers represented in every split")
+    return coverage
+
+def metrics_by_provider(x, y, mask, predictions):
+    results = {}
+    for index, name in PROVIDER_COLUMNS:
+        selected = x[:, index] == 1
+        if selected.any():
+            results[name] = {label: prediction_metrics(pred[selected], y[selected], mask[selected])
+                             for label, pred in predictions.items()}
+    return results
+
 def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--dataset",required=True)
@@ -158,6 +194,7 @@ def main():
     data={s:tuple(np.asarray(a,dtype=np.float32) for a in zip(*r)) for s,r in raw.items()}
     for s,(_,_,m) in data.items():
         if np.any(m.sum(0)==0):raise ValueError("Missing measured task labels in "+s)
+    coverage = provider_coverage(data)
     out=Path(args.output);out.mkdir(parents=True,exist_ok=False)
     runs=[];models=[]
     modes = ["measured"]
@@ -191,8 +228,10 @@ def main():
     p=models[selected]
     np.savez_compressed(out / "checkpoint_fp32.npz", *p)
     tx,ty,tm=data["test"]
-    test_metrics=prediction_metrics(forward(p,tx)[-1],ty,tm)
-    baseline_metrics=prediction_metrics(historical_baseline(tx,data["train"]),ty,tm)
+    selected_predictions = forward(p,tx)[-1]
+    historical_predictions = historical_baseline(tx,data["train"])
+    test_metrics=prediction_metrics(selected_predictions,ty,tm)
+    baseline_metrics=prediction_metrics(historical_predictions,ty,tm)
     experimental, experimental_asset_sha256 = experimental_predictions(tx)
     selected_test_loss=loss_grad(p,tx,ty,tm,False)
     model_path=out/"asi_v1_fp32.onnx"
@@ -206,6 +245,11 @@ def main():
               "testMetrics":test_metrics,"historicalBaselineMetrics":baseline_metrics,
               "experimentalBaselineMetrics": prediction_metrics(experimental, ty, tm),
               "experimentalBaselineAssetSha256": experimental_asset_sha256,
+              "providerCoverage": coverage,
+              "testMetricsByProvider": metrics_by_provider(tx,ty,tm, {
+                  "candidate": selected_predictions, "historical": historical_predictions,
+                  "experimental": experimental}),
+              "routingComparison": "NOT_EVALUATED: independent real routing trial required",
               "datasetSha256":digest,"schemaSha256":hashlib.sha256(SCHEMA_PATH.read_bytes()).hexdigest(),
               "modelSha256":hashlib.sha256(model_path.read_bytes()).hexdigest(),
               "splitCounts":{s:len(r) for s,r in raw.items()},"runs":runs,"parityMaxAbsError":error,

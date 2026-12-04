@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 import numpy as np
-from train import init, forward, loss_grad, train, export, prediction_metrics, historical_baseline
+from train import init, forward, loss_grad, train, export, prediction_metrics, historical_baseline, provider_coverage, metrics_by_provider, PROVIDER_COLUMNS
 from schema import OUTPUTS
 
 class TrainingTests(unittest.TestCase):
@@ -38,6 +38,23 @@ class TrainingTests(unittest.TestCase):
                            max_epochs=2, patience=2, initial=initial)
         self.assertTrue(all(np.array_equal(a, b) for a, b in zip(initial, reference)))
         self.assertTrue(any(not np.array_equal(a, b) for a, b in zip(trained, reference)))
+
+    def test_provider_coverage_and_attribution(self):
+        x,y,m=self.fixture()
+        cols=[i for i,_ in PROVIDER_COLUMNS]
+        x[:,cols]=0
+        x[::2,cols[0]]=1
+        x[1::2,cols[1]]=1
+        data={s:(x.copy(),y.copy(),m.copy()) for s in ("train","validation","test")}
+        report=provider_coverage(data)
+        self.assertEqual(len(report["test"]),2)
+        self.assertEqual(sum(v["attempts"] for v in report["test"].values()),128)
+        self.assertEqual(len(metrics_by_provider(x,y,m,{"candidate":y})),2)
+        data["test"][0][0,cols[1]]=1
+        with self.assertRaises(ValueError): provider_coverage(data)
+        data["test"][0][:,cols]=0
+        data["test"][0][:,cols[0]]=1
+        with self.assertRaises(ValueError): provider_coverage(data)
 
     def test_three_seed_training_and_onnx_parity(self):
         x,y,m=self.fixture()
