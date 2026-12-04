@@ -4,6 +4,14 @@
 package com.music.aurelis.ui.screens
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -83,32 +91,6 @@ import java.text.NumberFormat
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** A scoped enterprise palette; the rest of the application keeps its own theme. */
-@Composable
-internal fun enterpriseIntelligenceColors(): androidx.compose.material3.ColorScheme {
-    val original = MaterialTheme.colorScheme
-    val dark = original.surface.luminance() < 0.5f
-    val black = dark && original.surface.luminance() < 0.005f
-    val background = if (black) Color.Black else if (dark) Color(0xFF0F172A) else Color(0xFFF1F5F9)
-    val panel = if (black) Color(0xFF111827) else if (dark) Color(0xFF1E293B) else Color.White
-    val ink = if (dark) Color(0xFFF8FAFC) else Color(0xFF0F172A)
-    val secondary = if (dark) Color(0xFF94A3B8) else Color(0xFF475569)
-    val blue = if (dark) Color(0xFF60A5FA) else Color(0xFF2563EB)
-    return original.copy(
-        primary = blue, onPrimary = if (dark) Color(0xFF0F172A) else Color.White,
-        primaryContainer = if (dark) Color(0xFF243B53) else Color(0xFFDBEAFE),
-        onPrimaryContainer = ink,
-        background = background, onBackground = ink,
-        surface = background, onSurface = ink, onSurfaceVariant = secondary,
-        surfaceVariant = panel, surfaceContainer = panel, surfaceContainerLow = panel,
-        surfaceContainerLowest = background, surfaceContainerHigh = panel,
-        surfaceContainerHighest = panel,
-        outline = if (dark) Color(0xFF64748B) else Color(0xFF64748B),
-        outlineVariant = if (dark) Color(0xFF334155) else Color(0xFFCBD5E1),
-        error = if (dark) Color(0xFFF87171) else Color(0xFFB91C1C),
-    )
-}
-
 @Composable
 internal fun IntelligenceOverview(
     snapshot: IntelligenceSnapshot,
@@ -128,6 +110,7 @@ internal fun IntelligenceOverview(
     val diagnostics by IntelligenceMemory.diagnostics.collectAsStateWithLifecycle()
     val duration by AndroidFusionCore.latencyMs.collectAsStateWithLifecycle()
     var selectedPeriod by rememberSaveable { mutableStateOf(0) }
+    var selectedBucket by rememberSaveable { mutableStateOf(-1) }
     val tracks = snapshot.tracks
     val acoustic = if (tracks.isEmpty()) 0L else key(snapshot.resetEpoch) {
         val count by produceState<Long?>(null, tracks) {
@@ -231,7 +214,7 @@ internal fun IntelligenceOverview(
                                 Icon(metric.icon, null, tint = colors.onSurfaceVariant, modifier = Modifier.size(19.dp))
                                 Text(stringResource(metric.label), style = MaterialTheme.typography.labelMedium,
                                     color = colors.onSurfaceVariant)
-                                Text(metric.value, fontSize = 26.sp, fontWeight = FontWeight.SemiBold)
+                                EnterpriseAnimatedValue(metric.value, reduceMotion)
                             }
                         }
                     }
@@ -243,7 +226,7 @@ internal fun IntelligenceOverview(
         EnterprisePanel(Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.studio_home_recent_evaluations), style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.semantics { heading() })
-            SegmentedControl(options = periodLabels, selectedIndex = selectedPeriod, onSelect = { selectedPeriod = it },
+            SegmentedControl(options = periodLabels, selectedIndex = selectedPeriod, onSelect = { selectedPeriod = it; selectedBucket = -1 },
                 modifier = Modifier.fillMaxWidth())
             Text(number.format(events.size) + " / " + number.format(diagnostics.activity.size),
                 color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
@@ -262,12 +245,14 @@ internal fun IntelligenceOverview(
                     Row(Modifier.fillMaxWidth().fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(5.dp),
                         verticalAlignment = Alignment.Bottom) {
                         buckets.forEachIndexed { index, count ->
-                            Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.Bottom,
+                            val height by animateFloatAsState(92f * count / highest,
+                                animationSpec = if (reduceMotion) snap() else tween(220), label = "activity bar")
+                            Column(Modifier.weight(1f).fillMaxHeight().clickable(role = Role.Button) { selectedBucket = index }, verticalArrangement = Arrangement.Bottom,
                                 horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(number.format(count), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-                                Box(Modifier.fillMaxWidth(.72f).height((92f * count / highest).dp)
+                                Box(Modifier.fillMaxWidth(.72f).height(height.dp)
                                     .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
-                                    .background(if (index == bucketCount - 1) colors.primary else colors.primary.copy(alpha = .55f)))
+                                    .background(if (index == selectedBucket || (selectedBucket < 0 && index == bucketCount - 1)) colors.primary else colors.primary.copy(alpha = .45f)))
                                 Text(axis.format(Date(windowStart + interval * index / bucketCount)),
                                     fontSize = 9.sp, color = colors.onSurfaceVariant, textAlign = TextAlign.Center, maxLines = 1,
                                     modifier = Modifier.padding(top = 4.dp))
@@ -276,12 +261,16 @@ internal fun IntelligenceOverview(
                     }
                 }
             }
+            if (selectedBucket in buckets.indices) {
+                Text(axis.format(Date(windowStart + interval * selectedBucket / bucketCount)) + " · " + number.format(buckets[selectedBucket]),
+                    style = MaterialTheme.typography.titleSmall, color = colors.primary)
+            }
             TextButton(onClick = onActivity) { Text(stringResource(R.string.more)) }
         }
         EnterprisePanel(Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.intelligence_studio_engine_status),
                 style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-            EnterpriseValue(stringResource(R.string.studio_home_model_status), stringResource(modelStatus))
+            EnterpriseValue(stringResource(R.string.studio_home_model_status), stringResource(modelStatus), onModel)
             EnterpriseValue(stringResource(R.string.intelligence_v2_examples), examples?.let { number.format(it) } ?: unknown)
             EnterpriseValue(stringResource(R.string.studio_refine_acoustic_duration),
                 ranking.lastAnalysis?.let { stringResource(R.string.studio_refine_milliseconds, decimal.format(it.durationMs)) } ?: unknown)
@@ -306,12 +295,25 @@ internal fun EnterprisePanel(modifier: Modifier = Modifier, content: @Composable
 }
 
 @Composable
-private fun EnterpriseValue(label: String, value: String) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp),
-        verticalAlignment = Alignment.CenterVertically) {
+internal fun EnterpriseAnimatedValue(value: String, reduceMotion: Boolean, size: Int = 26) {
+    if (reduceMotion) Text(value, fontSize = size.sp, fontWeight = FontWeight.SemiBold)
+    else AnimatedContent(targetState = value, transitionSpec = {
+        fadeIn(tween(180)) togetherWith fadeOut(tween(140))
+    }, label = "enterprise metric") { current ->
+        Text(current, fontSize = size.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun EnterpriseValue(label: String, value: String, onClick: (() -> Unit)? = null) {
+    Row(Modifier.fillMaxWidth().then(if (onClick != null) Modifier
+        .heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick) else Modifier),
+        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium)
         Text(value, style = MaterialTheme.typography.titleSmall)
+        if (onClick != null) Icon(Icons.Rounded.ChevronRight, null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
     }
 }
 
