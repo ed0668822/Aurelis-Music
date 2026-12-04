@@ -4,10 +4,10 @@ import {createOperationsAnalyzer} from './neural/inference.mjs';
 
 // Integrate with the existing panel's server-side authentication and private response handling.
 // Never mount this route without authorize(req), and never forward credential values.
-export function createOperationsHandler({authorize,collect=collectOperations,additional=collectAdditional,readIntelligenceReport,readRenderRoomSnapshot,loadModel,readHistory,neuralEnabled=false,ttlMs=300000,clock=Date.now}={}){
+export function createOperationsHandler({authorize,collect=collectOperations,additional=collectAdditional,readIntelligenceReport,readRenderRoomSnapshot,loadModel,readHistory,modelPublicKey,neuralEnabled=false,ttlMs=300000,clock=Date.now}={}){
   if(typeof authorize!=='function')throw new TypeError('Existing administrator authentication is required');
   if(!Number.isFinite(ttlMs)||ttlMs<300000)throw new TypeError('Minimum cache duration: 5 minutes');
-  const analyze=createOperationsAnalyzer({loadModel,readHistory,enabled:neuralEnabled,clock});
+  const analyze=createOperationsAnalyzer({loadModel,readHistory,publicKey:modelPublicKey,enabled:neuralEnabled,clock});
   let cached=null,inFlight=null;
   return async function operationsSummary(req,res){
     res.setHeader('Cache-Control','private, no-store');
