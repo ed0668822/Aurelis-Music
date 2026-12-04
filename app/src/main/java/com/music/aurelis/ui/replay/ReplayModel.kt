@@ -118,8 +118,17 @@ data class HeadlineRun(val text: String, val bold: Boolean)
 private fun runs(vararg parts: Pair<String, Boolean>): List<HeadlineRun> =
     parts.map { HeadlineRun(it.first, it.second) }
 
-/** The sentence at the top of [page]. */
-fun ReplaySummary.storyHeadline(context: Context, page: ReplayStoryPage): List<HeadlineRun> = when (page) {
+/**
+ * The sentence at the top of [page].
+ *
+ * [minutes] replaces the figure on the minutes card, so the story can count it
+ * up; everywhere else, and when it is null, the real total is used.
+ */
+fun ReplaySummary.storyHeadline(
+    context: Context,
+    page: ReplayStoryPage,
+    minutes: Long? = null,
+): List<HeadlineRun> = when (page) {
     ReplayStoryPage.INTRO -> runs(
         context.getString(R.string.replay_intro_start) to false,
         " " to false,
@@ -127,17 +136,20 @@ fun ReplaySummary.storyHeadline(context: Context, page: ReplayStoryPage): List<H
         " " to false,
         context.getString(R.string.replay_intro_end) to false,
     )
-    ReplayStoryPage.MINUTES -> runs(
-        context.getString(R.string.replay_minutes_start) to false,
-        " " to false,
-        context.resources.getQuantityString(
-            R.plurals.replay_minutes_unit,
-            formatMinutes(totalMs).replace(",", "").toIntOrNull() ?: 0,
-            formatMinutes(totalMs),
-        ) to true,
-        " " to false,
-        context.getString(R.string.replay_minutes_end) to false,
-    )
+    ReplayStoryPage.MINUTES -> {
+        val shown = minutes ?: this.minutes
+        runs(
+            context.getString(R.string.replay_minutes_start) to false,
+            " " to false,
+            context.resources.getQuantityString(
+                R.plurals.replay_minutes_unit,
+                shown.coerceIn(0L, Int.MAX_VALUE.toLong()).toInt(),
+                grouped(shown),
+            ) to true,
+            " " to false,
+            context.getString(R.string.replay_minutes_end) to false,
+        )
+    }
     ReplayStoryPage.SONGS -> runs(
         context.getString(R.string.replay_songs_start) to false,
         " " to false,

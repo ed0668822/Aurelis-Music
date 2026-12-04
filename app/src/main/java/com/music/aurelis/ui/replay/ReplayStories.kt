@@ -46,6 +46,7 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.IosShare
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -64,6 +65,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
@@ -89,21 +91,18 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import coil3.compose.AsyncImage
 import com.music.aurelis.R
 import com.music.aurelis.data.LocalMediaRepository
-import com.music.aurelis.data.model.Song
 import com.music.aurelis.playback.AudioCache
-import com.music.aurelis.playback.resolvePlaybackUri
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.music.aurelis.data.model.CARD_ART_PX
 import com.music.aurelis.data.model.HEADER_ART_PX
 import com.music.aurelis.data.model.ROW_ART_PX
 import com.music.aurelis.data.model.artworkAt
 import com.music.aurelis.data.stats.ReplaySummary
-import com.music.aurelis.data.stats.ArtistFacts
-import com.music.aurelis.data.stats.ListeningStats
 import com.music.aurelis.ui.player.MeshGradientBackground
 import com.music.aurelis.ui.player.MeshPalette
 import com.music.aurelis.ui.player.rememberArtworkColors
@@ -248,7 +247,21 @@ fun ReplayStories(
 
     val page = pages.getOrElse(current) { ReplayStoryPage.INTRO }
     var soundEnabled by rememberSaveable { mutableStateOf(true) }
-    ReplayStoryAudio(summary, pages, page, soundEnabled, held || paused, progress)
+    val soundtrack = rememberReplaySoundtrack(summary, pages)
+    // The card that is *showing* flips halfway through a slide rather than after
+    // it, and it drives the music and the entrances: a card's song starts as the
+    // card arrives, not a beat after it has.
+    val showingIndex = pagerState.currentPage.coerceIn(0, pages.lastIndex)
+    var audioPlaying by remember { mutableStateOf(false) }
+    ReplayStoryAudio(
+        track = soundtrack[pages[showingIndex]],
+        hasSoundtrack = soundtrack.isNotEmpty(),
+        enabled = soundEnabled,
+        paused = held || paused,
+        lastPage = showingIndex == pages.lastIndex,
+        progress = progress,
+        onPlaying = { audioPlaying = it },
+    )
     val artwork = summary.storyArtwork(page)
     // Rotated per card, so the backdrop is visibly a different colour on every
     // one — see [storyHue].
@@ -283,6 +296,9 @@ fun ReplayStories(
                 soundEnabled = soundEnabled,
                 onToggleSound = { soundEnabled = !soundEnabled },
                 motionEnabled = autoAdvance,
+                showingIndex = showingIndex,
+                soundtrack = soundtrack,
+                audioPlaying = audioPlaying,
             )
         }
     }
@@ -290,114 +306,19 @@ fun ReplayStories(
 
 
 /**
- * Assign distinct, playable recordings once for the entire story, not once
- * per swipe. Reserve category-specific picks before filling general pages.
- * Ranking follows Replay's listening time, then number of plays.
+ * Which recording each card plays, loaded once for the whole story.
+ *
+ * Resolved from local storage and the existing complete, previously played
+ * cache. No new network requests are made.
  */
-internal fun replaySoundtrack(
-    summary: ReplaySummary,
-    pages: List<ReplayStoryPage>,
-    library: Map<String, Song>,
-    cachedSources: Map<String, String> = emptyMap(),
-): Map<ReplayStoryPage, String> {
-    val ranked = summary.songs
-        .sortedWith(compareByDescending<com.music.aurelis.data.stats.RankedSong> { it.ms }
-            .thenByDescending { it.plays }.thenBy { it.song.videoId })
-        .mapNotNull { entry ->
-            val song = entry.song
-            val local = library[song.videoId]
-            val source = local?.localUri ?: song.videoId.takeIf { it.startsWith("content://media/") }
-            val playable = source?.let { resolvePlaybackUri(it, local?.localPath) }
-                ?: cachedSources[song.videoId]
-            playable?.let { song to it }
-        }
-        .distinctBy { it.first.videoId }
-    val result = linkedMapOf<ReplayStoryPage, String>()
-    val usedIds = mutableSetOf<String>()
-    val usedUris = mutableSetOf<String>()
-
-    fun assign(page: ReplayStoryPage, matches: (Song) -> Boolean) {
-        if (page !in pages || page in result) return
-        val (song, uri) = ranked.firstOrNull { (song, uri) ->
-            song.videoId !in usedIds && uri !in usedUris && matches(song)
-        } ?: return
-        result[page] = uri
-        usedIds += song.videoId
-        usedUris += uri
-    }
-
-    // The top-song card gets the most listened available track. Artist,
-    // album and genre get their strongest remaining matching recordings.
-    assign(ReplayStoryPage.SONGS) { true }
-    summary.artists.firstOrNull()?.let { artist ->
-        assign(ReplayStoryPage.ARTISTS) { song ->
-            (song.artistId != null && song.artistId == artist.browseId) ||
-                (ListeningStats.primaryArtist(song.artist) ?: song.artist).equals(artist.title, true)
-        }
-    }
-    summary.albums.firstOrNull()?.let { album ->
-        assign(ReplayStoryPage.ALBUMS) { song ->
-            (song.albumId != null && song.albumId == album.browseId) ||
-                (song.albumName.equals(album.title, true) &&
-                    (album.subtitle.isNullOrBlank() || song.artist.equals(album.subtitle, true)))
-        }
-    }
-    summary.genres.firstOrNull()?.let { genre ->
-        assign(ReplayStoryPage.GENRES) { song ->
-            ArtistFacts.genresFor(ListeningStats.primaryArtist(song.artist) ?: song.artist)
-                .any { it.equals(genre.title, true) }
-        }
-    }
-    summary.annual?.let { annual ->
-        annual.mostRepeatedSong?.let { title ->
-            assign(ReplayStoryPage.ANNUAL_MOMENTS) { it.title.equals(title, true) }
-        }
-        listOf(
-            ReplayStoryPage.ANNUAL_MONTHS_FIRST to 1..6,
-            ReplayStoryPage.ANNUAL_MONTHS_SECOND to 7..12,
-        ).forEach { (page, months) ->
-            val artist = annual.months.filter { it.month.monthValue in months }
-                .maxByOrNull { it.milliseconds }?.topArtist
-            if (!artist.isNullOrBlank()) {
-                assign(page) { song ->
-                    (ListeningStats.primaryArtist(song.artist) ?: song.artist).equals(artist, true)
-                }
-            }
-        }
-    }
-
-    // All other pages receive the next unused track in listening order.
-    // If the library is smaller than the story, leave remaining pages silent
-    // rather than repeating songs or inventing listening history.
-    pages.forEach { assign(it) { true } }
-    return result
-}
-
-/** A private, foreground-only preview. It never enters the MediaSession queue or listening recorder. */
 @Composable
-private fun ReplayStoryAudio(
+private fun rememberReplaySoundtrack(
     summary: ReplaySummary,
     pages: List<ReplayStoryPage>,
-    page: ReplayStoryPage,
-    enabled: Boolean,
-    paused: Boolean,
-    progress: Animatable<Float, *>,
-) {
+): Map<ReplayStoryPage, ReplayTrack> {
     val context = LocalContext.current
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var foreground by remember(lifecycle) { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
-    DisposableEffect(lifecycle) {
-        val observer = LifecycleEventObserver { _, _ ->
-            foreground = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-        }
-        lifecycle.addObserver(observer)
-        onDispose { lifecycle.removeObserver(observer) }
-    }
-
-    // Resolve exact historical recordings from local storage and the existing
-    // complete, previously played cache. No new network requests are made.
     var soundtrack by remember(summary, pages, context) {
-        mutableStateOf<Map<ReplayStoryPage, String>>(emptyMap())
+        mutableStateOf<Map<ReplayStoryPage, ReplayTrack>>(emptyMap())
     }
     LaunchedEffect(summary, pages, context) {
         val library = try {
@@ -416,15 +337,163 @@ private fun ReplayStoryAudio(
         }
         soundtrack = replaySoundtrack(summary, pages, library, cached)
     }
-    val uri = soundtrack[page]
-    val hasSoundtrack = soundtrack.isNotEmpty()
-    var player by remember { mutableStateOf<ExoPlayer?>(null) }
+    return soundtrack
+}
+
+/**
+ * Two private decks, so one card's recording can fade out underneath the next
+ * card's fade-in instead of the music cutting from one song to the other.
+ *
+ * The deck that is [front] is the one the current card wants; the other one is
+ * either idle or finishing its fade-out. A new recording is always prepared on
+ * the idle deck, started at [replayPreviewStartMs], and faded in by [tick].
+ * Everything here runs on the main thread, like the ExoPlayers it owns.
+ */
+private class ReplayDecks(context: Context) {
+    private class Deck(val player: ExoPlayer) {
+        var gain = 0f
+        var uri: String? = null
+        var startPending = false
+    }
+
+    private val sourceFactory = DefaultMediaSourceFactory(AudioCache.replayPreviewFactory(context))
+    private val deckA = newDeck(context)
+    private val deckB = newDeck(context)
+    private var front = deckA
+    private var released = false
+
+    private fun newDeck(context: Context): Deck {
+        val player = ExoPlayer.Builder(context.applicationContext)
+            .setMediaSourceFactory(sourceFactory)
+            .build()
+        player.setAudioAttributes(
+            AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
+                .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
+            false,
+        )
+        player.setHandleAudioBecomingNoisy(true)
+        // A recording shorter than its card loops rather than leaving it silent.
+        player.repeatMode = Player.REPEAT_MODE_ONE
+        player.volume = 0f
+        val deck = Deck(player)
+        player.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_READY && deck.startPending) {
+                    deck.startPending = false
+                    val start = replayPreviewStartMs(player.duration)
+                    if (start > 0L) player.seekTo(start)
+                }
+            }
+        })
+        return deck
+    }
+
+    /** Makes [uri] the recording on the front deck, fading out whatever was there. Null is silence. */
+    fun show(uri: String?) {
+        if (released || uri == front.uri) return
+        val incoming = if (front === deckA) deckB else deckA
+        incoming.gain = 0f
+        incoming.startPending = false
+        incoming.player.volume = 0f
+        incoming.player.playWhenReady = false
+        incoming.player.stop()
+        incoming.player.clearMediaItems()
+        incoming.uri = uri
+        if (uri != null) {
+            incoming.startPending = true
+            incoming.player.setMediaItem(MediaItem.fromUri(Uri.parse(uri)))
+            incoming.player.prepare()
+        }
+        front = incoming
+    }
+
+    /**
+     * One step of the mix, every 32 ms. [allowed] is whether anything may play
+     * right now (focus held, no finger on the card); [ending] scales the front
+     * deck down over the last moments of the final card, which has no next card
+     * to crossfade into. Returns whether the front recording is audible.
+     */
+    fun tick(allowed: Boolean, ending: Float): Boolean {
+        if (released) return false
+        step(deckA, deckA === front, allowed, ending)
+        step(deckB, deckB === front, allowed, ending)
+        return front.uri != null && front.player.isPlaying && front.player.volume > 0.02f
+    }
+
+    private fun step(deck: Deck, isFront: Boolean, allowed: Boolean, ending: Float) {
+        val player = deck.player
+        if (isFront) {
+            val play = deck.uri != null && allowed && !deck.startPending
+            if (player.playWhenReady != play) player.playWhenReady = play
+            deck.gain = when {
+                // Held or out of focus: come back in with a fade instead of a jump.
+                !allowed -> 0f
+                player.isPlaying -> (deck.gain + FADE_IN_STEP).coerceAtMost(1f)
+                else -> deck.gain
+            }
+            player.volume = MAX_VOLUME * deck.gain * ending
+        } else {
+            deck.gain = (deck.gain - FADE_OUT_STEP).coerceAtLeast(0f)
+            player.volume = MAX_VOLUME * deck.gain
+            if (deck.gain == 0f && deck.uri != null) {
+                player.playWhenReady = false
+                player.stop()
+                player.clearMediaItems()
+                deck.uri = null
+                deck.startPending = false
+            }
+        }
+    }
+
+    fun release() {
+        if (released) return
+        released = true
+        deckA.player.release()
+        deckB.player.release()
+    }
+}
+
+/** The loudest a preview gets: it sits under the person's own music volume, not on top of it. */
+private const val MAX_VOLUME = 0.85f
+
+/** About half a second to fade in and a little less to fade out, at one step per 32 ms tick. */
+private const val FADE_IN_STEP = 0.06f
+private const val FADE_OUT_STEP = 0.07f
+
+/**
+ * A private, foreground-only preview. It never enters the MediaSession queue or
+ * listening recorder, and it plays [track] — the recording that belongs to the
+ * card on screen — until the card changes, when [ReplayDecks] crossfades to the
+ * next one.
+ */
+@Composable
+private fun ReplayStoryAudio(
+    track: ReplayTrack?,
+    hasSoundtrack: Boolean,
+    enabled: Boolean,
+    paused: Boolean,
+    lastPage: Boolean,
+    progress: Animatable<Float, *>,
+    onPlaying: (Boolean) -> Unit,
+) {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var foreground by remember(lifecycle) { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, _ ->
+            foreground = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+
+    var decks by remember { mutableStateOf<ReplayDecks?>(null) }
     var focused by remember { mutableStateOf(false) }
-    // One private deck and audio-focus lease for the entire recap, not a
-    // release/reacquire cycle on every card.
+    // One pair of private decks and one audio-focus lease for the entire recap,
+    // not a release/reacquire cycle on every card.
     DisposableEffect(context, enabled, foreground, hasSoundtrack) {
         val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-        var preview: ExoPlayer? = null
+        var created: ReplayDecks? = null
         var request: AudioFocusRequest? = null
         focused = false
         if (enabled && foreground && hasSoundtrack && audio != null) {
@@ -435,66 +504,53 @@ private fun ReplayStoryAudio(
                         .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build())
                     .setOnAudioFocusChangeListener { change ->
                         focused = change == AudioManager.AUDIOFOCUS_GAIN
-                        if (!focused) preview?.pause()
                     }
                     .build()
                 request = focusRequest
                 if (audio.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
                     focused = true
-                    val deck = ExoPlayer.Builder(context.applicationContext)
-                        .setMediaSourceFactory(DefaultMediaSourceFactory(AudioCache.replayPreviewFactory(context)))
-                        .build()
-                    preview = deck
-                    deck.setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
-                        .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), false)
-                    deck.setHandleAudioBecomingNoisy(true)
-                    deck.volume = 0f
-                    player = deck
+                    created = ReplayDecks(context)
+                    decks = created
                 }
             } catch (_: Exception) {
-                preview?.release()
-                preview = null
+                created?.release()
+                created = null
                 request?.let { audio.abandonAudioFocusRequest(it) }
                 request = null
                 focused = false
             }
         }
         onDispose {
-            player = null
+            decks = null
             focused = false
-            preview?.release()
+            created?.release()
             request?.let { audio?.abandonAudioFocusRequest(it) }
         }
     }
-    LaunchedEffect(player, uri) {
-        val deck = player ?: return@LaunchedEffect
-        deck.pause()
-        deck.volume = 0f
-        deck.clearMediaItems()
-        if (uri != null) {
-            deck.setMediaItem(MediaItem.fromUri(Uri.parse(uri)))
-            deck.prepare()
-        }
-    }
-    LaunchedEffect(player, uri, focused, paused) {
-        val deck = player ?: return@LaunchedEffect
-        val play = uri != null && focused && !paused
-        deck.playWhenReady = play
-        if (!play) {
-            deck.volume = 0f
-            return@LaunchedEffect
-        }
-        // Fade in only after the recording starts; fade down at the end of
-        // an automatically advancing card. The held clock stays in sync.
-        var gain = 0f
-        while (isActive && player === deck) {
-            if (deck.isPlaying) gain = (gain + 0.08f).coerceAtMost(1f)
-            val ending = ((1f - progress.value) / 0.045f).coerceIn(0f, 1f)
-            deck.volume = 0.65f * minOf(gain, ending)
-            delay(32)
-        }
-    }
 
+    // The card changed: hand the new recording to the decks, which crossfade.
+    LaunchedEffect(decks, track?.uri) { decks?.show(track?.uri) }
+
+    LaunchedEffect(decks, focused, paused, lastPage) {
+        val mixer = decks ?: return@LaunchedEffect
+        val allowed = focused && !paused
+        var audible = false
+        try {
+            while (isActive) {
+                // Only the final card fades itself out; every other card is
+                // crossfaded into the next by the decks.
+                val ending = if (lastPage) ((1f - progress.value) / 0.045f).coerceIn(0f, 1f) else 1f
+                val now = mixer.tick(allowed, ending)
+                if (now != audible) {
+                    audible = now
+                    onPlaying(now)
+                }
+                delay(32)
+            }
+        } finally {
+            onPlaying(false)
+        }
+    }
 }
 
 /**
@@ -543,6 +599,9 @@ private fun Stage(
     soundEnabled: Boolean,
     onToggleSound: () -> Unit,
     motionEnabled: Boolean,
+    showingIndex: Int,
+    soundtrack: Map<ReplayStoryPage, ReplayTrack>,
+    audioPlaying: Boolean,
 ) {
     Box(
         Modifier
@@ -573,7 +632,16 @@ private fun Stage(
         // about and rotated per card — so no two backdrops in the run are the
         // same colour. Keyed on the page as well as the artwork, or a card
         // sharing a cover with the one before it would not crossfade at all.
-        MeshGradientBackground(palette = palette, trackKey = page.name, animated = false)
+        // Crossfades between cards (and drifts briefly as each arrives) unless
+        // motion is off. It is the one full-screen mesh in the story, not a grid
+        // of them, which is the case `animated = false` was guarding against.
+        MeshGradientBackground(
+            palette = palette,
+            trackKey = page.name,
+            animated = motionEnabled,
+            driftMillis = 2_500,
+            colorFadeMillis = 900,
+        )
         // Enough ink for white type, weighted to the top where the headline sits
         // and to the foot where the controls do.
         //
@@ -596,11 +664,17 @@ private fun Stage(
 
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { index ->
             ReplayStoryMotion(
-                visible = index == current,
+                visible = index == showingIndex,
                 motionEnabled = motionEnabled,
                 modifier = Modifier.fillMaxSize(),
             ) {
-                StoryPage(page = pages[index], summary = summary, onShare = onShare)
+                StoryPage(
+                    page = pages[index],
+                    summary = summary,
+                    onShare = onShare,
+                    track = soundtrack[pages[index]],
+                    playing = audioPlaying && index == showingIndex,
+                )
             }
         }
 
@@ -725,6 +799,8 @@ private fun StoryPage(
     page: ReplayStoryPage,
     summary: ReplaySummary,
     onShare: (ReplayStoryPage) -> Unit,
+    track: ReplayTrack?,
+    playing: Boolean,
 ) {
     Column(
         Modifier
@@ -760,7 +836,12 @@ private fun StoryPage(
         // happen. It sends *this* card — the one being looked at — because that
         // is the one that prompted the tap; the whole-Replay picture is what the
         // button at the foot of the Replay page produces.
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            // What this card is playing, on the left; the share button stays where it was.
+            Box(Modifier.weight(1f)) {
+                NowPlayingPill(track, playing, Modifier.align(Alignment.CenterStart))
+            }
+            Spacer(Modifier.width(12.dp))
             Box(
                 Modifier
                     .size(44.dp)
@@ -780,14 +861,7 @@ private fun StoryPage(
     }
 }
 
-/**
- * The sentence at the top of every card.
- *
- * Two weights in one line rather than a heading and a subheading, which is what
- * lets the number be the loud part of an ordinary sentence instead of a figure
- * with a caption under it. [parts] pairs each run of text with whether it is the
- * emphasised one.
- */
+/** Rows of the annual cards, each arriving a beat after the one above it. */
 @Composable
 private fun AnnualStory(headline: List<HeadlineRun>, rows: List<Pair<String, String>>) {
     Column(
@@ -795,9 +869,14 @@ private fun AnnualStory(headline: List<HeadlineRun>, rows: List<Pair<String, Str
         verticalArrangement = Arrangement.spacedBy(11.dp),
     ) {
         Headline(headline)
-        rows.forEach { (label, value) ->
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                .background(Color.White.copy(alpha = 0.12f)).padding(horizontal = 14.dp, vertical = 9.dp)) {
+        rows.forEachIndexed { index, (label, value) ->
+            Column(
+                Modifier.fillMaxWidth()
+                    .staggered(index + 1)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Color.White.copy(alpha = 0.12f))
+                    .padding(horizontal = 14.dp, vertical = 9.dp),
+            ) {
                 Text(label, color = Color.White.copy(alpha = 0.76f), style = MaterialTheme.typography.labelMedium)
                 Text(value, color = Color.White, style = MaterialTheme.typography.titleMedium)
             }
@@ -805,8 +884,19 @@ private fun AnnualStory(headline: List<HeadlineRun>, rows: List<Pair<String, Str
     }
 }
 
+/**
+ * The sentence at the top of every card.
+ *
+ * Two weights in one line rather than a heading and a subheading, which is what
+ * lets the number be the loud part of an ordinary sentence instead of a figure
+ * with a caption under it. [parts] pairs each run of text with whether it is the
+ * emphasised one. It lifts into place first, then the rest of the card follows.
+ */
 @Composable
-private fun Headline(parts: List<HeadlineRun>) {
+private fun Headline(
+    parts: List<HeadlineRun>,
+    modifier: Modifier = Modifier.staggered(0, rise = 18.dp),
+) {
     Text(
         text = buildAnnotatedString {
             parts.forEach { run ->
@@ -821,7 +911,7 @@ private fun Headline(parts: List<HeadlineRun>) {
         style = MaterialTheme.typography.displayLarge,
         fontSize = 30.sp,
         lineHeight = 37.sp,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
     )
 }
 
@@ -837,14 +927,40 @@ private fun ColumnScope.Intro(summary: ReplaySummary, headline: List<HeadlineRun
         text = stringResource(R.string.replay_private_counting),
         style = MaterialTheme.typography.bodyMedium,
         color = Color.White.copy(alpha = 0.5f),
+        modifier = Modifier.staggered(5),
     )
+}
+
+/**
+ * The minutes headline with its figure counting up from zero.
+ *
+ * The finished sentence is laid out invisibly underneath, so the card holds the
+ * height it will end up with while the number is still climbing and nothing
+ * below it jumps.
+ */
+@Composable
+private fun CountingHeadline(summary: ReplaySummary, finished: List<HeadlineRun>) {
+    val context = LocalContext.current
+    val progress = rememberCount(delayMillis = 250, durationMillis = 1_900)
+    val fraction = progress.value
+    Box {
+        Headline(finished, Modifier.alpha(0f))
+        Headline(
+            parts = if (fraction >= 1f) {
+                finished
+            } else {
+                summary.storyHeadline(context, ReplayStoryPage.MINUTES, minutes = scaled(summary.minutes, fraction))
+            },
+            modifier = Modifier.staggered(0, rise = 18.dp),
+        )
+    }
 }
 
 @Composable
 private fun ColumnScope.Minutes(summary: ReplaySummary, headline: List<HeadlineRun>) {
     val context = LocalContext.current
     val uiResources = LocalResources.current
-    Headline(headline)
+    CountingHeadline(summary, headline)
     Spacer(Modifier.weight(1f))
     ArtworkCollage(summary)
     Spacer(Modifier.weight(1f))
@@ -880,6 +996,17 @@ private fun ColumnScope.Minutes(summary: ReplaySummary, headline: List<HeadlineR
         },
         style = MaterialTheme.typography.bodyLarge,
         color = Color.White.copy(alpha = 0.62f),
+        modifier = Modifier.staggered(5),
+    )
+}
+
+/** "1h 23m · 41 plays", counting both figures up together; exactly the final text at 1. */
+private fun countedListening(context: android.content.Context, ms: Long, plays: Int, fraction: Float): String {
+    val shownPlays = scaled(plays, fraction)
+    return "${formatListening(context, scaled(ms, fraction))} · " + context.resources.getQuantityString(
+        R.plurals.replay_play_count,
+        shownPlays,
+        grouped(shownPlays.toLong()),
     )
 }
 
@@ -890,6 +1017,9 @@ private fun ColumnScope.Minutes(summary: ReplaySummary, headline: List<HeadlineR
  * identical in all three and only the noun changes. The ranked four underneath
  * are the part Apple's version leaves out and the reason this is worth opening
  * twice: the hero is the answer, the list is the evidence.
+ *
+ * The listening time of every entry counts up from zero when the card arrives,
+ * and each runner-up has a bar behind it that grows to its share of the leader's.
  */
 @Composable
 private fun ColumnScope.Leaderboard(
@@ -900,12 +1030,17 @@ private fun ColumnScope.Leaderboard(
     val context = LocalContext.current
     val lead = rows.firstOrNull() ?: return
     val shape = if (circular) CircleShape else RoundedCornerShape(10.dp)
+    val pop = rememberPop(delayMillis = 150)
     Headline(headline)
     Spacer(Modifier.height(18.dp))
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Cover(lead.artworkUrl, lead.title, 116.dp, shape, HEADER_ART_PX, elevated = true)
+        Cover(
+            lead.artworkUrl, lead.title, 116.dp, shape, HEADER_ART_PX,
+            modifier = Modifier.popIn(pop),
+            elevated = true,
+        )
         Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).staggered(1)) {
             Text(
                 text = lead.title,
                 style = MaterialTheme.typography.headlineMedium,
@@ -926,40 +1061,53 @@ private fun ColumnScope.Leaderboard(
                 )
             }
             Spacer(Modifier.height(4.dp))
-            Text(
-                text = "${formatListening(context, lead.ms)} · " + context.resources.getQuantityString(
-                    R.plurals.replay_play_count,
-                    lead.plays,
-                    grouped(lead.plays.toLong()),
-                ),
+            CountingText(
+                format = { countedListening(context, lead.ms, lead.plays, it) },
                 style = MaterialTheme.typography.bodyMedium,
                 color = Color.White.copy(alpha = 0.55f),
+                delayMillis = 350,
+                durationMillis = 1_500,
             )
         }
     }
     Spacer(Modifier.weight(1f))
-    rows.drop(1).forEach { row ->
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    val leadMs = lead.ms.coerceAtLeast(1L).toFloat()
+    rows.drop(1).forEachIndexed { index, row ->
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .staggered(2 + index)
+                .clip(RoundedCornerShape(12.dp)),
         ) {
-            RankBadge(row.rank, AccentRed)
-            Cover(row.artworkUrl, row.title, 36.dp, shape, ROW_ART_PX)
-            Spacer(Modifier.width(12.dp))
-            Text(
-                text = row.title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.W600,
-                color = Color.White.copy(alpha = 0.92f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+            GrowBar(
+                fraction = row.ms / leadMs,
+                modifier = Modifier.matchParentSize(),
+                delayMillis = 450 + index * 90,
             )
-            Text(
-                text = formatListening(context, row.ms),
-                style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.5f),
-            )
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RankBadge(row.rank, AccentRed)
+                Cover(row.artworkUrl, row.title, 36.dp, shape, ROW_ART_PX)
+                Spacer(Modifier.width(12.dp))
+                Text(
+                    text = row.title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.W600,
+                    color = Color.White.copy(alpha = 0.92f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                CountingText(
+                    format = { formatListening(context, scaled(row.ms, it)) },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White.copy(alpha = 0.5f),
+                    delayMillis = 500 + index * 90,
+                    durationMillis = 1_300,
+                )
+            }
         }
     }
 }
@@ -980,31 +1128,49 @@ private fun ColumnScope.Genres(summary: ReplaySummary, headline: List<HeadlineRu
         color = Color.White,
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.staggered(1, rise = 34.dp),
     )
-    Text(
-        text = formatListening(context, lead.ms),
+    CountingText(
+        format = { formatListening(context, scaled(lead.ms, it)) },
         style = MaterialTheme.typography.titleMedium,
         color = Color.White.copy(alpha = 0.6f),
+        delayMillis = 400,
+        durationMillis = 1_500,
     )
     Spacer(Modifier.height(22.dp))
-    rows.drop(1).forEach { row ->
-        Row(
-            Modifier.fillMaxWidth().padding(vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
+    val leadMs = lead.ms.coerceAtLeast(1L).toFloat()
+    rows.drop(1).forEachIndexed { index, row ->
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .staggered(3 + index)
+                .clip(RoundedCornerShape(12.dp)),
         ) {
-            RankBadge(row.rank, AccentRed)
-            Text(
-                text = row.title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.W600,
-                color = Color.White.copy(alpha = 0.85f),
-                modifier = Modifier.weight(1f),
+            GrowBar(
+                fraction = row.ms / leadMs,
+                modifier = Modifier.matchParentSize(),
+                delayMillis = 500 + index * 90,
             )
-            Text(
-                text = formatListening(context, row.ms),
-                style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.45f),
-            )
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RankBadge(row.rank, AccentRed)
+                Text(
+                    text = row.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.W600,
+                    color = Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.weight(1f),
+                )
+                CountingText(
+                    format = { formatListening(context, scaled(row.ms, it)) },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White.copy(alpha = 0.45f),
+                    delayMillis = 550 + index * 90,
+                    durationMillis = 1_300,
+                )
+            }
         }
     }
     Spacer(Modifier.height(8.dp))
@@ -1015,30 +1181,53 @@ private fun ColumnScope.Habits(summary: ReplaySummary, headline: List<HeadlineRu
     val context = LocalContext.current
     Headline(headline)
     Spacer(Modifier.weight(1f))
+    var index = 1
     if (summary.distinctAlbums > 0) {
-        BigStat(grouped(summary.distinctAlbums.toLong()), stringResource(R.string.different_albums))
+        BigStat(
+            value = grouped(summary.distinctAlbums.toLong()),
+            label = stringResource(R.string.different_albums),
+            index = index++,
+            countTo = summary.distinctAlbums.toLong(),
+        )
     }
     summary.busiestDay?.let {
         BigStat(
-            formatDay(context, it),
-            stringResource(R.string.your_biggest_day, formatListening(context, summary.busiestDayMs)),
+            value = formatDay(context, it),
+            label = stringResource(R.string.your_biggest_day, formatListening(context, summary.busiestDayMs)),
+            index = index++,
         )
     }
     summary.peakHour?.let {
-        BigStat(formatHour(context, it), stringResource(R.string.when_you_listen_the_most))
+        BigStat(
+            value = formatHour(context, it),
+            label = stringResource(R.string.when_you_listen_the_most),
+            index = index++,
+        )
     }
     Spacer(Modifier.height(8.dp))
 }
 
+/** A figure with its caption. With [countTo] the figure counts up to it instead of just appearing. */
 @Composable
-private fun BigStat(value: String, label: String) {
-    Column(Modifier.padding(bottom = 22.dp)) {
-        Text(
-            text = value,
-            style = MaterialTheme.typography.headlineLarge,
-            fontWeight = FontWeight.W800,
-            color = Color.White,
-        )
+private fun BigStat(value: String, label: String, index: Int, countTo: Long? = null) {
+    Column(Modifier.padding(bottom = 22.dp).staggered(index, rise = 30.dp)) {
+        if (countTo != null) {
+            CountingText(
+                format = { grouped(scaled(countTo, it)) },
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.W800,
+                color = Color.White,
+                delayMillis = 200 + index * STAGGER_COUNT_DELAY,
+                durationMillis = 1_400,
+            )
+        } else {
+            Text(
+                text = value,
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.W800,
+                color = Color.White,
+            )
+        }
         Text(
             text = label,
             style = MaterialTheme.typography.bodyMedium,
@@ -1047,27 +1236,31 @@ private fun BigStat(value: String, label: String) {
     }
 }
 
+/** A count starts a little after its block has lifted into place. */
+private const val STAGGER_COUNT_DELAY = 90
+
 @Composable
 private fun ColumnScope.Recap(summary: ReplaySummary, headline: List<HeadlineRun>) {
     Headline(headline)
     Spacer(Modifier.height(20.dp))
-    RecapLine(stringResource(R.string.minutes), formatMinutes(summary.totalMs))
-    summary.songs.firstOrNull()?.let { RecapLine(stringResource(R.string.top_song), it.song.title) }
-    summary.artists.firstOrNull()?.let { RecapLine(stringResource(R.string.top_artist), it.title) }
-    summary.albums.firstOrNull()?.let { RecapLine(stringResource(R.string.top_album), it.title) }
-    summary.genres.firstOrNull()?.let { RecapLine(stringResource(R.string.top_genre), it.title) }
+    RecapLine(stringResource(R.string.minutes), formatMinutes(summary.totalMs), index = 1)
+    summary.songs.firstOrNull()?.let { RecapLine(stringResource(R.string.top_song), it.song.title, index = 2) }
+    summary.artists.firstOrNull()?.let { RecapLine(stringResource(R.string.top_artist), it.title, index = 3) }
+    summary.albums.firstOrNull()?.let { RecapLine(stringResource(R.string.top_album), it.title, index = 4) }
+    summary.genres.firstOrNull()?.let { RecapLine(stringResource(R.string.top_genre), it.title, index = 5) }
     Spacer(Modifier.weight(1f))
     Text(
         text = stringResource(R.string.tap_share_for_picture),
         style = MaterialTheme.typography.bodyLarge,
         color = Color.White.copy(alpha = 0.55f),
+        modifier = Modifier.staggered(6),
     )
 }
 
 @Composable
-private fun RecapLine(label: String, value: String) {
+private fun RecapLine(label: String, value: String, index: Int) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 9.dp),
+        Modifier.fillMaxWidth().staggered(index, rise = 20.dp).padding(vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
@@ -1084,6 +1277,43 @@ private fun RecapLine(label: String, value: String) {
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+/**
+ * What the card is playing: the song's name, with level bars while it is
+ * actually audible and a plain note while it is not (muted, held, or still
+ * loading). Nothing at all on a card that has no recording.
+ */
+@Composable
+private fun NowPlayingPill(track: ReplayTrack?, playing: Boolean, modifier: Modifier = Modifier) {
+    if (track == null) return
+    val artist = track.song.artist.takeIf { it.isNotBlank() }
+    Row(
+        modifier
+            .clip(RoundedCornerShape(22.dp))
+            .background(Color.White.copy(alpha = 0.16f))
+            .padding(horizontal = 12.dp, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (playing) {
+            Equalizer(Modifier.size(width = 14.dp, height = 14.dp))
+        } else {
+            Icon(
+                imageVector = Icons.Rounded.MusicNote,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.8f),
+                modifier = Modifier.size(14.dp),
+            )
+        }
+        Spacer(Modifier.width(8.dp))
+        Text(
+            text = if (artist != null) "${track.song.title} · $artist" else track.song.title,
+            style = MaterialTheme.typography.labelLarge,
+            color = Color.White.copy(alpha = 0.9f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -1140,6 +1370,9 @@ private fun ArtworkCollage(summary: ReplaySummary, modifier: Modifier = Modifier
             .take(3)
     }
     if (covers.isEmpty() && faces.isEmpty()) return
+    // Each piece lands with a bounce, one after the other, then floats on its
+    // own slow cycle — the pile is alive rather than a picture of a pile.
+    val drift = rememberDrift()
 
     BoxWithConstraints(modifier.fillMaxWidth().height(300.dp)) {
         val w = maxWidth
@@ -1160,6 +1393,7 @@ private fun ArtworkCollage(summary: ReplaySummary, modifier: Modifier = Modifier
         )
         covers.forEachIndexed { index, url ->
             val (position, size, angle) = squares[index]
+            val pop = rememberPop(delayMillis = 150 + index * 130)
             Cover(
                 url = url,
                 fallbackText = "",
@@ -1168,19 +1402,25 @@ private fun ArtworkCollage(summary: ReplaySummary, modifier: Modifier = Modifier
                 px = CARD_ART_PX,
                 modifier = Modifier
                     .offset(x = w * position.first, y = h * position.second)
-                    .rotate(angle),
+                    .rotate(angle)
+                    .floating(drift, amplitude = 7.dp, phase = index)
+                    .popIn(pop),
                 elevated = true,
             )
         }
         faces.forEachIndexed { index, url ->
             val (position, size, _) = circles[index]
+            val pop = rememberPop(delayMillis = 450 + index * 130)
             Cover(
                 url = url,
                 fallbackText = "",
                 size = size,
                 shape = CircleShape,
                 px = CARD_ART_PX,
-                modifier = Modifier.offset(x = w * position.first, y = h * position.second),
+                modifier = Modifier
+                    .offset(x = w * position.first, y = h * position.second)
+                    .floating(drift, amplitude = 5.dp, phase = index + 1)
+                    .popIn(pop),
                 elevated = true,
             )
         }
