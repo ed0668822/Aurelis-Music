@@ -761,7 +761,6 @@ fun SettingsScreen(
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.ADVANCED -> {
-                IntelligenceControlPanel(enabled = intelligenceEnabled, autoplayEnabled = autoplayEnabled)
                 StudioEngineLinks(
                     onDiagnostics = {
                         intelligenceTechnicalParent = IntelligenceSettingsPage.ADVANCED
@@ -788,6 +787,7 @@ fun SettingsScreen(
                         intelligencePage = IntelligenceSettingsPage.AUTOMIX
                     },
                 )
+                IntelligenceControlPanel(enabled = intelligenceEnabled, autoplayEnabled = autoplayEnabled)
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.PRIVACY -> {
