@@ -116,6 +116,13 @@ import com.music.aurelis.playback.rememberMediaController
 import com.music.aurelis.playback.rememberPlayerState
 import com.music.aurelis.ui.components.IosSwitch
 import com.music.aurelis.ui.components.BottomTab
+import com.music.aurelis.ui.components.GlassNavBar
+import com.music.aurelis.ui.components.FloatingBottomBar
+import com.music.aurelis.ui.components.LocalLiquidGlassEnabled
+import com.music.aurelis.ui.components.isGlassSupported
+import com.music.aurelis.ui.components.floatingtabbar.FloatingTabBarInlineBehavior
+import com.music.aurelis.ui.components.floatingtabbar.rememberFloatingTabBarScrollConnection
+import dev.chrisbanes.haze.HazeState
 import java.text.DateFormat
 import java.text.NumberFormat
 import kotlinx.coroutines.CancellationException
@@ -932,36 +939,28 @@ internal fun IntelligenceHubNavigation(
         if (index in destinations.indices) onSelect(destinations[index])
     }
 
-    val colors = MaterialTheme.colorScheme
-    val columns = if (LocalDensity.current.fontScale >= 1.3f ||
-        LocalConfiguration.current.screenWidthDp < 360) 3 else 5
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = GROUP_INSET, vertical = 4.dp)
-            .clip(RoundedCornerShape(12.dp)).background(colors.surfaceVariant)
-            .selectableGroup(),
-    ) {
-        tabs.chunked(columns).forEachIndexed { row, items ->
-            Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 2.dp)) {
-                items.forEachIndexed { column, tab ->
-                    val index = row * columns + column
-                    val selected = index == selectedIndex
-                    val tint = if (selected) colors.primary else colors.onSurfaceVariant
-                    Column(
-                        Modifier.weight(1f).heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .selectable(selected = selected, role = Role.Tab) { selectTab(index) }
-                            .background(if (selected) colors.primary.copy(alpha = 0.10f) else Color.Transparent)
-                            .padding(horizontal = 4.dp, vertical = 5.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
-                    ) {
-                        Icon(tab.icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))
-                        Text(tab.label, style = MaterialTheme.typography.labelSmall,
-                            textAlign = TextAlign.Center, color = tint)
-                    }
-                }
-            }
-        }
+    val glassEnabled = LocalLiquidGlassEnabled.current && isGlassSupported()
+    val scrollConnection = rememberFloatingTabBarScrollConnection(
+        inlineBehavior = FloatingTabBarInlineBehavior.Never,
+    )
+    if (glassEnabled) {
+        GlassNavBar(
+            tabs = tabs,
+            selectedIndex = selectedIndex,
+            onTabSelected = selectTab,
+            scrollConnection = scrollConnection,
+            song = null,
+            isPlaying = false,
+            isLoading = false,
+            onPlayPause = {},
+            onNext = {},
+            onPrevious = {},
+            onExpand = {},
+        )
+    } else {
+        val haze = remember { HazeState() }
+        FloatingBottomBar(tabs = tabs, selectedIndex = selectedIndex,
+            onTabSelected = selectTab, hazeState = haze)
     }
 }
 
