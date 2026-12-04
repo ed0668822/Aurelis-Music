@@ -4,7 +4,7 @@
 package com.music.aurelis.streamintelligence.providers
 
 enum class CandidateStatus { NOT_APPROVED, REJECTED, APPROVED }
-enum class CandidateRuntime { KOTLIN_QUICKJS, PYTHON, RUST_JNI, JAVASCRIPT }
+enum class CandidateRuntime { KOTLIN_QUICKJS, PYTHON, RUST_JNI, JAVASCRIPT, JVM, DOTNET, DART }
 
 data class CandidateEvaluation(
     val id: String,
