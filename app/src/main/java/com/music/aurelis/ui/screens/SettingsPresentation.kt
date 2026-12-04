@@ -10,6 +10,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import com.music.aurelis.ui.components.LocalAppBackdrop
+import com.music.aurelis.ui.components.LocalLiquidGlassEnabled
+import com.music.aurelis.ui.components.isGlassSupported
+import com.music.aurelis.ui.components.backdrop.backdrops.rememberLayerBackdrop
+import com.music.aurelis.ui.components.backdrop.backdrops.layerBackdrop
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -113,12 +118,12 @@ internal fun SettingsPageLayout(
     val base = MaterialTheme.colorScheme
     val dark = base.background.luminance() < 0.5f
     val amoled = dark && base.surface == Color(0xFF080808)
-    val sheet = if (amoled) Color.Black else if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
-    val card = if (amoled) Color(0xFF121212) else if (dark) Color(0xFF2C2C2E) else Color.White
-    val text = if (dark) Color.White else Color.Black
-    val secondary = if (dark) Color(0xFF98989F) else Color(0xFF6C6C70)
-    val blue = if (dark) Color(0xFF0A84FF) else Color(0xFF0071E3)
-    val outline = if (dark) Color(0xFF38383A) else Color(0xFFC6C6C8)
+    val sheet = if (studioLayout) base.background else if (amoled) Color.Black else if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+    val card = if (studioLayout) base.surfaceVariant else if (amoled) Color(0xFF121212) else if (dark) Color(0xFF2C2C2E) else Color.White
+    val text = if (studioLayout) base.onSurface else if (dark) Color.White else Color.Black
+    val secondary = if (studioLayout) base.onSurfaceVariant else if (dark) Color(0xFF98989F) else Color(0xFF6C6C70)
+    val blue = if (studioLayout) base.primary else if (dark) Color(0xFF0A84FF) else Color(0xFF0071E3)
+    val outline = if (studioLayout) base.outlineVariant else if (dark) Color(0xFF38383A) else Color(0xFFC6C6C8)
     val typography = MaterialTheme.typography.copy(
         bodyLarge = SettingsBody,
         bodyMedium = SettingsBody.copy(fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = (-0.23).sp),
@@ -137,7 +142,7 @@ internal fun SettingsPageLayout(
             surfaceContainer = card,
             onSurfaceVariant = secondary,
             primary = blue,
-            onPrimary = Color.White,
+            onPrimary = if (studioLayout) base.onPrimary else Color.White,
             outline = outline,
             outlineVariant = outline,
         ),
@@ -159,18 +164,38 @@ internal fun SettingsPageLayout(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 SettingsPanelHeader(title, root, onNavigateBack, wrapTitle = studioLayout)
-                Column(
-                    Modifier.weight(1f).widthIn(max = 872.dp).fillMaxWidth()
-                        .then(if (studioLayout) contentModifier
-                            .semantics { testTagsAsResourceId = true }
-                            .testTag("aurelis_studio_scroll") else Modifier)
-                        .verticalScroll(scrollState)
-                        .padding(bottom = if (studioLayout) 12.dp else 24.dp),
-                ) {
-                    content()
-                }
-                Box(Modifier.widthIn(max = 872.dp).fillMaxWidth()) {
-                    footer()
+                if (studioLayout) {
+                    val backdrop = rememberLayerBackdrop()
+                    val glass = LocalLiquidGlassEnabled.current && isGlassSupported()
+                    Box(Modifier.weight(1f).widthIn(max = 872.dp).fillMaxWidth()) {
+                        Column(
+                            Modifier.fillMaxSize()
+                                .then(if (glass) Modifier.layerBackdrop(backdrop) else Modifier)
+                                .background(sheet)
+                                .then(contentModifier)
+                                .semantics { testTagsAsResourceId = true }
+                                .testTag("aurelis_studio_scroll")
+                                .verticalScroll(scrollState)
+                                .padding(bottom = 112.dp),
+                        ) { content() }
+                        CompositionLocalProvider(LocalAppBackdrop provides backdrop) {
+                            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) { footer() }
+                        }
+                    }
+                } else {
+                    Column(
+                        Modifier.weight(1f).widthIn(max = 872.dp).fillMaxWidth()
+                            .then(if (studioLayout) contentModifier
+                                .semantics { testTagsAsResourceId = true }
+                                .testTag("aurelis_studio_scroll") else Modifier)
+                            .verticalScroll(scrollState)
+                            .padding(bottom = if (studioLayout) 12.dp else 24.dp),
+                    ) {
+                        content()
+                    }
+                    Box(Modifier.widthIn(max = 872.dp).fillMaxWidth()) {
+                        footer()
+                    }
                 }
             }
         }
