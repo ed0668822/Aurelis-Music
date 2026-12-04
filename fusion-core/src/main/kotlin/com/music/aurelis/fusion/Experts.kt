@@ -157,14 +157,7 @@ internal class Experts(private val models: ModelRuntime, private val features: F
                 emitted += next.toLong()
                 scores += probability(logits, next)
             }
-            val decoder = Base64.getDecoder()
-            val tokens = Files.readAllLines(model.asset("multilingual.tiktoken")).associate { line ->
-                val (coded, id) = line.split(' ', limit = 2)
-                id.trim().toLong() to decoder.decode(coded)
-            }
-            val output = ByteArrayOutputStream()
-            emitted.forEach { output.write(tokens.getValue(it)) }
-            Result(Evidence.Transcript(output.toString(Charsets.UTF_8).trim(), languageCode),
+            Result(Evidence.Transcript(decodeWhisperTokens(model.asset("multilingual.tiktoken"), emitted), languageCode),
                 scores.takeIf { it.isNotEmpty() }?.average() ?: 0.0)
         }
 
@@ -232,4 +225,18 @@ internal class Experts(private val models: ModelRuntime, private val features: F
         }
         return if (xx <= 1e-12 || yy <= 1e-12) 0.0 else (xy / sqrt(xx * yy)).coerceIn(-1.0, 1.0)
     }
+}
+
+
+internal fun decodeWhisperTokens(vocabulary: java.nio.file.Path, emitted: List<Long>): String {
+    if (emitted.isEmpty()) return ""
+    val decoder = Base64.getDecoder()
+    val tokens = Files.readAllLines(vocabulary).associate { line ->
+        val (coded, id) = line.split(' ', limit = 2)
+        // tiktoken represents vocabulary entry 50256 by a bare pad character.
+        id.trim().toLong() to if (coded == "=") byteArrayOf() else decoder.decode(coded)
+    }
+    val output = ByteArrayOutputStream()
+    emitted.forEach { output.write(tokens.getValue(it)) }
+    return output.toString(Charsets.UTF_8).trim()
 }

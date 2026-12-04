@@ -92,6 +92,11 @@ class FusionCoreTest {
         }
     }
 
+    @Test fun decodesWhisperVocabularyWithItsPaddingEntry() = inTemp { directory ->
+        val path = Files.writeString(directory.resolve("vocab.tiktoken"), "IQ== 0\n= 50256\n")
+        assertEquals("!!", decodeWhisperTokens(path, listOf(0L, 50256L, 0L)))
+    }
+
     @Test fun approvedLearnerRunsWithinTheSchedulerAndRejectsOldRevisions() = inTemp { directory ->
         FusionCore(directory, Mode.REDUCED).use { core ->
             val evidence = listOf(
