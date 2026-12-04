@@ -40,7 +40,7 @@ def sample_tensor(shape):
     return np.random.default_rng(42).uniform(0.02, 0.5, shape).astype(np.float32)
 
 
-def torch_export(network, inputs, path, input_names, output_names, dynamic_axes=None):
+def torch_export(network, inputs, path, input_names, output_names, dynamic_axes=None, *, fold_constants=True):
     import torch
     network.eval()
     with torch.inference_mode():
@@ -49,7 +49,7 @@ def torch_export(network, inputs, path, input_names, output_names, dynamic_axes=
         prediction = (prediction,)
     torch.onnx.export(
         network, inputs, str(path), input_names=input_names, output_names=output_names,
-        opset_version=17, dynamic_axes=dynamic_axes, do_constant_folding=True, dynamo=False,
+        opset_version=17, dynamic_axes=dynamic_axes, do_constant_folding=fold_constants, dynamo=False,
     )
     return {
         "path": path,
@@ -223,7 +223,8 @@ def whisper(model, inputs, root, package):
             audio_features = weights.encoder(mel_pad)
         prompt = torch.tensor([tokenizer.sot_sequence_including_notimestamps])
         decoder = torch_export(Decoder(weights.decoder), (prompt, audio_features), package / "decoder.onnx",
-                               ["tokens", "audio_features"], ["logits"], {"tokens": {1: "length"}})
+                               ["tokens", "audio_features"], ["logits"], {"tokens": {1: "length"}},
+                               fold_constants=False)
     filters = source.audio.mel_filters("cpu", 80).numpy()
     mel = mel_file(package, filters, 16000, 400, 160, 3000, "whisper", True)
     shutil.copyfile(root / "whisper/assets/multilingual.tiktoken", package / "multilingual.tiktoken")
@@ -305,6 +306,8 @@ def prepare(name, model, inputs, root, package, inventory):
     else:
         fixtures, parameters, extra = original(name, model, inputs, root, package)
     graphs = [build_fixture(fixture, package) for fixture in fixtures]
+    if sum(graph["bytes"] for graph in graphs) * 3 > 512 * 1024 * 1024:
+        raise ValueError("The standalone scheduler cannot admit this graph set within its session budget")
     extras = {p.name: sha256(p) for p in sorted(package.iterdir()) if p.is_file() and p.suffix != ".onnx"}
     result = {key: model[key] for key in (
         "version", "repository", "revision", "code_license", "weights_license", "license_evidence", "redistribute"

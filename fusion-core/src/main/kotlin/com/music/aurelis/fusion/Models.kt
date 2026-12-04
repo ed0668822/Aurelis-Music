@@ -135,6 +135,10 @@ internal class ModelRuntime(root: Path, private val budget: Long = 512L * 1024 *
                     options.setInterOpNumThreads(1)
                     options.setMemoryPatternOptimization(false)
                     options.setCPUArenaAllocator(false)
+                    if (model.id == ExpertId.WHISPER) {
+                        options.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.NO_OPT)
+                        options.addConfigEntry("session.disable_prepacking", "1")
+                    }
                     environment.createSession(path.toString(), options)
                 }
                 opened += session
