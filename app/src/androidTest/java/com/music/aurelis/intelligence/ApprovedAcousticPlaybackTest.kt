@@ -49,12 +49,10 @@ class ApprovedAcousticPlaybackTest {
             assertNull("Disable mobile data and Wi-Fi before the USB diagnostic",
                 context.getSystemService(ConnectivityManager::class.java)?.activeNetwork)
         }
-        val model = File(context.filesDir, "ranking-verification/candidate.onnx")
-        val installed = ApprovedRankingStore.file(context)
-        val hadModel = installed.exists()
         val wave = File.createTempFile("acoustic-diagnostic", ".wav", context.cacheDir)
         try {
-            assertTrue(ApprovedRankingStore.install(context, Uri.fromFile(model)))
+            ApprovedRankingStore.refresh(context)
+            assertTrue(ApprovedRankingStore.verifiedInstallation.value)
             wave.writeBytes(testWave())
             val uri = Uri.fromFile(wave)
             val player = withContext(Dispatchers.Main) { ExoPlayer.Builder(context).build() }
@@ -141,7 +139,6 @@ class ApprovedAcousticPlaybackTest {
             withContext(Dispatchers.IO) {
                 ApprovedAcousticModel.releaseIdle()
                 wave.delete()
-                if (!hadModel) installed.delete()
                 ApprovedRankingStore.refresh(context)
             }
         }

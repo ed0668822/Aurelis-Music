@@ -12,6 +12,8 @@ import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.music.aurelis.intelligence.model.BalancedMusicRanker
+import com.music.aurelis.intelligence.model.ApprovedRankingStore
+import kotlinx.coroutines.runBlocking
 import java.io.File
 import kotlin.math.abs
 import org.json.JSONArray
@@ -50,7 +52,9 @@ class RankingOnnxArm64Test {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val directory = File(context.filesDir, "ranking-verification")
         val pssBefore = Debug.getPss()
-        val model = File(directory, "candidate.onnx")
+        runBlocking { ApprovedRankingStore.refresh(context) }
+        assertTrue(ApprovedRankingStore.verifiedInstallation.value)
+        val model = ApprovedRankingStore.file(context)
         val fixture = JSONObject(File(directory, "fixture.json").readText())
         assertEquals(expectedHash, fixture.getString("sha256"))
 

@@ -76,6 +76,7 @@ val prepareBundledIntelligenceModel = tasks.register<PrepareBundledIntelligenceM
     sha256.set("a5cbed99d4c99f5b30b43c6ce5a2d6b2c70833cc66885139f4f0d48c3a3b2929")
     licenseFile.set(layout.projectDirectory.file("model-notices/CED-Mini-APACHE-2.0.txt"))
     noticeFile.set(layout.projectDirectory.file("model-notices/CED-Mini-NOTICE.txt"))
+    rankingFile.set(layout.projectDirectory.file("build/private-ranking/candidate.onnx"))
     outputDirectory.set(layout.buildDirectory.dir("generated/aurelisIntelligence/assets"))
 }
 androidComponents {
@@ -96,6 +97,8 @@ abstract class PrepareBundledIntelligenceModel : DefaultTask() {
     abstract val licenseFile: RegularFileProperty
     @get:InputFile @get:PathSensitive(PathSensitivity.NONE)
     abstract val noticeFile: RegularFileProperty
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE)
+    abstract val rankingFile: RegularFileProperty
     @get:OutputDirectory abstract val outputDirectory: DirectoryProperty
 
     @TaskAction
@@ -139,6 +142,12 @@ abstract class PrepareBundledIntelligenceModel : DefaultTask() {
                 partial.delete()
             }
         }
+        val ranking = rankingFile.get().asFile
+        check(ranking.length() in 1..1_000_000L) { "Invalid approved ranking size" }
+        check(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(ranking.readBytes())) == "5a95e4ccba5f1651f3a0bd40a671c1c9cf99a043d33d1ae8ea245c835b5c51c7") {
+            "Approved ranking SHA-256 mismatch"
+        }
+        ranking.copyTo(folder.resolve("ranking-fp32-v1.onnx"), overwrite = true)
         licenseFile.get().asFile.copyTo(folder.resolve("CED-Mini-APACHE-2.0.txt"), overwrite = true)
         noticeFile.get().asFile.copyTo(folder.resolve("CED-Mini-NOTICE.txt"), overwrite = true)
     }
@@ -174,14 +183,6 @@ android {
         versionCode = rootProject.extra["aurelisVersionCode"] as Int
         versionName = rootProject.extra["aurelisVersionName"] as String
         buildConfigField("boolean", "DISCORD_SDK_BUNDLED", discordSocialSdk.isFile.toString())
-        // Empty until the immutable approved Vercel Blob artifact is published.
-        val rankingUrl = providers.gradleProperty("aurelis.rankingUrl")
-            .orElse(providers.environmentVariable("AURELIS_RANKING_URL")).orElse("").get()
-        require(rankingUrl.isEmpty() || rankingUrl.matches(Regex("https://3xgw9rgxhqmc3cof\\.public\\.blob\\.vercel-storage\\.com/aurelis-music/[A-Za-z0-9/_-]+\\.onnx"))) {
-            "Invalid approved ranking delivery URL"
-        }
-        buildConfigField("String", "APPROVED_RANKING_URL", "\"$rankingUrl\"")
-
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild {
             cmake {

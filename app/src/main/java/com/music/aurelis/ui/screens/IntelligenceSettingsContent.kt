@@ -1296,7 +1296,7 @@ internal fun StudioHomeOverview(snapshot: IntelligenceSnapshot, diagnostics: Int
         StudioNotice(Icons.Rounded.Warning, R.string.intelligence_storage_error,
             R.string.studio_home_storage_notice, R.string.intelligence_privacy, attention = true, onClick = onPrivacy)
     }
-    val modelMessage = if (modelReady) R.string.studio_home_ranking_installed else R.string.studio_home_ranking_pending
+    val modelMessage = if (modelReady) R.string.studio_home_ranking_installed else R.string.intelligence_model_bundled_inactive
     StudioNotice(Icons.Rounded.Info, R.string.studio_home_model_status,
         modelMessage, R.string.studio_home_view_model, onClick = onModel)
 
@@ -1434,7 +1434,7 @@ internal fun StudioModelOverview(
                 Text(bundledIntelligenceModelLabel(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
                 Text(stringResource(if (modelReady) state else R.string.intelligence_dashboard_model_included),
                     style = MaterialTheme.typography.bodyMedium)
-                Text(stringResource(if (modelReady) R.string.studio_home_ranking_installed else R.string.studio_home_ranking_pending),
+                Text(stringResource(if (modelReady) R.string.studio_home_ranking_installed else R.string.intelligence_model_bundled_inactive),
                     style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
             }
         }

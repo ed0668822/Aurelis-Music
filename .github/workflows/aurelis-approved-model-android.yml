@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/aurelis-approved-model-android.yml'
       - 'scripts/test-approved-ranking-android.sh'
+      - 'app/build.gradle.kts'
+      - 'app/src/androidTest/java/com/music/aurelis/SettingsNavigationInstrumentedTest.kt'
       - 'app/src/main/java/com/music/aurelis/intelligence/**'
       - 'app/src/main/java/com/music/aurelis/playback/**'
       - 'app/src/test/java/com/music/aurelis/intelligence/**'
@@ -39,6 +41,8 @@ jobs:
           "$RUNNER_TEMP/ranker-python/bin/pip" install 'kagglesdk==0.1.38' 'git+https://github.com/Kaggle/kaggle-cli.git@74904f95726eeeea87313d0d9c11a46590657ec8' 'numpy==1.26.4' 'onnxruntime==1.20.1'
           mkdir -p "$RUNNER_TEMP/approved-ranking"
           "$RUNNER_TEMP/ranker-python/bin/kaggle" kernels output 'emmanuel503xd/aurelis-intelligence-final-368404ad3d85eaf58a81/1' -p "$RUNNER_TEMP/approved-ranking" --file-pattern '^candidate\.onnx$'
+          mkdir -p app/build/private-ranking
+          cp "$RUNNER_TEMP/approved-ranking/candidate.onnx" app/build/private-ranking/candidate.onnx
           "$RUNNER_TEMP/ranker-python/bin/python" training/android/ranking_fixture.py "$RUNNER_TEMP/approved-ranking/candidate.onnx" '5a95e4ccba5f1651f3a0bd40a671c1c9cf99a043d33d1ae8ea245c835b5c51c7' "$RUNNER_TEMP/approved-ranking/fixture.json"
       - uses: actions/setup-java@v5
         with:

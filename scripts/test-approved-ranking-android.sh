@@ -22,12 +22,8 @@ adb shell dumpsys package "$pkg" | grep -F 'primaryCpuAbi=arm64-v8a'
 adb shell run-as "$pkg" mkdir -p files/ranking-verification
 trap 'adb shell run-as "$pkg" rm -rf files/ranking-verification || true
       adb logcat -d -s AurelisRankingBench:I AurelisAcousticBench:I | grep -F "run=$run " > "$RUNNER_TEMP/ranking-benchmark.txt" || true' EXIT
-for file in candidate.onnx fixture.json; do
-  adb shell -T "run-as $pkg sh -c 'cat > files/ranking-verification/$file'" < "$folder/$file"
-done
-actual=$(adb shell run-as "$pkg" sha256sum files/ranking-verification/candidate.onnx | tr -d '\r')
-echo "Device ranker checksum: $actual"
-[[ ${actual%% *} == "$hash" ]]
+# Only the reference is injected; the model under test comes from the APK.
+adb shell -T "run-as $pkg sh -c 'cat > files/ranking-verification/fixture.json'" < "$folder/fixture.json"
 
 instrument() {
   local label="$1" class="$2" threads="$3" arena="$4"

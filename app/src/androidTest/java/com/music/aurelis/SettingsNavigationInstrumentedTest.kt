@@ -15,6 +15,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.IntelligenceMemory
+import com.music.aurelis.intelligence.model.ApprovedRankingStore
+import com.music.aurelis.intelligence.model.BalancedMusicRanker
 import com.music.aurelis.intelligence.model.BundledIntelligenceModel
 import com.music.aurelis.intelligence.model.IntelligenceModelAudit
 import kotlinx.coroutines.runBlocking
@@ -86,7 +88,7 @@ class SettingsNavigationInstrumentedTest {
                     laterLabel = activity.getString(R.string.later)
                     searchLabel = activity.getString(R.string.settings_search_hint)
                     modelLabel = activity.getString(R.string.intelligence_title)
-                    rankingPending = activity.getString(R.string.studio_home_ranking_pending)
+                    rankingInstalled = activity.getString(R.string.studio_home_ranking_installed)
                     downloadLabel = activity.getString(R.string.download_now)
                     backLabel = activity.getString(R.string.back)
                 }
@@ -98,7 +100,7 @@ class SettingsNavigationInstrumentedTest {
                 click(modelLabel)
                 val context = instrumentation.targetContext
                 awaitHeading(context.getString(R.string.studio_home_title))
-                awaitTextScrolling(rankingPending)
+                awaitTextScrolling(rankingInstalled)
                 clickScrolling(context.getString(R.string.studio_home_view_model))
                 awaitHeading(context.getString(R.string.intelligence_v2_model))
                 click(backLabel)
@@ -187,7 +189,7 @@ class SettingsNavigationInstrumentedTest {
                 assertFalse(AppSettings.intelligenceEnabled.value)
                 click(backLabel)
                 click(context.getString(R.string.home))
-                awaitTextScrolling(rankingPending)
+                awaitTextScrolling(rankingInstalled)
                 click(backLabel)
                 await(closeLabel)
             }
@@ -332,8 +334,14 @@ class SettingsNavigationInstrumentedTest {
         }
         assertEquals(BundledIntelligenceModel.SIZE_BYTES, total)
         assertEquals(BundledIntelligenceModel.SHA_256, hash.digest().joinToString("") { "%02x".format(it.toInt() and 255) })
+        val ranking = assets.open(ApprovedRankingStore.ASSET_PATH).use { it.readBytes() }
+        assertTrue(ranking.size.toLong() in 1..ApprovedRankingStore.MAX_BYTES)
+        assertEquals(BalancedMusicRanker.SHA256,
+            MessageDigest.getInstance("SHA-256").digest(ranking).joinToString("") { "%02x".format(it.toInt() and 255) })
+        runBlocking { ApprovedRankingStore.refresh(context) }
+        assertTrue(ApprovedRankingStore.verifiedInstallation.value)
         assertEquals(
-            setOf("CED-Mini-APACHE-2.0.txt", "CED-Mini-NOTICE.txt", "ced-mini-fp32-v1.onnx"),
+            setOf("CED-Mini-APACHE-2.0.txt", "CED-Mini-NOTICE.txt", "ced-mini-fp32-v1.onnx", "ranking-fp32-v1.onnx"),
             assets.list("aurelis_models").orEmpty().toSet(),
         )
     }
@@ -487,7 +495,7 @@ class SettingsNavigationInstrumentedTest {
     }
 
     private lateinit var modelLabel: String
-    private lateinit var rankingPending: String
+    private lateinit var rankingInstalled: String
     private lateinit var downloadLabel: String
     private lateinit var searchLabel: String
     private lateinit var backLabel: String

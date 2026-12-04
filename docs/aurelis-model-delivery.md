@@ -28,32 +28,18 @@ personalization off. The local learner and AutoMix share up to four compute
 threads. The CED-Mini integrity check reads the installed asset and queries ONNX
 Runtime without starting CED-Mini inference.
 
-## Approved acoustic ranking delivery (FP32 v1)
+## Approved acoustic ranking bundled in every APK (FP32 v1)
 
-The 156,770-parameter ranking head is separate from the bundled CED-Mini
-encoder. The ranking head's pinned SHA-256 is
-`5a95e4ccba5f1651f3a0bd40a671c1c9cf99a043d33d1ae8ea245c835b5c51c7`.
-The approved artifact is still obtained privately from the existing Kaggle
-verification workflow. Do not substitute a newer checkpoint or the CED asset.
+The 156,770-parameter ranking head is packaged as
+`assets/aurelis_models/ranking-fp32-v1.onnx`, alongside CED-Mini. Its
+pinned SHA-256 is `5a95e4ccba5f1651f3a0bd40a671c1c9cf99a043d33d1ae8ea245c835b5c51c7`.
+GitHub Actions stages the exact existing approved private Kaggle artifact
+before Gradle builds any APK. This is build-time retrieval only, not training
+or a runtime download. Gradle fails if the ranking is missing, oversized, or
+has the wrong hash. The Kaggle secret remains in Actions.
 
-To enable automatic delivery in production, publish the exact approved ranking
-ONNX to the existing Vercel Blob distribution store under an immutable
-`aurelis-music/…/*.onnx` pathname. A public Blob URL is accessible outside the
-app, so publication is a separate release decision. Keep Kaggle and storage
-credentials server-side; never embed them in Android. Verify the published
-bytes against the pinned hash and the 1,000,000-byte maximum, then set the
-GitHub Actions repository **variable** (not secret) `AURELIS_RANKING_URL` to
-the resulting HTTPS URL. The signed-release workflow validates the remote
-bytes before building. The debug/instrumentation build keeps the URL empty.
-For a separately authorized build, the Gradle property `aurelis.rankingUrl`
-is also supported.
-
-A configured app schedules one unique WorkManager download at startup when
-the ranking is missing or invalid and a network is available. It rejects
-redirects, caps the transfer, retries transient errors at most twice per
-work request, verifies the pinned SHA and ONNX contract through the existing
-atomic importer, and preserves the manual import path. Downloading does not
-activate personalization, send listening history, or start training. With
-no configured URL, no download is scheduled and local fallbacks remain
-available. Model update/version selection and native physical ARM64
-validation remain separate release gates.
+Android verifies or restores the APK asset into app-private storage atomically.
+The ranker validates the ONNX contract before inference. No model network
+request, user import or Vercel model URL is needed. Personalization stays
+user-controlled. A new model must ship in a new validated APK. Native ARM64
+validation remains required. Anyone with the APK can extract its assets.
