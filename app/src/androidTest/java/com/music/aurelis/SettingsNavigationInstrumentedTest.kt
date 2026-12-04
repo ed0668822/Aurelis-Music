@@ -408,9 +408,8 @@ class SettingsNavigationInstrumentedTest {
         label: String, kind: String, match: (AccessibilityNodeInfo?) -> Boolean,
     ) {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val deadline = SystemClock.uptimeMillis() + 35_000L
-        // Wait for the new destination to expose its actual content before scrolling.
-        while (SystemClock.uptimeMillis() < deadline) {
+        val readyDeadline = SystemClock.uptimeMillis() + 10_000L
+        while (SystemClock.uptimeMillis() < readyDeadline) {
             val viewport = findStudioScrollNode(automation.rootInActiveWindow)
             if (viewport != null) {
                 if (match(viewport)) return
@@ -418,11 +417,13 @@ class SettingsNavigationInstrumentedTest {
             }
             SystemClock.sleep(100)
         }
-        // First rewind to the top, then scan in reading order. Stop at the
-        // real boundary instead of exhausting the timeout on no-op swipes.
-        for (forward in listOf(false, true)) {
+        // Search down from the current position first, then back up. Each direction
+        // has its own budget, and a real gesture follows any accessibility scroll
+        // that did not move the viewport. Do not infer a boundary from labels alone.
+        for (forward in listOf(true, false)) {
+            val deadline = SystemClock.uptimeMillis() + 30_000L
             var unchanged = 0
-            for (step in 0 until 24) {
+            for (step in 0 until 30) {
                 if (SystemClock.uptimeMillis() >= deadline) break
                 val viewport = findStudioScrollNode(automation.rootInActiveWindow)
                 if (viewport == null) {
@@ -430,13 +431,13 @@ class SettingsNavigationInstrumentedTest {
                     continue
                 }
                 if (match(viewport)) return
-                val before = visibleLabels(viewport)
-                if (!scrollStudioContent(automation, viewport, forward, preferGesture = step % 2 == 1)) break
-                SystemClock.sleep(400)
+                val before = viewportFingerprint(viewport)
+                scrollStudioContent(automation, viewport, forward, preferGesture = unchanged > 0 || step % 2 == 1)
+                SystemClock.sleep(500)
                 val after = findStudioScrollNode(automation.rootInActiveWindow)
                 if (match(after)) return
-                unchanged = if (before == visibleLabels(after)) unchanged + 1 else 0
-                if (unchanged >= 6) break
+                unchanged = if (before == viewportFingerprint(after)) unchanged + 1 else 0
+                if (unchanged >= 4) break
             }
         }
         throw AssertionError("No visible $kind labelled '$label'. Screen: ${visibleLabels(automation.rootInActiveWindow)}")
@@ -448,21 +449,36 @@ class SettingsNavigationInstrumentedTest {
             (0 until root.childCount).flatMap { visibleLabels(root.getChild(it)) }).distinct()
     }
 
+    private fun viewportFingerprint(node: AccessibilityNodeInfo?): List<String> {
+        if (node == null || !node.isVisibleToUser) return emptyList()
+        val bounds = Rect().also(node::getBoundsInScreen)
+        val label = node.text?.toString() ?: node.contentDescription?.toString()
+        return (if (label == null) emptyList() else listOf("$label@${bounds.top}:${bounds.bottom}")) +
+            (0 until node.childCount).flatMap { viewportFingerprint(node.getChild(it)) }
+    }
+
     private fun scrollStudioContent(
         automation: UiAutomation, viewport: AccessibilityNodeInfo, forward: Boolean, preferGesture: Boolean,
     ): Boolean {
-        val action = if (forward) AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD
+        val directional = if (forward) AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN
+            else AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP
+        val generic = if (forward) AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD
             else AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD
-        if (!preferGesture && viewport.actionList.contains(action) && viewport.performAction(action.id)) return true
+        if (!preferGesture) {
+            for (action in listOf(directional, generic)) {
+                if (viewport.actionList.contains(action) && viewport.performAction(action.id)) return true
+            }
+        }
         val bounds = Rect().also(viewport::getBoundsInScreen)
         if (bounds.height() < 60 || bounds.width() < 40) return false
-        // Keep gestures above the glass footer and away from horizontal sliders.
-        val lower = bounds.top + (bounds.height() * 0.65).toInt()
-        val upper = bounds.top + (bounds.height() * 0.18).toInt()
+        // The measured viewport now excludes the fixed glass footer. Use the
+        // center of that viewport, not a point on the surrounding settings sheet.
+        val lower = bounds.top + (bounds.height() * 0.78).toInt()
+        val upper = bounds.top + (bounds.height() * 0.22).toInt()
         val x = bounds.left + (bounds.width() * 0.50).toInt()
         val from = if (forward) lower else upper
         val to = if (forward) upper else lower
-        val gesture = automation.executeShellCommand("input swipe $x $from $x $to 250")
+        val gesture = automation.executeShellCommand("input swipe $x $from $x $to 300")
         ParcelFileDescriptor.AutoCloseInputStream(gesture).use { it.readBytes() }
         return true
     }

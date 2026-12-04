@@ -42,6 +42,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Alignment
@@ -52,6 +55,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -171,19 +175,28 @@ internal fun SettingsPageLayout(
                 if (studioLayout) {
                     val backdrop = rememberLayerBackdrop()
                     val glass = LocalLiquidGlassEnabled.current && isGlassSupported()
+                    // The glass footer stays fixed, but must not cover the scrollable
+                    // accessibility viewport or intercept gestures meant for its last rows.
+                    val density = LocalDensity.current
+                    var footerHeightPx by remember { mutableIntStateOf(0) }
+                    val footerInset = if (studioNavigation) {
+                        if (footerHeightPx > 0) with(density) { footerHeightPx.toDp() } else 112.dp
+                    } else 0.dp
                     Box(Modifier.weight(1f).widthIn(max = 872.dp).fillMaxWidth()) {
                         Column(
                             Modifier.fillMaxSize()
                                 .then(if (glass) Modifier.layerBackdrop(backdrop) else Modifier)
                                 .background(sheet)
                                 .then(contentModifier)
+                                .padding(bottom = footerInset)
                                 .semantics { testTagsAsResourceId = true }
                                 .testTag("aurelis_studio_scroll")
                                 .verticalScroll(scrollState)
-                                .padding(bottom = if (studioNavigation) 112.dp else 16.dp),
+                                .padding(bottom = 16.dp),
                         ) { key(destinationKey) { content() } }
                         CompositionLocalProvider(LocalAppBackdrop provides backdrop) {
-                            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) { footer() }
+                            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                                .onSizeChanged { footerHeightPx = it.height }) { footer() }
                         }
                     }
                 } else {
