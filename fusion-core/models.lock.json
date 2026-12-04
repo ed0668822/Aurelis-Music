@@ -11,7 +11,11 @@
       "license_evidence": "README.md#license",
       "redistribute": true,
       "inputs": [
-        {"name": "small0.ckpt", "url": "https://cloud.cp.jku.at/public.php/dav/files/7ik4RrBKTS273gp/small0.ckpt", "sha256": null}
+        {
+          "name": "small0.ckpt",
+          "url": "https://cloud.cp.jku.at/public.php/dav/files/7ik4RrBKTS273gp/small0.ckpt",
+          "sha256": "6074be2c4d490c5f6101fcc374a1ec72ae93456e23bb6019783b849f5dc7d47b"
+        }
       ]
     },
     "yamnet": {
@@ -25,7 +29,11 @@
       "redistribute": false,
       "restriction": "Confirm that the publisher's model license covers the byte-identical H5 artifact before redistribution.",
       "inputs": [
-        {"name": "yamnet.h5", "url": "https://storage.googleapis.com/audioset/yamnet.h5", "sha256": null}
+        {
+          "name": "yamnet.h5",
+          "url": "https://storage.googleapis.com/audioset/yamnet.h5",
+          "sha256": "13c3308955bbfaef262f175ac9c40e47b134573a93984f009220dd7cc12a1744"
+        }
       ]
     },
     "pitch": {
@@ -39,7 +47,12 @@
       "license_evidence": "basic_pitch/saved_models/icassp_2022/nmp.onnx",
       "redistribute": true,
       "inputs": [
-        {"name": "nmp.onnx", "path": "basic_pitch/saved_models/icassp_2022/nmp.onnx", "git_blob": "c30e5f9438e798604b7177aa26be1fe64482f767", "sha256": null}
+        {
+          "name": "nmp.onnx",
+          "path": "basic_pitch/saved_models/icassp_2022/nmp.onnx",
+          "git_blob": "c30e5f9438e798604b7177aa26be1fe64482f767",
+          "sha256": "2c3c1d144bfa61ad236e92e169c13535c880469a12a047d4e73451f2c059a0ec"
+        }
       ]
     },
     "musicnn": {
@@ -52,8 +65,18 @@
       "license_evidence": "README.md",
       "redistribute": true,
       "inputs": [
-        {"name": "mtt.data-00000-of-00001", "path": "musicnn/MTT_musicnn/.data-00000-of-00001", "git_blob": "a7f9a45290ac0f657d14cc0fba3a02c1e3632953", "sha256": null},
-        {"name": "mtt.index", "path": "musicnn/MTT_musicnn/.index", "git_blob": "9d5daefda36e9dd7b192870133267e9eed9cccb8", "sha256": null}
+        {
+          "name": "mtt.data-00000-of-00001",
+          "path": "musicnn/MTT_musicnn/.data-00000-of-00001",
+          "git_blob": "a7f9a45290ac0f657d14cc0fba3a02c1e3632953",
+          "sha256": "041f3935e981a65cea739842d30c188d3a7d2adf4410955c8668eb3de4a5acab"
+        },
+        {
+          "name": "mtt.index",
+          "path": "musicnn/MTT_musicnn/.index",
+          "git_blob": "9d5daefda36e9dd7b192870133267e9eed9cccb8",
+          "sha256": "da2d7bb670b2b31e9bc441bb1bd75eca31b5b061f963cc1f9630c1aff3238f57"
+        }
       ]
     },
     "whisper": {
@@ -66,7 +89,11 @@
       "license_evidence": "README.md#license",
       "redistribute": true,
       "inputs": [
-        {"name": "tiny.pt", "url": "https://openaipublic.azureedge.net/main/whisper/models/65147644a518d12f04e32d6f3b26facc3f8dd46e5390956a9424a650c0ce22b9/tiny.pt", "sha256": "65147644a518d12f04e32d6f3b26facc3f8dd46e5390956a9424a650c0ce22b9"}
+        {
+          "name": "tiny.pt",
+          "url": "https://openaipublic.azureedge.net/main/whisper/models/65147644a518d12f04e32d6f3b26facc3f8dd46e5390956a9424a650c0ce22b9/tiny.pt",
+          "sha256": "65147644a518d12f04e32d6f3b26facc3f8dd46e5390956a9424a650c0ce22b9"
+        }
       ]
     },
     "ced": {
@@ -81,7 +108,11 @@
       "redistribute": true,
       "parameters": 9560704,
       "inputs": [
-        {"name": "ced.onnx", "url": "https://3xgw9rgxhqmc3cof.public.blob.vercel-storage.com/aurelis-music/beta/1/aurelis-music-ced-mini-fp32.onnx", "sha256": "a5cbed99d4c99f5b30b43c6ce5a2d6b2c70833cc66885139f4f0d48c3a3b2929"}
+        {
+          "name": "ced.onnx",
+          "url": "https://3xgw9rgxhqmc3cof.public.blob.vercel-storage.com/aurelis-music/beta/1/aurelis-music-ced-mini-fp32.onnx",
+          "sha256": "a5cbed99d4c99f5b30b43c6ce5a2d6b2c70833cc66885139f4f0d48c3a3b2929"
+        }
       ]
     },
     "ranker": {
@@ -93,7 +124,10 @@
       "restriction": "Existing private Kaggle artifact; comparison via the existing GitHub Actions credential only.",
       "parameters": 156770,
       "inputs": [
-        {"name": "candidate.onnx", "sha256": "5a95e4ccba5f1651f3a0bd40a671c1c9cf99a043d33d1ae8ea245c835b5c51c7"}
+        {
+          "name": "candidate.onnx",
+          "sha256": "5a95e4ccba5f1651f3a0bd40a671c1c9cf99a043d33d1ae8ea245c835b5c51c7"
+        }
       ]
     },
     "eq": {

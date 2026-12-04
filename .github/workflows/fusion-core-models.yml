@@ -6,14 +6,29 @@ on:
     paths:
       - 'fusion-core/**'
       - '.github/workflows/fusion-core-models.yml'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: fusion-core-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  OMP_NUM_THREADS: '1'
+  OPENBLAS_NUM_THREADS: '1'
+  MKL_NUM_THREADS: '1'
+  TF_NUM_INTEROP_THREADS: '1'
+  TF_NUM_INTRAOP_THREADS: '1'
+  TF_ENABLE_ONEDNN_OPTS: '0'
+  PYTHONUNBUFFERED: '1'
+
 jobs:
-  inventory:
+  models:
+    if: github.ref == 'refs/heads/fusion-core/candidate'
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -25,22 +40,47 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version: '3.11'
-      - if: matrix.model != 'yamnet'
+      - name: Inspect registry
+        id: policy
+        env:
+          MODEL: ${{ matrix.model }}
+        run: |
+          python fusion-core/tools/registry.py check
+          echo "allowed=$(jq -r --arg name "$MODEL" '.models[$name].redistribute' fusion-core/models.lock.json)" >> "$GITHUB_OUTPUT"
+          echo "pinned=$(jq -r --arg name "$MODEL" '.models[$name].inputs | all(.sha256 != null)' fusion-core/models.lock.json)" >> "$GITHUB_OUTPUT"
+      - if: steps.policy.outputs.allowed == 'true'
         uses: actions/cache@v4
         with:
           path: fusion-core/build/${{ matrix.model }}/inputs
           key: fusion-source-v1-${{ matrix.model }}-${{ hashFiles('fusion-core/models.lock.json') }}
           restore-keys: fusion-source-v1-${{ matrix.model }}-
-      - name: Inventory publisher artifact hashes
+      - name: Inventory unpinned publisher artifacts
+        if: steps.policy.outputs.pinned != 'true'
         env:
           MODEL: ${{ matrix.model }}
         run: |
-          python fusion-core/tools/registry.py check
-          python fusion-core/tools/registry.py inventory "$MODEL" "fusion-core/build/$MODEL" | tee "$MODEL-inventory.json"
-          cat "$MODEL-inventory.json" >> "$GITHUB_STEP_SUMMARY"
+          python fusion-core/tools/registry.py inventory "$MODEL" "fusion-core/build/$MODEL" | tee "$GITHUB_STEP_SUMMARY"
+      - if: steps.policy.outputs.pinned == 'true'
+        run: bash fusion-core/tools/install-converter.sh "${{ matrix.model }}"
+      - name: Prepare, validate and measure
+        if: steps.policy.outputs.pinned == 'true'
+        env:
+          MODEL: ${{ matrix.model }}
+        run: |
+          python fusion-core/tools/registry.py prepare "$MODEL" "fusion-core/build/$MODEL"
+          cp "fusion-core/build/$MODEL/package/manifest.json" "$MODEL-manifest.json"
+          jq '{id,version,parameters,redistribute,graphs}' "$MODEL-manifest.json" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
+        if: steps.policy.outputs.allowed == 'true' && steps.policy.outputs.pinned == 'true'
         with:
-          name: inventory-${{ matrix.model }}
-          path: ${{ matrix.model }}-inventory.json
+          name: fusion-model-${{ matrix.model }}
+          path: fusion-core/build/${{ matrix.model }}/package/
           if-no-files-found: error
           retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: steps.policy.outputs.pinned == 'true'
+        with:
+          name: fusion-report-${{ matrix.model }}
+          path: ${{ matrix.model }}-manifest.json
+          if-no-files-found: error
+          retention-days: 14
