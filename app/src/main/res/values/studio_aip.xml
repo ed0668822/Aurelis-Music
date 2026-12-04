@@ -1,4 +1,8 @@
 <resources>
     <string name="studio_aip_parameters">Package parameters</string>
     <string name="studio_aip_experts">%1$d verified components</string>
+    <string name="studio_aip_bundle_integrity">Bundled archive integrity</string>
+    <string name="studio_aip_extraction">Private extraction</string>
+    <string name="studio_aip_recovered">Previous verified installation recovered</string>
+    <string name="studio_aip_onnx_session">ONNX session</string>
 </resources>

@@ -166,6 +166,7 @@ internal class ModelRuntime(root: Path, private val budget: Long = 512L * 1024 *
         val model = descriptor(id)
         val entry = acquire(model, context)
         try {
+            context.onSession()
             return action(model, GraphRunner(environment, model, entry.sessions, context))
         } finally {
             release(entry)

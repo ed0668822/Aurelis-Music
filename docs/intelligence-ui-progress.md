@@ -22,3 +22,11 @@ Base de trabajo: `main`, `f2b35b74`. Los cambios están en el checkout local.
 
 - Compilación Android, pruebas instrumentadas y verificación del APK empaquetado. El flujo Android de GitHub Actions queda sin iniciar para estos cambios.
 - Renderizado visual, TalkBack, RTL, texto ampliado, claro/oscuro/AMOLED, estabilidad durante la reproducción y medición de rendimiento en 60, 90 y 120 Hz. Este entorno no tiene emulador ni dispositivo Android disponible.
+
+## F01–F08 · Instalación de Fusion Core
+
+- La APK Release publicada conservaba la biblioteca Zstandard ARM64, pero su DEX carecía de `ZstdInputStreamNoFinalizer.srcPos:J`. La JVM reprodujo `java.lang.NoSuchFieldError` en `initDStream` con la misma biblioteca. El logcat del emulador disponible carecía de entradas `AurelisAip`.
+- Se conservaron los campos JNI con R8 y se agregó una comprobación de los campos y las bibliotecas ARM64 en la verificación del APK firmado. Esa comprobación rechaza la Release anterior por `srcPos`.
+- La instalación lee el AIP integrado sin guardar una segunda copia y valida el SHA-256 del archivo y del manifiesto de sumas. Usa un destino temporal privado, conserva una instalación anterior verificable y registra la etapa y la excepción para el reintento.
+- Verificado localmente: tamaño y SHA-256 del AIP, Zstandard/TAR, manifiesto con 55.881.316 parámetros, diez grafos ONNX e inferencia de referencia EQ. Pasaron la compilación Kotlin dirigida y las pruebas JVM de instalación limpia, actualización, reverificación y recuperación tras corrupción o extracción interrumpida.
+- Pendiente: generar y comprobar la APK Release corregida y ejecutar las pruebas instrumentadas en Android ARM64. Publicar a `main` iniciaría el flujo de compilación.

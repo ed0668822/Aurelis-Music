@@ -1,4 +1,8 @@
 <resources>
     <string name="studio_aip_parameters">パッケージのパラメータ</string>
     <string name="studio_aip_experts">検証済みのコンポーネント %1$d 個</string>
+    <string name="studio_aip_bundle_integrity">同梱アーカイブの整合性</string>
+    <string name="studio_aip_extraction">アプリ専用領域への展開</string>
+    <string name="studio_aip_recovered">検証済みの以前のインストールを復元</string>
+    <string name="studio_aip_onnx_session">ONNX セッション</string>
 </resources>

@@ -3,6 +3,7 @@
 
 package com.music.aurelis.ui.screens
 
+import com.music.aurelis.fusion.AipInstaller
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -77,7 +78,6 @@ import androidx.compose.ui.unit.dp
 import com.music.aurelis.R
 import com.music.aurelis.intelligence.model.IntelligenceModelAudit
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.CancellationException
 import java.text.NumberFormat
 
 @Composable
@@ -138,34 +138,60 @@ internal fun IntelligenceModelCard(modelReady: Boolean, state: Int) {
 }
 
 @Composable
-internal fun StudioAuditPanel(reduceMotion: Boolean) {
+internal fun StudioAuditPanel(reduceMotion: Boolean, initiallyExpanded: Boolean = false) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val rankingReady by ApprovedRankingStore.verifiedInstallation.collectAsStateWithLifecycle()
     val packageState by AndroidFusionCore.state.collectAsStateWithLifecycle()
     val processing by AndroidFusionCore.isProcessing.collectAsStateWithLifecycle()
+    val onnx by AndroidFusionCore.onnxState.collectAsStateWithLifecycle()
     val ranking by AcousticRankingActivity.state.collectAsStateWithLifecycle()
     val locale = LocalConfiguration.current.locales[0]
     val number = remember(locale) { NumberFormat.getIntegerInstance(locale) }
     val time = remember(locale) { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM, locale) }
     var auditing by remember { mutableStateOf(false) }
-    var audit by remember { mutableStateOf<IntelligenceModelAudit?>(null) }
-    var failed by remember { mutableStateOf(false) }
     val unknown = stringResource(R.string.song_info_unavailable)
-    val integrityStatus = when {
-        auditing || packageState.checking -> R.string.testing
-        failed || packageState.failed -> R.string.failed
+    val status = when {
+        processing -> R.string.studio_refine_processing
+        packageState.checking -> R.string.testing
         packageState.verifiedCurrent -> R.string.studio_refine_verified
+        packageState.verifiedRoot != null -> R.string.studio_aip_recovered
+        packageState.failed -> R.string.failed
         else -> R.string.song_info_unavailable
     }
-    val status = if (processing) R.string.studio_refine_processing else integrityStatus
+    val archiveStatus = when {
+        packageState.checking && packageState.stage == AipInstaller.Stage.ARCHIVE -> R.string.testing
+        packageState.archiveValid == true -> R.string.studio_refine_verified
+        packageState.archiveValid == false -> R.string.failed
+        else -> R.string.song_info_unavailable
+    }
+    val filesStatus = when {
+        packageState.verifiedRoot != null -> R.string.studio_refine_verified
+        packageState.checking && packageState.stage == AipInstaller.Stage.PAYLOAD -> R.string.testing
+        packageState.failed && packageState.stage == AipInstaller.Stage.PAYLOAD -> R.string.failed
+        else -> R.string.song_info_unavailable
+    }
+    val installationStatus = when {
+        packageState.checking -> R.string.testing
+        packageState.verifiedCurrent -> R.string.done
+        packageState.verifiedRoot != null -> R.string.studio_aip_recovered
+        packageState.failed -> R.string.failed
+        else -> R.string.song_info_unavailable
+    }
+    val onnxStatus = when {
+        onnx.checking -> R.string.testing
+        onnx.initializationFailure != null -> R.string.failed
+        onnx.version != null -> R.string.studio_refine_ready
+        else -> R.string.song_info_unavailable
+    }
 
     StudioEngineCard(
         title = stringResource(R.string.studio_refine_fusion),
         reduceMotion = reduceMotion,
+        initiallyExpanded = initiallyExpanded,
         status = stringResource(status),
     ) {
-        val verifiedRoot = packageState.verifiedRoot.takeIf { packageState.verifiedCurrent }
+        val verifiedRoot = packageState.verifiedRoot
         val precision by produceState<String?>(null, verifiedRoot) {
             value = withContext(Dispatchers.IO) {
                 try {
@@ -185,39 +211,54 @@ internal fun StudioAuditPanel(reduceMotion: Boolean) {
         SettingsRow(title = stringResource(R.string.studio_refine_package_size),
             value = Formatter.formatShortFileSize(context, AndroidFusionCore.ARCHIVE_BYTES))
         RowDivider()
-        SettingsRow(title = stringResource(R.string.studio_model_integrity),
-            value = stringResource(integrityStatus),
-            subtitle = packageState.takeIf { it.verifiedCurrent }?.let { AndroidFusionCore.SHA256 },
+        SettingsRow(title = stringResource(R.string.studio_aip_bundle_integrity),
+            value = stringResource(archiveStatus),
+            subtitle = AndroidFusionCore.SHA256.takeIf { packageState.archiveValid == true },
             subtitleMaxLines = Int.MAX_VALUE)
+        RowDivider()
+        SettingsRow(title = stringResource(R.string.studio_model_integrity), value = stringResource(filesStatus))
+        RowDivider()
+        SettingsRow(
+            title = stringResource(R.string.studio_aip_extraction),
+            value = stringResource(installationStatus),
+            subtitle = packageState.stage?.let { stage ->
+                stringResource(when (stage) {
+                    AipInstaller.Stage.PRIVATE_STORAGE -> R.string.storage
+                    AipInstaller.Stage.ARCHIVE -> R.string.studio_aip_bundle_integrity
+                    AipInstaller.Stage.EXTRACT -> R.string.studio_aip_extraction
+                    AipInstaller.Stage.PAYLOAD -> R.string.studio_model_integrity
+                    AipInstaller.Stage.ACTIVATE -> R.string.install
+                })
+            },
+        )
+        packageState.failure?.let { StudioAipFailure(it) }
         RowDivider()
         SettingsRow(title = stringResource(R.string.studio_refine_precision), value = precision.takeIf { verifiedRoot != null } ?: unknown)
         RowDivider()
-        SettingsRow(title = stringResource(R.string.studio_refine_last_inference), value = unknown)
+        SettingsRow(title = stringResource(R.string.studio_refine_onnx_runtime),
+            value = stringResource(onnxStatus), subtitle = onnx.version)
+        onnx.initializationFailure?.let { StudioAipFailure(it) }
+        RowDivider()
+        SettingsRow(title = stringResource(R.string.studio_aip_onnx_session),
+            value = stringResource(if (onnx.sessionReady) R.string.studio_refine_ready else R.string.song_info_unavailable))
+        RowDivider()
+        SettingsRow(title = stringResource(R.string.studio_refine_last_inference),
+            value = onnx.lastInferenceMs?.let { time.format(Date(it)) } ?: unknown)
+        onnx.inferenceFailure?.let { StudioAipFailure(it) }
         RowDivider()
         SettingsRow(title = stringResource(R.string.studio_model_capabilities),
             subtitle = stringResource(R.string.studio_model_capabilities_note), subtitleMaxLines = Int.MAX_VALUE)
-        audit?.runtimeVersion?.let { runtime ->
-            RowDivider()
-            SettingsRow(title = stringResource(R.string.studio_refine_onnx_runtime), value = runtime)
-        }
         RowDivider()
         SettingsRow(
             icon = Icons.Rounded.GraphicEq,
-            title = stringResource(R.string.test),
-            enabled = !auditing,
+            title = stringResource(if (packageState.failed || onnx.initializationFailure != null) R.string.retry else R.string.test),
+            enabled = !auditing && !packageState.checking,
             value = if (auditing) stringResource(R.string.testing) else null,
             onClick = {
                 auditing = true
-                failed = false
-                audit = null
                 scope.launch {
                     try {
-                        audit = IntelligenceModelAudit.inspect(context.applicationContext)
-                        failed = audit?.assetValid != true
-                    } catch (cancelled: CancellationException) {
-                        throw cancelled
-                    } catch (_: Exception) {
-                        failed = true
+                        IntelligenceModelAudit.inspect(context.applicationContext)
                     } finally {
                         auditing = false
                     }
@@ -253,13 +294,19 @@ internal fun StudioAuditPanel(reduceMotion: Boolean) {
 }
 
 @Composable
+private fun StudioAipFailure(failure: AndroidFusionCore.Failure) {
+    SettingsRow(title = failure.type, subtitle = failure.detail, subtitleMaxLines = Int.MAX_VALUE)
+}
+
+@Composable
 internal fun StudioEngineCard(
     title: String,
     status: String,
     reduceMotion: Boolean,
+    initiallyExpanded: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    var expanded by rememberSaveable { mutableStateOf(initiallyExpanded) }
     SettingsGroup(topSpacing = 10.dp) {
         SettingsRow(
             icon = Icons.Rounded.GraphicEq,

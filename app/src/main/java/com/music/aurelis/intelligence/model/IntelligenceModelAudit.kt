@@ -3,7 +3,6 @@
 
 package com.music.aurelis.intelligence.model
 
-import ai.onnxruntime.OrtEnvironment
 import android.content.Context
 import com.music.aurelis.fusion.AndroidFusionCore
 import kotlinx.coroutines.Dispatchers
@@ -20,18 +19,12 @@ internal data class IntelligenceModelAudit(
     companion object {
         suspend fun inspect(context: Context): IntelligenceModelAudit = withContext(Dispatchers.IO) {
             val verification = AndroidFusionCore.refresh(context, verifyAgain = true)
-            val verified = verification.verifiedCurrent
-            val version = try {
-                OrtEnvironment.getEnvironment().version.takeIf(String::isNotBlank)
-            } catch (_: LinkageError) {
-                null
-            } catch (_: Exception) {
-                null
-            }
+            val verified = verification.archiveValid == true
+            AndroidFusionCore.checkOnnx()
             IntelligenceModelAudit(
                 AndroidFusionCore.ARCHIVE_BYTES.takeIf { verified },
                 AndroidFusionCore.SHA256.takeIf { verified },
-                version,
+                AndroidFusionCore.onnxState.value.version,
             )
         }
     }

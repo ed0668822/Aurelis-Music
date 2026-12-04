@@ -1,4 +1,8 @@
 <resources>
     <string name="studio_aip_parameters">软件包参数</string>
     <string name="studio_aip_experts">%1$d 个已验证组件</string>
+    <string name="studio_aip_bundle_integrity">内置归档完整性</string>
+    <string name="studio_aip_extraction">解压到应用专用存储</string>
+    <string name="studio_aip_recovered">已恢复已验证的旧安装</string>
+    <string name="studio_aip_onnx_session">ONNX 会话</string>
 </resources>

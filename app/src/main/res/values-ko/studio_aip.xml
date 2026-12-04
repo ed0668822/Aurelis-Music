@@ -1,4 +1,8 @@
 <resources>
     <string name="studio_aip_parameters">패키지 파라미터</string>
     <string name="studio_aip_experts">검증된 구성 요소 %1$d개</string>
+    <string name="studio_aip_bundle_integrity">내장 아카이브 무결성</string>
+    <string name="studio_aip_extraction">앱 전용 저장소에 압축 해제</string>
+    <string name="studio_aip_recovered">이전의 검증된 설치가 복구됨</string>
+    <string name="studio_aip_onnx_session">ONNX 세션</string>
 </resources>

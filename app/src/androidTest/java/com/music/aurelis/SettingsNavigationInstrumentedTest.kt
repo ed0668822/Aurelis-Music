@@ -186,10 +186,8 @@ class SettingsNavigationInstrumentedTest {
                     awaitHeading(model)
                     clickScrolling(technical)
                     awaitHeading(technical)
-                    val fusion = context.getString(R.string.studio_refine_fusion)
-                    clickScrolling(fusion)
                     awaitTextScrolling(parameters)
-                    clickScrolling(fusion)
+                    awaitTextScrolling(context.getString(R.string.studio_aip_bundle_integrity))
                     click(backLabel)
                     awaitHeading(model)
                 }

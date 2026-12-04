@@ -2,6 +2,11 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 package com.music.aurelis.fusion
 
+import ai.onnxruntime.OrtEnvironment
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.update
+import java.io.IOException
+import java.util.concurrent.TimeoutException
 import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
@@ -32,16 +37,34 @@ internal object AndroidFusionCore {
     const val ARCHIVE_BYTES = 152_151_410L
     const val PAYLOAD_BYTES = 232_645_151L
     const val SHA256 = "fca17685fb255607a516ba01dffcbcee278f768874ff923e13793cb73eac4979"
+    private const val SUMS_SHA256 = "4478e9261ac25a9779eaf3e6977cdccde03fe81c24a44395b335f557663dc330"
     const val PARAMETERS = 55_881_316
     const val EXPERTS = 9
+    internal val expectation = AipExpectation(SHA256, ARCHIVE_BYTES, PAYLOAD_BYTES, SUMS_SHA256)
+
+    internal data class Failure(val type: String, val detail: String?) {
+        constructor(error: Throwable) : this(error.javaClass.name, error.message)
+    }
 
     internal data class State(
         val verifiedRoot: Path? = null,
         val checking: Boolean = false,
-        val failed: Boolean = false,
+        val stage: AipInstaller.Stage? = null,
+        val archiveValid: Boolean? = null,
+        val failure: Failure? = null,
     ) {
-        val verifiedCurrent get() = verifiedRoot != null && !failed
+        val verifiedCurrent get() = verifiedRoot?.fileName?.toString() == SHA256
+        val failed get() = failure != null
     }
+
+    internal data class OnnxState(
+        val checking: Boolean = false,
+        val version: String? = null,
+        val sessionReady: Boolean = false,
+        val initializationFailure: Failure? = null,
+        val inferenceFailure: Failure? = null,
+        val lastInferenceMs: Long? = null,
+    )
 
     private class Runtime(root: Path) {
         val models = ModelRuntime(root)
@@ -56,6 +79,8 @@ internal object AndroidFusionCore {
     private val installation = Mutex()
     private val mutable = MutableStateFlow(State())
     val state = mutable.asStateFlow()
+    private val onnx = MutableStateFlow(OnnxState())
+    val onnxState = onnx.asStateFlow()
     private val running = AtomicReference<WorkContext?>(null)
     @Volatile private var playing = true
     private val latestLatency = MutableStateFlow<Double?>(null)
@@ -63,7 +88,8 @@ internal object AndroidFusionCore {
     private val processing = MutableStateFlow(false)
     val isProcessing = processing.asStateFlow()
     @Volatile private var runtime: Runtime? = null
-    private var retryAfter = 0L
+    @Volatile private var retryAfter = 0L
+    private var automaticRetries = 0
 
     fun ranker(): File? = state.value.verifiedRoot?.resolve("ranker/ranker.onnx")?.toFile()
     fun encoder(): File? = state.value.verifiedRoot?.resolve("ced/ced.onnx")?.toFile()
@@ -75,26 +101,75 @@ internal object AndroidFusionCore {
             if (!verifyAgain && (before.verifiedCurrent || SystemClock.elapsedRealtime() < retryAfter)) {
                 return@withLock before
             }
-            mutable.value = before.copy(checking = true)
-            val directory = context.noBackupFilesDir.resolve("aurelis-intelligence").toPath()
-            val installer = AipInstaller(directory)
+            if (verifyAgain) automaticRetries = 0
+            val app = context.applicationContext
+            val installer = AipInstaller(app.noBackupFilesDir.resolve("aurelis-intelligence").toPath())
+            val expected = expectation
+            var stage = AipInstaller.Stage.PRIVATE_STORAGE
+            var archiveValid = before.archiveValid
+            mutable.value = before.copy(checking = true, stage = stage, failure = null)
+            fun failed(error: Throwable) {
+                Log.w("AurelisAip", "AIP ${stage.name.lowercase()} failed", error)
+                val recovered = runCatching { installer.recoverActive(expected) }.getOrElse {
+                    Log.w("AurelisAip", "AIP recovery failed", it)
+                    null
+                }
+                if (recovered != before.verifiedRoot) onnx.value = OnnxState()
+                mutable.value = State(recovered, stage = stage, archiveValid = archiveValid, failure = Failure(error))
+                retryAfter = SystemClock.elapsedRealtime() + 60_000L
+                if (!mutable.value.verifiedCurrent && error is IOException &&
+                    stage != AipInstaller.Stage.ARCHIVE && automaticRetries < 2
+                ) {
+                    automaticRetries++
+                    val deadline = retryAfter
+                    scope.launch {
+                        delay(60_000L)
+                        if (retryAfter == deadline) refresh(app)
+                    }
+                }
+            }
             try {
-                val expected = AipExpectation(SHA256, ARCHIVE_BYTES, PAYLOAD_BYTES)
-                val verified = installer.install(expected) { context.assets.open(ASSET) }
-                mutable.value = State(verifiedRoot = verified)
+                val verified = installer.install(expected, verifyBundled = verifyAgain, onStage = { next ->
+                    if (stage == AipInstaller.Stage.ARCHIVE) archiveValid = true
+                    stage = next
+                    if (stage == AipInstaller.Stage.ARCHIVE) archiveValid = null
+                    mutable.value = mutable.value.copy(stage = stage, archiveValid = archiveValid)
+                }) { app.assets.open(ASSET) }
+                if (verified != before.verifiedRoot) onnx.value = OnnxState()
+                mutable.value = State(verifiedRoot = verified, archiveValid = archiveValid)
+                retryAfter = 0
+                automaticRetries = 0
             } catch (cancelled: CancellationException) {
                 mutable.value = before
                 throw cancelled
             } catch (error: Exception) {
-                Log.w("AurelisAip", "Local package installation failed", error)
-                retryAfter = SystemClock.elapsedRealtime() + 60_000L
-                mutable.value = State(verifiedRoot = runCatching { installer.recoverActive() }.getOrNull(), failed = true)
+                if (stage == AipInstaller.Stage.ARCHIVE && error is IllegalStateException) archiveValid = false
+                failed(error)
             } catch (error: LinkageError) {
-                Log.w("AurelisAip", "Local package runtime unavailable", error)
-                retryAfter = SystemClock.elapsedRealtime() + 60_000L
-                mutable.value = State(verifiedRoot = runCatching { installer.recoverActive() }.getOrNull(), failed = true)
+                failed(error)
             }
             state.value
+        }
+    }
+
+    suspend fun checkOnnx() = withContext(Dispatchers.IO) {
+        if (!state.value.verifiedCurrent) return@withContext
+        onnx.update { it.copy(checking = true, initializationFailure = null) }
+        try {
+            val version = OrtEnvironment.getEnvironment().version
+            onnx.update { it.copy(checking = false, version = version) }
+        } catch (error: Exception) {
+            recordOnnxFailure(error, initializing = true)
+        } catch (error: LinkageError) {
+            recordOnnxFailure(error, initializing = true)
+        }
+    }
+
+    private fun recordOnnxFailure(error: Throwable, initializing: Boolean) {
+        Log.w("AurelisAip", if (initializing) "ONNX initialization failed" else "ONNX inference failed", error)
+        onnx.update {
+            if (initializing) it.copy(checking = false, sessionReady = false, initializationFailure = Failure(error))
+            else it.copy(inferenceFailure = Failure(error))
         }
     }
 
@@ -143,7 +218,22 @@ internal object AndroidFusionCore {
             Build.VERSION.SDK_INT >= 29 && (power?.currentThermalStatus ?: 0) >= PowerManager.THERMAL_STATUS_SEVERE
         ) return null
         if (IntelligenceComputeBudget.reserveUpTo(1) == 0) return null
-        val work = WorkContext(System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(deadlineMs))
+        var sessionOpened = false
+        val work = WorkContext(
+            System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(deadlineMs),
+            onSession = {
+                sessionOpened = true
+                if (state.value.verifiedRoot == root) {
+                    val version = OrtEnvironment.getEnvironment().version
+                    onnx.update { it.copy(version = version, sessionReady = true, initializationFailure = null) }
+                }
+            },
+            onInference = {
+                if (state.value.verifiedRoot == root) {
+                    onnx.update { it.copy(lastInferenceMs = System.currentTimeMillis(), inferenceFailure = null) }
+                }
+            },
+        )
         if (!running.compareAndSet(null, work)) {
             IntelligenceComputeBudget.release(1)
             return null
@@ -155,9 +245,15 @@ internal object AndroidFusionCore {
             return choice(activeRuntime(root), work).also {
                 latestLatency.value = (SystemClock.elapsedRealtimeNanos() - started) / 1_000_000.0
             }
-        } catch (_: Exception) {
+        } catch (_: CancellationException) {
             return null
-        } catch (_: LinkageError) {
+        } catch (_: TimeoutException) {
+            return null
+        } catch (error: Exception) {
+            if (state.value.verifiedRoot == root) recordOnnxFailure(error, initializing = !sessionOpened)
+            return null
+        } catch (error: LinkageError) {
+            if (state.value.verifiedRoot == root) recordOnnxFailure(error, initializing = !sessionOpened)
             return null
         } finally {
             processing.value = false

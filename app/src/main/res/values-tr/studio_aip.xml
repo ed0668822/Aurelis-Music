@@ -1,4 +1,8 @@
 <resources>
     <string name="studio_aip_parameters">Paket parametreleri</string>
     <string name="studio_aip_experts">%1$d doğrulanmış bileşen</string>
+    <string name="studio_aip_bundle_integrity">Birlikte gelen arşivin bütünlüğü</string>
+    <string name="studio_aip_extraction">Özel depolama alanına çıkarma</string>
+    <string name="studio_aip_recovered">Önceki doğrulanmış kurulum geri yüklendi</string>
+    <string name="studio_aip_onnx_session">ONNX oturumu</string>
 </resources>

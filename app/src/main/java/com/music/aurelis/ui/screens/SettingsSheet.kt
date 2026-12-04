@@ -793,7 +793,7 @@ fun SettingsScreen(
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.MODEL_DETAILS -> {
-                StudioAuditPanel(studioReduceMotion)
+                StudioAuditPanel(studioReduceMotion, initiallyExpanded = true)
                 StreamIntelligenceStatusCard(studioReduceMotion)
                 return@SettingsPageLayout
             }

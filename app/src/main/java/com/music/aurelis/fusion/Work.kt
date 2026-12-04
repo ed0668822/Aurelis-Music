@@ -5,7 +5,11 @@ import ai.onnxruntime.OrtSession
 import java.util.concurrent.CancellationException
 import java.util.concurrent.TimeoutException
 
-internal class WorkContext(private val deadline: Long) {
+internal class WorkContext(
+    private val deadline: Long,
+    val onSession: () -> Unit = {},
+    private val onInference: () -> Unit = {},
+) {
     private var cancelled = false
     private var running: OrtSession.RunOptions? = null
 
@@ -30,7 +34,10 @@ internal class WorkContext(private val deadline: Long) {
                 running = options
             }
             try {
-                action(options).also { check() }
+                action(options).also {
+                    check()
+                    onInference()
+                }
             } finally {
                 synchronized(this) { running = null }
             }

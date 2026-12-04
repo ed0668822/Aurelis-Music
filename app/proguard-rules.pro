@@ -44,6 +44,11 @@
 # ONNX Runtime and QuickJS are called from JNI, which R8 cannot see. SMBJ picks
 # its BouncyCastle providers and event bus handlers reflectively.
 -keep class ai.onnxruntime.** { *; }
+# zstd-jni looks up these fields by name when initializing its native stream.
+-keepclassmembers class com.github.luben.zstd.ZstdInputStreamNoFinalizer {
+    long srcPos;
+    long dstPos;
+}
 -keep class com.hierynomus.** { *; }
 -keep class net.engio.mbassy.** { *; }
 -keep class org.bouncycastle.** { *; }

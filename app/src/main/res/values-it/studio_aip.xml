@@ -1,4 +1,8 @@
 <resources>
     <string name="studio_aip_parameters">Parametri del pacchetto</string>
     <string name="studio_aip_experts">%1$d componenti verificati</string>
+    <string name="studio_aip_bundle_integrity">Integrità dell’archivio integrato</string>
+    <string name="studio_aip_extraction">Estrazione nello spazio privato</string>
+    <string name="studio_aip_recovered">Installazione verificata precedente ripristinata</string>
+    <string name="studio_aip_onnx_session">Sessione ONNX</string>
 </resources>
