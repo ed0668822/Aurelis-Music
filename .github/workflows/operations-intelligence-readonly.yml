@@ -143,7 +143,8 @@ jobs:
           rm -f "$RUNNER_TEMP/operations-training-fixture.json" "$RUNNER_TEMP/operations-fp64-fixture.json"
 
   dashboard-browser:
-    runs-on: ubuntu-latest
+    # Playwright 1.56.1 cannot install Chromium on Ubuntu 26.04.
+    runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
