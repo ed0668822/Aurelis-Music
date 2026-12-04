@@ -145,6 +145,24 @@ jobs:
             || { echo "::error title=Firma inválida::El keystore, la contraseña o el alias no coinciden"; exit 1; }
           echo "Keystore OK"
 
+      - name: Verify configured ranking delivery artifact
+        env:
+          AURELIS_RANKING_URL: ${{ vars.AURELIS_RANKING_URL }}
+        run: |
+          if [[ -z "$AURELIS_RANKING_URL" ]]; then
+            echo "::notice title=Ranking delivery::No published ranking URL configured; automatic delivery stays disabled."
+            exit 0
+          fi
+          if [[ ! "$AURELIS_RANKING_URL" =~ ^https://3xgw9rgxhqmc3cof\.public\.blob\.vercel-storage\.com/aurelis-music/[A-Za-z0-9/_-]+\.onnx$ ]]; then
+            echo "::error title=Ranking delivery::Invalid Vercel Blob URL."
+            exit 1
+          fi
+          target="$(mktemp)"
+          trap 'rm -f "$target"' EXIT
+          curl --fail --silent --show-error --proto '=https' --connect-timeout 10 --max-time 30 --max-filesize 1000000 --output "$target" "$AURELIS_RANKING_URL"
+          test "$(wc -c < "$target")" -le 1000000
+          printf '%s  %s\n' '5a95e4ccba5f1651f3a0bd40a671c1c9cf99a043d33d1ae8ea245c835b5c51c7' "$target" | sha256sum --check --status
+
       - name: Build signed prod release APK
         env:
           # Public, immutable Vercel Blob URL. Never put a storage token in an APK.
