@@ -8,7 +8,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "training"))
 from schema import FEATURES, OUTPUTS, SCHEMA_PATH
 from train import (SEEDS, LEARNING_RATES, train, init, loss_grad, forward,
-                   historical_baseline, prediction_metrics, export)
+                   historical_baseline, prediction_metrics, export, experimental_predictions)
 
 NAMES = {f["name"]: i for i,f in enumerate(FEATURES)}
 SCALES = np.array([o["scale"] for o in OUTPUTS], dtype=np.float32)
@@ -103,9 +103,10 @@ def scenarios(n, seed):
 def main():
     out=Path("asi-lab-result")
     out.mkdir(exist_ok=False)
-    tr=scenarios(35000,260401)
-    va=scenarios(7500,260402)
-    te=scenarios(7500,260403)
+    # Independent second campaign: disjoint random streams from the bundled lab run.
+    tr=scenarios(70000,26120401)
+    va=scenarios(15000,26120402)
+    te=scenarios(15000,26120403)
     results=[]; models=[]
     for rate in LEARNING_RATES:
         for seed in SEEDS:
@@ -123,15 +124,23 @@ def main():
     tx,ty,tm=te
     model_path=out/"EXPERIMENTAL_SIMULATION_ONLY.onnx"
     parity=export(p,model_path,tx[:128])
+    previous, previous_digest = experimental_predictions(tx)
+    np.savez(out/"EXPERIMENTAL_SIMULATION_ONLY_fp32.npz", *p)
+    candidate_metrics = prediction_metrics(forward(p,tx)[-1],ty,tm)
+    previous_metrics = prediction_metrics(previous,ty,tm)
     manifest={
         "status":"EXPERIMENTAL_SIMULATION_ONLY","approved":False,"productionEligible":False,
-        "providerSpecific":False,"realObservations":0,"syntheticScenarios":50000,
-        "splitCounts":{"train":35000,"validation":7500,"test":7500},
+        "providerSpecific":False,"realObservations":0,"syntheticScenarios":100000,
+        "splitCounts":{"train":70000,"validation":15000,"test":15000},
+        "scenarioSeeds":{"train":26120401,"validation":26120402,"test":26120403},
         "parameters":sum(a.size for a in p),"weightBytes":sum(a.nbytes for a in p),
         "precision":"FP32","runs":results,"selected":results[selected],
         "learningRateValidationMeans":means,"epochsExecuted":sum(r["epochs"] for r in results),
         "testLoss":loss_grad(p,*te,False),
-        "simulationTestMetrics":prediction_metrics(forward(p,tx)[-1],ty,tm),
+        "simulationTestMetrics":candidate_metrics,
+        "bundledExperimentalBaseline":previous_metrics,
+        "bundledExperimentalAssetSha256":previous_digest,
+        "checkpointSha256":hashlib.sha256((out/"EXPERIMENTAL_SIMULATION_ONLY_fp32.npz").read_bytes()).hexdigest(),
         "simulationHistoricalBaseline":prediction_metrics(historical_baseline(tx,tr),ty,tm),
         "parityMaxAbsError":parity,
         "schemaSha256":hashlib.sha256(SCHEMA_PATH.read_bytes()).hexdigest(),
