@@ -70,6 +70,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -307,7 +308,8 @@ internal fun EnterpriseAnimatedValue(value: String, reduceMotion: Boolean, size:
 @Composable
 private fun EnterpriseValue(label: String, value: String, onClick: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().then(if (onClick != null) Modifier
-        .heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick) else Modifier),
+        .heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick)
+        .semantics { contentDescription = label } else Modifier),
         horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium)
