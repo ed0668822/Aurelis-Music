@@ -1,0 +1,46 @@
+name: Aurelis Fusion Core candidate
+
+on:
+  push:
+    branches: [fusion-core/candidate]
+    paths:
+      - 'fusion-core/**'
+      - '.github/workflows/fusion-core-models.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [beat, yamnet, pitch, musicnn, whisper, ced]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - if: matrix.model != 'yamnet'
+        uses: actions/cache@v4
+        with:
+          path: fusion-core/build/${{ matrix.model }}/inputs
+          key: fusion-source-v1-${{ matrix.model }}-${{ hashFiles('fusion-core/models.lock.json') }}
+          restore-keys: fusion-source-v1-${{ matrix.model }}-
+      - name: Inventory publisher artifact hashes
+        env:
+          MODEL: ${{ matrix.model }}
+        run: |
+          python fusion-core/tools/registry.py check
+          python fusion-core/tools/registry.py inventory "$MODEL" "fusion-core/build/$MODEL" | tee "$MODEL-inventory.json"
+          cat "$MODEL-inventory.json" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: inventory-${{ matrix.model }}
+          path: ${{ matrix.model }}-inventory.json
+          if-no-files-found: error
+          retention-days: 7

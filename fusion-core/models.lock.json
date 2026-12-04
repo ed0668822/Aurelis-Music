@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "models": {
+    "beat": {
+      "version": "small0",
+      "repository": "CPJKU/beat_this",
+      "revision": "b95c8ab0c58c2d9fcfd40508ae8dffbc05ac4f5c",
+      "code_license": "MIT",
+      "weights_license": "MIT",
+      "license_file": "LICENSE",
+      "license_evidence": "README.md#license",
+      "redistribute": true,
+      "inputs": [
+        {"name": "small0.ckpt", "url": "https://cloud.cp.jku.at/public.php/dav/files/7ik4RrBKTS273gp/small0.ckpt", "sha256": null}
+      ]
+    },
+    "yamnet": {
+      "version": "audioset/yamnet.h5",
+      "repository": "tensorflow/models",
+      "revision": "bdd08ddf6f23b0ee43f18dc3c531b0ca3daff9cd",
+      "code_license": "Apache-2.0",
+      "weights_license": "Apache-2.0",
+      "license_file": "LICENSE",
+      "license_evidence": "https://www.kaggle.com/models/google/yamnet",
+      "redistribute": false,
+      "restriction": "Confirm that the publisher's model license covers the byte-identical H5 artifact before redistribution.",
+      "inputs": [
+        {"name": "yamnet.h5", "url": "https://storage.googleapis.com/audioset/yamnet.h5", "sha256": null}
+      ]
+    },
+    "pitch": {
+      "version": "icassp_2022/nmp.onnx",
+      "repository": "spotify/basic-pitch",
+      "revision": "fa5997af0a8210982619003269994a1be25eddf3",
+      "code_license": "Apache-2.0",
+      "weights_license": "Apache-2.0",
+      "license_file": "LICENSE",
+      "notice": "NOTICE",
+      "license_evidence": "basic_pitch/saved_models/icassp_2022/nmp.onnx",
+      "redistribute": true,
+      "inputs": [
+        {"name": "nmp.onnx", "path": "basic_pitch/saved_models/icassp_2022/nmp.onnx", "git_blob": "c30e5f9438e798604b7177aa26be1fe64482f767", "sha256": null}
+      ]
+    },
+    "musicnn": {
+      "version": "MTT_musicnn",
+      "repository": "jordipons/musicnn",
+      "revision": "516acb2a0ff5ef73f64547898e018e793152c506",
+      "code_license": "ISC",
+      "weights_license": "ISC",
+      "license_file": "LICENSE.md",
+      "license_evidence": "README.md",
+      "redistribute": true,
+      "inputs": [
+        {"name": "mtt.data-00000-of-00001", "path": "musicnn/MTT_musicnn/.data-00000-of-00001", "git_blob": "a7f9a45290ac0f657d14cc0fba3a02c1e3632953", "sha256": null},
+        {"name": "mtt.index", "path": "musicnn/MTT_musicnn/.index", "git_blob": "9d5daefda36e9dd7b192870133267e9eed9cccb8", "sha256": null}
+      ]
+    },
+    "whisper": {
+      "version": "tiny multilingual",
+      "repository": "openai/whisper",
+      "revision": "86098128c0b4f24f0e2aa2994de830614b474227",
+      "code_license": "MIT",
+      "weights_license": "MIT",
+      "license_file": "LICENSE",
+      "license_evidence": "README.md#license",
+      "redistribute": true,
+      "inputs": [
+        {"name": "tiny.pt", "url": "https://openaipublic.azureedge.net/main/whisper/models/65147644a518d12f04e32d6f3b26facc3f8dd46e5390956a9424a650c0ce22b9/tiny.pt", "sha256": "65147644a518d12f04e32d6f3b26facc3f8dd46e5390956a9424a650c0ce22b9"}
+      ]
+    },
+    "ced": {
+      "version": "Aurelis CED-Mini FP32 release 1",
+      "repository": "ed0668822/Aurelis-Music",
+      "revision": "216ecddf592cdc0eef16a10fd7bb7280276058bf",
+      "code_license": "Apache-2.0",
+      "weights_license": "Apache-2.0",
+      "license_file": "app/model-notices/CED-Mini-APACHE-2.0.txt",
+      "notice": "app/model-notices/CED-Mini-NOTICE.txt",
+      "license_evidence": "docs/aurelis-model-delivery.md",
+      "redistribute": true,
+      "parameters": 9560704,
+      "inputs": [
+        {"name": "ced.onnx", "url": "https://3xgw9rgxhqmc3cof.public.blob.vercel-storage.com/aurelis-music/beta/1/aurelis-music-ced-mini-fp32.onnx", "sha256": "a5cbed99d4c99f5b30b43c6ce5a2d6b2c70833cc66885139f4f0d48c3a3b2929"}
+      ]
+    },
+    "ranker": {
+      "version": "Aurelis approved ranking FP32 v1",
+      "repository": "ed0668822/Aurelis-Music",
+      "revision": "216ecddf592cdc0eef16a10fd7bb7280276058bf",
+      "license_evidence": "docs/aurelis-model-delivery.md",
+      "redistribute": false,
+      "restriction": "Existing private Kaggle artifact; comparison via the existing GitHub Actions credential only.",
+      "parameters": 156770,
+      "inputs": [
+        {"name": "candidate.onnx", "sha256": "5a95e4ccba5f1651f3a0bd40a671c1c9cf99a043d33d1ae8ea245c835b5c51c7"}
+      ]
+    },
+    "eq": {
+      "version": "DSP fallback v1",
+      "redistribute": false,
+      "restriction": "Validated Neural EQ weights are unavailable; bounded DSP fallback supplied by Fusion Core.",
+      "parameters": 0,
+      "inputs": []
+    }
+  }
+}
