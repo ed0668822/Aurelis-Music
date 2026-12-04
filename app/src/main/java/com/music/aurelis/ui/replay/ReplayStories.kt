@@ -94,7 +94,9 @@ import coil3.compose.AsyncImage
 import com.music.aurelis.R
 import com.music.aurelis.data.LocalMediaRepository
 import com.music.aurelis.data.model.Song
+import com.music.aurelis.playback.AudioCache
 import com.music.aurelis.playback.resolvePlaybackUri
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.music.aurelis.data.model.CARD_ART_PX
 import com.music.aurelis.data.model.HEADER_ART_PX
 import com.music.aurelis.data.model.ROW_ART_PX
@@ -107,6 +109,8 @@ import com.music.aurelis.ui.player.MeshPalette
 import com.music.aurelis.ui.player.rememberArtworkColors
 import com.music.aurelis.ui.theme.AccentRed
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 
 /**
  * The Replay as a run of full-screen cards you tap through.
@@ -244,7 +248,7 @@ fun ReplayStories(
 
     val page = pages.getOrElse(current) { ReplayStoryPage.INTRO }
     var soundEnabled by rememberSaveable { mutableStateOf(true) }
-    ReplayStoryAudio(summary, pages, page, soundEnabled, held || paused)
+    ReplayStoryAudio(summary, pages, page, soundEnabled, held || paused, progress)
     val artwork = summary.storyArtwork(page)
     // Rotated per card, so the backdrop is visibly a different colour on every
     // one — see [storyHue].
@@ -278,6 +282,7 @@ fun ReplayStories(
                 page = page,
                 soundEnabled = soundEnabled,
                 onToggleSound = { soundEnabled = !soundEnabled },
+                motionEnabled = autoAdvance,
             )
         }
     }
@@ -293,6 +298,7 @@ internal fun replaySoundtrack(
     summary: ReplaySummary,
     pages: List<ReplayStoryPage>,
     library: Map<String, Song>,
+    cachedSources: Map<String, String> = emptyMap(),
 ): Map<ReplayStoryPage, String> {
     val ranked = summary.songs
         .sortedWith(compareByDescending<com.music.aurelis.data.stats.RankedSong> { it.ms }
@@ -301,7 +307,9 @@ internal fun replaySoundtrack(
             val song = entry.song
             val local = library[song.videoId]
             val source = local?.localUri ?: song.videoId.takeIf { it.startsWith("content://media/") }
-            source?.let { song to resolvePlaybackUri(it, local?.localPath) }
+            val playable = source?.let { resolvePlaybackUri(it, local?.localPath) }
+                ?: cachedSources[song.videoId]
+            playable?.let { song to it }
         }
         .distinctBy { it.first.videoId }
     val result = linkedMapOf<ReplayStoryPage, String>()
@@ -373,6 +381,7 @@ private fun ReplayStoryAudio(
     page: ReplayStoryPage,
     enabled: Boolean,
     paused: Boolean,
+    progress: Animatable<Float, *>,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -385,30 +394,40 @@ private fun ReplayStoryAudio(
         onDispose { lifecycle.removeObserver(observer) }
     }
 
-    // History contains track IDs, not stream URLs. Resolve only exact recordings
-    // in the user's device library, including locally saved tracks.
-    var library by remember(context) { mutableStateOf<Map<String, Song>?>(null) }
-    LaunchedEffect(context) {
-        library = try {
+    // Resolve exact historical recordings from local storage and the existing
+    // complete, previously played cache. No new network requests are made.
+    var soundtrack by remember(summary, pages, context) {
+        mutableStateOf<Map<ReplayStoryPage, String>>(emptyMap())
+    }
+    LaunchedEffect(summary, pages, context) {
+        val library = try {
             LocalMediaRepository.getLocalMusic(context).associateBy { it.videoId }
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (_: Exception) {
             emptyMap()
         }
-    }
-    val soundtrack = remember(summary, pages, library) {
-        library?.let { local -> replaySoundtrack(summary, pages, local) }.orEmpty()
+        val cached = try {
+            AudioCache.replayCachedSources(summary.songs.map { it.song })
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            emptyMap()
+        }
+        soundtrack = replaySoundtrack(summary, pages, library, cached)
     }
     val uri = soundtrack[page]
+    val hasSoundtrack = soundtrack.isNotEmpty()
     var player by remember { mutableStateOf<ExoPlayer?>(null) }
     var focused by remember { mutableStateOf(false) }
-    DisposableEffect(context, page, uri, enabled, foreground) {
+    // One private deck and audio-focus lease for the entire recap, not a
+    // release/reacquire cycle on every card.
+    DisposableEffect(context, enabled, foreground, hasSoundtrack) {
         val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
         var preview: ExoPlayer? = null
         var request: AudioFocusRequest? = null
         focused = false
-        if (enabled && foreground && uri != null && audio != null) {
+        if (enabled && foreground && hasSoundtrack && audio != null) {
             try {
                 val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                     .setAudioAttributes(android.media.AudioAttributes.Builder()
@@ -422,14 +441,14 @@ private fun ReplayStoryAudio(
                 request = focusRequest
                 if (audio.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
                     focused = true
-                    val deck = ExoPlayer.Builder(context.applicationContext).build()
+                    val deck = ExoPlayer.Builder(context.applicationContext)
+                        .setMediaSourceFactory(DefaultMediaSourceFactory(AudioCache.replayPreviewFactory(context)))
+                        .build()
                     preview = deck
                     deck.setAudioAttributes(AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
                         .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), false)
                     deck.setHandleAudioBecomingNoisy(true)
-                    deck.volume = 0.65f
-                    deck.setMediaItem(MediaItem.fromUri(Uri.parse(uri)))
-                    deck.prepare()
+                    deck.volume = 0f
                     player = deck
                 }
             } catch (_: Exception) {
@@ -447,9 +466,35 @@ private fun ReplayStoryAudio(
             request?.let { audio?.abandonAudioFocusRequest(it) }
         }
     }
-    LaunchedEffect(player, focused, paused) {
-        player?.playWhenReady = focused && !paused
+    LaunchedEffect(player, uri) {
+        val deck = player ?: return@LaunchedEffect
+        deck.pause()
+        deck.volume = 0f
+        deck.clearMediaItems()
+        if (uri != null) {
+            deck.setMediaItem(MediaItem.fromUri(Uri.parse(uri)))
+            deck.prepare()
+        }
     }
+    LaunchedEffect(player, uri, focused, paused) {
+        val deck = player ?: return@LaunchedEffect
+        val play = uri != null && focused && !paused
+        deck.playWhenReady = play
+        if (!play) {
+            deck.volume = 0f
+            return@LaunchedEffect
+        }
+        // Fade in only after the recording starts; fade down at the end of
+        // an automatically advancing card. The held clock stays in sync.
+        var gain = 0f
+        while (isActive && player === deck) {
+            if (deck.isPlaying) gain = (gain + 0.08f).coerceAtMost(1f)
+            val ending = ((1f - progress.value) / 0.045f).coerceIn(0f, 1f)
+            deck.volume = 0.65f * minOf(gain, ending)
+            delay(32)
+        }
+    }
+
 }
 
 /**
@@ -497,6 +542,7 @@ private fun Stage(
     page: ReplayStoryPage,
     soundEnabled: Boolean,
     onToggleSound: () -> Unit,
+    motionEnabled: Boolean,
 ) {
     Box(
         Modifier
@@ -551,6 +597,7 @@ private fun Stage(
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { index ->
             ReplayStoryMotion(
                 visible = index == current,
+                motionEnabled = motionEnabled,
                 modifier = Modifier.fillMaxSize(),
             ) {
                 StoryPage(page = pages[index], summary = summary, onShare = onShare)
