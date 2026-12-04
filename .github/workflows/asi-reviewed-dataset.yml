@@ -1,0 +1,84 @@
+name: ASI reviewed dataset
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: 'Trusted run containing asi-pilot-review-input'
+        required: true
+        type: string
+      review_sha256:
+        description: 'Independent reviewer SHA-256 of review.json'
+        required: true
+        type: string
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: asi-reviewed-dataset-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install -r stream-intelligence/training/requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: asi-pilot-review-input
+          path: review-input
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
+      - name: Validate independently reviewed observations
+        env:
+          REVIEW_SHA256: ${{ inputs.review_sha256 }}
+        run: |
+          PYTHONPATH=stream-intelligence/training python - <<'PY'
+          import hashlib
+          import json
+          import os
+          import re
+          from pathlib import Path
+          import numpy as np
+          from review_capture import prepare
+          from schema import load_observations
+          from train import provider_coverage
+          root = Path("review-input")
+          review_path = root / "review.json"
+          expected = os.environ["REVIEW_SHA256"].lower()
+          if not re.fullmatch(r"[0-9a-f]{64}", expected):
+              raise ValueError("Invalid reviewer digest")
+          if hashlib.sha256(review_path.read_bytes()).hexdigest() != expected:
+              raise ValueError("Review digest mismatch")
+          drafts = sorted(root.glob("drafts/*.jsonl"))
+          if not drafts:
+              raise ValueError("No reviewed drafts")
+          out = Path("reviewed-output")
+          out.mkdir()
+          dataset = out / "reviewed.jsonl"
+          digest = prepare(drafts, json.loads(review_path.read_text(encoding="utf-8")), dataset)
+          raw = load_observations(dataset)
+          data = {s: tuple(np.asarray(a, dtype=np.float32) for a in zip(*r)) for s, r in raw.items()}
+          for s, (_, _, mask) in data.items():
+              if np.any(mask.sum(0) == 0):
+                  raise ValueError("Missing measured task labels in " + s)
+          coverage = provider_coverage(data)
+          summary = {"datasetSha256": digest, "reviewSha256": expected,
+                     "splitCounts": {s: len(r) for s, r in raw.items()},
+                     "coverage": coverage, "approvedModel": False}
+          (out / "dataset-manifest.json").write_text(json.dumps(summary, indent=2) + "\n")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("## Reviewed dataset preflight\n\n")
+              f.write("Dataset SHA-256: `" + digest + "`\n\n")
+              f.write("Only reviewed, publication-approved input. No model approval or deployment.\n")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: asi-reviewed-observations
+          path: reviewed-output/
+          retention-days: 7
+          if-no-files-found: error
