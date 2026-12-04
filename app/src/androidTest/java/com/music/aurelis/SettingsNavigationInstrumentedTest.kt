@@ -122,13 +122,16 @@ class SettingsNavigationInstrumentedTest {
                 enterSearch(modelLabel)
                 click(modelLabel)
                 awaitHeading(overview)
+                captureStudio("01-overview-paused")
                 awaitTextScrolling(context.getString(R.string.studio_panel_paused))
                 awaitTextScrolling("Fusion Core 2.0")
+                captureStudio("02-resources")
                 assertFalse(hasText(instrumentation.uiAutomation.rootInActiveWindow, downloadLabel))
                 assertFalse(AppSettings.intelligenceEnabled.value)
 
                 click(activity)
                 awaitHeading(activity)
+                captureStudio("03-activity")
                 clickScrolling(context.getString(R.string.studio_panel_view_upcoming))
                 awaitHeading(upcoming)
                 awaitTextScrolling(context.getString(R.string.studio_panel_no_upcoming))
@@ -162,12 +165,15 @@ class SettingsNavigationInstrumentedTest {
                     }
                 }
                 awaitHeading(tastes)
+                captureStudio("04-profile")
                 click(overview)
                 awaitHeading(overview)
                 clickSwitchScrolling(personalization, false)
                 awaitSwitchValue(personalization, true) { AppSettings.intelligenceEnabled.value }
+                captureStudio("05-overview-active")
                 click(settings)
                 awaitHeading(settings)
+                captureStudio("06-settings")
                 assertTrue(AppSettings.intelligenceEnabled.value)
 
                 // Exercise actual Settings rows, not just their presence or labels.
@@ -369,6 +375,16 @@ class SettingsNavigationInstrumentedTest {
             SystemClock.sleep(100)
         } while (SystemClock.uptimeMillis() < deadline)
         assertEquals("Activity did not reach requested orientation", expected, orientation)
+    }
+
+    // Capture the real emulator UI, not the prototype. The shell-owned directory
+    // remains available to the workflow even if Gradle removes the test APK.
+    private fun captureStudio(name: String) {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+        SystemClock.sleep(350)
+        val command = automation.executeShellCommand("mkdir -p /data/local/tmp/aurelis-studio && screencap -p /data/local/tmp/aurelis-studio/$name.png")
+        ParcelFileDescriptor.AutoCloseInputStream(command).use { it.readBytes() }
     }
 
     private fun clickScrolling(label: String) {

@@ -2,7 +2,13 @@
 set -euo pipefail
 
 mkdir -p build/audio-device
-trap 'adb logcat -d -t 3000 > build/audio-device/logcat.txt || true' EXIT
+capture_diagnostics() {
+  adb logcat -d -t 3000 > build/audio-device/logcat.txt || true
+  mkdir -p build/audio-device/studio-v3
+  adb pull /data/local/tmp/aurelis-studio/. build/audio-device/studio-v3/ || true
+}
+trap capture_diagnostics EXIT
+adb shell rm -rf /data/local/tmp/aurelis-studio
 {
   adb shell getprop ro.product.model
   adb shell getprop ro.build.version.sdk
