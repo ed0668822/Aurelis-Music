@@ -75,6 +75,16 @@ internal data class RankedMusicCandidate(
     val score: Double get() = signals.sumOf { it.points }
 }
 
+internal fun List<RankedMusicCandidate>.decisionMode(): DecisionMode {
+    val signals = asSequence().flatMap { it.signals.asSequence() }.map { it.reason }.toSet()
+    return when {
+        MusicReason.NEURAL_PREFERENCE in signals -> DecisionMode.NEURAL
+        signals.any { it != MusicReason.TRANSITION_FIT } -> DecisionMode.LEARNING
+        signals.isNotEmpty() -> DecisionMode.RULES
+        else -> DecisionMode.FALLBACK
+    }
+}
+
 internal class PreparedMusicRanker internal constructor(
     val sourceRevision: Long,
     private val enabled: Boolean,

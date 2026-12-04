@@ -32,4 +32,6 @@
     <string name="studio_refine_fallback">נעשה שימוש בחלופה</string>
     <string name="studio_refine_preferences_detail">סימוני אהבתי ולא אהבתי שבחרת לשירים.</string>
     <string name="studio_refine_acoustic_duration">משך הניתוח האקוסטי</string>
+    <string name="studio_refine_neural_decision">הסקה עצבית</string>
+    <string name="studio_refine_conventional">כללים רגילים</string>
 </resources>

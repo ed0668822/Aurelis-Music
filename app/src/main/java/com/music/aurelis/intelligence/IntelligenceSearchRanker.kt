@@ -46,7 +46,11 @@ internal class IntelligenceSearchRanker(
     fun rankResults(rows: List<SearchResult>): List<SearchResult> =
         rank(rows) { (it as? SearchResult.Track)?.song }
 
+    var decisionMode = DecisionMode.FALLBACK
+        private set
+
     private fun <T> rank(rows: List<T>, songOf: (T) -> Song?): List<T> {
+        decisionMode = DecisionMode.FALLBACK
         val cached = mutableMapOf<String, AcousticSignature?>()
         fun audio(song: Song): AcousticSignature? {
             val id = song.localUri ?: song.videoId
@@ -65,15 +69,20 @@ internal class IntelligenceSearchRanker(
         }
         if (candidates.size < 2) return rows
         val ordered = candidates.sortedWith(
-            compareByDescending<Candidate<T>> { it.relevance }.thenByDescending { it.preference },
+            compareByDescending<Candidate<T>> { it.relevance }.thenByDescending { it.preference.second },
         )
         if (ordered == candidates) return rows
+        decisionMode = when {
+            candidates.any { it.preference.first != 0.0 } -> DecisionMode.NEURAL
+            candidates.any { it.preference.second != 0.0 } -> DecisionMode.LEARNING
+            else -> DecisionMode.RULES
+        }
         return rows.toMutableList().apply {
             candidates.forEachIndexed { index, candidate -> this[candidate.index] = ordered[index].row }
         }
     }
 
-    private fun preference(song: Song, context: AcousticSignature?, target: AcousticSignature?): Double {
+    private fun preference(song: Song, context: AcousticSignature?, target: AcousticSignature?): Pair<Double, Double> {
         val learned = snapshot.tracks[song.localUri ?: song.videoId]
         val rating = (learned?.rating ?: 0) * 20.0
         val similarity = if (context != null && target != null) {
@@ -83,12 +92,13 @@ internal class IntelligenceSearchRanker(
         val genre = if (likedGenres.isEmpty()) 0.0 else artistGenreScores.getOrPut(song.artist) {
             if (ArtistFacts.genresFor(song.artist).any { IntelligenceFeedRanker.genreKey(it) in likedGenres }) 3.0 else 0.0
         }
-        return rating + snapshot.model().boost(song.artist, song.albumName) + similarity + genre +
-            (snapshot.acousticTaste(128)?.boost(target) ?: 0.0) +
-            (neural?.boost(song.artist, song.albumName, learned?.acoustic) ?: 0.0)
+        val neuralPoints = neural?.boost(song.artist, song.albumName, learned?.acoustic) ?: 0.0
+        val score = rating + snapshot.model().boost(song.artist, song.albumName) + similarity + genre +
+            (snapshot.acousticTaste(128)?.boost(target) ?: 0.0) + neuralPoints
+        return neuralPoints to score
     }
 
-    private data class Candidate<T>(val index: Int, val row: T, val relevance: Int, val preference: Double)
+    private data class Candidate<T>(val index: Int, val row: T, val relevance: Int, val preference: Pair<Double, Double>)
 
     private companion object {
         const val MAX_RANKED = 250

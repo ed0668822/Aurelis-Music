@@ -4,6 +4,7 @@
 
 package com.music.aurelis.ui
 
+import com.music.aurelis.intelligence.DecisionMode
 import android.app.Application
 import android.net.ConnectivityManager
 import androidx.lifecycle.AndroidViewModel
@@ -303,12 +304,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             when {
                 source != SearchSource.LIBRARY || term.isEmpty() -> null
                 state !is UiState.Success -> state
-                !policy.enabled -> UiState.Success(state.data.filter { it.matchesSearch(term) })
+                !policy.enabled -> UiState.Success(state.data.filter { it.matchesSearch(term) }).also {
+                    IntelligenceCore.decided(IntelligenceWorker.SEARCH, DecisionMode.RULES)
+                }
                 else -> {
                     val ranked = withContext(Dispatchers.IO) {
                         val ranker = searchRanker(term, policy, readLocalAudio = true)
                         val matches = state.data.filter { it.matchesSearch(term) || ranker.relevance(it) > 0 }
-                        ranker.rankSongs(matches)
+                        ranker.rankSongs(matches).also {
+                            IntelligenceCore.decided(IntelligenceWorker.SEARCH, ranker.decisionMode)
+                        }
                     }
                     if (ranked.isNotEmpty()) IntelligenceCore.record(IntelligenceWorker.SEARCH)
                     UiState.Success(ranked)
@@ -336,7 +341,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         policy: SearchPersonalization,
     ): List<SearchResult> {
         if (rows.size < 2 || query.isBlank()) return rows
-        val ranked = searchRanker(query, policy).rankResults(rows)
+        val ranker = searchRanker(query, policy)
+        val ranked = ranker.rankResults(rows)
+        IntelligenceCore.decided(IntelligenceWorker.SEARCH, ranker.decisionMode)
         if (ranked !== rows) IntelligenceCore.record(IntelligenceWorker.SEARCH)
         return ranked
     }
@@ -587,6 +594,12 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 _lyricsSource.value = selected?.source
             }
             _lyricsChecked.value = true
+            val mode = when {
+                selected == null -> DecisionMode.FALLBACK
+                intelligentSelection && selectedLyricsSource == null && selected.source == remembered -> DecisionMode.LEARNING
+                else -> DecisionMode.RULES
+            }
+            IntelligenceCore.decided(IntelligenceWorker.LYRICS, mode)
             if (intelligentSelection && selectedLyricsSource == null) {
                 if (selected != null) IntelligenceCore.record(IntelligenceWorker.LYRICS)
                 else IntelligenceReports.record("lyrics", fallback = true)

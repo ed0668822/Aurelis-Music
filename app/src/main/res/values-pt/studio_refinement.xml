@@ -32,4 +32,6 @@
     <string name="studio_refine_fallback">Alternativa utilizada</string>
     <string name="studio_refine_preferences_detail">As marcações Gosto e Não gosto que atribui às faixas.</string>
     <string name="studio_refine_acoustic_duration">Duração da análise acústica</string>
+    <string name="studio_refine_neural_decision">Inferência neuronal</string>
+    <string name="studio_refine_conventional">Regras convencionais</string>
 </resources>

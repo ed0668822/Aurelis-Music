@@ -32,4 +32,6 @@
     <string name="studio_refine_fallback">Đã dùng phương án dự phòng</string>
     <string name="studio_refine_preferences_detail">Lượt thích và không thích mà bạn trực tiếp đánh dấu cho bài hát.</string>
     <string name="studio_refine_acoustic_duration">Thời gian phân tích âm thanh</string>
+    <string name="studio_refine_neural_decision">Suy luận thần kinh</string>
+    <string name="studio_refine_conventional">Quy tắc thông thường</string>
 </resources>

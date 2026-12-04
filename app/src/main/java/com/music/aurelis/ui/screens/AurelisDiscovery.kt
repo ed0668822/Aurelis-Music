@@ -2,6 +2,7 @@
 
 package com.music.aurelis.ui.screens
 
+import com.music.aurelis.intelligence.DecisionMode
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -102,7 +103,7 @@ internal fun rememberAurelisDiscovery(
         hideTopPicks, hideHomeVideos, homeTastePolicy, intelligenceSnapshot, preparedProfile, intelligencePerformance, homeVisible, analysisRevision,
     ) {
         if (hideTopPicks || !homeVisible) return@produceState
-        val taste = withContext(Dispatchers.Default) {
+        val (taste, decisionMode) = withContext(Dispatchers.Default) {
             val history = listeningTaste
             val budget = if (useIntelligenceHome) IntelligenceBudget.resolve(context, intelligencePerformance)
                 else IntelligenceBudget(0, 0)
@@ -220,12 +221,16 @@ internal fun rememberAurelisDiscovery(
                 genreMixes = mixes,
                 artistMixes = artistMixes,
                 intelligenceMix = ranking.mix,
-            )
+            ) to if (ranker == null) DecisionMode.RULES else ranking.decisionMode
         }
         if (useIntelligenceHome && taste.intelligenceMix.isNotEmpty() &&
             AppSettings.intelligenceEnabled.value && AppSettings.intelligenceHome.value &&
             intelligenceSnapshot.resetEpoch == IntelligenceMemory.snapshot.value.resetEpoch
         ) IntelligenceCore.record(IntelligenceWorker.HOME)
+        if (intelligenceSnapshot.resetEpoch == IntelligenceMemory.snapshot.value.resetEpoch) {
+            IntelligenceCore.decided(IntelligenceWorker.HOME, decisionMode)
+            IntelligenceCore.decided(IntelligenceWorker.DISCOVERY, decisionMode)
+        }
         value = homeTastePolicy to taste
     }
     val dailyPicksTaste = preparedHomeTaste?.takeIf { it.first == homeTastePolicy }?.second ?: DailyPicksTaste()

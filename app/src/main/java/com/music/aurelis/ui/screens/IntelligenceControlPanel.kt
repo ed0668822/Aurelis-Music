@@ -199,9 +199,11 @@ internal fun IntelligenceOverview(
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 Box(Modifier.size(8.dp).clip(CircleShape).background(statusTint))
-                Text(stringResource(R.string.studio_home_model_status) + " · " + stringResource(modelStatus),
+                val label = stringResource(R.string.studio_home_model_status)
+                Text(label + " · " + stringResource(modelStatus),
                     color = statusTint, style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.clickable(role = Role.Button, onClick = onModel))
+                    modifier = Modifier.clickable(role = Role.Button, onClick = onModel)
+                        .semantics { contentDescription = label })
             }
         }
         BoxWithConstraints {

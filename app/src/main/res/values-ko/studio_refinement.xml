@@ -32,4 +32,6 @@
     <string name="studio_refine_fallback">대체 방식 사용</string>
     <string name="studio_refine_preferences_detail">곡에 직접 표시한 좋아요와 싫어요입니다.</string>
     <string name="studio_refine_acoustic_duration">음향 분석 시간</string>
+    <string name="studio_refine_neural_decision">신경망 추론</string>
+    <string name="studio_refine_conventional">기존 규칙</string>
 </resources>

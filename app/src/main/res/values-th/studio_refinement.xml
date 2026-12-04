@@ -32,4 +32,6 @@
     <string name="studio_refine_fallback">ใช้วิธีสำรอง</string>
     <string name="studio_refine_preferences_detail">การกดชอบและไม่ชอบที่คุณเลือกให้เพลง</string>
     <string name="studio_refine_acoustic_duration">เวลาวิเคราะห์เสียง</string>
+    <string name="studio_refine_neural_decision">การอนุมานด้วยโครงข่ายประสาท</string>
+    <string name="studio_refine_conventional">กฎแบบเดิม</string>
 </resources>

@@ -32,4 +32,6 @@
     <string name="studio_refine_fallback">Yedek yöntem kullanıldı</string>
     <string name="studio_refine_preferences_detail">Parçalar için açıkça belirttiğin beğeni ve beğenmeme işaretleri.</string>
     <string name="studio_refine_acoustic_duration">Akustik analiz süresi</string>
+    <string name="studio_refine_neural_decision">Sinir ağı çıkarımı</string>
+    <string name="studio_refine_conventional">Geleneksel kurallar</string>
 </resources>

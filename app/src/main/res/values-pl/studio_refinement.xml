@@ -32,4 +32,6 @@
     <string name="studio_refine_fallback">Użyto trybu awaryjnego</string>
     <string name="studio_refine_preferences_detail">Polubienia i negatywne oceny nadane utworom.</string>
     <string name="studio_refine_acoustic_duration">Czas analizy akustycznej</string>
+    <string name="studio_refine_neural_decision">Wnioskowanie neuronowe</string>
+    <string name="studio_refine_conventional">Reguły konwencjonalne</string>
 </resources>

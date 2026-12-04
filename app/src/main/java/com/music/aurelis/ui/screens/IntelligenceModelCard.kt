@@ -155,6 +155,7 @@ internal fun StudioAuditPanel(reduceMotion: Boolean, initiallyExpanded: Boolean 
     val number = remember(locale) { NumberFormat.getIntegerInstance(locale) }
     val time = remember(locale) { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM, locale) }
     var auditing by remember { mutableStateOf(false) }
+    var probeResult by remember { mutableStateOf<Boolean?>(null) }
     val unknown = stringResource(R.string.song_info_unavailable)
     val status = when {
         processing -> R.string.studio_refine_processing
@@ -244,8 +245,25 @@ internal fun StudioAuditPanel(reduceMotion: Boolean, initiallyExpanded: Boolean 
             value = stringResource(onnxStatus), subtitle = onnx.version)
         onnx.initializationFailure?.let { StudioAipFailure(it) }
         RowDivider()
+        val sessionStatus = when {
+            processing || onnx.checking -> R.string.testing
+            onnx.initializationFailure != null -> R.string.failed
+            onnx.sessionReady -> R.string.studio_refine_ready
+            packageState.verifiedCurrent -> R.string.status_idle
+            else -> R.string.song_info_unavailable
+        }
         SettingsRow(title = stringResource(R.string.studio_aip_onnx_session),
-            value = stringResource(if (onnx.sessionReady) R.string.studio_refine_ready else R.string.song_info_unavailable))
+            value = stringResource(sessionStatus),
+            subtitle = onnx.deferred?.let { reason ->
+                stringResource(when (reason) {
+                    AndroidFusionCore.Deferred.PACKAGE -> R.string.studio_aip_bundle_integrity
+                    AndroidFusionCore.Deferred.PLAYBACK -> R.string.playback
+                    AndroidFusionCore.Deferred.POWER -> R.string.studio_pause_battery
+                    AndroidFusionCore.Deferred.THERMAL -> R.string.studio_pause_thermal
+                    AndroidFusionCore.Deferred.WORKERS, AndroidFusionCore.Deferred.BUSY -> R.string.studio_reserved_slots
+                    AndroidFusionCore.Deferred.TIMEOUT -> R.string.failed
+                })
+            })
         RowDivider()
         SettingsRow(title = stringResource(R.string.studio_refine_last_inference),
             value = onnx.lastInferenceMs?.let { time.format(Date(it)) } ?: unknown)
@@ -258,12 +276,19 @@ internal fun StudioAuditPanel(reduceMotion: Boolean, initiallyExpanded: Boolean 
             icon = Icons.Rounded.GraphicEq,
             title = stringResource(if (packageState.failed || onnx.initializationFailure != null) R.string.retry else R.string.test),
             enabled = !auditing && !packageState.checking,
-            value = if (auditing) stringResource(R.string.testing) else null,
+            value = when {
+                auditing -> stringResource(R.string.testing)
+                probeResult == true -> stringResource(R.string.done)
+                probeResult == false && onnx.deferred == null -> stringResource(R.string.failed)
+                else -> null
+            },
             onClick = {
                 auditing = true
+                probeResult = null
                 scope.launch {
                     try {
-                        IntelligenceModelAudit.inspect(context.applicationContext)
+                        val audit = IntelligenceModelAudit.inspect(context.applicationContext)
+                        if (audit.assetValid) probeResult = AndroidFusionCore.runDiagnostic(context.applicationContext)
                     } finally {
                         auditing = false
                     }

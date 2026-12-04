@@ -32,4 +32,6 @@
     <string name="studio_refine_fallback">Использован резервный вариант</string>
     <string name="studio_refine_preferences_detail">Отметки «Нравится» и «Не нравится», которые вы ставите трекам.</string>
     <string name="studio_refine_acoustic_duration">Время акустического анализа</string>
+    <string name="studio_refine_neural_decision">Нейросетевой вывод</string>
+    <string name="studio_refine_conventional">Обычные правила</string>
 </resources>

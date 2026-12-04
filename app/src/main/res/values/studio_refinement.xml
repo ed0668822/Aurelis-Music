@@ -36,4 +36,6 @@
     <string name="studio_refine_fallback">Fallback used</string>
     <string name="studio_refine_preferences_detail">Likes and dislikes you explicitly select for tracks.</string>
     <string name="studio_refine_acoustic_duration">Acoustic analysis time</string>
+    <string name="studio_refine_neural_decision">Neural inference</string>
+    <string name="studio_refine_conventional">Conventional rules</string>
 </resources>

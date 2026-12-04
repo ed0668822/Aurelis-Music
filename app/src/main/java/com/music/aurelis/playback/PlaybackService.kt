@@ -5,6 +5,9 @@
 
 package com.music.aurelis.playback
 
+import com.music.aurelis.intelligence.DecisionMode
+import com.music.aurelis.intelligence.IntelligenceCore
+import com.music.aurelis.intelligence.IntelligenceWorker
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
@@ -3516,6 +3519,7 @@ class PlaybackService : MediaLibraryService() {
                     )
                 } else null
                 var onlinePersonalized = false
+                var onlineMode = DecisionMode.RULES
                 val result = if (localSuggestions != null) {
                     Result.success(localSuggestions.baseline)
                 } else {
@@ -3540,6 +3544,11 @@ class PlaybackService : MediaLibraryService() {
                                     AppSettings.intelligenceOnlineDiscovery.value
                                 ) {
                                     onlinePersonalized = ranked != related
+                                    onlineMode = when {
+                                        !onlinePersonalized -> DecisionMode.FALLBACK
+                                        neural != null -> DecisionMode.NEURAL
+                                        else -> DecisionMode.LEARNING
+                                    }
                                     ranked
                                 } else related
                             }
@@ -3604,6 +3613,13 @@ class PlaybackService : MediaLibraryService() {
                             .take(room.coerceAtLeast(0))
                         if (fresh.isNotEmpty()) {
                             latestPlayer.addMediaItems(fresh.map { it.toMediaItem() })
+                            val mode = when {
+                                localSuggestions == null -> onlineMode
+                                localSuggestions.appliedPersonalization(livePolicy) -> localSuggestions.decisionMode
+                                localSuggestions.policy != null -> DecisionMode.FALLBACK
+                                else -> DecisionMode.RULES
+                            }
+                            IntelligenceCore.decided(IntelligenceWorker.AUTOPLAY, mode)
                             if (onlinePersonalized || localSuggestions?.appliedPersonalization(livePolicy) == true) {
                                 com.music.aurelis.intelligence.IntelligenceCore.record(
                                     com.music.aurelis.intelligence.IntelligenceWorker.AUTOPLAY,

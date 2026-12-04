@@ -32,4 +32,6 @@
     <string name="studio_refine_fallback">已使用備用方案</string>
     <string name="studio_refine_preferences_detail">你主動為歌曲標示的喜歡和不喜歡。</string>
     <string name="studio_refine_acoustic_duration">聲學分析耗時</string>
+    <string name="studio_refine_neural_decision">神經網路推論</string>
+    <string name="studio_refine_conventional">常規規則</string>
 </resources>

@@ -2,6 +2,7 @@
 
 package com.music.aurelis.playback
 
+import com.music.aurelis.intelligence.DecisionMode
 import android.net.Uri
 import android.os.SystemClock
 import android.util.Log
@@ -2035,7 +2036,9 @@ class CrossfadeController(
         // firing on a player this class is about to demote.
         listenTo(into)
         handedOff = true
-        if (render.intelligenceEase > 0f) IntelligenceCore.record(IntelligenceWorker.AUTOMIX)
+        val decision = if (render.intelligenceEase > 0f) DecisionMode.LEARNING else DecisionMode.RULES
+        IntelligenceCore.decided(IntelligenceWorker.AUTOMIX, decision)
+        if (decision == DecisionMode.LEARNING) IntelligenceCore.record(IntelligenceWorker.AUTOMIX)
         AutoMixVisualFeed.pending(visualGeneration)?.let { visual ->
             val expected = visualQueue.getOrNull(visual.incoming.armedIndex)
             if (expected == null || into.currentMediaItemIndex != visual.incoming.armedIndex ||

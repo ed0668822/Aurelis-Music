@@ -32,4 +32,6 @@
     <string name="studio_refine_fallback">वैकल्पिक तरीका इस्तेमाल हुआ</string>
     <string name="studio_refine_preferences_detail">गानों के लिए आपके चुने हुए पसंद और नापसंद के संकेत।</string>
     <string name="studio_refine_acoustic_duration">ध्वनिक विश्लेषण का समय</string>
+    <string name="studio_refine_neural_decision">न्यूरल अनुमान</string>
+    <string name="studio_refine_conventional">पारंपरिक नियम</string>
 </resources>

@@ -57,6 +57,8 @@ internal object AndroidFusionCore {
         val failed get() = failure != null
     }
 
+    internal enum class Deferred { PACKAGE, PLAYBACK, POWER, THERMAL, WORKERS, BUSY, TIMEOUT }
+
     internal data class OnnxState(
         val checking: Boolean = false,
         val version: String? = null,
@@ -64,6 +66,7 @@ internal object AndroidFusionCore {
         val initializationFailure: Failure? = null,
         val inferenceFailure: Failure? = null,
         val lastInferenceMs: Long? = null,
+        val deferred: Deferred? = null,
     )
 
     private class Runtime(root: Path) {
@@ -212,12 +215,18 @@ internal object AndroidFusionCore {
     private fun <T> run(
         context: Context, deadlineMs: Long, choice: (Runtime, WorkContext) -> T,
     ): T? {
-        val root = state.value.takeIf { it.verifiedCurrent }?.verifiedRoot ?: return null
+        fun defer(reason: Deferred): T? {
+            onnx.update { it.copy(deferred = reason) }
+            return null
+        }
+        val root = state.value.takeIf { it.verifiedCurrent }?.verifiedRoot ?: return defer(Deferred.PACKAGE)
         val power = context.getSystemService(PowerManager::class.java)
-        if (playing || power?.isPowerSaveMode == true ||
-            Build.VERSION.SDK_INT >= 29 && (power?.currentThermalStatus ?: 0) >= PowerManager.THERMAL_STATUS_SEVERE
-        ) return null
-        if (IntelligenceComputeBudget.reserveUpTo(1) == 0) return null
+        if (playing) return defer(Deferred.PLAYBACK)
+        if (power?.isPowerSaveMode == true) return defer(Deferred.POWER)
+        if (Build.VERSION.SDK_INT >= 29 &&
+            (power?.currentThermalStatus ?: 0) >= PowerManager.THERMAL_STATUS_SEVERE
+        ) return defer(Deferred.THERMAL)
+        if (IntelligenceComputeBudget.reserveUpTo(1) == 0) return defer(Deferred.WORKERS)
         var sessionOpened = false
         val work = WorkContext(
             System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(deadlineMs),
@@ -236,10 +245,12 @@ internal object AndroidFusionCore {
         )
         if (!running.compareAndSet(null, work)) {
             IntelligenceComputeBudget.release(1)
-            return null
+            return defer(Deferred.BUSY)
         }
         try {
-            if (playing || state.value.verifiedRoot != root) return null
+            if (playing) return defer(Deferred.PLAYBACK)
+            if (state.value.verifiedRoot != root) return defer(Deferred.PACKAGE)
+            onnx.update { it.copy(deferred = null) }
             val started = SystemClock.elapsedRealtimeNanos()
             processing.value = true
             return choice(activeRuntime(root), work).also {
@@ -248,7 +259,7 @@ internal object AndroidFusionCore {
         } catch (_: CancellationException) {
             return null
         } catch (_: TimeoutException) {
-            return null
+            return defer(Deferred.TIMEOUT)
         } catch (error: Exception) {
             if (state.value.verifiedRoot == root) recordOnnxFailure(error, initializing = !sessionOpened)
             return null
@@ -260,6 +271,25 @@ internal object AndroidFusionCore {
             running.compareAndSet(work, null)
             IntelligenceComputeBudget.release(1)
         }
+    }
+
+    /** Explicit offline check using the packaged graphs, with the usual playback and compute gates. */
+    suspend fun runDiagnostic(context: Context): Boolean = withContext(Dispatchers.Default) {
+        run(context, 15_000) { engine, work ->
+            val waveform = FloatArray(160_000) { i ->
+                (0.2 * kotlin.math.sin(2.0 * kotlin.math.PI * 440 * i / 16_000)).toFloat()
+            }
+            val embedding = engine.models.using(ExpertId.CED, work) { _, graph ->
+                graph.run(0, Tensor.Floats(waveform, longArrayOf(1, 160_000))).single().data
+            }
+            check(embedding.size == 256)
+            check(engine.experts.rank(embedding, work).size == 256)
+            engine.models.using(ExpertId.EQ, work) { _, graph ->
+                val gains = graph.run(0, Tensor.Floats(FloatArray(14), longArrayOf(1, 14))).single().data
+                check(gains.size == 7)
+            }
+            true
+        } == true
     }
 
     /** Preserve the approved ranking vector and surface the new engine's assessment separately. */

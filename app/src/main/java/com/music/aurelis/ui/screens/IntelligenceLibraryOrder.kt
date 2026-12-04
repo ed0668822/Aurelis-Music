@@ -3,6 +3,9 @@
 
 package com.music.aurelis.ui.screens
 
+import com.music.aurelis.intelligence.DecisionMode
+import com.music.aurelis.intelligence.IntelligenceCore
+import com.music.aurelis.intelligence.IntelligenceWorker
 import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,14 +35,18 @@ internal fun rememberIntelligentLibrarySongs(conventional: List<Song>): List<Son
     val context = LocalContext.current.applicationContext
     val ordered = key(conventional, snapshot.resetEpoch, performance) {
         val latest by produceState(conventional, snapshot.revision, preparedProfile) {
+            var mode = DecisionMode.FALLBACK
             val ranked = withContext(Dispatchers.Default) {
                 val budget = IntelligenceBudget.resolve(context, performance)
-                IntelligenceLibraryRanker.rank(conventional, snapshot, budget, SystemClock.elapsedRealtime())
+                IntelligenceLibraryRanker.rank(conventional, snapshot, budget, SystemClock.elapsedRealtime()) { mode = it }
             }
             if (IntelligenceMemory.snapshot.value.revision == snapshot.revision &&
                 AppSettings.intelligenceEnabled.value && AppSettings.intelligenceLibrary.value &&
                 AppSettings.intelligencePerformance.value == performance
-            ) value = ranked
+            ) {
+                value = ranked
+                IntelligenceCore.decided(IntelligenceWorker.LIBRARY, mode)
+            }
         }
         latest
     }

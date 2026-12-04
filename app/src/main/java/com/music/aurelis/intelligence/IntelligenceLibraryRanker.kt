@@ -12,6 +12,7 @@ internal object IntelligenceLibraryRanker {
         snapshot: IntelligenceSnapshot,
         budget: IntelligenceBudget,
         nowMs: Long,
+        onDecision: (DecisionMode) -> Unit = {},
     ): List<Song> {
         if (conventional.size < 2 || snapshot.tracks.isEmpty()) return conventional
         val local = conventional.asSequence().filter { !it.localUri.isNullOrBlank() }
@@ -30,6 +31,7 @@ internal object IntelligenceLibraryRanker {
         val scores = ranked.filter { it.confidence != MusicConfidence.NONE && it.score != 0.0 }
             .associate { it.candidate.id to it.score }
         if (scores.isEmpty()) return conventional
+        onDecision(ranked.decisionMode())
         // Do not move rows without direct or inherited taste evidence relative to each other.
         return conventional.sortedWith(
             compareBy<Song> { snapshot.tracks[it.localUri]?.rating == -1 }

@@ -3,6 +3,8 @@
 
 package com.music.aurelis.playback
 
+import com.music.aurelis.intelligence.DecisionMode
+import com.music.aurelis.intelligence.decisionMode
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
@@ -140,7 +142,7 @@ internal object LocalAutoplaySource {
         }
             .distinctBy { it.localUri }.take(LocalMusicIntelligence.MAX_CANDIDATES).toList()
 
-        val (personalized, neural) = withContext(Dispatchers.Default) {
+        val (personalized, neural, decisionMode) = withContext(Dispatchers.Default) {
             val ranker = LocalMusicIntelligence.prepare(snapshot, true, SystemClock.elapsedRealtime(), budget)
             val candidates = shortlist.mapIndexed { index, song ->
                 val signature = if (index < budget.candidates) acoustic(song) else null
@@ -174,7 +176,7 @@ internal object LocalAutoplaySource {
                 }.toMap()
                 describe(chosen, reasons)
             }
-            chosen to snapshot.neural(budget.examples)
+            Triple(chosen, snapshot.neural(budget.examples), ranking.decisionMode())
         }
 
         // Check file presence once for the two bounded lists. The caller still
@@ -184,7 +186,7 @@ internal object LocalAutoplaySource {
         LocalAutoplaySuggestions(
             baseline.filter { it.localUri in stillPresent },
             personalized.filter { it.localUri in stillPresent },
-            policy, neural,
+            policy, neural, decisionMode,
         )
     }
 
@@ -329,6 +331,7 @@ internal data class LocalAutoplaySuggestions(
     val personalized: List<Song> = baseline,
     val policy: LocalAutoplayPolicy? = null,
     val neural: NeuralPreferenceModel? = null,
+    val decisionMode: DecisionMode = DecisionMode.FALLBACK,
 ) {
     fun usesPersonalization(livePolicy: LocalAutoplayPolicy?) = policy != null && livePolicy == policy
 

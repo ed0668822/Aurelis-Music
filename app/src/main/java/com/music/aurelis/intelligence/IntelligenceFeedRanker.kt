@@ -45,6 +45,7 @@ internal object IntelligenceFeedRanker {
             else ranked.mapIndexed { index, candidate -> candidate.candidate.id to index }.toMap(),
             mix,
             rejected,
+            if (mix.isEmpty()) DecisionMode.FALLBACK else positive.decisionMode(),
         )
     }
 
@@ -183,4 +184,5 @@ internal data class HomeIntelligenceRanking(
     val orderById: Map<String, Int> = emptyMap(),
     val mix: List<Song> = emptyList(),
     val rejectedIds: Set<String> = emptySet(),
+    val decisionMode: DecisionMode = DecisionMode.FALLBACK,
 )

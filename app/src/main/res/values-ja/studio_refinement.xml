@@ -32,4 +32,6 @@
     <string name="studio_refine_fallback">代替処理を使用</string>
     <string name="studio_refine_preferences_detail">自分で曲に付けた高評価と低評価。</string>
     <string name="studio_refine_acoustic_duration">音響分析の処理時間</string>
+    <string name="studio_refine_neural_decision">ニューラル推論</string>
+    <string name="studio_refine_conventional">従来のルール</string>
 </resources>

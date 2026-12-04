@@ -59,6 +59,8 @@ class AipAndroidIntegrationTest {
             assertTrue(inference != null && inference > 0L)
             AndroidFusionCore.analyze(context, pcm, rate, Task.EQ)
             assertEquals(inference, AndroidFusionCore.onnxState.value.lastInferenceMs)
+            assertTrue("Packaged CED, ranker and EQ diagnostic must run", AndroidFusionCore.runDiagnostic(context))
+            assertTrue((AndroidFusionCore.latencyMs.value ?: 0.0) > 0.0)
         } finally {
             AndroidFusionCore.playback(context, true)
         }

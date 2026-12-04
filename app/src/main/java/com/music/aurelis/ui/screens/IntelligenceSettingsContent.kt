@@ -3,6 +3,7 @@
 
 package com.music.aurelis.ui.screens
 
+import com.music.aurelis.intelligence.DecisionMode
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.boundsInWindow
 import com.music.aurelis.playback.smart.AcousticRankingActivity
@@ -1203,16 +1204,17 @@ internal fun StudioActivityContent(
     val time = remember { DateFormat.getDateTimeInstance() }
     val history by AutoMixVisualFeed.history.collectAsStateWithLifecycle()
     val ranking by AcousticRankingActivity.state.collectAsStateWithLifecycle()
-    val workerActivity by IntelligenceCore.activity.collectAsStateWithLifecycle()
+    val decisions by IntelligenceCore.decisionActivity.collectAsStateWithLifecycle()
     val labels = listOf(
         IntelligenceWorker.HOME to R.string.home,
         IntelligenceWorker.DISCOVERY to R.string.studio_refine_recommendations,
         IntelligenceWorker.SEARCH to R.string.search,
         IntelligenceWorker.AUTOPLAY to R.string.intelligence_autoplay_title,
         IntelligenceWorker.AUTOMIX to R.string.smart_mix_title,
+        IntelligenceWorker.LIBRARY to R.string.library,
         IntelligenceWorker.LYRICS to R.string.lyrics_sources,
     )
-    val maximum = labels.maxOfOrNull { (worker, _) -> workerActivity[worker] ?: 0L }?.coerceAtLeast(1L) ?: 1L
+    val maximum = labels.maxOfOrNull { (worker, _) -> decisions[worker].orEmpty().values.sum() }?.coerceAtLeast(1L) ?: 1L
     val colors = MaterialTheme.colorScheme
     var selectedWorker by rememberSaveable { mutableStateOf(-1) }
     StudioMetricGrid(listOf(
@@ -1225,7 +1227,7 @@ internal fun StudioActivityContent(
         Text(stringResource(R.string.studio_refine_process_scope),
             style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
         labels.forEachIndexed { index, (worker, label) ->
-            val count = (workerActivity[worker] ?: 0L).coerceAtLeast(0L)
+            val count = (decisions[worker].orEmpty().values.sum()).coerceAtLeast(0L)
             val ratio by animateFloatAsState((count.toDouble() / maximum).toFloat().coerceIn(0f, 1f),
                 animationSpec = if (reduceMotion) snap() else tween(220), label = "worker activity")
             Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).clickable(role = Role.Button) {
@@ -1240,11 +1242,16 @@ internal fun StudioActivityContent(
                     .height(6.dp).background(if (selectedWorker == index) colors.primary else colors.primary.copy(alpha = .65f)))
             }
             if (selectedWorker == index) {
-                Text(stringResource(R.string.studio_refine_process_scope) + " · " + number.format(count),
-                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                if (worker == IntelligenceWorker.AUTOMIX || worker == IntelligenceWorker.AUTOPLAY) {
-                    TextButton(onClick = if (worker == IntelligenceWorker.AUTOMIX) onAutoMix else onAutoPlay) {
-                        Text(stringResource(R.string.more))
+                DecisionMode.entries.forEach { mode ->
+                    val modeLabel = when (mode) {
+                        DecisionMode.NEURAL -> R.string.studio_refine_neural_decision
+                        DecisionMode.LEARNING -> R.string.studio_refine_local_learning
+                        DecisionMode.RULES -> R.string.studio_refine_conventional
+                        DecisionMode.FALLBACK -> R.string.studio_refine_fallback
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(modeLabel), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                        Text(number.format(decisions[worker]?.get(mode) ?: 0L), style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
