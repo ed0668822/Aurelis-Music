@@ -368,7 +368,7 @@ fun SettingsScreen(
     val closeIntelligencePage: () -> Unit = {
         intelligencePage = when (intelligencePage) {
             IntelligenceSettingsPage.DIAGNOSTICS -> intelligenceTechnicalParent
-            IntelligenceSettingsPage.RESOURCES -> null
+            IntelligenceSettingsPage.RESOURCES -> intelligenceTechnicalParent.takeUnless { it == IntelligenceSettingsPage.RESOURCES }
             IntelligenceSettingsPage.MODEL_DETAILS -> intelligenceTechnicalParent
             IntelligenceSettingsPage.MEMORY -> null
             IntelligenceSettingsPage.PROFILE -> if (section == SettingsCategory.INTELLIGENCE) IntelligenceSettingsPage.MEMORY else null
@@ -675,13 +675,12 @@ fun SettingsScreen(
         Animatable(if (pageMotionReduced) 1f else 0f)
     }
     LaunchedEffect(entrance) {
-        if (!pageMotionReduced) entrance.animateTo(1f, tween(if (showIntelligenceNav) 280 else if (lightSettingsMotion) 150 else 240))
+        if (!pageMotionReduced) entrance.animateTo(1f, tween(if (showIntelligenceNav) 220 else if (lightSettingsMotion) 150 else 240))
     }
     val pageTitle = displayedDestination?.title ?: when (section) {
         SettingsCategory.INTELLIGENCE -> R.string.studio_refine_overview
         else -> section?.title ?: R.string.settings
     }
-    MaterialTheme(colorScheme = if (showIntelligenceNav) enterpriseIntelligenceColors() else MaterialTheme.colorScheme) {
     SettingsPageLayout(
         studioLayout = showIntelligenceNav,
         title = stringResource(pageTitle),
@@ -690,7 +689,7 @@ fun SettingsScreen(
         scrollState = if (showIntelligenceNav || displayedDestination != null) intelligenceDetailScroll else scrollState,
         onNavigateBack = if (displayedDestination == null) onClose else closeIntelligencePage,
         contentModifier = if (showIntelligenceNav && !studioReduceMotion) Modifier.graphicsLayer {
-            alpha = 0.82f + entrance.value * 0.18f
+            alpha = 0.85f + entrance.value * 0.15f
         } else Modifier,
         footer = {
             if (showIntelligenceNav) {
@@ -796,7 +795,7 @@ fun SettingsScreen(
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.RESOURCES -> {
-                StudioResourcePanel(visible)
+                StudioResourcePanel(visible, studioReduceMotion)
                 StudioModelPerformance(visible)
                 SettingsGroup(topSpacing = 12.dp) {
                     SettingsRow(title = stringResource(R.string.studio_model_technical), onClick = {
@@ -2353,7 +2352,6 @@ fun SettingsScreen(
                     .padding(top = 24.dp, bottom = 8.dp),
             )
         }
-    }
     }
 
     if (confirmClearIntelligence && !clearingIntelligence) {
