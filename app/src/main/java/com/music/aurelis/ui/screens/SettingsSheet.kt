@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -3180,7 +3181,10 @@ internal fun SettingsGroup(
     }
     val sheetStyle = LocalSettingsSheetStyle.current
     val color = MaterialTheme.colorScheme.surfaceVariant
-    val surface = Modifier.clip(if (sheetStyle) SettingsCardShape else GroupShape).background(color)
+    val cardShape = if (studio) RoundedCornerShape(12.dp) else if (sheetStyle) SettingsCardShape else GroupShape
+    val surface = Modifier.clip(cardShape).background(color).then(
+        if (studio) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, cardShape) else Modifier,
+    )
     Column(
         modifier = Modifier
             .fillMaxWidth()
