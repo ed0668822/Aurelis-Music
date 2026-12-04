@@ -1,4 +1,5 @@
 """Train the own FP32 heads. No external parameter participates in optimization."""
+from collections import Counter
 import json
 from pathlib import Path
 import subprocess
@@ -105,6 +106,18 @@ def load_real(corpus, models, ranker):
         raise ValueError("Expected 128 independent audio recordings and artists")
     if any(sum(row["role"] == split for row in rows) != 64 for split in ("validation", "test")):
         raise ValueError("Unexpected independent fold sizes")
+    # Choose by sealed artist coverage before downloading audio or observing scores.
+    # The source consists of uncompressed shards of roughly 1.7 GB each.
+    shards = Counter(row["path"][:2] for row in rows)
+    selected = set()
+    for prefix in sorted(shards, key=lambda key: (-shards[key], key)):
+        selected.add(prefix)
+        usable = [row for row in rows if row["path"][:2] in selected]
+        counts = Counter(row["role"] for row in usable)
+        if min(counts["validation"], counts["test"]) >= 32:
+            rows = usable
+            break
+    print(json.dumps({"sealed_artist_coverage": dict(counts), "archive_shards": sorted(selected)}), flush=True)
     recover_audio(corpus, rows)
     enc = session(models / "ced/ced.onnx")
     parent = session(ranker)
@@ -166,10 +179,12 @@ def train_fusion(real):
     optimizer = torch.optim.AdamW(net.parameters(), lr=.0007, weight_decay=.02)
     losses = []
     real_batch = None
+    real_training_artists = 0
     if real is not None:
         rows, vectors, references, _ = real
         dev = [i for i, row in enumerate(rows) if row["role"] == "validation"]
         train = sorted(dev, key=lambda i: str(rows[i]["artist"]))[:48]
+        real_training_artists = len(train)
         labels = [set(rows[i]["genres"]) for i in train]
         relevance = torch.tensor([[a != b and bool(x & y) for b, y in enumerate(labels)] for a, x in enumerate(labels)])
         real_batch = rank_inputs(vectors[train], references[train]), relevance, torch.from_numpy(references[train])
@@ -202,7 +217,7 @@ def train_fusion(real):
                   "decision_accuracy": float((actions.argmax(1) == policy).float().mean()),
                   "confidence_brier": float((confidence.sigmoid() - truth.float()).square().mean()),
                   "memory_rmse": float((recalled - memory).square().mean().sqrt()),
-                  "real_training_artists": 48 if real_batch else 0}
+                  "real_training_artists": real_training_artists}
     return net, report
 
 
@@ -290,7 +305,9 @@ def compare(net, real):
     rank = comparison["ndcg_at_10"]
     recall = comparison["recall_at_10"]
     gate = rank["absolute_delta"] >= .01 and rank["paired_ci95"][0] > 0 and recall["paired_ci95"][0] >= MARGIN_RECALL
-    return {"status": "measured", "sample_sha256": SAMPLE_SHA, "artists": count, "metrics": comparison,
+    return {"status": "measured", "sample_sha256": SAMPLE_SHA, "artists": count,
+            "sealed_test_recordings": len(test), "source_shards": sorted({rows[i]["path"][:2] for i in test}),
+            "metrics": comparison,
             "ranking_gate": gate, "activation": False,
             "pending": ["Task-wise non-inferiority against comparable ground truth", "Physical Android ARM64"]}
 
