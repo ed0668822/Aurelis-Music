@@ -17,6 +17,9 @@ object AllProviderCandidates {
             "https://github.com/dipodev20/kmep", "GPL-3.0; Dart/JS host integration, licensing and runtime footprint unverified"),
     )
     val approvedIds: Set<String> = emptySet()
+    // Explicit version-pinned trial permissions, independent of production approval.
+    private val pilotVersions: Map<String, String> = emptyMap()
+    fun permitsPilot(id: String, version: String): Boolean = pilotVersions[id] == version
 }
 
 enum class ReleaseCheck {
@@ -45,6 +48,28 @@ data class ReleaseAssessment(val status: CandidateStatus, val outstanding: Set<R
  * A passing assessment does not authorize runtime loading or alter the catalog.
  */
 object ProviderReleaseGate {
+    /** Preconditions for controlled collection, not proof of production fitness. */
+    private val pilotChecks = setOf(
+        ReleaseCheck.AUTHORIZED_PLAYBACK, ReleaseCheck.REDISTRIBUTION_REVIEW,
+        ReleaseCheck.PINNED_SOURCE_AND_HASH, ReleaseCheck.INDEPENDENT_ADAPTER,
+        ReleaseCheck.ARM64_ANDROID, ReleaseCheck.NATIVE_ALIGNMENT_IF_APPLICABLE,
+        ReleaseCheck.CANCELLATION_AND_CLEANUP, ReleaseCheck.RESTRICTIONS_AND_RATE_LIMITS,
+    )
+
+    fun assessPilot(review: CandidateReview): ReleaseAssessment {
+        require(AllProviderCandidates.candidates.any { it.id == review.candidateId })
+        require(review.version.isNotBlank())
+        val outstanding = pilotChecks.filterTo(linkedSetOf()) { review.checks[it] != EvidenceVerdict.PASS }
+        if (review.evidenceReference.isNullOrBlank()) outstanding.add(ReleaseCheck.PINNED_SOURCE_AND_HASH)
+        return ReleaseAssessment(
+            when {
+                review.checks.values.any { it == EvidenceVerdict.FAIL } -> CandidateStatus.REJECTED
+                outstanding.isNotEmpty() -> CandidateStatus.NOT_APPROVED
+                else -> CandidateStatus.APPROVED
+            }, outstanding.toSet(),
+        )
+    }
+
     fun assess(review: CandidateReview, maximumApkDeltaBytes: Long): ReleaseAssessment {
         require(maximumApkDeltaBytes >= 0)
         require(AllProviderCandidates.candidates.any { it.id == review.candidateId })

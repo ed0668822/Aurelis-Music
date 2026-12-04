@@ -50,7 +50,7 @@ internal object AsiPilot {
             val app = context.applicationContext
             val dir = app.noBackupFilesDir.resolve(StreamIntelligenceBoundary.PRIVATE_STORAGE_DIRECTORY)
             val preferences = app.getSharedPreferences(StreamIntelligenceBoundary.PREFERENCES_NAMESPACE, Context.MODE_PRIVATE)
-            val pilot = ObservationPilot(dir) { AllProviderCandidates.approvedIds }
+            val pilot = ObservationPilot(dir, AllProviderCandidates::permitsPilot)
             pilot.enabled = preferences.getBoolean(KEY, false)
             store = Store(preferences, pilot, ExperienceStore(dir))
             mutable.value = State(pilot.enabled, pilot.count())
@@ -76,7 +76,7 @@ internal object AsiPilot {
      */
     fun finishResolutionFailure(sample: PilotSample, learning: LearningFeedback.Attempt?,
         validator: AudioValidationEngine, reason: FailureReason) {
-        if (sample.providerId !in AllProviderCandidates.approvedIds ||
+        if (!AllProviderCandidates.permitsPilot(sample.providerId, sample.providerVersion) ||
             Evidence.AUTHORIZATION !in validator.snapshot().evidence) return
         val code = ProviderFailureClassifier.fromReason(reason) ?: return
         validator.fail(code)

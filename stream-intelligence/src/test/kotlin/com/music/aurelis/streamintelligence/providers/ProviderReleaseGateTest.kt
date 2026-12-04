@@ -42,6 +42,17 @@ class ProviderReleaseGateTest {
         assertEquals(CandidateStatus.REJECTED, ProviderReleaseGate.assess(review, 1000).status)
     }
 
+    @Test fun pilotReviewIsSeparateFromProductionAndVersionAuthorization() {
+        val incomplete = CandidateReview("newpipe", "fixture", pass - ReleaseCheck.CONFIRMED_AUDIO, evidenceReference = "fixture")
+        assertEquals(CandidateStatus.APPROVED, ProviderReleaseGate.assessPilot(incomplete).status)
+        assertEquals(CandidateStatus.NOT_APPROVED, ProviderReleaseGate.assess(incomplete, 1000).status)
+        assertFalse(AllProviderCandidates.permitsPilot("newpipe", "fixture"))
+        assertFalse(AllProviderCandidates.permitsPilot("newpipe", "other"))
+        assertTrue(AllProviderCandidates.approvedIds.isEmpty())
+        val denied = incomplete.copy(checks = incomplete.checks + (ReleaseCheck.AUTHORIZED_PLAYBACK to EvidenceVerdict.FAIL))
+        assertEquals(CandidateStatus.REJECTED, ProviderReleaseGate.assessPilot(denied).status)
+    }
+
     @Test fun syntheticPassingReviewDoesNotActivateProvider() {
         val review = CandidateReview("newpipe", "fixture", pass, 100, 200, "fixture")
         assertEquals(CandidateStatus.APPROVED, ProviderReleaseGate.assess(review, 1000).status)

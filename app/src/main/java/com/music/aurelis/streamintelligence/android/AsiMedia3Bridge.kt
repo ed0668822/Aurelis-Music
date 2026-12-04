@@ -89,7 +89,7 @@ internal class AsiMedia3Bridge : AnalyticsListener {
         check(player?.currentMediaItem?.mediaId == mediaId)
         // Do not collect observations for unapproved providers or without authorization evidence.
         require(Evidence.AUTHORIZATION in validator.snapshot().evidence)
-        require(pilot == null || pilot.providerId in AllProviderCandidates.approvedIds)
+        require(pilot == null || AllProviderCandidates.permitsPilot(pilot.providerId, pilot.providerVersion))
         closeBinding { it.finishOnDeparture() }
         binding = Binding(mediaId, mediaPeriodId, SystemClock.elapsedRealtime(), validator,
             pilot, learning, resolutionLatencyMs)

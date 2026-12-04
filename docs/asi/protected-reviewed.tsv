@@ -1,0 +1,14 @@
+# reviewed source revisions at d30dce465e5bb02df3bbf1ff60bf684db811f78f; original blob, reviewed blob, reason, path
+# Source review only; not a production release approval.
+91697543d216c3faa941ee9c23aa29e698d124da	c74252dfabcec523925ecf57f2a9918bdd9a7528	Decision activity counters	app/src/main/java/com/music/aurelis/intelligence/IntelligenceCore.kt
+8bc59fd3058138a4dc464c46d2e6e09f52e6855e	67f87a24dfdf1c3c255ccce039c0948f959f9b51	Feed decision attribution	app/src/main/java/com/music/aurelis/intelligence/IntelligenceFeedRanker.kt
+efadb000b2ea91fd1b5ab7bf3e68b9b86ee1954a	a2cd35152b1b48960bf382fb9144609136bc8620	Library decision callback	app/src/main/java/com/music/aurelis/intelligence/IntelligenceLibraryRanker.kt
+f1fc6ca27635d75417bed93247afe4dded87d852	b0bb322ca91c4aae25c566c861dc3ff840615d97	Search attribution preserves textual priority	app/src/main/java/com/music/aurelis/intelligence/IntelligenceSearchRanker.kt
+2108b17846b3f9aee7fac9de0d22d23167deb817	de469c4f0df7d9a421450c859aefa2d9ec52ac96	Local decision mode classification	app/src/main/java/com/music/aurelis/intelligence/LocalMusicIntelligence.kt
+34f1ab980acef3a3d41537254433b2eccb1a176b	6fb76f7f910aa8a2cbf3fb0748dab1c5ad44e2ee	AIP encoder path and fallback diagnostics	app/src/main/java/com/music/aurelis/intelligence/model/ApprovedAcousticModel.kt
+1cd82ecee8800a6a57a07d5ef7e1fcc49fd81cf3	65a4cc84d51064cdb71f72ca622ede4d8ffb293f	AIP ranker path with hash validation	app/src/main/java/com/music/aurelis/intelligence/model/ApprovedRankingStore.kt
+5ffc6af854ce166b1be50fef56518f9c081b7d6e	0295f72c1ae956b5912adcd61761a55ae72761e0	Removed obsolete asset path	app/src/main/java/com/music/aurelis/intelligence/model/BundledIntelligenceModel.kt
+1e18bd3417d933c1b588a4fcc0e35aa793b8d0c3	1d67c32d61b4250ec2354dd8774447e5db6a2ac0	AIP integrity and runtime audit	app/src/main/java/com/music/aurelis/intelligence/model/IntelligenceModelAudit.kt
+b92cf58f9f9cb4907404be19bcc4a4edd1b7eb56	5b8199d07411fea31b4e064707351b289ac048da	R01-R02 resource admission and adaptive worker budget	app/src/main/java/com/music/aurelis/intelligence/IntelligenceComputeBudget.kt
+a4fe4d103a677bbba7bc1058c17988df4d8e5a3c	d33f6f44a8cf9ebbdf85aee8414541f0c412b0b1	R01-R03 ranker diagnostics and resource handling	app/src/main/java/com/music/aurelis/intelligence/model/BalancedMusicRanker.kt
+04f1f231bae2c0121d20e285b5ad4d35de6d1614	b6a6a466a4a9e09ba304b303f464fa1eba2763b5	R01-R03 explicit benchmark and diagnostic assertions	app/src/androidTest/java/com/music/aurelis/intelligence/RankingOnnxArm64Test.kt

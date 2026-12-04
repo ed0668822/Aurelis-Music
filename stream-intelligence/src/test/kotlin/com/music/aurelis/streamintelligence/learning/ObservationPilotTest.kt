@@ -19,8 +19,8 @@ class ObservationPilotTest {
         val directory = Files.createTempDirectory("asi-pilot-test").toFile()
         try {
             val provider = "innertubex"
-            var approved = emptySet<String>()
-            val pilot = ObservationPilot(directory) { approved }
+            var approved = emptyMap<String, String>()
+            val pilot = ObservationPilot(directory) { id, version -> approved[id] == version }
             val sample = PilotSample(provider, "fixture", UUID.randomUUID(), UUID.randomUUID(),
                 UUID.randomUUID(), List(64) { 0.0 }, resolveMs = 150, requestStartedMs = 100)
             val audio = AudioValidationEngine()
@@ -33,16 +33,26 @@ class ObservationPilotTest {
             assertFalse(pilot.record(sample, audio.snapshot()))
             pilot.enabled = true
             assertFalse(pilot.record(sample, audio.snapshot()))
-            approved = setOf(provider)
+            approved = mapOf(provider to "other-version")
+            assertFalse(pilot.record(sample, audio.snapshot()))
+            approved = mapOf(provider to "fixture")
             assertTrue(pilot.record(sample, audio.snapshot()))
             assertFalse(pilot.record(sample, audio.snapshot()))
             assertEquals(1, pilot.count())
+            directory.resolve("pilot-draft-v1.jsonl").appendText("{incomplete")
+            val reopened = ObservationPilot(directory) { id, version -> approved[id] == version }
+            reopened.enabled = true
+            assertEquals(1, reopened.count())
+            assertFalse(reopened.record(sample, audio.snapshot()))
+            val next = sample.copy(attemptId = UUID.randomUUID())
+            assertTrue(reopened.record(next, audio.snapshot()))
+            assertEquals(2, reopened.count())
             val output = ByteArrayOutputStream()
-            assertTrue(pilot.export(output))
+            assertTrue(reopened.export(output))
             assertTrue(output.toString(Charsets.UTF_8).contains("\"labels\":[1, 150, 800, 0"))
-            assertFalse(pilot.clear(confirmed = false))
-            assertTrue(pilot.clear(confirmed = true))
-            assertEquals(0, pilot.count())
+            assertFalse(reopened.clear(confirmed = false))
+            assertTrue(reopened.clear(confirmed = true))
+            assertEquals(0, reopened.count())
         } finally {
             directory.deleteRecursively()
         }
