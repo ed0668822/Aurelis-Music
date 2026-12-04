@@ -26,6 +26,7 @@ class AudioValidationEngine(
     private var firstConfirmedAtMs: Long? = null
     private var stableMs = 0L
     private var stable = false
+    private var longestStableMs = 0L
     private var lastTime: Long? = null
     private var lastPosition: Long? = null
     private var terminal: ValidationState? = null
@@ -62,6 +63,7 @@ class AudioValidationEngine(
         if (!confirmed) firstConfirmedAtMs = timeMs
         confirmed = true
         stableMs = (stableMs + dt).coerceAtMost(stableTargetMs)
+        longestStableMs = maxOf(longestStableMs, stableMs)
         if (stableMs >= stableTargetMs) stable = true
     }
 
@@ -89,12 +91,18 @@ class AudioValidationEngine(
         if (confirmed) terminal = ValidationState.FINISHED else fail(FailureCode.E011)
     }
 
+    /** A departure is censored unless the full stability window was already observed. */
+    @Synchronized fun finishOnDeparture() {
+        if (terminal != null) return
+        if (stable) finish() else fail(FailureCode.E018)
+    }
+
     @Synchronized fun snapshot(): ValidationSnapshot = ValidationSnapshot(
         terminal ?: when {
             stable -> ValidationState.STABLE
             confirmed -> ValidationState.AUDIO_CONFIRMED
             else -> ValidationState.PENDING
         },
-        evidence.toSet(), failure, stableMs, firstConfirmedAtMs,
+        evidence.toSet(), failure, if (terminal != null) longestStableMs else stableMs, firstConfirmedAtMs,
     )
 }

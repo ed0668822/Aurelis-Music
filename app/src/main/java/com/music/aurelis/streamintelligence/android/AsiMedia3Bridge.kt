@@ -19,6 +19,8 @@ import com.music.aurelis.streamintelligence.diagnostics.PlaybackDiagnosticEvent
 import com.music.aurelis.streamintelligence.validation.AudioValidationEngine
 import com.music.aurelis.streamintelligence.validation.Evidence
 import com.music.aurelis.streamintelligence.validation.FailureCode
+import com.music.aurelis.streamintelligence.validation.ValidationState
+import com.music.aurelis.streamintelligence.providers.AllProviderCandidates
 
 /**
  * Passive active-player bridge. All calls run on the player's application looper.
@@ -39,16 +41,19 @@ internal class AsiMedia3Bridge : AnalyticsListener {
     private var handler: Handler? = null
     private var binding: Binding? = null
     private var attachedAtMs = Long.MAX_VALUE
+    private val terminalStates = setOf(ValidationState.FINISHED, ValidationState.FAILED, ValidationState.CANCELLED)
     private val tick = object : Runnable {
         override fun run() {
             val b = binding ?: return
             val p = player ?: return
             if (p.currentMediaItem?.mediaId != b.mediaId) {
-                clearBinding()
+                closeBinding { it.finishOnDeparture() }
                 return
             }
             b.validator.sample(SystemClock.elapsedRealtime(), p.currentPosition, p.isPlaying)
-            if (binding === b) handler?.postDelayed(this, 500)
+            if (b.validator.snapshot().state in terminalStates) {
+                closeBinding { }
+            } else if (binding === b) handler?.postDelayed(this, 500)
         }
     }
 
@@ -63,7 +68,7 @@ internal class AsiMedia3Bridge : AnalyticsListener {
     }
 
     fun detach() {
-        clearBinding()
+        closeBinding { it.finishOnDeparture() }
         player?.removeAnalyticsListener(this)
         player = null
         handler = null
@@ -82,16 +87,25 @@ internal class AsiMedia3Bridge : AnalyticsListener {
     ) {
         require(resolutionLatencyMs in 0..60_000)
         check(player?.currentMediaItem?.mediaId == mediaId)
-        clearBinding()
+        // Do not collect observations for unapproved providers or without authorization evidence.
+        require(Evidence.AUTHORIZATION in validator.snapshot().evidence)
+        require(pilot == null || pilot.providerId in AllProviderCandidates.approvedIds)
+        closeBinding { it.finishOnDeparture() }
         binding = Binding(mediaId, mediaPeriodId, SystemClock.elapsedRealtime(), validator,
             pilot, learning, resolutionLatencyMs)
         handler?.post(tick)
     }
 
-    private fun clearBinding() {
+    /** Clear before dispatch so repeated or late callbacks cannot record an attempt twice. */
+    private fun closeBinding(finalize: (AudioValidationEngine) -> Unit) {
         handler?.removeCallbacks(tick)
-        binding?.validator?.fail(FailureCode.E018)
+        val completed = binding ?: return
         binding = null
+        finalize(completed.validator)
+        val outcome = completed.validator.snapshot()
+        if (outcome.state in terminalStates) {
+            AsiPilot.finish(completed.pilot, completed.learning, outcome, completed.resolutionLatencyMs)
+        }
     }
 
     /** Only current active-player period; ignore stale or ambiguous callbacks. */
@@ -107,7 +121,8 @@ internal class AsiMedia3Bridge : AnalyticsListener {
 
     private fun matched(event: AnalyticsListener.EventTime): AudioValidationEngine? {
         val b = binding ?: return null
-        if (event.realtimeMs < b.sinceMs || event.mediaPeriodId != b.periodId) return null
+        if (event.realtimeMs < b.sinceMs || event.mediaPeriodId != b.periodId ||
+            event.currentMediaPeriodId != b.periodId) return null
         if (event.windowIndex !in 0 until event.timeline.windowCount) return null
         val id = event.timeline.getWindow(event.windowIndex, androidx.media3.common.Timeline.Window()).mediaItem.mediaId
         if (id != b.mediaId || player?.currentMediaItem?.mediaId != b.mediaId) return null
@@ -148,11 +163,7 @@ internal class AsiMedia3Bridge : AnalyticsListener {
         val v = matched(eventTime) ?: return
         when (state) {
             Player.STATE_BUFFERING, Player.STATE_IDLE -> v.interrupted()
-            Player.STATE_ENDED -> {
-                v.finish()
-                binding?.let { AsiPilot.finish(it.pilot, it.learning, v.snapshot(), it.resolutionLatencyMs) }
-                clearBinding()
-            }
+            Player.STATE_ENDED -> closeBinding { it.finish() }
         }
     }
 
@@ -163,13 +174,26 @@ internal class AsiMedia3Bridge : AnalyticsListener {
         reason: Int,
     ) {
         // Do not let seeking or a new media period count as natural audio advancement.
-        matched(eventTime)?.interrupted()
-        if (oldPosition.mediaItem?.mediaId != newPosition.mediaItem?.mediaId) clearBinding()
+        val current = binding ?: return
+        if (oldPosition.mediaItem?.mediaId != newPosition.mediaItem?.mediaId ||
+            eventTime.currentMediaPeriodId != current.periodId) {
+            closeBinding { it.finishOnDeparture() }
+        } else {
+            matched(eventTime)?.interrupted()
+        }
     }
 
     override fun onPlayerError(eventTime: AnalyticsListener.EventTime, error: PlaybackException) {
         diagnosticEvent(eventTime, PlaybackDiagnosticEvent.PLAYER_ERROR)
-        // Do not assign a provider fault from an ambiguous renderer/network error.
-        matched(eventTime)?.interrupted()
+        // Only explicit network/decoder categories are attributed; ambiguous errors are censored.
+        if (matched(eventTime) == null) return
+        val code = when (error.errorCode) {
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
+            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT -> FailureCode.E012
+            PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+            PlaybackException.ERROR_CODE_DECODING_FAILED -> FailureCode.E010
+            else -> FailureCode.E018
+        }
+        closeBinding { it.fail(code) }
     }
 }

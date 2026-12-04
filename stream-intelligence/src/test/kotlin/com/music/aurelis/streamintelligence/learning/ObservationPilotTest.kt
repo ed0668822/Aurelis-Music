@@ -35,6 +35,7 @@ class ObservationPilotTest {
             assertFalse(pilot.record(sample, audio.snapshot()))
             approved = setOf(provider)
             assertTrue(pilot.record(sample, audio.snapshot()))
+            assertFalse(pilot.record(sample, audio.snapshot()))
             assertEquals(1, pilot.count())
             val output = ByteArrayOutputStream()
             assertTrue(pilot.export(output))

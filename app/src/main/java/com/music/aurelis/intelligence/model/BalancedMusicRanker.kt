@@ -29,6 +29,21 @@ internal class BalancedMusicRanker private constructor(
 
     data class OpenResult(val ranker: BalancedMusicRanker?, val status: OpenStatus, val detail: String = "")
 
+    enum class InferenceStatus { NOT_RUN, SUCCESS, CLOSED, INVALID_INPUT, RESOURCES_BUSY, INVALID_OUTPUT, ONNX_ERROR, NATIVE_ERROR }
+
+    @Volatile
+    var lastInferenceStatus: InferenceStatus = InferenceStatus.NOT_RUN
+        private set
+
+    private fun inferenceStatus(status: InferenceStatus) {
+        val previous = lastInferenceStatus
+        lastInferenceStatus = status
+        if (previous != status && status in setOf(InferenceStatus.INVALID_OUTPUT,
+                InferenceStatus.ONNX_ERROR, InferenceStatus.NATIVE_ERROR)) {
+            Log.w("AurelisRanker", "infer=${status.name}")
+        }
+    }
+
     private var closed = false
 
     fun infer(embedding: FloatArray): Prediction? = run(embedding, allOutputs) { result ->
@@ -42,13 +57,27 @@ internal class BalancedMusicRanker private constructor(
 
     @Synchronized
     private fun <T> run(embedding: FloatArray, outputs: Set<String>, read: (OrtSession.Result) -> T?): T? {
-        if (closed || embedding.size != EMBEDDING_DIMENSION || embedding.any { !it.isFinite() }) return null
-        if (!IntelligenceComputeBudget.reserveExactly(threads)) return null
+        if (closed) {
+            inferenceStatus(InferenceStatus.CLOSED)
+            return null
+        }
+        if (embedding.size != EMBEDDING_DIMENSION || embedding.any { !it.isFinite() }) {
+            inferenceStatus(InferenceStatus.INVALID_INPUT)
+            return null
+        }
+        if (!IntelligenceComputeBudget.reserveExactly(threads)) {
+            inferenceStatus(InferenceStatus.RESOURCES_BUSY)
+            return null
+        }
         return try {
             OnnxTensor.createTensor(environment, FloatBuffer.wrap(embedding), inputShape).use { input ->
                 session.run(mapOf("ced_embedding" to input), outputs).use(read)
-            }
+            }.also { inferenceStatus(if (it == null) InferenceStatus.INVALID_OUTPUT else InferenceStatus.SUCCESS) }
         } catch (_: OrtException) {
+            inferenceStatus(InferenceStatus.ONNX_ERROR)
+            null
+        } catch (_: LinkageError) {
+            inferenceStatus(InferenceStatus.NATIVE_ERROR)
             null
         } finally {
             IntelligenceComputeBudget.release(threads)

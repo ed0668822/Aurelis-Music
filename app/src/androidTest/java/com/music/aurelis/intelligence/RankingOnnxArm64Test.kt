@@ -75,13 +75,15 @@ class RankingOnnxArm64Test {
             var latency = emptyList<Double>()
             candidate.use { ranker ->
                 assertNull(ranker.infer(FloatArray(255)))
+                assertEquals(BalancedMusicRanker.InferenceStatus.INVALID_INPUT, ranker.lastInferenceStatus)
                 assertNull(ranker.infer(FloatArray(256) { Float.NaN }))
                 val examples = fixture.getJSONArray("examples")
                 assertTrue(examples.length() > 0)
                 for (i in 0 until examples.length()) {
                     val sample = examples.getJSONObject(i)
                     val embedding = floats(sample.getJSONArray("input"))
-                    val actual = checkNotNull(ranker.infer(embedding))
+                    val actual = checkNotNull(ranker.infer(embedding)) { "Inference failed: ${ranker.lastInferenceStatus}" }
+                    assertEquals(BalancedMusicRanker.InferenceStatus.SUCCESS, ranker.lastInferenceStatus)
                     compare("tag_logits", actual.tagLogits, floats(sample.getJSONArray("tag_logits")))
                     val expected = floats(sample.getJSONArray("vector"))
                     compare("vector", actual.vector, expected)
@@ -100,6 +102,7 @@ class RankingOnnxArm64Test {
                 assertEquals(limit, slots)
                 try {
                     assertNull(ranker.infer(FloatArray(256)))
+                    assertEquals(BalancedMusicRanker.InferenceStatus.RESOURCES_BUSY, ranker.lastInferenceStatus)
                     val blocked = BalancedMusicRanker.openDetailed(model, threads, useArena = arena)
                     assertEquals(BalancedMusicRanker.OpenStatus.RESOURCES_BUSY, blocked.status)
                     assertNull(blocked.ranker)
@@ -109,6 +112,7 @@ class RankingOnnxArm64Test {
                 }
             }
             assertNull(candidate.infer(FloatArray(256)))
+            assertEquals(BalancedMusicRanker.InferenceStatus.CLOSED, candidate.lastInferenceStatus)
             Log.i("AurelisRankingBench", "run=$run hostAbi=${Build.SUPPORTED_ABIS.firstOrNull()} nativeRequired=$requireNative " +
                 "threads=$threads arena=$arena p50Ms=${latency[31]} p95Ms=${latency[60]} p99Ms=${latency.last()} " +
                 "processPssBeforeKiB=$pssBefore fixturePssKiB=$fixturePss initializedOrtPssKiB=$initializedOrtPss loadedPssKiB=$loadedPss " +

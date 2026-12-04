@@ -41,6 +41,25 @@ class PhaseCTest {
         assertEquals(0L, v.snapshot().stableMs)
     }
 
+    @Test fun departureOnlyCreditsFullyObservedStableAudio() {
+        val short = ready()
+        short.audioPositionAdvancing()
+        short.sample(0, 0, true)
+        short.sample(1000, 1000, true)
+        short.finishOnDeparture()
+        assertEquals(ValidationState.CANCELLED, short.snapshot().state)
+
+        val stable = ready()
+        stable.audioPositionAdvancing()
+        for (i in 0L..10L) stable.sample(i * 1000, i * 1000, true)
+        stable.interrupted()
+        stable.finishOnDeparture()
+        assertEquals(ValidationState.FINISHED, stable.snapshot().state)
+        assertEquals(10_000L, stable.snapshot().stableMs)
+        stable.fail(FailureCode.E007)
+        assertEquals(ValidationState.FINISHED, stable.snapshot().state)
+    }
+
     @Test fun wrongIdentityAndCancellationAreTerminal() {
         val v = ready()
         v.fail(FailureCode.E013)

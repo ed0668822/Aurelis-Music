@@ -12,6 +12,10 @@ import com.music.aurelis.streamintelligence.learning.ObservationPilot
 import com.music.aurelis.streamintelligence.learning.PilotSample
 import com.music.aurelis.streamintelligence.providers.AllProviderCandidates
 import com.music.aurelis.streamintelligence.validation.ValidationSnapshot
+import com.music.aurelis.streamintelligence.validation.AudioValidationEngine
+import com.music.aurelis.streamintelligence.validation.Evidence
+import com.music.aurelis.streamintelligence.validation.ProviderFailureClassifier
+import com.music.aurelis.streamintelligence.api.FailureReason
 import com.music.aurelis.streamintelligence.learning.EligibleArm
 import com.music.aurelis.streamintelligence.learning.LearningContext
 import com.music.aurelis.streamintelligence.learning.LearningFeedback
@@ -67,6 +71,18 @@ internal object AsiPilot {
         return store?.feedback?.begin(arm, context)
     }
 
+    /** Adapter entry point for a classified failure before Media3 receives a candidate.
+     * Authorization must already have been independently established by the adapter.
+     */
+    fun finishResolutionFailure(sample: PilotSample, learning: LearningFeedback.Attempt?,
+        validator: AudioValidationEngine, reason: FailureReason) {
+        if (sample.providerId !in AllProviderCandidates.approvedIds ||
+            Evidence.AUTHORIZATION !in validator.snapshot().evidence) return
+        val code = ProviderFailureClassifier.fromReason(reason) ?: return
+        validator.fail(code)
+        finish(sample, learning, validator.snapshot(), sample.resolveMs)
+    }
+
     fun finish(sample: PilotSample?, learning: LearningFeedback.Attempt?, outcome: ValidationSnapshot, latencyMs: Int) {
         if (sample == null && learning == null) return
         val observedGeneration = generation
@@ -75,7 +91,9 @@ internal object AsiPilot {
                 if (learning != null) store?.feedback?.complete(learning, outcome, latencyMs)
                 if (sample != null) record(sample, outcome, observedGeneration)
             } catch (error: java.io.IOException) {
-                android.util.Log.w("AurelisASI", "Local ASI observation could not be saved", error)
+                android.util.Log.w("AurelisASI", "Local ASI observation could not be saved: ${error.javaClass.simpleName}")
+            } catch (error: IllegalStateException) {
+                android.util.Log.w("AurelisASI", "Local ASI observation rejected: ${error.javaClass.simpleName}")
             }
         }
     }

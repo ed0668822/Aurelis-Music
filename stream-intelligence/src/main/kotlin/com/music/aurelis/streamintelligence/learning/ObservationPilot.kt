@@ -24,6 +24,7 @@ data class PilotSample(
     val quality: Double? = null,
     val cpuMs: Double? = null,
     val ramDeltaMiB: Double? = null,
+    val attemptId: UUID = UUID.randomUUID(),
 ) {
     init {
         require(providerId.matches(Regex("[a-z0-9_-]{1,40}")))
@@ -54,6 +55,8 @@ class ObservationPilot(private val directory: File, private val approvedProvider
         if (outcome.state != ValidationState.FINISHED && outcome.state != ValidationState.FAILED) return false
         if (Evidence.AUTHORIZATION !in outcome.evidence) return false
         if (outcome.failure == FailureCode.E018) return false
+        val prefix = """{"observation_id":"${sample.attemptId}","""
+        if (file.isFile && file.useLines { lines -> lines.any { it.startsWith(prefix) } }) return false
         val firstAudioMs = outcome.firstConfirmedAtMs?.minus(sample.requestStartedMs)
             ?.takeIf { it in sample.resolveMs.toLong()..60_000L }
         val audible = firstAudioMs != null && outcome.evidence.containsAll(Evidence.entries)
@@ -65,7 +68,7 @@ class ObservationPilot(private val directory: File, private val approvedProvider
             if (stable) 1 else 0, sample.quality.takeIf { audible }, sample.cpuMs, sample.ramDeltaMiB,
             if (transient) 1 else 0,
         )
-        val row = """{"observation_id":"${UUID.randomUUID()}","recording_group":"${sample.recordingGroup}","session_group":"${sample.sessionGroup}","day_group":"${sample.dayGroup}","provider":"${sample.providerId}","provider_version":"${sample.providerVersion}","features":${sample.normalizedFeatures},"labels":$labels}""" + "\n"
+        val row = """{"observation_id":"${sample.attemptId}","recording_group":"${sample.recordingGroup}","session_group":"${sample.sessionGroup}","day_group":"${sample.dayGroup}","provider":"${sample.providerId}","provider_version":"${sample.providerVersion}","features":${sample.normalizedFeatures},"labels":$labels}""" + "\n"
         return persist(row)
     }
 
