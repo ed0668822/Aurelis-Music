@@ -75,7 +75,11 @@ class StreamOrchestrator(
         var attempts = 0
         val conventional = registry.eligible(request.serviceId).filter { permitted(request, it.id) }
         val requestedOrder = try {
-            preference?.order(conventional.map { it.id })
+            // A slow or failed model must leave time for conventional resolution.
+            if (preference == null || conventional.size < 2) null else
+                withTimeoutOrNull(minOf(100L, budget.totalTimeoutMs / 4).coerceAtLeast(1L)) {
+                    preference.order(conventional.map { it.id })
+                }
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -104,10 +108,12 @@ class StreamOrchestrator(
                 ProviderResult.Failed(FailureReason.INTERNAL_ERROR)
             }
             val checked = when (result) {
-                is ProviderResult.Available -> if (
-                    result.stream.recordingId == request.recordingId &&
-                    result.stream.serviceId == request.serviceId
-                ) result else ProviderResult.Failed(FailureReason.IDENTITY_MISMATCH)
+                is ProviderResult.Available -> when {
+                    !permitted(request, entry.id) -> ProviderResult.Failed(FailureReason.NOT_AUTHORIZED)
+                    result.stream.recordingId != request.recordingId ||
+                        result.stream.serviceId != request.serviceId -> ProviderResult.Failed(FailureReason.IDENTITY_MISMATCH)
+                    else -> result
+                }
                 else -> result
             }
             val failure = when (checked) {
@@ -122,9 +128,12 @@ class StreamOrchestrator(
                 throw e
             } catch (_: Exception) {
                 // Diagnostics cannot change routing decisions.
+            } catch (_: LinkageError) {
+                // Optional diagnostics may fail to load; keep the conventional decision.
             }
             when (checked) {
-                is ProviderResult.Available -> return Resolution.Candidate(entry.id, checked.stream)
+                is ProviderResult.Available -> return if (permitted(request, entry.id))
+                    Resolution.Candidate(entry.id, checked.stream) else Resolution.Failed(FailureReason.NOT_AUTHORIZED)
                 ProviderResult.Cancelled -> return Resolution.Cancelled
                 is ProviderResult.Failed -> {
                     last = Resolution.Failed(checked.reason, checked.retryAfterMs)
@@ -142,7 +151,7 @@ class StreamOrchestrator(
     private suspend fun execute(entry: ProviderRegistry.Entry, request: AudioRequest): ProviderResult {
         if (entry.quarantined) return ProviderResult.Failed(FailureReason.INTERNAL_ERROR)
         // Recheck permission after waiting for exclusive provider access.
-        if (!accessPolicy.permits(request, entry.id)) {
+        if (!permitted(request, entry.id)) {
             return ProviderResult.Failed(FailureReason.NOT_AUTHORIZED)
         }
         // Phase B deliberately initializes per attempt; later adapters may reuse
