@@ -15,6 +15,8 @@ import org.apache.commons.compress.archivers.tar.TarArchiveOutputStream
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.music.aurelis.fusion.AndroidFusionCore
+import com.music.aurelis.data.model.Song
+import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.fusion.Evidence
 import com.music.aurelis.fusion.Task
 import com.music.aurelis.intelligence.model.ApprovedRankingStore
@@ -23,6 +25,7 @@ import kotlin.math.sin
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -41,7 +44,8 @@ class AipAndroidIntegrationTest {
         val layout = listOf("beat/beat.onnx", "yamnet/yamnet.onnx", "pitch/nmp.onnx", "musicnn/musicnn.onnx",
             "whisper/encoder.onnx", "whisper/decoder.onnx", "ced/ced.onnx", "ranker/ranker.onnx",
             "fusion/fusion.onnx", "eq/eq.onnx")
-        assertTrue(layout.all { verified.resolve(it).toFile().isFile })
+        assertEquals(55_881_316, AndroidFusionCore.PARAMETERS)
+        assertTrue(layout.all { path -> verified.resolve(path).toFile().let { it.isFile && it.length() > 0L } })
         assertTrue(ApprovedRankingStore.file(context).isFile)
         AndroidFusionCore.checkOnnx()
         assertFalse(AndroidFusionCore.onnxState.value.version.isNullOrBlank())
@@ -61,12 +65,52 @@ class AipAndroidIntegrationTest {
             assertEquals(inference, AndroidFusionCore.onnxState.value.lastInferenceMs)
             assertTrue("Packaged CED, ranker and EQ diagnostic must run", AndroidFusionCore.runDiagnostic(context))
             assertTrue((AndroidFusionCore.latencyMs.value ?: 0.0) > 0.0)
+            assertNull(AndroidFusionCore.onnxState.value.initializationFailure)
+            assertNull(AndroidFusionCore.onnxState.value.inferenceFailure)
+            assertNull(AndroidFusionCore.onnxState.value.deferred)
+            assertFalse(AndroidFusionCore.isProcessing.value)
+            assertNull(AndroidFusionCore.analyze(context, floatArrayOf(Float.NaN), rate, Task.EQ))
+            assertNull(AndroidFusionCore.analyze(context, pcm, 0, Task.EQ))
         } finally {
             AndroidFusionCore.playback(context, true)
         }
+        val lastInference = AndroidFusionCore.onnxState.value.lastInferenceMs
         assertEquals(null, AndroidFusionCore.analyze(context, pcm, rate, Task.EQ))
+        assertFalse("Diagnostics must not compete with playback", AndroidFusionCore.runDiagnostic(context))
+        assertEquals(AndroidFusionCore.Deferred.PLAYBACK, AndroidFusionCore.onnxState.value.deferred)
+        assertEquals(lastInference, AndroidFusionCore.onnxState.value.lastInferenceMs)
+        assertFalse(AndroidFusionCore.isProcessing.value)
         assertFalse(verified.resolve("configuration.json").toFile().readText()
             .contains(Regex("\"neural_ranking_enabled\"\\s*:\\s*true")))
+    }
+
+    @Test
+    fun pausedLearningKeepsTasteButRejectsStaleAndDisabledListeningEvents() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        IntelligenceMemory.init(context)
+        val enabled = AppSettings.intelligenceEnabled.value
+        val song = Song("fusion-learning-${System.nanoTime()}", "Fusion test", "Test artist", null)
+        try {
+            AppSettings.setIntelligenceEnabled(true)
+            IntelligenceMemory.play(song)
+            val learned = IntelligenceMemory.snapshot.value
+            val row = checkNotNull(learned.tracks[song.videoId])
+            assertEquals(1, row.plays)
+            AppSettings.setIntelligenceEnabled(false)
+            IntelligenceMemory.play(song)
+            IntelligenceMemory.rate(song, -1)
+            val paused = IntelligenceMemory.snapshot.value
+            assertEquals(row, paused.tracks[song.videoId])
+            assertTrue(paused.resetEpoch > learned.resetEpoch)
+            AppSettings.setIntelligenceEnabled(true)
+            IntelligenceMemory.play(song, expectedEpoch = learned.resetEpoch)
+            assertEquals(row, IntelligenceMemory.snapshot.value.tracks[song.videoId])
+            IntelligenceMemory.play(song, expectedEpoch = IntelligenceMemory.snapshot.value.resetEpoch)
+            assertEquals(2, IntelligenceMemory.snapshot.value.tracks[song.videoId]?.plays)
+        } finally {
+            IntelligenceMemory.editRememberedTrack(song.videoId, null)
+            AppSettings.setIntelligenceEnabled(enabled)
+        }
     }
 
     @Test
