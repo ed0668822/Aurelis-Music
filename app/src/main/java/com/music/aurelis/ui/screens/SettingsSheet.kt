@@ -344,7 +344,8 @@ fun SettingsScreen(
     var intelligencePlaybackParent by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(null) }
     var intelligencePrivacyParent by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(null) }
     val displayedDestination = intelligencePage
-    val intelligenceDetailScroll = key(displayedDestination) { rememberScrollState() }
+    // Studio Home is a destination too. Never reuse the settings/search offset.
+    val intelligenceDetailScroll = key(section, displayedDestination) { rememberScrollState() }
     val aiState = when {
         aiDiagnostics.storageError -> R.string.intelligence_storage_error
         !intelligenceEnabled -> R.string.intelligence_paused
@@ -667,7 +668,7 @@ fun SettingsScreen(
         title = stringResource(pageTitle),
         destinationKey = if (showIntelligenceNav) displayedDestination?.name ?: "studio-home" else null,
         root = section == null && displayedDestination == null,
-        scrollState = if (displayedDestination == null) scrollState else intelligenceDetailScroll,
+        scrollState = if (showIntelligenceNav || displayedDestination != null) intelligenceDetailScroll else scrollState,
         onNavigateBack = if (displayedDestination == null) onClose else closeIntelligencePage,
         contentModifier = if (showIntelligenceNav && !studioReduceMotion) Modifier.graphicsLayer {
             alpha = 0.82f + entrance.value * 0.18f
