@@ -143,6 +143,35 @@ class StreamOrchestratorTest {
         assertEquals(3, p.releases)
     }
 
+    @Test fun slowNeuralPreferenceFallsBackToConventionalOrder() = runTest {
+        val first = Fake("first") { candidate() }
+        val second = Fake("second") { candidate() }
+        val o = StreamOrchestrator(registry(first, second), accessPolicy = allow,
+            preference = ProviderPreference { ids -> delay(1_000); ids.reversed() })
+        assertEquals("first", assertIs<Resolution.Candidate>(o.resolve(request)).providerId)
+        assertEquals(1, first.starts)
+        assertEquals(0, second.starts)
+    }
+
+    @Test fun revokedAuthorizationRejectsCandidateWithoutFallback() = runTest {
+        var authorized = true
+        val first = Fake("first") { authorized = false; candidate() }
+        val second = Fake("second") { candidate() }
+        val o = StreamOrchestrator(registry(first, second),
+            accessPolicy = AccessPolicy { _, id -> id != "first" || authorized })
+        assertEquals(Resolution.Failed(FailureReason.NOT_AUTHORIZED), o.resolve(request))
+        assertEquals(1, first.releases)
+        assertEquals(0, second.starts)
+    }
+
+    @Test fun brokenOptionalObserverDoesNotInvalidateAuthorizedCandidate() = runTest {
+        val first = Fake("first") { candidate() }
+        val o = StreamOrchestrator(registry(first), accessPolicy = allow,
+            observer = AttemptObserver { throw UnsatisfiedLinkError("fixture") })
+        assertEquals("first", assertIs<Resolution.Candidate>(o.resolve(request)).providerId)
+        assertEquals(1, first.releases)
+    }
+
     @Test fun rejectsDuplicateIdsAndInvalidBudgets() {
         val p = Fake("one") { candidate() }
         assertFailsWith<IllegalArgumentException> { registry(p, p) }
