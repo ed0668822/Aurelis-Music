@@ -55,7 +55,11 @@ internal fun IntelligenceHubNavigation(
             BottomTab(settings, Icons.Rounded.Tune),
         )
     }
-    val selectedIndex = destinations.indexOf(selectedPage).coerceAtLeast(0)
+    val selectedIndex = when (selectedPage) {
+        IntelligenceSettingsPage.UPCOMING, IntelligenceSettingsPage.MIXES -> 1
+        IntelligenceSettingsPage.PLAYBACK_AUTOMIX -> 3
+        else -> destinations.indexOf(selectedPage).coerceAtLeast(0)
+    }
     val selectTab: (Int) -> Unit = { index -> onSelect(destinations[index]) }
 
     if (LocalLiquidGlassEnabled.current && isGlassSupported()) {
