@@ -30,14 +30,34 @@ jobs:
       - name: Check production access boundaries without credentials
         run: |
           set -euo pipefail
-          for route in intelligence-reports operations-summary; do
-            status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
-              --proto '=https' --connect-timeout 5 --max-time 15 \
-              "https://aurelis-control-center.vercel.app/api/$route")
-            if [[ "$status" != 401 && "$status" != 403 ]]; then
-              echo "::error::$route expected an authentication denial, got $status"
-              exit 1
-            fi
-            echo "$route: authentication required ($status)"
-          done
-          echo 'Unauthenticated access denied. No telemetry written or Gemini request made.' >> "$GITHUB_STEP_SUMMARY"
+          python3 - <<'PY'
+          import urllib.request
+          import urllib.error
+          from urllib.parse import urljoin, urlsplit
+          origin = "https://aurelis-control-center.vercel.app"
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self, req, fp, code, msg, headers, newurl):
+                  return None
+          opener = urllib.request.build_opener(NoRedirect())
+          for route in ("intelligence-reports", "operations-summary"):
+              url = origin + "/api/" + route
+              try:
+                  with opener.open(url, timeout=15) as response:
+                      status, location = response.status, None
+              except urllib.error.HTTPError as exc:
+                  status, location = exc.code, exc.headers.get("Location")
+                  exc.close()
+              if status in (401, 403):
+                  print(f"{route}: authentication required ({status})")
+                  continue
+              if status in (301, 302, 303, 307, 308) and location:
+                  dest = urlsplit(urljoin(url, location))
+                  print(f"{route}: redirect host={dest.hostname} path={dest.path}")
+                  if dest.scheme == "https" and not dest.username and not dest.password and (
+                      (dest.hostname == "vercel.com" and dest.path in ("/login", "/sso-api", "/sso-api/login")) or
+                      (dest.netloc == urlsplit(origin).netloc and dest.path in ("/login", "/auth/login", "/api/auth/login"))
+                  ):
+                      continue
+              raise SystemExit(f"{route}: unexpected unauthenticated response {status}")
+          PY
+          echo 'Unauthenticated access denied or redirected to a recognized login. No telemetry written or Gemini request made.' >> "$GITHUB_STEP_SUMMARY"
