@@ -37,6 +37,9 @@ class RankingOnnxArm64Test {
     private fun verifyCandidate(requireNative: Boolean) {
         val arguments = InstrumentationRegistry.getArguments()
         val expectedHash = arguments.getString("aurelisRankerSha256")
+        val threads = arguments.getString("aurelisThreads")?.toIntOrNull() ?: 1
+        val arena = arguments.getString("aurelisArena") == "true"
+        val run = arguments.getString("aurelisRun").orEmpty()
         assumeTrue("Requires the private balanced candidate and its recorded SHA-256", expectedHash != null)
         assertEquals(BalancedMusicRanker.SHA256, expectedHash)
         if (requireNative) assertEquals("arm64-v8a", Build.SUPPORTED_ABIS.firstOrNull())
@@ -50,7 +53,13 @@ class RankingOnnxArm64Test {
         val fixture = JSONObject(File(directory, "fixture.json").readText())
         assertEquals(expectedHash, fixture.getString("sha256"))
 
-        val candidate = checkNotNull(BalancedMusicRanker.open(model)) { "Could not open the verified balanced candidate" }
+        val fixturePss = Debug.getPss()
+        val candidate = checkNotNull(BalancedMusicRanker.open(model, threads, useArena = arena)) {
+            "Could not open the verified balanced candidate"
+        }
+        val loadedPss = Debug.getPss()
+        var inferPss = 0L
+        var latency = emptyList<Double>()
         candidate.use { ranker ->
             assertNull(ranker.infer(FloatArray(255)))
             assertNull(ranker.infer(FloatArray(256) { Float.NaN }))
@@ -61,18 +70,18 @@ class RankingOnnxArm64Test {
                 val embedding = floats(sample.getJSONArray("input"))
                 val actual = checkNotNull(ranker.infer(embedding))
                 compare("tag_logits", actual.tagLogits, floats(sample.getJSONArray("tag_logits")))
-                compare("vector", actual.vector, floats(sample.getJSONArray("vector")))
+                val expected = floats(sample.getJSONArray("vector"))
+                compare("vector", actual.vector, expected)
+                compare("deployed_vector_only", checkNotNull(ranker.embedding(embedding)), expected)
             }
             val benchmarkInput = floats(examples.getJSONObject(1).getJSONArray("input"))
-            repeat(8) { checkNotNull(ranker.infer(benchmarkInput)) }
-            val latency = List(64) {
+            repeat(8) { checkNotNull(ranker.embedding(benchmarkInput)) }
+            latency = List(64) {
                 val start = SystemClock.elapsedRealtimeNanos()
-                checkNotNull(ranker.infer(benchmarkInput))
+                checkNotNull(ranker.embedding(benchmarkInput))
                 (SystemClock.elapsedRealtimeNanos() - start) / 1_000_000.0
             }.sorted()
-            Log.i("AurelisRankingBench", "hostAbi=${Build.SUPPORTED_ABIS.firstOrNull()} nativeRequired=$requireNative " +
-                "p50Ms=${latency[31]} p95Ms=${latency[60]} p99Ms=${latency.last()} " +
-                "processPssBeforeKiB=$pssBefore processPssAfterKiB=${Debug.getPss()}")
+            inferPss = Debug.getPss()
             val slots = IntelligenceComputeBudget.reserveUpTo(IntelligenceComputeBudget.MAX_THREADS)
             assertEquals(IntelligenceComputeBudget.MAX_THREADS, slots)
             try {
@@ -82,6 +91,10 @@ class RankingOnnxArm64Test {
             }
         }
         assertNull(candidate.infer(FloatArray(256)))
+        Log.i("AurelisRankingBench", "run=$run hostAbi=${Build.SUPPORTED_ABIS.firstOrNull()} nativeRequired=$requireNative " +
+            "threads=$threads arena=$arena p50Ms=${latency[31]} p95Ms=${latency[60]} p99Ms=${latency.last()} " +
+            "processPssBeforeKiB=$pssBefore fixturePssKiB=$fixturePss loadedPssKiB=$loadedPss " +
+            "inferencePssKiB=$inferPss closedPssKiB=${Debug.getPss()} nativeHeapKiB=${Debug.getNativeHeapAllocatedSize() / 1024}")
     }
 
     private fun compare(name: String, actual: FloatArray, expected: FloatArray) {
