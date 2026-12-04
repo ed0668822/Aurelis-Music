@@ -113,7 +113,7 @@ class FusionCore(packageDirectory: Path, mode: Mode = Mode.BALANCED) : AutoClose
         val disagree = hint != null && tempo != null && abs(tempo - hint.bpm) > hint.bpm * 0.10
         val uncertainty = result?.confidence?.let { it < threshold } ?: (threshold > 0)
         if (task == Task.RHYTHM && hint != null && hint.confidence >= 0.6 &&
-            (tempo == null || uncertainty || (disagree && (result.confidence ?: 0.0) < 0.75))) {
+            (tempo == null || uncertainty || (disagree && (result?.confidence ?: 0.0) < 0.75))) {
             return Decision(task, run.expert, Status.FALLBACK, Evidence.Rhythm(emptyList(), emptyList(), hint.bpm),
                 hint.confidence, "Conventional tempo; missing or conflicting beat evidence")
         }

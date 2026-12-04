@@ -60,14 +60,24 @@ jobs:
           MODEL: ${{ matrix.model }}
         run: |
           python fusion-core/tools/registry.py inventory "$MODEL" "fusion-core/build/$MODEL" | tee "$GITHUB_STEP_SUMMARY"
-      - if: steps.policy.outputs.pinned == 'true'
+      - name: Restore checked FP32 package
+        id: package
+        if: steps.policy.outputs.allowed == 'true' && steps.policy.outputs.pinned == 'true'
+        uses: actions/cache@v4
+        with:
+          path: fusion-core/build/${{ matrix.model }}/package
+          key: fusion-onnx-v1-${{ matrix.model }}-${{ hashFiles('fusion-core/models.lock.json', 'fusion-core/tools/registry.py', 'fusion-core/tools/convert.py', 'fusion-core/tools/install-converter.sh') }}
+      - if: steps.policy.outputs.pinned == 'true' && steps.package.outputs.cache-hit != 'true'
         run: bash fusion-core/tools/install-converter.sh "${{ matrix.model }}"
       - name: Prepare, validate and measure
         if: steps.policy.outputs.pinned == 'true'
         env:
           MODEL: ${{ matrix.model }}
+          CACHE_HIT: ${{ steps.package.outputs.cache-hit }}
         run: |
-          python fusion-core/tools/registry.py prepare "$MODEL" "fusion-core/build/$MODEL"
+          if [[ "$CACHE_HIT" != true ]]; then
+            python fusion-core/tools/registry.py prepare "$MODEL" "fusion-core/build/$MODEL"
+          fi
           cp "fusion-core/build/$MODEL/package/manifest.json" "$MODEL-manifest.json"
           jq '{id,version,parameters,redistribute,graphs}' "$MODEL-manifest.json" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
@@ -76,7 +86,7 @@ jobs:
           name: fusion-model-${{ matrix.model }}
           path: fusion-core/build/${{ matrix.model }}/package/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1
       - uses: actions/upload-artifact@v7
         if: steps.policy.outputs.pinned == 'true'
         with:
@@ -99,13 +109,149 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@v4
       - name: Test and assemble independent JVM CLI
-        run: ./gradlew -p fusion-core test installDist --no-daemon --console=plain
+        run: ./gradlew -p fusion-core test distTar --no-daemon --console=plain
       - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: fusion-jvm-coordinator
           path: |
             fusion-core/build/test-results/test/
-            fusion-core/build/install/
+            fusion-core/build/distributions/*.tar
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 1
+
+  arm64:
+    needs: [models, coordinator]
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: fusion-model-*
+          path: staged
+      - uses: actions/download-artifact@v4
+        with:
+          name: fusion-jvm-coordinator
+          path: jvm
+      - name: Verify source parity on native Linux ARM64
+        run: |
+          test "$(uname -m)" = aarch64
+          python -m pip install 'numpy==1.26.4' 'onnx==1.17.0' 'onnxruntime==1.20.1'
+          mkdir -p models evidence
+          for package in staged/fusion-model-*; do
+            mv "$package" "models/${package##*fusion-model-}"
+          done
+          python fusion-core/tools/verify.py verify models/* | tee evidence/linux-arm64-parity.json
+          python fusion-core/tools/verify.py waves waves
+          tar -xf jvm/distributions/*.tar
+      - name: Profile the running ARM64 coordinator at 2, 4 and 6 workers
+        run: |
+          for mode in reduced balanced maximum; do
+            python fusion-core/tools/benchmark.py aurelis-fusion-core/bin/aurelis-fusion-core models "$mode" waves/*.wav > "evidence/$mode.json"
+            jq 'del(.casesReports)' "evidence/$mode.json" >> "$GITHUB_STEP_SUMMARY"
+            jq -e '[.casesReports[].runs[] | select(.status == "FAILED" or .status == "TIMED_OUT" or .status == "CANCELLED")] | length == 0' "evidence/$mode.json"
+          done
+      - name: Compare the approved ranker with the candidate
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          if [[ -z "$KAGGLE_API_TOKEN" ]]; then
+            echo '{"status":"pending","detail":"Existing private checkpoint credential unavailable"}' > evidence/approved-comparison.json
+            exit 0
+          fi
+          comparison="$(mktemp -d)"
+          trap 'rm -rf "$comparison"' EXIT
+          (cd "$comparison" && bash "$GITHUB_WORKSPACE/scripts/prepare-approved-ranking.sh")
+          python fusion-core/tools/verify.py approved "$comparison/app/build/private-ranking/candidate.onnx" models \
+            aurelis-fusion-core/bin/aurelis-fusion-core waves/probe-00.wav waves/probe-11.wav \
+            | tee evidence/approved-comparison.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fusion-arm64-evidence
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 14
+
+  android-probe:
+    if: github.ref == 'refs/heads/fusion-core/candidate'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Cross-compile the Android ARM64 command-line probe
+        run: |
+          bash fusion-core/android/build-probe.sh android-probe
+          printf '%s\n' 'Android ARM64 native executable cross-compiled. Physical device execution pending.' > android-probe/status.txt
+          tar -czf fusion-android-arm64-probe.tar.gz -C android-probe .
+      - uses: actions/upload-artifact@v7
+        with:
+          name: fusion-android-probe
+          path: fusion-android-arm64-probe.tar.gz
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    if: github.ref == 'refs/heads/fusion-core/candidate'
+    needs: [models, coordinator, arm64, android-probe]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: fusion-*
+          path: collected
+      - name: Assemble verified release assets
+        run: |
+          mkdir -p assets
+          for model in collected/fusion-model-*; do
+            name="${model##*fusion-model-}"
+            jq -e --arg name "$name" '.id == $name and .redistribute == true' "$model/manifest.json"
+            tar -czf "assets/fusion-$name-fp32.tar.gz" -C "$model" .
+          done
+          cp collected/fusion-jvm-coordinator/distributions/*.tar assets/
+          gzip assets/*.tar
+          cp collected/fusion-android-probe/fusion-android-arm64-probe.tar.gz assets/
+          cp collected/fusion-arm64-evidence/*.json assets/
+          jq -s --arg commit "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" \
+            '{commit:$commit,workflowRun:$run,state:"experimental",androidArm64:"physical execution pending",
+              parametersInPublicModelPackages:([.[] | select(.redistribute) | .parameters] | add),
+              components:., eq:{method:"DSP provisional",parameters:0}, approvedRanker:"local privately staged auxiliary"}' \
+            collected/fusion-report-*/*-manifest.json > assets/fusion-manifest.json
+          jq -e '.components | length == 6' assets/fusion-manifest.json
+          cp fusion-core/models.lock.json assets/
+          (cd assets && sha256sum -- * > SHA256SUMS)
+      - name: Publish immutable candidate prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="fusion-candidate-${GITHUB_SHA:0:12}"
+          existing="$(gh release view "$tag" --json isDraft --jq '.isDraft' 2>/dev/null || true)"
+          if [[ "$existing" == false ]]; then
+            echo "Candidate already published at this commit"
+            exit 0
+          fi
+          if [[ "$existing" != true ]]; then
+            gh release create "$tag" --target "$GITHUB_SHA" --draft --prerelease \
+              --title "Aurelis Fusion Core candidate ${GITHUB_SHA:0:12}" \
+              --notes-file fusion-core/RELEASE.md
+          fi
+          gh release upload "$tag" assets/* --clobber
+          gh release edit "$tag" --draft=false --prerelease

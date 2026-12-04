@@ -3,7 +3,10 @@ plugins {
     application
 }
 
-repositories { mavenCentral() }
+repositories {
+    maven("https://maven-central.storage-download.googleapis.com/maven2")
+    mavenCentral()
+}
 
 dependencies {
     implementation("com.microsoft.onnxruntime:onnxruntime:1.20.1")

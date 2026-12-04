@@ -25,16 +25,21 @@
       "code_license": "Apache-2.0",
       "weights_license": "Apache-2.0",
       "license_file": "LICENSE",
-      "license_evidence": "https://www.kaggle.com/models/google/yamnet",
-      "redistribute": false,
-      "restriction": "Confirm that the publisher's model license covers the byte-identical H5 artifact before redistribution.",
+      "license_evidence": "https://www.kaggle.com/api/v1/models/list?search=yamnet",
+      "redistribute": true,
       "inputs": [
         {
           "name": "yamnet.h5",
           "url": "https://storage.googleapis.com/audioset/yamnet.h5",
           "sha256": "13c3308955bbfaef262f175ac9c40e47b134573a93984f009220dd7cc12a1744"
+        },
+        {
+          "name": "kaggle-yamnet.tar.gz",
+          "url": "https://www.kaggle.com/api/v1/models/google/yamnet/TensorFlow2/yamnet/1/download",
+          "sha256": null
         }
-      ]
+      ],
+      "license_reference": "Google Kaggle TensorFlow2/yamnet/1 (Apache 2.0), verified against the H5 checkpoint in CI"
     },
     "pitch": {
       "version": "icassp_2022/nmp.onnx",

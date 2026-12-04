@@ -1,9 +1,11 @@
 """CPU-only publisher adapters. Conversion freezes the original checkpoint."""
+import hashlib
 import json
 import math
 from pathlib import Path
 import shutil
 import sys
+import tarfile
 
 import numpy as np
 import onnx
@@ -88,6 +90,43 @@ def beat(model, inputs, root, package):
     return [fixture], sum(parameter.numel() for parameter in network.parameters()), {"mel": mel}
 
 
+def verify_yamnet_license(model, inputs, root, reference):
+    import tensorflow as tf
+    metadata = root / "kaggle-publisher.json"
+    download(model["license_evidence"], metadata)
+    listings = json.loads(metadata.read_text())["models"]
+    publisher = next(entry for entry in listings if entry["ref"] == "google/yamnet")
+    variant = next(entry for entry in publisher["instances"] if entry["slug"] == "yamnet" and
+                   entry["framework"] == "tensorFlow2" and entry["versionNumber"] == 1)
+    if variant["licenseName"] != "Apache 2.0":
+        raise ValueError("YAMNet publisher variant no longer lists Apache 2.0")
+    saved_root = root / "kaggle-yamnet"
+    with tarfile.open(inputs / "kaggle-yamnet.tar.gz") as archive:
+        archive.extractall(saved_root, filter="data")
+    graph, = saved_root.rglob("saved_model.pb")
+    saved = tf.saved_model.load(str(graph.parent))
+
+    def digest(values):
+        return sorted(hashlib.sha256(str(tuple(v.shape)).encode() + v.numpy().tobytes()).hexdigest()
+                      for v in values)
+    if getattr(saved, "variables", None):
+        variables = saved.variables
+        originals = reference.variables
+    else:
+        variables = saved.trainable_variables
+        originals = reference.trainable_variables
+    if digest(variables) != digest(originals):
+        raise ValueError("H5 weights differ from Google's Apache-2.0 SavedModel variant")
+    for size in (15600, 32000):
+        signal = tf.convert_to_tensor(audio_signal(size, 16000))
+        expected = {tensor.shape[-1]: tensor.numpy() for tensor in reference(signal)}
+        outputs = saved(signal)
+        if isinstance(outputs, dict):
+            outputs = outputs.values()
+        for tensor in outputs:
+            np.testing.assert_allclose(tensor.numpy(), expected[tensor.shape[-1]], atol=1e-5, rtol=1e-4)
+
+
 def yamnet(model, inputs, root, package):
     base = "research/audioset/yamnet"
     upstream(model, root, [f"{base}/{file}" for file in ("yamnet.py", "params.py", "features.py", "yamnet_class_map.csv")])
@@ -105,9 +144,8 @@ def yamnet(model, inputs, root, package):
     feature_input = Input((96, 64), name="mel")
     predictions, embeddings = source.yamnet(feature_input, settings)
     network = Model(feature_input, [predictions, embeddings])
-    for layer in network.layers:
-        if layer.weights:
-            layer.set_weights(frames_model.get_layer(layer.name).get_weights())
+    network.set_weights(frames_model.get_weights())
+    verify_yamnet_license(model, inputs, root, frames_model)
     waveform = tf.convert_to_tensor(audio_signal(15600, 16000))
     _, patches = features.waveform_to_log_mel_spectrogram_patches(waveform, settings)
     expected = [value.numpy() for value in frames_model(waveform)[:2]]
@@ -270,6 +308,8 @@ def prepare(name, model, inputs, root, package, inventory):
     result = {key: model[key] for key in (
         "version", "repository", "revision", "code_license", "weights_license", "license_evidence", "redistribute"
     )} | {"id": name, "parameters": parameters, "graphs": graphs, "publisher_files": inventory,
-          "additional_files": extras} | extra
+          "additional_files": extras,
+          "fixture_files": {str(p.relative_to(package)): sha256(p)
+                            for p in sorted((package / "fixtures").rglob("*")) if p.is_file()}} | extra
     (package / "manifest.json").write_text(json.dumps(result, indent=2, sort_keys=True) + "\n")
     print(json.dumps(result, sort_keys=True))
