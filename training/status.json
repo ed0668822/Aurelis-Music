@@ -8522,9 +8522,9 @@
     "decision": "FMA small/medium added 1 eligible recording; minimum 12. No training notebook was submitted. The approved 156,770-parameter head remains selected.",
     "evidence": {
       "android": {
-        "conclusion": "cancelled",
+        "conclusion": "failure",
         "physical_arm64": "not_measured",
-        "run": 47245324336
+        "run": 47246481720
       },
       "android_retest": {
         "run": 47216657107,
