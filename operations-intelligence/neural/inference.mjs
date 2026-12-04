@@ -61,12 +61,12 @@ export function analyzeOperations(report,{approvedModel,history=[],now=Date.now(
   }catch{return fallback('inference_or_history_invalid',report);}
 }
 export function createOperationsAnalyzer({loadModel,readHistory,publicKey,enabled=false,clock=Date.now}={}){
-  let verified=null;
+  let verified=null,verifiedAt=0;
   return async report=>{
     if(!enabled)return fallback('model_disabled',report);
     if(typeof loadModel!=='function'||typeof readHistory!=='function'||typeof publicKey!=='string'||!publicKey.trim())return fallback('model_or_history_not_connected',report);
     try{
-      if(!verified){const artifact=await loadModel();if(!artifact)return fallback('model_not_approved',report);verified=loadApprovedModel({manifestBytes:artifact.manifestBytes,signature:artifact.signature,publicKey});}
+      if(!verified||clock()-verifiedAt>=300000||clock()<verifiedAt){verified=null;const artifact=await loadModel();if(!artifact)return fallback('model_not_approved',report);verified=loadApprovedModel({manifestBytes:artifact.manifestBytes,signature:artifact.signature,publicKey});verifiedAt=clock();}
       const now=clock();const current=makeWindow(report,now);
       const history=await readHistory({after:current.windowStart-(SEQ-1)*SLOT,before:current.windowStart,limit:SEQ-1});
       if(!Array.isArray(history)||history.length>SEQ-1)return fallback('history_invalid',report);
