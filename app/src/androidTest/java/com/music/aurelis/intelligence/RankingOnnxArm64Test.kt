@@ -3,6 +3,7 @@
 
 package com.music.aurelis.intelligence
 
+import ai.onnxruntime.OrtEnvironment
 import android.os.Build
 import android.os.Debug
 import android.os.Process
@@ -54,6 +55,8 @@ class RankingOnnxArm64Test {
         assertEquals(expectedHash, fixture.getString("sha256"))
 
         val fixturePss = Debug.getPss()
+        OrtEnvironment.getEnvironment()
+        val initializedOrtPss = Debug.getPss()
         val candidate = checkNotNull(BalancedMusicRanker.open(model, threads, useArena = arena)) {
             "Could not open the verified balanced candidate"
         }
@@ -93,7 +96,7 @@ class RankingOnnxArm64Test {
         assertNull(candidate.infer(FloatArray(256)))
         Log.i("AurelisRankingBench", "run=$run hostAbi=${Build.SUPPORTED_ABIS.firstOrNull()} nativeRequired=$requireNative " +
             "threads=$threads arena=$arena p50Ms=${latency[31]} p95Ms=${latency[60]} p99Ms=${latency.last()} " +
-            "processPssBeforeKiB=$pssBefore fixturePssKiB=$fixturePss loadedPssKiB=$loadedPss " +
+            "processPssBeforeKiB=$pssBefore fixturePssKiB=$fixturePss initializedOrtPssKiB=$initializedOrtPss loadedPssKiB=$loadedPss " +
             "inferencePssKiB=$inferPss closedPssKiB=${Debug.getPss()} nativeHeapKiB=${Debug.getNativeHeapAllocatedSize() / 1024}")
     }
 
