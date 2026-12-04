@@ -10,6 +10,10 @@ export function buildDashboard(report){
   const v=entry(core,'deployments','vercel');
   const intelligence=report?.intelligence;
   const verified=intelligence?.mode==='neural'&&intelligence?.validated===true&&!report?.stale;
+  const runtime=intelligence?.runtime;
+  const reasonLabels={model_disabled:'Modelo neuronal desactivado',model_not_approved:'Sin modelo aprobado',model_or_history_not_connected:'Modelo o historial no conectado',insufficient_history:'Historial insuficiente',insufficient_feature_coverage:'Datos insuficientes',history_gap_or_low_coverage:'Historial incompleto',model_or_history_unavailable:'Modelo o historial no disponible',inference_or_history_invalid:'Error de inferencia o historial',runtime_self_test_failed:'Prueba FP64 fallida'};
+  const mode=!report?'unknown':report.stale?'stale':runtime?.state==='failed'?'error':verified?'neural':intelligence?.mode==='statistical'?'statistical':'unknown';
+  const modeLabels={unknown:'Sin verificar',stale:'Lectura obsoleta',error:'Error del motor',neural:'IA neuronal activa',statistical:'Modo estadístico'};
   const connections=arr(report?.connections).map(c=>({name:labels[c.platform]||'Servicio',available:num(c.available),total:num(c.total),state:!c.configured?'Falta credencial':!c.readOnlyConfirmed?'Permisos sin confirmar':c.available===c.total&&c.total>0?'Disponible':c.available>0?'Parcial':'Sin verificar'}));
   return {observedAt:typeof report?.observedAt==='string'?report.observedAt:null,stale:report?.stale===true,
     summary:typeof report?.summary==='string'?report.summary:'No hay un resumen verificado.',
@@ -25,7 +29,7 @@ export function buildDashboard(report){
     ],connections,
     sources:[...core,...extra].map(r=>({name:String(r.name||'Fuente'),state:states[r.state]||'Sin verificar'})),
     alerts:arr(report?.alerts).slice(0,40).map(a=>({source:String(a.source||'Fuente'),state:states[a.state]||'Revisar',evidence:String(a.evidence||'Sin detalle')})),
-    model:{status:verified?'Inferencia neuronal validada':'Diagnóstico estadístico',parameters:19778,precision:'FP64',
+    model:{status:modeLabels[mode],mode,verified,parameters:19778,precision:'FP64',reason:reasonLabels[intelligence?.reason]||'Sin diagnóstico adicional',runtimeState:runtime?.state==='passed'?'passed':runtime?.state==='failed'?'failed':'unknown',runtimeCheckedAt:typeof runtime?.checkedAt==='string'?runtime.checkedAt:null,runtimeDurationMs:num(runtime?.durationMs),
       explanation:typeof intelligence?.explanation==='string'?intelligence.explanation:'Modelo real aún no aprobado.',
       predictions:verified?arr(intelligence.predictions).filter(x=>num(x.value)!==null).map(x=>({feature:String(x.feature),value:x.value,horizonMinutes:x.horizonMinutes})):[],
       anomalies:verified?arr(intelligence.anomalies).map(x=>({feature:String(x.feature),error:num(x.error)})):[]},
