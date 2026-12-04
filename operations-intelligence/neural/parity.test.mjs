@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {createFP64Model,PARAMETER_COUNT,WEIGHT_SIZES} from './model.mjs';
+assert.equal(Object.values(WEIGHT_SIZES).reduce((a,b)=>a+b,0),19778);
+assert.equal(PARAMETER_COUNT*8,158224);
+const fixture=JSON.parse(readFileSync(process.argv[2],'utf8'));
+assert.equal(fixture.kind,'synthetic_fixture');
+const model=createFP64Model(fixture);
+const recon=model.reconstruct(fixture.sequence.at(-1)),{prediction,hidden}=model.predict(fixture.sequence,fixture.initialHidden);
+const maxError=(a,b)=>{assert.ok(a instanceof Float64Array);assert.equal(a.length,b.length);return Math.max(...a.map((v,i)=>Math.abs(v-b[i])));};
+const error={reconstruction:maxError(recon,fixture.reconstruction),prediction:maxError(prediction,fixture.prediction),hidden:maxError(hidden,fixture.hidden)};
+assert.ok(Object.values(error).every(x=>x<=1e-12),JSON.stringify(error));
+assert.throws(()=>createFP64Model({...fixture,precision:'FP32'}));assert.throws(()=>model.reconstruct(Array(40).fill(NaN)));
+console.log(JSON.stringify({parameterCount:PARAMETER_COUNT,precision:'FP64',maxAbsoluteError:error,synthetic:true}));
