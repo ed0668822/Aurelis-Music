@@ -5,4 +5,5 @@
     <string name="studio_aip_extraction">Giải nén vào bộ nhớ riêng</string>
     <string name="studio_aip_recovered">Đã khôi phục bản cài đặt đã xác minh trước đó</string>
     <string name="studio_aip_onnx_session">Phiên ONNX</string>
+    <string name="studio_aip_activation">Kích hoạt</string>
 </resources>

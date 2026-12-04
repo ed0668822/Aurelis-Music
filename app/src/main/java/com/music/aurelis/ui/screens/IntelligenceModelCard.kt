@@ -227,7 +227,7 @@ internal fun StudioAuditPanel(reduceMotion: Boolean, initiallyExpanded: Boolean 
                     AipInstaller.Stage.ARCHIVE -> R.string.studio_aip_bundle_integrity
                     AipInstaller.Stage.EXTRACT -> R.string.studio_aip_extraction
                     AipInstaller.Stage.PAYLOAD -> R.string.studio_model_integrity
-                    AipInstaller.Stage.ACTIVATE -> R.string.install
+                    AipInstaller.Stage.ACTIVATE -> R.string.studio_aip_activation
                 })
             },
         )

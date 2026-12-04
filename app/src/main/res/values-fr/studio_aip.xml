@@ -5,4 +5,5 @@
     <string name="studio_aip_extraction">Extraction dans le stockage privé</string>
     <string name="studio_aip_recovered">Installation vérifiée précédente récupérée</string>
     <string name="studio_aip_onnx_session">Session ONNX</string>
+    <string name="studio_aip_activation">Activation</string>
 </resources>

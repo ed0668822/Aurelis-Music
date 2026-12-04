@@ -5,4 +5,5 @@
     <string name="studio_aip_extraction">Özel depolama alanına çıkarma</string>
     <string name="studio_aip_recovered">Önceki doğrulanmış kurulum geri yüklendi</string>
     <string name="studio_aip_onnx_session">ONNX oturumu</string>
+    <string name="studio_aip_activation">Etkinleştirme</string>
 </resources>

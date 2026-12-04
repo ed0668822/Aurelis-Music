@@ -5,4 +5,5 @@
     <string name="studio_aip_extraction">Распаковка в хранилище приложения</string>
     <string name="studio_aip_recovered">Предыдущая проверенная установка восстановлена</string>
     <string name="studio_aip_onnx_session">Сеанс ONNX</string>
+    <string name="studio_aip_activation">Активация</string>
 </resources>

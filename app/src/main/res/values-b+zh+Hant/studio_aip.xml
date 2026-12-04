@@ -5,4 +5,5 @@
     <string name="studio_aip_extraction">解壓縮至應用程式專屬儲存空間</string>
     <string name="studio_aip_recovered">已還原先前驗證過的安裝</string>
     <string name="studio_aip_onnx_session">ONNX 工作階段</string>
+    <string name="studio_aip_activation">啟用</string>
 </resources>

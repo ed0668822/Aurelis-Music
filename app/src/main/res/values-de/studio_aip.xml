@@ -5,4 +5,5 @@
     <string name="studio_aip_extraction">Entpacken im privaten Speicher</string>
     <string name="studio_aip_recovered">Vorherige verifizierte Installation wiederhergestellt</string>
     <string name="studio_aip_onnx_session">ONNX-Sitzung</string>
+    <string name="studio_aip_activation">Aktivierung</string>
 </resources>
