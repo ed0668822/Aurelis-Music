@@ -495,7 +495,8 @@ class SettingsNavigationInstrumentedTest {
     }
 
     private fun findClickable(node: AccessibilityNodeInfo?, label: String): AccessibilityNodeInfo? {
-        if (node == null || !node.isVisibleToUser) return null
+        // A search field can expose the exact query as clickable text before the matching result.
+        if (node == null || !node.isVisibleToUser || node.isEditable) return null
         // Compose may merge a row's title and subtitle into one accessible node.
         val text = node.text?.toString()
         val description = node.contentDescription?.toString()
