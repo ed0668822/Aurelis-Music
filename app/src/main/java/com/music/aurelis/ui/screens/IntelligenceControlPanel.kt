@@ -60,6 +60,8 @@ import com.music.aurelis.data.lyrics.LyricsSource
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.DecisionMode
 import com.music.aurelis.intelligence.IntelligenceCore
+import com.music.aurelis.fusion.AndroidFusionCore
+import com.music.aurelis.intelligence.model.ApprovedRankingStore
 import com.music.aurelis.intelligence.IntelligenceSnapshot
 import com.music.aurelis.intelligence.IntelligenceWorker
 import com.music.aurelis.intelligence.IntelligenceTasteSummary
@@ -84,6 +86,15 @@ internal fun IntelligenceOverview(
     val mixes by AutoMixVisualFeed.history.collectAsStateWithLifecycle()
     val lastMix = mixes.firstOrNull()
     val colors = MaterialTheme.colorScheme
+    val installation by AndroidFusionCore.state.collectAsStateWithLifecycle()
+    val runtime by AndroidFusionCore.onnxState.collectAsStateWithLifecycle()
+    val rankingReady by ApprovedRankingStore.verifiedInstallation.collectAsStateWithLifecycle()
+    val modelStatus = when {
+        installation.checking || runtime.checking -> R.string.testing
+        installation.failed || runtime.initializationFailure != null || runtime.inferenceFailure != null -> R.string.failed
+        installation.verifiedCurrent && rankingReady -> R.string.studio_refine_verified
+        else -> R.string.song_info_unavailable
+    }
     val status = when {
         !enabled -> R.string.studio_panel_paused
         storageError -> R.string.studio_panel_save_failed
@@ -134,6 +145,10 @@ internal fun IntelligenceOverview(
         }
     }
     SettingsGroup(topSpacing = 0.dp) {
+        // Package availability is not the same as personalization or successful inference.
+        SettingsRow(title = stringResource(R.string.studio_home_model_status),
+            value = stringResource(modelStatus))
+        RowDivider()
         SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.studio_panel_view_activity), onClick = onActivity)
         RowDivider()
         SettingsRow(icon = Icons.Rounded.Tune, title = stringResource(R.string.studio_panel_preferences), onClick = onPreferences)
@@ -302,6 +317,7 @@ internal fun IntelligenceControlPanel(
     val library by AppSettings.intelligenceLibrary.collectAsStateWithLifecycle()
     val autoplayTaste by AppSettings.intelligenceAutoplay.collectAsStateWithLifecycle()
     val online by AppSettings.intelligenceOnlineDiscovery.collectAsStateWithLifecycle()
+    val shareUsage by AppSettings.shareUsageData.collectAsStateWithLifecycle()
 
     SettingsGroup(topSpacing = 12.dp) {
         StudioToggleRow(R.string.intelligence_personalization, Icons.Rounded.AutoAwesome, enabled, AppSettings::setIntelligenceEnabled)
@@ -327,6 +343,10 @@ internal fun IntelligenceControlPanel(
         StudioToggleRow(R.string.studio_panel_mix, Icons.Rounded.GraphicEq, mixingEnabled, AppSettings::setSmartFadeEnabled)
     }
     SettingsGroup(header = stringResource(R.string.intelligence_privacy)) {
+        // Reuse the single app-wide consent setting, not an independent telemetry switch.
+        StudioToggleRow(R.string.share_usage_data, Icons.Rounded.Language, shareUsage,
+            AppSettings::setShareUsageData, subtitle = stringResource(R.string.share_usage_data_subtitle))
+        RowDivider()
         SettingsRow(
             icon = Icons.Rounded.DeleteSweep,
             title = stringResource(R.string.studio_panel_clear),
