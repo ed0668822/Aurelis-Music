@@ -25,7 +25,7 @@ jobs:
           import {collectOperations} from './operations-intelligence/collector.mjs';
           const env={
             CLOUDFLARE_PRIMARY_API_TOKEN:'fake-cf',
-            CLOUDFLARE_ROOMS_API_TOKEN:'must-not-be-used',
+            CLOUDFLARE_ROOMS_API_TOKEN:'fake-cf-rooms',
             CLOUDFLARE_PRIMARY_ACCOUNT_ID:'primary',
             CLOUDFLARE_ROOMS_ACCOUNT_ID:'secondary',
             GITHUB_TOKEN:'fake-gh',
@@ -35,7 +35,7 @@ jobs:
             RENDER_SERVICE_ID:'srv-test',
             VERCEL_TOKEN:'fake-vercel',
             VERCEL_TEAM_ID:'team_test',
-            OPERATIONS_READ_ONLY_CONFIRMED:'cloudflare,render,github,vercel'
+            OPERATIONS_READ_ONLY_CONFIRMED:'cloudflare_primary,cloudflare_rooms,render,github,vercel'
           };
           const calls=[];
           const reply=(code,body)=>({status:code,ok:code>=200&&code<300,json:async()=>body});
@@ -46,8 +46,11 @@ jobs:
             assert.ok(!opts.headers.Authorization.includes('must-not-be-used'));
             assert.ok(!/secrets|env-vars|billing|users|\/logs/.test(url));
             if(url.includes('api.cloudflare.com')){
+              if(url.includes('/secondary/')){
+                assert.equal(opts.headers.Authorization,'Bearer fake-cf-rooms');
+                return reply(403,{});
+              }
               assert.equal(opts.headers.Authorization,'Bearer fake-cf');
-              if(url.includes('/secondary/'))return reply(403,{});
               return reply(200,{success:true,result:[{id:'aurelis-presence',privateValue:'never-output'}]});
             }
             if(url.includes('api.github.com')){
@@ -74,6 +77,14 @@ jobs:
           const blocked=await collectOperations({env:{...env,OPERATIONS_READ_ONLY_CONFIRMED:''},fetcher:()=>{throw Error('unexpected request')}});
           assert.equal(blocked.coverage.available,0);
           assert.ok(blocked.results.every(x=>x.state==='scope_unverified'));
+          const independent=await collectOperations({env:{...env,CLOUDFLARE_ROOMS_API_TOKEN:''},fetcher});
+          assert.ok(independent.results.filter(x=>x.platform==='cloudflare_rooms').every(x=>x.state==='credential_missing'));
+          assert.ok(independent.results.filter(x=>x.platform==='cloudflare_primary').every(x=>x.state==='available'));
+          const unconfirmed=await collectOperations({env:{...env,OPERATIONS_READ_ONLY_CONFIRMED:'cloudflare_primary'},fetcher});
+          assert.ok(unconfirmed.results.filter(x=>x.platform==='cloudflare_rooms').every(x=>x.state==='scope_unverified'));
+          assert.equal(out.connections.length,5);
+          const duplicate=await collectOperations({env:{...env,CLOUDFLARE_ROOMS_ACCOUNT_ID:'primary'},fetcher});
+          assert.ok(duplicate.results.filter(x=>x.platform.startsWith('cloudflare_')).every(x=>x.state==='configuration_missing'));
           const denied=await collectOperations({env,fetcher:async()=>reply(429,{})});
           assert.ok(denied.results.every(x=>x.state==='rate_limited'));
           console.log('Read-only, privacy, missing data and permission detection contracts passed');
