@@ -1,1 +1,21 @@
-.aoi-main-link{position:relative;display:flex;flex:0 1 auto;align-items:center;justify-content:center;flex-direction:column;gap:2px;min-width:42px;padding:6px 4px;border-radius:16px;color:inherit;text-decoration:none;font:inherit;font-size:.75rem;transition:background .2s,transform .2s}.aoi-main-link svg{width:21px;height:21px}.aoi-main-link small{font-size:8px;line-height:1}.aoi-main-link:hover,.aoi-main-link:focus-visible{background:#ffffff16}.aoi-main-link:active{transform:scale(.94)}@media(prefers-reduced-motion:reduce){.aoi-main-link{transition:none}}
+/* Single Control Center navigation, shared by every native tab. Uses original theme tokens. */
+#app{display:block;min-height:100dvh}
+#app>aside{position:relative;top:auto;height:auto;display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:14px clamp(12px,3vw,32px);border-right:0;border-bottom:1px solid var(--line);background:var(--bg,#121212)}
+#app>aside .brand{padding:0}#app>aside .navlabel,#app>aside .foot{display:none}
+#app>aside .appearance{display:flex;align-items:center;gap:8px;margin:0;padding:0}
+#app>main{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px));max-width:1500px;margin-inline:auto;min-width:0}
+#app #nav{position:fixed;z-index:90;left:50%;bottom:calc(12px + env(safe-area-inset-bottom,0px));top:auto;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);height:auto;display:flex;flex-flow:row nowrap;align-items:stretch;gap:3px;padding:7px;margin:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain;touch-action:pan-x;border:1px solid color-mix(in srgb,var(--fg,#eee) 15%,transparent);border-radius:25px;background:color-mix(in srgb,var(--panel,#1c1c1c) 79%,transparent);-webkit-backdrop-filter:blur(24px) saturate(165%);backdrop-filter:blur(24px) saturate(165%);box-shadow:0 12px 36px #0005,inset 0 1px 0 color-mix(in srgb,var(--fg,#eee) 9%,transparent)}
+#app #nav::-webkit-scrollbar{display:none}
+#app #nav>button{position:relative;flex:0 0 auto;min-width:76px;min-height:54px;max-width:none;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:7px 10px;border:1px solid transparent;border-radius:18px;background:transparent;color:var(--muted);font-size:10px;font-weight:600;white-space:nowrap;transition:background .22s,color .22s,transform .18s}
+#app #nav>button .navicon{width:21px;height:21px;transition:transform .26s cubic-bezier(.2,.8,.2,1)}
+#app #nav>button.active{background:color-mix(in srgb,var(--fg,#eee) 12%,transparent);color:var(--fg,#eee);border-color:color-mix(in srgb,var(--fg,#eee) 8%,transparent)}
+#app #nav>button.active:before{display:none;content:none}
+#app #nav>button.active .navicon{transform:translateY(-2px) scale(1.08)}
+#app #nav>button:active{transform:scale(.94)}
+#app #nav>button:focus-visible{outline-offset:-2px}
+#app #nav>button[data-tab="IA operativa"]{min-width:88px}
+.aoi-native-nav-beta{position:absolute;top:3px;right:5px;font-size:8px;line-height:1.2;color:var(--muted);font-weight:600}
+.aoi-native-badges{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.aoi-native-beta{display:inline-block;border:1px solid var(--line);border-radius:99px;color:var(--muted);padding:2px 7px;font-size:10px}
+@media(max-width:850px){#app>aside{padding:11px 12px}#app>main{padding-bottom:calc(112px + env(safe-area-inset-bottom,0px))}#app #nav{bottom:calc(8px + env(safe-area-inset-bottom,0px));width:calc(100vw - 18px);max-width:calc(100vw - 18px);padding:6px}#app #nav>button{min-width:67px;padding:7px 8px;font-size:10px}#app #nav>button[data-tab="IA operativa"]{min-width:82px}}
+@media(prefers-reduced-motion:reduce){#app #nav>button,#app #nav>button .navicon{transition:none!important;animation:none!important}}
