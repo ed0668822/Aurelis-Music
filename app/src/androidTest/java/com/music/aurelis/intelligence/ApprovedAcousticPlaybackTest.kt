@@ -117,21 +117,28 @@ class ApprovedAcousticPlaybackTest {
                 withContext(Dispatchers.Main) { player.release() }
             }
             withContext(Dispatchers.IO) {
-                for (threads in listOf(1, 2, 4)) {
-                    ApprovedAcousticModel.releaseIdle()
-                    val before = Debug.getPss()
-                    val times = List(4) {
-                        val start = SystemClock.elapsedRealtimeNanos()
-                        val vector = infer(context, uri, threads)
-                        assertEquals(256, vector.size)
-                        (SystemClock.elapsedRealtimeNanos() - start) / 1_000_000.0
+                // Explicit offline benchmark; do not raise the production playback budget.
+                val previousBudget = IntelligenceComputeBudget.workerLimit()
+                try {
+                    for (threads in listOf(1, 2, 4)) {
+                        ApprovedAcousticModel.releaseIdle()
+                        IntelligenceComputeBudget.configure(maxOf(previousBudget, threads))
+                        val before = Debug.getPss()
+                        val times = List(4) {
+                            val start = SystemClock.elapsedRealtimeNanos()
+                            val vector = infer(context, uri, threads)
+                            assertEquals("Acoustic benchmark threads=$threads", 256, vector.size)
+                            (SystemClock.elapsedRealtimeNanos() - start) / 1_000_000.0
+                        }
+                        val warm = times.drop(1).sorted()
+                        val active = Debug.getPss()
+                        ApprovedAcousticModel.releaseIdle()
+                        Log.i("AurelisAcousticBench", "run=$run native=$native threads=$threads " +
+                            "coldMs=${times.first()} warmSamples=${warm.size} medianMs=${warm[1]} maxMs=${warm.last()} " +
+                            "processPssBeforeKiB=$before activePssKiB=$active releasedPssKiB=${Debug.getPss()}")
                     }
-                    val warm = times.drop(1).sorted()
-                    val active = Debug.getPss()
-                    ApprovedAcousticModel.releaseIdle()
-                    Log.i("AurelisAcousticBench", "run=$run native=$native threads=$threads " +
-                        "coldMs=${times.first()} warmSamples=${warm.size} medianMs=${warm[1]} maxMs=${warm.last()} " +
-                        "processPssBeforeKiB=$before activePssKiB=$active releasedPssKiB=${Debug.getPss()}")
+                } finally {
+                    IntelligenceComputeBudget.configure(previousBudget)
                 }
             }
             if (native) assertNull(context.getSystemService(ConnectivityManager::class.java)?.activeNetwork)
@@ -146,7 +153,11 @@ class ApprovedAcousticPlaybackTest {
 
     private fun infer(context: Context, uri: Uri, threads: Int): List<Float> =
         LocalAudioSource.Recording(context, uri) { false }.use { source ->
-            ApprovedAcousticModel.analyze(context, source::open, abort = { Thread.currentThread().isInterrupted }, threads = threads)
+            var fallback: ApprovedAcousticModel.FallbackReason? = null
+            ApprovedAcousticModel.analyze(context, source::open, abort = { Thread.currentThread().isInterrupted },
+                threads = threads, onFallback = { fallback = it }).also { vector ->
+                assertEquals("Acoustic inference threads=$threads fallback=$fallback limit=${IntelligenceComputeBudget.workerLimit()}", 256, vector.size)
+            }
         }
 
     private fun testWave(): ByteArray {
