@@ -29,7 +29,7 @@
       "android_jvm_and_lint": "success",
       "android_release_artifact_id": 15785284499,
       "android_run": 47230197266,
-      "android_run_status": "APK Debug y Release, lint y JVM verificados. Falló la prueba de navegación al buscar Technical details tras volver de Live resources.",
+      "android_run_status": "APK Debug y Release, lint y JVM verificados. Fall\u00f3 la prueba de navegaci\u00f3n al buscar Technical details tras volver de Live resources.",
       "approved_onnx_run": 47230197793,
       "approved_onnx_run_status": "verificada"
     },
@@ -83,6 +83,25 @@
     }
   },
   "armed": false,
+  "beta_stabilization": {
+    "approved_parameters": 156770,
+    "approved_sha256": "5a95e4ccba5f1651f3a0bd40a671c1c9cf99a043d33d1ae8ea245c835b5c51c7",
+    "blockers": [
+      "Physical Android ARM64 diagnostics pending",
+      "Await exact current Android lint, navigation, playback and ONNX results",
+      "Await frozen MTG-Jamendo scoring"
+    ],
+    "gpu_seconds": 0,
+    "physical_arm64": "not_measured",
+    "stable": false,
+    "training_started": false,
+    "verification": {
+      "android_full_run": 47234682201,
+      "android_runtime_run": 47234460464,
+      "corpus_metadata_run": 47234682261,
+      "external_evaluation_run": 47233250613
+    }
+  },
   "blocked": false,
   "catalog_recovered": true,
   "charged_gpu_seconds": 22200,
@@ -164,7 +183,7 @@
       "result": {
         "device": "cpu",
         "epochs": 24,
-        "learning_rate": 0.00005,
+        "learning_rate": 5e-05,
         "results": [
           {
             "approved_sha": "008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb",
@@ -1553,7 +1572,7 @@
         "device": "cpu",
         "epochs": 24,
         "kind": "refine",
-        "learning_rate": 0.00005,
+        "learning_rate": 5e-05,
         "maximum_recall_loss": 0.01,
         "minimum_delta": 0.01,
         "purpose": "intensive-validation",
@@ -1740,7 +1759,7 @@
       "result": {
         "device": "cpu",
         "epochs": 12,
-        "learning_rate": 0.00003,
+        "learning_rate": 3e-05,
         "results": [
           {
             "best_epoch": 4,
@@ -2094,7 +2113,7 @@
                 "delta_recall10": 0.02760222799677606,
                 "epoch": 2,
                 "fold_tracks": 51,
-                "lower95": -0.00007161577182117754,
+                "lower95": -7.161577182117754e-05,
                 "ndcg10": 0.4921401653447925,
                 "queries": 41,
                 "recall10": 0.5196642788106203,
@@ -2547,7 +2566,7 @@
         "device": "cpu",
         "epochs": 12,
         "kind": "refine",
-        "learning_rate": 0.00003,
+        "learning_rate": 3e-05,
         "maximum_recall_loss": 0.01,
         "minimum_delta": 0.01,
         "purpose": "low-rate-validation",
@@ -3693,7 +3712,7 @@
       "result": {
         "device": "cpu",
         "epochs": 12,
-        "learning_rate": 0.00003,
+        "learning_rate": 3e-05,
         "results": [
           {
             "approved_sha": "008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb",
@@ -4123,7 +4142,7 @@
         "epochs": 12,
         "finalization": true,
         "kind": "refine",
-        "learning_rate": 0.00003,
+        "learning_rate": 3e-05,
         "maximum_recall_loss": 0.01,
         "minimum_delta": 0.01,
         "purpose": "intensive-validation",
@@ -8477,22 +8496,22 @@
       "android": {
         "conclusion": "cancelled",
         "physical_arm64": "not_measured",
-        "run": 47233996971
+        "run": 47234460464
       },
       "android_retest": {
         "run": 47216657107,
         "state": "queued"
       },
       "external": {
-        "run": 47214092699,
-        "state": "sealed",
         "conclusion": "success",
-        "verified_recordings": {
-          "validation": 64,
-          "test": 64
-        },
+        "run": 47214092699,
         "sample_sha256": "60ff7e5d555b52d3f9520a718b4fa5f08a49519eb4bb3160f53ace26d2166f11",
-        "scoring_run": 47233250613
+        "scoring_run": 47233250613,
+        "state": "sealed",
+        "verified_recordings": {
+          "test": 64,
+          "validation": 64
+        }
       }
     },
     "id": "aurelis-beta-20261203T220345Z",
@@ -8519,24 +8538,5 @@
     "verified_recordings": 3175,
     "warm": "994cb130849117b8c2b6"
   },
-  "validated_progress_percent": 50,
-  "beta_stabilization": {
-    "stable": false,
-    "physical_arm64": "not_measured",
-    "approved_parameters": 156770,
-    "approved_sha256": "5a95e4ccba5f1651f3a0bd40a671c1c9cf99a043d33d1ae8ea245c835b5c51c7",
-    "training_started": false,
-    "gpu_seconds": 0,
-    "verification": {
-      "android_runtime_run": 47234460464,
-      "android_full_run": 47234682201,
-      "external_evaluation_run": 47233250613,
-      "corpus_metadata_run": 47234682261
-    },
-    "blockers": [
-      "Physical Android ARM64 diagnostics pending",
-      "Await exact current Android lint, navigation, playback and ONNX results",
-      "Await frozen MTG-Jamendo scoring"
-    ]
-  }
+  "validated_progress_percent": 50
 }

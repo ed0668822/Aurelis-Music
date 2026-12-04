@@ -40,9 +40,9 @@ Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73c
 - Decisión: FMA small/medium added 1 eligible recording; minimum 12. No training notebook was submitted. The approved 156,770-parameter head remains selected.
 - Referencias: 156770 parámetros aprobados, 161139 en comparación, nDCG@10 de validación 0.50149
 - Notebook: [v1 de emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-prepare-60dd2aa15343adc7daaf/output)
-- [android](https://github.com/ed0668822/Aurelis-Music/actions/runs/47233996971) · conclusion=cancelled, physical_arm64=not_measured
+- [android](https://github.com/ed0668822/Aurelis-Music/actions/runs/47234460464) · conclusion=cancelled, physical_arm64=not_measured
 - [android_retest](https://github.com/ed0668822/Aurelis-Music/actions/runs/47216657107) · state=queued
-- [external](https://github.com/ed0668822/Aurelis-Music/actions/runs/47234213201) · conclusion=failure, verified_recordings={'validation': 0, 'test': 0}, state=blocked
+- [external](https://github.com/ed0668822/Aurelis-Music/actions/runs/47214092699) · state=sealed, conclusion=success, verified_recordings={'validation': 64, 'test': 64}, sample_sha256=60ff7e5d555b52d3f9520a718b4fa5f08a49519eb4bb3160f53ace26d2166f11, scoring_run=47233250613
 
 ## Integración Android del modelo aprobado
 
@@ -53,12 +53,6 @@ Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73c
 - [Validación ONNX](https://github.com/ed0668822/Aurelis-Music/actions/runs/47230197793) · verificada.
 - [Compilación, lint y pruebas Android](https://github.com/ed0668822/Aurelis-Music/actions/runs/47230197266) · APK Debug y Release, lint y JVM verificados. Falló la prueba de navegación al buscar Technical details tras volver de Live resources..
 - Prueba en ARM64 físico pendiente.
-
-## Estabilización de Aurelis Intelligence Beta
-
-- [Muestra externa sellada](https://github.com/ed0668822/Aurelis-Music/actions/runs/47214092699) con 64 artistas y grabaciones por grupo. [Evaluación externa congelada](https://github.com/ed0668822/Aurelis-Music/actions/runs/47233250613).
-- [Pruebas Android](https://github.com/ed0668822/Aurelis-Music/actions/runs/47234682201) y [diagnóstico de ONNX, PSS, hilos y reproducción](https://github.com/ed0668822/Aurelis-Music/actions/runs/47234460464). ARM64 físico pendiente.
-- [Inventario para expansión futura](https://github.com/ed0668822/Aurelis-Music/actions/runs/47234682261). Entrenamiento y consumo de GPU de esta revisión en cero.
 
 ## Salidas comprobadas
 
