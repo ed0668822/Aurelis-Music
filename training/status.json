@@ -29,7 +29,7 @@
       "android_jvm_and_lint": "success",
       "android_release_artifact_id": 15785284499,
       "android_run": 47230197266,
-      "android_run_status": "APK Debug y Release, lint y JVM verificados. Fall\u00f3 la prueba de navegaci\u00f3n al buscar Technical details tras volver de Live resources.",
+      "android_run_status": "APK Debug y Release, lint y JVM verificados. Falló la prueba de navegación al buscar Technical details tras volver de Live resources.",
       "approved_onnx_run": 47230197793,
       "approved_onnx_run_status": "verificada"
     },
@@ -97,10 +97,38 @@
     "training_started": false,
     "verification": {
       "android_full_run": 47234682201,
-      "android_runtime_run": 47234460464,
+      "android_runtime_run": 47235793798,
       "corpus_metadata_run": 47234682261,
       "external_evaluation_run": 47233250613
-    }
+    },
+    "external_sample": {
+      "run": 47214092699,
+      "validation": 64,
+      "test": 64,
+      "sha256": "60ff7e5d555b52d3f9520a718b4fa5f08a49519eb4bb3160f53ace26d2166f11"
+    },
+    "corpus_capacity": {
+      "run": 47234682261,
+      "existing_recordings": 3175,
+      "candidate_recordings": 1695,
+      "candidate_artists": 262,
+      "metadata_only": true,
+      "candidate_sha256": "2a55c45d7b6a48aac6fbd7e11e59f4665b900919b9db1faa18b5dda80f6b9671"
+    },
+    "emulator": {
+      "run": 47234213245,
+      "abi": "x86_64",
+      "audio_underruns": 0,
+      "rebuffer_events": 0,
+      "playback_overlap_ms": 16774,
+      "full_pipeline_median_ms": {
+        "1": 13314.880824,
+        "2": 6807.90458,
+        "4": 8209.443334
+      }
+    },
+    "android_runtime_run_status": "en cola",
+    "external_evaluation_run_status": "en ejecución"
   },
   "blocked": false,
   "catalog_recovered": true,
@@ -183,7 +211,7 @@
       "result": {
         "device": "cpu",
         "epochs": 24,
-        "learning_rate": 5e-05,
+        "learning_rate": 0.00005,
         "results": [
           {
             "approved_sha": "008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb",
@@ -1572,7 +1600,7 @@
         "device": "cpu",
         "epochs": 24,
         "kind": "refine",
-        "learning_rate": 5e-05,
+        "learning_rate": 0.00005,
         "maximum_recall_loss": 0.01,
         "minimum_delta": 0.01,
         "purpose": "intensive-validation",
@@ -1759,7 +1787,7 @@
       "result": {
         "device": "cpu",
         "epochs": 12,
-        "learning_rate": 3e-05,
+        "learning_rate": 0.00003,
         "results": [
           {
             "best_epoch": 4,
@@ -2113,7 +2141,7 @@
                 "delta_recall10": 0.02760222799677606,
                 "epoch": 2,
                 "fold_tracks": 51,
-                "lower95": -7.161577182117754e-05,
+                "lower95": -0.00007161577182117754,
                 "ndcg10": 0.4921401653447925,
                 "queries": 41,
                 "recall10": 0.5196642788106203,
@@ -2566,7 +2594,7 @@
         "device": "cpu",
         "epochs": 12,
         "kind": "refine",
-        "learning_rate": 3e-05,
+        "learning_rate": 0.00003,
         "maximum_recall_loss": 0.01,
         "minimum_delta": 0.01,
         "purpose": "low-rate-validation",
@@ -3712,7 +3740,7 @@
       "result": {
         "device": "cpu",
         "epochs": 12,
-        "learning_rate": 3e-05,
+        "learning_rate": 0.00003,
         "results": [
           {
             "approved_sha": "008761ddb7e2df30d57f169c0020b62ea23f806c83e825a5d79ae48f3cc00bbb",
@@ -4142,7 +4170,7 @@
         "epochs": 12,
         "finalization": true,
         "kind": "refine",
-        "learning_rate": 3e-05,
+        "learning_rate": 0.00003,
         "maximum_recall_loss": 0.01,
         "minimum_delta": 0.01,
         "purpose": "intensive-validation",

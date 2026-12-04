@@ -54,6 +54,16 @@ Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73c
 - [Compilación, lint y pruebas Android](https://github.com/ed0668822/Aurelis-Music/actions/runs/47230197266) · APK Debug y Release, lint y JVM verificados. Falló la prueba de navegación al buscar Technical details tras volver de Live resources..
 - Prueba en ARM64 físico pendiente.
 
+## Estabilización de Aurelis Intelligence Beta
+
+- Muestra externa con 64 artistas de validación y 64 de prueba. [Inventario sellado](https://github.com/ed0668822/Aurelis-Music/actions/runs/47214092699).
+- FMA Large tiene 1695 grabaciones candidatas de 262 artistas. Son registros de catálogo. La validación acústica queda pendiente. [Inventario](https://github.com/ed0668822/Aurelis-Music/actions/runs/47234682261).
+- Prueba local en x86_64, APK ARM64. 0 underruns y 0 rebufferings durante 16774 ms de progreso. [Resultados](https://github.com/ed0668822/Aurelis-Music/actions/runs/47234213245).
+- [Android y ONNX](https://github.com/ed0668822/Aurelis-Music/actions/runs/47235793798) · en cola.
+- [Evaluación externa](https://github.com/ed0668822/Aurelis-Music/actions/runs/47233250613) · en ejecución.
+- Diagnóstico en Android ARM64 físico pendiente.
+- Entrenamiento iniciado: no. GPU utilizada en esta estabilización: 0 s.
+
 ## Salidas comprobadas
 
 - recover · [v1 de emmanuel503xd/aurelis-intelligence-recover-ab4dbe516f104a12082b](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-recover-ab4dbe516f104a12082b/output) · grabaciones 127 · época 4 · parámetros 105525 · nDCG@10 0.49045079236808425 · referencia 0.491627984167277 · checkpoint 04b0800b98b00112513ccb04a1c20199928e9ff61996f8035bbf55ed9cd09fbf

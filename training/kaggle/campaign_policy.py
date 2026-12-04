@@ -226,6 +226,29 @@ def render(state):
                 lines.append(f"- [{title}]({actions}/{run}) · {validation.get(key + '_status', 'consultar ejecución')}.")
         if integration.get("physical_arm64") == "not_measured":
             lines.append("- Prueba en ARM64 físico pendiente.")
+    if beta := state.get("beta_stabilization"):
+        links = "https://github.com/ed0668822/Aurelis-Music/actions/runs"
+        lines += ["", "## Estabilización de Aurelis Intelligence Beta", ""]
+        if sample := beta.get("external_sample"):
+            lines.append(f"- Muestra externa con {sample['validation']} artistas de validación "
+                         f"y {sample['test']} de prueba. [Inventario sellado]({links}/{sample['run']}).")
+        if corpus := beta.get("corpus_capacity"):
+            lines.append(f"- FMA Large tiene {corpus['candidate_recordings']} grabaciones candidatas de "
+                         f"{corpus['candidate_artists']} artistas. Son registros de catálogo. "
+                         f"La validación acústica queda pendiente. [Inventario]({links}/{corpus['run']}).")
+        if runtime := beta.get("emulator"):
+            lines.append(f"- Prueba local en {runtime['abi']}, APK ARM64. "
+                         f"{runtime['audio_underruns']} underruns y {runtime['rebuffer_events']} "
+                         f"rebufferings durante {runtime['playback_overlap_ms']} ms de progreso. "
+                         f"[Resultados]({links}/{runtime['run']}).")
+        for label, field in (("Android y ONNX", "android_runtime_run"),
+                             ("Evaluación externa", "external_evaluation_run")):
+            if verified_run := beta.get("verification", {}).get(field):
+                lines.append(f"- [{label}]({links}/{verified_run}) · {beta.get(field + '_status', 'consultar ejecución')}.")
+        if beta.get("physical_arm64") == "not_measured":
+            lines.append("- Diagnóstico en Android ARM64 físico pendiente.")
+        lines.append(f"- Entrenamiento iniciado: {'sí' if beta['training_started'] else 'no'}. "
+                     f"GPU utilizada en esta estabilización: {beta['gpu_seconds']} s.")
     lines += ["", "## Salidas comprobadas", ""]
     for job in sorted(state["jobs"].values(), key=lambda row: row["finished"]):
         result = job["result"]
