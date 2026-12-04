@@ -219,10 +219,14 @@ jobs:
           python -m pip install 'numpy==1.26.4' 'onnxruntime==1.20.1'
           command -v zstd
           command -v xz
+          command -v timeout
       - name: Compare Zstandard, ZIP and XZ and assemble AIP
+        timeout-minutes: 22
         run: |
           python fusion-core/aip/package.py work
-          jq '{parameters,own_parameters,archive,compressed_bytes,uncompressed_bytes}' work/distribution/manifest.json >> "$GITHUB_STEP_SUMMARY"
+          jq '{parameters,own_parameters,archive,compressed_bytes,uncompressed_bytes,sha256}' work/distribution/manifest.json >> "$GITHUB_STEP_SUMMARY"
+          expected=$(jq -r '.sha256' work/distribution/manifest.json)
+          printf '%s  %s\n' "$expected" work/distribution/AurelisIntelligence.aip | sha256sum --strict -c -
           tar -czf work/distribution/licenses.tar.gz -C work/payload --wildcards --no-recursion \
             $(cd work/payload && find . -mindepth 2 -type f \( -name LICENSE.txt -o -name NOTICE.txt \) | sort)
           cp work/evidence/fusion-android-arm64-probe.tar.gz work/distribution/
@@ -236,9 +240,11 @@ jobs:
           path: work/distribution/
           if-no-files-found: error
           compression-level: 0
-          retention-days: 3
+          retention-days: 14
 
   arm64:
+    # F02-F04 pushes stop at the verified package artifact; F05/F06 are separate.
+    if: ${{ !contains(github.event.head_commit.message || '', '[aip-f04]') }}
     needs: [coordinator, package]
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 15
