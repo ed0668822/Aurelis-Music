@@ -1,0 +1,43 @@
+name: Intelligence service contract
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'cloudflare/presence/intelligence-reports*'
+      - 'cloudflare/presence/worker.mjs'
+      - 'app/src/main/java/com/music/aurelis/intelligence/IntelligenceReports.kt'
+      - 'app/src/main/java/com/music/aurelis/data/presence/AndroidPresence.kt'
+      - '.github/workflows/intelligence-service-contract.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: intelligence-service-contract-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify aggregation and rejection of identifying data
+        run: node --test cloudflare/presence/intelligence-reports.test.mjs
+      - name: Check production access boundaries without credentials
+        run: |
+          set -euo pipefail
+          for route in intelligence-reports operations-summary; do
+            status=$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' \
+              --proto '=https' --connect-timeout 5 --max-time 15 \
+              "https://aurelis-control-center.vercel.app/api/$route")
+            if [[ "$status" != 401 && "$status" != 403 ]]; then
+              echo "::error::$route expected an authentication denial, got $status"
+              exit 1
+            fi
+            echo "$route: authentication required ($status)"
+          done
+          echo 'Unauthenticated access denied. No telemetry written or Gemini request made.' >> "$GITHUB_STEP_SUMMARY"
