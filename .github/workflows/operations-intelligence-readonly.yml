@@ -109,6 +109,10 @@ jobs:
         run: node operations-intelligence/release/readiness.test.mjs
       - name: Test AI status and restored Liquid Glass navigation
         run: node operations-intelligence/dashboard/dashboard.test.mjs
+      - name: Test aggregate account history and summary
+        run: |
+          node --test cloudflare/presence/account-history.test.mjs
+          node operations-intelligence/release/presence-summary.test.mjs
   fp64-parity:
     runs-on: ubuntu-latest
     timeout-minutes: 12
