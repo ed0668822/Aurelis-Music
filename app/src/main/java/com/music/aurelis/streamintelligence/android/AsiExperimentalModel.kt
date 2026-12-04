@@ -23,7 +23,7 @@ import kotlinx.coroutines.CancellationException
 internal object AsiExperimentalModel {
     // AAPT expands the checked-in .onnx.gz and removes .gz in the APK. Verify the raw bytes.
     private const val ASSET = "aurelis_stream_intelligence/asi_lab_fp32.onnx"
-    private const val SIZE = 77552
+    const val ASSET_BYTES = 77_552
     private const val SHA = "883e92577d21ec6311eb59c8d971040c8fa9e1a022f938d7ca5d6453798e2c06"
     private val mutex = Mutex()
     enum class Result { PASSED, FAILED }
@@ -31,7 +31,7 @@ internal object AsiExperimentalModel {
     suspend fun selfTest(context: Context, throwOnFailure: Boolean = false): Result = withContext(Dispatchers.IO) {
         mutex.withLock {
             try {
-                val bytes = ByteArray(SIZE)
+                val bytes = ByteArray(ASSET_BYTES)
                 DataInputStream(context.assets.open(ASSET)).use { input ->
                     input.readFully(bytes)
                     check(input.read() == -1) { "Unexpected ASI asset size" }

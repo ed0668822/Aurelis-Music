@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_refine_overview">ภาพรวม</string>
+    <string name="studio_refine_control">การควบคุม</string>
+    <string name="studio_refine_analyzed">เพลงที่มีการวิเคราะห์เสียง</string>
+    <string name="studio_refine_processing">กำลังประมวลผล…</string>
+    <string name="studio_refine_ready">พร้อม</string>
+    <string name="studio_refine_verified">ตรวจสอบแล้ว</string>
+    <string name="studio_refine_mix_decisions">การตัดสินใจของ AutoMix</string>
+    <string name="studio_refine_process_scope">ตั้งแต่เปิดแอป</string>
+    <string name="studio_refine_recommendations">คำแนะนำ</string>
+    <string name="studio_refine_in_use">กำลังใช้งาน</string>
+    <string name="studio_refine_found">พบแล้ว</string>
+    <string name="studio_refine_no_result">ไม่มีผลลัพธ์</string>
+    <string name="studio_refine_acoustic_ranking">การจัดอันดับตามเสียง</string>
+    <string name="studio_refine_activity_scope">ผลการทำงานของโมดูลที่บันทึกบนอุปกรณ์นี้</string>
+    <string name="studio_refine_ai_ram">หน่วยความจำ AI (RAM)</string>
+    <string name="studio_refine_fusion_duration">เวลาทำงานของ Fusion Core</string>
+    <string name="studio_refine_last_inference">การอนุมานครั้งล่าสุด</string>
+    <string name="studio_refine_local_learning">การเรียนรู้ในเครื่อง</string>
+    <string name="studio_refine_module_experience">ประสบการณ์ของโมดูล</string>
+    <string name="studio_refine_package_size">ขนาดโมเดล</string>
+    <string name="studio_refine_precision">ความละเอียดเชิงตัวเลข</string>
+    <string name="studio_refine_preferences">ความชอบของคุณ</string>
+    <string name="studio_refine_pretrained">ความรู้จากการฝึกล่วงหน้า</string>
+    <string name="studio_refine_process_threads">จำนวนเธรดของแอป</string>
+    <string name="studio_refine_ranker">โมเดลจัดอันดับตามเสียง</string>
+    <string name="studio_refine_ranker_latency">เวลาแฝงในการอนุมานของโมเดลจัดอันดับ</string>
+    <string name="studio_refine_transition">%1$s → %2$s</string>
+    <string name="studio_refine_slots">%1$s / %2$s</string>
+    <string name="studio_refine_milliseconds">%1$s ms</string>
+    <string name="studio_refine_fallback">ใช้วิธีสำรอง</string>
+    <string name="studio_refine_preferences_detail">การกดชอบและไม่ชอบที่คุณเลือกให้เพลง</string>
+    <string name="studio_refine_acoustic_duration">เวลาวิเคราะห์เสียง</string>
+</resources>

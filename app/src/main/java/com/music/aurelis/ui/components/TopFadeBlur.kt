@@ -83,11 +83,12 @@ fun TopFadeBlur(
     hazeState: HazeState,
     pageColor: Color,
     modifier: Modifier = Modifier,
+    compactEdge: Boolean = false,
 ) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(topBarHeight() + FADE_RUN)
+            .height(if (compactEdge) 20.dp else topBarHeight() + FADE_RUN)
             // The strip is a third-resolution copy of the page, softer than the
             // page itself even where the blur has run out, so ending it outright
             // left a line across whatever text it ended on. Its last stretch

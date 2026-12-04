@@ -3458,6 +3458,9 @@ private fun AurelisApp(
                                 onOpenSection = { navigator.push(AppRoute.SettingsSection(it)) },
                                 onOpenChoice = { navigator.push(AppRoute.SettingsChoice(it)) },
                                 windowWidth = windowWidth,
+                                visible = !showNowPlaying,
+                                lyricsProviderStates = viewModel.lyricsProviderStates,
+                                lyricsSource = viewModel.lyricsSource,
                                 signedIn = signedIn,
                                 account = account,
                                 onSignIn = {

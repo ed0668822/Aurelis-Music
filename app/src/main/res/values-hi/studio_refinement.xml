@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_refine_overview">सारांश</string>
+    <string name="studio_refine_control">नियंत्रण</string>
+    <string name="studio_refine_analyzed">ध्वनिक विश्लेषण वाले गाने</string>
+    <string name="studio_refine_processing">प्रोसेस हो रहा है…</string>
+    <string name="studio_refine_ready">तैयार</string>
+    <string name="studio_refine_verified">सत्यापित</string>
+    <string name="studio_refine_mix_decisions">AutoMix के फ़ैसले</string>
+    <string name="studio_refine_process_scope">ऐप शुरू होने के बाद से</string>
+    <string name="studio_refine_recommendations">सुझाव</string>
+    <string name="studio_refine_in_use">इस्तेमाल में</string>
+    <string name="studio_refine_found">मिला</string>
+    <string name="studio_refine_no_result">कोई नतीजा नहीं</string>
+    <string name="studio_refine_acoustic_ranking">ध्वनिक रैंकिंग</string>
+    <string name="studio_refine_activity_scope">इस डिवाइस पर दर्ज मॉड्यूल के नतीजे।</string>
+    <string name="studio_refine_ai_ram">AI मेमोरी (RAM)</string>
+    <string name="studio_refine_fusion_duration">Fusion Core की कार्रवाई का समय</string>
+    <string name="studio_refine_last_inference">पिछला अनुमान</string>
+    <string name="studio_refine_local_learning">स्थानीय सीख</string>
+    <string name="studio_refine_module_experience">मॉड्यूल का अनुभव</string>
+    <string name="studio_refine_package_size">मॉडल का आकार</string>
+    <string name="studio_refine_precision">संख्यात्मक परिशुद्धता</string>
+    <string name="studio_refine_preferences">आपकी प्राथमिकताएँ</string>
+    <string name="studio_refine_pretrained">पहले से प्रशिक्षित ज्ञान</string>
+    <string name="studio_refine_process_threads">ऐप के थ्रेड</string>
+    <string name="studio_refine_ranker">ध्वनिक रैंकिंग मॉडल</string>
+    <string name="studio_refine_ranker_latency">रैंकिंग मॉडल के अनुमान में देरी</string>
+    <string name="studio_refine_transition">%1$s → %2$s</string>
+    <string name="studio_refine_slots">%1$s / %2$s</string>
+    <string name="studio_refine_milliseconds">%1$s ms</string>
+    <string name="studio_refine_fallback">वैकल्पिक तरीका इस्तेमाल हुआ</string>
+    <string name="studio_refine_preferences_detail">गानों के लिए आपके चुने हुए पसंद और नापसंद के संकेत।</string>
+    <string name="studio_refine_acoustic_duration">ध्वनिक विश्लेषण का समय</string>
+</resources>

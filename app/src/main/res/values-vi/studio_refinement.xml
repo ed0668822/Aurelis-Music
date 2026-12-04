@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_refine_overview">Tổng quan</string>
+    <string name="studio_refine_control">Điều khiển</string>
+    <string name="studio_refine_analyzed">Bài hát có phân tích âm thanh</string>
+    <string name="studio_refine_processing">Đang xử lý…</string>
+    <string name="studio_refine_ready">Sẵn sàng</string>
+    <string name="studio_refine_verified">Đã xác minh</string>
+    <string name="studio_refine_mix_decisions">Quyết định của AutoMix</string>
+    <string name="studio_refine_process_scope">Từ khi mở ứng dụng</string>
+    <string name="studio_refine_recommendations">Đề xuất</string>
+    <string name="studio_refine_in_use">Đang dùng</string>
+    <string name="studio_refine_found">Đã tìm thấy</string>
+    <string name="studio_refine_no_result">Không có kết quả</string>
+    <string name="studio_refine_acoustic_ranking">Xếp hạng theo âm thanh</string>
+    <string name="studio_refine_activity_scope">Kết quả của các mô-đun được ghi trên thiết bị này.</string>
+    <string name="studio_refine_ai_ram">Bộ nhớ AI (RAM)</string>
+    <string name="studio_refine_fusion_duration">Thời gian xử lý của Fusion Core</string>
+    <string name="studio_refine_last_inference">Lần suy luận gần nhất</string>
+    <string name="studio_refine_local_learning">Học cục bộ</string>
+    <string name="studio_refine_module_experience">Kinh nghiệm của mô-đun</string>
+    <string name="studio_refine_package_size">Kích thước mô hình</string>
+    <string name="studio_refine_precision">Độ chính xác số</string>
+    <string name="studio_refine_preferences">Sở thích của bạn</string>
+    <string name="studio_refine_pretrained">Kiến thức huấn luyện trước</string>
+    <string name="studio_refine_process_threads">Luồng của ứng dụng</string>
+    <string name="studio_refine_ranker">Mô hình xếp hạng âm thanh</string>
+    <string name="studio_refine_ranker_latency">Độ trễ suy luận của mô hình xếp hạng</string>
+    <string name="studio_refine_transition">%1$s → %2$s</string>
+    <string name="studio_refine_slots">%1$s / %2$s</string>
+    <string name="studio_refine_milliseconds">%1$s ms</string>
+    <string name="studio_refine_fallback">Đã dùng phương án dự phòng</string>
+    <string name="studio_refine_preferences_detail">Lượt thích và không thích mà bạn trực tiếp đánh dấu cho bài hát.</string>
+    <string name="studio_refine_acoustic_duration">Thời gian phân tích âm thanh</string>
+</resources>

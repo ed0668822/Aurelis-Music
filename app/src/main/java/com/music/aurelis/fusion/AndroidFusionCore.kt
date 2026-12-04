@@ -60,6 +60,8 @@ internal object AndroidFusionCore {
     @Volatile private var playing = true
     private val latestLatency = MutableStateFlow<Double?>(null)
     val latencyMs = latestLatency.asStateFlow()
+    private val processing = MutableStateFlow(false)
+    val isProcessing = processing.asStateFlow()
     @Volatile private var runtime: Runtime? = null
     private var retryAfter = 0L
 
@@ -149,6 +151,7 @@ internal object AndroidFusionCore {
         try {
             if (playing || state.value.verifiedRoot != root) return null
             val started = SystemClock.elapsedRealtimeNanos()
+            processing.value = true
             return choice(activeRuntime(root), work).also {
                 latestLatency.value = (SystemClock.elapsedRealtimeNanos() - started) / 1_000_000.0
             }
@@ -157,6 +160,7 @@ internal object AndroidFusionCore {
         } catch (_: LinkageError) {
             return null
         } finally {
+            processing.value = false
             running.compareAndSet(work, null)
             IntelligenceComputeBudget.release(1)
         }

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_refine_overview">Overview</string>
+    <string name="studio_refine_control">Control</string>
+    <string name="studio_refine_analyzed">Tracks with acoustic analysis</string>
+    <string name="studio_refine_processing">Processing…</string>
+    <string name="studio_refine_ready">Ready</string>
+    <string name="studio_refine_verified">Verified</string>
+    <string name="studio_refine_mix_decisions">AutoMix decisions</string>
+    <string name="studio_refine_process_scope">Since app launch</string>
+    <string name="studio_refine_recommendations">Recommendations</string>
+    <string name="studio_refine_in_use">In use</string>
+    <string name="studio_refine_found">Found</string>
+    <string name="studio_refine_no_result">No result</string>
+    <string name="studio_refine_acoustic_ranking">Acoustic ranking</string>
+    <string name="studio_refine_activity_scope">Module outcomes recorded on this device.</string>
+    <string name="studio_refine_ai_ram">AI memory (RAM)</string>
+    <string name="studio_refine_fusion_duration">Fusion Core operation time</string>
+    <string name="studio_refine_last_inference">Last inference</string>
+    <string name="studio_refine_local_learning">Local learning</string>
+    <string name="studio_refine_module_experience">Module experience</string>
+    <string name="studio_refine_package_size">Model size</string>
+    <string name="studio_refine_precision">Numeric precision</string>
+    <string name="studio_refine_preferences">Your preferences</string>
+    <string name="studio_refine_pretrained">Pretrained knowledge</string>
+    <string name="studio_refine_process_threads">App threads</string>
+    <string name="studio_refine_ranker">Acoustic ranker</string>
+    <string name="studio_refine_ranker_latency">Ranker inference latency</string>
+    <string name="studio_refine_asi" translatable="false">Aurelis Stream Intelligence</string>
+    <string name="studio_refine_fp32" translatable="false">FP32</string>
+    <string name="studio_refine_fusion" translatable="false">Aurelis Fusion Core</string>
+    <string name="studio_refine_onnx_runtime" translatable="false">ONNX Runtime</string>
+    <string name="studio_refine_transition">%1$s → %2$s</string>
+    <string name="studio_refine_slots">%1$s / %2$s</string>
+    <string name="studio_refine_milliseconds">%1$s ms</string>
+    <string name="studio_refine_fallback">Fallback used</string>
+    <string name="studio_refine_preferences_detail">Likes and dislikes you explicitly select for tracks.</string>
+    <string name="studio_refine_acoustic_duration">Acoustic analysis time</string>
+</resources>

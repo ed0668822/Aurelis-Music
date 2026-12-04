@@ -3,6 +3,22 @@
 
 package com.music.aurelis.ui.screens
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.core.tween
+import org.json.JSONException
+import java.io.IOException
+import org.json.JSONObject
+import java.util.Date
+import java.text.DateFormat
+import java.io.File
+import com.music.aurelis.playback.smart.AcousticRankingActivity
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
 import android.text.format.Formatter
 import com.music.aurelis.fusion.AndroidFusionCore
 import com.music.aurelis.intelligence.model.ApprovedRankingStore
@@ -122,46 +138,72 @@ internal fun IntelligenceModelCard(modelReady: Boolean, state: Int) {
 }
 
 @Composable
-internal fun StudioAuditPanel() {
+internal fun StudioAuditPanel(reduceMotion: Boolean) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val rankingReady by ApprovedRankingStore.verifiedInstallation.collectAsStateWithLifecycle()
     val packageState by AndroidFusionCore.state.collectAsStateWithLifecycle()
-    val latency by AndroidFusionCore.latencyMs.collectAsStateWithLifecycle()
+    val processing by AndroidFusionCore.isProcessing.collectAsStateWithLifecycle()
+    val ranking by AcousticRankingActivity.state.collectAsStateWithLifecycle()
+    val locale = LocalConfiguration.current.locales[0]
+    val number = remember(locale) { NumberFormat.getIntegerInstance(locale) }
+    val time = remember(locale) { DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.MEDIUM, locale) }
     var auditing by remember { mutableStateOf(false) }
     var audit by remember { mutableStateOf<IntelligenceModelAudit?>(null) }
-    var expanded by rememberSaveable { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
-    SettingsGroup(header = stringResource(R.string.studio_model_technical), topSpacing = 12.dp) {
+    val unknown = stringResource(R.string.song_info_unavailable)
+    val integrityStatus = when {
+        auditing || packageState.checking -> R.string.testing
+        failed || packageState.failed -> R.string.failed
+        packageState.verifiedCurrent -> R.string.studio_refine_verified
+        else -> R.string.song_info_unavailable
+    }
+    val status = if (processing) R.string.studio_refine_processing else integrityStatus
+
+    StudioEngineCard(
+        title = stringResource(R.string.studio_refine_fusion),
+        reduceMotion = reduceMotion,
+        status = stringResource(status),
+    ) {
+        val verifiedRoot = packageState.verifiedRoot.takeIf { packageState.verifiedCurrent }
+        val precision by produceState<String?>(null, verifiedRoot) {
+            value = withContext(Dispatchers.IO) {
+                try {
+                    verifiedRoot?.resolve("manifest.json")?.toFile()?.readText()?.let {
+                        JSONObject(it).optString("precision").takeIf(String::isNotBlank)
+                    }
+                } catch (_: IOException) {
+                    null
+                } catch (_: JSONException) {
+                    null
+                }
+            }
+        }
         SettingsRow(title = stringResource(R.string.studio_aip_parameters),
-            value = NumberFormat.getIntegerInstance().format(AndroidFusionCore.PARAMETERS))
+            value = number.format(AndroidFusionCore.PARAMETERS))
         RowDivider()
-        SettingsRow(title = stringResource(R.string.intelligence_dashboard_model_name),
-            subtitle = bundledIntelligenceModelLabel(),
-            value = if (packageState.verifiedCurrent) stringResource(R.string.studio_aip_experts, AndroidFusionCore.EXPERTS) else null)
-        RowDivider()
-        SettingsRow(
-            title = stringResource(R.string.studio_home_model_status),
-            subtitle = "ONNX FP32 · v${ApprovedRankingStore.VERSION} · ${NumberFormat.getIntegerInstance().format(ApprovedRankingStore.PARAMETERS)}",
-            value = stringResource(if (rankingReady) R.string.done else R.string.intelligence_no_data),
-        )
+        SettingsRow(title = stringResource(R.string.studio_refine_package_size),
+            value = Formatter.formatShortFileSize(context, AndroidFusionCore.ARCHIVE_BYTES))
         RowDivider()
         SettingsRow(title = stringResource(R.string.studio_model_integrity),
-            value = stringResource(when {
-                auditing -> R.string.testing
-                failed -> R.string.failed
-                packageState.checking -> R.string.testing
-                packageState.failed && audit == null -> R.string.failed
-                packageState.verifiedCurrent && audit == null -> R.string.done
-                audit == null -> R.string.intelligence_no_data
-                audit?.assetValid == true -> R.string.done
-                else -> R.string.failed
-            }))
+            value = stringResource(integrityStatus),
+            subtitle = packageState.takeIf { it.verifiedCurrent }?.let { AndroidFusionCore.SHA256 },
+            subtitleMaxLines = Int.MAX_VALUE)
+        RowDivider()
+        SettingsRow(title = stringResource(R.string.studio_refine_precision), value = precision.takeIf { verifiedRoot != null } ?: unknown)
+        RowDivider()
+        SettingsRow(title = stringResource(R.string.studio_refine_last_inference), value = unknown)
+        RowDivider()
+        SettingsRow(title = stringResource(R.string.studio_model_capabilities),
+            subtitle = stringResource(R.string.studio_model_capabilities_note), subtitleMaxLines = Int.MAX_VALUE)
+        audit?.runtimeVersion?.let { runtime ->
+            RowDivider()
+            SettingsRow(title = stringResource(R.string.studio_refine_onnx_runtime), value = runtime)
+        }
         RowDivider()
         SettingsRow(
             icon = Icons.Rounded.GraphicEq,
             title = stringResource(R.string.test),
-            subtitle = stringResource(R.string.intelligence_dashboard_diagnostics),
             enabled = !auditing,
             value = if (auditing) stringResource(R.string.testing) else null,
             onClick = {
@@ -171,6 +213,7 @@ internal fun StudioAuditPanel() {
                 scope.launch {
                     try {
                         audit = IntelligenceModelAudit.inspect(context.applicationContext)
+                        failed = audit?.assetValid != true
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (_: Exception) {
@@ -181,62 +224,96 @@ internal fun StudioAuditPanel() {
                 }
             },
         )
-        RowDivider()
-        SettingsRow(title = stringResource(R.string.studio_model_technical),
-            value = stringResource(if (expanded) R.string.less else R.string.more),
-            onClick = { expanded = !expanded })
-        if (expanded) {
-        RowDivider()
-        SettingsRow(
-            title = stringResource(R.string.studio_model_metrics),
-            value = latency?.let { "${NumberFormat.getNumberInstance().format(it)} ms" }
-                ?: stringResource(R.string.intelligence_no_data),
-        )
-        audit?.let { result ->
-            RowDivider()
-            SettingsRow(
-                title = "SHA-256",
-                subtitle = result.sha256 ?: stringResource(R.string.intelligence_no_data),
-                value = stringResource(if (result.assetValid) R.string.done else R.string.failed),
-                subtitleMaxLines = Int.MAX_VALUE,
-            )
-            RowDivider()
-            SettingsRow(
-                title = "ONNX Runtime",
-                value = result.runtimeVersion ?: stringResource(R.string.intelligence_no_data),
-            )
-            RowDivider()
-            SettingsRow(title = stringResource(R.string.intelligence_dashboard_model_included),
-                value = result.installedBytes?.let { Formatter.formatShortFileSize(context, it) }
-                    ?: stringResource(R.string.intelligence_no_data))
+    }
+
+    StudioEngineCard(
+        title = stringResource(R.string.studio_refine_ranker),
+        reduceMotion = reduceMotion,
+        status = if (rankingReady) stringResource(R.string.studio_refine_verified) else unknown,
+    ) {
+        val installedBytes by produceState<Long?>(null, rankingReady, packageState.verifiedRoot) {
+            value = if (rankingReady) withContext(Dispatchers.IO) {
+                ApprovedRankingStore.file(context).length().takeIf { it > 0L }
+            } else null
         }
+        SettingsRow(title = stringResource(R.string.studio_aip_parameters),
+            value = number.format(ApprovedRankingStore.PARAMETERS))
+        RowDivider()
+        SettingsRow(title = stringResource(R.string.studio_refine_precision), value = stringResource(R.string.studio_refine_fp32))
+        RowDivider()
+        SettingsRow(title = stringResource(R.string.studio_refine_package_size),
+            value = installedBytes?.let { Formatter.formatShortFileSize(context, it) } ?: unknown)
+        RowDivider()
+        SettingsRow(title = stringResource(R.string.intelligence_profile_updated),
+            value = ranking.lastAnalysis?.let { time.format(Date(it.finishedAtMs)) } ?: unknown)
+        RowDivider()
+        SettingsRow(title = stringResource(R.string.studio_model_capabilities),
+            subtitle = stringResource(R.string.studio_refine_acoustic_ranking))
+    }
+}
+
+@Composable
+internal fun StudioEngineCard(
+    title: String,
+    status: String,
+    reduceMotion: Boolean,
+    content: @Composable () -> Unit,
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    SettingsGroup(topSpacing = 10.dp) {
+        SettingsRow(
+            icon = Icons.Rounded.GraphicEq,
+            title = title,
+            subtitle = status,
+            value = stringResource(if (expanded) R.string.less else R.string.more),
+            onClick = { expanded = !expanded },
+        )
+        if (reduceMotion) {
+            if (expanded) {
+                RowDivider()
+                content()
+            }
+        } else {
+            AnimatedVisibility(
+                visible = expanded,
+                enter = expandVertically(tween(200)) + fadeIn(tween(160)),
+                exit = shrinkVertically(tween(160)) + fadeOut(tween(120)),
+            ) {
+                Column {
+                    RowDivider()
+                    content()
+                }
+            }
         }
     }
 }
 
 /** Presentation-only copy of the current device resource restrictions; never changes the budget. */
 @Composable
-internal fun StudioModelPerformance() {
+internal fun StudioModelPerformance(visible: Boolean) {
     val context = LocalContext.current
     val enabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
     val mode by AppSettings.intelligencePerformance.collectAsStateWithLifecycle()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val reason by produceState<Int?>(null, enabled, mode, lifecycle) {
+    val reason by produceState<Int?>(null, enabled, mode, lifecycle, visible) {
+        if (!visible) return@produceState
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             while (true) {
-                val activity = context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as? ActivityManager
-                val power = context.getSystemService(android.content.Context.POWER_SERVICE) as? PowerManager
-                val memory = ActivityManager.MemoryInfo()
-                activity?.getMemoryInfo(memory)
-                value = when {
-                    !enabled -> R.string.intelligence_profile_training_paused
-                    memory.lowMemory -> R.string.studio_pause_memory
-                    power?.isPowerSaveMode == true -> R.string.studio_pause_battery
-                    Build.VERSION.SDK_INT >= 29 &&
-                        (power?.currentThermalStatus ?: 0) >= PowerManager.THERMAL_STATUS_SEVERE -> R.string.studio_pause_thermal
-                    mode == IntelligencePerformanceMode.REDUCED ||
-                        (mode == IntelligencePerformanceMode.AUTO && activity?.isLowRamDevice != false) -> R.string.intelligence_profile_training_limited
-                    else -> null
+                value = withContext(Dispatchers.IO) {
+                    val activity = context.getSystemService(android.content.Context.ACTIVITY_SERVICE) as? ActivityManager
+                    val power = context.getSystemService(android.content.Context.POWER_SERVICE) as? PowerManager
+                    val memory = ActivityManager.MemoryInfo()
+                    activity?.getMemoryInfo(memory)
+                    when {
+                        !enabled -> R.string.intelligence_profile_training_paused
+                        memory.lowMemory -> R.string.studio_pause_memory
+                        power?.isPowerSaveMode == true -> R.string.studio_pause_battery
+                        Build.VERSION.SDK_INT >= 29 &&
+                            (power?.currentThermalStatus ?: 0) >= PowerManager.THERMAL_STATUS_SEVERE -> R.string.studio_pause_thermal
+                        mode == IntelligencePerformanceMode.REDUCED ||
+                            (mode == IntelligencePerformanceMode.AUTO && activity?.isLowRamDevice != false) -> R.string.intelligence_profile_training_limited
+                        else -> null
+                    }
                 }
                 kotlinx.coroutines.delay(2000)
             }
@@ -249,14 +326,30 @@ internal fun StudioModelPerformance() {
     }
 }
 
-private data class StudioResourceSample(val slots: Int, val cpuCores: Double?, val pssBytes: Long?)
+private data class StudioResourceSample(
+    val slots: Int,
+    val slotLimit: Int,
+    val cpuCores: Double?,
+    val pssBytes: Long?,
+    val processThreads: Int?,
+)
 
 /** Shared compute reservations and separately labelled whole-process usage, sampled only while visible. */
 @Composable
-internal fun StudioResourcePanel() {
+internal fun StudioResourcePanel(visible: Boolean) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val samples by produceState<List<StudioResourceSample>>(emptyList(), lifecycle) {
+    val processing by AndroidFusionCore.isProcessing.collectAsStateWithLifecycle()
+    val duration by AndroidFusionCore.latencyMs.collectAsStateWithLifecycle()
+    val ranking by AcousticRankingActivity.state.collectAsStateWithLifecycle()
+    val locale = LocalConfiguration.current.locales[0]
+    val number = remember(locale) { NumberFormat.getIntegerInstance(locale) }
+    val percent = remember(locale) { NumberFormat.getPercentInstance(locale) }
+    val decimal = remember(locale) { NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1 } }
+    var inViewport by remember { mutableStateOf(false) }
+    val samples by produceState<List<StudioResourceSample>>(emptyList(), lifecycle, visible, inViewport) {
+        value = emptyList()
+        if (!visible || !inViewport) return@produceState
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var previousWall = SystemClock.elapsedRealtime()
             var previousCpu = Process.getElapsedCpuTime()
@@ -271,10 +364,18 @@ internal fun StudioResourcePanel() {
                     first = false
                     previousWall = nowWall
                     previousCpu = nowCpu
-                    val pss = withContext(Dispatchers.Default) {
-                        Debug.getPss().takeIf { it > 0L }?.times(1024L)
+                    val measured = withContext(Dispatchers.IO) {
+                        val pss = runCatching { Debug.getPss() }.getOrNull()?.takeIf { it > 0L }?.times(1024L)
+                        val threads = runCatching {
+                            File("/proc/self/status").useLines { lines ->
+                                lines.firstOrNull { it.startsWith("Threads:") }
+                                    ?.substringAfter(':')?.trim()?.toIntOrNull()?.takeIf { it > 0 }
+                            }
+                        }.getOrNull()
+                        StudioResourceSample(IntelligenceComputeBudget.reservedSlots(),
+                            IntelligenceComputeBudget.workerLimit(), cpu, pss, threads)
                     }
-                    value = (value + StudioResourceSample(IntelligenceComputeBudget.reservedSlots(), cpu, pss)).takeLast(20)
+                    value = (value + measured).takeLast(20)
                     kotlinx.coroutines.delay(3000)
                 }
             } finally {
@@ -283,28 +384,49 @@ internal fun StudioResourcePanel() {
         }
     }
     val sample = samples.lastOrNull()
-    val unknown = stringResource(R.string.intelligence_no_data)
-    SettingsGroup(header = stringResource(R.string.studio_resources), topSpacing = 12.dp) {
-        SettingsRow(title = stringResource(R.string.studio_reserved_slots),
-            value = sample?.let { "${it.slots} / ${IntelligenceComputeBudget.workerLimit()}" } ?: unknown)
-        RowDivider()
-        val cpuValues = samples.map { it.cpuCores }
-        val cpuScale = maxOf(1.0, cpuValues.filterNotNull().maxOrNull() ?: 0.0)
-        SettingsRow(title = stringResource(R.string.studio_process_cpu),
-            value = sample?.cpuCores?.let { NumberFormat.getPercentInstance().format(it) } ?: unknown)
-        StudioResourceTrend(cpuValues, cpuScale, NumberFormat.getPercentInstance().format(cpuScale), stringResource(R.string.studio_process_cpu))
-        RowDivider()
-        val ramValues = samples.map { it.pssBytes?.toDouble() }
-        val ramScale = maxOf(1.0, ramValues.filterNotNull().maxOrNull() ?: 0.0)
-        SettingsRow(title = stringResource(R.string.studio_process_ram),
-            value = sample?.pssBytes?.let { Formatter.formatShortFileSize(context, it) } ?: unknown)
-        StudioResourceTrend(ramValues, ramScale, Formatter.formatShortFileSize(context, ramScale.toLong()), stringResource(R.string.studio_process_ram))
-        RowDivider()
-        SettingsRow(title = stringResource(R.string.studio_resource_note), subtitleMaxLines = Int.MAX_VALUE)
+    val unknown = stringResource(R.string.song_info_unavailable)
+    val inMilliseconds: @Composable (Double?) -> String = { milliseconds ->
+        milliseconds?.let { stringResource(R.string.studio_refine_milliseconds, decimal.format(it)) } ?: unknown
+    }
+    Column(Modifier.onGloballyPositioned { inViewport = it.boundsInWindow().height > 0f }) {
+        SettingsGroup(header = stringResource(R.string.intelligence_studio_engine_status)) {
+            SettingsRow(title = stringResource(R.string.studio_refine_fusion),
+                value = stringResource(if (processing) R.string.studio_refine_processing else R.string.status_idle))
+            RowDivider()
+            SettingsRow(title = stringResource(R.string.studio_refine_fusion_duration), value = inMilliseconds(duration))
+            RowDivider()
+            SettingsRow(title = stringResource(R.string.studio_refine_acoustic_duration), value = inMilliseconds(ranking.lastAnalysis?.durationMs))
+            RowDivider()
+            SettingsRow(title = stringResource(R.string.studio_refine_ranker_latency), value = unknown)
+            RowDivider()
+            SettingsRow(title = stringResource(R.string.studio_refine_ai_ram), value = unknown)
+            RowDivider()
+            SettingsRow(title = stringResource(R.string.studio_reserved_slots),
+                value = sample?.let {
+                    stringResource(R.string.studio_refine_slots, number.format(it.slots), number.format(it.slotLimit))
+                } ?: unknown)
+        }
+        SettingsGroup(header = stringResource(R.string.studio_resources)) {
+            val cpuValues = samples.map { it.cpuCores }
+            val cpuScale = maxOf(1.0, cpuValues.filterNotNull().maxOrNull() ?: 0.0)
+            SettingsRow(title = stringResource(R.string.studio_process_cpu),
+                value = sample?.cpuCores?.let { percent.format(it) } ?: unknown)
+            StudioResourceTrend(cpuValues, cpuScale, percent.format(cpuScale), stringResource(R.string.studio_process_cpu))
+            RowDivider()
+            val ramValues = samples.map { it.pssBytes?.toDouble() }
+            val ramScale = maxOf(1.0, ramValues.filterNotNull().maxOrNull() ?: 0.0)
+            SettingsRow(title = stringResource(R.string.studio_process_ram),
+                value = sample?.pssBytes?.let { Formatter.formatShortFileSize(context, it) } ?: unknown)
+            StudioResourceTrend(ramValues, ramScale, Formatter.formatShortFileSize(context, ramScale.toLong()), stringResource(R.string.studio_process_ram))
+            RowDivider()
+            SettingsRow(title = stringResource(R.string.studio_refine_process_threads),
+                value = sample?.processThreads?.let { number.format(it) } ?: unknown)
+            RowDivider()
+            SettingsRow(title = stringResource(R.string.studio_resource_note), subtitleMaxLines = Int.MAX_VALUE)
+        }
     }
 }
 
-/** A bounded, in-memory history of actual foreground samples; missing points are not interpolated. */
 @Composable
 private fun StudioResourceTrend(values: List<Double?>, scale: Double, ceilingLabel: String, label: String) {
     if (values.count { it != null } < 2) return

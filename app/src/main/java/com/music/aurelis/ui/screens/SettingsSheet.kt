@@ -5,6 +5,12 @@
 
 package com.music.aurelis.ui.screens
 
+import com.music.aurelis.ui.components.lightweightLiquidGlass
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import com.music.aurelis.ui.icons.SfIcons
 import com.music.aurelis.wear.WatchInstaller
 import android.content.Context
@@ -201,6 +207,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
+import com.music.aurelis.data.lyrics.LyricsSource
+import com.music.aurelis.ui.LyricsProviderState
+import kotlinx.coroutines.flow.StateFlow
 import java.util.Locale
 
 /**
@@ -249,6 +258,9 @@ fun SettingsScreen(
     /** Opens a choice with more options than its row can show, as a page. */
     onOpenChoice: (SettingsChoiceKind) -> Unit = {},
     onClose: () -> Unit = {},
+    visible: Boolean = true,
+    lyricsProviderStates: StateFlow<Map<LyricsSource, LyricsProviderState>>? = null,
+    lyricsSource: StateFlow<LyricsSource?>? = null,
 ) {
     val context = LocalContext.current
     val uiResources = LocalResources.current
@@ -329,12 +341,9 @@ fun SettingsScreen(
     val intelligenceEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
     val modelReady by ApprovedRankingStore.verifiedInstallation.collectAsStateWithLifecycle()
     LaunchedEffect(context.applicationContext) { ApprovedRankingStore.refresh(context.applicationContext) }
-    val intelligenceHome by AppSettings.intelligenceHome.collectAsStateWithLifecycle()
-    val intelligenceLibrary by AppSettings.intelligenceLibrary.collectAsStateWithLifecycle()
     val intelligenceAutoplay by AppSettings.intelligenceAutoplay.collectAsStateWithLifecycle()
     val autoplayEnabled by AppSettings.autoplay.collectAsStateWithLifecycle()
     val intelligencePerformance by AppSettings.intelligencePerformance.collectAsStateWithLifecycle()
-    val intelligenceOnlineDiscovery by AppSettings.intelligenceOnlineDiscovery.collectAsStateWithLifecycle()
     val learned by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
     val aiDiagnostics by IntelligenceMemory.diagnostics.collectAsStateWithLifecycle()
     var confirmClearIntelligence by remember { mutableStateOf(false) }
@@ -342,14 +351,14 @@ fun SettingsScreen(
     var intelligencePage by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(null) }
     var intelligenceLearningParent by rememberSaveable { mutableStateOf(IntelligenceSettingsPage.PROFILE) }
     var intelligencePlaybackParent by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(null) }
+    var intelligenceTechnicalParent by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(IntelligenceSettingsPage.ADVANCED) }
     var intelligencePrivacyParent by rememberSaveable { mutableStateOf<IntelligenceSettingsPage?>(null) }
     val displayedDestination = intelligencePage
-    // Studio Home is a destination too. Never reuse the settings/search offset.
-    val intelligenceDetailScroll = key(section, displayedDestination) { rememberScrollState() }
-    LaunchedEffect(section, displayedDestination) {
-        if (section == SettingsCategory.INTELLIGENCE || displayedDestination != null) {
-            intelligenceDetailScroll.scrollTo(0)
-        }
+    val intelligenceDetailScroll = key(section) {
+        val destinations = listOf(null) + IntelligenceSettingsPage.entries
+        destinations.associateWith { destination ->
+            key(destination) { rememberScrollState() }
+        }.getValue(displayedDestination)
     }
     val aiState = when {
         aiDiagnostics.storageError -> R.string.intelligence_storage_error
@@ -359,8 +368,9 @@ fun SettingsScreen(
     }
     val closeIntelligencePage: () -> Unit = {
         intelligencePage = when (intelligencePage) {
-            IntelligenceSettingsPage.DIAGNOSTICS, IntelligenceSettingsPage.RESOURCES,
-            IntelligenceSettingsPage.MODEL_DETAILS -> IntelligenceSettingsPage.ADVANCED
+            IntelligenceSettingsPage.DIAGNOSTICS -> IntelligenceSettingsPage.ADVANCED
+            IntelligenceSettingsPage.RESOURCES, IntelligenceSettingsPage.MODEL_DETAILS -> intelligenceTechnicalParent
+            IntelligenceSettingsPage.MEMORY -> IntelligenceSettingsPage.PROFILE
             IntelligenceSettingsPage.LEARNING -> intelligenceLearningParent
             IntelligenceSettingsPage.PRIVACY -> intelligencePrivacyParent
             IntelligenceSettingsPage.AUTOPLAY, IntelligenceSettingsPage.AUTOMIX -> intelligencePlaybackParent
@@ -633,12 +643,16 @@ fun SettingsScreen(
 
     val lightSettingsMotion = glassPerformance || reduceDynamicBlur
     val showIntelligenceNav = section == SettingsCategory.INTELLIGENCE
+    val studioVisible = visible && showIntelligenceNav
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val initialStudioMotion = remember(studioVisible, intelligencePerformance) {
+        studioVisible && IntelligenceBudget.resolve(context, intelligencePerformance).examples > 0
+    }
     val studioMotionAllowed by produceState(
-        initialValue = showIntelligenceNav && IntelligenceBudget.resolve(context, intelligencePerformance).examples > 0,
-        showIntelligenceNav, intelligencePerformance, lifecycle,
+        initialValue = initialStudioMotion,
+        studioVisible, intelligencePerformance, lifecycle,
     ) {
-        if (!showIntelligenceNav) {
+        if (!studioVisible) {
             value = false
             return@produceState
         }
@@ -653,7 +667,8 @@ fun SettingsScreen(
             }
         }
     }
-    val studioReduceMotion = reduceAnimation || lightSettingsMotion || !studioMotionAllowed
+    val studioReduceMotion = !studioVisible || reduceAnimation || lightSettingsMotion || !studioMotionAllowed ||
+        !android.animation.ValueAnimator.areAnimatorsEnabled()
     val pageMotionReduced = reduceAnimation || (showIntelligenceNav && studioReduceMotion)
     val entrance = remember(section, displayedDestination, pageMotionReduced, lightSettingsMotion) {
         Animatable(if (pageMotionReduced) 1f else 0f)
@@ -663,7 +678,7 @@ fun SettingsScreen(
     }
     val intelligenceNavHaze = remember(section, displayedDestination) { HazeState() }
     val pageTitle = displayedDestination?.title ?: when (section) {
-        SettingsCategory.INTELLIGENCE -> R.string.studio_home_title
+        SettingsCategory.INTELLIGENCE -> R.string.studio_refine_overview
         else -> section?.title ?: R.string.settings
     }
     SettingsPageLayout(
@@ -678,8 +693,8 @@ fun SettingsScreen(
         } else Modifier,
         footer = {
             if (showIntelligenceNav) {
-                IntelligenceHubNavigation(displayedDestination, intelligenceNavHaze, intelligenceLearningParent,
-                    intelligencePlaybackParent, intelligencePrivacyParent) { next ->
+                IntelligenceHubNavigation(displayedDestination, intelligenceNavHaze,
+                    intelligencePlaybackParent, intelligencePrivacyParent, intelligenceTechnicalParent) { next ->
                     intelligencePage = next
                 }
             }
@@ -693,7 +708,8 @@ fun SettingsScreen(
     ) {
         when (displayedDestination) {
             IntelligenceSettingsPage.ACTIVITY -> {
-                StudioActivityContent(aiDiagnostics, studioReduceMotion,
+                StudioActivityContent(
+                    aiDiagnostics, studioReduceMotion, lyricsProviderStates, lyricsSource,
                     onAutoMix = {
                         intelligencePlaybackParent = IntelligenceSettingsPage.ACTIVITY
                         intelligencePage = IntelligenceSettingsPage.AUTOMIX
@@ -705,6 +721,7 @@ fun SettingsScreen(
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.MEMORY -> {
+                StudioMemorySources()
                 StudioMemoryExplorer(learned)
                 StudioMemoryOverview(learned, studioReduceMotion) {
                     intelligenceLearningParent = IntelligenceSettingsPage.MEMORY
@@ -744,8 +761,14 @@ fun SettingsScreen(
             IntelligenceSettingsPage.ADVANCED -> {
                 StudioEngineLinks(
                     onDiagnostics = { intelligencePage = IntelligenceSettingsPage.DIAGNOSTICS },
-                    onResources = { intelligencePage = IntelligenceSettingsPage.RESOURCES },
-                    onModelDetails = { intelligencePage = IntelligenceSettingsPage.MODEL_DETAILS },
+                    onResources = {
+                        intelligenceTechnicalParent = IntelligenceSettingsPage.ADVANCED
+                        intelligencePage = IntelligenceSettingsPage.RESOURCES
+                    },
+                    onModelDetails = {
+                        intelligenceTechnicalParent = IntelligenceSettingsPage.ADVANCED
+                        intelligencePage = IntelligenceSettingsPage.MODEL_DETAILS
+                    },
                     onPrivacy = {
                         intelligencePrivacyParent = IntelligenceSettingsPage.ADVANCED
                         intelligencePage = IntelligenceSettingsPage.PRIVACY
@@ -759,15 +782,7 @@ fun SettingsScreen(
                         intelligencePage = IntelligenceSettingsPage.AUTOMIX
                     },
                 )
-                StudioModelOverview(modelReady, aiState, studioReduceMotion, showCapabilities = false)
-                StreamIntelligenceStatusCard(studioReduceMotion)
-                IntelligenceAdvancedContent(
-                    enabled = intelligenceEnabled,
-                    personalizeHome = intelligenceHome,
-                    personalizeLibrary = intelligenceLibrary,
-                    online = intelligenceOnlineDiscovery,
-                    performance = intelligencePerformance,
-                )
+                IntelligenceControlPanel(enabled = intelligenceEnabled, autoplayEnabled = autoplayEnabled)
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.PRIVACY -> {
@@ -776,13 +791,13 @@ fun SettingsScreen(
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.RESOURCES -> {
-                StudioResourcePanel()
-                StudioModelPerformance()
+                StudioResourcePanel(visible)
+                StudioModelPerformance(visible)
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.MODEL_DETAILS -> {
-                StudioAuditPanel()
-                StudioModelOverview(modelReady, aiState, studioReduceMotion)
+                StudioAuditPanel(studioReduceMotion)
+                StreamIntelligenceStatusCard(studioReduceMotion)
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.LEARNING -> {
@@ -1265,28 +1280,20 @@ fun SettingsScreen(
         if (shows(SettingsCategory.INTELLIGENCE)) {
             val title = stringResource(R.string.intelligence_title)
             if (section == SettingsCategory.INTELLIGENCE) {
-                IntelligenceControlPanel(
+                IntelligenceOverview(
                     snapshot = learned,
-                    diagnostics = aiDiagnostics,
-                    state = aiState,
-                    modelReady = modelReady,
                     enabled = intelligenceEnabled,
-                    autoplayEnabled = autoplayEnabled,
+                    modelReady = modelReady,
                     reduceMotion = studioReduceMotion,
-                    onMemory = { intelligencePage = IntelligenceSettingsPage.MEMORY },
+                    onProfile = { intelligencePage = IntelligenceSettingsPage.PROFILE },
                     onActivity = { intelligencePage = IntelligenceSettingsPage.ACTIVITY },
-                    onAutoPlay = {
-                        intelligencePlaybackParent = null
-                        intelligencePage = IntelligenceSettingsPage.AUTOPLAY
+                    onResources = {
+                        intelligenceTechnicalParent = null
+                        intelligencePage = IntelligenceSettingsPage.RESOURCES
                     },
-                    onAutoMix = {
-                        intelligencePlaybackParent = null
-                        intelligencePage = IntelligenceSettingsPage.AUTOMIX
-                    },
-                    onModel = { intelligencePage = IntelligenceSettingsPage.ADVANCED },
-                    onPrivacy = {
-                        intelligencePrivacyParent = null
-                        intelligencePage = IntelligenceSettingsPage.PRIVACY
+                    onModel = {
+                        intelligenceTechnicalParent = null
+                        intelligencePage = IntelligenceSettingsPage.MODEL_DETAILS
                     },
                 )
                 return@SettingsPageLayout
@@ -3155,12 +3162,17 @@ internal fun SettingsGroup(
         Spacer(Modifier.height(topSpacing))
     }
     val sheetStyle = LocalSettingsSheetStyle.current
+    val color = MaterialTheme.colorScheme.surfaceVariant
+    val surface = if (LocalStudioSettings.current) {
+        Modifier.lightweightLiquidGlass(SettingsCardShape, color)
+    } else {
+        Modifier.clip(if (sheetStyle) SettingsCardShape else GroupShape).background(color)
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = GROUP_INSET)
-            .clip(if (sheetStyle) SettingsCardShape else GroupShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .then(surface),
     ) {
         content()
     }
@@ -3215,11 +3227,21 @@ internal fun SettingsRow(
     trailing: (@Composable () -> Unit)? = null,
     iconTint: Color = MaterialTheme.colorScheme.onBackground,
     subtitleMaxLines: Int = 5,
+    checked: Boolean? = null,
 ) {
+    val studio = LocalStudioSettings.current
+    val stackedValue = studio && trailing == null && value != null &&
+        (LocalDensity.current.fontScale >= 1.25f || LocalConfiguration.current.screenWidthDp < 350)
+    val interaction = when {
+        onClick == null -> Modifier
+        checked != null -> Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch) { onClick() }
+        enabled -> Modifier.clickable(onClick = onClick)
+        else -> Modifier
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (onClick != null && enabled) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(interaction)
             .alpha(if (enabled) 1f else 0.45f)
             .heightIn(min = 52.dp)
             .padding(horizontal = ROW_INSET, vertical = 12.dp),
@@ -3249,8 +3271,9 @@ internal fun SettingsRow(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    modifier = if (studio && badge != null) Modifier.weight(1f, fill = false) else Modifier,
+                    maxLines = if (studio) Int.MAX_VALUE else 1,
+                    overflow = if (studio) TextOverflow.Clip else TextOverflow.Ellipsis,
                 )
                 if (badge != null) {
                     Spacer(Modifier.width(8.dp))
@@ -3267,21 +3290,25 @@ internal fun SettingsRow(
                     maxLines = subtitleMaxLines,
                 )
             }
+            if (stackedValue && value != null) {
+                Text(value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         Spacer(Modifier.width(12.dp))
         if (trailing != null) {
             trailing()
         } else if (value != null || onClick != null) {
-            if (value != null) {
+            if (value != null && !stackedValue) {
                 Text(
                     text = value,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
+                    modifier = if (studio) Modifier.widthIn(max = 132.dp) else Modifier,
+                    maxLines = if (studio) Int.MAX_VALUE else 1,
                 )
                 Spacer(Modifier.width(4.dp))
             }
-            Chevron()
+            if (!studio || onClick != null) Chevron()
         }
     }
 }

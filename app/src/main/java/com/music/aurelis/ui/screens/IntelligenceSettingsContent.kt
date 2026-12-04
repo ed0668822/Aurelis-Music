@@ -3,6 +3,18 @@
 
 package com.music.aurelis.ui.screens
 
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInWindow
+import com.music.aurelis.playback.smart.AcousticRankingActivity
+import com.music.aurelis.ui.components.lightweightLiquidGlass
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
+import com.music.aurelis.ui.theme.rememberArtworkPalette
+import kotlinx.coroutines.flow.StateFlow
+import com.music.aurelis.ui.LyricsProviderState
+import com.music.aurelis.data.lyrics.LyricsSource
+import androidx.compose.foundation.layout.heightIn
 import android.text.format.Formatter
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -95,7 +107,6 @@ import com.music.aurelis.intelligence.IntelligenceCore
 import com.music.aurelis.intelligence.IntelligenceWorker
 import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.intelligence.IntelligenceProfileFacts
-import com.music.aurelis.intelligence.IntelligencePerformanceMode
 import com.music.aurelis.intelligence.IntelligenceSnapshot
 import com.music.aurelis.intelligence.IntelligenceTasteSummary
 import com.music.aurelis.intelligence.NeuralPreferenceModel
@@ -126,7 +137,7 @@ internal enum class IntelligenceSettingsPage(val title: Int) {
     MEMORY(R.string.intelligence_memory_storage),
     PROFILE(R.string.intelligence_profile_title),
     LEARNING(R.string.intelligence_studio_learning_signals),
-    ADVANCED(R.string.intelligence_v2_model),
+    ADVANCED(R.string.studio_refine_control),
     RESOURCES(R.string.studio_resources),
     MODEL_DETAILS(R.string.studio_model_technical),
     PRIVACY(R.string.intelligence_privacy),
@@ -357,9 +368,12 @@ private sealed interface ProfileReplayState {
 @Composable
 private fun MusicProfileReplay(reduceMotion: Boolean, onReplay: () -> Unit) {
     var period by rememberSaveable { mutableStateOf(ReplayPeriod.ALL_TIME) }
-    val periodLabel = stringResource(
-        if (period == ReplayPeriod.ALL_TIME) R.string.replay_period_lifetime else R.string.this_month,
-    )
+    val periodLabel = stringResource(when (period) {
+        ReplayPeriod.THIS_WEEK -> R.string.replay_period_weekly
+        ReplayPeriod.THIS_MONTH -> R.string.this_month
+        ReplayPeriod.THIS_YEAR -> R.string.replay_period_yearly
+        ReplayPeriod.ALL_TIME -> R.string.replay_period_lifetime
+    })
     val state by produceState<ProfileReplayState>(ProfileReplayState.Loading, period) {
         value = ProfileReplayState.Loading
         try {
@@ -375,9 +389,7 @@ private fun MusicProfileReplay(reduceMotion: Boolean, onReplay: () -> Unit) {
         SettingsRow(
             title = stringResource(R.string.studio_profile_period),
             value = periodLabel,
-            onClick = {
-                period = if (period == ReplayPeriod.ALL_TIME) ReplayPeriod.THIS_MONTH else ReplayPeriod.ALL_TIME
-            },
+            onClick = { period = ReplayPeriod.entries[(period.ordinal + 1) % ReplayPeriod.entries.size] },
         )
         RowDivider()
         if (state == ProfileReplayState.Loading) {
@@ -409,13 +421,14 @@ private fun MusicProfileReplay(reduceMotion: Boolean, onReplay: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            val palette = rememberArtworkPalette(replay.artists.firstOrNull()?.artworkUrl)
             if (replay.artists.isNotEmpty()) {
                 RowDivider()
-                MusicProfileChart(stringResource(R.string.top_artists), replay.artists, reduceMotion)
+                MusicProfileChart(stringResource(R.string.top_artists), replay.artists, reduceMotion, palette.accent)
             }
             if (replay.albums.isNotEmpty()) {
                 RowDivider()
-                MusicProfileChart(stringResource(R.string.top_albums), replay.albums, reduceMotion)
+                MusicProfileChart(stringResource(R.string.top_albums), replay.albums, reduceMotion, palette.accent)
             }
             if (replay.songs.isNotEmpty()) {
                 RowDivider()
@@ -424,7 +437,7 @@ private fun MusicProfileReplay(reduceMotion: Boolean, onReplay: () -> Unit) {
                         RankedEntry(song.title, song.artist, null, null, millis, plays)
                     }
                 }
-                MusicProfileChart(stringResource(R.string.top_songs), songs, reduceMotion)
+                MusicProfileChart(stringResource(R.string.top_songs), songs, reduceMotion, palette.accent)
             }
             val context = LocalContext.current
             val hours = remember(context, replay.hourOfDay) {
@@ -440,11 +453,11 @@ private fun MusicProfileReplay(reduceMotion: Boolean, onReplay: () -> Unit) {
             }
             if (hours.isNotEmpty()) {
                 RowDivider()
-                MusicProfileChart(stringResource(R.string.studio_memory_hours), hours, reduceMotion)
+                MusicProfileChart(stringResource(R.string.studio_memory_hours), hours, reduceMotion, palette.accent)
             }
             if (replay.genres.isNotEmpty()) {
                 RowDivider()
-                MusicProfileChart(stringResource(R.string.top_genres), replay.genres, reduceMotion)
+                MusicProfileChart(stringResource(R.string.top_genres), replay.genres, reduceMotion, palette.accent)
             }
             StudioReleaseEra(replay.songs)
             RowDivider()
@@ -458,16 +471,27 @@ private fun MusicProfileReplay(reduceMotion: Boolean, onReplay: () -> Unit) {
 }
 
 @Composable
-private fun MusicProfileChart(title: String, items: List<RankedEntry>, reduceMotion: Boolean) {
-    val progress = remember(items, reduceMotion) { Animatable(if (reduceMotion) 1f else 0f) }
-    LaunchedEffect(progress) {
-        if (!reduceMotion) progress.animateTo(1f, tween(420, easing = androidx.compose.animation.core.LinearEasing))
+private fun MusicProfileChart(
+    title: String,
+    items: List<RankedEntry>,
+    reduceMotion: Boolean,
+    accent: Color,
+) {
+    var visible by remember { mutableStateOf(false) }
+    val progress = remember(items) { Animatable(if (reduceMotion) 1f else 0f) }
+    LaunchedEffect(progress, visible, reduceMotion) {
+        if (reduceMotion) {
+            progress.snapTo(1f)
+        } else if (visible && progress.value < 1f) {
+            progress.animateTo(1f, tween(320))
+        }
     }
     val best = items.take(5)
     val maximum = best.maxOfOrNull { it.ms }?.coerceAtLeast(1L) ?: 1L
     val colors = MaterialTheme.colorScheme
     Column(
-        Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 14.dp),
+        Modifier.fillMaxWidth().onGloballyPositioned { visible = it.boundsInWindow().height > 0f }
+            .padding(horizontal = ROW_INSET, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
@@ -477,12 +501,11 @@ private fun MusicProfileChart(title: String, items: List<RankedEntry>, reduceMot
             Column(
                 modifier = if (showsDetails) Modifier.clickable(role = Role.Button) {
                     selected = if (selected == index) -1 else index
-                }.padding(vertical = 6.dp) else Modifier,
+                }.heightIn(min = 48.dp).padding(vertical = 6.dp) else Modifier,
                 verticalArrangement = Arrangement.spacedBy(5.dp),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(entry.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(entry.title, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
                     Text(
                         profileDuration(entry.ms),
                         color = colors.onSurfaceVariant,
@@ -492,10 +515,10 @@ private fun MusicProfileChart(title: String, items: List<RankedEntry>, reduceMot
                 }
                 val fraction = (entry.ms.toDouble() / maximum).coerceIn(0.0, 1.0).toFloat()
                 Canvas(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp))) {
-                    drawRect(colors.primary.copy(alpha = .12f))
+                    drawRect(accent.copy(alpha = .12f))
                     val delay = index * .10f
                     val sweep = if (reduceMotion) 1f else ((progress.value - delay) / (1f - delay)).coerceIn(0f, 1f)
-                    drawRect(colors.primary.copy(alpha = .82f), size = Size(size.width * fraction * sweep, size.height))
+                    drawRect(accent.copy(alpha = .82f), size = Size(size.width * fraction * sweep, size.height))
                 }
                 if (selected == index) {
                     val details = listOfNotNull(
@@ -690,12 +713,10 @@ internal fun StudioEngineLinks(
     val resources = stringResource(R.string.studio_resources)
     val technical = stringResource(R.string.studio_model_technical)
     val privacy = stringResource(R.string.intelligence_privacy)
-    val autoPlay = stringResource(R.string.intelligence_autoplay_title)
-    val autoMix = stringResource(R.string.smart_mix_title)
     SettingsGroup(topSpacing = 12.dp) {
         Row(Modifier.fillMaxWidth()) {
-            EngineLink(autoPlay, onAutoPlay, Modifier.weight(1f))
-            EngineLink(autoMix, onAutoMix, Modifier.weight(1f))
+            EngineLink(stringResource(R.string.intelligence_autoplay_title), onAutoPlay, Modifier.weight(1f))
+            EngineLink(stringResource(R.string.smart_mix_title), onAutoMix, Modifier.weight(1f))
         }
         RowDivider()
         Row(Modifier.fillMaxWidth()) {
@@ -715,60 +736,6 @@ private fun EngineLink(label: String, onClick: () -> Unit, modifier: Modifier) {
     TextButton(onClick = onClick, modifier = modifier.semantics { contentDescription = label }) {
         Text(label, textAlign = TextAlign.Center)
     }
-}
-
-@Composable
-internal fun IntelligenceAdvancedContent(
-    enabled: Boolean,
-    personalizeHome: Boolean,
-    personalizeLibrary: Boolean,
-    online: Boolean,
-    performance: IntelligencePerformanceMode,
-) {
-    SettingsGroup(header = stringResource(R.string.intelligence_personalization), topSpacing = 12.dp) {
-        SettingsRow(
-            icon = Icons.Rounded.LibraryMusic, title = stringResource(R.string.intelligence_home),
-            subtitle = stringResource(R.string.intelligence_home_description), enabled = enabled,
-            trailing = {
-                IosSwitch(checked = personalizeHome, enabled = enabled, onCheckedChange = AppSettings::setIntelligenceHome)
-            },
-            onClick = if (enabled) ({ AppSettings.setIntelligenceHome(!personalizeHome) }) else null,
-        )
-        RowDivider()
-        SettingsRow(
-            icon = Icons.Rounded.LibraryMusic, title = stringResource(R.string.intelligence_library_order),
-            subtitle = stringResource(R.string.intelligence_library_order_description), enabled = enabled,
-            trailing = {
-                IosSwitch(checked = personalizeLibrary, enabled = enabled, onCheckedChange = AppSettings::setIntelligenceLibrary)
-            },
-            onClick = if (enabled) ({ AppSettings.setIntelligenceLibrary(!personalizeLibrary) }) else null,
-        )
-        RowDivider()
-        SettingsRow(
-            icon = Icons.Rounded.AutoAwesome, title = stringResource(R.string.intelligence_online),
-            subtitle = stringResource(R.string.intelligence_online_description), enabled = enabled,
-            subtitleMaxLines = Int.MAX_VALUE,
-            trailing = { IosSwitch(checked = online, enabled = enabled, onCheckedChange = AppSettings::setIntelligenceOnlineDiscovery) },
-            onClick = if (enabled) ({ AppSettings.setIntelligenceOnlineDiscovery(!online) }) else null,
-        )
-    }
-    SettingsGroup {
-        SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.intelligence_performance),
-            subtitle = stringResource(R.string.intelligence_performance_description), enabled = enabled)
-        SegmentedControl(
-            options = listOf(
-                stringResource(R.string.intelligence_mode_auto),
-                stringResource(R.string.intelligence_mode_reduced),
-                stringResource(R.string.intelligence_mode_balanced),
-                stringResource(R.string.intelligence_mode_maximum),
-            ),
-            selectedIndex = performance.ordinal,
-            onSelect = { AppSettings.setIntelligencePerformance(IntelligencePerformanceMode.entries[it]) },
-            enabled = enabled,
-            modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
-        )
-    }
-
 }
 
 @Composable
@@ -896,7 +863,7 @@ internal fun IntelligenceDiagnosticsContent(
             subtitleMaxLines = Int.MAX_VALUE)
     }
     if (!learningOnly) {
-        StudioAuditPanel()
+        StudioAuditPanel(reduceMotion)
         val autoPlay by AppSettings.autoplay.collectAsStateWithLifecycle()
         val autoMix by AppSettings.smartFadeEnabled.collectAsStateWithLifecycle()
         val mixing by AppSettings.smartMixInProgress.collectAsStateWithLifecycle()
@@ -937,34 +904,31 @@ internal fun IntelligenceDiagnosticsContent(
 internal fun IntelligenceHubNavigation(
     page: IntelligenceSettingsPage?,
     hazeState: HazeState,
-    learningParent: IntelligenceSettingsPage = IntelligenceSettingsPage.PROFILE,
     playbackParent: IntelligenceSettingsPage? = null,
     privacyParent: IntelligenceSettingsPage? = null,
+    technicalParent: IntelligenceSettingsPage? = IntelligenceSettingsPage.ADVANCED,
     onSelect: (IntelligenceSettingsPage?) -> Unit,
 ) {
     val destinations = remember {
-        listOf(null, IntelligenceSettingsPage.ACTIVITY, IntelligenceSettingsPage.MEMORY,
-            IntelligenceSettingsPage.PROFILE, IntelligenceSettingsPage.ADVANCED)
+        listOf(null, IntelligenceSettingsPage.ACTIVITY, IntelligenceSettingsPage.PROFILE, IntelligenceSettingsPage.ADVANCED)
     }
-    val home = stringResource(R.string.home)
+    val overview = stringResource(R.string.studio_refine_overview)
     val profile = stringResource(R.string.intelligence_v2_profile)
     val activity = stringResource(R.string.activity)
-    val memory = stringResource(R.string.intelligence_memory_storage)
-    val model = stringResource(R.string.intelligence_v2_model)
-    val tabs = remember(home, profile, activity, memory, model) {
+    val control = stringResource(R.string.studio_refine_control)
+    val tabs = remember(overview, profile, activity, control) {
         listOf(
-            BottomTab(home, Icons.Rounded.AutoAwesome),
+            BottomTab(overview, Icons.Rounded.AutoAwesome),
             BottomTab(activity, Icons.Rounded.BarChart),
-            BottomTab(memory, Icons.Rounded.Memory),
             BottomTab(profile, Icons.Rounded.Person),
-            BottomTab(model, Icons.Rounded.GraphicEq),
+            BottomTab(control, Icons.Rounded.Tune),
         )
     }
     val selectedPage = when (page) {
-        IntelligenceSettingsPage.DIAGNOSTICS, IntelligenceSettingsPage.RESOURCES,
-        IntelligenceSettingsPage.MODEL_DETAILS -> IntelligenceSettingsPage.ADVANCED
+        IntelligenceSettingsPage.DIAGNOSTICS -> IntelligenceSettingsPage.ADVANCED
+        IntelligenceSettingsPage.RESOURCES, IntelligenceSettingsPage.MODEL_DETAILS -> technicalParent
         IntelligenceSettingsPage.PRIVACY -> privacyParent
-        IntelligenceSettingsPage.LEARNING -> learningParent
+        IntelligenceSettingsPage.MEMORY, IntelligenceSettingsPage.LEARNING -> IntelligenceSettingsPage.PROFILE
         IntelligenceSettingsPage.AUTOPLAY, IntelligenceSettingsPage.AUTOMIX -> playbackParent
         else -> page
     }
@@ -973,7 +937,35 @@ internal fun IntelligenceHubNavigation(
         if (index in destinations.indices) onSelect(destinations[index])
     }
 
-    if (LocalLiquidGlassEnabled.current && isGlassSupported()) {
+    val needsWrappedLabels = LocalDensity.current.fontScale >= 1.3f ||
+        LocalConfiguration.current.screenWidthDp < 320
+    if (needsWrappedLabels) {
+        val colors = MaterialTheme.colorScheme
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
+                .lightweightLiquidGlass(RoundedCornerShape(20.dp), colors.surfaceVariant)
+                .selectableGroup(),
+        ) {
+            tabs.chunked(2).forEachIndexed { row, items ->
+                Row(Modifier.fillMaxWidth()) {
+                    items.forEachIndexed { column, tab ->
+                        val index = row * 2 + column
+                        val selected = index == selectedIndex
+                        Box(
+                            Modifier.weight(1f).heightIn(min = 48.dp)
+                                .selectable(selected = selected, role = Role.Tab) { selectTab(index) }
+                                .background(if (selected) colors.primaryContainer else Color.Transparent)
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(tab.label, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center,
+                                color = if (selected) colors.onPrimaryContainer else colors.onSurface)
+                        }
+                    }
+                }
+            }
+        }
+    } else if (LocalLiquidGlassEnabled.current && isGlassSupported()) {
         GlassNavBar(
             tabs = tabs,
             selectedIndex = selectedIndex,
@@ -1045,7 +1037,7 @@ private fun StudioEmblem(active: Boolean, reduceMotion: Boolean, memoryRevision:
 private data class StudioMetric(val label: Int, val value: Long?)
 
 @Composable
-private fun StudioAnimatedCount(value: Long, reduceMotion: Boolean, number: NumberFormat) {
+internal fun StudioAnimatedCount(value: Long, reduceMotion: Boolean, number: NumberFormat) {
     // Float interpolation is exact enough for ordinary counters; preserve large Long values.
     if (reduceMotion || value !in 0L..1_000_000L) {
         Text(number.format(value), style = MaterialTheme.typography.headlineMedium)
@@ -1056,41 +1048,24 @@ private fun StudioAnimatedCount(value: Long, reduceMotion: Boolean, number: Numb
 }
 
 @Composable
-private fun studioCardEntrance(index: Int, reduceMotion: Boolean): Modifier {
-    val entrance = remember(reduceMotion) { Animatable(if (reduceMotion) 1f else 0f) }
-    LaunchedEffect(entrance) {
-        if (!reduceMotion) entrance.animateTo(1f, tween(260, delayMillis = index.coerceIn(0, 4) * 40,
-            easing = LinearOutSlowInEasing))
-    }
-    return if (reduceMotion) Modifier else Modifier.graphicsLayer {
-        alpha = .82f + .18f * entrance.value
-        translationY = (1f - entrance.value) * 8.dp.toPx()
-        scaleX = .985f + .015f * entrance.value
-        scaleY = .985f + .015f * entrance.value
-    }
-}
-
-@Composable
 private fun StudioMetricGrid(metrics: List<StudioMetric>, onClick: (() -> Unit)? = null, reduceMotion: Boolean = true) {
     val colors = MaterialTheme.colorScheme
     val number = remember { NumberFormat.getIntegerInstance() }
-    val unavailable = stringResource(R.string.intelligence_no_data)
-    val columns = if (LocalDensity.current.fontScale >= 1.4f) 1 else 2
+    val unavailable = stringResource(R.string.song_info_unavailable)
+    val columns = if (LocalDensity.current.fontScale >= 1.3f || LocalConfiguration.current.screenWidthDp < 320) 1 else 2
     Column(Modifier.fillMaxWidth().padding(horizontal = ROW_INSET, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        metrics.chunked(columns).forEachIndexed { rowIndex, pair ->
+        metrics.chunked(columns).forEach { pair ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                pair.forEachIndexed { columnIndex, metric ->
+                pair.forEach { metric ->
                     Column(
-                        Modifier.weight(1f).then(studioCardEntrance(rowIndex * columns + columnIndex, reduceMotion)).clip(RoundedCornerShape(14.dp))
-                            .background(colors.surfaceVariant)
+                        Modifier.weight(1f).lightweightLiquidGlass(RoundedCornerShape(14.dp), colors.surfaceVariant)
                             .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
                             .padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
                         if (metric.value != null) StudioAnimatedCount(metric.value, reduceMotion, number)
-                        else Text("—", style = MaterialTheme.typography.headlineMedium,
-                            modifier = Modifier.semantics { stateDescription = unavailable })
+                        else Text(unavailable, style = MaterialTheme.typography.bodyMedium)
                         Text(stringResource(metric.label), style = MaterialTheme.typography.bodySmall,
                             color = colors.onSurfaceVariant)
                     }
@@ -1176,6 +1151,23 @@ internal fun StudioMemoryOverview(snapshot: IntelligenceSnapshot, reduceMotion: 
 }
 
 @Composable
+internal fun StudioMemorySources() {
+    SettingsGroup(header = stringResource(R.string.intelligence_knowledge)) {
+        SettingsRow(title = stringResource(R.string.studio_refine_pretrained),
+            subtitle = stringResource(R.string.intelligence_model_bundled_description), subtitleMaxLines = Int.MAX_VALUE)
+        RowDivider()
+        SettingsRow(title = stringResource(R.string.studio_refine_local_learning),
+            subtitle = stringResource(R.string.intelligence_v2_coverage_note), subtitleMaxLines = Int.MAX_VALUE)
+        RowDivider()
+        SettingsRow(title = stringResource(R.string.studio_refine_preferences),
+            subtitle = stringResource(R.string.studio_refine_preferences_detail), subtitleMaxLines = Int.MAX_VALUE)
+        RowDivider()
+        SettingsRow(title = stringResource(R.string.studio_refine_module_experience),
+            subtitle = stringResource(R.string.studio_refine_activity_scope), subtitleMaxLines = Int.MAX_VALUE)
+    }
+}
+
+@Composable
 internal fun StudioPrivacyContent(snapshot: IntelligenceSnapshot, diagnostics: IntelligenceDiagnostics,
     clearing: Boolean, onClear: () -> Unit) {
     val enabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
@@ -1213,12 +1205,54 @@ internal fun StudioPrivacyContent(snapshot: IntelligenceSnapshot, diagnostics: I
 
 /** Live playback status and recorded events are separate: completed evaluations are not running tasks. */
 @Composable
-internal fun StudioActivityContent(diagnostics: IntelligenceDiagnostics, reduceMotion: Boolean,
-    onAutoMix: () -> Unit, onAutoPlay: () -> Unit) {
+internal fun StudioActivityContent(
+    diagnostics: IntelligenceDiagnostics,
+    reduceMotion: Boolean,
+    lyricsProviderStates: StateFlow<Map<LyricsSource, LyricsProviderState>>?,
+    lyricsSource: StateFlow<LyricsSource?>?,
+    onAutoMix: () -> Unit,
+    onAutoPlay: () -> Unit,
+) {
     val number = remember { NumberFormat.getIntegerInstance() }
     val time = remember { DateFormat.getDateTimeInstance() }
     val history by AutoMixVisualFeed.history.collectAsStateWithLifecycle()
+    val ranking by AcousticRankingActivity.state.collectAsStateWithLifecycle()
     StudioLiveMixSummary(onAutoMix)
+    SettingsGroup(header = stringResource(R.string.studio_refine_process_scope)) {
+        StudioWorkerActivity(decisionsOnly = true)
+        RowDivider()
+        SettingsRow(
+            title = stringResource(R.string.studio_refine_acoustic_ranking),
+            value = stringResource(when (ranking.outcome) {
+                AcousticRankingActivity.Outcome.COMPLETED -> R.string.done
+                AcousticRankingActivity.Outcome.FALLBACK -> R.string.studio_refine_fallback
+                AcousticRankingActivity.Outcome.FAILED -> R.string.failed
+                null -> R.string.status_idle
+            }),
+        )
+    }
+    if (lyricsProviderStates != null && lyricsSource != null) {
+        val providers by lyricsProviderStates.collectAsStateWithLifecycle()
+        val selected by lyricsSource.collectAsStateWithLifecycle()
+        SettingsGroup(header = stringResource(R.string.lyrics_sources)) {
+            val recorded = providers.filter { (source, state) ->
+                !source.hidden && state != LyricsProviderState.NOT_FETCHED
+            }
+            if (recorded.isEmpty()) {
+                SettingsRow(title = stringResource(R.string.status_idle))
+            } else recorded.entries.forEachIndexed { index, (source, state) ->
+                if (index > 0) RowDivider()
+                val label = when {
+                    source == selected -> R.string.studio_refine_in_use
+                    state == LyricsProviderState.FETCHING -> R.string.checking
+                    state == LyricsProviderState.FOUND -> R.string.studio_refine_found
+                    else -> R.string.studio_refine_no_result
+                }
+                SettingsRow(title = source.label, value = stringResource(label))
+            }
+        }
+    }
+    StudioStreamActivity(reduceMotion)
     StudioMetricGrid(listOf(
         StudioMetric(R.string.intelligence_v2_home_runs, diagnostics.homeRuns),
         StudioMetric(R.string.intelligence_v2_autoplay_runs, diagnostics.autoplayRuns),
@@ -1241,38 +1275,8 @@ internal fun StudioActivityContent(diagnostics: IntelligenceDiagnostics, reduceM
         history.take(12).forEachIndexed { index, entry ->
             if (index > 0) RowDivider()
             SettingsRow(icon = Icons.Rounded.GraphicEq,
-                title = "${entry.outgoingTitle} → ${entry.incomingTitle}",
+                title = stringResource(R.string.studio_refine_transition, entry.outgoingTitle, entry.incomingTitle),
                 subtitle = time.format(Date(entry.timestamp)), onClick = onAutoMix)
-        }
-    }
-}
-
-@Composable
-internal fun StudioModelOverview(
-    modelReady: Boolean,
-    state: Int,
-    reduceMotion: Boolean,
-    showCapabilities: Boolean = true,
-) {
-    val colors = MaterialTheme.colorScheme
-    SettingsGroup(topSpacing = 12.dp) {
-        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StudioEmblem(modelReady && state != R.string.intelligence_paused && state != R.string.intelligence_storage_error, reduceMotion)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(stringResource(R.string.intelligence_dashboard_model_name), style = MaterialTheme.typography.titleLarge)
-                Text(bundledIntelligenceModelLabel(), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-                Text(stringResource(if (modelReady) state else R.string.intelligence_dashboard_model_included),
-                    style = MaterialTheme.typography.bodyMedium)
-                Text(stringResource(if (modelReady) R.string.studio_home_ranking_installed else R.string.intelligence_model_bundled_inactive),
-                    style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
-            }
-        }
-    }
-    if (showCapabilities) {
-        SettingsGroup(topSpacing = 8.dp) {
-            SettingsRow(title = stringResource(R.string.studio_model_capabilities),
-                subtitle = stringResource(R.string.studio_model_capabilities_note), subtitleMaxLines = Int.MAX_VALUE)
         }
     }
 }
@@ -1344,9 +1348,16 @@ internal fun IntelligenceMemoryPanel(snapshot: IntelligenceSnapshot, compact: Bo
 
 
 @Composable
-private fun StudioWorkerActivity() {
+private fun StudioWorkerActivity(decisionsOnly: Boolean = false) {
     val activity by IntelligenceCore.activity.collectAsStateWithLifecycle()
-    val labels = listOf(
+    val labels = if (decisionsOnly) listOf(
+        IntelligenceWorker.HOME to R.string.home,
+        IntelligenceWorker.DISCOVERY to R.string.studio_refine_recommendations,
+        IntelligenceWorker.SEARCH to R.string.search,
+        IntelligenceWorker.AUTOPLAY to R.string.intelligence_autoplay_title,
+        IntelligenceWorker.AUTOMIX to R.string.smart_mix_title,
+        IntelligenceWorker.LYRICS to R.string.lyrics_sources,
+    ) else listOf(
         IntelligenceWorker.CORE to R.string.intelligence_title,
         IntelligenceWorker.AUDIO to R.string.intelligence_v2_acoustic,
         IntelligenceWorker.AUTOMIX to R.string.smart_mix_title,
@@ -1360,6 +1371,8 @@ private fun StudioWorkerActivity() {
     labels.forEachIndexed { index, (worker, label) ->
         if (index > 0) RowDivider()
         SettingsRow(title = stringResource(label),
-            value = NumberFormat.getIntegerInstance().format(activity[worker] ?: 0L))
+            value = if (decisionsOnly && (activity[worker] ?: 0L) == 0L) {
+                stringResource(R.string.status_idle)
+            } else NumberFormat.getIntegerInstance().format(activity[worker] ?: 0L))
     }
 }

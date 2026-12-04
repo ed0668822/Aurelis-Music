@@ -95,7 +95,7 @@ class LocaleStringsTest(private val tag: String) {
     fun intelligenceStudio_isTranslatedWithMatchingFormats() {
         val files = listOf("strings_intelligence_studio.xml", "strings_intelligence_studio_v2.xml",
             "strings_intelligence_bundled.xml", "studio_memory.xml", "studio_model.xml",
-            "studio_mix_model.xml", "studio_live_resources.xml", "connection_diagnostics.xml")
+            "studio_mix_model.xml", "studio_live_resources.xml", "studio_refinement.xml", "connection_diagnostics.xml")
         val qualifier = tagToQualifier(tag)
         val qualifiers = setOf(qualifier) +
             if (qualifier == "zh-rTW") setOf("zh-rHK", "b+zh+Hant") else emptySet()

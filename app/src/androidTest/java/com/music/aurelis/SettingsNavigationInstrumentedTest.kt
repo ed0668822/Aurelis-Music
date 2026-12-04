@@ -3,6 +3,7 @@
 package com.music.aurelis
 
 import android.app.UiAutomation
+import android.content.Context
 import android.content.res.Configuration
 import android.graphics.Rect
 import android.os.Bundle
@@ -19,6 +20,8 @@ import com.music.aurelis.intelligence.model.ApprovedRankingStore
 import com.music.aurelis.intelligence.model.BalancedMusicRanker
 import com.music.aurelis.fusion.AndroidFusionCore
 import com.music.aurelis.intelligence.model.IntelligenceModelAudit
+import com.music.aurelis.streamintelligence.StreamIntelligenceBoundary
+import com.music.aurelis.streamintelligence.android.AsiDiagnostics
 import kotlinx.coroutines.runBlocking
 import java.security.MessageDigest
 import org.junit.Assert.assertEquals
@@ -76,6 +79,10 @@ class SettingsNavigationInstrumentedTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val oldOnboarding = AppSettings.onboardingComplete.value
         val oldPresence = AppSettings.shareUsageData.value
+        val preferences = instrumentation.targetContext.getSharedPreferences(
+            StreamIntelligenceBoundary.PREFERENCES_NAMESPACE, Context.MODE_PRIVATE,
+        )
+        val oldStreamSetting = preferences.getBoolean("diagnostics_enabled", false)
         instrumentation.runOnMainSync {
             AppSettings.onboardingComplete.value = true
             AppSettings.shareUsageData.value = false
@@ -98,12 +105,12 @@ class SettingsNavigationInstrumentedTest {
                 enterSearch("onnx")
                 click(modelLabel)
                 val context = instrumentation.targetContext
-                awaitHeading(context.getString(R.string.studio_home_title))
-                // The compact panel shows model availability as a row that opens the Model page.
+                awaitHeading(context.getString(R.string.studio_refine_overview))
+                // Overview opens the model details and restores the original tab on Back.
                 clickScrolling(context.getString(R.string.studio_home_model_status))
-                awaitHeading(context.getString(R.string.intelligence_v2_model))
+                awaitHeading(context.getString(R.string.studio_model_technical))
                 click(backLabel)
-                awaitHeading(context.getString(R.string.studio_home_title))
+                awaitHeading(context.getString(R.string.studio_refine_overview))
                 assertFalse(hasText(InstrumentationRegistry.getInstrumentation().uiAutomation.rootInActiveWindow, downloadLabel))
                 assertFalse(AppSettings.intelligenceEnabled.value)
                 val coverage = context.getString(R.string.intelligence_v2_coverage)
@@ -117,17 +124,19 @@ class SettingsNavigationInstrumentedTest {
                 click(backLabel)
                 awaitText(context.getString(R.string.intelligence_profile_title))
                 val memory = context.getString(R.string.intelligence_memory_storage)
-                click(memory)
+                clickScrolling(memory)
                 awaitHeading(memory)
                 val exploreMemories = context.getString(R.string.studio_memory_explore)
-                click(exploreMemories)
+                clickScrolling(exploreMemories)
                 awaitText(context.getString(R.string.intelligence_no_data))
                 click(closeLabel)
                 awaitHeading(memory)
                 click(context.getString(R.string.activity))
                 awaitHeading(context.getString(R.string.activity))
-                click(context.getString(R.string.intelligence_v2_model))
-                awaitHeading(context.getString(R.string.intelligence_v2_model))
+                awaitTextScrolling(context.getString(R.string.studio_refine_recommendations))
+                awaitTextScrolling(context.getString(R.string.lyrics_sources))
+                click(context.getString(R.string.studio_refine_control))
+                awaitHeading(context.getString(R.string.studio_refine_control))
                 clickScrolling(context.getString(R.string.intelligence_autoplay_title))
                 awaitHeading(context.getString(R.string.intelligence_autoplay_title))
                 awaitTextScrolling(context.getString(R.string.intelligence_dashboard_autoplay))
@@ -137,8 +146,8 @@ class SettingsNavigationInstrumentedTest {
                     awaitOrientation(scenario, Configuration.ORIENTATION_LANDSCAPE)
                     click(context.getString(R.string.intelligence_v2_profile))
                     awaitText(context.getString(R.string.intelligence_profile_title))
-                    click(context.getString(R.string.intelligence_v2_model))
-                    awaitHeading(context.getString(R.string.intelligence_v2_model))
+                    click(context.getString(R.string.studio_refine_control))
+                    awaitHeading(context.getString(R.string.studio_refine_control))
                     clickScrolling(context.getString(R.string.intelligence_autoplay_title))
                     awaitHeading(context.getString(R.string.intelligence_autoplay_title))
                 } finally {
@@ -153,22 +162,20 @@ class SettingsNavigationInstrumentedTest {
                 }
                 awaitHeading(context.getString(R.string.intelligence_autoplay_title))
                 click(backLabel)
-                awaitHeading(context.getString(R.string.intelligence_v2_model))
+                awaitHeading(context.getString(R.string.studio_refine_control))
                 clickScrolling(context.getString(R.string.smart_mix_title))
                 awaitHeading(context.getString(R.string.smart_mix_title))
                 awaitTextScrolling(context.getString(R.string.intelligence_dashboard_automix))
                 click(backLabel)
-                awaitHeading(context.getString(R.string.intelligence_v2_model))
-                awaitTextScrolling(context.getString(R.string.intelligence_dashboard_model_name))
+                awaitHeading(context.getString(R.string.studio_refine_control))
                 clickScrolling(context.getString(R.string.intelligence_studio_engine_status))
                 awaitHeading(context.getString(R.string.intelligence_dashboard_diagnostics))
                 awaitTextScrolling(context.getString(R.string.intelligence_dashboard_model_name))
                 click(backLabel)
-                awaitHeading(context.getString(R.string.intelligence_v2_model))
-                awaitTextScrolling(context.getString(R.string.intelligence_dashboard_model_name))
+                awaitHeading(context.getString(R.string.studio_refine_control))
                 val resources = context.getString(R.string.studio_resources)
                 val technical = context.getString(R.string.studio_model_technical)
-                val model = context.getString(R.string.intelligence_v2_model)
+                val model = context.getString(R.string.studio_refine_control)
                 val slots = context.getString(R.string.studio_reserved_slots)
                 val parameters = context.getString(R.string.studio_aip_parameters)
                 repeat(2) {
@@ -179,7 +186,10 @@ class SettingsNavigationInstrumentedTest {
                     awaitHeading(model)
                     clickScrolling(technical)
                     awaitHeading(technical)
+                    val fusion = context.getString(R.string.studio_refine_fusion)
+                    clickScrolling(fusion)
                     awaitTextScrolling(parameters)
+                    clickScrolling(fusion)
                     click(backLabel)
                     awaitHeading(model)
                 }
@@ -188,8 +198,15 @@ class SettingsNavigationInstrumentedTest {
                 awaitTextScrolling(context.getString(R.string.intelligence_online))
                 assertFalse(AppSettings.intelligenceEnabled.value)
                 click(backLabel)
-                click(context.getString(R.string.home))
-                awaitHeading(context.getString(R.string.studio_home_title))
+                awaitHeading(model)
+                clickScrolling(context.getString(R.string.asi_diagnostics_mode))
+                instrumentation.waitForIdleSync()
+                assertEquals(!oldStreamSetting, preferences.getBoolean("diagnostics_enabled", false))
+                scenario.recreate()
+                awaitHeading(model)
+                assertEquals(!oldStreamSetting, AsiDiagnostics.state.value.enabled)
+                click(context.getString(R.string.studio_refine_overview))
+                awaitHeading(context.getString(R.string.studio_refine_overview))
                 awaitTextScrolling(context.getString(R.string.studio_home_model_status))
                 click(backLabel)
                 await(closeLabel)
@@ -198,6 +215,7 @@ class SettingsNavigationInstrumentedTest {
             instrumentation.runOnMainSync {
                 AppSettings.onboardingComplete.value = oldOnboarding
                 AppSettings.shareUsageData.value = oldPresence
+                AsiDiagnostics.setEnabled(oldStreamSetting)
             }
         }
     }

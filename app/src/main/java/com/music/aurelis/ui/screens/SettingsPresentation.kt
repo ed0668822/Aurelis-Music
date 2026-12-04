@@ -4,6 +4,8 @@
 
 package com.music.aurelis.ui.screens
 
+import com.music.aurelis.ui.components.TopFadeBlur
+import androidx.compose.runtime.derivedStateOf
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
@@ -106,6 +108,8 @@ private val SettingsBody = TextStyle(
 private val SettingsCaption = SettingsBody.copy(fontSize = 13.sp, lineHeight = 17.sp, letterSpacing = (-0.08).sp)
 private val SettingsProfileTitle = SettingsBody.copy(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold)
 
+internal val LocalStudioSettings = staticCompositionLocalOf { false }
+
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun SettingsPageLayout(
@@ -155,7 +159,11 @@ internal fun SettingsPageLayout(
         ),
         typography = typography,
     ) {
-        CompositionLocalProvider(LocalSettingsSheetStyle provides true, LocalContentColor provides text) {
+        CompositionLocalProvider(
+            LocalSettingsSheetStyle provides true,
+            LocalContentColor provides text,
+            LocalStudioSettings provides (floatingFooterHaze != null),
+        ) {
             Column(
                 modifier.fillMaxSize()
                     .statusBarsPadding()
@@ -166,7 +174,7 @@ internal fun SettingsPageLayout(
                     .imePadding(),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                SettingsPanelHeader(title, root, onNavigateBack)
+                SettingsPanelHeader(title, root, onNavigateBack, wrapTitle = floatingFooterHaze != null)
                 if (floatingFooterHaze == null) {
                     Column(
                         Modifier.weight(1f).widthIn(max = 872.dp).fillMaxWidth()
@@ -179,14 +187,20 @@ internal fun SettingsPageLayout(
                     // Sample only the scrolling content, never the parent app
                     // backdrop which also contains this settings sheet and its bar.
                     val reduceBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+                    val progressiveBlur by AppSettings.progressiveBlur.collectAsStateWithLifecycle()
+                    val glassPerformance by AppSettings.glassPerformance.collectAsStateWithLifecycle()
+                    val scrolled by remember(scrollState) { derivedStateOf { scrollState.value > 0 } }
                     val glass = LocalLiquidGlassEnabled.current && isGlassSupported()
                     val backdrop = if (glass && !reduceBlur) rememberLayerBackdrop() else null
+                    val progressiveEdge = glass && progressiveBlur && !reduceBlur && !glassPerformance
+                    val edgeHaze = remember { HazeState() }
                     val density = LocalDensity.current
                     var footerHeight by remember { mutableIntStateOf(0) }
                     val reserve = if (footerHeight > 0) with(density) { footerHeight.toDp() } else 90.dp
                     Box(Modifier.weight(1f).widthIn(max = 872.dp).fillMaxWidth()) {
                         val source = when {
                             backdrop != null -> Modifier.layerBackdrop(backdrop)
+                                .then(if (progressiveEdge && scrolled) Modifier.hazeSource(edgeHaze) else Modifier)
                             !glass && !reduceBlur -> Modifier.hazeSource(floatingFooterHaze)
                             else -> Modifier
                         }
@@ -202,6 +216,9 @@ internal fun SettingsPageLayout(
                             ) {
                                 content()
                             }
+                        }
+                        if (progressiveEdge && scrolled) {
+                            TopFadeBlur(edgeHaze, sheet, Modifier.align(Alignment.TopCenter), compactEdge = true)
                         }
                         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                             .onSizeChanged { footerHeight = it.height }) {
@@ -219,7 +236,7 @@ internal fun SettingsPageLayout(
 }
 
 @Composable
-private fun SettingsPanelHeader(title: String, root: Boolean, onNavigateBack: () -> Unit) {
+private fun SettingsPanelHeader(title: String, root: Boolean, onNavigateBack: () -> Unit, wrapTitle: Boolean) {
     val titleStyle = SettingsBody.copy(
         fontSize = if (root) 22.sp else 17.sp,
         lineHeight = if (root) 30.sp else 23.sp,
@@ -239,8 +256,8 @@ private fun SettingsPanelHeader(title: String, root: Boolean, onNavigateBack: ()
             Modifier.weight(1f).semantics { heading() },
             color = MaterialTheme.colorScheme.onSurface,
             style = titleStyle,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            maxLines = if (wrapTitle) Int.MAX_VALUE else 1,
+            overflow = if (wrapTitle) TextOverflow.Clip else TextOverflow.Ellipsis,
         )
         if (root) SettingsHeaderButton(root = true, onClick = onNavigateBack)
     }

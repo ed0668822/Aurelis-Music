@@ -23,6 +23,9 @@
 
 package com.music.aurelis.playback.smart
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import android.content.Context
 import android.app.ActivityManager
 import com.music.aurelis.playback.smart.AutomixThreadBudget
@@ -53,6 +56,25 @@ import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.round
 import java.util.Locale
+
+/** Device-local observations from optional ranking, without track identifiers or a second inference. */
+internal object AcousticRankingActivity {
+    enum class Outcome { COMPLETED, FALLBACK, FAILED }
+
+    data class Analysis(val finishedAtMs: Long, val durationMs: Double)
+    data class Snapshot(val lastAnalysis: Analysis? = null, val outcome: Outcome? = null)
+
+    private val mutable = MutableStateFlow(Snapshot())
+    val state = mutable.asStateFlow()
+
+    fun completed(durationMs: Double) {
+        mutable.value = Snapshot(Analysis(System.currentTimeMillis(), durationMs), Outcome.COMPLETED)
+    }
+
+    fun endedWithoutRanking(outcome: Outcome) {
+        mutable.update { it.copy(outcome = outcome) }
+    }
+}
 
 /**
  * Produces [TrackAnalysis] for tracks that are about to be mixed, and hands it
@@ -1045,9 +1067,11 @@ class TrackAnalyzer internal constructor(
                             val charging = !playbackRequested &&
                                 context.getSystemService(android.os.BatteryManager::class.java)?.isCharging == true
                             val threads = ApprovedAcousticModel.selectedThreads(context, if (charging) 4 else 2)
+                            val started = SystemClock.elapsedRealtimeNanos()
                             val ranked = source?.use {
                                 ApprovedAcousticModel.analyze(context, it.open, ::abort, threads)
                             }.orEmpty()
+                            val elapsedMs = (SystemClock.elapsedRealtimeNanos() - started) / 1_000_000.0
                             if (ranked.isNotEmpty() && !abort() && matches()) {
                                 synchronized(store) {
                                     val base = results[storageKey] ?: TrackAnalysis(trackId = trackId, duration = duration)
@@ -1056,14 +1080,19 @@ class TrackAnalyzer internal constructor(
                                     if (persist) store.save(storageKey, enriched)
                                 }
                                 IntelligenceCore.record(IntelligenceWorker.AUDIO)
+                                AcousticRankingActivity.completed(elapsedMs)
+                            } else if (source != null && ranked.isEmpty() && !abort()) {
+                                AcousticRankingActivity.endedWithoutRanking(AcousticRankingActivity.Outcome.FALLBACK)
                             }
                         } else {
                             ApprovedAcousticModel.releaseIdle()
                         }
                     }
                 } catch (error: Exception) {
+                    AcousticRankingActivity.endedWithoutRanking(AcousticRankingActivity.Outcome.FAILED)
                     Log.w(TAG, "Optional acoustic ranking unavailable", error)
                 } catch (error: OutOfMemoryError) {
+                    AcousticRankingActivity.endedWithoutRanking(AcousticRankingActivity.Outcome.FAILED)
                     Log.w(TAG, "Insufficient memory for optional acoustic ranking", error)
                 }
             }
