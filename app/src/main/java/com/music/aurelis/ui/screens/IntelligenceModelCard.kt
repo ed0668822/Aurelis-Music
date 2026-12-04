@@ -45,6 +45,7 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -387,7 +388,7 @@ private data class StudioResourceSample(
 
 /** Shared compute reservations and separately labelled whole-process usage, sampled only while visible. */
 @Composable
-internal fun StudioResourcePanel(visible: Boolean) {
+internal fun StudioResourcePanel(visible: Boolean, reduceMotion: Boolean = true) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val processing by AndroidFusionCore.isProcessing.collectAsStateWithLifecycle()
@@ -398,9 +399,11 @@ internal fun StudioResourcePanel(visible: Boolean) {
     val percent = remember(locale) { NumberFormat.getPercentInstance(locale) }
     val decimal = remember(locale) { NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 1 } }
     var inViewport by remember { mutableStateOf(false) }
-    val samples by produceState<List<StudioResourceSample>>(emptyList(), lifecycle, visible, inViewport) {
+    var paused by rememberSaveable { mutableStateOf(false) }
+    var window by rememberSaveable { mutableStateOf(0) }
+    val samples by produceState<List<StudioResourceSample>>(emptyList(), lifecycle, visible, inViewport, paused) {
         value = emptyList()
-        if (!visible || !inViewport) return@produceState
+        if (!visible || !inViewport || paused) return@produceState
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var previousWall = SystemClock.elapsedRealtime()
             var previousCpu = Process.getElapsedCpuTime()
@@ -426,7 +429,7 @@ internal fun StudioResourcePanel(visible: Boolean) {
                         StudioResourceSample(IntelligenceComputeBudget.reservedSlots(),
                             IntelligenceComputeBudget.workerLimit(), cpu, pss, threads)
                     }
-                    value = (value + measured).takeLast(20)
+                    value = (value + measured).takeLast(60)
                     kotlinx.coroutines.delay(3000)
                 }
             } finally {
@@ -435,11 +438,20 @@ internal fun StudioResourcePanel(visible: Boolean) {
         }
     }
     val sample = samples.lastOrNull()
+    val displayedSamples = samples.takeLast(if (window == 0) 20 else 60)
     val unknown = stringResource(R.string.song_info_unavailable)
     val inMilliseconds: @Composable (Double?) -> String = { milliseconds ->
         milliseconds?.let { stringResource(R.string.studio_refine_milliseconds, decimal.format(it)) } ?: unknown
     }
     Column(Modifier.onGloballyPositioned { inViewport = it.boundsInWindow().height > 0f }) {
+        EnterprisePanel(Modifier.fillMaxWidth().padding(horizontal = GROUP_INSET, vertical = 8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.studio_resources), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                TextButton(onClick = { paused = !paused }) { Text(stringResource(if (paused) R.string.enabled else R.string.intelligence_paused)) }
+            }
+            SegmentedControl(options = listOf("1 min", "3 min"), selectedIndex = window, onSelect = { window = it }, modifier = Modifier.fillMaxWidth())
+            Text(stringResource(R.string.studio_resource_note), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = GROUP_INSET, vertical = 10.dp)) {
             val columns = if (maxWidth < 280.dp || LocalDensity.current.fontScale >= 1.3f) 1 else 2
             val metrics = listOf(
@@ -481,13 +493,13 @@ internal fun StudioResourcePanel(visible: Boolean) {
                 } ?: unknown)
         }
         SettingsGroup(header = stringResource(R.string.studio_resources)) {
-            val cpuValues = samples.map { it.cpuCores }
+            val cpuValues = displayedSamples.map { it.cpuCores }
             val cpuScale = maxOf(1.0, cpuValues.filterNotNull().maxOrNull() ?: 0.0)
             SettingsRow(title = stringResource(R.string.studio_process_cpu),
                 value = sample?.cpuCores?.let { percent.format(it) } ?: unknown)
             StudioResourceTrend(cpuValues, cpuScale, percent.format(cpuScale), stringResource(R.string.studio_process_cpu))
             RowDivider()
-            val ramValues = samples.map { it.pssBytes?.toDouble() }
+            val ramValues = displayedSamples.map { it.pssBytes?.toDouble() }
             val ramScale = maxOf(1.0, ramValues.filterNotNull().maxOrNull() ?: 0.0)
             SettingsRow(title = stringResource(R.string.studio_process_ram),
                 value = sample?.pssBytes?.let { Formatter.formatShortFileSize(context, it) } ?: unknown)
@@ -511,7 +523,7 @@ private fun StudioResourceTrend(values: List<Double?>, scale: Double, ceilingLab
             Text("0", style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
             Text(ceilingLabel, style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
         }
-        Canvas(Modifier.fillMaxWidth().height(52.dp).semantics { contentDescription = label }) {
+        Canvas(Modifier.fillMaxWidth().height(100.dp).semantics { contentDescription = label }) {
             drawLine(colors.outlineVariant, Offset(0f, size.height), Offset(size.width, size.height))
             for (i in 1 until values.size) {
                 val previous = values[i - 1] ?: continue
