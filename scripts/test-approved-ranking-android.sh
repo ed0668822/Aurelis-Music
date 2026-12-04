@@ -43,7 +43,11 @@ for threads in 1 2 4; do
   instrument "ranker-$threads" "$klass" "$threads" false
 done
 instrument playback 'com.music.aurelis.intelligence.ApprovedAcousticPlaybackTest#playbackOverlapsRealLocalDecodeAndOnnx' 2 false
+if [[ "$physical" != true ]]; then
+  instrument navigation 'com.music.aurelis.SettingsNavigationInstrumentedTest#opensIntelligenceWithoutStartingDownload' 1 false
+fi
 cat "$RUNNER_TEMP"/ranking-{arena-reference,ranker-1,ranker-2,ranker-4,playback}.txt > "$RUNNER_TEMP/ranking-test-result.txt"
+if [[ -f "$RUNNER_TEMP/ranking-navigation.txt" ]]; then cat "$RUNNER_TEMP/ranking-navigation.txt" >> "$RUNNER_TEMP/ranking-test-result.txt"; fi
 adb logcat -d -s AurelisRankingBench:I AurelisAcousticBench:I | grep -F "run=$run " | tee "$RUNNER_TEMP/ranking-benchmark.txt"
 grep -F 'p95Ms=' "$RUNNER_TEMP/ranking-benchmark.txt"
 grep -F 'overlapMs=' "$RUNNER_TEMP/ranking-benchmark.txt"

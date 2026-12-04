@@ -146,6 +146,9 @@ internal fun StudioAuditPanel() {
     var expanded by rememberSaveable { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
     SettingsGroup(header = stringResource(R.string.studio_model_technical), topSpacing = 12.dp) {
+        SettingsRow(title = stringResource(R.string.studio_model_parameters),
+            value = NumberFormat.getIntegerInstance().format(BundledIntelligenceModel.PARAMETERS))
+        RowDivider()
         SettingsRow(title = stringResource(R.string.intelligence_dashboard_model_name),
             subtitle = bundledIntelligenceModelLabel())
         RowDivider()
@@ -156,9 +159,6 @@ internal fun StudioAuditPanel() {
             value = imported?.let { stringResource(if (it) R.string.done else R.string.failed) },
             onClick = { chooseRanker.launch(arrayOf("application/octet-stream", "application/onnx", "*/*")) },
         )
-        RowDivider()
-        SettingsRow(title = stringResource(R.string.studio_model_parameters),
-            value = NumberFormat.getIntegerInstance().format(BundledIntelligenceModel.PARAMETERS))
         RowDivider()
         SettingsRow(title = stringResource(R.string.studio_model_integrity),
             value = stringResource(when {

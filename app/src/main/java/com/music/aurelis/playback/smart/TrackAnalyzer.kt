@@ -1055,6 +1055,8 @@ class TrackAnalyzer internal constructor(
                                 }
                                 IntelligenceCore.record(IntelligenceWorker.AUDIO)
                             }
+                        } else {
+                            ApprovedAcousticModel.releaseIdle()
                         }
                     }
                 } catch (error: Exception) {

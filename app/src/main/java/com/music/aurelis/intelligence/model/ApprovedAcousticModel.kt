@@ -31,7 +31,7 @@ internal object ApprovedAcousticModel {
     private var encoder: OrtSession? = null
     private var ranker: BalancedMusicRanker? = null
     private var sessionThreads = 0
-    private val tuningKey = "pipeline-${BundledIntelligenceModel.VERSION}-${BalancedMusicRanker.SHA256.take(12)}"
+    private val tuningKey = "pipeline-v2-${BundledIntelligenceModel.VERSION}-${BalancedMusicRanker.SHA256.take(12)}"
 
     fun selectedThreads(context: Context, maximum: Int): Int {
         val prefs = tuningPreferences(context)

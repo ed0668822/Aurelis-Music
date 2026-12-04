@@ -771,13 +771,13 @@ fun SettingsScreen(
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.RESOURCES -> {
-                StudioModelPerformance()
                 StudioResourcePanel()
+                StudioModelPerformance()
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.MODEL_DETAILS -> {
-                StudioModelOverview(modelReady, aiState, studioReduceMotion)
                 StudioAuditPanel()
+                StudioModelOverview(modelReady, aiState, studioReduceMotion)
                 return@SettingsPageLayout
             }
             IntelligenceSettingsPage.LEARNING -> {
