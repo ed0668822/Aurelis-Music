@@ -132,8 +132,7 @@ class SettingsNavigationInstrumentedTest {
                 click(backLabel)
                 awaitHeading(activity)
                 awaitTextScrolling(context.getString(R.string.studio_panel_view_upcoming))
-                assertFalse(hasText(instrumentation.uiAutomation.rootInActiveWindow,
-                    context.getString(R.string.studio_panel_no_mixes)))
+                assertFalse(hasHeading(instrumentation.uiAutomation.rootInActiveWindow, mixes))
 
                 val automation = instrumentation.uiAutomation
                 try {
