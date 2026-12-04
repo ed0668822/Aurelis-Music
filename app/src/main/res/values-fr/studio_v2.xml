@@ -58,4 +58,5 @@
     <string name="studio_v2_peak_sampled_ram">Pic de RAM mesuré</string>
     <string name="studio_v2_session_actions">Actions de la session</string>
     <string name="studio_v2_no_model_parameters_files_or_internal_data_are_shown">Aucun paramètre de modèle, fichier ou donnée interne n’est affiché.</string>
+    <string name="studio_v3_play_count">Écoutes : %1$s</string>
 </resources>

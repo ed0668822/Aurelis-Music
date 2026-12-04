@@ -58,4 +58,5 @@
     <string name="studio_v2_peak_sampled_ram">측정된 최대 RAM</string>
     <string name="studio_v2_session_actions">세션 작업</string>
     <string name="studio_v2_no_model_parameters_files_or_internal_data_are_shown">모델 매개변수, 파일 또는 내부 데이터는 표시하지 않습니다.</string>
+    <string name="studio_v3_play_count">재생 횟수: %1$s</string>
 </resources>

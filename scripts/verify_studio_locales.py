@@ -26,12 +26,18 @@ def read_strings(path):
 def main():
     locales = sorted(path.parent for path in RES.glob(f"values-*/{STUDIO_BASE}"))
     default = RES / "values"
+    config = ElementTree.parse(RES / "xml/locales_config.xml")
+    android_name = "{http://schemas.android.com/apk/res/android}name"
+    expected_locales = {row.attrib[android_name] for row in config.getroot().findall("locale")}
+    # Android uses the default Chinese resources for zh-CN, and the defaults for English.
+    expected_locales -= {"en", "zh-CN"}
+    available_locales = {path.name.removeprefix("values-").replace("-r", "-") for path in locales}
     files = sorted(
         path for path in default.glob("*.xml")
         if path.name == STUDIO_BASE
         or path.name.startswith(("studio_", "strings_intelligence_studio_", "intelligence_studio_"))
     )
-    errors = []
+    errors = [f"{locale}: missing Studio locale resources" for locale in sorted(expected_locales - available_locales)]
     for source in files:
         expected = read_strings(source)
         for locale in locales:

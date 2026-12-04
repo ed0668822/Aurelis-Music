@@ -135,6 +135,8 @@ class SettingsNavigationInstrumentedTest {
                 captureStudio("01-overview-paused")
                 awaitTextScrolling(context.getString(R.string.studio_panel_paused))
                 awaitTextScrolling("Fusion Core 2.0")
+                awaitTextScrolling("Stream Intelligence")
+                assertFalse(hasText(instrumentation.uiAutomation.rootInActiveWindow, context.getString(R.string.studio_aip_parameters)))
                 captureStudio("02-resources")
                 assertFalse(hasText(instrumentation.uiAutomation.rootInActiveWindow, downloadLabel))
                 assertFalse(AppSettings.intelligenceEnabled.value)
@@ -154,6 +156,12 @@ class SettingsNavigationInstrumentedTest {
                 awaitHeading(activity)
                 awaitTextScrolling(context.getString(R.string.studio_panel_view_upcoming))
                 assertFalse(hasHeading(instrumentation.uiAutomation.rootInActiveWindow, mixes))
+
+                click(tastes)
+                awaitHeading(tastes)
+                captureStudio("04-profile")
+                click(activity)
+                awaitHeading(activity)
 
                 val automation = instrumentation.uiAutomation
                 try {
@@ -175,7 +183,6 @@ class SettingsNavigationInstrumentedTest {
                     }
                 }
                 awaitHeading(tastes)
-                captureStudio("04-profile")
                 click(overview)
                 awaitHeading(overview)
                 clickSwitchScrolling(personalization, false)
@@ -184,6 +191,9 @@ class SettingsNavigationInstrumentedTest {
                 click(settings)
                 awaitHeading(settings)
                 captureStudio("06-settings")
+                awaitTextScrolling(context.getString(R.string.studio_v2_personalization))
+                awaitTextScrolling(context.getString(R.string.studio_v2_privacy))
+                awaitTextScrolling(context.getString(R.string.studio_v2_your_data))
                 assertTrue(AppSettings.intelligenceEnabled.value)
 
                 // Exercise actual Settings rows, not just their presence or labels.
@@ -443,7 +453,7 @@ class SettingsNavigationInstrumentedTest {
         compose.waitUntil(timeoutMillis = 10_000) {
             targets.fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
         }
-        val target = targets.onFirst()
+        val target = targets[0]
         target.performScrollTo()
         target.assertIsDisplayed()
         val deadline = SystemClock.uptimeMillis() + 5_000L

@@ -637,6 +637,10 @@ fun SettingsScreen(
     SettingsPageLayout(
         studioLayout = studioLayout,
         studioNavigation = showIntelligenceNav,
+        intelligenceV3 = showIntelligenceNav || displayedDestination in setOf(
+            IntelligenceSettingsPage.UPCOMING, IntelligenceSettingsPage.MIXES,
+            IntelligenceSettingsPage.TASTES, IntelligenceSettingsPage.PREFERENCES,
+        ),
         title = stringResource(pageTitle),
         destinationKey = displayedDestination?.name ?: if (showIntelligenceNav) "studio-home" else null,
         root = section == null && displayedDestination == null,
@@ -684,6 +688,7 @@ fun SettingsScreen(
                     clearing = clearingIntelligence,
                     canClear = learned.tracks.isNotEmpty() || aiDiagnostics.storageError ||
                     aiDiagnostics.homeRuns > 0 || aiDiagnostics.autoplayRuns > 0,
+                    reduceMotion = pageMotionReduced,
                     onClear = { confirmClearIntelligence = true },
                 )
             }
@@ -693,8 +698,8 @@ fun SettingsScreen(
                 StreamIntelligenceStatusCard(pageMotionReduced)
                 StudioStreamActivity(pageMotionReduced)
             }
-            IntelligenceSettingsPage.UPCOMING -> IntelligenceUpcomingPanel()
-            IntelligenceSettingsPage.MIXES -> IntelligenceMixesPanel()
+            IntelligenceSettingsPage.UPCOMING -> IntelligenceUpcomingPanel(pageMotionReduced)
+            IntelligenceSettingsPage.MIXES -> IntelligenceMixesPanel(pageMotionReduced)
             IntelligenceSettingsPage.PLAYBACK_AUTOMIX -> autoMixControls(SettingsSearch("", inPage = true))
             null -> Unit
         }
@@ -704,10 +709,8 @@ fun SettingsScreen(
                 enabled = intelligenceEnabled,
                 storageError = aiDiagnostics.storageError,
                 reduceMotion = pageMotionReduced,
-                onActivity = { openIntelligencePage(IntelligenceSettingsPage.ACTIVITY) },
+                visible = visible,
                 onUpcoming = { openIntelligencePage(IntelligenceSettingsPage.UPCOMING) },
-                onMixes = { openIntelligencePage(IntelligenceSettingsPage.MIXES) },
-                onPreferences = { openIntelligencePage(IntelligenceSettingsPage.PREFERENCES) },
             )
             return@SettingsPageLayout
         }

@@ -32,7 +32,6 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -62,7 +61,6 @@ import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import kotlin.math.abs
 import kotlin.math.sin
-import kotlin.math.cos
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -85,18 +83,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteSweep
-import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LibraryMusic
-import androidx.compose.material.icons.rounded.PauseCircleOutline
 import androidx.compose.material.icons.rounded.PlaylistPlay
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -109,11 +106,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -127,14 +125,12 @@ import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.DecisionMode
 import com.music.aurelis.intelligence.IntelligenceCore
 import com.music.aurelis.fusion.AndroidFusionCore
-import com.music.aurelis.intelligence.model.ApprovedRankingStore
 import com.music.aurelis.intelligence.IntelligenceSnapshot
 import com.music.aurelis.intelligence.IntelligenceWorker
 import com.music.aurelis.intelligence.IntelligenceTasteSummary
-import com.music.aurelis.intelligence.LearnedTrack
 import com.music.aurelis.playback.AutoMixVisualFeed
+import com.music.aurelis.playback.StudioCompletedMix
 import com.music.aurelis.ui.LyricsProviderState
-import com.music.aurelis.ui.components.IosSwitch
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.Dispatchers
@@ -146,21 +142,19 @@ internal fun IntelligenceOverview(
     enabled: Boolean,
     storageError: Boolean,
     reduceMotion: Boolean,
-    onActivity: () -> Unit,
+    visible: Boolean,
     onUpcoming: () -> Unit,
-    onMixes: () -> Unit,
-    onPreferences: () -> Unit,
 ) {
-    val colors = MaterialTheme.colorScheme
     val installation by AndroidFusionCore.state.collectAsStateWithLifecycle()
     val runtime by AndroidFusionCore.onnxState.collectAsStateWithLifecycle()
     val processing by AndroidFusionCore.isProcessing.collectAsStateWithLifecycle()
+    val learning by IntelligenceMemory.isLearning.collectAsStateWithLifecycle()
     val activity by IntelligenceCore.activity.collectAsStateWithLifecycle()
     val learned by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
     val mixes by AutoMixVisualFeed.history.collectAsStateWithLifecycle()
-    val upcoming = studioUpcomingSongs().firstOrNull()
     val controller = rememberMediaController()
     val player = rememberPlayerState(controller)
+    val upcoming = rememberStudioUpcoming(player).firstOrNull()
     val fusionUses by AndroidFusionCore.successfulInferenceCalls.collectAsStateWithLifecycle()
     val masterLabel = stringResource(R.string.intelligence_personalization)
     val status = when {
@@ -174,21 +168,28 @@ internal fun IntelligenceOverview(
                 V2Caption(stringResource(R.string.studio_v2_aurelis_status))
                 Text(stringResource(status), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
             }
-            V3Switch(enabled, true, masterLabel, AppSettings::setIntelligenceEnabled)
+            V3Switch(enabled, true, masterLabel, reduceMotion, AppSettings::setIntelligenceEnabled)
         }
-        val working = enabled && !storageError && (processing || installation.checking || runtime.checking)
+        val checking = installation.checking || runtime.checking
+        val failed = installation.failed || runtime.initializationFailure != null || runtime.inferenceFailure != null
         val workLabel = when {
             !enabled -> R.string.studio_panel_paused
             storageError -> R.string.studio_panel_save_failed
-            installation.checking || runtime.checking -> R.string.checking
+            checking -> R.string.checking
             processing -> R.string.studio_refine_processing
-            runtime.initializationFailure != null || runtime.inferenceFailure != null -> R.string.song_info_unavailable
+            learning -> R.string.studio_v2_learning
+            failed -> R.string.failed
             else -> R.string.status_idle
         }
-        V3Thinking(working, enabled, workLabel, reduceMotion)
+        V3Thinking(
+            working = enabled && !storageError && (checking || processing || learning),
+            enabled = enabled,
+            label = workLabel,
+            reduceMotion = reduceMotion,
+        )
     }
-    V2Resources(enabled, reduceMotion, activity.values.sum(), fusionUses, processing,
-        installation.verifiedCurrent && runtime.initializationFailure == null && runtime.inferenceFailure == null)
+    V2Resources(visible, reduceMotion, activity.values.sum())
+    StudioModelUsage(enabled, reduceMotion, fusionUses, processing, installation, runtime)
     V2Panel {
         V2Heading(stringResource(R.string.studio_v2_intelligence_in_action), Icons.Rounded.AutoAwesome)
         val recommendations = listOf(IntelligenceWorker.HOME, IntelligenceWorker.SEARCH, IntelligenceWorker.DISCOVERY)
@@ -208,39 +209,9 @@ internal fun IntelligenceOverview(
             Text(stringResource(R.string.studio_v2_up_next), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             TextButton(onClick = onUpcoming) { Text(stringResource(R.string.studio_v2_view_queue)) }
         }
-        if (upcoming == null) V2Caption(stringResource(R.string.studio_panel_no_upcoming))
-        else V2SongRow(upcoming, highlighted = true, reduceMotion = reduceMotion, onClick = {
-            val c = controller
-            val target = player.queue.indexOfFirst { it == upcoming }
-            if (c != null && target >= 0 && target < c.mediaItemCount) {
-                c.seekToDefaultPosition(target)
-                c.prepare()
-                c.play()
-            }
-        })
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            V2NavigationButton(R.string.studio_panel_view_activity, onActivity)
-            V2NavigationButton(R.string.studio_panel_preferences, onPreferences)
-        }
-    }
-}
-
-@Composable
-private fun StudioStatus(@StringRes status: Int) {
-    val icon = when (status) {
-        R.string.studio_panel_paused -> Icons.Rounded.PauseCircleOutline
-        R.string.studio_panel_save_failed -> Icons.Rounded.ErrorOutline
-        else -> Icons.Rounded.CheckCircle
-    }
-    val colors = MaterialTheme.colorScheme
-    val tint = when (status) {
-        R.string.studio_panel_save_failed -> colors.error
-        R.string.studio_panel_active -> colors.primary
-        else -> colors.onSurfaceVariant
-    }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(18.dp))
-        Text(stringResource(status), style = MaterialTheme.typography.titleMedium, color = tint)
+        if (upcoming == null) V3Empty(Icons.Rounded.PlaylistPlay, stringResource(R.string.studio_panel_no_upcoming))
+        else V2SongRow(upcoming.song, highlighted = true, reduceMotion = reduceMotion,
+            onClick = controller?.let { { it.playStudioQueueEntry(upcoming) } })
     }
 }
 
@@ -252,9 +223,9 @@ internal fun IntelligenceActivityPanel(
     lyricsSource: StateFlow<LyricsSource?>?,
     reduceMotion: Boolean,
 ) {
-    val songs = studioUpcomingSongs()
     val controller = rememberMediaController()
     val player = rememberPlayerState(controller)
+    val songs = rememberStudioUpcoming(player)
     val mixes by AutoMixVisualFeed.history.collectAsStateWithLifecycle()
     val decisions by IntelligenceCore.decisionActivity.collectAsStateWithLifecycle()
     val diagnostics by IntelligenceMemory.diagnostics.collectAsStateWithLifecycle()
@@ -262,21 +233,7 @@ internal fun IntelligenceActivityPanel(
     V2Panel {
         V2Caption(stringResource(R.string.studio_v2_intelligent_actions_session))
         EnterpriseAnimatedValue(counts.toString(), reduceMotion, 30)
-        val now = System.currentTimeMillis()
-        val start = now - 60 * 60 * 1000L
-        val buckets = remember(diagnostics.activity, now / 60_000L) {
-            List(12) { index ->
-                diagnostics.activity.count { it.timestamp >= start + index * 300_000L && it.timestamp < start + (index + 1) * 300_000L }.toFloat()
-            }
-        }
-        V2Bars(buckets, reduceMotion)
-        val time = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            V2Caption(time.format(Date(start)))
-            V2Caption(time.format(Date(start + 30 * 60_000L)))
-            V2Caption(time.format(Date(now)))
-        }
-        V2Caption(stringResource(R.string.studio_v2_recorded_recommendation_activity))
+        StudioActivityChart(diagnostics.activity.map { it.timestamp }, reduceMotion)
     }
     V2Panel {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -284,20 +241,13 @@ internal fun IntelligenceActivityPanel(
             V2Caption("AutoPlay")
         }
         if (songs.isEmpty()) {
-            V2Caption(stringResource(R.string.studio_panel_no_upcoming))
+            V3Empty(Icons.Rounded.MusicNote, stringResource(R.string.studio_panel_no_upcoming))
         } else {
-            songs.take(3).forEachIndexed { index, song ->
-                val playSong: () -> Unit = {
-                    val c = controller
-                    val target = player.queue.indexOfFirst { it == song }
-                    if (c != null && target >= 0 && target < c.mediaItemCount) {
-                        c.seekToDefaultPosition(target)
-                        c.prepare()
-                        c.play()
-                    }
+            songs.take(3).forEachIndexed { index, entry ->
+                key(entry.index, entry.song.videoId) {
+                    V2SongRow(entry.song, highlighted = index == 0, reduceMotion = reduceMotion,
+                        onClick = controller?.let { { it.playStudioQueueEntry(entry) } })
                 }
-                V2SongRow(song, highlighted = index == 0, onClick = playSong,
-                    playing = player.isPlaying && player.song?.videoId == song.videoId, reduceMotion = reduceMotion)
             }
         }
         V3Outline(R.string.studio_panel_view_upcoming, onUpcoming)
@@ -306,24 +256,7 @@ internal fun IntelligenceActivityPanel(
         V2Heading(stringResource(R.string.studio_panel_mixes), Icons.Rounded.GraphicEq)
         if (mixes.isEmpty()) V3Empty(Icons.Rounded.Shuffle, stringResource(R.string.studio_panel_no_mixes))
         mixes.take(3).forEach { mix ->
-            var expanded by rememberSaveable(mix.timestamp) { mutableStateOf(false) }
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { expanded = !expanded }.padding(8.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                V2Art(null, mix.outgoingTitle, 48)
-                Column(Modifier.weight(1f)) {
-                    Text(mix.outgoingTitle + " → " + mix.incomingTitle, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    V2Caption(DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(mix.timestamp)))
-                    Text(stringResource(R.string.studio_v2_transition_completed), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                }
-                Text(if (expanded) "⌃" else "›")
-            }
-            V2Expand(expanded, reduceMotion) {
-                V2Inner {
-                    V2Caption(stringResource(R.string.studio_v2_mix_summary))
-                    Text(NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }.format(mix.durationSeconds) + " s")
-                    V2Wave(false, reduceMotion, Modifier.fillMaxWidth().height(28.dp))
-                }
-            }
+            key(mix.timestamp, mix.outgoingTitle, mix.incomingTitle) { StudioMixRow(mix, reduceMotion) }
         }
         V3Outline(R.string.studio_panel_view_mixes, onMixes)
     }
@@ -342,17 +275,29 @@ internal fun IntelligenceActivityPanel(
             val n = decisions[worker]?.values?.sum() ?: 0L
             if (n > 0) label to n else null
         }
-        if (rows.isEmpty()) V2Caption(stringResource(R.string.intelligence_no_data))
-        val events = diagnostics.activity.sortedByDescending { it.timestamp }.take(5)
-        val time = remember { DateFormat.getTimeInstance(DateFormat.SHORT) }
-        events.forEachIndexed { index, event ->
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                V3TimelineDot(index != events.lastIndex)
-                Column(Modifier.weight(1f)) {
-                    Text(if (event.home) stringResource(R.string.home) else "AutoPlay", style = MaterialTheme.typography.titleMedium)
-                    V2Caption(stringResource(R.string.studio_v2_recommendations) + " · " + event.candidates)
+        val home = stringResource(R.string.home)
+        val recommendation = stringResource(R.string.studio_v2_recommendations)
+        val transition = stringResource(R.string.studio_v2_transition_completed)
+        val events = remember(diagnostics.activity, mixes, home, recommendation, transition) {
+            val recommendations = diagnostics.activity.map {
+                StudioTimelineEvent(it.timestamp, if (it.home) home else "AutoPlay", "$recommendation · ${it.candidates}")
+            }
+            (recommendations + mixes.map { StudioTimelineEvent(it.timestamp, "AutoMix", transition) })
+                .sortedByDescending { it.timestamp }.take(6)
+        }
+        if (events.isEmpty() && rows.isEmpty()) V3Empty(Icons.Rounded.AccessTime, stringResource(R.string.intelligence_no_data))
+        val time = rememberStudioTimeFormat()
+        Column {
+            events.forEachIndexed { index, event ->
+                Row(Modifier.fillMaxWidth().heightIn(min = 46.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    V3TimelineDot(index > 0, index < events.lastIndex)
+                    Column(Modifier.weight(1f)) {
+                        Text(event.title, style = MaterialTheme.typography.titleMedium)
+                        V2Caption(event.detail)
+                    }
+                    V2Caption(time.format(Date(event.timestamp)))
                 }
-                V2Caption(time.format(Date(event.timestamp)))
             }
         }
         if (events.isNotEmpty() && rows.isNotEmpty()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -380,49 +325,114 @@ internal fun IntelligenceActivityPanel(
     if (lyricsProviderStates != null && lyricsSource != null) {
         val sources by lyricsProviderStates.collectAsStateWithLifecycle()
         val selected by lyricsSource.collectAsStateWithLifecycle()
-        if (selected?.let(sources::get) == LyricsProviderState.FOUND) {
-            V2Disclosure(stringResource(R.string.studio_v2_lyrics_found), "1", reduceMotion) {
-                val current = player.song
-                if (current != null) V2SongRow(current)
-                V2Caption(stringResource(R.string.studio_refine_found))
+        V2Panel {
+            V2Heading(stringResource(R.string.settings_lyrics), Icons.Rounded.MusicNote)
+            val current = player.song
+            if (current != null && selected?.let(sources::get) == LyricsProviderState.FOUND) {
+                V2Inner {
+                    V2Caption(stringResource(R.string.studio_v2_lyrics_found))
+                    V2SongRow(current)
+                }
+            } else V3Empty(Icons.Rounded.MusicNote, stringResource(R.string.intelligence_no_data))
+        }
+    }
+}
+
+private data class StudioTimelineEvent(val timestamp: Long, val title: String, val detail: String)
+
+@Composable
+private fun rememberStudioTimeFormat(): DateFormat {
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    return remember(context, configuration) { android.text.format.DateFormat.getTimeFormat(context) }
+}
+
+@Composable
+private fun StudioActivityChart(timestamps: List<Long>, reduceMotion: Boolean) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                now = System.currentTimeMillis()
+                delay(60_000L - now % 60_000L)
+            }
+        }
+    }
+    val end = maxOf(now, timestamps.maxOrNull() ?: now)
+    val start = end - 60 * 60_000L
+    val buckets = remember(timestamps, start, end) {
+        MutableList(12) { 0f }.apply {
+            timestamps.forEach { timestamp ->
+                if (timestamp in start..end) {
+                    val index = ((timestamp - start) / 300_000L).toInt().coerceAtMost(lastIndex)
+                    this[index] += 1f
+                }
+            }
+        }
+    }
+    V2Inner {
+        V2Caption(stringResource(R.string.studio_v2_recorded_recommendation_activity))
+        if (buckets.all { it == 0f }) V3Empty(Icons.Rounded.GraphicEq, stringResource(R.string.intelligence_no_data))
+        else V2Bars(buckets, reduceMotion)
+        val time = rememberStudioTimeFormat()
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            V2Caption(time.format(Date(start)))
+            V2Caption(time.format(Date(start + 30 * 60_000L)))
+            V2Caption(time.format(Date(end)))
+        }
+    }
+}
+
+@Composable
+internal fun IntelligenceUpcomingPanel(reduceMotion: Boolean) {
+    val controller = rememberMediaController()
+    val player = rememberPlayerState(controller)
+    val songs = rememberStudioUpcoming(player)
+    V2Panel {
+        if (songs.isEmpty()) V3Empty(Icons.Rounded.PlaylistPlay, stringResource(R.string.studio_panel_no_upcoming))
+        songs.forEach { entry ->
+            key(entry.index, entry.song.videoId) {
+                V2SongRow(entry.song, highlighted = entry == songs.first(), reduceMotion = reduceMotion,
+                    onClick = controller?.let { { it.playStudioQueueEntry(entry) } })
             }
         }
     }
 }
 
 @Composable
-internal fun IntelligenceUpcomingPanel() {
-    val songs = studioUpcomingSongs()
-    SettingsGroup(topSpacing = 12.dp) {
-        if (songs.isEmpty()) SettingsRow(title = stringResource(R.string.studio_panel_no_upcoming))
-        songs.forEachIndexed { index, song ->
-            if (index > 0) RowDivider()
-            SettingsRow(title = song.title, subtitle = song.artist, iconContent = {
-                AsyncImage(
-                    model = song.thumbnailUrl,
-                    contentDescription = null,
-                    modifier = Modifier.size(40.dp).clip(RoundedCornerShape(8.dp)),
-                    contentScale = ContentScale.Crop,
-                )
-            })
+internal fun IntelligenceMixesPanel(reduceMotion: Boolean) {
+    val mixes by AutoMixVisualFeed.history.collectAsStateWithLifecycle()
+    V2Panel {
+        if (mixes.isEmpty()) V3Empty(Icons.Rounded.Shuffle, stringResource(R.string.studio_panel_no_mixes))
+        mixes.forEach { mix ->
+            key(mix.timestamp, mix.outgoingTitle, mix.incomingTitle) { StudioMixRow(mix, reduceMotion) }
         }
     }
 }
 
 @Composable
-internal fun IntelligenceMixesPanel() {
-    val mixes by AutoMixVisualFeed.history.collectAsStateWithLifecycle()
-    val locale = LocalConfiguration.current.locales[0]
-    val time = remember(locale) { DateFormat.getTimeInstance(DateFormat.SHORT, locale) }
-    SettingsGroup(topSpacing = 12.dp) {
-        if (mixes.isEmpty()) SettingsRow(title = stringResource(R.string.studio_panel_no_mixes))
-        mixes.forEachIndexed { index, mix ->
-            if (index > 0) RowDivider()
-            SettingsRow(
-                icon = Icons.Rounded.GraphicEq,
-                title = stringResource(R.string.studio_panel_mix_pair, mix.outgoingTitle, mix.incomingTitle),
-                subtitle = time.format(Date(mix.timestamp)),
-            )
+private fun StudioMixRow(mix: StudioCompletedMix, reduceMotion: Boolean) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val time = rememberStudioTimeFormat()
+    V2Inner {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { expanded = !expanded },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            V3Symbol(Icons.Rounded.Shuffle, 32)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(stringResource(R.string.studio_panel_mix_pair, mix.outgoingTitle, mix.incomingTitle),
+                    style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                V2Caption(time.format(Date(mix.timestamp)))
+            }
+            Icon(if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                stringResource(if (expanded) R.string.less else R.string.more), tint = MaterialTheme.colorScheme.primary)
+        }
+        V2Expand(expanded, reduceMotion) {
+            Column {
+                V2Caption(stringResource(R.string.studio_v2_transition_completed))
+                val duration = NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }
+                Text(duration.format(mix.durationSeconds) + " s", style = MaterialTheme.typography.bodyMedium)
+            }
         }
     }
 }
@@ -459,6 +469,7 @@ internal fun IntelligenceTastesPanel(
         catch (_: Exception) { null }
     }
     val tracks = snapshot.tracks.values
+    val learnedArtistCount = remember(snapshot) { tracks.map { it.artist }.filter { it.isNotBlank() }.distinct().size }
     val preferences by produceState<List<String>>(emptyList(), snapshot) {
         value = withContext(Dispatchers.Default) {
             IntelligenceTasteSummary.from(snapshot.tracks.values, snapshot.model()).preferred
@@ -472,8 +483,8 @@ internal fun IntelligenceTastesPanel(
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(
             Brush.linearGradient(listOf(colors.primaryContainer, colors.surfaceContainer))
         ).padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(69.dp).border(2.dp, colors.primary, CircleShape).padding(2.dp), contentAlignment = Alignment.Center) {
-                V2Art(if (accountName != null) accountPhoto else localPhoto, name.ifBlank { "?" }, 65, round = true)
+            Box(Modifier.size(60.dp).border(1.dp, colors.primary, CircleShape).padding(2.dp), contentAlignment = Alignment.Center) {
+                V2Art(if (accountName != null) accountPhoto else localPhoto, name.ifBlank { "?" }, 56, round = true)
             }
             Column(Modifier.weight(1f)) {
                 Text(name.ifBlank { stringResource(R.string.studio_v2_user) }, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -509,7 +520,7 @@ internal fun IntelligenceTastesPanel(
         HorizontalDivider(color = colors.outlineVariant)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             V2Metric(stringResource(R.string.songs), (summary?.distinctSongs ?: tracks.size).toString(), Modifier.weight(1f), reduceMotion)
-            V2Metric(stringResource(R.string.artists), (summary?.distinctArtists ?: tracks.map { it.artist }.distinct().size).toString(), Modifier.weight(1f), reduceMotion)
+            V2Metric(stringResource(R.string.artists), (summary?.distinctArtists ?: learnedArtistCount).toString(), Modifier.weight(1f), reduceMotion)
             V2Metric(stringResource(R.string.studio_v2_preferences), preferences.size.toString(), Modifier.weight(1f), reduceMotion)
         }
     }
@@ -544,6 +555,7 @@ internal fun IntelligenceTastesPanel(
             }
         }
     }
+    V2Panel { StudioMemoryExplorer(snapshot) }
     var selected by rememberSaveable { mutableStateOf(0) }
     var all by rememberSaveable { mutableStateOf(false) }
     V2Panel {
@@ -554,9 +566,11 @@ internal fun IntelligenceTastesPanel(
         when (selected) {
             0 -> {
                 val artists = replay?.artists.orEmpty()
-                val ranked = if (artists.isNotEmpty()) artists.map { Triple(it.title, it.artworkUrl, it.plays) }.sortedByDescending { it.third }
-                else tracks.groupBy { it.artist }.map { (artist, rows) -> Triple(artist, null, rows.sumOf { it.plays }) }
-                    .filter { it.first.isNotBlank() && it.third > 0 }.sortedByDescending { it.third }
+                val ranked = remember(artists, snapshot) {
+                    val entries = if (artists.isNotEmpty()) artists.map { Triple(it.title, it.artworkUrl, it.plays) }
+                    else tracks.groupBy { it.artist }.map { (artist, rows) -> Triple(artist, null, rows.sumOf { it.plays }) }
+                    entries.filter { it.first.isNotBlank() && it.third > 0 }.sortedByDescending { it.third }
+                }
                 val leader = ranked.firstOrNull()
                 if (leader == null) V2Caption(stringResource(R.string.studio_panel_empty_tastes))
                 else {
@@ -568,18 +582,17 @@ internal fun IntelligenceTastesPanel(
                             Column(Modifier.weight(1f)) {
                                 V2Caption(stringResource(R.string.studio_v2_your_no_1_artist))
                                 Text(leader.first, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                V2Caption("${leader.third} " + stringResource(R.string.studio_v2_plays))
+                                V2Caption(studioPlayCount(leader.third))
                             }
-                            Text("1", color = colors.primary, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
-                    ranked.take(if (all) ranked.size.coerceAtMost(30) else 3).drop(1).forEach { artist ->
+                    ranked.take(if (all) 30 else 3).drop(1).forEachIndexed { index, artist ->
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                            V2Caption((ranked.indexOfFirst { it.third == artist.third } + 1).toString())
+                            V2Caption((index + 2).toString())
                             V2Art(artist.second, artist.first, 43, round = true)
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text(artist.first, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                V2Caption("${artist.third} " + stringResource(R.string.studio_v2_plays))
+                                V2Caption(studioPlayCount(artist.third))
                                 V2Progress(artist.third.toFloat() / leader.third.coerceAtLeast(1), reduceMotion)
                             }
                         }
@@ -590,7 +603,7 @@ internal fun IntelligenceTastesPanel(
                 }
             }
             1 -> {
-                val ranked = replay?.songs.orEmpty()
+                val ranked = remember(replay) { replay?.songs.orEmpty().sortedByDescending { it.plays } }
                 if (ranked.isEmpty()) {
                     val learned = tracks.filter { !it.title.isNullOrBlank() && it.plays > 0 }.sortedByDescending { it.plays }
                     if (learned.isEmpty()) V2Caption(stringResource(R.string.studio_panel_empty_tastes))
@@ -600,7 +613,7 @@ internal fun IntelligenceTastesPanel(
                             V2Art(null, track.title.orEmpty(), 48)
                             Column(Modifier.weight(1f)) {
                                 Text(track.title.orEmpty(), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                V2Caption(track.artist)
+                                V2Caption(track.artist + " · " + studioPlayCount(track.plays))
                                 V2Progress(track.plays.toFloat() / learned.first().plays.coerceAtLeast(1), reduceMotion)
                             }
                         }
@@ -609,7 +622,7 @@ internal fun IntelligenceTastesPanel(
                 } else {
                     ranked.take(if (all) 30 else 3).forEachIndexed { index, track ->
                         V2SongRow(track.song, rank = index + 1, plays = track.plays,
-                            progress = track.ms.toFloat() / ranked.first().ms.coerceAtLeast(1L),
+                            progress = track.plays.toFloat() / ranked.first().plays.coerceAtLeast(1),
                             playing = player.isPlaying && player.song?.videoId == track.song.videoId,
                             reduceMotion = reduceMotion, onClick = {
                                 val c = controller
@@ -651,46 +664,16 @@ internal fun IntelligenceTastesPanel(
             V2Progress(ratio, reduceMotion)
         }
     }
-    V2Panel { StudioMemoryExplorer(snapshot) }
     V2Panel {
         Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp)).background(
             Brush.linearGradient(listOf(colors.primaryContainer, colors.surfaceContainer))
         ).clickable(onClick = onReplay).padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             V3Symbol(Icons.Rounded.AccessTime, 40)
             Column(Modifier.weight(1f)) {
-                Text("Aurelis Replay", fontWeight = FontWeight.SemiBold)
+                Text("Aurelis Replay", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 V2Caption(stringResource(R.string.replay_subtitle))
             }
-            Icon(Icons.Rounded.ChevronRight, stringResource(R.string.studio_panel_open_replay), tint = colors.primary)
-        }
-    }
-}
-
-@Composable
-private fun StudioDisclosure(
-    title: String,
-    preview: String,
-    reduceMotion: Boolean,
-    content: @Composable () -> Unit,
-) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    SettingsGroup(topSpacing = 8.dp) {
-        SettingsRow(
-            title = title,
-            subtitle = preview.takeUnless { expanded },
-            value = stringResource(if (expanded) R.string.less else R.string.more),
-            onClick = { expanded = !expanded },
-        )
-        if (reduceMotion) {
-            if (expanded) Column { content() }
-        } else {
-            AnimatedVisibility(
-                visible = expanded,
-                enter = expandVertically(tween(200)) + fadeIn(tween(160)),
-                exit = shrinkVertically(tween(160)) + fadeOut(tween(100)),
-            ) {
-                Column { content() }
-            }
+            Icon(Icons.Rounded.ChevronRight, null, tint = colors.primary)
         }
     }
 }
@@ -702,6 +685,7 @@ internal fun IntelligenceControlPanel(
     mixingEnabled: Boolean,
     clearing: Boolean,
     canClear: Boolean,
+    reduceMotion: Boolean,
     onClear: () -> Unit,
 ) {
     val home by AppSettings.intelligenceHome.collectAsStateWithLifecycle()
@@ -712,32 +696,32 @@ internal fun IntelligenceControlPanel(
 
     V2Panel {
         V2Heading(stringResource(R.string.studio_v2_personalization), Icons.Rounded.AutoAwesome)
-        StudioToggleRow(R.string.studio_panel_home, Icons.Rounded.Home, home, AppSettings::setIntelligenceHome, enabled)
+        StudioToggleRow(R.string.studio_panel_home, Icons.Rounded.Home, home, AppSettings::setIntelligenceHome, reduceMotion, enabled)
         RowDivider()
-        StudioToggleRow(R.string.studio_panel_library, Icons.Rounded.LibraryMusic, library, AppSettings::setIntelligenceLibrary, enabled)
+        StudioToggleRow(R.string.studio_panel_library, Icons.Rounded.LibraryMusic, library, AppSettings::setIntelligenceLibrary, reduceMotion, enabled)
         RowDivider()
         StudioToggleRow(
-            R.string.studio_panel_online, Icons.Rounded.Language, online, AppSettings::setIntelligenceOnlineDiscovery, enabled,
+            R.string.studio_panel_online, Icons.Rounded.Language, online, AppSettings::setIntelligenceOnlineDiscovery, reduceMotion, enabled,
             subtitle = stringResource(R.string.studio_panel_online_note),
         )
     }
     V2Panel {
         V2Heading(stringResource(R.string.studio_panel_playback), Icons.Rounded.GraphicEq)
-        StudioToggleRow(R.string.studio_panel_continue, Icons.Rounded.PlaylistPlay, autoplayEnabled, AppSettings::setAutoplay)
+        StudioToggleRow(R.string.studio_panel_continue, Icons.Rounded.PlaylistPlay, autoplayEnabled, AppSettings::setAutoplay, reduceMotion)
         RowDivider()
         StudioToggleRow(
             R.string.studio_panel_queue_tastes, Icons.Rounded.FavoriteBorder, autoplayTaste,
-            AppSettings::setIntelligenceAutoplay, enabled && autoplayEnabled,
+            AppSettings::setIntelligenceAutoplay, reduceMotion, enabled && autoplayEnabled,
             subtitle = stringResource(R.string.studio_panel_queue_note),
         )
         RowDivider()
-        StudioToggleRow(R.string.studio_panel_mix, Icons.Rounded.Shuffle, mixingEnabled, AppSettings::setSmartFadeEnabled)
+        StudioToggleRow(R.string.studio_panel_mix, Icons.Rounded.Shuffle, mixingEnabled, AppSettings::setSmartFadeEnabled, reduceMotion)
     }
     V2Panel {
         V2Heading(stringResource(R.string.studio_v2_privacy), Icons.Rounded.Shield)
         // Reuse the single app-wide consent setting, not an independent telemetry switch.
         StudioToggleRow(R.string.share_usage_data, Icons.Rounded.Language, shareUsage,
-            AppSettings::setShareUsageData, subtitle = stringResource(R.string.share_usage_data_subtitle))
+            AppSettings::setShareUsageData, reduceMotion, subtitle = stringResource(R.string.share_usage_data_subtitle))
     }
     V2Panel {
         V2Heading(stringResource(R.string.studio_v2_your_data), Icons.Rounded.PhoneAndroid)
@@ -760,6 +744,7 @@ private fun StudioToggleRow(
     icon: ImageVector?,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
+    reduceMotion: Boolean,
     enabled: Boolean = true,
     subtitle: String? = null,
 ) {
@@ -776,7 +761,7 @@ private fun StudioToggleRow(
                 color = colors.onSurface.copy(alpha = if (enabled) 1f else .45f))
             if (subtitle != null) V2Caption(subtitle)
         }
-        V3SwitchVisual(checked, enabled)
+        V3SwitchVisual(checked, enabled, reduceMotion)
     }
 }
 
@@ -800,7 +785,6 @@ internal fun EnterpriseAnimatedValue(value: String, reduceMotion: Boolean, size:
     }
 }
 
-/* V2 native presentation. All measurements are observed, not demo constants. */
 @Composable
 private fun V2Caption(value: String) {
     Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
@@ -815,11 +799,11 @@ private fun V2Heading(value: String, icon: ImageVector) {
 }
 
 @Composable
-private fun V2Panel(content: @Composable ColumnScope.() -> Unit) {
+private fun V2Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val shape = RoundedCornerShape(19.dp)
     val colors = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp)
-        .clip(shape).background(colors.surfaceContainer).border(1.dp, colors.outlineVariant.copy(alpha = .5f), shape).padding(13.dp),
+    Column(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
+        .clip(shape).background(colors.surfaceContainer).border(1.dp, colors.outlineVariant, shape).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(9.dp), content = content)
 }
 
@@ -863,24 +847,8 @@ private fun V2Progress(progress: Float, reduceMotion: Boolean) {
 }
 
 @Composable
-private fun V2Wave(active: Boolean, reduceMotion: Boolean, modifier: Modifier) {
-    val color = MaterialTheme.colorScheme.primary
-    val phase = if (active && !reduceMotion) {
-        val transition = rememberInfiniteTransition(label = "active intelligence")
-        val p by transition.animateFloat(0f, 6.283185f,
-            infiniteRepeatable(tween(1800, easing = LinearEasing)), label = "wave")
-        p
-    } else 0f
-    Canvas(modifier) {
-        val step = size.width / 46
-        repeat(45) { i ->
-            val shape = abs(sin(i * .27f) * cos(i * .71f + phase))
-            val height = size.height * (.07f + .64f * shape)
-            drawLine(color.copy(alpha = if (active) .85f else .4f), Offset(step * (i + 1), (size.height - height) / 2),
-                Offset(step * (i + 1), (size.height + height) / 2), strokeWidth = (step * .45f).coerceAtLeast(1f), cap = StrokeCap.Round)
-        }
-    }
-}
+private fun studioPlayCount(plays: Int): String =
+    stringResource(R.string.studio_v3_play_count, NumberFormat.getIntegerInstance(LocalConfiguration.current.locales[0]).format(plays))
 
 @Composable
 private fun V2SongRow(song: Song, highlighted: Boolean = false, rank: Int? = null, plays: Int? = null,
@@ -890,15 +858,15 @@ private fun V2SongRow(song: Song, highlighted: Boolean = false, rank: Int? = nul
     val decorated = if (highlighted) base.background(Brush.linearGradient(listOf(colors.primaryContainer, colors.surfaceContainerHighest))).padding(10.dp) else base.padding(vertical = 3.dp)
     Row(decorated, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         if (rank != null) V2Caption(rank.toString())
-        V2Art(song.thumbnailUrl, song.title, if (highlighted) 57 else 46)
+        V2Art(song.thumbnailUrl, song.title, if (highlighted) 48 else 42)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (highlighted) V2Caption(stringResource(R.string.studio_v2_next_in_queue))
             Text(song.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            V2Caption(listOfNotNull(song.artist, if (plays != null) "$plays " + stringResource(R.string.studio_v2_plays_2) else song.durationText).joinToString(" · "))
+            V2Caption(listOfNotNull(song.artist, if (plays != null) studioPlayCount(plays) else song.durationText).joinToString(" · "))
             if (progress != null) V2Progress(progress, reduceMotion)
         }
         if (playing) V3Equalizer(reduceMotion)
-        if (onClick != null) Box(Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
+        if (onClick != null) Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onClick), contentAlignment = Alignment.Center) {
             Box(Modifier.size(32.dp).clip(CircleShape).background(colors.primaryContainer), contentAlignment = Alignment.Center) {
                 Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     contentDescription = stringResource(if (playing) R.string.pause else R.string.play), tint = colors.primary, modifier = Modifier.size(17.dp))
@@ -939,7 +907,7 @@ private fun V2Bars(values: List<Float>, reduceMotion: Boolean) {
     var target by remember { mutableStateOf(if (reduceMotion) 1f else 0f) }
     LaunchedEffect(reduceMotion) { target = 1f }
     val scale by animateFloatAsState(target, animationSpec = if (reduceMotion) snap() else tween(550), label = "activity bars")
-    Canvas(Modifier.fillMaxWidth().height(88.dp)) {
+    Canvas(Modifier.fillMaxWidth().height(68.dp)) {
         repeat(3) { i ->
             val y = size.height * (i + 1) / 3f
             drawLine(colors.outlineVariant.copy(alpha = .6f), Offset(0f, y), Offset(size.width, y))
@@ -947,7 +915,8 @@ private fun V2Bars(values: List<Float>, reduceMotion: Boolean) {
         val spacing = size.width / values.size
         values.forEachIndexed { index, value ->
             val width = (spacing * .56f).coerceAtMost(18.dp.toPx())
-            val height = (value / maximum * (size.height - 5.dp.toPx()) * scale).coerceAtLeast(1.dp.toPx())
+            if (value == 0f) return@forEachIndexed
+            val height = value / maximum * (size.height - 5.dp.toPx()) * scale
             drawRoundRect(colors.primary.copy(alpha = if (index >= values.size - 4) 1f else .55f),
                 topLeft = Offset(spacing * (index + .5f) - width / 2, size.height - height),
                 size = Size(width, height), cornerRadius = CornerRadius(3.dp.toPx()))
@@ -955,102 +924,144 @@ private fun V2Bars(values: List<Float>, reduceMotion: Boolean) {
     }
 }
 
-private data class V2ResourceSample(val cpu: Double?, val pss: Long?)
+private data class V2ResourceSample(val at: Long, val cpu: Double?, val pss: Long?)
 
 @Composable
-private fun V2Resources(enabled: Boolean, reduceMotion: Boolean, uses: Long, fusionUses: Long, processing: Boolean, verified: Boolean) {
+private fun V2Resources(visible: Boolean, reduceMotion: Boolean, actions: Long) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val colors = MaterialTheme.colorScheme
+    var inViewport by remember { mutableStateOf(false) }
     var detailed by rememberSaveable { mutableStateOf(false) }
-    val samples by produceState<List<V2ResourceSample>>(emptyList(), lifecycle) {
+    val samples by produceState<List<V2ResourceSample>>(emptyList(), lifecycle, visible && inViewport) {
+        if (!visible || !inViewport) {
+            value = emptyList()
+            return@produceState
+        }
         lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var previousWall = SystemClock.elapsedRealtime()
             var previousCpu = Process.getElapsedCpuTime()
+            val cores = Runtime.getRuntime().availableProcessors().coerceAtLeast(1)
+            value = emptyList()
             while (true) {
                 delay(3000)
                 val wall = SystemClock.elapsedRealtime()
                 val cpu = Process.getElapsedCpuTime()
-                val cpuPercent = if (wall > previousWall && cpu >= previousCpu)
-                    (cpu - previousCpu).toDouble() / (wall - previousWall) / Runtime.getRuntime().availableProcessors().coerceAtLeast(1) else null
+                val cpuLoad = if (wall > previousWall && cpu >= previousCpu) {
+                    (cpu - previousCpu).toDouble() / (wall - previousWall) / cores
+                } else null
                 previousWall = wall
                 previousCpu = cpu
-                val pss = withContext(Dispatchers.IO) { runCatching { Debug.getPss() }.getOrNull()?.takeIf { it > 0 }?.times(1024L) }
-                value = (value + V2ResourceSample(cpuPercent, pss)).takeLast(20)
+                val pss = withContext(Dispatchers.IO) { Debug.getPss().takeIf { it > 0 }?.times(1024L) }
+                value = value.filter { wall - it.at <= 60_000L } + V2ResourceSample(wall, cpuLoad, pss)
             }
         }
     }
+    val colors = MaterialTheme.colorScheme
     val last = samples.lastOrNull()
-    val percent = NumberFormat.getPercentInstance().apply { maximumFractionDigits = 1 }
-    val unknown = stringResource(R.string.song_info_unavailable)
-    V2Panel {
+    val locale = LocalConfiguration.current.locales[0]
+    val percent = remember(locale) { NumberFormat.getPercentInstance(locale).apply { maximumFractionDigits = 1 } }
+    V2Panel(modifier = Modifier.onGloballyPositioned { inViewport = it.boundsInWindow().height > 0f }) {
         V2Heading(stringResource(R.string.studio_v2_live_resources), Icons.Rounded.GraphicEq)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(13.dp)).background(colors.surfaceContainerHighest).padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(colors.surfaceContainerHighest).padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 V2Caption(stringResource(R.string.studio_v2_processor))
-                EnterpriseAnimatedValue(last?.cpu?.let { percent.format(it) } ?: "—", reduceMotion, 24)
-                V2Trend(samples.map { it.cpu }, colors.primary, fixedMax = 1.0)
-                if (samples.size < 2) V2Caption(stringResource(R.string.checking))
+                EnterpriseAnimatedValue(last?.cpu?.let { percent.format(it) } ?: "—", reduceMotion || !inViewport, 22)
+                V2Trend(samples, colors.primary, fixedMax = 1.0) { it.cpu }
                 V2Caption(stringResource(R.string.studio_v2_last_60_s))
             }
-            Column(Modifier.weight(1f).clip(RoundedCornerShape(13.dp)).background(colors.surfaceContainerHighest).padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).background(colors.surfaceContainerHighest).padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 V2Caption(stringResource(R.string.studio_v2_ram))
-                EnterpriseAnimatedValue(last?.pss?.let { Formatter.formatShortFileSize(context, it) } ?: "—", reduceMotion, 24)
-                V2Trend(samples.map { it.pss?.toDouble() }, colors.tertiary)
-                if (samples.size < 2) V2Caption(stringResource(R.string.checking))
+                EnterpriseAnimatedValue(last?.pss?.let { Formatter.formatShortFileSize(context, it) } ?: "—", reduceMotion || !inViewport, 22)
+                V2Trend(samples, colors.primary) { it.pss?.toDouble() }
                 V2Caption(stringResource(R.string.studio_v2_last_60_s))
             }
         }
         V2Caption(stringResource(R.string.studio_v2_aurelis_music_process_usage_exclusive_per_model_usage_is_unavaila))
-        HorizontalDivider(color = colors.outlineVariant)
-        V2Heading(stringResource(R.string.studio_v2_intelligence_models), Icons.Rounded.AutoAwesome)
-        val fusionStatus = when {
-            !enabled -> stringResource(R.string.studio_panel_paused)
-            processing -> stringResource(R.string.studio_refine_processing)
-            verified -> stringResource(R.string.status_idle)
-            else -> unknown
-        }
-        val models = listOf(Triple("Fusion Core 2.0", fusionStatus, fusionUses),
-            Triple("Stream Intelligence", stringResource(R.string.intelligence_beta), 0L))
-        models.forEachIndexed { index, (name, status, count) ->
-            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(colors.primaryContainer), contentAlignment = Alignment.Center) {
-                        Icon(if (index == 0) Icons.Rounded.AutoAwesome else Icons.Rounded.GraphicEq, contentDescription = null, tint = colors.primary, modifier = Modifier.size(20.dp))
-                    }
-                    Column(Modifier.weight(1f)) { Text(name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium); V2Caption(status) }
-                    V2Caption(count.toString() + " " + stringResource(R.string.studio_v2_uses))
-                }
-                V2Progress(if (fusionUses > 0L) count.toFloat() / fusionUses else 0f, reduceMotion)
-            }
-        }
-        V2Caption(stringResource(R.string.studio_v2_inferences_this_session_asi_remains_experimental))
-        OutlinedButton(onClick = { detailed = !detailed }, modifier = Modifier.fillMaxWidth()) {
-            Text(if (detailed) stringResource(R.string.studio_v2_hide_statistics) else stringResource(R.string.studio_v2_view_full_statistics))
+        V3Outline(if (detailed) R.string.studio_v2_hide_statistics else R.string.studio_v2_view_full_statistics) {
+            detailed = !detailed
         }
         V2Expand(detailed, reduceMotion) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                V2Metric(stringResource(R.string.studio_v2_peak_sampled_ram), samples.mapNotNull { it.pss }.maxOrNull()?.let { Formatter.formatShortFileSize(context, it) } ?: unknown, Modifier.fillMaxWidth(), reduceMotion)
-                V2Metric(stringResource(R.string.studio_v2_session_actions), uses.toString(), Modifier.fillMaxWidth(), reduceMotion)
-                V2Caption(stringResource(R.string.studio_v2_no_model_parameters_files_or_internal_data_are_shown))
+            val peak = samples.mapNotNull { it.pss }.maxOrNull()
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                V2Metric(stringResource(R.string.studio_v2_peak_sampled_ram),
+                    peak?.let { Formatter.formatShortFileSize(context, it) } ?: "—",
+                    Modifier.weight(1f), reduceMotion || !inViewport)
+                V2Metric(stringResource(R.string.studio_v2_session_actions), actions.toString(),
+                    Modifier.weight(1f), reduceMotion || !inViewport)
             }
         }
     }
 }
 
 @Composable
-private fun V2Trend(values: List<Double?>, color: Color, fixedMax: Double? = null) {
+private fun StudioModelUsage(
+    enabled: Boolean,
+    reduceMotion: Boolean,
+    fusionUses: Long,
+    processing: Boolean,
+    installation: AndroidFusionCore.State,
+    runtime: AndroidFusionCore.OnnxState,
+) {
+    val status = when {
+        !enabled -> R.string.studio_panel_paused
+        installation.checking || runtime.checking -> R.string.checking
+        processing -> R.string.studio_refine_processing
+        installation.failed || runtime.initializationFailure != null || runtime.inferenceFailure != null -> R.string.failed
+        installation.verifiedCurrent && runtime.sessionReady -> R.string.status_idle
+        else -> R.string.song_info_unavailable
+    }
+    val locale = LocalConfiguration.current.locales[0]
+    val number = remember(locale) { NumberFormat.getIntegerInstance(locale) }
+    V2Panel {
+        V2Heading(stringResource(R.string.studio_v2_intelligence_models), Icons.Rounded.AutoAwesome)
+        StudioModelRow("Fusion Core 2.0", status, Icons.Rounded.AutoAwesome) {
+            EnterpriseAnimatedValue(number.format(fusionUses), reduceMotion, 18)
+            V2Caption(stringResource(R.string.studio_v2_uses))
+        }
+        StudioModelRow("Stream Intelligence", R.string.intelligence_beta, Icons.Rounded.GraphicEq) {}
+    }
+}
+
+@Composable
+private fun StudioModelRow(
+    name: String,
+    @StringRes status: Int,
+    icon: ImageVector,
+    statistics: @Composable ColumnScope.() -> Unit,
+) {
+    V2Inner {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            V3Symbol(icon, 34)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+                V2Caption(stringResource(status))
+            }
+            Column(horizontalAlignment = Alignment.End, content = statistics)
+        }
+    }
+}
+
+@Composable
+private fun V2Trend(
+    samples: List<V2ResourceSample>,
+    color: Color,
+    fixedMax: Double? = null,
+    measure: (V2ResourceSample) -> Double?,
+) {
+    val values = remember(samples, measure) { samples.map(measure) }
+    val latest = samples.lastOrNull()?.at ?: 0L
     val grid = MaterialTheme.colorScheme.outlineVariant
     Canvas(Modifier.fillMaxWidth().height(55.dp)) {
         repeat(3) { i -> val y = size.height * (i + 1) / 4; drawLine(grid, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f) }
         val max = (fixedMax ?: ((values.filterNotNull().maxOrNull() ?: 0.0) * 1.15)).coerceAtLeast(0.001)
-        val dx = size.width / 19f
-        val start = 20 - values.size
         var previous: Offset? = null
         values.forEachIndexed { i, value ->
             if (value == null) previous = null
             else {
-                val point = Offset(dx * (start + i).coerceIn(0, 19), size.height * (.95f - .90f * (value / max).toFloat().coerceIn(0f, 1f)))
+                val x = size.width * (1f - (latest - samples[i].at) / 60_000f)
+                val point = Offset(x, size.height * (.95f - .90f * (value / max).toFloat().coerceIn(0f, 1f)))
                 previous?.let { last ->
                     val fill = Path().apply { moveTo(last.x, last.y); lineTo(point.x, point.y); lineTo(point.x, size.height); lineTo(last.x, size.height); close() }
                     drawPath(fill, Brush.verticalGradient(listOf(color.copy(alpha = .2f), Color.Transparent)))
@@ -1070,22 +1081,22 @@ private fun V2NavigationButton(@StringRes label: Int, onClick: () -> Unit) {
 }
 
 @Composable
-private fun V3Switch(checked: Boolean, enabled: Boolean, label: String, onChange: (Boolean) -> Unit) {
+private fun V3Switch(checked: Boolean, enabled: Boolean, label: String, reduceMotion: Boolean, onChange: (Boolean) -> Unit) {
     Box(Modifier.size(width = 48.dp, height = 48.dp)
         .toggleable(checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
         .semantics { contentDescription = label }, contentAlignment = Alignment.Center) {
-        V3SwitchVisual(checked, enabled)
+        V3SwitchVisual(checked, enabled, reduceMotion)
     }
 }
 
 @Composable
-private fun V3SwitchVisual(checked: Boolean, enabled: Boolean) {
+private fun V3SwitchVisual(checked: Boolean, enabled: Boolean, reduceMotion: Boolean) {
     val colors = MaterialTheme.colorScheme
-    val fraction by animateFloatAsState(if (checked) 1f else 0f, tween(180), label = "switch position")
-    Canvas(Modifier.size(40.dp, 24.dp)) {
+    val fraction by animateFloatAsState(if (checked) 1f else 0f, if (reduceMotion) snap() else tween(180), label = "switch position")
+    Canvas(Modifier.size(36.dp, 22.dp)) {
         val alpha = if (enabled) 1f else .4f
         drawRoundRect((if (checked) colors.primary else colors.outlineVariant).copy(alpha = alpha), cornerRadius = CornerRadius(size.height / 2))
-        val radius = 8.5.dp.toPx()
+        val radius = 7.5.dp.toPx()
         val margin = 3.dp.toPx()
         drawCircle((if (checked) colors.onPrimary else colors.onSurfaceVariant).copy(alpha = alpha), radius,
             Offset(margin + radius + (size.width - 2 * (margin + radius)) * fraction, size.height / 2))
@@ -1105,23 +1116,24 @@ private fun V3Thinking(working: Boolean, enabled: Boolean, @StringRes label: Int
     val colors = MaterialTheme.colorScheme
     val description = stringResource(label)
     // Only animate while the runtime reports actual work, never invented progress.
-    val phase = if (working && !reduceMotion) {
-        val transition = rememberInfiniteTransition(label = "Aurelis processing")
-        val value by transition.animateFloat(0f, 1f, infiniteRepeatable(tween(1450, easing = LinearEasing)), label = "processing pulse")
-        value
-    } else 0f
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))
-        .background(Brush.horizontalGradient(listOf(colors.primaryContainer, colors.surfaceContainerHighest)))
+    var inViewport by remember { mutableStateOf(false) }
+    val phase = if (working && inViewport && !reduceMotion) {
+        rememberInfiniteTransition(label = "Aurelis processing").animateFloat(
+            0f, 1f, infiniteRepeatable(tween(1450, easing = LinearEasing)), label = "processing pulse")
+    } else null
+    Row(Modifier.fillMaxWidth().onGloballyPositioned { inViewport = it.boundsInWindow().height > 0f }
+        .clip(RoundedCornerShape(13.dp)).background(Brush.horizontalGradient(listOf(colors.primaryContainer, colors.surfaceContainerHighest)))
         .padding(11.dp).semantics { liveRegion = LiveRegionMode.Polite },
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
         Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
             Canvas(Modifier.fillMaxSize()) {
                 val tint = if (enabled) colors.primary else colors.onSurfaceVariant
-                val pulse = if (working && !reduceMotion) .5f + .5f * sin(phase * 6.283185f) else .35f
+                val rotation = phase?.value ?: 0f
+                val pulse = if (phase != null) .5f + .5f * sin(rotation * 6.283185f) else .35f
                 drawCircle(tint.copy(alpha = .10f + pulse * .09f), radius = size.minDimension * (.38f + pulse * .08f))
                 drawCircle(tint.copy(alpha = .28f), radius = size.minDimension * .43f, style = Stroke(1.dp.toPx()))
                 if (working) {
-                    drawArc(tint, startAngle = phase * 360f - 90f, sweepAngle = 105f, useCenter = false,
+                    drawArc(tint, startAngle = rotation * 360f - 90f, sweepAngle = 105f, useCenter = false,
                         topLeft = Offset(size.width * .07f, size.height * .07f), size = Size(size.width * .86f, size.height * .86f),
                         style = Stroke(2.dp.toPx(), cap = StrokeCap.Round))
                 }
@@ -1133,7 +1145,7 @@ private fun V3Thinking(working: Boolean, enabled: Boolean, @StringRes label: Int
             if (working) {
                 Canvas(Modifier.width(37.dp).height(8.dp)) {
                     repeat(3) { i ->
-                        val v = if (reduceMotion) 1f else .35f + .65f * abs(sin((phase * 6.283185f) - i * .85f))
+                        val v = phase?.let { .35f + .65f * abs(sin(it.value * 6.283185f - i * .85f)) } ?: 1f
                         drawCircle(colors.primary.copy(alpha = v), radius = 2.5.dp.toPx(), center = Offset((5 + i * 12).dp.toPx(), size.height / 2))
                     }
                 }
@@ -1180,10 +1192,12 @@ private fun V3Segments(options: List<String>, selected: Int, onSelect: (Int) -> 
 }
 
 @Composable
-private fun V3TimelineDot(continuing: Boolean) {
+private fun V3TimelineDot(previous: Boolean, continuing: Boolean) {
     val colors = MaterialTheme.colorScheme
-    Canvas(Modifier.width(12.dp).height(34.dp)) {
-        if (continuing) drawLine(colors.outlineVariant, Offset(size.width / 2, size.height / 2), Offset(size.width / 2, size.height))
+    Canvas(Modifier.width(12.dp).height(46.dp)) {
+        val center = Offset(size.width / 2, size.height / 2)
+        if (previous) drawLine(colors.outlineVariant, Offset(center.x, 0f), center)
+        if (continuing) drawLine(colors.outlineVariant, center, Offset(center.x, size.height))
         drawCircle(colors.primary.copy(alpha = .16f), 5.dp.toPx())
         drawCircle(colors.primary, 3.dp.toPx())
     }
@@ -1192,14 +1206,17 @@ private fun V3TimelineDot(continuing: Boolean) {
 @Composable
 private fun V3Equalizer(reduceMotion: Boolean) {
     val color = MaterialTheme.colorScheme.primary
-    val phase = if (!reduceMotion) {
-        val transition = rememberInfiniteTransition(label = "playing")
-        val value by transition.animateFloat(0f, 6.283185f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "equalizer")
-        value
-    } else 0f
-    Canvas(Modifier.size(19.dp, 20.dp)) {
+    var inViewport by remember { mutableStateOf(false) }
+    val phase = if (inViewport && !reduceMotion) {
+        rememberInfiniteTransition(label = "playing").animateFloat(
+            0f, 6.283185f, infiniteRepeatable(tween(900, easing = LinearEasing)), label = "equalizer")
+    } else null
+    Canvas(Modifier.size(19.dp, 20.dp).onGloballyPositioned {
+        inViewport = it.boundsInWindow().height > 0f
+    }) {
+        val position = phase?.value ?: 0f
         repeat(4) { i ->
-            val h = size.height * (.3f + .6f * abs(sin(phase + i * 1.1f)))
+            val h = size.height * (.3f + .6f * abs(sin(position + i * 1.1f)))
             val x = size.width * (i + .5f) / 4
             drawLine(color, Offset(x, (size.height-h)/2), Offset(x, (size.height+h)/2), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
         }

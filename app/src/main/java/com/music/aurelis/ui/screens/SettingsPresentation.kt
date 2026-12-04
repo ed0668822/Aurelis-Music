@@ -112,6 +112,7 @@ internal fun SettingsPageLayout(
     footer: @Composable () -> Unit = {},
     studioLayout: Boolean = false,
     studioNavigation: Boolean = studioLayout,
+    intelligenceV3: Boolean = studioNavigation,
     contentModifier: Modifier = Modifier,
     destinationKey: String? = null,
     content: @Composable () -> Unit,
@@ -127,7 +128,7 @@ internal fun SettingsPageLayout(
     val secondary = if (dark) Color(0xFF98989F) else Color(0xFF6C6C70)
     val blue = if (dark) Color(0xFF0A84FF) else Color(0xFF0071E3)
     val outline = if (dark) Color(0xFF38383A) else Color(0xFFC6C6C8)
-    val v3 = studioNavigation
+    val v3 = intelligenceV3
     val hubSheet = if (v3 && dark) (if (amoled) Color.Black else Color(0xFF101013)) else sheet
     val hubCard = if (v3 && dark) (if (amoled) Color(0xFF151519) else Color(0xFF1D1D22)) else card
     val hubTile = if (v3 && dark) Color(0xFF26262D) else if (v3) Color(0xFFE9EDF4) else base.surfaceContainerHighest
@@ -414,19 +415,21 @@ private fun Modifier.settingsGlass(shape: RoundedCornerShape, button: Boolean = 
 @Composable
 private fun IntelligenceV3Header(title: String, onBack: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Row(Modifier.widthIn(max = 872.dp).fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+    Row(Modifier.widthIn(max = 872.dp).fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Box(Modifier.size(36.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onBack), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(48.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onBack), contentAlignment = Alignment.Center) {
             SettingsGlyph(R.drawable.settings_back, colors.onSurface, Modifier.size(20.dp), stringResource(R.string.back))
         }
-        Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(colors.primaryContainer), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.AutoAwesome, null, tint = colors.primary, modifier = Modifier.size(24.dp))
+        Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(colors.primaryContainer), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.AutoAwesome, null, tint = colors.primary, modifier = Modifier.size(20.dp))
         }
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.intelligence_title), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2)
+            Text(stringResource(R.string.intelligence_title), style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold, maxLines = 2)
             Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
         }
-        Box(Modifier.clip(CircleShape).background(colors.primaryContainer).padding(horizontal = 8.dp, vertical = 4.dp)) {
+        Box(Modifier.clip(CircleShape).background(colors.primaryContainer)
+            .border(1.dp, colors.primary.copy(alpha = .28f), CircleShape).padding(horizontal = 8.dp, vertical = 3.dp)) {
             Text(stringResource(R.string.intelligence_beta), color = colors.primary, style = MaterialTheme.typography.labelSmall)
         }
     }

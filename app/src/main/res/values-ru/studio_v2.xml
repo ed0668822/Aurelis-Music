@@ -58,4 +58,5 @@
     <string name="studio_v2_peak_sampled_ram">Максимум измеренной ОЗУ</string>
     <string name="studio_v2_session_actions">Действия сеанса</string>
     <string name="studio_v2_no_model_parameters_files_or_internal_data_are_shown">Параметры моделей, файлы и внутренние данные не отображаются.</string>
+    <string name="studio_v3_play_count">Прослушивания: %1$s</string>
 </resources>

@@ -58,4 +58,5 @@
     <string name="studio_v2_peak_sampled_ram">RAM สูงสุดที่วัดได้</string>
     <string name="studio_v2_session_actions">การดำเนินการในเซสชัน</string>
     <string name="studio_v2_no_model_parameters_files_or_internal_data_are_shown">ไม่แสดงพารามิเตอร์โมเดล ไฟล์ หรือข้อมูลภายใน</string>
+    <string name="studio_v3_play_count">จำนวนครั้งที่เล่น: %1$s</string>
 </resources>

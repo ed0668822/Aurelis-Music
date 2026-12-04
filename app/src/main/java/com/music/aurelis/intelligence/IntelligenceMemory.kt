@@ -94,6 +94,8 @@ internal object IntelligenceMemory {
     val snapshot = mutableSnapshot.asStateFlow()
     private val mutablePreparedProfile = MutableStateFlow<PreparedIntelligenceProfile?>(null)
     val preparedProfile = mutablePreparedProfile.asStateFlow()
+    private val mutableLearning = MutableStateFlow(false)
+    val isLearning = mutableLearning.asStateFlow()
     private val mutableDiagnostics = MutableStateFlow(IntelligenceDiagnostics())
     val diagnostics = mutableDiagnostics.asStateFlow()
 
@@ -139,6 +141,7 @@ internal object IntelligenceMemory {
                             delay(250)
                             reserved = IntelligenceComputeBudget.reserveUpTo(1)
                         }
+                        mutableLearning.value = true
                         try {
                             PreparedIntelligenceProfile(
                                 source.resetEpoch, source.revision, budget.examples,
@@ -146,6 +149,7 @@ internal object IntelligenceMemory {
                                 AcousticTasteProfile.fit(source.tracks.values, limit = budget.examples),
                             )
                         } finally {
+                            mutableLearning.value = false
                             IntelligenceComputeBudget.release(reserved)
                         }
                     } ?: return@collectLatest

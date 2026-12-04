@@ -24,6 +24,13 @@ classes=com.music.aurelis.LocalAutomixAudioInstrumentedTest,com.music.aurelis.Na
 timeout --kill-after=15s 5m ./gradlew :app:connectedDevDebugAndroidTest --build-cache -Paurelis.abis=arm64-v8a \
   "-Pandroid.testInstrumentationRunnerArguments.class=$classes"
 
+for screenshot in 01-overview-paused 03-activity 04-profile 06-settings; do
+  if ! adb shell test -s "/data/local/tmp/aurelis-studio/${screenshot}.png"; then
+    echo "::error::Missing Studio screen capture: ${screenshot}.png"
+    exit 1
+  fi
+done
+
 adb logcat -d -s AurelisQueueBench:I | tee build/audio-device/queue-benchmark.txt
 
 python3 - <<'PYTHON'

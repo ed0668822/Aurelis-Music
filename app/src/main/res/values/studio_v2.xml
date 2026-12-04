@@ -58,4 +58,5 @@
     <string name="studio_v2_peak_sampled_ram">Peak sampled RAM</string>
     <string name="studio_v2_session_actions">Session actions</string>
     <string name="studio_v2_no_model_parameters_files_or_internal_data_are_shown">No model parameters, files or internal data are shown.</string>
+    <string name="studio_v3_play_count">Plays: %1$s</string>
 </resources>

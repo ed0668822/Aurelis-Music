@@ -58,4 +58,5 @@
     <string name="studio_v2_peak_sampled_ram">Maximal gemessener RAM</string>
     <string name="studio_v2_session_actions">Sitzungsaktionen</string>
     <string name="studio_v2_no_model_parameters_files_or_internal_data_are_shown">Keine Modellparameter, Dateien oder internen Daten werden angezeigt.</string>
+    <string name="studio_v3_play_count">Wiedergaben: %1$s</string>
 </resources>

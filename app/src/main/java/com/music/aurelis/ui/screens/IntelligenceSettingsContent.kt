@@ -15,8 +15,8 @@ import androidx.compose.ui.res.stringResource
 import com.music.aurelis.R
 import com.music.aurelis.data.model.QueueTier
 import com.music.aurelis.data.model.Song
-import com.music.aurelis.playback.rememberMediaController
-import com.music.aurelis.playback.rememberPlayerState
+import androidx.media3.session.MediaController
+import com.music.aurelis.playback.PlayerState
 import com.music.aurelis.ui.components.BottomTab
 import com.music.aurelis.ui.components.FloatingBottomBar
 import com.music.aurelis.ui.components.GlassNavBar
@@ -85,13 +85,23 @@ internal fun IntelligenceHubNavigation(
     }
 }
 
+internal data class StudioQueueEntry(val index: Int, val song: Song)
+
 @Composable
-internal fun studioUpcomingSongs(): List<Song> {
-    val player = rememberPlayerState(rememberMediaController())
+internal fun rememberStudioUpcoming(player: PlayerState): List<StudioQueueEntry> {
     val queue = player.queue
     val index = player.queueIndex
     return remember(queue, index) {
-        queue.asSequence().drop((index + 1).coerceAtLeast(0))
-            .filter { it.queueTier == QueueTier.AUTOPLAY }.toList()
+        queue.mapIndexedNotNull { position, song ->
+            if (position > index && song.queueTier == QueueTier.AUTOPLAY) StudioQueueEntry(position, song) else null
+        }
+    }
+}
+
+internal fun MediaController.playStudioQueueEntry(entry: StudioQueueEntry) {
+    if (entry.index in 0 until mediaItemCount && getMediaItemAt(entry.index).mediaId == entry.song.videoId) {
+        seekToDefaultPosition(entry.index)
+        prepare()
+        play()
     }
 }

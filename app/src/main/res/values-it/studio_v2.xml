@@ -58,4 +58,5 @@
     <string name="studio_v2_peak_sampled_ram">Picco RAM misurato</string>
     <string name="studio_v2_session_actions">Azioni della sessione</string>
     <string name="studio_v2_no_model_parameters_files_or_internal_data_are_shown">Non vengono mostrati parametri dei modelli, file o dati interni.</string>
+    <string name="studio_v3_play_count">Riproduzioni: %1$s</string>
 </resources>

@@ -58,4 +58,5 @@
     <string name="studio_v2_peak_sampled_ram">测得的内存峰值</string>
     <string name="studio_v2_session_actions">会话操作</string>
     <string name="studio_v2_no_model_parameters_files_or_internal_data_are_shown">不显示模型参数、文件或内部数据。</string>
+    <string name="studio_v3_play_count">播放次数：%1$s</string>
 </resources>
