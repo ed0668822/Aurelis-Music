@@ -54,6 +54,12 @@ Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73c
 - [Compilación, lint y pruebas Android](https://github.com/ed0668822/Aurelis-Music/actions/runs/47230197266) · APK Debug y Release, lint y JVM verificados. Falló la prueba de navegación al buscar Technical details tras volver de Live resources..
 - Prueba en ARM64 físico pendiente.
 
+## Estabilización de Aurelis Intelligence Beta
+
+- [Muestra externa sellada](https://github.com/ed0668822/Aurelis-Music/actions/runs/47214092699) con 64 artistas y grabaciones por grupo. [Evaluación externa congelada](https://github.com/ed0668822/Aurelis-Music/actions/runs/47233250613).
+- [Pruebas Android](https://github.com/ed0668822/Aurelis-Music/actions/runs/47234682201) y [diagnóstico de ONNX, PSS, hilos y reproducción](https://github.com/ed0668822/Aurelis-Music/actions/runs/47234460464). ARM64 físico pendiente.
+- [Inventario para expansión futura](https://github.com/ed0668822/Aurelis-Music/actions/runs/47234682261). Entrenamiento y consumo de GPU de esta revisión en cero.
+
 ## Salidas comprobadas
 
 - recover · [v1 de emmanuel503xd/aurelis-intelligence-recover-ab4dbe516f104a12082b](https://www.kaggle.com/code/emmanuel503xd/aurelis-intelligence-recover-ab4dbe516f104a12082b/output) · grabaciones 127 · época 4 · parámetros 105525 · nDCG@10 0.49045079236808425 · referencia 0.491627984167277 · checkpoint 04b0800b98b00112513ccb04a1c20199928e9ff61996f8035bbf55ed9cd09fbf
