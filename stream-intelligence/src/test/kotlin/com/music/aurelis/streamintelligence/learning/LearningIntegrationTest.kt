@@ -12,7 +12,7 @@ import kotlin.test.*
 class LearningIntegrationTest {
     private val context = LearningContext(NetworkContext.WIFI, RequestContext.FOREGROUND)
     private val arm = EligibleArm(ProviderArm.NEWPIPE, "0.26.3")
-    private fun row(ms: Int) = Experience(arm.arm, context, arm.version, true, true, ms)
+    private fun row(ms: Int) = Experience(arm.arm, context, arm.version, true, true, ms, recordedAtMs = ms.toLong())
 
     @Test fun persistsBoundedMemoryAndResetsOnlyAsi() {
         val dir = Files.createTempDirectory("asi-test").toFile()
@@ -37,6 +37,13 @@ class LearningIntegrationTest {
         assertFailsWith<IllegalArgumentException> {
             Experience(arm.arm, context, arm.version, false, true, 100)
         }
+    }
+
+    @Test fun expiredTimeoutsNoLongerPenalizeTheProvider() {
+        val sample = Experience(arm.arm, context, arm.version, false, false, 100, FailureCode.E007,
+            recordedAtMs = 1_000)
+        assertEquals(1, ContextualBandit.statistics(listOf(sample), context, arm, nowMs = 2_000).attempts)
+        assertEquals(0, ContextualBandit.statistics(listOf(sample), context, arm, nowMs = 1_000_000).attempts)
     }
 
     @Test fun banditRanksOnlyEligibleAndIgnoresOldVersionsAndOtherContexts() {

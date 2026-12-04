@@ -169,6 +169,13 @@ class SettingsNavigationInstrumentedTest {
                 awaitTextScrolling(context.getString(R.string.studio_panel_active))
                 click(backLabel)
                 await(closeLabel)
+                enterSearch("ASI")
+                val technical = context.getString(R.string.studio_model_technical)
+                click(technical)
+                awaitHeading(technical)
+                awaitTextScrolling(context.getString(R.string.studio_aip_parameters))
+                click(backLabel)
+                await(technical)
             }
         } finally {
             instrumentation.runOnMainSync {

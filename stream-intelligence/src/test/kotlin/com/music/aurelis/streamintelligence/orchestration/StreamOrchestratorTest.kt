@@ -134,7 +134,9 @@ class StreamOrchestratorTest {
         }
         val q = Fake("two") { candidate() }
         val o = StreamOrchestrator(registry(p, q), RequestBudget(maxAttempts = 1), allow)
-        val results = List(3) { async { o.resolve(request) } }.awaitAll()
+        val results = List(3) { index ->
+            async { o.resolve(request.copy(recordingId = "recording-$index")) }
+        }.awaitAll()
         assertEquals(1, peak)
         assertEquals(0, q.starts)
         assertTrue(results.all { it == Resolution.Failed(FailureReason.EMPTY_RESPONSE) })
