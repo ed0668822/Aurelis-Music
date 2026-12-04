@@ -4,6 +4,49 @@
 package com.music.aurelis.ui.screens
 
 import androidx.annotation.StringRes
+import android.os.Debug
+import android.os.Process
+import android.os.SystemClock
+import android.text.format.Formatter
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material3.*
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
+import com.music.aurelis.data.model.Song
+import com.music.aurelis.data.settings.LocalProfile
+import com.music.aurelis.data.stats.ListeningStats
+import com.music.aurelis.data.stats.ReplayPeriod
+import com.music.aurelis.data.stats.ReplaySummary
+import com.music.aurelis.intelligence.IntelligenceMemory
+import com.music.aurelis.playback.rememberMediaController
+import com.music.aurelis.playback.rememberPlayerState
+import com.music.aurelis.playback.playSongs
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.text.NumberFormat
+import kotlin.math.abs
+import kotlin.math.sin
+import kotlin.math.cos
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -91,82 +134,55 @@ internal fun IntelligenceOverview(
     onMixes: () -> Unit,
     onPreferences: () -> Unit,
 ) {
-    val upcoming = studioUpcomingSongs().firstOrNull()
-    val mixes by AutoMixVisualFeed.history.collectAsStateWithLifecycle()
-    val lastMix = mixes.firstOrNull()
     val colors = MaterialTheme.colorScheme
     val installation by AndroidFusionCore.state.collectAsStateWithLifecycle()
     val runtime by AndroidFusionCore.onnxState.collectAsStateWithLifecycle()
-    val rankingReady by ApprovedRankingStore.verifiedInstallation.collectAsStateWithLifecycle()
-    val modelStatus = when {
-        installation.checking || runtime.checking -> R.string.testing
-        installation.failed || runtime.initializationFailure != null || runtime.inferenceFailure != null -> R.string.failed
-        installation.verifiedCurrent && rankingReady -> R.string.studio_refine_verified
-        else -> R.string.song_info_unavailable
-    }
+    val processing by AndroidFusionCore.isProcessing.collectAsStateWithLifecycle()
+    val activity by IntelligenceCore.activity.collectAsStateWithLifecycle()
+    val learned by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
+    val mixes by AutoMixVisualFeed.history.collectAsStateWithLifecycle()
+    val upcoming = studioUpcomingSongs().firstOrNull()
     val status = when {
         !enabled -> R.string.studio_panel_paused
         storageError -> R.string.studio_panel_save_failed
         else -> R.string.studio_panel_active
     }
-    EnterprisePanel(Modifier.fillMaxWidth().padding(horizontal = GROUP_INSET, vertical = 12.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(
-                Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(colors.primary.copy(alpha = .12f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = colors.primary)
+    V2Panel {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                V2Caption(v2Text("Estado de Aurelis", "Aurelis status"))
+                Text(stringResource(status), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
             }
-            Text(
-                stringResource(R.string.intelligence_title),
-                Modifier.semantics { heading() },
-                style = MaterialTheme.typography.titleLarge,
-            )
+            Switch(checked = enabled, onCheckedChange = AppSettings::setIntelligenceEnabled)
         }
-        Box(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
-            if (reduceMotion) {
-                StudioStatus(status)
-            } else {
-                AnimatedContent(
-                    targetState = status,
-                    transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(120)) },
-                    label = "personalization status",
-                ) { current -> StudioStatus(current) }
-            }
-        }
-        Text(
-            stringResource(R.string.studio_panel_intro),
-            style = MaterialTheme.typography.bodyMedium,
-            color = colors.onSurfaceVariant,
-        )
+        V2Wave(active = enabled && processing, reduceMotion = reduceMotion, modifier = Modifier.fillMaxWidth().height(64.dp))
+        StudioStatus(status)
     }
-    if (upcoming != null || lastMix != null) {
-        SettingsGroup(topSpacing = 0.dp) {
-            upcoming?.let {
-                SettingsRow(
-                    icon = Icons.Rounded.PlaylistPlay,
-                    title = stringResource(R.string.studio_panel_next_song, it.title),
-                    onClick = onUpcoming,
-                )
-            }
-            if (upcoming != null && lastMix != null) RowDivider()
-            lastMix?.let {
-                SettingsRow(
-                    icon = Icons.Rounded.GraphicEq,
-                    title = stringResource(R.string.studio_panel_mix_pair, it.outgoingTitle, it.incomingTitle),
-                    onClick = onMixes,
-                )
-            }
+    V2Resources(enabled, reduceMotion, activity.values.sum(), processing,
+        installation.verifiedCurrent && runtime.initializationFailure == null && runtime.inferenceFailure == null)
+    V2Panel {
+        V2Heading(v2Text("Inteligencia en acción", "Intelligence in action"), Icons.Rounded.AutoAwesome)
+        val recommendations = listOf(IntelligenceWorker.HOME, IntelligenceWorker.SEARCH, IntelligenceWorker.DISCOVERY)
+            .sumOf { activity[it] ?: 0L }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            V2Metric(v2Text("Recomendaciones", "Recommendations"), recommendations.toString(), Modifier.weight(1f), reduceMotion)
+            V2Metric(v2Text("Mezclas registradas", "Recorded mixes"), mixes.size.toString(), Modifier.weight(1f), reduceMotion)
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            V2Metric(v2Text("Canciones aprendidas", "Learned songs"), learned.tracks.size.toString(), Modifier.weight(1f), reduceMotion)
+            V2Metric(v2Text("Acciones de aprendizaje", "Learning actions"), (activity[IntelligenceWorker.LEARNING] ?: 0L).toString(), Modifier.weight(1f), reduceMotion)
+        }
+        V2Caption(v2Text("Actividad de esta sesión y aprendizaje guardado", "Session activity and saved learning"))
     }
-    SettingsGroup(topSpacing = 8.dp) {
-        // Package availability is not the same as personalization or successful inference.
-        SettingsRow(title = stringResource(R.string.studio_home_model_status),
-            value = stringResource(modelStatus))
-        RowDivider()
-        SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.studio_panel_view_activity), onClick = onActivity)
-        RowDivider()
-        SettingsRow(icon = Icons.Rounded.Tune, title = stringResource(R.string.studio_panel_preferences), onClick = onPreferences)
+    V2Panel {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(v2Text("Siguiente reproducción", "Up next"), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+            TextButton(onClick = onUpcoming) { Text(v2Text("Ver cola", "View queue")) }
+        }
+        if (upcoming == null) V2Caption(stringResource(R.string.studio_panel_no_upcoming))
+        else V2SongRow(upcoming, onClick = onUpcoming, highlighted = true)
+        TextButton(onClick = onActivity) { Text(stringResource(R.string.studio_panel_view_activity)) }
+        TextButton(onClick = onPreferences) { Text(stringResource(R.string.studio_panel_preferences)) }
     }
 }
 
@@ -197,56 +213,118 @@ internal fun IntelligenceActivityPanel(
     lyricsSource: StateFlow<LyricsSource?>?,
     reduceMotion: Boolean,
 ) {
-    val nextSong = studioUpcomingSongs().firstOrNull()
+    val songs = studioUpcomingSongs()
+    val controller = rememberMediaController()
+    val player = rememberPlayerState(controller)
     val mixes by AutoMixVisualFeed.history.collectAsStateWithLifecycle()
-    val lastMix = mixes.firstOrNull()
     val decisions by IntelligenceCore.decisionActivity.collectAsStateWithLifecycle()
-    val personalized = listOf(
-        IntelligenceWorker.HOME to R.string.home,
-        IntelligenceWorker.SEARCH to R.string.search,
-        IntelligenceWorker.LIBRARY to R.string.library,
-        IntelligenceWorker.AUTOPLAY to R.string.studio_panel_upcoming,
-        IntelligenceWorker.AUTOMIX to R.string.studio_panel_mix,
-        IntelligenceWorker.LYRICS to R.string.settings_lyrics,
-    ).filter { (worker, _) ->
-        val modes = decisions[worker].orEmpty()
-        (modes[DecisionMode.NEURAL] ?: 0L) > 0L || (modes[DecisionMode.LEARNING] ?: 0L) > 0L
+    val diagnostics by IntelligenceMemory.diagnostics.collectAsStateWithLifecycle()
+    val counts = decisions.values.sumOf { it.values.sum() }
+    var allSongs by rememberSaveable { mutableStateOf(false) }
+    V2Panel {
+        V2Caption(v2Text("Acciones inteligentes · sesión", "Intelligent actions · session"))
+        EnterpriseAnimatedValue(counts.toString(), reduceMotion, 34)
+        val buckets = diagnostics.activity.sortedBy { it.timestamp }.takeLast(12).map { it.candidates.toFloat() }
+        V2Bars(buckets, reduceMotion)
+        V2Caption(v2Text("Actividad registrada de recomendaciones", "Recorded recommendation activity"))
     }
-
-    SettingsGroup(topSpacing = 12.dp) {
-        SettingsRow(
-            icon = Icons.Rounded.PlaylistPlay,
-            title = stringResource(R.string.studio_panel_view_upcoming),
-            subtitle = nextSong?.let { stringResource(R.string.studio_panel_next_song, it.title) }
-                ?: stringResource(R.string.studio_panel_no_upcoming),
-            onClick = onUpcoming,
-        )
-        RowDivider()
-        SettingsRow(
-            icon = Icons.Rounded.GraphicEq,
-            title = stringResource(R.string.studio_panel_view_mixes),
-            subtitle = lastMix?.let { stringResource(R.string.studio_panel_mix_pair, it.outgoingTitle, it.incomingTitle) }
-                ?: stringResource(R.string.studio_panel_no_mixes),
-            onClick = onMixes,
-        )
-        if (lyricsProviderStates != null && lyricsSource != null) {
-            val sources by lyricsProviderStates.collectAsStateWithLifecycle()
-            val selected by lyricsSource.collectAsStateWithLifecycle()
-            if (selected?.let(sources::get) == LyricsProviderState.FOUND) {
-                RowDivider()
-                SettingsRow(title = stringResource(R.string.settings_lyrics), value = stringResource(R.string.studio_refine_found))
+    V2Panel {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) { V2Heading(stringResource(R.string.studio_panel_upcoming), Icons.Rounded.PlaylistPlay) }
+            V2Caption("AutoPlay")
+        }
+        if (songs.isEmpty()) {
+            V2Caption(stringResource(R.string.studio_panel_no_upcoming))
+        } else {
+            songs.take(if (allSongs) songs.size else 3).forEachIndexed { index, song ->
+                val playSong: () -> Unit = {
+                    val c = controller
+                    val target = player.queue.indexOfFirst { it == song }
+                    if (c != null && target >= 0 && target < c.mediaItemCount) {
+                        c.seekToDefaultPosition(target)
+                        c.prepare()
+                        c.play()
+                    }
+                }
+                V2SongRow(song, highlighted = index == 0, onClick = playSong,
+                    playing = player.isPlaying && player.song?.videoId == song.videoId, reduceMotion = reduceMotion)
+            }
+            if (songs.size > 3) OutlinedButton(onClick = { allSongs = !allSongs }, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(if (allSongs) R.string.less else R.string.more))
+            }
+        }
+        TextButton(onClick = onUpcoming) { Text(stringResource(R.string.studio_panel_view_upcoming)) }
+    }
+    V2Panel {
+        V2Heading(stringResource(R.string.studio_panel_mixes), Icons.Rounded.GraphicEq)
+        if (mixes.isEmpty()) V2Caption(stringResource(R.string.studio_panel_no_mixes))
+        mixes.take(3).forEach { mix ->
+            var expanded by rememberSaveable(mix.timestamp) { mutableStateOf(false) }
+            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { expanded = !expanded }.padding(8.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                V2Art(null, mix.outgoingTitle, 48)
+                Column(Modifier.weight(1f)) {
+                    Text(mix.outgoingTitle + " → " + mix.incomingTitle, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    V2Caption(DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(mix.timestamp)))
+                    Text(v2Text("Transición completada", "Transition completed"), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                }
+                Text(if (expanded) "⌃" else "›")
+            }
+            V2Expand(expanded, reduceMotion) {
+                V2Inner {
+                    V2Caption(v2Text("Resumen de la mezcla", "Mix summary"))
+                    Text(NumberFormat.getNumberInstance().apply { maximumFractionDigits = 1 }.format(mix.durationSeconds) + " s")
+                    V2Wave(false, reduceMotion, Modifier.fillMaxWidth().height(28.dp))
+                }
+            }
+        }
+        TextButton(onClick = onMixes) { Text(stringResource(R.string.studio_panel_view_mixes)) }
+    }
+    val workers = listOf(
+        IntelligenceWorker.AUTOPLAY to "AutoPlay",
+        IntelligenceWorker.AUTOMIX to "AutoMix",
+        IntelligenceWorker.LEARNING to v2Text("Aprendizaje", "Learning"),
+        IntelligenceWorker.HOME to stringResource(R.string.home),
+        IntelligenceWorker.SEARCH to stringResource(R.string.search),
+        IntelligenceWorker.LIBRARY to stringResource(R.string.library),
+        IntelligenceWorker.LYRICS to stringResource(R.string.settings_lyrics),
+    )
+    V2Panel {
+        V2Heading(v2Text("Actividad reciente", "Recent activity"), Icons.Rounded.GraphicEq)
+        val rows = workers.mapNotNull { (worker, label) ->
+            val n = decisions[worker]?.values?.sum() ?: 0L
+            if (n > 0) label to n else null
+        }
+        if (rows.isEmpty()) V2Caption(stringResource(R.string.intelligence_no_data))
+        rows.forEach { (label, n) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+                Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                V2Caption(n.toString())
             }
         }
     }
-    if (personalized.isNotEmpty()) {
-        StudioDisclosure(
-            title = stringResource(R.string.studio_panel_session),
-            preview = stringResource(personalized.first().second),
-            reduceMotion = reduceMotion,
-        ) {
-            personalized.forEach { (_, label) ->
-                RowDivider()
-                SettingsRow(title = stringResource(label))
+    val personalized = workers.filter { (worker, _) ->
+        val modes = decisions[worker].orEmpty()
+        (modes[DecisionMode.NEURAL] ?: 0L) > 0 || (modes[DecisionMode.LEARNING] ?: 0L) > 0
+    }
+    V2Disclosure(stringResource(R.string.studio_panel_session), personalized.size.toString(), reduceMotion) {
+        if (personalized.isEmpty()) V2Caption(stringResource(R.string.intelligence_no_data))
+        personalized.forEach { (_, title) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f))
+                Icon(Icons.Rounded.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+    if (lyricsProviderStates != null && lyricsSource != null) {
+        val sources by lyricsProviderStates.collectAsStateWithLifecycle()
+        val selected by lyricsSource.collectAsStateWithLifecycle()
+        if (selected?.let(sources::get) == LyricsProviderState.FOUND) {
+            V2Disclosure(v2Text("Letras encontradas", "Lyrics found"), "1", reduceMotion) {
+                val current = player.song
+                if (current != null) V2SongRow(current)
+                V2Caption(stringResource(R.string.studio_refine_found))
             }
         }
     }
@@ -289,57 +367,223 @@ internal fun IntelligenceMixesPanel() {
     }
 }
 
-private data class StudioTastes(val artists: List<String>, val songs: List<LearnedTrack>)
-
 @Composable
-internal fun IntelligenceTastesPanel(snapshot: IntelligenceSnapshot, reduceMotion: Boolean, onReplay: () -> Unit) {
-    val summary = key(snapshot.resetEpoch) {
-        val tastes by produceState<StudioTastes?>(null, snapshot) {
-            value = if (snapshot.tracks.isEmpty()) null else withContext(Dispatchers.Default) {
-                val tracks = snapshot.tracks.values
-                val artists = IntelligenceTasteSummary.from(tracks, snapshot.model()).preferred.take(3)
-                val songs = tracks.asSequence()
-                    .filter { !it.title.isNullOrBlank() && (it.rating == 1 || (it.rating == 0 && it.plays > 0)) }
-                    .sortedWith(compareByDescending<LearnedTrack> { it.rating }.thenByDescending { it.plays }.thenByDescending { it.last })
-                    .distinctBy { it.title to it.artist }
-                    .take(3)
-                    .toList()
-                StudioTastes(artists, songs)
-            }
-        }
-        tastes
-    }
-    val artists = summary?.artists.orEmpty()
-    val songs = summary?.songs.orEmpty()
-    if (snapshot.tracks.isEmpty()) {
-        SettingsGroup(topSpacing = 12.dp) {
-            SettingsRow(title = stringResource(R.string.studio_panel_empty_tastes))
-        }
-    }
-    if (artists.isNotEmpty()) {
-        StudioDisclosure(stringResource(R.string.artists), artists.first(), reduceMotion) {
-            artists.forEach { artist ->
-                RowDivider()
-                SettingsRow(title = artist)
-            }
+internal fun IntelligenceTastesPanel(
+    snapshot: IntelligenceSnapshot,
+    reduceMotion: Boolean,
+    onReplay: () -> Unit,
+    accountName: String? = null,
+    accountPhoto: String? = null,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val controller = rememberMediaController()
+    val player = rememberPlayerState(controller)
+    val localName by LocalProfile.displayName.collectAsStateWithLifecycle()
+    val localPhoto by LocalProfile.photoUri.collectAsStateWithLifecycle()
+    val profileStore = remember(context) { context.getSharedPreferences("aurelis_intelligence_profile", android.content.Context.MODE_PRIVATE) }
+    var gender by remember { mutableStateOf(profileStore.getInt("gender", 0).coerceIn(0, 4)) }
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var draft by rememberSaveable(localName) { mutableStateOf(localName) }
+    var draftGender by rememberSaveable(gender) { mutableStateOf(gender) }
+    val photoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) scope.launch {
+            val saved = withContext(Dispatchers.IO) { LocalProfile.setPhoto(context, uri) }
+            if (!saved) Toast.makeText(context, context.getString(R.string.local_profile_photo_error), Toast.LENGTH_SHORT).show()
         }
     }
-    if (songs.isNotEmpty()) {
-        StudioDisclosure(stringResource(R.string.songs), songs.first().title.orEmpty(), reduceMotion) {
-            songs.forEach { song ->
-                RowDivider()
-                SettingsRow(title = song.title.orEmpty(), subtitle = song.artist)
+    val summary by produceState<ReplaySummary?>(null, snapshot.revision) {
+        value = try { ListeningStats.summary(ReplayPeriod.ALL_TIME, resolveMissingArtistFacts = false) }
+        catch (cancel: kotlinx.coroutines.CancellationException) { throw cancel }
+        catch (_: Exception) { null }
+    }
+    val tracks = snapshot.tracks.values
+    val preferences by produceState<List<String>>(emptyList(), snapshot) {
+        value = withContext(Dispatchers.Default) {
+            IntelligenceTasteSummary.from(snapshot.tracks.values, snapshot.model()).preferred
+        }
+    }
+    val colors = MaterialTheme.colorScheme
+    val name = accountName?.takeIf { it.isNotBlank() } ?: localName
+    val genderLabels = listOf(v2Text("Sin especificar", "Not specified"), v2Text("Masculino", "Male"),
+        v2Text("Femenino", "Female"), v2Text("Otro", "Other"), v2Text("Prefiero no decirlo", "Prefer not to say"))
+    V2Panel {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            V2Art(accountPhoto ?: localPhoto, name.ifBlank { "?" }, 80, round = true)
+            Text(name.ifBlank { v2Text("Usuario", "User") }, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            V2Caption(v2Text("Tu perfil musical personalizado", "Your personalized music profile"))
+            if (gender != 0 && gender != 4) V2Caption(genderLabels[gender])
+            OutlinedButton(onClick = { editing = !editing }) { Text(v2Text("Editar perfil", "Edit profile")) }
+        }
+        V2Expand(editing, reduceMotion) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (accountName == null) {
+                    OutlinedTextField(value = draft, onValueChange = { draft = it.take(40) },
+                        label = { Text(stringResource(R.string.name)) }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedButton(onClick = { photoPicker.launch("image/*") }, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.local_profile_change_photo))
+                    }
+                }
+                V2Caption(v2Text("Género (opcional)", "Gender (optional)"))
+                genderLabels.forEachIndexed { index, label ->
+                    Row(Modifier.fillMaxWidth().clickable { draftGender = index }, verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = index == draftGender, onClick = { draftGender = index })
+                        Text(label)
+                    }
+                }
+                Button(onClick = {
+                    if (accountName == null) LocalProfile.setName(draft)
+                    gender = draftGender
+                    profileStore.edit().putInt("gender", gender).apply()
+                    editing = false
+                }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.save)) }
             }
+        }
+        HorizontalDivider(color = colors.outlineVariant)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            V2Metric(stringResource(R.string.songs), (summary?.distinctSongs ?: tracks.size).toString(), Modifier.weight(1f), reduceMotion)
+            V2Metric(stringResource(R.string.artists), (summary?.distinctArtists ?: tracks.map { it.artist }.distinct().size).toString(), Modifier.weight(1f), reduceMotion)
+            V2Metric(v2Text("Preferencias", "Preferences"), preferences.size.toString(), Modifier.weight(1f), reduceMotion)
+        }
+    }
+    V2Panel {
+        V2Heading(v2Text("Lo que Aurelis sabe de ti", "What Aurelis knows about you"), Icons.Rounded.AutoAwesome)
+        val replay = summary
+        val unknown = stringResource(R.string.song_info_unavailable)
+        val favoriteGenre = replay?.genres?.firstOrNull()?.title ?: unknown
+        val favoriteArtist = preferences.firstOrNull() ?: unknown
+        val peakHour = replay?.peakHour?.let { "%02d:00".format(it) } ?: unknown
+        val listeningTime = replay?.let { "${it.hours} h ${it.minutes % 60} min" } ?: unknown
+        val info = listOf(
+            v2Text("Género favorito", "Favorite genre") to favoriteGenre,
+            v2Text("Artista preferido", "Preferred artist") to favoriteArtist,
+            v2Text("Horario habitual", "Usual listening hour") to peakHour,
+            v2Text("Tiempo escuchado", "Listening time") to listeningTime,
+            v2Text("Canciones aprendidas", "Learned songs") to tracks.size.toString(),
+            v2Text("Reproducciones registradas", "Recorded plays") to (replay?.totalPlays?.toString() ?: unknown),
+        )
+        info.chunked(2).forEach { pair ->
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { (label, value) ->
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(13.dp)).background(colors.surfaceContainerHighest).padding(12.dp)) {
+                        Icon(Icons.Rounded.MusicNote, contentDescription = null, tint = colors.primary, modifier = Modifier.size(18.dp))
+                        V2Caption(label)
+                        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        }
+    }
+    var selected by rememberSaveable { mutableStateOf(0) }
+    var all by rememberSaveable { mutableStateOf(false) }
+    V2Panel {
+        V2Heading(v2Text("Tus recuerdos musicales", "Your music memories"), Icons.Rounded.FavoriteBorder)
+        SegmentedControl(
+            options = listOf(stringResource(R.string.artists), stringResource(R.string.songs), v2Text("Recuerdos", "Memories")),
+            selectedIndex = selected, onSelect = { selected = it; all = false }, modifier = Modifier.fillMaxWidth(),
+        )
+        val replay = summary
+        when (selected) {
+            0 -> {
+                val artists = replay?.artists.orEmpty()
+                val ranked = if (artists.isNotEmpty()) artists.map { Triple(it.title, it.artworkUrl, it.plays) }
+                else tracks.groupBy { it.artist }.map { (artist, rows) -> Triple(artist, null, rows.sumOf { it.plays }) }
+                    .filter { it.first.isNotBlank() && it.third > 0 }.sortedByDescending { it.third }
+                val leader = ranked.firstOrNull()
+                if (leader == null) V2Caption(stringResource(R.string.studio_panel_empty_tastes))
+                else {
+                    V2Inner {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            V2Art(leader.second, leader.first, 64, round = true)
+                            Column(Modifier.weight(1f)) {
+                                V2Caption(v2Text("TU ARTISTA N.º 1", "YOUR NO. 1 ARTIST"))
+                                Text(leader.first, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                V2Caption("${leader.third} " + v2Text("reproducciones", "plays"))
+                            }
+                        }
+                    }
+                    ranked.take(if (all) ranked.size.coerceAtMost(30) else 3).forEachIndexed { index, artist ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            V2Caption((index + 1).toString())
+                            V2Art(artist.second, artist.first, 49, round = true)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(artist.first, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                V2Caption("${artist.third} " + v2Text("reproducciones", "plays"))
+                                V2Progress(artist.third.toFloat() / leader.third.coerceAtLeast(1), reduceMotion)
+                            }
+                        }
+                    }
+                    if (ranked.size > 3) OutlinedButton(onClick = { all = !all }, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (all) stringResource(R.string.less) else v2Text("Ver todos tus artistas", "View all artists"))
+                    }
+                }
+            }
+            1 -> {
+                val ranked = replay?.songs.orEmpty()
+                if (ranked.isEmpty()) {
+                    val learned = tracks.filter { !it.title.isNullOrBlank() && it.plays > 0 }.sortedByDescending { it.plays }
+                    if (learned.isEmpty()) V2Caption(stringResource(R.string.studio_panel_empty_tastes))
+                    learned.take(if (all) 30 else 3).forEachIndexed { index, track ->
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                            V2Caption((index + 1).toString())
+                            V2Art(null, track.title.orEmpty(), 48)
+                            Column(Modifier.weight(1f)) {
+                                Text(track.title.orEmpty(), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                V2Caption(track.artist)
+                                V2Progress(track.plays.toFloat() / learned.first().plays.coerceAtLeast(1), reduceMotion)
+                            }
+                        }
+                    }
+                    if (learned.size > 3) OutlinedButton(onClick = { all = !all }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(if (all) R.string.less else R.string.more)) }
+                } else {
+                    ranked.take(if (all) 30 else 3).forEachIndexed { index, track ->
+                        V2SongRow(track.song, rank = index + 1, plays = track.plays,
+                            progress = track.ms.toFloat() / ranked.first().ms.coerceAtLeast(1L),
+                            playing = player.isPlaying && player.song?.videoId == track.song.videoId,
+                            reduceMotion = reduceMotion, onClick = {
+                                val c = controller
+                                if (c != null) scope.launch {
+                                    if (player.song?.videoId == track.song.videoId) {
+                                        if (player.isPlaying) c.pause() else c.play()
+                                    } else c.playSongs(listOf(track.song), 0)
+                                }
+                            })
+                    }
+                    if (ranked.size > 3) OutlinedButton(onClick = { all = !all }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(if (all) R.string.less else R.string.more)) }
+                }
+            }
+            else -> {
+                if (preferences.isEmpty()) V2Caption(stringResource(R.string.studio_panel_empty_tastes))
+                preferences.take(5).forEach { artist ->
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = colors.primary)
+                        Column(Modifier.weight(1f)) {
+                            Text(artist, fontWeight = FontWeight.SemiBold)
+                            V2Caption(v2Text("Preferencia aprendida", "Learned preference"))
+                        }
+                    }
+                }
+            }
+        }
+    }
+    V2Panel {
+        V2Heading(v2Text("Tus géneros musicales", "Your music genres"), Icons.Rounded.MusicNote)
+        val genres = summary?.genres.orEmpty()
+        val total = genres.sumOf { it.ms }.coerceAtLeast(1)
+        if (genres.isEmpty()) V2Caption(stringResource(R.string.genres_pending))
+        genres.take(5).forEach { genre ->
+            val ratio = genre.ms.toFloat() / total
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(genre.title, Modifier.weight(1f))
+                V2Caption(NumberFormat.getPercentInstance().format(ratio.toDouble()))
+            }
+            V2Progress(ratio, reduceMotion)
         }
     }
     SettingsGroup(topSpacing = 12.dp) {
         StudioMemoryExplorer(snapshot)
         RowDivider()
-        SettingsRow(
-            icon = Icons.Rounded.GraphicEq,
-            title = stringResource(R.string.studio_panel_open_replay),
-            onClick = onReplay,
-        )
+        SettingsRow(icon = Icons.Rounded.GraphicEq, title = stringResource(R.string.studio_panel_open_replay), onClick = onReplay)
     }
 }
 
@@ -411,12 +655,6 @@ internal fun IntelligenceControlPanel(
         RowDivider()
         StudioToggleRow(R.string.studio_panel_mix, Icons.Rounded.GraphicEq, mixingEnabled, AppSettings::setSmartFadeEnabled)
     }
-    SettingsGroup(header = stringResource(R.string.appearance)) {
-        StudioToggleRow(
-            R.string.studio_panel_animations, null, panelAnimations,
-            AppSettings::setIntelligencePanelAnimations,
-        )
-    }
     SettingsGroup(header = stringResource(R.string.intelligence_privacy)) {
         // Reuse the single app-wide consent setting, not an independent telemetry switch.
         StudioToggleRow(R.string.share_usage_data, Icons.Rounded.Language, shareUsage,
@@ -469,5 +707,249 @@ internal fun EnterpriseAnimatedValue(value: String, reduceMotion: Boolean, size:
         fadeIn(tween(180)) togetherWith fadeOut(tween(140))
     }, label = "enterprise metric") { current ->
         Text(current, fontSize = size.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/* V2 native presentation. All measurements are observed, not demo constants. */
+@Composable
+private fun v2Text(es: String, en: String): String =
+    if (LocalConfiguration.current.locales[0].language == "es") es else en
+
+@Composable
+private fun V2Caption(value: String) {
+    Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelMedium)
+}
+
+@Composable
+private fun V2Heading(value: String, icon: ImageVector) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(19.dp))
+        Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun V2Panel(content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(19.dp)
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().padding(horizontal = GROUP_INSET, vertical = 6.dp)
+        .clip(shape).background(colors.surfaceContainer).border(1.dp, colors.outlineVariant.copy(alpha = .5f), shape).padding(15.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+}
+
+@Composable
+private fun V2Inner(content: @Composable ColumnScope.() -> Unit) {
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp), content = content)
+}
+
+@Composable
+private fun V2Metric(label: String, value: String, modifier: Modifier, reduceMotion: Boolean) {
+    Column(modifier.clip(RoundedCornerShape(13.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        EnterpriseAnimatedValue(value, reduceMotion, 22)
+        V2Caption(label)
+    }
+}
+
+@Composable
+private fun V2Art(url: String?, name: String, size: Int, round: Boolean = false) {
+    val colors = MaterialTheme.colorScheme
+    Box(Modifier.size(size.dp).clip(if (round) CircleShape else RoundedCornerShape(10.dp))
+        .background(colors.primaryContainer), contentAlignment = Alignment.Center) {
+        Text(name.trim().split(Regex("\\s+")).take(2).mapNotNull { it.firstOrNull()?.uppercase() }.joinToString("").ifBlank { "♪" },
+            color = colors.onPrimaryContainer, fontWeight = FontWeight.Bold)
+        if (!url.isNullOrBlank()) AsyncImage(model = url, contentDescription = null,
+            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+    }
+}
+
+@Composable
+private fun V2Progress(progress: Float, reduceMotion: Boolean) {
+    val safe = progress.coerceIn(0f, 1f)
+    var target by remember { mutableStateOf(if (reduceMotion) safe else 0f) }
+    LaunchedEffect(safe, reduceMotion) { target = safe }
+    val animated by animateFloatAsState(targetValue = target,
+        animationSpec = if (reduceMotion) snap() else tween(550), label = "music rank")
+    Box(Modifier.fillMaxWidth().height(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.outlineVariant)) {
+        Box(Modifier.fillMaxWidth(animated).height(5.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+    }
+}
+
+@Composable
+private fun V2Wave(active: Boolean, reduceMotion: Boolean, modifier: Modifier) {
+    val color = MaterialTheme.colorScheme.primary
+    val phase = if (active && !reduceMotion) {
+        val transition = rememberInfiniteTransition(label = "active intelligence")
+        val p by transition.animateFloat(0f, 6.283185f,
+            infiniteRepeatable(tween(1800, easing = LinearEasing)), label = "wave")
+        p
+    } else 0f
+    Canvas(modifier) {
+        val step = size.width / 46
+        repeat(45) { i ->
+            val shape = abs(sin(i * .27f) * cos(i * .71f + phase))
+            val height = size.height * (.07f + .64f * shape)
+            drawLine(color.copy(alpha = if (active) .85f else .4f), Offset(step * (i + 1), (size.height - height) / 2),
+                Offset(step * (i + 1), (size.height + height) / 2), strokeWidth = (step * .45f).coerceAtLeast(1f), cap = StrokeCap.Round)
+        }
+    }
+}
+
+@Composable
+private fun V2SongRow(song: Song, highlighted: Boolean = false, rank: Int? = null, plays: Int? = null,
+    progress: Float? = null, playing: Boolean = false, reduceMotion: Boolean = true, onClick: (() -> Unit)? = null) {
+    val colors = MaterialTheme.colorScheme
+    val base = Modifier.fillMaxWidth().clip(RoundedCornerShape(13.dp))
+    val decorated = if (highlighted) base.background(colors.surfaceContainerHighest).padding(11.dp) else base.padding(vertical = 5.dp)
+    Row(decorated, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (rank != null) V2Caption(rank.toString())
+        V2Art(song.thumbnailUrl, song.title, if (highlighted) 60 else 48)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (highlighted) V2Caption(v2Text("SIGUIENTE EN LA COLA", "NEXT IN QUEUE"))
+            Text(song.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            V2Caption(listOfNotNull(song.artist, if (plays != null) "$plays " + v2Text("escuchas", "plays") else song.durationText).joinToString(" · "))
+            if (progress != null) V2Progress(progress, reduceMotion)
+        }
+        if (playing) V2Wave(true, reduceMotion, Modifier.width(24.dp).height(24.dp))
+        if (onClick != null) FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(34.dp)) {
+            Icon(if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                contentDescription = stringResource(if (playing) R.string.pause else R.string.play), modifier = Modifier.size(18.dp))
+        }
+    }
+}
+
+@Composable
+private fun V2Expand(expanded: Boolean, reduceMotion: Boolean, content: @Composable () -> Unit) {
+    if (reduceMotion) { if (expanded) content() }
+    else AnimatedVisibility(expanded, enter = expandVertically(tween(220)) + fadeIn(tween(180)),
+        exit = shrinkVertically(tween(160)) + fadeOut(tween(120))) { content() }
+}
+
+@Composable
+private fun V2Disclosure(title: String, subtitle: String, reduceMotion: Boolean, content: @Composable ColumnScope.() -> Unit) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    V2Panel {
+        Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }, verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(title, fontWeight = FontWeight.SemiBold)
+                V2Caption(subtitle)
+            }
+            Text(if (expanded) "⌃" else "⌄")
+        }
+        V2Expand(expanded, reduceMotion) { Column(verticalArrangement = Arrangement.spacedBy(10.dp), content = content) }
+    }
+}
+
+@Composable
+private fun V2Bars(values: List<Float>, reduceMotion: Boolean) {
+    if (values.isEmpty()) { V2Caption(stringResource(R.string.intelligence_no_data)); return }
+    val colors = MaterialTheme.colorScheme
+    val maximum = values.maxOrNull()?.coerceAtLeast(1f) ?: 1f
+    var target by remember { mutableStateOf(if (reduceMotion) 1f else 0f) }
+    LaunchedEffect(reduceMotion) { target = 1f }
+    val scale by animateFloatAsState(target, animationSpec = if (reduceMotion) snap() else tween(550), label = "activity bars")
+    Canvas(Modifier.fillMaxWidth().height(88.dp)) {
+        val spacing = size.width / values.size
+        values.forEachIndexed { index, value ->
+            val x = spacing * (index + .5f)
+            val height = (value / maximum * size.height * .92f * scale).coerceAtLeast(1f)
+            drawLine(colors.primary.copy(alpha = if (index >= values.size - 4) 1f else .55f),
+                Offset(x, size.height - height), Offset(x, size.height - 3), strokeWidth = spacing * .58f, cap = StrokeCap.Round)
+        }
+    }
+}
+
+private data class V2ResourceSample(val cpu: Double?, val pss: Long?)
+
+@Composable
+private fun V2Resources(enabled: Boolean, reduceMotion: Boolean, uses: Long, processing: Boolean, verified: Boolean) {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val colors = MaterialTheme.colorScheme
+    var detailed by rememberSaveable { mutableStateOf(false) }
+    val samples by produceState<List<V2ResourceSample>>(emptyList(), lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var previousWall = SystemClock.elapsedRealtime()
+            var previousCpu = Process.getElapsedCpuTime()
+            while (true) {
+                delay(3000)
+                val wall = SystemClock.elapsedRealtime()
+                val cpu = Process.getElapsedCpuTime()
+                val cpuPercent = if (wall > previousWall && cpu >= previousCpu)
+                    (cpu - previousCpu).toDouble() / (wall - previousWall) / Runtime.getRuntime().availableProcessors().coerceAtLeast(1) else null
+                previousWall = wall
+                previousCpu = cpu
+                val pss = withContext(Dispatchers.IO) { runCatching { Debug.getPss() }.getOrNull()?.takeIf { it > 0 }?.times(1024L) }
+                value = (value + V2ResourceSample(cpuPercent, pss)).takeLast(20)
+            }
+        }
+    }
+    val last = samples.lastOrNull()
+    val percent = NumberFormat.getPercentInstance().apply { maximumFractionDigits = 1 }
+    val unknown = stringResource(R.string.song_info_unavailable)
+    V2Panel {
+        V2Heading(v2Text("Recursos en vivo", "Live resources"), Icons.Rounded.GraphicEq)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(13.dp)).background(colors.surfaceContainerHighest).padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                V2Caption(v2Text("Procesador", "Processor"))
+                EnterpriseAnimatedValue(last?.cpu?.let { percent.format(it) } ?: "—", reduceMotion, 24)
+                V2Trend(samples.map { it.cpu }, colors.primary)
+                V2Caption(v2Text("Últimos 60 s", "Last 60 s"))
+            }
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(13.dp)).background(colors.surfaceContainerHighest).padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                V2Caption(v2Text("Memoria RAM", "RAM"))
+                EnterpriseAnimatedValue(last?.pss?.let { Formatter.formatShortFileSize(context, it) } ?: "—", reduceMotion, 24)
+                V2Trend(samples.map { it.pss?.toDouble() }, colors.tertiary)
+                V2Caption(v2Text("Últimos 60 s", "Last 60 s"))
+            }
+        }
+        V2Caption(v2Text("Consumo de Aurelis Music; no hay medición exclusiva por modelo.", "Aurelis Music process usage; exclusive per-model usage is unavailable."))
+        HorizontalDivider(color = colors.outlineVariant)
+        V2Heading(v2Text("Modelos de inteligencia", "Intelligence models"), Icons.Rounded.AutoAwesome)
+        val models = listOf(
+            "Fusion Core 2.0" to when {
+                !enabled -> stringResource(R.string.studio_panel_paused)
+                processing -> stringResource(R.string.studio_refine_processing)
+                verified -> stringResource(R.string.status_idle)
+                else -> unknown
+            },
+            "Stream Intelligence" to stringResource(R.string.asi_lab_model),
+        )
+        models.forEach { (name, status) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(colors.primaryContainer), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = colors.onPrimaryContainer)
+                }
+                Column(Modifier.weight(1f)) { Text(name, fontWeight = FontWeight.SemiBold); V2Caption(status) }
+            }
+        }
+        OutlinedButton(onClick = { detailed = !detailed }, modifier = Modifier.fillMaxWidth()) {
+            Text(if (detailed) v2Text("Ocultar estadísticas", "Hide statistics") else v2Text("Ver estadísticas completas", "View full statistics"))
+        }
+        V2Expand(detailed, reduceMotion) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                V2Metric(v2Text("RAM máxima de la muestra", "Peak sampled RAM"), samples.mapNotNull { it.pss }.maxOrNull()?.let { Formatter.formatShortFileSize(context, it) } ?: unknown, Modifier.fillMaxWidth(), reduceMotion)
+                V2Metric(v2Text("Acciones de esta sesión", "Session actions"), uses.toString(), Modifier.fillMaxWidth(), reduceMotion)
+                V2Caption(v2Text("No se muestran parámetros, archivos ni datos internos.", "No model parameters, files or internal data are shown."))
+            }
+        }
+    }
+}
+
+@Composable
+private fun V2Trend(values: List<Double?>, color: Color) {
+    val grid = MaterialTheme.colorScheme.outlineVariant
+    Canvas(Modifier.fillMaxWidth().height(48.dp)) {
+        repeat(3) { i -> val y = size.height * (i + 1) / 4; drawLine(grid, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f) }
+        val max = (values.filterNotNull().maxOrNull() ?: 0.0).coerceAtLeast(0.001)
+        values.zipWithNext().forEachIndexed { i, (a, b) ->
+            if (a != null && b != null) {
+                val dx = size.width / 19f
+                val y1 = size.height * (1f - (a / max).toFloat().coerceIn(0f, 1f))
+                val y2 = size.height * (1f - (b / max).toFloat().coerceIn(0f, 1f))
+                drawLine(color, Offset(dx * i, y1), Offset(dx * (i + 1), y2), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+            }
+        }
     }
 }
