@@ -64,6 +64,14 @@ class StreamOrchestratorTest {
         }
     }
 
+    @Test fun retryAfterStopsEvenTransientFallback() = runTest {
+        val p = Fake("one") { ProviderResult.Failed(FailureReason.TRANSIENT_SERVER, 5_000) }
+        val q = Fake("two") { candidate() }
+        assertEquals(Resolution.Failed(FailureReason.TRANSIENT_SERVER, 5_000),
+            StreamOrchestrator(registry(p, q), accessPolicy = allow).resolve(request))
+        assertEquals(0, q.starts)
+    }
+
     @Test fun timeoutCleansAndFallsBackWithinBudget() = runTest {
         val p = Fake("one") { delay(2_000); candidate() }
         val q = Fake("two") { candidate() }

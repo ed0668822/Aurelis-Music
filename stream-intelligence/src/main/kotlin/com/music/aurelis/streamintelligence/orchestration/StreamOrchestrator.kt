@@ -91,7 +91,7 @@ class StreamOrchestrator(
                 ProviderResult.Cancelled -> return Resolution.Cancelled
                 is ProviderResult.Failed -> {
                     last = Resolution.Failed(checked.reason, checked.retryAfterMs)
-                    if (!checked.reason.permitsFallback) return last
+                    if (!checked.reason.permitsFallback || checked.retryAfterMs != null) return last
                 }
                 is ProviderResult.Unavailable -> {
                     last = Resolution.Failed(checked.reason)
