@@ -127,7 +127,7 @@
     <string name="translate_lyrics">가사 번역</string>
     <string name="translating_lyrics_to">%1$s 번역 중…</string>
     <string name="up_next">다음 곡</string>
-    <string name="upgrading_quality">음질 업그레이드 중</string>
+    <string name="upgrading_quality">오디오 요청 중</string>
     <string name="waiting">대기 중</string>
     <string name="widget_next">다음</string>
     <string name="widget_previous">이전</string>

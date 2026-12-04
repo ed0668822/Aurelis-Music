@@ -329,7 +329,7 @@ private fun MixingLabel(pulse: MixPulse, modifier: Modifier = Modifier) {
     )
 }
 
-/** How far "Upgrading quality" fades between breaths, and how long each half takes. */
+/** How far "Requesting audio" fades between breaths, and how long each half takes. */
 private const val UPGRADING_PULSE_LOW = 0.4f
 private const val UPGRADING_PULSE_MS = 900
 
@@ -1942,7 +1942,7 @@ private fun LosslessOrStats(
         // `STATE_BUFFERING`, which a seek trips for a track whose quality
         // question was already settled — swallowing back into cache still
         // rebuffers. Gating on `!= true` read that rebuffer as "resolving"
-        // again and flashed "Upgrading Quality" over a track already known
+        // again and flashed "Requesting audio" over a track already known
         // to be, say, Hi-Quality with no lossless copy anywhere. Once
         // [nerdStats] exists there is something measured to show instead, so
         // only a genuinely unmeasured track — or a real race via

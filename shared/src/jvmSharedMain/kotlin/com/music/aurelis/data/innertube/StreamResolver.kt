@@ -17,6 +17,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.ConnectionPool
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.RequestBody.Companion.toRequestBody
@@ -495,6 +496,7 @@ object StreamResolver {
 
     // A short-lived preference, not an availability verdict. Never store credentials
     // or signed URLs in this routing history. A successful InnerTubeX result closes it.
+    private const val FAST_ATTEMPT_MS = 3_000L
     private const val FAST_ROUTE_TTL_MS = 90_000L
     private const val TRACK_ROUTE_TTL_MS = 10 * 60 * 1000L
     private val newPipePreferredTracks = ConcurrentHashMap<String, Long>()
@@ -541,7 +543,13 @@ object StreamResolver {
             // Ordinary playback must not spend several sequential client walks before
             // the alternate gets a chance. Keep the full walk for genuine recovery.
             val found = timed("$videoId InnerTubeX fast attempt") {
-                innerTubeXStream(videoId, escalateToUpload = false, attempts = 1)
+                val deadline = MonotonicClock.nowMs() + FAST_ATTEMPT_MS
+                withTimeoutOrNull(FAST_ATTEMPT_MS) {
+                    innerTubeXStream(
+                        videoId, escalateToUpload = false, attempts = 1,
+                        deadlineMs = deadline,
+                    )
+                }
             }
             if (found != null) {
                 preferNewPipeUntil = 0L
@@ -591,6 +599,7 @@ object StreamResolver {
         escalateToUpload: Boolean = true,
         playRefusedUpload: Boolean = false,
         attempts: Int = INNERTUBEX_ATTEMPTS,
+        deadlineMs: Long? = null,
     ): Stream? {
         val skip = mutableSetOf<String>()
         repeat(attempts) { attempt ->
@@ -602,7 +611,12 @@ object StreamResolver {
                 TrackLog.w(TAG, "InnerTubeX failed for $videoId: ${e.javaClass.simpleName}: ${e.message}")
                 return null
             } ?: return null
-            val verdict = timed("$videoId InnerTubeX ${found.profileId} probe") { probe(found.url) }
+            // The synchronous CDN probe must also respect the foreground budget.
+            val remainingMs = deadlineMs?.let { it - MonotonicClock.nowMs() }
+            if (remainingMs != null && remainingMs <= 0L) return null
+            val verdict = timed("$videoId InnerTubeX ${found.profileId} probe") {
+                probe(found.url, remainingMs)
+            }
             if (verdict == Probe.OK) {
                 TrackLog.d(TAG, "resolved $videoId via InnerTubeX ${found.profileId} @ ${found.kbps}kbps")
                 return Stream(found.url, found.kbps, found.mimeType, found.loudnessDb)
@@ -928,7 +942,7 @@ object StreamResolver {
      * [PlayerClient.forStreamUrl] — so this tests the request that matters
      * rather than a more favourable version of it.
      */
-    private fun probe(url: String): Probe {
+    private fun probe(url: String, timeoutMs: Long? = null): Probe {
         val length = url.toHttpUrlOrNull()?.queryParameter("clen")?.toLongOrNull()
         val start = if (length != null && length > AUTH_BOUNDARY_BYTES + PROBE_READ_BYTES) AUTH_BOUNDARY_BYTES else 0L
         // A host with no range cap of its own reports Long.MAX_VALUE, which
@@ -946,7 +960,11 @@ object StreamResolver {
         val sentHeaders = mediaHeadersFor(url)
         sentHeaders.forEach { (name, value) -> builder.header(name, value) }
         return try {
-            prober.newCall(builder.build()).execute().use { response ->
+            val call = prober.newCall(builder.build())
+            if (timeoutMs != null) {
+                call.timeout().timeout(minOf(timeoutMs, PROBE_TIMEOUT_SECONDS * 1000L), TimeUnit.MILLISECONDS)
+            }
+            call.execute().use { response ->
                 val contentType = response.header("Content-Type")
                 val verdict = when {
                     response.code in REFUSAL_CODES -> Probe.REFUSED

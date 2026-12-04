@@ -124,7 +124,7 @@
     <string name="translate_lyrics">Songtext übersetzen</string>
     <string name="translating_lyrics_to">Wird ins %1$s übersetzt…</string>
     <string name="up_next">Als Nächstes</string>
-    <string name="upgrading_quality">Qualität wird hochgestuft</string>
+    <string name="upgrading_quality">Audio wird angefordert</string>
     <string name="waiting">wartet</string>
     <string name="widget_next">Weiter</string>
     <string name="widget_previous">Zurück</string>

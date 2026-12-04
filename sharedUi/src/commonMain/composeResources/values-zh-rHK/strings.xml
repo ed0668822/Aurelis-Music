@@ -124,7 +124,7 @@
     <string name="translate_lyrics">翻譯歌詞</string>
     <string name="translating_lyrics_to">正在翻譯為%1$s…</string>
     <string name="up_next">接下來播放</string>
-    <string name="upgrading_quality">正在升級音質</string>
+    <string name="upgrading_quality">正在請求音訊</string>
     <string name="waiting">等待中</string>
     <string name="widget_next">下一首</string>
     <string name="widget_previous">上一首</string>

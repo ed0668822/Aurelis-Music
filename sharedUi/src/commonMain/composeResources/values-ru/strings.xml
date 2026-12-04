@@ -124,7 +124,7 @@
     <string name="translate_lyrics">Перевести текст</string>
     <string name="translating_lyrics_to">Перевод на %1$s…</string>
     <string name="up_next">Далее</string>
-    <string name="upgrading_quality">Улучшение качества</string>
+    <string name="upgrading_quality">Запрос аудио</string>
     <string name="waiting">ожидание</string>
     <string name="widget_next">Далее</string>
     <string name="widget_previous">Назад</string>
