@@ -1185,6 +1185,40 @@ object AudioCache {
      * through, and anything already there is served without a request.
      * Local file and content URIs bypass disk caching to prevent redundant writes.
      */
+    /** Replay reads only complete, previously played renditions; no network or new files. */
+    internal suspend fun replayCachedSources(songs: List<Song>): Map<String, String> =
+        withContext(Dispatchers.IO) {
+            if (!::cache.isInitialized) return@withContext emptyMap()
+            songs.mapNotNull { song ->
+                val uri = song.toMediaItem().localConfiguration?.uri
+                    ?: return@mapNotNull null
+                if (uri.scheme != "aurelis") return@mapNotNull null
+                val key = keyFactory.buildCacheKey(DataSpec(uri))
+                val meta = cache.getContentMetadata(key)
+                val origin = meta.get(META_ORIGIN, null as String?)
+                if (meta.get(META_MEDIA_ID, null as String?) != song.videoId ||
+                    meta.get(META_PLAYED, null as String?) == null ||
+                    (origin != Origin.YOUTUBE.name && origin != Origin.JIOSAAVN.name) ||
+                    !isComplete(key)
+                ) return@mapNotNull null
+                song.videoId to Uri.Builder().scheme("aurelis").authority("replay")
+                    .appendQueryParameter("key", key).build().toString()
+            }.toMap()
+        }
+
+    /** Local media goes through Android; cached previews are strictly read-only. */
+    internal fun replayPreviewFactory(context: Context): DataSource.Factory {
+        if (!::cache.isInitialized) return androidx.media3.datasource.DefaultDataSource.Factory(context)
+        val cached = CacheDataSource.Factory()
+            .setCache(cache)
+            .setCacheKeyFactory { spec ->
+                spec.uri.getQueryParameter("key") ?: throw IOException("Missing Replay cache key")
+            }
+            .setUpstreamDataSourceFactory(NoUpstream)
+            .setCacheWriteDataSinkFactory(null)
+        return androidx.media3.datasource.DefaultDataSource.Factory(context, cached)
+    }
+
     fun playbackFactory(upstream: DataSource.Factory): DataSource.Factory = DataSource.Factory {
         val cacheDs = cacheFactory(upstream).createDataSource()
         val upstreamDs = upstream.createDataSource()
