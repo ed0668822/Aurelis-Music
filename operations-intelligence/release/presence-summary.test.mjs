@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {sanitizePresence} from './presence-summary.mjs';
+const base={schemaVersion:2,asOf:'2026-12-04T01:00:00.000Z',activeUniqueAccounts:0};
+assert.equal(sanitizePresence(base).historicalAccountsEstimate,null);
+assert.equal(sanitizePresence(base).activeUniqueAccounts,0);
+const good={...base,historicalAccountsScope:'observed_opt_in',historicalAccountsSince:'2026-12-03T01:00:00Z',historicalAccountsEstimate:12,historicalAccountsRelativeError:.01625};
+assert.equal(sanitizePresence(good).historicalAccountsEstimate,12);
+assert.equal(sanitizePresence({...good,historicalAccountsSince:'2027-01-01T00:00:00Z'}).historicalAccountsEstimate,null);
+assert.equal(sanitizePresence({...good,historicalAccountsEstimate:-1}).historicalAccountsEstimate,null);
+assert.equal(sanitizePresence({...good,historicalAccountsScope:'unavailable'}).historicalAccountsEstimate,null);
+assert.equal(sanitizePresence({...good,username:'sensitive'}).username,undefined);
+console.log('Historical accounts schema and unknown/zero semantics passed');
