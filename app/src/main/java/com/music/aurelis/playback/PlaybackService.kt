@@ -1203,6 +1203,8 @@ class PlaybackService : MediaLibraryService() {
     }
 
     /** Registered alongside [playbackListener], and moved with it. */
+    private val asiMedia3Bridge = com.music.aurelis.streamintelligence.android.AsiMedia3Bridge()
+
     private val formatListener = object : AnalyticsListener {
         override fun onAudioInputFormatChanged(
             eventTime: AnalyticsListener.EventTime,
@@ -1896,6 +1898,7 @@ class PlaybackService : MediaLibraryService() {
         // publisher reads the format off the player, so it can't go stale
         // against the track the bitrate is looked up for.
         exoPlayer.addAnalyticsListener(formatListener)
+        asiMedia3Bridge.attach(exoPlayer)
 
         reportProgress()
         watchDirectWindow()
@@ -2739,6 +2742,7 @@ class PlaybackService : MediaLibraryService() {
         setSessionOwner(incoming, owns = true)
 
         outgoing.removeListener(playbackListener)
+        asiMedia3Bridge.detach()
         outgoing.removeAnalyticsListener(formatListener)
 
         player = incoming
@@ -2750,6 +2754,7 @@ class PlaybackService : MediaLibraryService() {
 
         incoming.addListener(playbackListener)
         incoming.addAnalyticsListener(formatListener)
+        asiMedia3Bridge.attach(incoming)
         adoptFormatOf(incoming)
 
         mediaSession?.player = newSessionPlayer(incoming, requireNotNull(crossfade))
@@ -3860,6 +3865,7 @@ class PlaybackService : MediaLibraryService() {
         setSessionOwner(incoming, owns = true)
 
         outgoing.removeListener(playbackListener)
+        asiMedia3Bridge.detach()
         outgoing.removeAnalyticsListener(formatListener)
         // The fields move before the listeners are attached, so anything the
         // first callback reads already describes the new arrangement.
@@ -3870,6 +3876,7 @@ class PlaybackService : MediaLibraryService() {
         spareFilter = heldFilter
         incoming.addListener(playbackListener)
         incoming.addAnalyticsListener(formatListener)
+        asiMedia3Bridge.attach(incoming)
         adoptFormatOf(incoming)
 
         mediaSession?.player = newSessionPlayer(incoming, requireNotNull(crossfade))
@@ -7547,6 +7554,7 @@ class PlaybackService : MediaLibraryService() {
         oldActive.playWhenReady = false
         crossfade?.release()
         oldActive.removeListener(playbackListener)
+        asiMedia3Bridge.detach()
         oldActive.removeAnalyticsListener(formatListener)
 
         configuredFloatOutput = enableFloat
@@ -7586,6 +7594,7 @@ class PlaybackService : MediaLibraryService() {
         }
         newActive.addListener(playbackListener)
         newActive.addAnalyticsListener(formatListener)
+        asiMedia3Bridge.attach(newActive)
 
         val newCrossfade = createCrossfadeController()
         crossfade = newCrossfade
@@ -8342,6 +8351,7 @@ class PlaybackService : MediaLibraryService() {
         mediaSession?.release()
         mediaSession = null
         player?.removeListener(playbackListener)
+        asiMedia3Bridge.detach()
         player?.removeAnalyticsListener(formatListener)
         player?.release()
         player = null
