@@ -51,7 +51,7 @@ Entrenamiento CPU · [v1 de emmanuel503xd/aurelis-intelligence-batch-2d08b96e73c
 - Compilación, pruebas unitarias y paridad ONNX del APK ARM64 en emulador x86_64. [Ejecución y APK](https://github.com/ed0668822/Aurelis-Music/actions/runs/47230197793).
 - Cabeza ONNX a 1 hilo, 64 muestras. p50 1.371 ms, p95 3.888 ms y p99 6.041 ms. PSS del proceso antes y después 390122 y 494501 KiB.
 - [Validación ONNX](https://github.com/ed0668822/Aurelis-Music/actions/runs/47230197793) · verificada.
-- [Compilación, lint y pruebas Android](https://github.com/ed0668822/Aurelis-Music/actions/runs/47230197266) · en ejecución.
+- [Compilación, lint y pruebas Android](https://github.com/ed0668822/Aurelis-Music/actions/runs/47230197266) · APK Debug y Release, lint y JVM verificados. Falló la prueba de navegación al buscar Technical details tras volver de Live resources..
 - Prueba en ARM64 físico pendiente.
 
 ## Salidas comprobadas

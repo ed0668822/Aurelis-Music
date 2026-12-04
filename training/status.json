@@ -23,12 +23,18 @@
     "implementation_commit": "89cc89caa2704f92e1c4f4334e8d9891af45b28d",
     "integration_validation": {
       "android_run": 47230197266,
-      "android_run_status": "en ejecución",
+      "android_run_status": "APK Debug y Release, lint y JVM verificados. Falló la prueba de navegación al buscar Technical details tras volver de Live resources.",
       "approved_onnx_run": 47230197793,
-      "approved_onnx_run_status": "verificada"
+      "approved_onnx_run_status": "verificada",
+      "android_build": "success",
+      "android_jvm_and_lint": "success",
+      "android_emulator_navigation": "failure",
+      "android_emulator_failure": "The Model heading returned while Live resources remained visible. Technical details could not be selected.",
+      "android_release_artifact_id": 15785284499,
+      "android_debug_artifact_id": 15784998982
     },
     "last_verified_full_jvm_and_lint": {
-      "run": 47228455938,
+      "run": 47230197266,
       "conclusion": "success"
     },
     "model": {
