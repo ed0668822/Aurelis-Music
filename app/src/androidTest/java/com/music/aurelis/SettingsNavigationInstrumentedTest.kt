@@ -77,6 +77,12 @@ class SettingsNavigationInstrumentedTest {
         val oldOnboarding = AppSettings.onboardingComplete.value
         val oldPresence = AppSettings.shareUsageData.value
         val oldIntelligence = AppSettings.intelligenceEnabled.value
+        val oldHome = AppSettings.intelligenceHome.value
+        val oldLibrary = AppSettings.intelligenceLibrary.value
+        val oldOnline = AppSettings.intelligenceOnlineDiscovery.value
+        val oldAutoplay = AppSettings.autoplay.value
+        val oldQueueTastes = AppSettings.intelligenceAutoplay.value
+        val oldMixing = AppSettings.smartFadeEnabled.value
         instrumentation.runOnMainSync {
             AppSettings.onboardingComplete.value = true
             AppSettings.shareUsageData.value = false
@@ -161,6 +167,33 @@ class SettingsNavigationInstrumentedTest {
                 clickScrolling(personalization)
                 instrumentation.waitForIdleSync()
                 assertTrue(AppSettings.intelligenceEnabled.value)
+
+                // Exercise actual Settings rows, not just their presence or labels.
+                fun roundTrip(label: Int, current: () -> Boolean) {
+                    val before = current()
+                    clickScrolling(context.getString(label))
+                    instrumentation.waitForIdleSync()
+                    assertEquals(context.getString(label), !before, current())
+                    clickScrolling(context.getString(label))
+                    instrumentation.waitForIdleSync()
+                    assertEquals(context.getString(label), before, current())
+                }
+                roundTrip(R.string.studio_panel_home) { AppSettings.intelligenceHome.value }
+                roundTrip(R.string.studio_panel_library) { AppSettings.intelligenceLibrary.value }
+                roundTrip(R.string.studio_panel_online) { AppSettings.intelligenceOnlineDiscovery.value }
+                roundTrip(R.string.studio_panel_continue) { AppSettings.autoplay.value }
+                if (!AppSettings.autoplay.value) {
+                    clickScrolling(context.getString(R.string.studio_panel_continue))
+                    instrumentation.waitForIdleSync()
+                    assertTrue(AppSettings.autoplay.value)
+                }
+                roundTrip(R.string.studio_panel_queue_tastes) { AppSettings.intelligenceAutoplay.value }
+                roundTrip(R.string.studio_panel_mix) { AppSettings.smartFadeEnabled.value }
+                if (AppSettings.autoplay.value != oldAutoplay) {
+                    clickScrolling(context.getString(R.string.studio_panel_continue))
+                    instrumentation.waitForIdleSync()
+                    assertEquals(oldAutoplay, AppSettings.autoplay.value)
+                }
                 scenario.recreate()
                 awaitHeading(settings)
                 assertTrue(AppSettings.intelligenceEnabled.value)
@@ -181,6 +214,12 @@ class SettingsNavigationInstrumentedTest {
             instrumentation.runOnMainSync {
                 AppSettings.onboardingComplete.value = oldOnboarding
                 AppSettings.shareUsageData.value = oldPresence
+                AppSettings.setIntelligenceHome(oldHome)
+                AppSettings.setIntelligenceLibrary(oldLibrary)
+                AppSettings.setIntelligenceOnlineDiscovery(oldOnline)
+                AppSettings.setAutoplay(oldAutoplay)
+                AppSettings.setIntelligenceAutoplay(oldQueueTastes)
+                AppSettings.setSmartFadeEnabled(oldMixing)
                 AppSettings.setIntelligenceEnabled(oldIntelligence)
             }
         }
