@@ -1,0 +1,8 @@
+<resources>
+    <string name="asi_inactive">Inaktiv — Validierung ausstehend</string>
+    <string name="asi_pending_model">Neuronales Modell nicht freigegeben oder installiert.</string>
+    <string name="asi_no_measurements">Keine gemessenen Wiedergabe- oder Ressourcenstatistiken.</string>
+    <string name="asi_providers_count">Freigegebene ASI-Anbieter: %1$d/%2$d</string>
+    <string name="asi_show_details">Details anzeigen</string>
+    <string name="asi_hide_details">Details ausblenden</string>
+</resources>

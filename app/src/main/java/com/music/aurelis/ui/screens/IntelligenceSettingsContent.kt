@@ -1334,6 +1334,7 @@ internal fun StudioHomeOverview(snapshot: IntelligenceSnapshot, diagnostics: Int
             onClick = onAutoPlay)
     }
     StudioLiveMixSummary(onAutoMix)
+    StreamIntelligenceStatusCard(reduceMotion)
     if (enabled && snapshot.tracks.isEmpty() && !diagnostics.storageError) {
         StudioNotice(Icons.Rounded.Person, R.string.studio_home_first_steps,
             R.string.studio_home_build_profile, R.string.intelligence_v2_profile, onClick = onProfile)

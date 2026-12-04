@@ -1,0 +1,8 @@
+<resources>
+    <string name="asi_inactive">비활성 — 검증 대기 중</string>
+    <string name="asi_pending_model">신경망 모델이 승인되거나 설치되지 않았습니다.</string>
+    <string name="asi_no_measurements">측정된 재생 또는 리소스 통계가 없습니다.</string>
+    <string name="asi_providers_count">승인된 ASI 공급자: %1$d/%2$d</string>
+    <string name="asi_show_details">세부정보 표시</string>
+    <string name="asi_hide_details">세부정보 숨기기</string>
+</resources>

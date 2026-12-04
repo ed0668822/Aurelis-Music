@@ -1,0 +1,8 @@
+<resources>
+    <string name="asi_inactive">Không hoạt động — đang chờ xác thực</string>
+    <string name="asi_pending_model">Mô hình mạng nơ-ron chưa được phê duyệt hoặc cài đặt.</string>
+    <string name="asi_no_measurements">Chưa có thống kê phát nhạc hoặc tài nguyên được đo.</string>
+    <string name="asi_providers_count">Nhà cung cấp ASI được duyệt: %1$d/%2$d</string>
+    <string name="asi_show_details">Hiện chi tiết</string>
+    <string name="asi_hide_details">Ẩn chi tiết</string>
+</resources>

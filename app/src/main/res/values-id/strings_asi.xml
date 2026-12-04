@@ -1,0 +1,8 @@
+<resources>
+    <string name="asi_inactive">Nonaktif — menunggu validasi</string>
+    <string name="asi_pending_model">Model neural belum disetujui atau dipasang.</string>
+    <string name="asi_no_measurements">Belum ada statistik pemutaran atau sumber daya terukur.</string>
+    <string name="asi_providers_count">Penyedia ASI disetujui: %1$d/%2$d</string>
+    <string name="asi_show_details">Tampilkan detail</string>
+    <string name="asi_hide_details">Sembunyikan detail</string>
+</resources>

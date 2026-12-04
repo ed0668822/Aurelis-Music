@@ -1,0 +1,8 @@
+<resources>
+    <string name="asi_inactive">Inactive — validation pending</string>
+    <string name="asi_pending_model">Neural model not approved or installed.</string>
+    <string name="asi_no_measurements">No measured playback or resource statistics.</string>
+    <string name="asi_providers_count">Approved ASI providers: %1$d/%2$d</string>
+    <string name="asi_show_details">Show details</string>
+    <string name="asi_hide_details">Hide details</string>
+</resources>

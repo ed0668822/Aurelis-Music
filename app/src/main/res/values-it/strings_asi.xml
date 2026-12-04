@@ -1,0 +1,8 @@
+<resources>
+    <string name="asi_inactive">Inattivo — convalida in sospeso</string>
+    <string name="asi_pending_model">Modello neurale non approvato né installato.</string>
+    <string name="asi_no_measurements">Nessuna statistica misurata di riproduzione o risorse.</string>
+    <string name="asi_providers_count">Provider ASI approvati: %1$d/%2$d</string>
+    <string name="asi_show_details">Mostra dettagli</string>
+    <string name="asi_hide_details">Nascondi dettagli</string>
+</resources>

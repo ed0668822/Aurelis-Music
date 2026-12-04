@@ -1,0 +1,8 @@
+<resources>
+    <string name="asi_inactive">Etkin değil — doğrulama bekleniyor</string>
+    <string name="asi_pending_model">Sinir ağı modeli onaylanmadı veya kurulmadı.</string>
+    <string name="asi_no_measurements">Ölçülmüş oynatma veya kaynak istatistiği yok.</string>
+    <string name="asi_providers_count">Onaylı ASI sağlayıcıları: %1$d/%2$d</string>
+    <string name="asi_show_details">Ayrıntıları göster</string>
+    <string name="asi_hide_details">Ayrıntıları gizle</string>
+</resources>

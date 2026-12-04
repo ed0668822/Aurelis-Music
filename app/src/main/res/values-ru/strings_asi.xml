@@ -1,0 +1,8 @@
+<resources>
+    <string name="asi_inactive">Неактивно — ожидается проверка</string>
+    <string name="asi_pending_model">Нейронная модель не одобрена и не установлена.</string>
+    <string name="asi_no_measurements">Нет измеренных данных воспроизведения или ресурсов.</string>
+    <string name="asi_providers_count">Одобренные поставщики ASI: %1$d/%2$d</string>
+    <string name="asi_show_details">Показать подробности</string>
+    <string name="asi_hide_details">Скрыть подробности</string>
+</resources>
