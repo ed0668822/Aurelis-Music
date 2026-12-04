@@ -18,7 +18,7 @@ export function createOperationsHandler({authorize,collect=collectOperations,ttl
     if(cached&&now-cached.cachedAt<ttlMs)return send(200,cached.report);
     try{
       if(!inFlight)inFlight=Promise.resolve().then(()=>collect()).then(report=>{
-        const safe={schemaVersion:report.schemaVersion,observedAt:report.observedAt,model:report.model,summary:report.summary,coverage:report.coverage,alerts:report.alerts,failures:report.failures,results:report.results};
+        const safe={schemaVersion:report.schemaVersion,observedAt:report.observedAt,connections:report.connections,model:report.model,summary:report.summary,coverage:report.coverage,alerts:report.alerts,failures:report.failures,results:report.results};
         cached={cachedAt:clock(),report:safe};return safe;
       }).finally(()=>{inFlight=null;});
       return send(200,await inFlight);
