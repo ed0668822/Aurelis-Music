@@ -45,10 +45,10 @@ class AipAndroidIntegrationTest {
         assertTrue(ApprovedRankingStore.file(context).isFile)
         AndroidFusionCore.checkOnnx()
         assertFalse(AndroidFusionCore.onnxState.value.version.isNullOrBlank())
+        val rate = 16_000
+        val pcm = FloatArray(rate) { (0.2 * sin(2 * PI * 440 * it / rate)).toFloat() }
         AndroidFusionCore.playback(context, false)
         try {
-            val rate = 16_000
-            val pcm = FloatArray(rate) { (0.2 * sin(2 * PI * 440 * it / rate)).toFloat() }
             val eq = AndroidFusionCore.analyze(context, pcm, rate, Task.EQ) as Evidence.Equalization
             assertEquals("Aurelis Neural EQ FP32", eq.method)
             assertTrue(eq.gainsDb.size == 7 && eq.gainsDb.all { it.isFinite() && it in -6.0..6.0 })
