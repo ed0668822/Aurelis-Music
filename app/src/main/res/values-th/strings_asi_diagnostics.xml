@@ -13,4 +13,8 @@
     <string name="asi_pilot_export">ส่งออกฉบับร่างในเครื่อง</string>
     <string name="asi_pilot_clear">ล้างการเรียนรู้และฉบับร่างของ ASI</string>
     <string name="asi_pilot_confirm">ลบประสบการณ์และฉบับร่างของ ASI บนอุปกรณ์นี้หรือไม่</string>
+    <string name="asi_route_stats_title">ประสิทธิภาพเส้นทางของผู้ให้บริการ</string>
+    <string name="asi_route_no_samples">ยังไม่มีความพยายามที่เสร็จสมบูรณ์</string>
+    <string name="asi_route_success_rate">ความพยายามที่สำเร็จ: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">เวลาแฝงเป็นค่าเฉลี่ยเคลื่อนที่แบบเอ็กซ์โพเนนเชียล (EWMA) ไม่ใช่การคาดการณ์การเล่นครั้งถัดไปที่รับประกันได้</string>
 </resources>
