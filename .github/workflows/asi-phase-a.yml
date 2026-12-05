@@ -25,5 +25,8 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
       - name: Run isolated JVM tests
         run: bash ./gradlew :stream-intelligence:test --no-daemon
