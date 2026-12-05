@@ -4,6 +4,7 @@
 package com.music.aurelis.streamintelligence.routing
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
@@ -22,6 +23,37 @@ class PlaybackRouteIntelligenceTest {
             PlaybackRouteIntelligence.record("newpipe", 350, true)
         }
         assertTrue(PlaybackRouteIntelligence.shouldPreferNewPipe())
+    }
+
+    @Test
+    fun aggregateSnapshotCanBeRestoredAcrossSessions() {
+        PlaybackRouteIntelligence.reset()
+        PlaybackRouteIntelligence.restore(
+            mapOf(
+                "innertubex" to ProviderRouteSnapshot(3, 0, 3_000.0),
+                "newpipe" to ProviderRouteSnapshot(3, 3, 350.0),
+                "unapproved-provider" to ProviderRouteSnapshot(100, 100, 1.0),
+            ),
+        )
+        val snapshot = PlaybackRouteIntelligence.detailedSnapshot()
+        assertEquals(3, snapshot.getValue("innertubex").attempts)
+        assertEquals(3, snapshot.getValue("newpipe").successes)
+        assertFalse("unapproved-provider" in snapshot)
+        assertTrue(PlaybackRouteIntelligence.shouldPreferNewPipe())
+    }
+
+    @Test
+    fun recordingPublishesOnlyAggregateProviderStatistics() {
+        PlaybackRouteIntelligence.reset()
+        var published: Map<String, ProviderRouteSnapshot>? = null
+        PlaybackRouteIntelligence.onSnapshot = { published = it }
+        PlaybackRouteIntelligence.record("newpipe", 420, true)
+        assertEquals(1, published?.get("newpipe")?.attempts)
+        assertEquals(1, published?.get("newpipe")?.successes)
+        assertEquals(420.0, published?.get("newpipe")?.latencyEwmaMs)
+        assertFalse(published.orEmpty().keys.any { it.contains("track") || it.contains("account") })
+        PlaybackRouteIntelligence.onSnapshot = null
+        PlaybackRouteIntelligence.reset()
     }
 
     @Test
