@@ -1,6 +1,6 @@
 # reviewed source revisions at d30dce465e5bb02df3bbf1ff60bf684db811f78f; original blob, reviewed blob, reason, path
 # Source review only; not a production release approval.
-91697543d216c3faa941ee9c23aa29e698d124da	c74252dfabcec523925ecf57f2a9918bdd9a7528	Decision activity counters	app/src/main/java/com/music/aurelis/intelligence/IntelligenceCore.kt
+91697543d216c3faa941ee9c23aa29e698d124da	c8a1d7e8dd89a62617587566801a6bb78c44fd61	Decision-mode counters and Fusion Core consultation; aggregate process-local telemetry only	app/src/main/java/com/music/aurelis/intelligence/IntelligenceCore.kt
 8bc59fd3058138a4dc464c46d2e6e09f52e6855e	67f87a24dfdf1c3c255ccce039c0948f959f9b51	Feed decision attribution	app/src/main/java/com/music/aurelis/intelligence/IntelligenceFeedRanker.kt
 efadb000b2ea91fd1b5ab7bf3e68b9b86ee1954a	a2cd35152b1b48960bf382fb9144609136bc8620	Library decision callback	app/src/main/java/com/music/aurelis/intelligence/IntelligenceLibraryRanker.kt
 f1fc6ca27635d75417bed93247afe4dded87d852	b0bb322ca91c4aae25c566c861dc3ff840615d97	Search attribution preserves textual priority	app/src/main/java/com/music/aurelis/intelligence/IntelligenceSearchRanker.kt
@@ -16,5 +16,4 @@ a4fe4d103a677bbba7bc1058c17988df4d8e5a3c	d33f6f44a8cf9ebbdf85aee8414541f0c412b0b
 f3b7bdd507562c3b0f2f50e4bc64ebb95b2e18a6	f763449acdd009add7904d53253c2ccd11fa7378	Existing unified usage-data toggle; fixed aggregate fields unchanged; no ASI collection permission	app/src/main/java/com/music/aurelis/intelligence/IntelligenceReports.kt
 1804f0dc36bfd32d37f1f5f327e4e427bb92d72c	8453595c618ae6b92eb96b484e6c4f5fb02765a6	Bounded background profile-learning state and diagnostics; no playback-path fitting	app/src/main/java/com/music/aurelis/intelligence/IntelligenceMemory.kt
 5aee15a620dd79b969d1db694b8340dc5ca193e3	8c6fe19127a4dc9305e9265688f85c502b9e0601	Adaptive provider routing limited to existing InnerTubeX/NewPipe paths; premium and upload routes remain isolated	shared/src/jvmSharedMain/kotlin/com/music/aurelis/data/innertube/StreamResolver.kt
-91697543d216c3faa941ee9c23aa29e698d124da	c8a1d7e8dd89a62617587566801a6bb78c44fd61	Decision-mode counters and Fusion Core consultation; aggregate process-local telemetry only	app/src/main/java/com/music/aurelis/intelligence/IntelligenceCore.kt
 9985984b061248a44d863cbdb6ebb392d8291f27	7a06013b0b1c5abeaf1fe47b629a9458ea29197b	Regression coverage for decision-lane counters without Fusion Core context	app/src/test/java/com/music/aurelis/intelligence/IntelligenceCoreTest.kt
