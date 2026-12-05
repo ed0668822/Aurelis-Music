@@ -79,9 +79,13 @@ class PlaybackRouteIntelligenceTest {
     }
 
     @Test
-    fun unknownProviderCannotInfluenceDecision() {
+    fun sourceProviderCategoryLearnsReliabilitySpeedAndQuality() {
         PlaybackRouteIntelligence.reset()
-        repeat(4) { PlaybackRouteIntelligence.record("unapproved-provider", 1, true) }
+        repeat(4) { PlaybackRouteIntelligence.record("source_addon", 180, true, 320) }
+        assertTrue(PlaybackRouteIntelligence.score("source_addon") > 0.5)
+        assertEquals(320.0, PlaybackRouteIntelligence.detailedSnapshot()
+            .getValue("source_addon").qualityEwmaKbps)
         assertFalse(PlaybackRouteIntelligence.shouldPreferNewPipe())
+        PlaybackRouteIntelligence.reset()
     }
 }
