@@ -1036,10 +1036,12 @@ object SourceResolver {
     ): Pair<MusicSource, SourceStream>? = coroutineScope {
         val until = timeoutMs?.let { System.nanoTime() + it * 1_000_000 }
         val rank = sources.withIndex().associate { (index, source) -> source to index }
+        val elapsedBySource = java.util.concurrent.ConcurrentHashMap<MusicSource, Long>()
         val running: MutableList<Deferred<Pair<MusicSource, SourceStream?>>> = sources
             .map { source ->
                 async {
-                    source to matchAndStream(
+                    val startedAt = System.nanoTime()
+                    val stream = matchAndStream(
                         source,
                         target,
                         request,
@@ -1050,6 +1052,8 @@ object SourceResolver {
                         lengthLater,
                         checkFileLength,
                     )?.let { refine(source, it) }
+                    elapsedBySource[source] = ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L)
+                    source to stream
                 }
             }
             .toMutableList()
@@ -1061,8 +1065,14 @@ object SourceResolver {
             val (source, stream) = done.await()
             if (stream == null || !accept(source, stream)) return
             val held = best
-            val wins = held == null || isBetter(stream.format, held.second.format) ||
-                (!isBetter(held.second.format, stream.format) && rank.getValue(source) < rank.getValue(held.first))
+            val strictlyBetter = held != null && isBetter(stream.format, held.second.format)
+            val heldStrictlyBetter = held != null && isBetter(held.second.format, stream.format)
+            val faster = held != null &&
+                (elapsedBySource[source] ?: Long.MAX_VALUE) < (elapsedBySource[held.first] ?: Long.MAX_VALUE)
+            val wins = held == null || strictlyBetter ||
+                (!heldStrictlyBetter && (faster ||
+                    (elapsedBySource[source] == elapsedBySource[held.first] &&
+                        rank.getValue(source) < rank.getValue(held.first))))
             if (wins) best = source to stream
         }
         try {
