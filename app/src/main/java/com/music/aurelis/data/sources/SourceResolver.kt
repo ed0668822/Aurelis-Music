@@ -10,6 +10,7 @@ import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.data.settings.AudioQuality
 import com.music.aurelis.data.settings.DownloadQuality
 import com.music.aurelis.playback.StreamContainer
+import com.music.aurelis.streamintelligence.routing.PlaybackRouteIntelligence
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
@@ -300,6 +301,7 @@ object SourceResolver {
         // above YouTube. Let each answer compete on actual stream format/quality;
         // cap the wait so a slow or offline provider cannot stall track start.
         val candidates = active.filterNot { it.configId == youtube.configId }
+            .sortedByDescending { PlaybackRouteIntelligence.score("source_" + it.kind.name.lowercase()) }
         val (source, stream) = bestAcross(
             candidates,
             target,
@@ -1052,7 +1054,13 @@ object SourceResolver {
                         lengthLater,
                         checkFileLength,
                     )?.let { refine(source, it) }
-                    elapsedBySource[source] = ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L)
+                    val elapsedMs = ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L)
+                    elapsedBySource[source] = elapsedMs
+                    PlaybackRouteIntelligence.record(
+                        "source_" + source.kind.name.lowercase(),
+                        elapsedMs,
+                        stream != null,
+                    )
                     source to stream
                 }
             }
