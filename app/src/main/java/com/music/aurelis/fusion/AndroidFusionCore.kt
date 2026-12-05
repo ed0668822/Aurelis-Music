@@ -20,6 +20,7 @@ import java.io.File
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -85,7 +86,11 @@ internal object AndroidFusionCore {
     private val onnx = MutableStateFlow(OnnxState())
     val onnxState = onnx.asStateFlow()
     private val running = AtomicReference<WorkContext?>(null)
-    @Volatile private var playing = true
+    // A process without a playback service is idle. The service supplies both
+    // playback intent and its existing buffering/transition safety signal.
+    private data class PlaybackActivity(val requested: Boolean, val urgent: Boolean)
+    @Volatile private var playbackActivity = PlaybackActivity(false, false)
+    private val readinessScheduled = AtomicBoolean(false)
     private val latestLatency = MutableStateFlow<Double?>(null)
     val latencyMs = latestLatency.asStateFlow()
     private val processing = MutableStateFlow(false)
@@ -144,6 +149,10 @@ internal object AndroidFusionCore {
                 mutable.value = State(verifiedRoot = verified, archiveValid = archiveValid)
                 retryAfter = 0
                 automaticRetries = 0
+                if (AppSettings.intelligenceEnabled.value && !isReady()) {
+                    runReadinessProbe(app)
+                    if (!isReady()) requestReadiness(app)
+                }
             } catch (cancelled: CancellationException) {
                 mutable.value = before
                 throw cancelled
@@ -178,16 +187,59 @@ internal object AndroidFusionCore {
         }
     }
 
-    fun playback(context: Context, requested: Boolean) {
-        if (playing == requested) return
-        playing = requested
-        if (requested) {
-            IntelligenceComputeBudget.configure(2)
+    fun playback(context: Context, requested: Boolean, urgent: Boolean = requested) {
+        val previous = playbackActivity
+        val next = PlaybackActivity(requested, urgent)
+        if (previous == next) return
+        playbackActivity = next
+        val application = context.applicationContext
+        if (requested || urgent) IntelligenceComputeBudget.configure(2)
+        else scope.launch { updateResources(application) }
+        if (urgent || (requested && !previous.requested)) {
             running.get()?.let { job -> scope.launch { job.cancel() } }
-        } else {
-            val application = context.applicationContext
-            scope.launch { updateResources(application) }
         }
+        if (!urgent) requestReadiness(application)
+    }
+
+    private fun isReady(): Boolean {
+        val current = onnx.value
+        return current.sessionReady && current.lastInferenceMs != null &&
+            current.initializationFailure == null && current.inferenceFailure == null
+    }
+
+    /** Bounded recovery on enable, successful installation, or a safe playback transition. */
+    fun requestReadiness(context: Context) {
+        if (!AppSettings.intelligenceEnabled.value || !state.value.verifiedCurrent ||
+            playbackActivity.urgent || isReady() || !readinessScheduled.compareAndSet(false, true)
+        ) return
+        val app = context.applicationContext
+        scope.launch {
+            try {
+                for (backoff in listOf(1_500L, 3_000L, 8_000L)) {
+                    delay(backoff)
+                    if (!AppSettings.intelligenceEnabled.value || !state.value.verifiedCurrent ||
+                        playbackActivity.urgent || isReady()
+                    ) break
+                    if (runReadinessProbe(app)) break
+                }
+            } finally {
+                readinessScheduled.set(false)
+            }
+        }
+    }
+
+    /** Actual small central-network inference, not a fabricated usage or learning event. */
+    suspend fun runReadinessProbe(context: Context): Boolean = withContext(Dispatchers.Default) {
+        if (!AppSettings.intelligenceEnabled.value) return@withContext false
+        run(context, 5_000L, allowStablePlayback = true, countUsage = false) { engine, work ->
+            val reference = FloatArray(256) { index -> if (index % 2 == 0) 0.0625f else -0.0625f }
+            val assessment = engine.neural.observe(
+                Task.SIMILARITY, ExpertId.RANKER, Result(Evidence.Vector(reference)), FloatArray(8), work,
+            )
+            check(assessment.confidence.isFinite() && assessment.attention.all { it.isFinite() } &&
+                assessment.recalled.all { it.isFinite() }) { "Invalid Fusion readiness inference" }
+            true
+        } == true
     }
 
     fun updateResources(context: Context) {
@@ -207,7 +259,7 @@ internal object AndroidFusionCore {
                 hot = constrained,
             ).workers(Mode.AUTOMATIC)
         }
-        IntelligenceComputeBudget.configure(if (constrained || playing) minOf(requested, 2) else requested)
+        IntelligenceComputeBudget.configure(if (constrained || playbackActivity.requested || playbackActivity.urgent) minOf(requested, 2) else requested)
     }
 
     private fun activeRuntime(root: Path): Runtime = synchronized(this) {
@@ -215,15 +267,24 @@ internal object AndroidFusionCore {
     }
 
     private fun <T> run(
-        context: Context, deadlineMs: Long, choice: (Runtime, WorkContext) -> T,
+        context: Context, deadlineMs: Long, allowStablePlayback: Boolean = false,
+        countUsage: Boolean = true, choice: (Runtime, WorkContext) -> T,
     ): T? {
+        fun playbackBlocked(): Boolean {
+            val current = playbackActivity
+            return current.urgent || (current.requested && !allowStablePlayback)
+        }
         fun defer(reason: Deferred): T? {
             onnx.update { it.copy(deferred = reason) }
             return null
         }
         val root = state.value.takeIf { it.verifiedCurrent }?.verifiedRoot ?: return defer(Deferred.PACKAGE)
         val power = context.getSystemService(PowerManager::class.java)
-        if (playing) return defer(Deferred.PLAYBACK)
+        if (playbackBlocked()) return defer(Deferred.PLAYBACK)
+        if (allowStablePlayback && !AppSettings.intelligenceEnabled.value) return null
+        val memory = ActivityManager.MemoryInfo()
+        context.getSystemService(ActivityManager::class.java)?.getMemoryInfo(memory)
+        if (memory.lowMemory) return defer(Deferred.WORKERS)
         if (power?.isPowerSaveMode == true) return defer(Deferred.POWER)
         if (Build.VERSION.SDK_INT >= 29 &&
             (power?.currentThermalStatus ?: 0) >= PowerManager.THERMAL_STATUS_SEVERE
@@ -242,7 +303,7 @@ internal object AndroidFusionCore {
             onInference = {
                 if (state.value.verifiedRoot == root) {
                     onnx.update { it.copy(lastInferenceMs = System.currentTimeMillis(), inferenceFailure = null) }
-                    successfulCalls.update { if (it == Long.MAX_VALUE) it else it + 1L }
+                    if (countUsage) successfulCalls.update { if (it == Long.MAX_VALUE) it else it + 1L }
                 }
             },
         )
@@ -251,7 +312,8 @@ internal object AndroidFusionCore {
             return defer(Deferred.BUSY)
         }
         try {
-            if (playing) return defer(Deferred.PLAYBACK)
+            if (playbackBlocked()) return defer(Deferred.PLAYBACK)
+            if (allowStablePlayback && !AppSettings.intelligenceEnabled.value) return null
             if (state.value.verifiedRoot != root) return defer(Deferred.PACKAGE)
             onnx.update { it.copy(deferred = null) }
             val started = SystemClock.elapsedRealtimeNanos()
@@ -264,6 +326,9 @@ internal object AndroidFusionCore {
         } catch (_: TimeoutException) {
             return defer(Deferred.TIMEOUT)
         } catch (error: Exception) {
+            // ONNX may surface a cancellation as an OrtException. Do not report
+            // a deliberate playback interruption as a broken model.
+            if (playbackBlocked()) return defer(Deferred.PLAYBACK)
             if (state.value.verifiedRoot == root) recordOnnxFailure(error, initializing = !sessionOpened)
             return null
         } catch (error: LinkageError) {
@@ -297,11 +362,14 @@ internal object AndroidFusionCore {
 
     /** Preserve the approved ranking vector and surface the new engine's assessment separately. */
     fun observeApproved(context: Context, vector: FloatArray) {
-        if (playing || running.get() != null || !AppSettings.intelligenceEnabled.value || vector.size != 256) return
+        if (playbackActivity.urgent || !AppSettings.intelligenceEnabled.value ||
+            vector.size != 256 || vector.any { !it.isFinite() }
+        ) return
         val app = context.applicationContext
+        val snapshot = vector.copyOf()
         scope.launch {
-            run(app, 2_000) { engine, work ->
-                val result = Result(Evidence.Vector(vector))
+            run(app, 2_000L, allowStablePlayback = true) { engine, work ->
+                val result = Result(Evidence.Vector(snapshot))
                 engine.neural.observe(Task.SIMILARITY, ExpertId.RANKER, result, FloatArray(8), work)
             }
         }
@@ -312,7 +380,7 @@ internal object AndroidFusionCore {
         context: Context, pcm: FloatArray, sampleRate: Int, task: Task, language: String? = null,
         experimentalWhisper: Boolean = false,
     ): Evidence? = withContext(Dispatchers.Default) {
-        if (playing || sampleRate !in 8000..192000 || pcm.isEmpty() || pcm.size > sampleRate * 30 ||
+        if (playbackActivity.requested || playbackActivity.urgent || sampleRate !in 8000..192000 || pcm.isEmpty() || pcm.size > sampleRate * 30 ||
             pcm.any { !it.isFinite() } || task == Task.SIMILARITY ||
             task == Task.TRANSCRIPTION && !experimentalWhisper
         ) return@withContext null

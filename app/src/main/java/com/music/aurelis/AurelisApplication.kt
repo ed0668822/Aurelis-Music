@@ -150,6 +150,11 @@ class AurelisApplication : Application(), SingletonImageLoader.Factory, Configur
         CoroutineScope(Dispatchers.IO).launch {
             com.music.aurelis.intelligence.model.ApprovedRankingStore.refresh(this@AurelisApplication)
         }
+        CoroutineScope(Dispatchers.Default).launch {
+            AppSettings.intelligenceEnabled.collect { enabled ->
+                if (enabled) com.music.aurelis.fusion.AndroidFusionCore.requestReadiness(this@AurelisApplication)
+            }
+        }
         // Restores the addon token, so the first search after a process restart
         // doesn't have to attest the device again.
         com.music.aurelis.data.sources.addon.AddonAuth.init(this)

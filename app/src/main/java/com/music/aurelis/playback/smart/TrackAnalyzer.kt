@@ -126,7 +126,7 @@ class TrackAnalyzer internal constructor(
     internal fun updateAcousticPlayback(requested: Boolean, urgent: Boolean) {
         playbackRequested = requested
         playbackUrgent = urgent
-        AndroidFusionCore.playback(context, requested || urgent)
+        AndroidFusionCore.playback(context, requested, urgent)
         if (requested || stopped || !AppSettings.intelligenceEnabled.value) return
         synchronized(rankingLock) {
             val now = SystemClock.elapsedRealtime()
@@ -1044,7 +1044,20 @@ class TrackAnalyzer internal constructor(
         val storageKey = analysisKey(trackId, uri, playbackKey)
         val persist = !local || revision?.stamp != null
         if (persist && !restoreComplete(trackId, storageKey, duration)) return
-        if (results[storageKey]?.approvedRankingVector?.isNotEmpty() == true) return
+        val cachedRanking = results[storageKey]?.approvedRankingVector
+        if (!cachedRanking.isNullOrEmpty()) {
+            // Previously analyzed tracks still supply real evidence to Fusion.
+            // Throttle the same recording to the existing per-track retry window.
+            if (cachedRanking.size == 256) {
+                val due = synchronized(rankingLock) {
+                    val now = SystemClock.elapsedRealtime()
+                    if (rankingAttempts[storageKey]?.let { now - it < 60_000L } == true) false
+                    else { rankingAttempts[storageKey] = now; true }
+                }
+                if (due) AndroidFusionCore.observeApproved(context, cachedRanking.toFloatArray())
+            }
+            return
+        }
         synchronized(rankingLock) {
             val now = SystemClock.elapsedRealtime()
             if (rankingAttempts[storageKey]?.let { now - it < 60_000 } == true) return
@@ -1668,6 +1681,7 @@ class TrackAnalyzer internal constructor(
     @Synchronized
     fun release() {
         released = true
+        AndroidFusionCore.playback(context, requested = false, urgent = false)
         executor.shutdownNow()
         try {
             rankingExecutor.execute { ApprovedAcousticModel.releaseIdle() }

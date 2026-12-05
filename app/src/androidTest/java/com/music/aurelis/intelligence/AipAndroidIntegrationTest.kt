@@ -23,6 +23,8 @@ import com.music.aurelis.intelligence.model.ApprovedRankingStore
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -71,6 +73,29 @@ class AipAndroidIntegrationTest {
             assertFalse(AndroidFusionCore.isProcessing.value)
             assertNull(AndroidFusionCore.analyze(context, floatArrayOf(Float.NaN), rate, Task.EQ))
             assertNull(AndroidFusionCore.analyze(context, pcm, 0, Task.EQ))
+
+            // Lightweight Fusion is allowed only with real playback headroom.
+            val enabled = AppSettings.intelligenceEnabled.value
+            try {
+                AppSettings.setIntelligenceEnabled(true)
+                AndroidFusionCore.playback(context, requested = true, urgent = false)
+                val uses = AndroidFusionCore.successfulInferenceCalls.value
+                assertTrue(AndroidFusionCore.runReadinessProbe(context))
+                assertEquals("Synthetic readiness must not count as a music use", uses,
+                    AndroidFusionCore.successfulInferenceCalls.value)
+                AndroidFusionCore.observeApproved(context, FloatArray(256) { 0.0625f })
+                withTimeout(10_000L) {
+                    while (AndroidFusionCore.successfulInferenceCalls.value <= uses ||
+                        AndroidFusionCore.isProcessing.value) delay(25L)
+                }
+                assertNull(AndroidFusionCore.analyze(context, pcm, rate, Task.EQ))
+                assertFalse(AndroidFusionCore.runDiagnostic(context))
+                AndroidFusionCore.playback(context, requested = true, urgent = true)
+                assertFalse(AndroidFusionCore.runReadinessProbe(context))
+                assertEquals(AndroidFusionCore.Deferred.PLAYBACK, AndroidFusionCore.onnxState.value.deferred)
+            } finally {
+                AppSettings.setIntelligenceEnabled(enabled)
+            }
         } finally {
             AndroidFusionCore.playback(context, true)
         }
