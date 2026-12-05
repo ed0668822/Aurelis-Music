@@ -10,6 +10,7 @@ import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.net.Uri
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
@@ -162,20 +163,10 @@ fun ReplayStories(
     // A category with nothing in it has no card: an empty page in the middle of
     // a story reads as the app having lost something.
     val context = LocalContext.current
-    val pages = remember(summary, context) {
-        ReplayStoryPage.ordered.filter { page ->
-            when (page) {
-                ReplayStoryPage.ALBUMS -> summary.albums.isNotEmpty()
-                ReplayStoryPage.GENRES -> summary.genres.isNotEmpty()
-                ReplayStoryPage.ANNUAL_MONTHS_FIRST, ReplayStoryPage.ANNUAL_MONTHS_SECOND,
-                ReplayStoryPage.ANNUAL_MOMENTS -> summary.annualStoryRows(context, page).isNotEmpty()
-                else -> true
-            }
-        }
-    }
+    val pages = remember(summary) { summary.replayPages() }
     val pagerState = rememberPagerState(
         initialPage = (if (start == ReplayStoryPage.SUMMARY) pages.lastIndex
-            else pages.indexOf(start)).coerceAtLeast(0),
+            else pages.indexOf(if (start in listOf(ReplayStoryPage.HABITS, ReplayStoryPage.ANNUAL_MONTHS_FIRST, ReplayStoryPage.ANNUAL_MONTHS_SECOND)) ReplayStoryPage.ANNUAL_MOMENTS else start)).coerceAtLeast(0),
         pageCount = { pages.size },
     )
     val scope = rememberCoroutineScope()
@@ -226,13 +217,13 @@ fun ReplayStories(
         if (held || paused || !autoAdvance) return@LaunchedEffect
         // On the final slide: animate progress to 1f then close the replay.
         if (current == pages.lastIndex) {
-            progress.animateTo(1f, tween(PAGE_MILLIS.toInt(), easing = LinearEasing))
-            scope.launch { onClose() }
+            val remaining = ((1f - progress.value) * pages[current].durationMillis()).toInt().coerceAtLeast(0)
+            progress.animateTo(1f, tween(remaining, easing = LinearEasing))
             return@LaunchedEffect
         }
         // Resumed from where the hold left it rather than restarted, so letting
         // go doesn't hand back a card that was nearly finished.
-        val remaining = ((1f - progress.value) * PAGE_MILLIS).toInt().coerceAtLeast(0)
+        val remaining = ((1f - progress.value) * pages[current].durationMillis()).toInt().coerceAtLeast(0)
         progress.animateTo(1f, tween(remaining, easing = LinearEasing))
         // Handed to [goTo] rather than scrolled from here, and that is the whole
         // fix for a card that stopped three-quarters of the way across on its
@@ -255,6 +246,7 @@ fun ReplayStories(
     var audioPlaying by remember { mutableStateOf(false) }
     ReplayStoryAudio(
         track = soundtrack[pages[showingIndex]],
+        nextTrack = pages.getOrNull(showingIndex + 1)?.let { soundtrack[it] },
         hasSoundtrack = soundtrack.isNotEmpty(),
         enabled = soundEnabled,
         paused = held || paused,
@@ -354,6 +346,7 @@ private class ReplayDecks(context: Context) {
         var gain = 0f
         var uri: String? = null
         var startPending = false
+        var preloaded = false
     }
 
     private val sourceFactory = DefaultMediaSourceFactory(AudioCache.replayPreviewFactory(context))
@@ -388,22 +381,35 @@ private class ReplayDecks(context: Context) {
         return deck
     }
 
-    /** Makes [uri] the recording on the front deck, fading out whatever was there. Null is silence. */
+    private fun other() = if (front === deckA) deckB else deckA
+
+    private fun prepare(deck: Deck, uri: String?, preload: Boolean) {
+        deck.player.playWhenReady = false
+        deck.player.volume = 0f
+        deck.player.stop()
+        deck.player.clearMediaItems()
+        deck.gain = 0f
+        deck.uri = uri
+        deck.preloaded = preload
+        deck.startPending = uri != null
+        if (uri != null) {
+            deck.player.setMediaItem(MediaItem.fromUri(Uri.parse(uri)))
+            deck.player.prepare()
+        }
+    }
+
+    fun preload(uri: String?) {
+        if (released || uri == null || uri == front.uri) return
+        val idle = other()
+        if (idle.gain > 0f || (idle.uri != null && !idle.preloaded)) return
+        if (idle.uri != uri) prepare(idle, uri, true)
+    }
+
     fun show(uri: String?) {
         if (released || uri == front.uri) return
-        val incoming = if (front === deckA) deckB else deckA
-        incoming.gain = 0f
-        incoming.startPending = false
-        incoming.player.volume = 0f
-        incoming.player.playWhenReady = false
-        incoming.player.stop()
-        incoming.player.clearMediaItems()
-        incoming.uri = uri
-        if (uri != null) {
-            incoming.startPending = true
-            incoming.player.setMediaItem(MediaItem.fromUri(Uri.parse(uri)))
-            incoming.player.prepare()
-        }
+        val incoming = other()
+        if (!incoming.preloaded || incoming.uri != uri) prepare(incoming, uri, false)
+        incoming.preloaded = false
         front = incoming
     }
 
@@ -433,7 +439,15 @@ private class ReplayDecks(context: Context) {
             }
             player.volume = MAX_VOLUME * deck.gain * ending
         } else {
-            deck.gain = (deck.gain - FADE_OUT_STEP).coerceAtLeast(0f)
+            if (deck.preloaded) return
+            if (!allowed) {
+                deck.gain = 0f
+                player.playWhenReady = false
+            } else if (front.uri == null || front.player.isPlaying || front.player.playerError != null) {
+                deck.gain = (deck.gain - FADE_OUT_STEP).coerceAtLeast(0f)
+            } else if (deck.gain > 0f) {
+                player.playWhenReady = true
+            }
             player.volume = MAX_VOLUME * deck.gain
             if (deck.gain == 0f && deck.uri != null) {
                 player.playWhenReady = false
@@ -457,8 +471,8 @@ private class ReplayDecks(context: Context) {
 private const val MAX_VOLUME = 0.85f
 
 /** About half a second to fade in and a little less to fade out, at one step per 32 ms tick. */
-private const val FADE_IN_STEP = 0.06f
-private const val FADE_OUT_STEP = 0.07f
+private const val FADE_IN_STEP = 0.04f
+private const val FADE_OUT_STEP = 0.04f
 
 /**
  * A private, foreground-only preview. It never enters the MediaSession queue or
@@ -469,6 +483,7 @@ private const val FADE_OUT_STEP = 0.07f
 @Composable
 private fun ReplayStoryAudio(
     track: ReplayTrack?,
+    nextTrack: ReplayTrack?,
     hasSoundtrack: Boolean,
     enabled: Boolean,
     paused: Boolean,
@@ -531,7 +546,7 @@ private fun ReplayStoryAudio(
     // The card changed: hand the new recording to the decks, which crossfade.
     LaunchedEffect(decks, track?.uri) { decks?.show(track?.uri) }
 
-    LaunchedEffect(decks, focused, paused, lastPage) {
+    LaunchedEffect(decks, focused, paused, lastPage, nextTrack?.uri) {
         val mixer = decks ?: return@LaunchedEffect
         val allowed = focused && !paused
         var audible = false
@@ -541,6 +556,7 @@ private fun ReplayStoryAudio(
                 // crossfaded into the next by the decks.
                 val ending = if (lastPage) ((1f - progress.value) / 0.045f).coerceIn(0f, 1f) else 1f
                 val now = mixer.tick(allowed, ending)
+                if (allowed) mixer.preload(nextTrack?.uri)
                 if (now != audible) {
                     audible = now
                     onPlaying(now)
@@ -635,32 +651,10 @@ private fun Stage(
         // Crossfades between cards (and drifts briefly as each arrives) unless
         // motion is off. It is the one full-screen mesh in the story, not a grid
         // of them, which is the case `animated = false` was guarding against.
-        MeshGradientBackground(
-            palette = palette,
-            trackKey = page.name,
-            animated = motionEnabled,
-            driftMillis = 2_500,
-            colorFadeMillis = 900,
-        )
-        // Enough ink for white type, weighted to the top where the headline sits
-        // and to the foot where the controls do.
-        //
-        // Lighter than it looks like it should be, because the mesh carries a
-        // vertical scrim of its own and the two stack: at the weights this
-        // started on, the lower half of every card came out near black and the
-        // backdrop read as a glow at the top rather than as a colour the card
-        // was painted in.
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0.0f to Color.Black.copy(alpha = 0.45f),
-                        0.35f to Color.Black.copy(alpha = 0.10f),
-                        1.0f to Color.Black.copy(alpha = 0.34f),
-                    ),
-                ),
-        )
+        val colors = pages[showingIndex].replayColors()
+        val from by animateColorAsState(Color(colors.first), animationSpec = tween(if (motionEnabled) 700 else 0), label = "replayFrom")
+        val to by animateColorAsState(Color(colors.second), animationSpec = tween(if (motionEnabled) 700 else 0), label = "replayTo")
+        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(from, to))))
 
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { index ->
             ReplayStoryMotion(
@@ -822,10 +816,8 @@ private fun StoryPage(
                         Leaderboard(headline, summary.albumRows(STORY_ROWS), circular = false)
                     ReplayStoryPage.GENRES -> Genres(summary, headline)
                     ReplayStoryPage.HABITS -> Habits(summary, headline)
-                    ReplayStoryPage.ANNUAL_MONTHS_FIRST, ReplayStoryPage.ANNUAL_MONTHS_SECOND,
-                    ReplayStoryPage.ANNUAL_MOMENTS -> AnnualStory(
-                        headline, summary.annualStoryRows(LocalContext.current, page),
-                    )
+                    ReplayStoryPage.ANNUAL_MOMENTS -> Moments(summary, headline)
+                    ReplayStoryPage.ANNUAL_MONTHS_FIRST, ReplayStoryPage.ANNUAL_MONTHS_SECOND -> Moments(summary, headline)
                     ReplayStoryPage.SUMMARY -> Recap(summary, headline)
                 }
             }
@@ -857,6 +849,26 @@ private fun StoryPage(
                     modifier = Modifier.size(20.dp),
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun Moments(summary: ReplaySummary, headline: List<HeadlineRun>) {
+    Headline(headline)
+    val rows = summary.replayMoments(LocalContext.current)
+    Spacer(Modifier.height(18.dp))
+    rows.chunked(2).forEachIndexed { index, pair ->
+        Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            pair.forEachIndexed { column, (label, value) ->
+                Column(Modifier.weight(1f).staggered(index * 2 + column + 1)
+                    .clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.10f)).padding(12.dp)) {
+                    Text(label, color = Color.White.copy(alpha = 0.72f), fontSize = 11.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Spacer(Modifier.height(5.dp))
+                    Text(value, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.W800, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
+            if (pair.size == 1) Spacer(Modifier.weight(1f))
         }
     }
 }
@@ -1036,7 +1048,7 @@ private fun ColumnScope.Leaderboard(
     Row(verticalAlignment = Alignment.CenterVertically) {
         Cover(
             lead.artworkUrl, lead.title, 116.dp, shape, HEADER_ART_PX,
-            modifier = Modifier.popIn(pop),
+            modifier = Modifier.floating(rememberDrift(), amplitude = 5.dp, phase = 0).popIn(pop),
             elevated = true,
         )
         Spacer(Modifier.width(16.dp))
@@ -1243,18 +1255,24 @@ private const val STAGGER_COUNT_DELAY = 90
 private fun ColumnScope.Recap(summary: ReplaySummary, headline: List<HeadlineRun>) {
     Headline(headline)
     Spacer(Modifier.height(20.dp))
-    RecapLine(stringResource(R.string.minutes), formatMinutes(summary.totalMs), index = 1)
-    summary.songs.firstOrNull()?.let { RecapLine(stringResource(R.string.top_song), it.song.title, index = 2) }
-    summary.artists.firstOrNull()?.let { RecapLine(stringResource(R.string.top_artist), it.title, index = 3) }
-    summary.albums.firstOrNull()?.let { RecapLine(stringResource(R.string.top_album), it.title, index = 4) }
-    summary.genres.firstOrNull()?.let { RecapLine(stringResource(R.string.top_genre), it.title, index = 5) }
+    Text(formatMinutes(summary.totalMs), color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.W800, modifier = Modifier.staggered(1))
+    Text(stringResource(R.string.minutes), color = Color.White.copy(alpha = 0.72f), fontSize = 13.sp)
+    Spacer(Modifier.height(16.dp))
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        listOf(stringResource(R.string.top_song) to summary.songs.take(5).map { it.song.title },
+            stringResource(R.string.top_artist) to summary.artists.take(5).map { it.title }).forEach { (label, items) ->
+            Column(Modifier.weight(1f).staggered(2)) {
+                Text(label, color = Color.White.copy(alpha = 0.7f), fontSize = 11.sp, fontWeight = FontWeight.W700)
+                items.forEachIndexed { index, item ->
+                    Text("${index + 1}. $item", color = Color.White, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(vertical = 3.dp))
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(12.dp))
+    summary.albums.firstOrNull()?.let { RecapLine(stringResource(R.string.top_album), it.title, index = 3) }
+    summary.genres.firstOrNull()?.let { RecapLine(stringResource(R.string.top_genre), it.title, index = 4) }
     Spacer(Modifier.weight(1f))
-    Text(
-        text = stringResource(R.string.tap_share_for_picture),
-        style = MaterialTheme.typography.bodyLarge,
-        color = Color.White.copy(alpha = 0.55f),
-        modifier = Modifier.staggered(6),
-    )
 }
 
 @Composable
@@ -1457,7 +1475,6 @@ private const val STORY_ROWS = 5
 private const val STORY_ASPECT = 9f / 16f
 
 /** How long a card holds before moving on, unless a finger is on the screen. */
-private const val PAGE_MILLIS = 14_000f
 
 /** The share of the width that means "back" — the left edge, as everywhere else. */
 private const val BACK_ZONE = 0.32f

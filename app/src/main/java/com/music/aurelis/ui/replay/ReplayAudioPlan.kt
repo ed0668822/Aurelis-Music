@@ -55,10 +55,10 @@ internal fun replaySoundtrack(
     val usedIds = mutableSetOf<String>()
     val usedUris = mutableSetOf<String>()
 
-    fun assign(page: ReplayStoryPage, matches: (Song) -> Boolean) {
+    fun assign(page: ReplayStoryPage, allowReuse: Boolean = false, matches: (Song) -> Boolean) {
         if (page !in pages || page in result) return
         val (song, uri) = ranked.firstOrNull { (song, uri) ->
-            song.videoId !in usedIds && uri !in usedUris && matches(song)
+            (allowReuse || (song.videoId !in usedIds && uri !in usedUris)) && matches(song)
         } ?: return
         result[page] = ReplayTrack(song, uri)
         usedIds += song.videoId
@@ -67,29 +67,30 @@ internal fun replaySoundtrack(
 
     // The top-song card gets the most listened available track. Artist,
     // album and genre get their strongest remaining matching recordings.
-    assign(ReplayStoryPage.SONGS) { true }
+    val leadingId = summary.songs.firstOrNull()?.song?.videoId
+    assign(ReplayStoryPage.SONGS, allowReuse = true) { it.videoId == leadingId }
     summary.artists.firstOrNull()?.let { artist ->
-        assign(ReplayStoryPage.ARTISTS) { song ->
+        assign(ReplayStoryPage.ARTISTS, allowReuse = true) { song ->
             (song.artistId != null && song.artistId == artist.browseId) ||
                 (ListeningStats.primaryArtist(song.artist) ?: song.artist).equals(artist.title, true)
         }
     }
     summary.albums.firstOrNull()?.let { album ->
-        assign(ReplayStoryPage.ALBUMS) { song ->
+        assign(ReplayStoryPage.ALBUMS, allowReuse = true) { song ->
             (song.albumId != null && song.albumId == album.browseId) ||
                 (song.albumName.equals(album.title, true) &&
                     (album.subtitle.isNullOrBlank() || song.artist.equals(album.subtitle, true)))
         }
     }
     summary.genres.firstOrNull()?.let { genre ->
-        assign(ReplayStoryPage.GENRES) { song ->
+        assign(ReplayStoryPage.GENRES, allowReuse = true) { song ->
             ArtistFacts.genresFor(ListeningStats.primaryArtist(song.artist) ?: song.artist)
                 .any { it.equals(genre.title, true) }
         }
     }
     summary.annual?.let { annual ->
         annual.mostRepeatedSong?.let { title ->
-            assign(ReplayStoryPage.ANNUAL_MOMENTS) { it.title.equals(title, true) }
+            assign(ReplayStoryPage.ANNUAL_MOMENTS, allowReuse = true) { it.title.equals(title, true) }
         }
         listOf(
             ReplayStoryPage.ANNUAL_MONTHS_FIRST to 1..6,
@@ -105,8 +106,18 @@ internal fun replaySoundtrack(
         }
     }
 
-    // All other pages receive the next unused track in listening order.
-    pages.forEach { assign(it) { true } }
+    // Only unthemed pages may use an unrelated recording.
+    // A missing category match is silent rather than misrepresenting the winner.
+    val contextual = setOf(ReplayStoryPage.SONGS, ReplayStoryPage.ARTISTS,
+        ReplayStoryPage.ALBUMS, ReplayStoryPage.GENRES)
+    val required = contextual.filter { page -> when (page) {
+        ReplayStoryPage.SONGS -> summary.songs.isNotEmpty()
+        ReplayStoryPage.ARTISTS -> summary.artists.isNotEmpty()
+        ReplayStoryPage.ALBUMS -> summary.albums.isNotEmpty()
+        ReplayStoryPage.GENRES -> summary.genres.isNotEmpty()
+        else -> false
+    } }.toSet()
+    pages.filter { it !in required }.forEach { assign(it) { true } }
 
     // Whatever is still without music reuses the least-used recording, never
     // the one the card before it is playing nor the one the card after it is
@@ -117,6 +128,7 @@ internal fun replaySoundtrack(
         var previous: String? = null
         pages.forEachIndexed { index, page ->
             val next = pages.getOrNull(index + 1)?.let { result[it]?.song?.videoId }
+            if (page in required && page !in result) { previous = null; return@forEachIndexed }
             val track = result[page] ?: run {
                 val (song, uri) = ranked
                     .filter { it.first.videoId != previous && it.first.videoId != next }

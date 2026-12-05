@@ -281,7 +281,9 @@ enum class ReplayStoryPage {
     ANNUAL_MONTHS_FIRST, ANNUAL_MONTHS_SECOND, ANNUAL_MOMENTS, SUMMARY;
 
     companion object {
-        val ordered: List<ReplayStoryPage> = entries
+        val ordered: List<ReplayStoryPage> = listOf(
+            INTRO, MINUTES, SONGS, ARTISTS, ALBUMS, GENRES, ANNUAL_MOMENTS, SUMMARY,
+        )
     }
 }
 
@@ -506,4 +508,50 @@ fun ReplaySummary.cards(context: Context): List<ReplayHeroCard> = buildList {
             ),
         )
     }
+}
+
+/** One timeline shared by playback and exports. The full recap lasts 42 seconds. */
+internal fun ReplayStoryPage.durationMillis(): Long = when (this) {
+    ReplayStoryPage.INTRO -> 3_000L
+    ReplayStoryPage.MINUTES, ReplayStoryPage.ALBUMS, ReplayStoryPage.GENRES -> 5_000L
+    else -> 6_000L
+}
+
+internal fun ReplaySummary.replayPages(): List<ReplayStoryPage> = ReplayStoryPage.ordered.filter {
+    when (it) {
+        ReplayStoryPage.ALBUMS -> albums.isNotEmpty()
+        ReplayStoryPage.GENRES -> genres.isNotEmpty()
+        ReplayStoryPage.ARTISTS -> artists.isNotEmpty()
+        ReplayStoryPage.SONGS -> songs.isNotEmpty()
+        else -> true
+    }
+}
+
+/** Compact highlights for every listening period; unavailable facts are omitted. */
+internal fun ReplaySummary.replayMoments(context: Context): List<Pair<String, String>> = buildList {
+    annual?.months?.maxByOrNull { it.milliseconds }?.let {
+        add(context.getString(R.string.rewind_monthly_activity) to
+            it.month.format(DateTimeFormatter.ofPattern("LLLL", context.resources.configuration.locales[0])))
+    }
+    peakHour?.let { add(context.getString(R.string.when_you_listen_the_most) to formatHour(context, it)) }
+    add(context.replayCount(distinctSongs, R.plurals.replay_song_count) to grouped(distinctSongs.toLong()))
+    add(context.replayCount(distinctArtists, R.plurals.replay_artist_count) to grouped(distinctArtists.toLong()))
+    addAll(annualStoryRows(context, ReplayStoryPage.ANNUAL_MOMENTS).filter { (label, _) ->
+        label == context.getString(R.string.rewind_repeat) || label == context.getString(R.string.rewind_streak)
+    })
+    if (size < 6) busiestDay?.let {
+        add(context.getString(R.string.your_biggest_day, formatListening(context, busiestDayMs)) to formatDay(context, it))
+    }
+}.take(6)
+
+/** Approved Replay 2.0 palette, shared by the native screen and PNG. */
+internal fun ReplayStoryPage.replayColors(): Pair<Long, Long> = when (this) {
+    ReplayStoryPage.INTRO -> 0xFF0C1733L to 0xFF17275BL
+    ReplayStoryPage.MINUTES -> 0xFF102E6EL to 0xFF09182FL
+    ReplayStoryPage.SONGS -> 0xFF382168L to 0xFF121630L
+    ReplayStoryPage.ARTISTS -> 0xFF112C58L to 0xFF1F1646L
+    ReplayStoryPage.ALBUMS -> 0xFF423044L to 0xFF131C38L
+    ReplayStoryPage.GENRES -> 0xFF123F4AL to 0xFF17263DL
+    ReplayStoryPage.SUMMARY -> 0xFF142753L to 0xFF251543L
+    else -> 0xFF3C245BL to 0xFF14213EL
 }

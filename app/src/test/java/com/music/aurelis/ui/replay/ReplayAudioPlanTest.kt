@@ -36,6 +36,19 @@ class ReplayAudioPlanTest {
 
     private fun cached(vararg ids: String) = ids.associateWith { "aurelis://replay?key=$it" }
 
+    @Test fun approvedTimelineHasEightSectionsAnd42Seconds() {
+        assertEquals(8, pages.size)
+        assertEquals(42_000L, pages.sumOf { it.durationMillis() })
+        assertEquals(ReplayStoryPage.SONGS, pages[2])
+        assertEquals(ReplayStoryPage.ANNUAL_MOMENTS, pages[6])
+        assertEquals(ReplayStoryPage.SUMMARY, pages.last())
+    }
+
+    @Test fun unavailableWinnerDoesNotPlayAnUnrelatedSong() {
+        val soundtrack = replaySoundtrack(summary("winner", "other"), pages, emptyMap(), cached("other"))
+        assertTrue(ReplayStoryPage.SONGS !in soundtrack)
+    }
+
     @Test fun everyCardGetsMusicEvenWithFewerSongsThanCards() {
         val ids = arrayOf("a", "b")
         val soundtrack = replaySoundtrack(summary(*ids), pages, emptyMap(), cached(*ids))

@@ -93,9 +93,14 @@ suspend fun renderReplayPoster(
 
         // The same cover and the same turn of the colour wheel the card on
         // screen was drawn with, so the picture is recognisably that card.
-        drawBackdrop(canvas, covers[lit], page?.let(::storyHue) ?: 0f)
+        val colors = (page ?: ReplayStoryPage.SUMMARY).replayColors()
+        val gradient = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = android.graphics.LinearGradient(0f, 0f, POSTER_W.toFloat(), POSTER_H.toFloat(),
+                colors.first.toInt(), colors.second.toInt(), android.graphics.Shader.TileMode.CLAMP)
+        }
+        canvas.drawRect(0f, 0f, POSTER_W.toFloat(), POSTER_H.toFloat(), gradient)
         var y = drawHeader(canvas, context, type, summary, holder, memberSince)
-        if (page == null) {
+        if (page == null || page == ReplayStoryPage.SUMMARY) {
             y = drawTotals(canvas, context, type, summary, y)
             y = drawColumns(canvas, context, type, songs, artists, covers, y)
             y = drawAlbums(canvas, context, type, albums, covers, y)
@@ -144,7 +149,7 @@ private fun drawCard(
         ReplayStoryPage.ANNUAL_MOMENTS -> {
             val labelPaint = type.body(40f, 0xB3FFFFFF.toInt())
             val valuePaint = type.heading(64f, Color.WHITE)
-            summary.annualStoryRows(context, page).forEachIndexed { index, (label, value) ->
+            (if (page == ReplayStoryPage.ANNUAL_MOMENTS) summary.replayMoments(context) else summary.annualStoryRows(context, page)).forEachIndexed { index, (label, value) ->
                 val y = top + 70f + index * 180f
                 canvas.drawText(ellipsised(label, labelPaint, CONTENT_W), MARGIN, y, labelPaint)
                 canvas.drawText(ellipsised(value, valuePaint, CONTENT_W), MARGIN, y + 72f, valuePaint)
