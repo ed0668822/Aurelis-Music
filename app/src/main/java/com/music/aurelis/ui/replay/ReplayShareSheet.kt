@@ -105,6 +105,13 @@ fun ReplayShareSheet(
     var exportProgress by remember { mutableStateOf(0) }
     var exportFailed by remember { mutableStateOf(false) }
     var pendingVideo by remember { mutableStateOf<Boolean?>(null) }
+    var pendingShare by remember { mutableStateOf<Intent?>(null) }
+    var coverage by remember { mutableStateOf(0 to 0) }
+
+    fun sendReplay(intent: Intent) {
+        context.startActivity(Intent.createChooser(intent, uiResources.getString(R.string.share_your_replay)))
+        onDismiss()
+    }
 
     fun shareVideo(withSummary: Boolean, includeAudio: Boolean) {
         exporting = true
@@ -132,8 +139,10 @@ fun ReplayShareSheet(
                         .apply { clipData = ClipData.newUri(context.contentResolver, "Aurelis Replay", result.uri) }
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
-                context.startActivity(Intent.createChooser(intent, uiResources.getString(R.string.share_your_replay)))
-                onDismiss()
+                if (includeAudio && result.audibleSections < result.totalSections) {
+                    coverage = result.audibleSections to result.totalSections
+                    pendingShare = intent
+                } else sendReplay(intent)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -142,6 +151,22 @@ fun ReplayShareSheet(
                 exporting = false
             }
         }
+    }
+
+    pendingShare?.let { intent ->
+        AlertDialog(
+            onDismissRequest = { pendingShare = null },
+            title = { Text(stringResource(R.string.replay2_video_audio_title)) },
+            text = { Text(stringResource(R.string.replay2_partial_audio, coverage.first, coverage.second)) },
+            confirmButton = {
+                TextButton(onClick = { pendingShare = null; sendReplay(intent) }) {
+                    Text(stringResource(R.string.share))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingShare = null }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
     }
 
     pendingVideo?.let { withSummary ->

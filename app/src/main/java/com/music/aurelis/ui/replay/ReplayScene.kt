@@ -97,7 +97,9 @@ internal class ReplayScene(
             text(c, label, 23f, 105f, 10f, muted, true, 314f)
             when (page) {
                 ReplayStoryPage.INTRO -> {
-                    title(c, tr(R.string.replay2_intro), 23f, 155f, 39f, 3)
+                    tr(R.string.replay2_intro).split('\n').forEachIndexed { i, line ->
+                        text(c, line, 23f, 155f + i * 42f, 39f, if (i == 2) 0xFF9EBCFF.toInt() else white, true, 314f)
+                    }
                     collage(c, 270f, time, 1.0f)
                     wrapped(c, tr(R.string.replay2_intro_subtitle), 23f, 487f, 14f, muted, false, 310f, 2)
                 }
@@ -134,7 +136,7 @@ internal class ReplayScene(
                     }
                     var x = 23f
                     var y = 481f
-                    artists.drop(1).forEachIndexed { i, row ->
+                    artists.drop(1).take(2).forEachIndexed { i, row ->
                         val w = chipWidth((i+2).toString() + " · " + row.title, 146f)
                         if (x+w>337f) { x=23f; y+=31f }
                         if (y<545f) chip(c, (i+2).toString()+" · "+row.title, x, y, w, time, i)
@@ -254,8 +256,11 @@ internal class ReplayScene(
         }
         c.drawText(ellipsised(line,paint,width),x,y+row*size*1.08f,paint)
     }
-    private fun title(c: Canvas, value: String, x: Float, y: Float, size: Float, lines: Int) =
-        wrapped(c,value,x,y,size,white,true,314f,lines)
+    private fun title(c: Canvas, value: String, x: Float, y: Float, size: Float, lines: Int) {
+        if ('\n' in value) value.split('\n').take(lines).forEachIndexed { i, line ->
+            text(c,line,x,y+i*size*1.08f,size,white,true,314f)
+        } else wrapped(c,value,x,y,size,white,true,314f,lines)
+    }
     private fun cover(c: Canvas, url: String?, fallback: String, x: Float, y: Float, size: Float) {
         val image = url?.let { artwork[it] }
         drawArtwork(c,image,fallback,x,y,size,false)

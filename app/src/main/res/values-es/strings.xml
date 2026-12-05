@@ -1668,16 +1668,16 @@
     <string name="rewind_discoveries">Artistas descubiertos</string>
     <string name="rewind_streak">Racha de escucha más larga</string>
     <string name="rewind_days">%1$s días</string>
-    <string name="replay2_intro">Tu año. Tu música. Tu historia.</string>
+    <string name="replay2_intro">Tu año.\nTu música.\nTu historia.</string>
     <string name="replay2_intro_subtitle">Todo lo que escuchaste, en un solo lugar.</string>
     <string name="replay2_minutes_title">La música siempre estuvo contigo.</string>
-    <string name="replay2_songs_title">Tus canciones del año.</string>
-    <string name="replay2_artists_title">Tu artista número uno.</string>
-    <string name="replay2_albums_title">Álbumes que marcaron tu año.</string>
-    <string name="replay2_genres_title">No tienes un solo estilo.</string>
+    <string name="replay2_songs_title">Tus canciones\ndel año.</string>
+    <string name="replay2_artists_title">Tu artista\nnúmero uno.</string>
+    <string name="replay2_albums_title">Álbumes que\nmarcaron tu año.</string>
+    <string name="replay2_genres_title">No tienes\nun solo estilo.</string>
     <string name="replay2_genres_count">Géneros diferentes</string>
-    <string name="replay2_moments_title">Momentos que hicieron tu año.</string>
-    <string name="replay2_summary">Mi año en música.</string>
+    <string name="replay2_moments_title">Momentos que\nhicieron tu año.</string>
+    <string name="replay2_summary">Mi año\nen música.</string>
     <string name="replay2_restart">Reiniciar Replay</string>
     <string name="replay2_previous">Sección anterior</string>
     <string name="replay2_next">Siguiente sección</string>
@@ -1693,4 +1693,5 @@
     <string name="replay2_distinct_songs">Canciones distintas</string>
     <string name="replay2_distinct_artists">Artistas diferentes</string>
     <string name="replay2_top_month">Mes más musical</string>
+    <string name="replay2_partial_audio">Había audio local autorizado para %1$d de %2$d secciones. Las demás secciones permanecen en el video sin banda sonora.</string>
 </resources>

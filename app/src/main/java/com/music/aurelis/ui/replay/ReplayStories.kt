@@ -235,8 +235,8 @@ fun ReplayStories(
     var timerPage by remember { mutableStateOf(-1) }
     LaunchedEffect(current, held, paused, manuallyPaused, pagerState.isScrollInProgress) {
         if (timerPage != current) {
-            timerPage = current
             progress.snapTo(0f)
+            timerPage = current
         }
         if (held || paused || manuallyPaused || pagerState.isScrollInProgress) return@LaunchedEffect
         val duration = pages[current].durationMillis().toFloat()
@@ -276,7 +276,7 @@ fun ReplayStories(
                 Stage(
                     pages = pages, pagerState = pagerState, summary = summary,
                     current = current, progress = progress, onHold = { held = it },
-                    onStep = ::step, onClose = onClose, onShare = onShare,
+                    onStep = ::step, onSeek = { goTo(it, false) }, onClose = onClose,
                     soundEnabled = soundEnabled, onToggleSound = { soundEnabled = !soundEnabled },
                     motionEnabled = motionEnabled, showingIndex = showingIndex,
                     soundtrack = soundtrack, audioPlaying = audioPlaying, scene = scene,
@@ -294,7 +294,7 @@ fun ReplayStories(
             ReplayControl(Icons.Rounded.SkipPrevious, stringResource(R.string.replay2_previous)) { goTo(current - 1, false) }
             ReplayControl(if (manuallyPaused || finished) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
                 stringResource(if (manuallyPaused || finished) R.string.play else R.string.pause), primary = true) {
-                if finished { manuallyPaused = false; goTo(0, false) }
+                if (finished) { manuallyPaused = false; goTo(0, false) }
                 else manuallyPaused = !manuallyPaused
             }
             ReplayControl(Icons.Rounded.SkipNext, stringResource(R.string.replay2_next)) { step(true) }
@@ -645,8 +645,8 @@ private fun Stage(
     progress: Animatable<Float, *>,
     onHold: (Boolean) -> Unit,
     onStep: (Boolean) -> Unit,
+    onSeek: (Int) -> Unit,
     onClose: () -> Unit,
-    onShare: (ReplayStoryPage) -> Unit,
     soundEnabled: Boolean,
     onToggleSound: () -> Unit,
     motionEnabled: Boolean,
@@ -656,7 +656,7 @@ private fun Stage(
     scene: ReplayScene,
 ) {
     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)).pointerInput(Unit) {
-        detectTapGestures(onPress = { onHold(true); tryAwaitRelease(); onHold(false) },
+        detectTapGestures(onPress = { onHold(true); try { tryAwaitRelease() } finally { onHold(false) } },
             onLongPress = {}, onTap = { offset -> onStep(offset.x >= size.width * BACK_ZONE) })
     }) {
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { index ->
@@ -679,6 +679,12 @@ private fun Stage(
             drawIntoCanvas { canvas ->
                 scene.drawChrome(canvas.nativeCanvas, size.width, size.height, page,
                     (page.durationMillis() * progress.value).toLong(), motionEnabled)
+            }
+        }
+        Row(Modifier.fillMaxWidth().height(19.dp).align(Alignment.TopCenter).padding(horizontal = 10.dp)) {
+            pages.forEachIndexed { index, page ->
+                val label = scene.description(page)
+                Box(Modifier.weight(1f).fillMaxHeight().semantics { contentDescription = label }.clickable { onSeek(index) })
             }
         }
         Row(Modifier.align(Alignment.TopStart).padding(start = 10.dp, top = 20.dp),
