@@ -385,6 +385,38 @@ class SettingsNavigationInstrumentedTest {
         return inject(MotionEvent.ACTION_DOWN) && inject(MotionEvent.ACTION_UP)
     }
 
+    // Compose's verticalScroll does not expose reliable accessibility scroll
+    // actions on every emulator/API combination. Fall back to a real swipe on
+    // the tagged content viewport so off-screen controls remain testable.
+    private fun swipeScroll(node: AccessibilityNodeInfo?): Boolean {
+        if (node == null) return false
+        val bounds = Rect()
+        node.getBoundsInScreen(bounds)
+        if (bounds.width() < 40 || bounds.height() < 120) return false
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val x = bounds.exactCenterX()
+        val fromY = bounds.top + bounds.height() * 0.82f
+        val toY = bounds.top + bounds.height() * 0.28f
+        val downTime = SystemClock.uptimeMillis()
+        fun inject(action: Int, y: Float): Boolean {
+            val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0)
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            return try { automation.injectInputEvent(event, true) } finally { event.recycle() }
+        }
+        if (!inject(MotionEvent.ACTION_DOWN, fromY)) return false
+        SystemClock.sleep(60L)
+        val steps = 6
+        for (step in 1..steps) {
+            val y = fromY + (toY - fromY) * step / steps
+            if (!inject(MotionEvent.ACTION_MOVE, y)) {
+                inject(MotionEvent.ACTION_UP, y)
+                return false
+            }
+            SystemClock.sleep(25L)
+        }
+        return inject(MotionEvent.ACTION_UP, toY)
+    }
+
     /** Retry only until the actual destination is visible, not until an action reports success. */
     private fun navigate(label: String, arrived: (AccessibilityNodeInfo?) -> Boolean) {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
@@ -506,8 +538,12 @@ class SettingsNavigationInstrumentedTest {
                 if (match(container)) return
                 val action = if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
                 val scroller = findScrollContainer(container, action)
-                val moved = scroller?.performAction(action) == true
-                if (!moved) {
+                val movedByAccessibility = scroller?.performAction(action) == true
+                // Always supplement the semantic action with a viewport swipe:
+                // some Compose versions report the action as handled without
+                // moving the scroll position.
+                val movedByGesture = swipeScroll(container)
+                if (!movedByAccessibility && !movedByGesture) {
                     if (!forward) forward = true
                     else {
                         // Recheck at the end after the final layout; never treat reaching
