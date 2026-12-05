@@ -14,8 +14,8 @@
     <string name="asi_pilot_clear">Clear ASI learning and drafts</string>
     <string name="asi_pilot_confirm">Erase ASI experiences and drafts stored on this device?</string>
     <string name="asi_route_stats_title">Provider route performance</string>
-    <string name="asi_route_innertubex">InnerTubeX</string>
-    <string name="asi_route_newpipe">NewPipe</string>
+    <string name="asi_route_innertubex" translatable="false">InnerTubeX</string>
+    <string name="asi_route_newpipe" translatable="false">NewPipe</string>
     <string name="asi_route_no_samples">No completed attempts yet</string>
     <string name="asi_route_success_rate">Successful attempts: %1$s / %2$s</string>
     <string name="asi_route_ewma_note">Latency is an exponential moving average (EWMA), not a guaranteed next-play estimate.</string>
