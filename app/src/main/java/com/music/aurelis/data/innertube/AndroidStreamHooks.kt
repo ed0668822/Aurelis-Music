@@ -16,6 +16,10 @@ import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.data.sources.SourceResolver
 import com.music.aurelis.streamintelligence.routing.PlaybackRouteIntelligence
 import com.music.aurelis.streamintelligence.routing.ProviderRouteSnapshot
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * The phone's answers to what the shared stream resolution asks of its
@@ -23,6 +27,8 @@ import com.music.aurelis.streamintelligence.routing.ProviderRouteSnapshot
  * ceiling, and InnerTubeX's config store and BotGuard minter.
  */
 object AndroidStreamHooks {
+
+    private val poTokenWarmupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /** Before anything logs or resolves. */
     fun installEarly() {
@@ -114,5 +120,12 @@ object AndroidStreamHooks {
             },
             poTokenProvider = poTokens.asTokenProvider(),
         )
+        // Do the expensive WebView/BotGuard setup off the playback request path.
+        // It is only useful when the listener has enabled Premium audio and is signed in.
+        if (AppSettings.youtubePremiumAudio.value && !Innertube.cookie.isNullOrBlank()) {
+            poTokenWarmupScope.launch {
+                poTokens.prewarm(Innertube.ensureVisitorData())
+            }
+        }
     }
 }
