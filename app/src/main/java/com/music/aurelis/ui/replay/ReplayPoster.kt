@@ -70,47 +70,18 @@ suspend fun renderReplayPoster(
      * lives.
      */
     page: ReplayStoryPage? = null,
-): Bitmap = coroutineScope {
-    // The artwork this needs is a dozen small fetches that are all in Coil's
-    // disk cache already — the page they came from has been on screen. Started
-    // together rather than in a loop so a cold cache costs one round trip
-    // rather than twelve.
-    val songs = summary.songRows(POSTER_ROWS)
-    val artists = summary.artistRows(POSTER_ROWS)
-    val albums = summary.albumRows(POSTER_ALBUMS)
-    val covers = (songs + artists + albums)
-        .mapNotNull { it.artworkUrl }
-        .distinct()
-        .associateWith { url -> async(Dispatchers.IO) { loadBitmap(context, url) } }
-        .mapValues { it.value.await() }
-
-    withContext(Dispatchers.Default) {
-        val lit = page?.let { summary.storyArtwork(it) }
-            ?: songs.firstOrNull()?.artworkUrl
-        val bitmap = Bitmap.createBitmap(POSTER_W, POSTER_H, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(bitmap)
-        val type = Fonts(context)
-
-        // The same cover and the same turn of the colour wheel the card on
-        // screen was drawn with, so the picture is recognisably that card.
-        val colors = (page ?: ReplayStoryPage.SUMMARY).replayColors()
-        val gradient = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = android.graphics.LinearGradient(0f, 0f, POSTER_W.toFloat(), POSTER_H.toFloat(),
-                colors.first.toInt(), colors.second.toInt(), android.graphics.Shader.TileMode.CLAMP)
+): Bitmap {
+    val scene = loadReplayScene(context, summary)
+    val selected = when (page) {
+        null -> ReplayStoryPage.SUMMARY
+        ReplayStoryPage.HABITS, ReplayStoryPage.ANNUAL_MONTHS_FIRST, ReplayStoryPage.ANNUAL_MONTHS_SECOND -> ReplayStoryPage.ANNUAL_MOMENTS
+        else -> page
+    }
+    return withContext(Dispatchers.Default) {
+        Bitmap.createBitmap(POSTER_W, POSTER_H, Bitmap.Config.ARGB_8888).also {
+            scene.draw(Canvas(it), POSTER_W.toFloat(), POSTER_H.toFloat(), selected,
+                selected.durationMillis(), motion = false, includeProgress = false)
         }
-        canvas.drawRect(0f, 0f, POSTER_W.toFloat(), POSTER_H.toFloat(), gradient)
-        var y = drawHeader(canvas, context, type, summary, holder, memberSince)
-        if (page == null || page == ReplayStoryPage.SUMMARY) {
-            y = drawTotals(canvas, context, type, summary, y)
-            y = drawColumns(canvas, context, type, songs, artists, covers, y)
-            y = drawAlbums(canvas, context, type, albums, covers, y)
-            drawGenres(canvas, context, type, summary, y)
-        } else {
-            y = drawRuns(canvas, type, summary.storyHeadline(context, page), MARGIN, y, CONTENT_W)
-            drawCard(canvas, context, type, summary, page, covers, y + 56f)
-        }
-        drawFooter(canvas, context, type)
-        bitmap
     }
 }
 

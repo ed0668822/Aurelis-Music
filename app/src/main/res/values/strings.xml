@@ -1568,4 +1568,29 @@
     <string name="rewind_discoveries">Artists discovered</string>
     <string name="rewind_streak">Longest listening streak</string>
     <string name="rewind_days">%1$s days</string>
+    <string name="replay2_intro" tools:ignore="MissingTranslation">Your year. Your music. Your story.</string>
+    <string name="replay2_intro_subtitle" tools:ignore="MissingTranslation">Everything you listened to, in one place.</string>
+    <string name="replay2_minutes_title" tools:ignore="MissingTranslation">Music was always with you.</string>
+    <string name="replay2_songs_title" tools:ignore="MissingTranslation">Your songs of the year.</string>
+    <string name="replay2_artists_title" tools:ignore="MissingTranslation">Your number one artist.</string>
+    <string name="replay2_albums_title" tools:ignore="MissingTranslation">Albums that defined your year.</string>
+    <string name="replay2_genres_title" tools:ignore="MissingTranslation">You have more than one style.</string>
+    <string name="replay2_genres_count" tools:ignore="MissingTranslation">Different genres</string>
+    <string name="replay2_moments_title" tools:ignore="MissingTranslation">Moments that made your year.</string>
+    <string name="replay2_summary" tools:ignore="MissingTranslation">My year in music.</string>
+    <string name="replay2_restart" tools:ignore="MissingTranslation">Restart Replay</string>
+    <string name="replay2_previous" tools:ignore="MissingTranslation">Previous section</string>
+    <string name="replay2_next" tools:ignore="MissingTranslation">Next section</string>
+    <string name="replay2_reduce_motion" tools:ignore="MissingTranslation">Reduce motion</string>
+    <string name="replay2_share_video" tools:ignore="MissingTranslation">Full Replay video</string>
+    <string name="replay2_share_both" tools:ignore="MissingTranslation">Image and video</string>
+    <string name="replay2_video_progress" tools:ignore="MissingTranslation">Creating video… %1$d%%</string>
+    <string name="replay2_video_failure" tools:ignore="MissingTranslation">Could not create the video on this device.</string>
+    <string name="replay2_video_audio_title" tools:ignore="MissingTranslation">Video soundtrack</string>
+    <string name="replay2_video_audio_description" tools:ignore="MissingTranslation">Only local audio that you have permission to include is exported. Sections without an eligible local recording will be silent. Streaming cache is not exported.</string>
+    <string name="replay2_video_audio_allowed" tools:ignore="MissingTranslation">Use authorized local audio</string>
+    <string name="replay2_video_silent" tools:ignore="MissingTranslation">Without audio</string>
+    <string name="replay2_distinct_songs" tools:ignore="MissingTranslation">Different songs</string>
+    <string name="replay2_distinct_artists" tools:ignore="MissingTranslation">Different artists</string>
+    <string name="replay2_top_month" tools:ignore="MissingTranslation">Most musical month</string>
 </resources>

@@ -530,12 +530,12 @@ internal fun ReplaySummary.replayPages(): List<ReplayStoryPage> = ReplayStoryPag
 /** Compact highlights for every listening period; unavailable facts are omitted. */
 internal fun ReplaySummary.replayMoments(context: Context): List<Pair<String, String>> = buildList {
     annual?.months?.maxByOrNull { it.milliseconds }?.let {
-        add(context.getString(R.string.rewind_monthly_activity) to
+        add(context.getString(R.string.replay2_top_month) to
             it.month.format(DateTimeFormatter.ofPattern("LLLL", context.resources.configuration.locales[0])))
     }
     peakHour?.let { add(context.getString(R.string.when_you_listen_the_most) to formatHour(context, it)) }
-    add(context.replayCount(distinctSongs, R.plurals.replay_song_count) to grouped(distinctSongs.toLong()))
-    add(context.replayCount(distinctArtists, R.plurals.replay_artist_count) to grouped(distinctArtists.toLong()))
+    add(context.getString(R.string.replay2_distinct_songs) to grouped(distinctSongs.toLong()))
+    add(context.getString(R.string.replay2_distinct_artists) to grouped(distinctArtists.toLong()))
     addAll(annualStoryRows(context, ReplayStoryPage.ANNUAL_MOMENTS).filter { (label, _) ->
         label == context.getString(R.string.rewind_repeat) || label == context.getString(R.string.rewind_streak)
     })

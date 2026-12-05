@@ -14,6 +14,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -46,6 +47,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.Replay
+import androidx.compose.material3.Checkbox
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Icon
@@ -72,6 +79,10 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
@@ -159,11 +170,15 @@ fun ReplayStories(
     paused: Boolean = false,
     reduceMotion: Boolean = false,
 ) {
-    val autoAdvance = !reduceMotion && ValueAnimator.areAnimatorsEnabled()
+    var localReduce by rememberSaveable { mutableStateOf(reduceMotion) }
+    var manuallyPaused by rememberSaveable { mutableStateOf(false) }
+    val motionEnabled = !localReduce && ValueAnimator.areAnimatorsEnabled()
     // A category with nothing in it has no card: an empty page in the middle of
     // a story reads as the app having lost something.
     val context = LocalContext.current
     val pages = remember(summary) { summary.replayPages() }
+    var scene by remember(summary, context) { mutableStateOf(ReplayScene(context, summary, emptyMap())) }
+    LaunchedEffect(summary, context) { scene = loadReplayScene(context, summary) }
     val pagerState = rememberPagerState(
         initialPage = (if (start == ReplayStoryPage.SUMMARY) pages.lastIndex
             else pages.indexOf(if (start in listOf(ReplayStoryPage.HABITS, ReplayStoryPage.ANNUAL_MONTHS_FIRST, ReplayStoryPage.ANNUAL_MONTHS_SECOND)) ReplayStoryPage.ANNUAL_MOMENTS else start)).coerceAtLeast(0),
@@ -197,8 +212,8 @@ fun ReplayStories(
     fun goTo(target: Int, animate: Boolean) {
         val next = target.coerceIn(0, pages.lastIndex)
         scope.launch {
-            progress.snapTo(0f)
-            if (animate) pagerState.animateScrollToPage(next) else pagerState.scrollToPage(next)
+            if (next == pagerState.settledPage) progress.snapTo(0f)
+            if (animate && motionEnabled) pagerState.animateScrollToPage(next) else pagerState.scrollToPage(next)
         }
     }
 
@@ -206,37 +221,27 @@ fun ReplayStories(
         val currentPage = pagerState.settledPage
         // On the last slide, forward tap closes the replay instead of staying put.
         if (forward && currentPage == pages.lastIndex) {
-            scope.launch { onClose() }
+            manuallyPaused = true
+            scope.launch { progress.snapTo(1f) }
             return
         }
         goTo(currentPage + if (forward) 1 else -1, animate = false)
     }
 
     LaunchedEffect(current) { progress.snapTo(0f) }
-    LaunchedEffect(current, held, paused, autoAdvance) {
-        if (held || paused || !autoAdvance) return@LaunchedEffect
-        // On the final slide: animate progress to 1f then close the replay.
-        if (current == pages.lastIndex) {
-            val remaining = ((1f - progress.value) * pages[current].durationMillis()).toInt().coerceAtLeast(0)
-            progress.animateTo(1f, tween(remaining, easing = LinearEasing))
-            return@LaunchedEffect
+    LaunchedEffect(current, held, paused, manuallyPaused) {
+        if (held || paused || manuallyPaused) return@LaunchedEffect
+        val duration = pages[current].durationMillis().toFloat()
+        var lastTick = android.os.SystemClock.elapsedRealtime()
+        while (progress.value < 1f) {
+            delay(24)
+            val now = android.os.SystemClock.elapsedRealtime()
+            progress.snapTo((progress.value + (now-lastTick)/duration).coerceAtMost(1f))
+            lastTick = now
         }
-        // Resumed from where the hold left it rather than restarted, so letting
-        // go doesn't hand back a card that was nearly finished.
-        val remaining = ((1f - progress.value) * pages[current].durationMillis()).toInt().coerceAtLeast(0)
-        progress.animateTo(1f, tween(remaining, easing = LinearEasing))
-        // Handed to [goTo] rather than scrolled from here, and that is the whole
-        // fix for a card that stopped three-quarters of the way across on its
-        // own but slid cleanly when tapped. This effect is keyed on the current
-        // page; `animateScrollToPage` flips that key at the halfway mark, which
-        // cancels the effect — and with it the very animation that flipped it.
-        // The pager was left wherever the cancellation caught it. [goTo] runs on
-        // the composition's scope, which the page change has no bearing on.
-        goTo(current + 1, animate = true)
+        if (current < pages.lastIndex) goTo(current + 1, animate = true)
     }
 
-
-    val page = pages.getOrElse(current) { ReplayStoryPage.INTRO }
     var soundEnabled by rememberSaveable { mutableStateOf(true) }
     val soundtrack = rememberReplaySoundtrack(summary, pages)
     // The card that is *showing* flips halfway through a slide rather than after
@@ -249,49 +254,54 @@ fun ReplayStories(
         nextTrack = pages.getOrNull(showingIndex + 1)?.let { soundtrack[it] },
         hasSoundtrack = soundtrack.isNotEmpty(),
         enabled = soundEnabled,
-        paused = held || paused,
+        paused = held || paused || manuallyPaused,
         lastPage = showingIndex == pages.lastIndex,
         progress = progress,
         onPlaying = { audioPlaying = it },
     )
-    val artwork = summary.storyArtwork(page)
-    // Rotated per card, so the backdrop is visibly a different colour on every
-    // one — see [storyHue].
-    val palette = rememberArtworkColors(artwork).rotated(storyHue(page) + current * 19f)
-
-    // The system bars are kept outside the frame rather than padded for inside
-    // it: the card is a fixed canvas and its own margins are part of the
-    // design, so an inset applied within would move the headline on one phone
-    // and not another. Fitting the whole card into the safe area instead leaves
-    // it identical everywhere and puts the letterboxing where the bars are.
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Color.Black)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
-        contentAlignment = Alignment.Center,
+    Column(
+        Modifier.fillMaxSize().background(Color(0xFF0B1020)).statusBarsPadding().navigationBarsPadding(),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        StoryFrame {
-            Stage(
-                pages = pages,
-                pagerState = pagerState,
-                summary = summary,
-                current = current,
-                progress = progress,
-                onHold = { held = it },
-                onStep = ::step,
-                onClose = onClose,
-                onShare = onShare,
-                palette = palette,
-                page = page,
-                soundEnabled = soundEnabled,
-                onToggleSound = { soundEnabled = !soundEnabled },
-                motionEnabled = autoAdvance,
-                showingIndex = showingIndex,
-                soundtrack = soundtrack,
-                audioPlaying = audioPlaying,
-            )
+        Box(Modifier.weight(1f).fillMaxWidth().padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+            StoryFrame {
+                Stage(
+                    pages = pages, pagerState = pagerState, summary = summary,
+                    current = current, progress = progress, onHold = { held = it },
+                    onStep = ::step, onClose = onClose, onShare = onShare,
+                    soundEnabled = soundEnabled, onToggleSound = { soundEnabled = !soundEnabled },
+                    motionEnabled = motionEnabled, showingIndex = showingIndex,
+                    soundtrack = soundtrack, audioPlaying = audioPlaying, scene = scene,
+                )
+            }
+        }
+        Text(
+            text = "${current + 1} / ${pages.size} · " + formatReplayTime(pages.take(current).sumOf { it.durationMillis() } + (pages[current].durationMillis() * progress.value).toLong()) + " / " + formatReplayTime(pages.sumOf { it.durationMillis() }),
+            color = Color(0xFF9CAAC8), fontSize = 11.sp, modifier = Modifier.padding(vertical = 4.dp),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            ReplayControl(Icons.Rounded.Replay, stringResource(R.string.replay2_restart)) {
+                manuallyPaused = false; goTo(0, false)
+            }
+            ReplayControl(Icons.Rounded.SkipPrevious, stringResource(R.string.replay2_previous)) { goTo(current - 1, false) }
+            ReplayControl(if (manuallyPaused || (current == pages.lastIndex && progress.value >= 1f)) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                stringResource(if (manuallyPaused || (current == pages.lastIndex && progress.value >= 1f)) R.string.play else R.string.pause), primary = true) {
+                if (current == pages.lastIndex && progress.value >= 1f) { manuallyPaused = false; goTo(0, false) }
+                else manuallyPaused = !manuallyPaused
+            }
+            ReplayControl(Icons.Rounded.SkipNext, stringResource(R.string.replay2_next)) { step(true) }
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Checkbox(checked = localReduce, onCheckedChange = { localReduce = it })
+            Text(stringResource(R.string.replay2_reduce_motion), color = Color(0xFFAEBBD6), fontSize = 11.sp)
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 10.dp)
+            .clip(RoundedCornerShape(11.dp)).background(Color(0xFF1B2946))
+            .clickable { onShare(pages[current]) }.padding(vertical = 10.dp),
+            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.share_my_replay), color = Color.White, fontWeight = FontWeight.W700, fontSize = 13.sp)
+            Spacer(Modifier.width(6.dp))
+            Icon(Icons.Rounded.IosShare, contentDescription = null, tint = Color.White, modifier = Modifier.size(17.dp))
         }
     }
 }
@@ -599,6 +609,25 @@ private fun StoryFrame(content: @Composable () -> Unit) {
 }
 
 /** The story card itself, inside whatever box [StoryFrame] gave it. */
+private fun formatReplayTime(ms: Long): String {
+    val seconds = ms / 1000L
+    return (seconds / 60L).toString() + ":" + (seconds % 60L).toString().padStart(2, '0')
+}
+
+@Composable
+private fun ReplayControl(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    primary: Boolean = false,
+    action: () -> Unit,
+) {
+    Box(Modifier.size(if (primary) 49.dp else 40.dp).clip(CircleShape)
+        .background(if (primary) Color(0xFFD3E0FF) else Color(0xFF1B2439)).clickable(onClick = action),
+        contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = label, tint = if (primary) Color(0xFF0B1830) else Color.White, modifier = Modifier.size(23.dp))
+    }
+}
+
 @Composable
 private fun Stage(
     pages: List<ReplayStoryPage>,
@@ -610,77 +639,41 @@ private fun Stage(
     onStep: (Boolean) -> Unit,
     onClose: () -> Unit,
     onShare: (ReplayStoryPage) -> Unit,
-    palette: MeshPalette,
-    page: ReplayStoryPage,
     soundEnabled: Boolean,
     onToggleSound: () -> Unit,
     motionEnabled: Boolean,
     showingIndex: Int,
     soundtrack: Map<ReplayStoryPage, ReplayTrack>,
     audioPlaying: Boolean,
+    scene: ReplayScene,
 ) {
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(Color(0xFF17171A))
-            .pointerInput(Unit) {
-                detectTapGestures(
-                    onPress = {
-                        onHold(true)
-                        tryAwaitRelease()
-                        onHold(false)
-                    },
-                    // Supplied, and deliberately empty. Without an
-                    // `onLongPress`, `detectTapGestures` has no notion of a long
-                    // press at all and reports every press-and-release as a tap
-                    // — so holding to pause the story turned the page the
-                    // instant the finger came off it, which is the opposite of
-                    // what holding is for. Handing it a callback is what makes
-                    // it draw the line at the long-press timeout.
-                    onLongPress = {},
-                    // Every tap is a step; where it lands is worked out in
-                    // [ReplayStories.step], which owns the pager.
-                    onTap = { offset -> onStep(offset.x >= size.width * BACK_ZONE) },
-                )
-            },
-    ) {
-        // The soft colour behind everything, drawn from whatever the card is
-        // about and rotated per card — so no two backdrops in the run are the
-        // same colour. Keyed on the page as well as the artwork, or a card
-        // sharing a cover with the one before it would not crossfade at all.
-        // Crossfades between cards (and drifts briefly as each arrives) unless
-        // motion is off. It is the one full-screen mesh in the story, not a grid
-        // of them, which is the case `animated = false` was guarding against.
-        val colors = pages[showingIndex].replayColors()
-        val from by animateColorAsState(Color(colors.first), animationSpec = tween(if (motionEnabled) 700 else 0), label = "replayFrom")
-        val to by animateColorAsState(Color(colors.second), animationSpec = tween(if (motionEnabled) 700 else 0), label = "replayTo")
-        Box(Modifier.fillMaxSize().background(Brush.linearGradient(listOf(from, to))))
-
+    Box(Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)).pointerInput(Unit) {
+        detectTapGestures(onPress = { onHold(true); tryAwaitRelease(); onHold(false) },
+            onLongPress = {}, onTap = { offset -> onStep(offset.x >= size.width * BACK_ZONE) })
+    }) {
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { index ->
-            ReplayStoryMotion(
-                visible = index == showingIndex,
-                motionEnabled = motionEnabled,
-                modifier = Modifier.fillMaxSize(),
-            ) {
-                StoryPage(
-                    page = pages[index],
-                    summary = summary,
-                    onShare = onShare,
-                    track = soundtrack[pages[index]],
-                    playing = audioPlaying && index == showingIndex,
-                )
+            val page = pages[index]
+            val description = scene.description(page)
+            Canvas(Modifier.fillMaxSize().semantics { contentDescription = description }) {
+                val elapsed = when {
+                    index < current -> page.durationMillis()
+                    index > current -> 0L
+                    else -> (page.durationMillis()*progress.value).toLong()
+                }
+                drawIntoCanvas { canvas ->
+                    scene.draw(canvas.nativeCanvas, size.width, size.height, page, elapsed,
+                        soundtrack[page], audioPlaying && showingIndex == index, motionEnabled)
+                }
             }
         }
-
-        StoryChrome(
-            label = summary.localizedLabel(LocalContext.current),
-            count = pages.size,
-            current = current,
-            progress = progress.value,
-            onClose = onClose,
-            soundEnabled = soundEnabled,
-            onToggleSound = onToggleSound,
-        )
+        Row(Modifier.align(Alignment.TopStart).padding(start = 10.dp, top = 20.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.close_replay),
+                tint = Color.White, modifier = Modifier.size(29.dp).clip(CircleShape).clickable(onClick = onClose).padding(5.dp))
+            Icon(if (soundEnabled) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
+                contentDescription = stringResource(if (soundEnabled) R.string.pause else R.string.play),
+                tint = Color.White, modifier = Modifier.size(29.dp).clip(CircleShape).clickable(onClick = onToggleSound).padding(5.dp))
+        }
     }
 }
 
