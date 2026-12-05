@@ -13,4 +13,8 @@
     <string name="asi_pilot_export">Esporta la bozza locale</string>
     <string name="asi_pilot_clear">Cancella apprendimento e bozze ASI</string>
     <string name="asi_pilot_confirm">Cancellare le esperienze e le bozze ASI archiviate su questo dispositivo?</string>
+    <string name="asi_route_stats_title">Prestazioni dei percorsi dei provider</string>
+    <string name="asi_route_no_samples">Nessun tentativo completato</string>
+    <string name="asi_route_success_rate">Tentativi riusciti: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">La latenza è una media mobile esponenziale (EWMA), non una stima garantita della prossima riproduzione.</string>
 </resources>
