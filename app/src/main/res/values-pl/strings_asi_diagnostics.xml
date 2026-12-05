@@ -13,4 +13,8 @@
     <string name="asi_pilot_export">Eksportuj lokalny szkic</string>
     <string name="asi_pilot_clear">Wyczyść dane uczenia i szkice ASI</string>
     <string name="asi_pilot_confirm">Usunąć doświadczenia i szkice ASI zapisane na tym urządzeniu?</string>
+    <string name="asi_route_stats_title">Wydajność tras dostawców</string>
+    <string name="asi_route_no_samples">Brak ukończonych prób</string>
+    <string name="asi_route_success_rate">Udane próby: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">Opóźnienie to wykładnicza średnia krocząca (EWMA), a nie gwarantowana prognoza następnego odtwarzania.</string>
 </resources>
