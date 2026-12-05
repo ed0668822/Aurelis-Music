@@ -13,4 +13,8 @@
     <string name="asi_pilot_export">Ekspor draf lokal</string>
     <string name="asi_pilot_clear">Hapus pembelajaran dan draf ASI</string>
     <string name="asi_pilot_confirm">Hapus pengalaman dan draf ASI di perangkat ini?</string>
+    <string name="asi_route_stats_title">Performa rute penyedia</string>
+    <string name="asi_route_no_samples">Belum ada percobaan yang selesai</string>
+    <string name="asi_route_success_rate">Percobaan berhasil: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">Latensi adalah rata-rata bergerak eksponensial (EWMA), bukan perkiraan pemutaran berikutnya yang dijamin.</string>
 </resources>
