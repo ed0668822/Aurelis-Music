@@ -13,4 +13,8 @@
     <string name="asi_pilot_export">Exporter le brouillon local</string>
     <string name="asi_pilot_clear">Effacer les données et brouillons ASI</string>
     <string name="asi_pilot_confirm">Effacer les expériences et brouillons ASI stockés sur cet appareil ?</string>
+    <string name="asi_route_stats_title">Performances des routes des fournisseurs</string>
+    <string name="asi_route_no_samples">Aucune tentative terminée pour le moment</string>
+    <string name="asi_route_success_rate">Tentatives réussies : %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">La latence est une moyenne mobile exponentielle (EWMA), et non une estimation garantie de la prochaine lecture.</string>
 </resources>
