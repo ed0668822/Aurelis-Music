@@ -13,4 +13,8 @@
     <string name="asi_pilot_export">ייצוא טיוטה מקומית</string>
     <string name="asi_pilot_clear">מחיקת למידה וטיוטות של ASI</string>
     <string name="asi_pilot_confirm">למחוק את החוויות והטיוטות של ASI שנשמרו במכשיר הזה?</string>
+    <string name="asi_route_stats_title">ביצועי מסלולי הספקים</string>
+    <string name="asi_route_no_samples">עדיין אין ניסיונות שהושלמו</string>
+    <string name="asi_route_success_rate">ניסיונות מוצלחים: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">ההשהיה היא ממוצע נע מעריכי (EWMA), ולא תחזית מובטחת להפעלה הבאה.</string>
 </resources>
