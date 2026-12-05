@@ -13,4 +13,8 @@
     <string name="asi_pilot_export">स्थानीय मसौदा निर्यात करें</string>
     <string name="asi_pilot_clear">ASI की सीख और मसौदे हटाएँ</string>
     <string name="asi_pilot_confirm">इस डिवाइस पर सहेजे गए ASI अनुभव और मसौदे हटाएँ?</string>
+    <string name="asi_route_stats_title">प्रदाता मार्ग का प्रदर्शन</string>
+    <string name="asi_route_no_samples">अभी तक कोई प्रयास पूरा नहीं हुआ</string>
+    <string name="asi_route_success_rate">सफल प्रयास: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">विलंबता घातीय चल औसत (EWMA) है, अगली प्लेबैक की गारंटीकृत भविष्यवाणी नहीं।</string>
 </resources>
