@@ -84,6 +84,25 @@ class PoTokenGenerator(
         }
     }
 
+    /**
+     * Warm BotGuard before a Premium playback request. The visitor/session token is
+     * retained; the disposable player token only exercises the minter so the first
+     * real track does not pay WebView + BotGuard initialization latency.
+     */
+    suspend fun prewarm(sessionId: String) {
+        if (!available() || webViewBadImpl || sessionId.isBlank()) return
+        try {
+            withTimeout(POTOKEN_PREWARM_TIMEOUT_MS) {
+                getWebClientPoToken(PREWARM_VIDEO_ID, sessionId, forceRecreate = false)
+            }
+            TrackLog.d(TAG, "BotGuard PoToken minter prewarmed")
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            TrackLog.w(TAG, "BotGuard prewarm unavailable type=" + (e::class.simpleName ?: "unknown"))
+        }
+    }
+
     suspend fun close() {
         clearGenerator()
     }
@@ -103,6 +122,8 @@ class PoTokenGenerator(
 
     private companion object {
         const val POTOKEN_TIMEOUT_MS = 8_000L
+        const val POTOKEN_PREWARM_TIMEOUT_MS = 45_000L
+        const val PREWARM_VIDEO_ID = "aurelis_botguard_prewarm"
     }
 
     private suspend fun getWebClientPoToken(videoId: String, sessionId: String, forceRecreate: Boolean): PoTokenResult {
