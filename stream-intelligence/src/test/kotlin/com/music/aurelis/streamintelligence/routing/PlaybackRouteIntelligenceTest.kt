@@ -57,6 +57,19 @@ class PlaybackRouteIntelligenceTest {
     }
 
     @Test
+    fun liveObserverReceivesUpdatedAggregateSnapshot() {
+        PlaybackRouteIntelligence.reset()
+        val updates = mutableListOf<Map<String, ProviderRouteSnapshot>>()
+        val observer: (Map<String, ProviderRouteSnapshot>) -> Unit = { updates += it }
+        PlaybackRouteIntelligence.addObserver(observer)
+        PlaybackRouteIntelligence.record("innertubex", 900, true)
+        PlaybackRouteIntelligence.removeObserver(observer)
+        assertTrue(updates.size >= 2)
+        assertEquals(1, updates.last().getValue("innertubex").attempts)
+        PlaybackRouteIntelligence.reset()
+    }
+
+    @Test
     fun unknownProviderCannotInfluenceDecision() {
         PlaybackRouteIntelligence.reset()
         repeat(4) { PlaybackRouteIntelligence.record("unapproved-provider", 1, true) }
