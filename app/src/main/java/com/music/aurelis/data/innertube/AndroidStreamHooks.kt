@@ -73,6 +73,9 @@ object AndroidStreamHooks {
                 latencyEwmaMs = java.lang.Double.longBitsToDouble(
                     routePrefs.getLong(prefix + "latency_bits", 0L),
                 ),
+                qualityEwmaKbps = java.lang.Double.longBitsToDouble(
+                    routePrefs.getLong(prefix + "quality_bits", 0L),
+                ),
             )
         }.toMap()
         PlaybackRouteIntelligence.restore(restoredRoutes)
@@ -85,10 +88,12 @@ object AndroidStreamHooks {
                     editor.remove(prefix + "attempts")
                     editor.remove(prefix + "successes")
                     editor.remove(prefix + "latency_bits")
+                    editor.remove(prefix + "quality_bits")
                 } else {
                     editor.putInt(prefix + "attempts", value.attempts)
                     editor.putInt(prefix + "successes", value.successes)
                     editor.putLong(prefix + "latency_bits", java.lang.Double.doubleToRawLongBits(value.latencyEwmaMs))
+                    editor.putLong(prefix + "quality_bits", java.lang.Double.doubleToRawLongBits(value.qualityEwmaKbps))
                 }
             }
             editor.apply()
