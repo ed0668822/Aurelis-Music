@@ -41,7 +41,7 @@ object PlaybackRouteIntelligence {
 
     @Synchronized
     fun record(providerId: String, elapsedMs: Long, success: Boolean, qualityKbps: Int = 0) {
-        if (providerId != INNERTUBEX && providerId != NEWPIPE) return
+        if (!providerId.matches(PROVIDER_ID_PATTERN)) return
         val sample = stats.getOrPut(providerId) { Stats() }
         sample.attempts = (sample.attempts + 1).coerceAtMost(MAX_COUNTER)
         if (success) sample.successes = (sample.successes + 1).coerceAtMost(sample.attempts)
@@ -60,8 +60,8 @@ object PlaybackRouteIntelligence {
     @Synchronized
     fun restore(snapshot: Map<String, ProviderRouteSnapshot>) {
         if (stats.isNotEmpty()) return
-        listOf(INNERTUBEX, NEWPIPE).forEach { providerId ->
-            val value = snapshot[providerId] ?: return@forEach
+        snapshot.entries.take(MAX_PROVIDERS).forEach { (providerId, value) ->
+            if (!providerId.matches(PROVIDER_ID_PATTERN)) return@forEach
             val attempts = value.attempts.coerceIn(0, MAX_COUNTER)
             val successes = value.successes.coerceIn(0, attempts)
             val latency = value.latencyEwmaMs.takeIf { it.isFinite() && it >= 0.0 }
@@ -70,6 +70,16 @@ object PlaybackRouteIntelligence {
                 ?.coerceAtMost(1_000.0) ?: 0.0
             if (attempts > 0) stats[providerId] = Stats(attempts, successes, latency, quality)
         }
+    }
+
+    /** A bounded score for ordering source candidates; cold providers start neutral. */
+    @Synchronized
+    fun score(providerId: String): Double {
+        val sample = stats[providerId] ?: return 0.5
+        val reliability = (sample.successes + 1.0) / (sample.attempts + 2.0)
+        val speed = 1.0 - (sample.latencyEwmaMs / 5_000.0).coerceIn(0.0, 1.0)
+        val quality = (sample.qualityEwmaKbps / 320.0).coerceIn(0.0, 1.0)
+        return 0.65 * reliability + 0.25 * speed + 0.10 * quality
     }
 
     /** True only after both routes have evidence and NewPipe is materially better. */
@@ -82,12 +92,8 @@ object PlaybackRouteIntelligence {
         val alternateReliability = (alternate.successes + 1.0) / (alternate.attempts + 2.0)
         val primarySpeed = 1.0 - (primary.latencyEwmaMs / 5_000.0).coerceIn(0.0, 1.0)
         val alternateSpeed = 1.0 - (alternate.latencyEwmaMs / 5_000.0).coerceIn(0.0, 1.0)
-        val primaryQuality = (primary.qualityEwmaKbps / 320.0).coerceIn(0.0, 1.0)
-        val alternateQuality = (alternate.qualityEwmaKbps / 320.0).coerceIn(0.0, 1.0)
-        // Reliability dominates; speed and observed bitrate break ties without
-        // allowing a fast but repeatedly failing route to win.
-        val primaryScore = 0.65 * primaryReliability + 0.25 * primarySpeed + 0.10 * primaryQuality
-        val alternateScore = 0.65 * alternateReliability + 0.25 * alternateSpeed + 0.10 * alternateQuality
+        val primaryScore = score(INNERTUBEX)
+        val alternateScore = score(NEWPIPE)
         return alternateScore > primaryScore + 0.08
     }
 
@@ -125,6 +131,8 @@ object PlaybackRouteIntelligence {
             )
         }
 
+    private val PROVIDER_ID_PATTERN = Regex("[a-z0-9_.-]{1,64}")
+    private const val MAX_PROVIDERS = 64
     private const val MAX_COUNTER = 1_000_000
     private const val MAX_LATENCY_MS = 600_000.0
 }
