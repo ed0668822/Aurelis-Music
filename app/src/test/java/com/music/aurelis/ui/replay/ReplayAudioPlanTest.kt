@@ -36,6 +36,31 @@ class ReplayAudioPlanTest {
 
     private fun cached(vararg ids: String) = ids.associateWith { "aurelis://replay?key=$it" }
 
+    @Test fun videoIncludesAllFramesInTheApprovedTimeline() {
+        assertEquals(1260, pages.sumOf { it.exportFrameCount() })
+        assertEquals(90, pages.first().exportFrameCount())
+        assertEquals(180, pages.last().exportFrameCount())
+    }
+
+    @Test fun exportSegmentsPreserveTimingAndMergeIdenticalAdjacentSongs() {
+        val track = ReplayTrack(song("a"), "file:///a.mp3")
+        val segments = replayAudioSegments(pages, mapOf(pages[0] to track, pages[1] to track))
+        assertEquals(2, segments.size)
+        assertEquals(0L, segments[0].startMs)
+        assertEquals(8000L, segments[0].durationMs)
+        assertEquals(2, segments[0].pages.size)
+        assertEquals(8000L, segments[1].startMs)
+        assertEquals(34000L, segments[1].durationMs)
+        assertEquals(null, segments[1].track)
+    }
+
+    @Test fun exportFadeUsesTheApproved800Milliseconds() {
+        assertEquals(800L, REPLAY_EXPORT_FADE_MS)
+        assertEquals(0f, replayExportFadeIn(0, 38400), 0.0001f)
+        assertEquals(0.5f, replayExportFadeIn(19200, 38400), 0.0001f)
+        assertEquals(1f, replayExportFadeIn(38400, 38400), 0.0001f)
+    }
+
     @Test fun approvedTimelineHasEightSectionsAnd42Seconds() {
         assertEquals(8, pages.size)
         assertEquals(42_000L, pages.sumOf { it.durationMillis() })

@@ -5,6 +5,7 @@ package com.music.aurelis.ui.replay
 import com.music.aurelis.R
 
 import android.content.ContentValues
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -15,6 +16,8 @@ import android.provider.MediaStore
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,9 +34,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -60,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.music.aurelis.data.stats.ReplaySummary
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -93,6 +101,66 @@ fun ReplayShareSheet(
     var poster by remember { mutableStateOf<Bitmap?>(null) }
     var failed by remember { mutableStateOf(false) }
     var saved by remember { mutableStateOf(false) }
+    var exporting by remember { mutableStateOf(false) }
+    var exportProgress by remember { mutableStateOf(0) }
+    var exportFailed by remember { mutableStateOf(false) }
+    var pendingVideo by remember { mutableStateOf<Boolean?>(null) }
+
+    fun shareVideo(withSummary: Boolean, includeAudio: Boolean) {
+        exporting = true
+        exportFailed = false
+        exportProgress = 0
+        scope.launch {
+            try {
+                val result = exportReplayVideo(context, summary, includeAudio) { progress ->
+                    scope.launch { exportProgress = progress }
+                }
+                val intent = if (withSummary) {
+                    val finalPoster = renderReplayPoster(context, summary, holder, memberSince, ReplayStoryPage.SUMMARY)
+                    val imageUri = cacheForSharing(context, finalPoster) ?: error("Replay PNG not available")
+                    val uris = arrayListOf(result.uri, imageUri)
+                    Intent(Intent.ACTION_SEND_MULTIPLE).setType("*/*")
+                        .putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+                        .apply {
+                            clipData = ClipData.newUri(context.contentResolver, "Aurelis Replay", uris[0]).apply {
+                                addItem(ClipData.Item(uris[1]))
+                            }
+                        }.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                } else {
+                    Intent(Intent.ACTION_SEND).setType("video/mp4")
+                        .putExtra(Intent.EXTRA_STREAM, result.uri)
+                        .apply { clipData = ClipData.newUri(context.contentResolver, "Aurelis Replay", result.uri) }
+                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                context.startActivity(Intent.createChooser(intent, uiResources.getString(R.string.share_your_replay)))
+                onDismiss()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                exportFailed = true
+            } finally {
+                exporting = false
+            }
+        }
+    }
+
+    pendingVideo?.let { withSummary ->
+        AlertDialog(
+            onDismissRequest = { pendingVideo = null },
+            title = { Text(stringResource(R.string.replay2_video_audio_title)) },
+            text = { Text(stringResource(R.string.replay2_video_audio_description)) },
+            confirmButton = {
+                TextButton(onClick = { pendingVideo = null; shareVideo(withSummary, true) }) {
+                    Text(stringResource(R.string.replay2_video_audio_allowed))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingVideo = null; shareVideo(withSummary, false) }) {
+                    Text(stringResource(R.string.replay2_video_silent))
+                }
+            },
+        )
+    }
 
     LaunchedEffect(summary, page) {
         poster = runCatching { renderReplayPoster(context, summary, holder, memberSince, page) }
@@ -104,6 +172,7 @@ fun ReplayShareSheet(
         Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp)
             .padding(bottom = 20.dp),
     ) {
@@ -170,7 +239,7 @@ fun ReplayShareSheet(
         // Disabled rather than hidden while the poster renders: buttons that
         // appear a second after the sheet does are buttons that get tapped at
         // exactly the moment they move.
-        val ready = poster != null
+        val ready = poster != null && !exporting
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ShareAction(
                 label = if (saved) stringResource(R.string.saved) else stringResource(R.string.save),
@@ -198,6 +267,33 @@ fun ReplayShareSheet(
                     onDismiss()
                 }
             }
+        }
+        Spacer(Modifier.height(10.dp))
+        ShareAction(
+            label = stringResource(R.string.replay2_share_video),
+            icon = Icons.Rounded.Videocam,
+            accent = true,
+            enabled = !exporting,
+            modifier = Modifier.fillMaxWidth(),
+        ) { pendingVideo = false }
+        Spacer(Modifier.height(8.dp))
+        ShareAction(
+            label = stringResource(R.string.replay2_share_both),
+            icon = Icons.Rounded.IosShare,
+            accent = false,
+            enabled = !exporting,
+            modifier = Modifier.fillMaxWidth(),
+        ) { pendingVideo = true }
+        if (exporting) {
+            Spacer(Modifier.height(12.dp))
+            LinearProgressIndicator(progress = { exportProgress / 100f }, modifier = Modifier.fillMaxWidth())
+            Text(stringResource(R.string.replay2_video_progress, exportProgress),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall)
+        }
+        if (exportFailed) {
+            Text(stringResource(R.string.replay2_video_failure),
+                color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
     }
 }
@@ -288,7 +384,7 @@ private suspend fun cacheForSharing(
         val folder = File(context.cacheDir, SHARE_FOLDER).apply { mkdirs() }
         // One name, overwritten: the folder is a hand-off point, not an album,
         // and a file per share would accumulate megabytes nobody ever looks at.
-        val file = File(folder, "replay.png")
+        val file = File(folder, "replay-" + java.util.UUID.randomUUID().toString() + ".png")
         FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
     }.getOrNull()
