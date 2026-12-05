@@ -6,6 +6,7 @@ import com.music.aurelis.data.MonotonicClock
 import com.music.aurelis.data.TrackLog
 import com.music.aurelis.data.Http
 import com.music.aurelis.data.NerdStats
+import com.music.aurelis.streamintelligence.routing.PlaybackRouteIntelligence
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -538,10 +539,11 @@ object StreamResolver {
             return timed("$videoId newPipeStream") { newPipeStream(videoId, select = ::pickForQuality) }
         }
 
-        val preferAlternate = preferNewPipe(videoId)
+        val preferAlternate = preferNewPipe(videoId) || PlaybackRouteIntelligence.shouldPreferNewPipe()
         if (!preferAlternate) {
             // Ordinary playback must not spend several sequential client walks before
             // the alternate gets a chance. Keep the full walk for genuine recovery.
+            val primaryStartedAt = MonotonicClock.nowMs()
             val found = timed("$videoId InnerTubeX fast attempt") {
                 val deadline = MonotonicClock.nowMs() + FAST_ATTEMPT_MS
                 withTimeoutOrNull(FAST_ATTEMPT_MS) {
@@ -551,6 +553,9 @@ object StreamResolver {
                     )
                 }
             }
+            PlaybackRouteIntelligence.record(
+                "innertubex", MonotonicClock.nowMs() - primaryStartedAt, found != null,
+            )
             if (found != null) {
                 preferNewPipeUntil = 0L
                 newPipePreferredTracks.remove(videoId)
@@ -562,9 +567,13 @@ object StreamResolver {
 
         val alternateFailure: Exception
         try {
+            val alternateStartedAt = MonotonicClock.nowMs()
             val found = timed("$videoId newPipeStream") {
                 newPipeStream(videoId, attempts = 1, select = ::pickForQuality)
             }
+            PlaybackRouteIntelligence.record(
+                "newpipe", MonotonicClock.nowMs() - alternateStartedAt, true,
+            )
             // Only a fallback after an actual InnerTubeX failure opens the global
             // preference; alternate-first successes do not extend it indefinitely.
             if (!preferAlternate) recordFastFallback(videoId)
@@ -572,6 +581,7 @@ object StreamResolver {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            PlaybackRouteIntelligence.record("newpipe", 0L, false)
             alternateFailure = e
             preferNewPipeUntil = 0L
             newPipePreferredTracks.remove(videoId)
