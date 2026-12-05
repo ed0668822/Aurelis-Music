@@ -124,6 +124,9 @@ import com.music.aurelis.data.lyrics.LyricsSource
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.DecisionMode
 import com.music.aurelis.intelligence.IntelligenceCore
+import com.music.aurelis.intelligence.IntelligenceComputeBudget
+import com.music.aurelis.intelligence.IntelligencePerformanceMode
+import com.music.aurelis.streamintelligence.android.AsiDiagnostics
 import com.music.aurelis.fusion.AndroidFusionCore
 import com.music.aurelis.intelligence.IntelligenceSnapshot
 import com.music.aurelis.intelligence.IntelligenceWorker
@@ -237,6 +240,19 @@ internal fun IntelligenceActivityPanel(
     val counts = decisions.values.sumOf { it.values.sum() }
     val fusionUses by AndroidFusionCore.successfulInferenceCalls.collectAsStateWithLifecycle()
     V2Resources(true, reduceMotion, counts, fusionUses)
+    val context = LocalContext.current
+    LaunchedEffect(context.applicationContext) { AsiDiagnostics.initialize(context.applicationContext) }
+    val stream by AsiDiagnostics.state.collectAsStateWithLifecycle()
+    val streamNumber = NumberFormat.getIntegerInstance(LocalConfiguration.current.locales[0])
+    V2Panel {
+        V2Heading("Stream Intelligence", Icons.Rounded.GraphicEq)
+        if (stream.enabled) {
+            V2Caption(stringResource(R.string.asi_audio_events, streamNumber.format(stream.audioAdvances)))
+            V2Caption(stringResource(R.string.asi_buffer_events, streamNumber.format(stream.bufferingEntries)))
+            V2Caption(stringResource(R.string.asi_error_events, streamNumber.format(stream.playbackErrors)))
+            V2Caption(stringResource(R.string.asi_session_only))
+        } else V2Caption(stringResource(R.string.asi_diagnostics_off))
+    }
     V2Panel {
         V2Caption(stringResource(R.string.studio_v2_intelligent_actions_session))
         EnterpriseAnimatedValue(counts.toString(), reduceMotion, 30)
@@ -700,6 +716,7 @@ internal fun IntelligenceControlPanel(
     val autoplayTaste by AppSettings.intelligenceAutoplay.collectAsStateWithLifecycle()
     val online by AppSettings.intelligenceOnlineDiscovery.collectAsStateWithLifecycle()
     val shareUsage by AppSettings.shareUsageData.collectAsStateWithLifecycle()
+    val performance by AppSettings.intelligencePerformance.collectAsStateWithLifecycle()
 
     V2Panel {
         V2Heading(stringResource(R.string.studio_v2_personalization), Icons.Rounded.AutoAwesome)
@@ -725,6 +742,14 @@ internal fun IntelligenceControlPanel(
         )
         RowDivider()
         StudioToggleRow(R.string.studio_panel_mix, Icons.Rounded.Shuffle, mixingEnabled, AppSettings::setSmartFadeEnabled, reduceMotion)
+    }
+    V2Panel {
+        V2Heading(stringResource(R.string.intelligence_performance), Icons.Rounded.Tune)
+        V3Segments(listOf(stringResource(R.string.intelligence_mode_auto), stringResource(R.string.intelligence_mode_reduced),
+            stringResource(R.string.intelligence_mode_balanced), stringResource(R.string.intelligence_mode_maximum)), performance.ordinal) {
+            AppSettings.setIntelligencePerformance(IntelligencePerformanceMode.entries[it])
+        }
+        V2Caption(stringResource(R.string.intelligence_performance_description))
     }
     V2Panel {
         V2Heading(stringResource(R.string.studio_v2_privacy), Icons.Rounded.Shield)
@@ -933,7 +958,7 @@ private fun V2Bars(values: List<Float>, reduceMotion: Boolean) {
     }
 }
 
-private data class V2ResourceSample(val at: Long, val cpu: Double?, val pss: Long?)
+private data class V2ResourceSample(val at: Long, val cpu: Double?, val pss: Long?, val slots: Int, val slotLimit: Int, val threads: Int?)
 
 @Composable
 private fun V2Resources(visible: Boolean, reduceMotion: Boolean, actions: Long, fusionUses: Long) {
@@ -960,8 +985,14 @@ private fun V2Resources(visible: Boolean, reduceMotion: Boolean, actions: Long, 
                 } else null
                 previousWall = wall
                 previousCpu = cpu
-                val pss = withContext(Dispatchers.IO) { Debug.getPss().takeIf { it > 0 }?.times(1024L) }
-                value = value.filter { wall - it.at <= 900_000L } + V2ResourceSample(wall, cpuLoad, pss)
+                val measured = withContext(Dispatchers.IO) {
+                    val pss = runCatching { Debug.getPss() }.getOrNull()?.takeIf { it > 0 }?.times(1024L)
+                    val threads = runCatching { java.io.File("/proc/self/status").useLines { lines ->
+                        lines.firstOrNull { it.startsWith("Threads:") }?.substringAfter(':')?.trim()?.toIntOrNull()
+                    } }.getOrNull()
+                    V2ResourceSample(wall, cpuLoad, pss, IntelligenceComputeBudget.reservedSlots(), IntelligenceComputeBudget.workerLimit(), threads)
+                }
+                value = value.filter { wall - it.at <= 900_000L } + measured
             }
         }
     }
@@ -975,9 +1006,10 @@ private fun V2Resources(visible: Boolean, reduceMotion: Boolean, actions: Long, 
     val ram = last?.pss?.let { Formatter.formatShortFileSize(context, it) } ?: "—"
     val duration = latency?.let { stringResource(R.string.studio_refine_milliseconds, number.format(it)) } ?: "—"
     val labels = listOf("CPU", "RAM", stringResource(R.string.studio_refine_fusion_duration),
-        stringResource(R.string.studio_refine_ai_ram), stringResource(R.string.studio_v2_session_actions),
+        stringResource(R.string.studio_reserved_slots), stringResource(R.string.studio_v2_session_actions),
         "Fusion Core · " + stringResource(R.string.studio_v2_uses))
-    val values = listOf(cpu, ram, duration, "—", number.format(actions), number.format(fusionUses))
+    val slots = last?.let { stringResource(R.string.studio_refine_slots, number.format(it.slots), number.format(it.slotLimit)) } ?: "—"
+    val values = listOf(cpu, ram, duration, slots, number.format(actions), number.format(fusionUses))
     V2Panel(modifier = Modifier.onGloballyPositioned { inViewport = it.boundsInWindow().height > 0f }) {
         V2Heading(stringResource(R.string.studio_v2_live_resources), Icons.Rounded.GraphicEq)
         V3Segments(listOf(stringResource(R.string.seconds_short, 60), stringResource(R.string.minutes_short, 5),
@@ -998,9 +1030,9 @@ private fun V2Resources(visible: Boolean, reduceMotion: Boolean, actions: Long, 
                 }
             }
         }
-        if (selected < 2 && recent.isNotEmpty()) {
-            V2Trend(recent, colors.primary, fixedMax = if (selected == 0) 1.0 else null, windowMs = window) {
-                if (selected == 0) it.cpu else it.pss?.toDouble()
+        if (selected in listOf(0, 1, 3) && recent.isNotEmpty()) {
+            V2Trend(recent, colors.primary, fixedMax = when (selected) { 0 -> 1.0; 3 -> IntelligenceComputeBudget.MAX_THREADS.toDouble(); else -> null }, windowMs = window) {
+                when (selected) { 0 -> it.cpu; 1 -> it.pss?.toDouble(); else -> it.slots.toDouble() }
             }
         } else {
             Box(Modifier.fillMaxWidth().height(46.dp), contentAlignment = Alignment.Center) {
@@ -1021,6 +1053,10 @@ private fun V2Resources(visible: Boolean, reduceMotion: Boolean, actions: Long, 
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 V2Metric(stringResource(R.string.studio_v2_peak_sampled_ram), memory.maxOrNull()?.let { Formatter.formatShortFileSize(context, it) } ?: "—", Modifier.weight(1f), reduceMotion)
                 V2Metric("RAM · Ø", memory.takeIf { it.isNotEmpty() }?.average()?.toLong()?.let { Formatter.formatShortFileSize(context, it) } ?: "—", Modifier.weight(1f), reduceMotion)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                V2Metric(stringResource(R.string.studio_refine_process_threads), last?.threads?.toString() ?: "—", Modifier.weight(1f), reduceMotion)
+                V2Metric(stringResource(R.string.studio_refine_ai_ram), "—", Modifier.weight(1f), reduceMotion)
             }
         }
     }
