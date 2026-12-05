@@ -384,6 +384,8 @@ private suspend fun cacheForSharing(
         val folder = File(context.cacheDir, SHARE_FOLDER).apply { mkdirs() }
         // One name, overwritten: the folder is a hand-off point, not an album,
         // and a file per share would accumulate megabytes nobody ever looks at.
+        folder.listFiles()?.filter { it.name.startsWith("replay-") && System.currentTimeMillis() - it.lastModified() > 172_800_000L }
+            ?.forEach { it.delete() }
         val file = File(folder, "replay-" + java.util.UUID.randomUUID().toString() + ".png")
         FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)

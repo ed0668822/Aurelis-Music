@@ -16,16 +16,13 @@ internal data class ReplayTrack(val song: Song, val uri: String)
  * Assign playable recordings to the story's cards once for the entire story,
  * not once per swipe.
  *
- * Distinct recordings come first: category-specific picks are reserved before
- * the general pages are filled, ranked by Replay's listening time and then by
- * number of plays. The top-song card gets the most listened track, the artist
- * card a track by the number one artist, and so on.
+ * Category truth comes first: the song card plays its actual winner, the artist
+ * card a track by the winning artist, and so on. A recording may repeat to
+ * preserve that correspondence. Unrelated recordings are used only by general
+ * pages; a category without a playable matching recording is silent.
  *
- * Every card then gets music. If the playable library is smaller than the
- * story, the remaining cards reuse the least-used recording that is not the one
- * the previous card is already playing. Reusing a song the person really played
- * is not inventing listening history; a card with no sound at all is what read
- * as the feature being broken.
+ * General pages prefer unused recordings, then reuse a least-used recording
+ * that differs from neighbouring cards whenever possible.
  *
  * Only recordings that are already on the device are considered — local files
  * and complete, previously played cache entries. No network request is made.

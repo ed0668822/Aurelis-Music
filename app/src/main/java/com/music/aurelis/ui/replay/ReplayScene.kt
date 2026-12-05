@@ -56,7 +56,7 @@ internal class ReplayScene(
     fun draw(
         canvas: Canvas, width: Float, height: Float, page: ReplayStoryPage,
         elapsedMs: Long, track: ReplayTrack? = null, playing: Boolean = false,
-        motion: Boolean = true, includeProgress: Boolean = true,
+        motion: Boolean = true, includeProgress: Boolean = true, includeBrand: Boolean = true,
     ) {
         val saved = canvas.save()
         canvas.scale(width / 360f, height / 640f)
@@ -103,7 +103,7 @@ internal class ReplayScene(
                 }
                 ReplayStoryPage.MINUTES -> {
                     title(c, tr(R.string.replay2_minutes_title), 23f, 151f, 33f, 3)
-                    val value = (summary.minutes * ease(time, 180, 1200)).toLong()
+                    val value = scaled(summary.minutes, ease(time, 180, 1200))
                     text(c, grouped(value), 23f, 280f, 68f, white, true, 314f)
                     text(c, tr(R.string.minutes_listened), 24f, 307f, 13f, muted, false, 310f)
                     collage(c, 345f, time, 0.86f)
@@ -185,17 +185,32 @@ internal class ReplayScene(
         }
         canvas.restoreToCount(body)
         track?.let { nowPlaying(canvas, it, time, playing && motion) }
-        if (includeProgress) {
-            val idx = pages.indexOf(page).coerceAtLeast(0)
-            val segment = (334f - (pages.size - 1) * 4f) / pages.size
-            pages.forEachIndexed { i, item ->
-                val x = 13f + i * (segment + 4f)
-                rect(canvas, x, 12f, x+segment, 15f, 2f, 0x44FFFFFF)
-                val part = when { i<idx -> 1f; i>idx -> 0f; else -> (elapsedMs.toFloat()/item.durationMillis()).coerceIn(0f,1f) }
-                if (part>0f) rect(canvas, x, 12f, x+segment*part, 15f, 2f, white)
-            }
+        if (includeProgress) drawSegments(canvas, page, elapsedMs)
+        if (includeBrand) drawBrand(canvas, time, motion)
+        canvas.restoreToCount(saved)
+    }
+
+    /** Fixed overlay on the live pager; the watermark must never travel with a swipe. */
+    fun drawChrome(canvas: Canvas, width: Float, height: Float, page: ReplayStoryPage, elapsedMs: Long, motion: Boolean) {
+        val saved = canvas.save()
+        canvas.scale(width/360f,height/640f)
+        drawSegments(canvas,page,elapsedMs)
+        drawBrand(canvas,elapsedMs,motion)
+        canvas.restoreToCount(saved)
+    }
+
+    private fun drawSegments(canvas: Canvas, page: ReplayStoryPage, elapsedMs: Long) {
+        val idx = pages.indexOf(page).coerceAtLeast(0)
+        val segment = (334f - (pages.size - 1) * 4f) / pages.size
+        pages.forEachIndexed { i, item ->
+            val x = 13f + i * (segment + 4f)
+            rect(canvas, x, 12f, x+segment, 15f, 2f, 0x44FFFFFF)
+            val part = when { i<idx -> 1f; i>idx -> 0f; else -> (elapsedMs.toFloat()/item.durationMillis()).coerceIn(0f,1f) }
+            if (part>0f) rect(canvas, x, 12f, x+segment*part, 15f, 2f, white)
         }
-        // Permanent brand, drawn last, unaffected by page entrances.
+    }
+
+    private fun drawBrand(canvas: Canvas, time: Long, motion: Boolean) {
         val brand = type.heading(11f, white).apply { textAlign = Paint.Align.RIGHT }
         canvas.drawText("Aurelis Music", 343f, 42f, brand)
         val right = (343f - brand.measureText("Aurelis Music") - 5f).toInt()
@@ -204,7 +219,6 @@ internal class ReplayScene(
             setBounds(right-18, 27, right, 43)
             draw(canvas)
         }
-        canvas.restoreToCount(saved)
     }
 
     private fun tr(id: Int) = context.getString(id)

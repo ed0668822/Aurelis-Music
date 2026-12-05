@@ -187,7 +187,11 @@ fun ReplayStories(
     val scope = rememberCoroutineScope()
     var held by remember { mutableStateOf(false) }
     val progress = remember { Animatable(0f) }
-    val current by remember { derivedStateOf { pagerState.settledPage } }
+    val current by remember(pages.size) { derivedStateOf { pagerState.settledPage.coerceIn(0, pages.lastIndex) } }
+    val finished by remember(current, pages) { derivedStateOf { current == pages.lastIndex && progress.value >= 1f } }
+    val elapsedSeconds by remember(current, pages) { derivedStateOf {
+        (pages.take(current).sumOf { it.durationMillis() } + (pages[current].durationMillis()*progress.value).toLong()) / 1000L
+    } }
 
     /**
      * Where a tap sends the story.
@@ -228,9 +232,13 @@ fun ReplayStories(
         goTo(currentPage + if (forward) 1 else -1, animate = false)
     }
 
-    LaunchedEffect(current) { progress.snapTo(0f) }
-    LaunchedEffect(current, held, paused, manuallyPaused) {
-        if (held || paused || manuallyPaused) return@LaunchedEffect
+    var timerPage by remember { mutableStateOf(-1) }
+    LaunchedEffect(current, held, paused, manuallyPaused, pagerState.isScrollInProgress) {
+        if (timerPage != current) {
+            timerPage = current
+            progress.snapTo(0f)
+        }
+        if (held || paused || manuallyPaused || pagerState.isScrollInProgress) return@LaunchedEffect
         val duration = pages[current].durationMillis().toFloat()
         var lastTick = android.os.SystemClock.elapsedRealtime()
         while (progress.value < 1f) {
@@ -276,7 +284,7 @@ fun ReplayStories(
             }
         }
         Text(
-            text = "${current + 1} / ${pages.size} · " + formatReplayTime(pages.take(current).sumOf { it.durationMillis() } + (pages[current].durationMillis() * progress.value).toLong()) + " / " + formatReplayTime(pages.sumOf { it.durationMillis() }),
+            text = "${current + 1} / ${pages.size} · " + formatReplayTime(elapsedSeconds * 1000L) + " / " + formatReplayTime(pages.sumOf { it.durationMillis() }),
             color = Color(0xFF9CAAC8), fontSize = 11.sp, modifier = Modifier.padding(vertical = 4.dp),
         )
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -284,9 +292,9 @@ fun ReplayStories(
                 manuallyPaused = false; goTo(0, false)
             }
             ReplayControl(Icons.Rounded.SkipPrevious, stringResource(R.string.replay2_previous)) { goTo(current - 1, false) }
-            ReplayControl(if (manuallyPaused || (current == pages.lastIndex && progress.value >= 1f)) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
-                stringResource(if (manuallyPaused || (current == pages.lastIndex && progress.value >= 1f)) R.string.play else R.string.pause), primary = true) {
-                if (current == pages.lastIndex && progress.value >= 1f) { manuallyPaused = false; goTo(0, false) }
+            ReplayControl(if (manuallyPaused || finished) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                stringResource(if (manuallyPaused || finished) R.string.play else R.string.pause), primary = true) {
+                if finished { manuallyPaused = false; goTo(0, false) }
                 else manuallyPaused = !manuallyPaused
             }
             ReplayControl(Icons.Rounded.SkipNext, stringResource(R.string.replay2_next)) { step(true) }
@@ -662,8 +670,15 @@ private fun Stage(
                 }
                 drawIntoCanvas { canvas ->
                     scene.draw(canvas.nativeCanvas, size.width, size.height, page, elapsed,
-                        soundtrack[page], audioPlaying && showingIndex == index, motionEnabled)
+                        soundtrack[page], audioPlaying && showingIndex == index, motionEnabled, includeProgress = false, includeBrand = false)
                 }
+            }
+        }
+        Canvas(Modifier.fillMaxSize()) {
+            val page = pages[current]
+            drawIntoCanvas { canvas ->
+                scene.drawChrome(canvas.nativeCanvas, size.width, size.height, page,
+                    (page.durationMillis() * progress.value).toLong(), motionEnabled)
             }
         }
         Row(Modifier.align(Alignment.TopStart).padding(start = 10.dp, top = 20.dp),

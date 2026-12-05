@@ -56,11 +56,13 @@ internal suspend fun exportReplayVideo(
     onProgress: (Int) -> Unit,
 ): ReplayExportResult = withContext(Dispatchers.IO) {
     val jobContext = coroutineContext
-    val check = { jobContext.ensureActive() }
+    val checkCancelled = { jobContext.ensureActive() }
     val app = context.applicationContext
     val id = UUID.randomUUID().toString()
     val work = File(app.cacheDir, "replay-export-$id").apply { check(mkdirs()) }
     val shared = File(app.cacheDir, "shared").apply { mkdirs() }
+    shared.listFiles()?.filter { it.name.startsWith("replay-") && System.currentTimeMillis() - it.lastModified() > 172_800_000L }
+        ?.forEach { it.delete() }
     val output = File(shared, "replay-$id.mp4")
     val video = File(work, "video.mp4")
     val audio = File(work, "audio.m4a")
@@ -90,21 +92,21 @@ internal suspend fun exportReplayVideo(
             }
         } else emptyMap()
         val audible = if (tracks.isNotEmpty()) {
-            encodeReplaySoundtrack(app, pages, tracks, audio, check, onProgress)
+            encodeReplaySoundtrack(app, pages, tracks, audio, checkCancelled, onProgress)
         } else emptyMap()
-        check()
+        checkCancelled()
         onProgress(12)
-        encodeReplayFrames(scene, audible, video, check) { done, total ->
+        encodeReplayFrames(scene, audible, video, checkCancelled) { done, total ->
             onProgress(12 + (done * 83) / total.coerceAtLeast(1))
         }
-        check()
+        checkCancelled()
         if (audible.isNotEmpty() && audio.isFile) {
-            muxReplayTracks(video, audio, output, pages.sumOf { it.durationMillis() } * 1000L, check)
+            muxReplayTracks(video, audio, output, pages.sumOf { it.durationMillis() } * 1000L, checkCancelled)
         } else {
             video.copyTo(output, overwrite = false)
         }
         check(output.length() > 0L)
-        check()
+        checkCancelled()
         val uri = FileProvider.getUriForFile(app, app.packageName + ".fileprovider", output)
         onProgress(100)
         ReplayExportResult(uri, audible.size, pages.size)
