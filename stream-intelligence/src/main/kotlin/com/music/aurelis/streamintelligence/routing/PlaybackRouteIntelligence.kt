@@ -11,6 +11,7 @@ data class ProviderRouteSnapshot(
     val attempts: Int,
     val successes: Int,
     val latencyEwmaMs: Double,
+    val qualityEwmaKbps: Double = 0.0,
 )
 
 /**
@@ -26,6 +27,7 @@ object PlaybackRouteIntelligence {
         @Volatile var attempts: Int = 0,
         @Volatile var successes: Int = 0,
         @Volatile var latencyEwmaMs: Double = 0.0,
+        @Volatile var qualityEwmaKbps: Double = 0.0,
     )
 
     private val stats = ConcurrentHashMap<String, Stats>()
@@ -38,7 +40,7 @@ object PlaybackRouteIntelligence {
     var onSnapshot: ((Map<String, ProviderRouteSnapshot>) -> Unit)? = null
 
     @Synchronized
-    fun record(providerId: String, elapsedMs: Long, success: Boolean) {
+    fun record(providerId: String, elapsedMs: Long, success: Boolean, qualityKbps: Int = 0) {
         if (providerId != INNERTUBEX && providerId != NEWPIPE) return
         val sample = stats.getOrPut(providerId) { Stats() }
         sample.attempts = (sample.attempts + 1).coerceAtMost(MAX_COUNTER)
@@ -46,6 +48,11 @@ object PlaybackRouteIntelligence {
         val latency = elapsedMs.coerceAtLeast(0).toDouble().coerceAtMost(MAX_LATENCY_MS)
         sample.latencyEwmaMs = if (sample.attempts == 1) latency
             else sample.latencyEwmaMs * 0.7 + latency * 0.3
+        if (success && qualityKbps > 0) {
+            val quality = qualityKbps.toDouble().coerceAtMost(1_000.0)
+            sample.qualityEwmaKbps = if (sample.successes == 1) quality
+                else sample.qualityEwmaKbps * 0.7 + quality * 0.3
+        }
         publishSnapshot()
     }
 
@@ -59,7 +66,9 @@ object PlaybackRouteIntelligence {
             val successes = value.successes.coerceIn(0, attempts)
             val latency = value.latencyEwmaMs.takeIf { it.isFinite() && it >= 0.0 }
                 ?.coerceAtMost(MAX_LATENCY_MS) ?: 0.0
-            if (attempts > 0) stats[providerId] = Stats(attempts, successes, latency)
+            val quality = value.qualityEwmaKbps.takeIf { it.isFinite() && it >= 0.0 }
+                ?.coerceAtMost(1_000.0) ?: 0.0
+            if (attempts > 0) stats[providerId] = Stats(attempts, successes, latency, quality)
         }
     }
 
@@ -73,9 +82,13 @@ object PlaybackRouteIntelligence {
         val alternateReliability = (alternate.successes + 1.0) / (alternate.attempts + 2.0)
         val primarySpeed = 1.0 - (primary.latencyEwmaMs / 5_000.0).coerceIn(0.0, 1.0)
         val alternateSpeed = 1.0 - (alternate.latencyEwmaMs / 5_000.0).coerceIn(0.0, 1.0)
-        val primaryScore = 0.8 * primaryReliability + 0.2 * primarySpeed
-        val alternateScore = 0.8 * alternateReliability + 0.2 * alternateSpeed
-        return alternateScore > primaryScore + 0.12
+        val primaryQuality = (primary.qualityEwmaKbps / 320.0).coerceIn(0.0, 1.0)
+        val alternateQuality = (alternate.qualityEwmaKbps / 320.0).coerceIn(0.0, 1.0)
+        // Reliability dominates; speed and observed bitrate break ties without
+        // allowing a fast but repeatedly failing route to win.
+        val primaryScore = 0.65 * primaryReliability + 0.25 * primarySpeed + 0.10 * primaryQuality
+        val alternateScore = 0.65 * alternateReliability + 0.25 * alternateSpeed + 0.10 * alternateQuality
+        return alternateScore > primaryScore + 0.08
     }
 
     @Synchronized
@@ -107,7 +120,9 @@ object PlaybackRouteIntelligence {
     @Synchronized
     fun detailedSnapshot(): Map<String, ProviderRouteSnapshot> =
         stats.mapValues { (_, value) ->
-            ProviderRouteSnapshot(value.attempts, value.successes, value.latencyEwmaMs)
+            ProviderRouteSnapshot(
+                value.attempts, value.successes, value.latencyEwmaMs, value.qualityEwmaKbps,
+            )
         }
 
     private const val MAX_COUNTER = 1_000_000
