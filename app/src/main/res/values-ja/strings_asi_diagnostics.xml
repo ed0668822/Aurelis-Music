@@ -13,4 +13,8 @@
     <string name="asi_pilot_export">ローカルの下書きをエクスポート</string>
     <string name="asi_pilot_clear">ASI の学習データと下書きを消去</string>
     <string name="asi_pilot_confirm">この端末の ASI の経験と下書きを消去しますか？</string>
+    <string name="asi_route_stats_title">プロバイダールートのパフォーマンス</string>
+    <string name="asi_route_no_samples">完了した試行はまだありません</string>
+    <string name="asi_route_success_rate">成功した試行: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">レイテンシは指数移動平均（EWMA）であり、次回再生の確定的な予測ではありません。</string>
 </resources>
