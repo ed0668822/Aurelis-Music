@@ -1056,10 +1056,14 @@ object SourceResolver {
                     )?.let { refine(source, it) }
                     val elapsedMs = ((System.nanoTime() - startedAt) / 1_000_000L).coerceAtLeast(0L)
                     elapsedBySource[source] = elapsedMs
+                    val observedKbps = stream?.format?.let { format ->
+                        if (format.isLossless == true) 1_000 else format.kbps ?: 0
+                    } ?: 0
                     PlaybackRouteIntelligence.record(
                         "source_" + source.kind.name.lowercase(),
                         elapsedMs,
                         stream != null,
+                        observedKbps,
                     )
                     source to stream
                 }
