@@ -14,6 +14,8 @@ import com.music.aurelis.data.innertube.potoken.PoTokenGenerator
 import com.music.aurelis.data.innertube.potoken.PoTokenWebView
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.data.sources.SourceResolver
+import com.music.aurelis.streamintelligence.routing.PlaybackRouteIntelligence
+import com.music.aurelis.streamintelligence.routing.ProviderRouteSnapshot
 
 /**
  * The phone's answers to what the shared stream resolution asks of its
@@ -59,6 +61,38 @@ object AndroidStreamHooks {
         val app = context.applicationContext
         MostReplayed.configureCache(app.filesDir)
         val prefs = app.getSharedPreferences("innertubex_player_config", Context.MODE_PRIVATE)
+        // Aggregate provider health only: no track IDs, account identifiers, or playback history.
+        val routePrefs = app.getSharedPreferences("asi_route_stats_v1", Context.MODE_PRIVATE)
+        val restoredRoutes = listOf("innertubex", "newpipe").mapNotNull { providerId ->
+            val prefix = "$providerId."
+            val attempts = routePrefs.getInt(prefix + "attempts", 0)
+            if (attempts <= 0) return@mapNotNull null
+            providerId to ProviderRouteSnapshot(
+                attempts = attempts,
+                successes = routePrefs.getInt(prefix + "successes", 0),
+                latencyEwmaMs = java.lang.Double.longBitsToDouble(
+                    routePrefs.getLong(prefix + "latency_bits", 0L),
+                ),
+            )
+        }.toMap()
+        PlaybackRouteIntelligence.restore(restoredRoutes)
+        PlaybackRouteIntelligence.onSnapshot = { snapshot ->
+            val editor = routePrefs.edit()
+            listOf("innertubex", "newpipe").forEach { providerId ->
+                val prefix = "$providerId."
+                val value = snapshot[providerId]
+                if (value == null) {
+                    editor.remove(prefix + "attempts")
+                    editor.remove(prefix + "successes")
+                    editor.remove(prefix + "latency_bits")
+                } else {
+                    editor.putInt(prefix + "attempts", value.attempts)
+                    editor.putInt(prefix + "successes", value.successes)
+                    editor.putLong(prefix + "latency_bits", java.lang.Double.doubleToRawLongBits(value.latencyEwmaMs))
+                }
+            }
+            editor.apply()
+        }
         // BotGuard PoTokens minted in a hidden WebView; what WEB_REMIX needs for age-restricted tracks.
         val webViewSupported by lazy { runCatching { CookieManager.getInstance() }.isSuccess }
         val poTokens = PoTokenGenerator(
