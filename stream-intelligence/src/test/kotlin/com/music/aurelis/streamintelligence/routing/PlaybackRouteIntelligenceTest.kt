@@ -70,6 +70,15 @@ class PlaybackRouteIntelligenceTest {
     }
 
     @Test
+    fun successfulRouteLearnsDeliveredAudioQuality() {
+        PlaybackRouteIntelligence.reset()
+        PlaybackRouteIntelligence.record("newpipe", 420, true, 256)
+        val learned = PlaybackRouteIntelligence.detailedSnapshot().getValue("newpipe")
+        assertEquals(256.0, learned.qualityEwmaKbps)
+        PlaybackRouteIntelligence.reset()
+    }
+
+    @Test
     fun unknownProviderCannotInfluenceDecision() {
         PlaybackRouteIntelligence.reset()
         repeat(4) { PlaybackRouteIntelligence.record("unapproved-provider", 1, true) }
