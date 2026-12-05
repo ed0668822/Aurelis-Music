@@ -84,6 +84,8 @@ class ReplayAudioPlanTest {
         val ids = arrayOf("top", "second", "third")
         val soundtrack = replaySoundtrack(summary(*ids), pages, emptyMap(), cached(*ids))
         assertEquals("top", soundtrack.getValue(ReplayStoryPage.SONGS).song.videoId)
+        assertEquals("top", soundtrack.getValue(ReplayStoryPage.INTRO).song.videoId)
+        assertEquals("top", soundtrack.getValue(ReplayStoryPage.SUMMARY).song.videoId)
     }
 
     @Test fun distinctRecordingsAreUsedBeforeAnyIsRepeated() {

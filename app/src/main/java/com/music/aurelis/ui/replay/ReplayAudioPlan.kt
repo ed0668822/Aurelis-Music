@@ -66,6 +66,9 @@ internal fun replaySoundtrack(
     // album and genre get their strongest remaining matching recordings.
     val leadingId = summary.songs.firstOrNull()?.song?.videoId
     assign(ReplayStoryPage.SONGS, allowReuse = true) { it.videoId == leadingId }
+    // The opening collage and the final summary both feature the leading cover.
+    assign(ReplayStoryPage.INTRO, allowReuse = true) { it.videoId == leadingId }
+    assign(ReplayStoryPage.SUMMARY, allowReuse = true) { it.videoId == leadingId }
     summary.artists.firstOrNull()?.let { artist ->
         assign(ReplayStoryPage.ARTISTS, allowReuse = true) { song ->
             (song.artistId != null && song.artistId == artist.browseId) ||
@@ -106,9 +109,9 @@ internal fun replaySoundtrack(
     // Only unthemed pages may use an unrelated recording.
     // A missing category match is silent rather than misrepresenting the winner.
     val contextual = setOf(ReplayStoryPage.SONGS, ReplayStoryPage.ARTISTS,
-        ReplayStoryPage.ALBUMS, ReplayStoryPage.GENRES)
+        ReplayStoryPage.ALBUMS, ReplayStoryPage.GENRES, ReplayStoryPage.SUMMARY)
     val required = contextual.filter { page -> when (page) {
-        ReplayStoryPage.SONGS -> summary.songs.isNotEmpty()
+        ReplayStoryPage.SONGS, ReplayStoryPage.SUMMARY -> summary.songs.isNotEmpty()
         ReplayStoryPage.ARTISTS -> summary.artists.isNotEmpty()
         ReplayStoryPage.ALBUMS -> summary.albums.isNotEmpty()
         ReplayStoryPage.GENRES -> summary.genres.isNotEmpty()
