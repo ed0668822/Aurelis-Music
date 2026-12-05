@@ -37,9 +37,9 @@ class ReplayAudioPlanTest {
     private fun cached(vararg ids: String) = ids.associateWith { "aurelis://replay?key=$it" }
 
     @Test fun videoIncludesAllFramesInTheApprovedTimeline() {
-        assertEquals(1260, pages.sumOf { it.exportFrameCount() })
-        assertEquals(90, pages.first().exportFrameCount())
-        assertEquals(180, pages.last().exportFrameCount())
+        assertEquals(897, pages.sumOf { it.exportFrameCount() })
+        assertEquals(72, pages.first().exportFrameCount())
+        assertEquals(135, pages.last().exportFrameCount())
     }
 
     @Test fun exportSegmentsPreserveTimingAndMergeIdenticalAdjacentSongs() {
@@ -47,10 +47,10 @@ class ReplayAudioPlanTest {
         val segments = replayAudioSegments(pages, mapOf(pages[0] to track, pages[1] to track))
         assertEquals(2, segments.size)
         assertEquals(0L, segments[0].startMs)
-        assertEquals(8000L, segments[0].durationMs)
+        assertEquals(5900L, segments[0].durationMs)
         assertEquals(2, segments[0].pages.size)
-        assertEquals(8000L, segments[1].startMs)
-        assertEquals(34000L, segments[1].durationMs)
+        assertEquals(5900L, segments[1].startMs)
+        assertEquals(24000L, segments[1].durationMs)
         assertEquals(null, segments[1].track)
     }
 
@@ -61,9 +61,10 @@ class ReplayAudioPlanTest {
         assertEquals(1f, replayExportFadeIn(38400, 38400), 0.0001f)
     }
 
-    @Test fun approvedTimelineHasEightSectionsAnd42Seconds() {
+    @Test fun approvedTimelineHasEightSectionsAndFinishesInAbout30Seconds() {
         assertEquals(8, pages.size)
-        assertEquals(42_000L, pages.sumOf { it.durationMillis() })
+        assertEquals(29_900L, pages.sumOf { it.durationMillis() })
+        assertTrue(pages.sumOf { it.durationMillis() } <= 30_000L)
         assertEquals(ReplayStoryPage.SONGS, pages[2])
         assertEquals(ReplayStoryPage.ANNUAL_MOMENTS, pages[6])
         assertEquals(ReplayStoryPage.SUMMARY, pages.last())

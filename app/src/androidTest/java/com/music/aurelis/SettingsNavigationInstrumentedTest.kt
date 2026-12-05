@@ -345,9 +345,18 @@ class SettingsNavigationInstrumentedTest {
     private fun findTagged(node: AccessibilityNodeInfo?, tag: String): AccessibilityNodeInfo? {
         if (node == null || !node.isVisibleToUser) return null
         val id = node.viewIdResourceName
-        if (id == tag || id?.endsWith("/$tag") == true) return node
+        if (node.contentDescription?.toString() == tag || id == tag || id?.endsWith("/$tag") == true) return node
         for (index in 0 until node.childCount) {
             findTagged(node.getChild(index), tag)?.let { return it }
+        }
+        return null
+    }
+
+    private fun findTextNode(node: AccessibilityNodeInfo?, label: String): AccessibilityNodeInfo? {
+        if (node == null || !node.isVisibleToUser || node.isEditable) return null
+        if (node.text?.toString() == label || node.contentDescription?.toString() == label) return node
+        for (index in 0 until node.childCount) {
+            findTextNode(node.getChild(index), label)?.let { return it }
         }
         return null
     }
@@ -447,7 +456,8 @@ class SettingsNavigationInstrumentedTest {
 
     private fun clickScrolling(label: String) {
         searchStudioContent(label, "clickable control") { root ->
-            findClickable(root, label)?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
+            val target = findClickable(root, label) ?: findTextNode(root, label)
+            target != null && (target.performAction(AccessibilityNodeInfo.ACTION_CLICK) || touch(target))
         }
     }
 
@@ -588,6 +598,10 @@ class SettingsNavigationInstrumentedTest {
                 if (target != null &&
                     (!click || target.performAction(AccessibilityNodeInfo.ACTION_CLICK) || touch(target))
                 ) return
+                if (click) {
+                    val renderedLabel = findTextNode(root, label)
+                    if (renderedLabel != null && touch(renderedLabel)) return
+                }
             }
             SystemClock.sleep(150)
         } while (SystemClock.uptimeMillis() < deadline)

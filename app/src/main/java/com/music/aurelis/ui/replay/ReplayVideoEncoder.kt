@@ -25,8 +25,8 @@ import android.os.SystemClock
 import android.view.Surface
 import androidx.core.content.FileProvider
 import com.music.aurelis.data.LocalMediaRepository
+import com.music.aurelis.data.model.durationMillis
 import com.music.aurelis.data.stats.ReplaySummary
-import com.music.aurelis.playback.AudioCache
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -35,6 +35,8 @@ import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.UUID
+import java.util.Locale
+import kotlin.math.abs
 
 internal const val REPLAY_EXPORT_WIDTH = 1080
 internal const val REPLAY_EXPORT_HEIGHT = 1920
@@ -72,25 +74,42 @@ internal suspend fun exportReplayVideo(
         val scene = loadReplayScene(app, summary)
         val pages = scene.pages
         val tracks = if (includeAuthorizedLocalAudio) {
-            val library = try {
-                LocalMediaRepository.getLocalMusic(app).associateBy { it.videoId }
+            val librarySongs = try {
+                LocalMediaRepository.getLocalMusic(app)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                emptyMap()
+                emptyList()
             }
-            val cached = try {
-                AudioCache.replayCachedSources(summary.songs.map { it.song })
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                emptyMap()
+            val library = librarySongs.associateBy { it.videoId }
+            fun identity(value: String) = value.lowercase(Locale.ROOT).filter { it.isLetterOrDigit() }
+            // A scanned copy can have a MediaStore id while its history row has
+            // a catalogue id. Match title, artist and near-identical duration.
+            val aliases = summary.songs.mapNotNull { entry ->
+                val remote = entry.song
+                if (remote.videoId in library) return@mapNotNull null
+                val duration = remote.durationMillis()
+                if (duration <= 0L) return@mapNotNull null
+                val title = identity(remote.title)
+                val artist = identity(remote.artist)
+                val match = librarySongs.asSequence().filter { local ->
+                    val localDuration = local.durationMillis()
+                    identity(local.title) == title && identity(local.artist) == artist &&
+                        localDuration > 0L && abs(localDuration - duration) <= 3_000L
+                }.minByOrNull { abs(it.durationMillis() - duration) }
+                match?.let { remote.videoId to it }
+            }.toMap()
+            val matchingLibrary = library + aliases
+            // Keep the displayed recording's identity while decoding only its
+            // matching local file. Streaming cache files are never exported.
+            val selected = replaySoundtrack(summary, pages, matchingLibrary)
+            val localIds = librarySongs.mapTo(mutableSetOf()) { it.videoId }
+            val localTracks = selected.mapValues { (_, track) ->
+                track.copy(song = matchingLibrary[track.song.videoId] ?: track.song)
             }
-            // Match live selection first, then omit nonlocal sources rather than
-            // silently replacing a displayed winner with an unrelated recording.
-            replaySoundtrack(summary, pages, library, cached).filterValues { track ->
+            ReplayBestPart.resolveTracks(localTracks, localIds).filterValues { track ->
                 Uri.parse(track.uri).scheme in setOf("content", "file") &&
-                    (track.song.videoId in library || track.song.videoId.startsWith("content://media/"))
+                    (track.song.videoId in localIds || track.song.localUri != null)
             }
         } else emptyMap()
         val audible = if (tracks.isNotEmpty()) {

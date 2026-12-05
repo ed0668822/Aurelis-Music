@@ -109,7 +109,7 @@ internal class ReplayScene(
                     text(c, grouped(value), 23f, 280f, 68f, white, true, 314f)
                     text(c, tr(R.string.minutes_listened), 24f, 307f, 13f, muted, false, 310f)
                     collage(c, 345f, time, 0.86f)
-                    text(c, formatListening(context, summary.totalMs), 23f, 525f, 14f, muted, false, 310f)
+                    text(c, formatMinutes(summary.totalMs), 23f, 525f, 14f, muted, false, 310f)
                 }
                 ReplayStoryPage.SONGS -> {
                     title(c, tr(R.string.replay2_songs_title), 23f, 153f, 35f, 2)
@@ -275,10 +275,12 @@ internal class ReplayScene(
     private fun animatedCover(c: Canvas, url: String?, fallback: String, x: Float, y: Float, size: Float, rotation: Float, time: Long, delay: Int) {
         val e=ease(time,delay,720)
         val sway=sin((time-delay).coerceAtLeast(0L)/850.0).toFloat()
+        val breathe=sin(time/1_650.0 + delay/900.0).toFloat()
         val saved=c.save()
-        c.translate(0f,(1f-e)*54f + sway*3f)
-        c.rotate(rotation+(1f-e)*-25f+sway*1.4f,x+size/2,y+size/2)
-        val scale=0.5f+0.5f*e + if(e>0.75f) sin((e-0.75f)*PI/0.25f).toFloat()*0.035f else 0f
+        c.translate(0f,(1f-e)*54f + sway*3f + breathe*1.5f)
+        c.rotate(rotation+(1f-e)*-25f+sway*1.4f+breathe*0.65f,x+size/2,y+size/2)
+        val landing = if(e>0.75f) sin((e-0.75f)*PI/0.25f).toFloat()*0.035f else 0f
+        val scale=(0.5f+0.5f*e+landing) * (1f + breathe*0.012f)
         c.scale(scale,scale,x+size/2,y+size/2)
         cover(c,url,fallback,x,y,size)
         c.restoreToCount(saved)

@@ -10,7 +10,7 @@ import com.music.aurelis.data.stats.ReplaySummary
 import com.music.aurelis.playback.resolvePlaybackUri
 
 /** The recording a story card plays, with the song kept so the card can say what it is. */
-internal data class ReplayTrack(val song: Song, val uri: String)
+internal data class ReplayTrack(val song: Song, val uri: String, val startMs: Long = 0L)
 
 /**
  * Assign playable recordings to the story's cards once for the entire story,

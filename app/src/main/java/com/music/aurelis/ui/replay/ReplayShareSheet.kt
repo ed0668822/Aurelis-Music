@@ -104,7 +104,6 @@ fun ReplayShareSheet(
     var exporting by remember { mutableStateOf(false) }
     var exportProgress by remember { mutableStateOf(0) }
     var exportFailed by remember { mutableStateOf(false) }
-    var pendingVideo by remember { mutableStateOf<Boolean?>(null) }
     var pendingShare by remember { mutableStateOf<Intent?>(null) }
     var coverage by remember { mutableStateOf(0 to 0) }
 
@@ -113,13 +112,13 @@ fun ReplayShareSheet(
         onDismiss()
     }
 
-    fun shareVideo(withSummary: Boolean, includeAudio: Boolean) {
+    fun shareVideo(withSummary: Boolean) {
         exporting = true
         exportFailed = false
         exportProgress = 0
         scope.launch {
             try {
-                val result = exportReplayVideo(context, summary, includeAudio) { progress ->
+                val result = exportReplayVideo(context, summary, includeAuthorizedLocalAudio = true) { progress ->
                     scope.launch { exportProgress = progress }
                 }
                 val intent = if (withSummary) {
@@ -139,7 +138,7 @@ fun ReplayShareSheet(
                         .apply { clipData = ClipData.newUri(context.contentResolver, "Aurelis Replay", result.uri) }
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
-                if (includeAudio && result.audibleSections < result.totalSections) {
+                if (result.audibleSections < result.totalSections) {
                     coverage = result.audibleSections to result.totalSections
                     pendingShare = intent
                 } else sendReplay(intent)
@@ -169,23 +168,6 @@ fun ReplayShareSheet(
         )
     }
 
-    pendingVideo?.let { withSummary ->
-        AlertDialog(
-            onDismissRequest = { pendingVideo = null },
-            title = { Text(stringResource(R.string.replay2_video_audio_title)) },
-            text = { Text(stringResource(R.string.replay2_video_audio_description)) },
-            confirmButton = {
-                TextButton(onClick = { pendingVideo = null; shareVideo(withSummary, true) }) {
-                    Text(stringResource(R.string.replay2_video_audio_allowed))
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { pendingVideo = null; shareVideo(withSummary, false) }) {
-                    Text(stringResource(R.string.replay2_video_silent))
-                }
-            },
-        )
-    }
 
     LaunchedEffect(summary, page) {
         poster = runCatching { renderReplayPoster(context, summary, holder, memberSince, page) }
@@ -300,7 +282,7 @@ fun ReplayShareSheet(
             accent = true,
             enabled = !exporting,
             modifier = Modifier.fillMaxWidth(),
-        ) { pendingVideo = false }
+        ) { shareVideo(withSummary = false) }
         Spacer(Modifier.height(8.dp))
         ShareAction(
             label = stringResource(R.string.replay2_share_both),
@@ -308,7 +290,7 @@ fun ReplayShareSheet(
             accent = false,
             enabled = !exporting,
             modifier = Modifier.fillMaxWidth(),
-        ) { pendingVideo = true }
+        ) { shareVideo(withSummary = true) }
         if (exporting) {
             Spacer(Modifier.height(12.dp))
             LinearProgressIndicator(progress = { exportProgress / 100f }, modifier = Modifier.fillMaxWidth())

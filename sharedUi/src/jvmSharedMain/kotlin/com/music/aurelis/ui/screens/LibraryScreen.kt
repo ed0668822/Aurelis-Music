@@ -46,9 +46,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -84,7 +83,7 @@ import com.music.aurelis.ui.components.librarySkeleton
  * track's rating off (see MainViewModel's `likeStatuses`); it just isn't a
  * second place to browse it.
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(
     signedIn: Boolean,
@@ -143,7 +142,7 @@ fun LibraryScreen(
     ) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }.testTag("aurelis_library_list"),
+            modifier = Modifier.fillMaxSize().semantics { contentDescription = "aurelis_library_list" }.testTag("aurelis_library_list"),
             contentPadding = contentPadding,
         ) {
             if (showTitle) {

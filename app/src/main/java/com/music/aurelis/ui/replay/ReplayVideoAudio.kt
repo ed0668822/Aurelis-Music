@@ -39,7 +39,7 @@ internal fun replayAudioSegments(
         val track = tracks[page]
         val duration = page.durationMillis()
         val previous = result.lastOrNull()
-        if (previous != null && previous.track?.uri == track?.uri) {
+        if (previous != null && previous.track?.uri == track?.uri && previous.track?.startMs == track?.startMs) {
             result[result.lastIndex] = previous.copy(pages = previous.pages + page, durationMs = previous.durationMs + duration)
         } else {
             result += ReplayAudioSegment(track, listOf(page), position, duration)
@@ -81,7 +81,7 @@ internal fun encodeReplaySoundtrack(
             val body = frames(segment.durationMs)
             val tail = minOf(fadeFrames, totalFrames - offset - body).coerceAtLeast(0)
             val clip = try {
-                decodeClip(context, Uri.parse(track.uri), body + tail, checkCancelled)
+                decodeClip(context, Uri.parse(track.uri), body + tail, track.startMs, checkCancelled)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
@@ -116,6 +116,7 @@ private fun decodeClip(
     context: Context,
     uri: Uri,
     wantedFrames: Int,
+    startMs: Long,
     checkCancelled: () -> Unit,
 ): FloatArray? {
     if (uri.scheme != "content" && uri.scheme != "file") return null
@@ -129,7 +130,12 @@ private fun decodeClip(
         val source = extractor.getTrackFormat(track)
         val mime = source.getString(MediaFormat.KEY_MIME) ?: return null
         val durationUs = if (source.containsKey(MediaFormat.KEY_DURATION)) source.getLong(MediaFormat.KEY_DURATION) else 0L
-        val startUs = replayPreviewStartMs(durationUs / 1000L) * 1000L
+        val durationMs = durationUs / 1000L
+        val preferredStart = startMs.takeIf { it > 0L } ?: replayPreviewStartMs(durationMs)
+        val safeStart = if (durationMs > 0L) preferredStart.coerceAtMost(
+            (durationMs - REPLAY_PREVIEW_WINDOW_MS).coerceAtLeast(0L),
+        ) else preferredStart
+        val startUs = safeStart * 1000L
         extractor.selectTrack(track)
         extractor.seekTo(startUs, MediaExtractor.SEEK_TO_PREVIOUS_SYNC)
         val codec = MediaCodec.createDecoderByType(mime)

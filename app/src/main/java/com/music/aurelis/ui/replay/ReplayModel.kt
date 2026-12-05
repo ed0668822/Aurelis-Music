@@ -510,11 +510,14 @@ fun ReplaySummary.cards(context: Context): List<ReplayHeroCard> = buildList {
     }
 }
 
-/** One timeline shared by playback and exports. The full recap lasts 42 seconds. */
+/** One shorter timeline shared by playback and exports: 29.9 seconds at eight sections. */
 internal fun ReplayStoryPage.durationMillis(): Long = when (this) {
-    ReplayStoryPage.INTRO -> 3_000L
-    ReplayStoryPage.MINUTES, ReplayStoryPage.ALBUMS, ReplayStoryPage.GENRES -> 5_000L
-    else -> 6_000L
+    ReplayStoryPage.INTRO -> 2_400L
+    ReplayStoryPage.MINUTES -> 3_500L
+    ReplayStoryPage.SONGS, ReplayStoryPage.ARTISTS, ReplayStoryPage.ALBUMS, ReplayStoryPage.GENRES -> 4_000L
+    ReplayStoryPage.ANNUAL_MOMENTS -> 3_500L
+    ReplayStoryPage.SUMMARY -> 4_500L
+    ReplayStoryPage.HABITS, ReplayStoryPage.ANNUAL_MONTHS_FIRST, ReplayStoryPage.ANNUAL_MONTHS_SECOND -> 4_000L
 }
 
 internal fun ReplaySummary.replayPages(): List<ReplayStoryPage> = ReplayStoryPage.ordered.filter {
