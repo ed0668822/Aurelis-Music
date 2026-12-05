@@ -32,13 +32,14 @@ class PlaybackRouteIntelligenceTest {
             mapOf(
                 "innertubex" to ProviderRouteSnapshot(3, 0, 3_000.0),
                 "newpipe" to ProviderRouteSnapshot(3, 3, 350.0),
-                "unapproved-provider" to ProviderRouteSnapshot(100, 100, 1.0),
+                "source_addon" to ProviderRouteSnapshot(100, 100, 1.0),
             ),
         )
         val snapshot = PlaybackRouteIntelligence.detailedSnapshot()
         assertEquals(3, snapshot.getValue("innertubex").attempts)
         assertEquals(3, snapshot.getValue("newpipe").successes)
-        assertFalse("unapproved-provider" in snapshot)
+        // Restored source categories are valid learning keys, not a two-provider whitelist.
+        assertEquals(100, snapshot.getValue("source_addon").attempts)
         assertTrue(PlaybackRouteIntelligence.shouldPreferNewPipe())
     }
 
