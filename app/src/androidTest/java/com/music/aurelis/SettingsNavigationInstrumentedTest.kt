@@ -7,17 +7,10 @@ import android.content.res.Configuration
 import android.os.Bundle
 import android.os.SystemClock
 import android.view.accessibility.AccessibilityNodeInfo
+import android.graphics.Rect
+import android.view.MotionEvent
+import android.view.InputDevice
 import android.os.ParcelFileDescriptor
-import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.hasAnyAncestor
-import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.hasTestTag
-import androidx.compose.ui.test.hasText
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.hasClickAction
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -34,15 +27,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class SettingsNavigationInstrumentedTest {
-    @get:Rule
-    val compose = createEmptyComposeRule()
-
     @Test
     fun opensAndClosesSettingsWithLiquidGlass() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -66,10 +55,8 @@ class SettingsNavigationInstrumentedTest {
                     laterLabel = activity.getString(R.string.later)
                 }
                 repeat(3) {
-                    click(avatarLabel)
-                    await(closeLabel)
-                    SystemClock.sleep(550)
-                    click(closeLabel)
+                    navigate(avatarLabel) { findClickable(it, closeLabel) != null }
+                    navigate(closeLabel) { findClickable(it, avatarLabel) != null }
                 }
                 await(avatarLabel)
             }
@@ -114,8 +101,7 @@ class SettingsNavigationInstrumentedTest {
                     backLabel = activity.getString(R.string.back)
                 }
                 assertBundledArtifact()
-                click(avatarLabel)
-                await(closeLabel)
+                navigate(avatarLabel) { findClickable(it, closeLabel) != null }
                 val context = instrumentation.targetContext
                 val overview = context.getString(R.string.studio_refine_overview)
                 val activity = context.getString(R.string.activity)
@@ -213,15 +199,15 @@ class SettingsNavigationInstrumentedTest {
                 roundTrip(R.string.studio_panel_continue) { AppSettings.autoplay.value }
                 if (!AppSettings.autoplay.value) {
                     clickScrolling(context.getString(R.string.studio_panel_continue))
-                    instrumentation.waitForIdleSync()
-                    assertTrue(AppSettings.autoplay.value)
+
+                    awaitSwitchValue(context.getString(R.string.studio_panel_continue), true) { AppSettings.autoplay.value }
                 }
                 roundTrip(R.string.studio_panel_queue_tastes) { AppSettings.intelligenceAutoplay.value }
                 roundTrip(R.string.studio_panel_mix) { AppSettings.smartFadeEnabled.value }
                 if (AppSettings.autoplay.value != oldAutoplay) {
                     clickScrolling(context.getString(R.string.studio_panel_continue))
-                    instrumentation.waitForIdleSync()
-                    assertEquals(oldAutoplay, AppSettings.autoplay.value)
+
+                    awaitSwitchValue(context.getString(R.string.studio_panel_continue), oldAutoplay) { AppSettings.autoplay.value }
                 }
                 scenario.recreate()
                 awaitHeading(settings)
@@ -335,27 +321,12 @@ class SettingsNavigationInstrumentedTest {
                     localMusicLabel = activity.getString(R.string.local_music)
                     laterLabel = activity.getString(R.string.later)
                 }
-                click(libraryLabel)
-                val list = compose.onNode(hasTestTag("aurelis_library_list"))
-                compose.waitUntil(timeoutMillis = 15_000) {
-                    compose.onAllNodes(hasTestTag("aurelis_library_list"))
-                        .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+                navigate(libraryLabel) { findTagged(it, "aurelis_library_list") != null }
+                searchContent("aurelis_library_list", localMusicLabel, "heading") { root ->
+                    hasHeading(root, localMusicLabel)
                 }
-                list.performScrollToNode(hasText(localMusicLabel))
-                compose.onNode(hasText(localMusicLabel) and hasAnyAncestor(hasTestTag("aurelis_library_list")), useUnmergedTree = true)
-                    .assertIsDisplayed()
-                // Keep the real accessibility-heading and no-second-search requirements.
-                val automation = instrumentation.uiAutomation
-                val deadline = SystemClock.uptimeMillis() + 5_000L
-                do {
-                    val root = automation.rootInActiveWindow
-                    if (hasHeading(root, localMusicLabel)) {
-                        assertFalse(findEditable(root) != null)
-                        return@use
-                    }
-                    SystemClock.sleep(100L)
-                } while (SystemClock.uptimeMillis() < deadline)
-                throw AssertionError("No '$localMusicLabel' heading inside the Library tab after scrolling its own list")
+                val root = instrumentation.uiAutomation.rootInActiveWindow
+                assertFalse("Library must not contain a second search field", findEditable(root) != null)
             }
         } finally {
             instrumentation.runOnMainSync {
@@ -371,11 +342,65 @@ class SettingsNavigationInstrumentedTest {
             (0 until node.childCount).any { hasHeading(node.getChild(it), label) }
     }
 
-    private fun scrollForward(node: AccessibilityNodeInfo?): Boolean {
-        if (node == null || !node.isVisibleToUser) return false
-        val scroll = AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD
-        if (node.actionList.contains(scroll) && node.performAction(scroll.id)) return true
-        return (0 until node.childCount).any { scrollForward(node.getChild(it)) }
+    private fun findTagged(node: AccessibilityNodeInfo?, tag: String): AccessibilityNodeInfo? {
+        if (node == null || !node.isVisibleToUser) return null
+        val id = node.viewIdResourceName
+        if (id == tag || id?.endsWith("/$tag") == true) return node
+        for (index in 0 until node.childCount) {
+            findTagged(node.getChild(index), tag)?.let { return it }
+        }
+        return null
+    }
+
+    private fun findScrollContainer(node: AccessibilityNodeInfo?, action: Int): AccessibilityNodeInfo? {
+        if (node == null || !node.isVisibleToUser) return null
+        if (node.actionList.any { it.id == action }) return node
+        for (index in 0 until node.childCount) {
+            findScrollContainer(node.getChild(index), action)?.let { return it }
+        }
+        return null
+    }
+
+    private fun touch(node: AccessibilityNodeInfo): Boolean {
+        val bounds = Rect()
+        node.getBoundsInScreen(bounds)
+        if (bounds.isEmpty) return false
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val down = SystemClock.uptimeMillis()
+        fun inject(action: Int): Boolean {
+            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action,
+                bounds.exactCenterX(), bounds.exactCenterY(), 0)
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            return try { automation.injectInputEvent(event, true) } finally { event.recycle() }
+        }
+        return inject(MotionEvent.ACTION_DOWN) && inject(MotionEvent.ACTION_UP)
+    }
+
+    /** Retry only until the actual destination is visible, not until an action reports success. */
+    private fun navigate(label: String, arrived: (AccessibilityNodeInfo?) -> Boolean) {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val deadline = SystemClock.uptimeMillis() + 20_000L
+        var lastTap = 0L
+        do {
+            val root = automation.rootInActiveWindow
+            if (arrived(root)) return
+            val later = findClickable(root, laterLabel)
+            if (later != null) later.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            else if (SystemClock.uptimeMillis() - lastTap >= 1_200L) {
+                findClickable(root, label)?.let { node ->
+                    if (!touch(node)) node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+                    lastTap = SystemClock.uptimeMillis()
+                }
+            }
+            SystemClock.sleep(150L)
+        } while (SystemClock.uptimeMillis() < deadline)
+        throw AssertionError("Navigation from '$label' did not reach the destination. Screen: ${screenLabels(automation.rootInActiveWindow)}")
+    }
+
+    private fun screenLabels(node: AccessibilityNodeInfo?): List<String> {
+        if (node == null || !node.isVisibleToUser) return emptyList()
+        return (listOfNotNull(node.text?.toString(), node.contentDescription?.toString(), node.viewIdResourceName) +
+            (0 until node.childCount).flatMap { screenLabels(node.getChild(it)) }).distinct().take(80)
     }
 
     private fun assertBundledArtifact() {
@@ -412,7 +437,7 @@ class SettingsNavigationInstrumentedTest {
     // remains available to the workflow even if Gradle removes the test APK.
     private fun captureStudio(name: String) {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+
         SystemClock.sleep(350)
         val directory = automation.executeShellCommand("mkdir -p /data/local/tmp/aurelis-studio")
         ParcelFileDescriptor.AutoCloseInputStream(directory).use { it.readBytes() }
@@ -438,7 +463,7 @@ class SettingsNavigationInstrumentedTest {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val deadline = SystemClock.uptimeMillis() + 5_000L
         do {
-            instrumentation.waitForIdleSync()
+
             val node = findClickable(instrumentation.uiAutomation.rootInActiveWindow, label)
             if (current() == expected && node?.isCheckable == true && node.isChecked == expected) return
             SystemClock.sleep(100)
@@ -451,28 +476,42 @@ class SettingsNavigationInstrumentedTest {
         searchStudioContent(label, "text") { root -> hasText(root, label) }
     }
 
-    // The Studio uses a composed, non-lazy Column. Locate its real semantics
-    // node even when clipped, then request BringIntoView via Compose rather
-    // than depending on shell swipes or accessibility viewport bounds.
+    // Use the actual accessibility scroll action on the intended container.
+    // Global Compose/Espresso idleness is not a prerequisite: animated glass
+    // and live resource telemetry may keep the recomposer active.
     private fun searchStudioContent(
         label: String, kind: String, match: (AccessibilityNodeInfo?) -> Boolean,
+    ) = searchContent("aurelis_studio_scroll", label, kind, match)
+
+    private fun searchContent(
+        tag: String, label: String, kind: String, match: (AccessibilityNodeInfo?) -> Boolean,
     ) {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val matcher = (hasText(label) or hasContentDescription(label)) and
-            hasAnyAncestor(hasTestTag("aurelis_studio_scroll"))
-        val targets = compose.onAllNodes(matcher, useUnmergedTree = true)
-        compose.waitUntil(timeoutMillis = 10_000) {
-            targets.fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
-        }
-        val target = targets[0]
-        target.performScrollTo()
-        target.assertIsDisplayed()
-        val deadline = SystemClock.uptimeMillis() + 5_000L
+        val deadline = SystemClock.uptimeMillis() + 25_000L
+        var forward = false
         do {
-            if (match(automation.rootInActiveWindow)) return
-            SystemClock.sleep(100)
+            val root = automation.rootInActiveWindow
+            val container = findTagged(root, tag)
+            if (container != null) {
+                if (match(container)) return
+                val action = if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+                val scroller = findScrollContainer(container, action)
+                val moved = scroller?.performAction(action) == true
+                if (!moved) {
+                    if (!forward) forward = true
+                    else {
+                        // Recheck at the end after the final layout; never treat reaching
+                        // the end as a successful assertion.
+                        SystemClock.sleep(350L)
+                        val end = findTagged(automation.rootInActiveWindow, tag)
+                        if (match(end)) return
+                        forward = false
+                    }
+                }
+            }
+            SystemClock.sleep(300L)
         } while (SystemClock.uptimeMillis() < deadline)
-        throw AssertionError("No visible $kind labelled '$label' after Compose scroll")
+        throw AssertionError("No visible $kind labelled '$label' in '$tag'. Screen: ${screenLabels(automation.rootInActiveWindow)}")
     }
 
     private fun awaitHeading(label: String) {
@@ -545,26 +584,14 @@ class SettingsNavigationInstrumentedTest {
             val root = automation.rootInActiveWindow
             // The optional update prompt can appear on a clean launch outside CI.
             if (findClickable(root, laterLabel)?.performAction(AccessibilityNodeInfo.ACTION_CLICK) != true) {
-                // For the profile and navigation buttons, Compose exposes the actual
-                // click action even while the platform accessibility tree is settling.
-                // Check that the node is visible and use its real click semantics.
-                val buttons = compose.onAllNodes(hasContentDescription(label) and hasClickAction())
-                val count = buttons.fetchSemanticsNodes(atLeastOneRootRequired = false).size
-                if (count == 1) {
-                    val acted = runCatching {
-                        buttons[0].assertIsDisplayed()
-                        if (click) buttons[0].performClick()
-                    }.isSuccess
-                    if (acted) return
-                }
                 val target = findClickable(root, label)
                 if (target != null &&
-                    (!click || target.performAction(AccessibilityNodeInfo.ACTION_CLICK))
+                    (!click || target.performAction(AccessibilityNodeInfo.ACTION_CLICK) || touch(target))
                 ) return
             }
             SystemClock.sleep(150)
         } while (SystemClock.uptimeMillis() < deadline)
-        throw AssertionError("No visible, clickable control labelled '$label'")
+        throw AssertionError("No visible, clickable control labelled '$label'. Screen: ${screenLabels(automation.rootInActiveWindow)}")
     }
 
     private fun findClickable(node: AccessibilityNodeInfo?, label: String): AccessibilityNodeInfo? {
