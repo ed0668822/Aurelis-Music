@@ -13,4 +13,10 @@
     <string name="asi_pilot_export">Exportar borrador local</string>
     <string name="asi_pilot_clear">Borrar aprendizaje y borradores de ASI</string>
     <string name="asi_pilot_confirm">¿Borrar las experiencias y los borradores de ASI guardados en este dispositivo?</string>
+    <string name="asi_route_stats_title">Rendimiento de rutas de proveedores</string>
+    <string name="asi_route_innertubex">InnerTubeX</string>
+    <string name="asi_route_newpipe">NewPipe</string>
+    <string name="asi_route_no_samples">Aún no hay intentos completados</string>
+    <string name="asi_route_success_rate">Intentos exitosos: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">La latencia es un promedio móvil exponencial (EWMA), no una estimación garantizada de la próxima reproducción.</string>
 </resources>
