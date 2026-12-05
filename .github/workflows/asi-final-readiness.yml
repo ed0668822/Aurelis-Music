@@ -4,6 +4,9 @@ on:
     branches: [main]
     paths:
       - 'stream-intelligence/**'
+      - 'docs/asi/protected-baseline.tsv'
+      - 'docs/asi/protected-reviewed.tsv'
+      - 'stream-intelligence/tools/final_readiness.py'
       - 'app/src/main/java/com/music/aurelis/ui/screens/StreamIntelligenceStatusCard.kt'
       - 'app/src/main/java/com/music/aurelis/ui/screens/IntelligenceSettingsContent.kt'
       - 'app/src/main/res/**/strings_asi.xml'
