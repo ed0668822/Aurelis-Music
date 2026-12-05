@@ -157,12 +157,14 @@ class SettingsNavigationInstrumentedTest {
                     assertTrue(automation.setRotation(UiAutomation.ROTATION_FREEZE_90))
                     awaitOrientation(scenario, Configuration.ORIENTATION_LANDSCAPE)
                     awaitHeading(activity)
-                    click(tastes)
-                    awaitHeading(tastes)
+                    // StudioMemoryExplorer is hosted by the Settings/Preferences
+                    // page, not by the Profile (TASTES) destination.
+                    click(settings)
+                    awaitHeading(settings)
                     clickScrolling(reviewTastes)
                     awaitText(reviewTastes)
                     click(closeLabel)
-                    awaitHeading(tastes)
+                    awaitHeading(settings)
                 } finally {
                     try {
                         assertTrue(automation.setRotation(UiAutomation.ROTATION_FREEZE_0))
@@ -171,7 +173,7 @@ class SettingsNavigationInstrumentedTest {
                         automation.setRotation(UiAutomation.ROTATION_UNFREEZE)
                     }
                 }
-                awaitHeading(tastes)
+                awaitHeading(settings)
                 click(overview)
                 awaitHeading(overview)
                 clickSwitchScrolling(personalization, false)
