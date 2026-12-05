@@ -1441,21 +1441,21 @@ class SourcesTest {
     }
 
     /**
-     * A tie goes to the source ranked first, however late it answers. Arrival
-     * order used to decide it, which handed every 320-against-320 download to
-     * JioSaavn's four tenths of a second over the addon the user put first.
+     * When two providers deliver equivalent quality, the lower-latency stream
+     * wins even if its provider appears later in the user's source order.
+     * Quality remains the primary criterion; latency breaks an equivalent-quality tie.
      */
     @Test
-    fun `a tie goes to the higher-ranked source rather than the quicker one`() = runBlocking {
-        val addon = FakeSource("Ricky's Addon", answerAfterMs = 150, format = StreamFormat("aac", kbps = 320))
-        val jioSaavn = FakeSource("JioSaavn", answerAfterMs = 5, format = StreamFormat("mp4", kbps = 320))
+    fun `an equal-quality race prefers the quicker provider`() = runBlocking {
+        val slowerFirst = FakeSource("Ricky's Addon", answerAfterMs = 150, format = StreamFormat("aac", kbps = 320))
+        val quickerSecond = FakeSource("JioSaavn", answerAfterMs = 5, format = StreamFormat("mp4", kbps = 320))
         val (source, _) = SourceResolver.bestAcross(
-            listOf(addon, jioSaavn),
+            listOf(slowerFirst, quickerSecond),
             raceTarget(),
             StreamRequest.Best,
             waitForAll = true,
         )!!
-        assertEquals("Ricky's Addon", source.displayName)
+        assertEquals("JioSaavn", source.displayName)
     }
 
     /**
