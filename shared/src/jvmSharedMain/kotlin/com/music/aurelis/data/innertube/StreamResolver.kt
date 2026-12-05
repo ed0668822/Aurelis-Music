@@ -539,7 +539,11 @@ object StreamResolver {
             return timed("$videoId newPipeStream") { newPipeStream(videoId, select = ::pickForQuality) }
         }
 
-        val preferAlternate = preferNewPipe(videoId) || PlaybackRouteIntelligence.shouldPreferNewPipe()
+        val learnedAlternate = PlaybackRouteIntelligence.shouldPreferNewPipe()
+        val preferAlternate = preferNewPipe(videoId) || learnedAlternate
+        if (learnedAlternate && !preferNewPipe(videoId)) {
+            TrackLog.d(TAG, "ASI route advisor prefers NewPipe from observed reliability and latency")
+        }
         if (!preferAlternate) {
             // Ordinary playback must not spend several sequential client walks before
             // the alternate gets a chance. Keep the full walk for genuine recovery.
@@ -588,7 +592,11 @@ object StreamResolver {
             TrackLog.w(TAG, "Alternate resolver failed for $videoId; restoring full resolution: ${e.javaClass.simpleName}")
         }
 
+        val recoveryStartedAt = MonotonicClock.nowMs()
         val recovered = timed("$videoId InnerTubeX recovery") { innerTubeXStreamAllowingUploads(videoId) }
+        PlaybackRouteIntelligence.record(
+            "innertubex", MonotonicClock.nowMs() - recoveryStartedAt, recovered != null,
+        )
         if (recovered != null) return playableInnerTube(videoId, recovered)
         // Preserve content restriction handling and the existing bounded retry policy.
         if (permanentReason(alternateFailure) != null) throw alternateFailure
