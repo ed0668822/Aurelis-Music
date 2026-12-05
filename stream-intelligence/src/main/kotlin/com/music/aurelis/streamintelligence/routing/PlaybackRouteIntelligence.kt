@@ -56,7 +56,7 @@ object PlaybackRouteIntelligence {
         publishSnapshot()
     }
 
-    /** Restores only the two known providers and rejects malformed or unbounded values. */
+    /** Restores bounded aggregate stats for known route IDs and source categories. */
     @Synchronized
     fun restore(snapshot: Map<String, ProviderRouteSnapshot>) {
         if (stats.isNotEmpty()) return
@@ -88,10 +88,6 @@ object PlaybackRouteIntelligence {
         val primary = stats[INNERTUBEX] ?: return false
         val alternate = stats[NEWPIPE] ?: return false
         if (primary.attempts < 2 || alternate.attempts < 2) return false
-        val primaryReliability = (primary.successes + 1.0) / (primary.attempts + 2.0)
-        val alternateReliability = (alternate.successes + 1.0) / (alternate.attempts + 2.0)
-        val primarySpeed = 1.0 - (primary.latencyEwmaMs / 5_000.0).coerceIn(0.0, 1.0)
-        val alternateSpeed = 1.0 - (alternate.latencyEwmaMs / 5_000.0).coerceIn(0.0, 1.0)
         val primaryScore = score(INNERTUBEX)
         val alternateScore = score(NEWPIPE)
         return alternateScore > primaryScore + 0.08
