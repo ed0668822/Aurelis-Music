@@ -13,4 +13,8 @@
     <string name="asi_pilot_export">导出本地草稿</string>
     <string name="asi_pilot_clear">清除 ASI 学习数据和草稿</string>
     <string name="asi_pilot_confirm">要清除保存在此设备上的 ASI 经验和草稿吗？</string>
+    <string name="asi_route_stats_title">提供商路由性能</string>
+    <string name="asi_route_no_samples">尚无已完成的尝试</string>
+    <string name="asi_route_success_rate">成功尝试次数：%1$s / %2$s</string>
+    <string name="asi_route_ewma_note">延迟是指数加权移动平均值（EWMA），并非对下一次播放的保证预测。</string>
 </resources>
