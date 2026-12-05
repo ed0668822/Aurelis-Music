@@ -69,7 +69,10 @@ object AndroidStreamHooks {
         val prefs = app.getSharedPreferences("innertubex_player_config", Context.MODE_PRIVATE)
         // Aggregate provider health only: no track IDs, account identifiers, or playback history.
         val routePrefs = app.getSharedPreferences("asi_route_stats_v1", Context.MODE_PRIVATE)
-        val restoredRoutes = listOf("innertubex", "newpipe").mapNotNull { providerId ->
+        val restoredProviderIds = (listOf("innertubex", "newpipe") +
+            routePrefs.all.keys.filter { it.endsWith(".attempts") }.map { it.removeSuffix(".attempts") })
+            .distinct()
+        val restoredRoutes = restoredProviderIds.mapNotNull { providerId ->
             val prefix = "$providerId."
             val attempts = routePrefs.getInt(prefix + "attempts", 0)
             if (attempts <= 0) return@mapNotNull null
@@ -87,7 +90,10 @@ object AndroidStreamHooks {
         PlaybackRouteIntelligence.restore(restoredRoutes)
         PlaybackRouteIntelligence.onSnapshot = { snapshot ->
             val editor = routePrefs.edit()
-            listOf("innertubex", "newpipe").forEach { providerId ->
+            val persistedProviderIds = (snapshot.keys + routePrefs.all.keys
+                .filter { it.endsWith(".attempts") }
+                .map { it.removeSuffix(".attempts") }).distinct()
+            persistedProviderIds.forEach { providerId ->
                 val prefix = "$providerId."
                 val value = snapshot[providerId]
                 if (value == null) {
