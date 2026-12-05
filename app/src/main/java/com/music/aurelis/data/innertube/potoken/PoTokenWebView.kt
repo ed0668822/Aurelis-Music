@@ -205,7 +205,7 @@ class PoTokenWebView private constructor(
      */
     @JavascriptInterface
     fun onRunBotguardResult(botguardResponse: String) {
-        TrackLog.d(TAG, "botguardResponse: $botguardResponse")
+        // Never log BotGuard challenge output: it is sensitive anti-abuse material.
         makeBotguardServiceRequest(
             "https://www.youtube.com/api/jnn/v1/GenerateIT",
             "[ \"$REQUEST_KEY\", \"$botguardResponse\" ]",
