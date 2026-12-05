@@ -23,6 +23,8 @@ internal object IntelligenceCore {
     val decisionActivity = decisions.asStateFlow()
 
     fun decided(worker: IntelligenceWorker, mode: DecisionMode) {
+        // Every lane reports here, so this is the one place that connects them all to Fusion Core.
+        com.music.aurelis.fusion.AndroidFusionCore.consult(worker)
         decisions.update { previous ->
             val modes = previous[worker].orEmpty()
             val count = modes[mode] ?: 0L

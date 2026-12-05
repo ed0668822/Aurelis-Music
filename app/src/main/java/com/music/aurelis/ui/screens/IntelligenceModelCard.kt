@@ -249,7 +249,7 @@ internal fun StudioAuditPanel(reduceMotion: Boolean, initiallyExpanded: Boolean 
             processing || onnx.checking -> R.string.testing
             onnx.initializationFailure != null -> R.string.failed
             onnx.sessionReady -> R.string.studio_refine_ready
-            packageState.verifiedCurrent -> R.string.status_idle
+            packageState.verifiedCurrent -> R.string.studio_refine_verified
             else -> R.string.song_info_unavailable
         }
         SettingsRow(title = stringResource(R.string.studio_aip_onnx_session),
@@ -503,7 +503,7 @@ internal fun StudioResourcePanel(visible: Boolean, reduceMotion: Boolean = true)
         }
         SettingsGroup(header = stringResource(R.string.intelligence_studio_engine_status)) {
             SettingsRow(title = stringResource(R.string.studio_refine_fusion),
-                value = stringResource(if (processing) R.string.studio_refine_processing else R.string.status_idle))
+                value = stringResource(if (processing) R.string.studio_refine_processing else R.string.studio_refine_ready))
             RowDivider()
             SettingsRow(title = stringResource(R.string.studio_refine_fusion_duration), value = inMilliseconds(duration))
             RowDivider()

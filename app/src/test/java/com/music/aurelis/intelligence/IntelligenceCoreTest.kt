@@ -16,4 +16,15 @@ class IntelligenceCoreTest {
             assertEquals((before[worker] ?: 0L) + 2L, after.getValue(worker))
         }
     }
+
+    @Test
+    fun decisionLanesStillCountWhenFusionCoreHasNoContext() {
+        val before = IntelligenceCore.decisionActivity.value
+        IntelligenceWorker.entries.forEach { IntelligenceCore.decided(it, DecisionMode.RULES) }
+        val after = IntelligenceCore.decisionActivity.value
+        IntelligenceWorker.entries.forEach { worker ->
+            val previous = before[worker]?.get(DecisionMode.RULES) ?: 0L
+            assertEquals(previous + 1L, after.getValue(worker).getValue(DecisionMode.RULES))
+        }
+    }
 }
