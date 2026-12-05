@@ -5,12 +5,20 @@ package com.music.aurelis.streamintelligence.routing
 
 import java.util.concurrent.ConcurrentHashMap
 
+/** Aggregate counters only; deliberately contains no track, account, or session identifiers. */
+data class ProviderRouteSnapshot(
+    val attempts: Int,
+    val successes: Int,
+    val latencyEwmaMs: Double,
+)
+
 /**
  * In-process contextual route advisor for the two already-integrated playback paths.
  *
  * It never discovers or authorizes providers. It only learns from completed resolver
  * attempts and may reorder the existing InnerTubeX/NewPipe choice. A cold start keeps
- * the conventional InnerTubeX-first policy.
+ * the conventional InnerTubeX-first policy. The Android host may restore and persist
+ * aggregate counters through [onSnapshot].
  */
 object PlaybackRouteIntelligence {
     private data class Stats(
@@ -23,18 +31,38 @@ object PlaybackRouteIntelligence {
     private const val INNERTUBEX = "innertubex"
     private const val NEWPIPE = "newpipe"
 
+    /** Called after a completed attempt; the payload is aggregate and safe to persist. */
+    @Volatile
+    var onSnapshot: ((Map<String, ProviderRouteSnapshot>) -> Unit)? = null
+
     @Synchronized
     fun record(providerId: String, elapsedMs: Long, success: Boolean) {
         if (providerId != INNERTUBEX && providerId != NEWPIPE) return
         val sample = stats.getOrPut(providerId) { Stats() }
-        sample.attempts++
-        if (success) sample.successes++
-        val latency = elapsedMs.coerceAtLeast(0).toDouble()
+        sample.attempts = (sample.attempts + 1).coerceAtMost(MAX_COUNTER)
+        if (success) sample.successes = (sample.successes + 1).coerceAtMost(sample.attempts)
+        val latency = elapsedMs.coerceAtLeast(0).toDouble().coerceAtMost(MAX_LATENCY_MS)
         sample.latencyEwmaMs = if (sample.attempts == 1) latency
             else sample.latencyEwmaMs * 0.7 + latency * 0.3
+        onSnapshot?.invoke(detailedSnapshot())
+    }
+
+    /** Restores only the two known providers and rejects malformed or unbounded values. */
+    @Synchronized
+    fun restore(snapshot: Map<String, ProviderRouteSnapshot>) {
+        if (stats.isNotEmpty()) return
+        listOf(INNERTUBEX, NEWPIPE).forEach { providerId ->
+            val value = snapshot[providerId] ?: return@forEach
+            val attempts = value.attempts.coerceIn(0, MAX_COUNTER)
+            val successes = value.successes.coerceIn(0, attempts)
+            val latency = value.latencyEwmaMs.takeIf { it.isFinite() && it >= 0.0 }
+                ?.coerceAtMost(MAX_LATENCY_MS) ?: 0.0
+            if (attempts > 0) stats[providerId] = Stats(attempts, successes, latency)
+        }
     }
 
     /** True only after both routes have evidence and NewPipe is materially better. */
+    @Synchronized
     fun shouldPreferNewPipe(): Boolean {
         val primary = stats[INNERTUBEX] ?: return false
         val alternate = stats[NEWPIPE] ?: return false
@@ -51,7 +79,19 @@ object PlaybackRouteIntelligence {
     @Synchronized
     fun reset() {
         stats.clear()
+        onSnapshot?.invoke(emptyMap())
     }
 
+    /** Backwards-compatible attempt-count snapshot. */
+    @Synchronized
     fun snapshot(): Map<String, Int> = stats.mapValues { (_, value) -> value.attempts }
+
+    @Synchronized
+    fun detailedSnapshot(): Map<String, ProviderRouteSnapshot> =
+        stats.mapValues { (_, value) ->
+            ProviderRouteSnapshot(value.attempts, value.successes, value.latencyEwmaMs)
+        }
+
+    private const val MAX_COUNTER = 1_000_000
+    private const val MAX_LATENCY_MS = 600_000.0
 }
