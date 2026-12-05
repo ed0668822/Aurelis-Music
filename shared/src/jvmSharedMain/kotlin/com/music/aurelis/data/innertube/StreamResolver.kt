@@ -534,9 +534,38 @@ object StreamResolver {
     private suspend fun resolvePlaybackRoute(videoId: String): Stream {
         // A generic extractor cannot replace the authenticated quality or upload path.
         if (premiumAudio() || UploadedTracks.contains(videoId)) {
-            val found = timed("$videoId InnerTubeX") { innerTubeXStreamAllowingUploads(videoId) }
+            // WEB_REMIX without BotGuard is predictably refused for streaming URLs.
+            // Skip it on this entitlement-sensitive route instead of spending a full
+            // extraction + CDN probe before trying the PO-token-capable client.
+            val primaryStartedAt = MonotonicClock.nowMs()
+            val found = timed("$videoId InnerTubeX premium/upload") {
+                innerTubeXStreamAllowingUploads(
+                    videoId,
+                    initialSkipClients = setOf("WEB_REMIX__nopo"),
+                )
+            }
+            PlaybackRouteIntelligence.record(
+                "innertubex", MonotonicClock.nowMs() - primaryStartedAt, found != null,
+                found?.kbps ?: 0,
+            )
             if (found != null) return playableInnerTube(videoId, found)
-            return timed("$videoId newPipeStream") { newPipeStream(videoId, select = ::pickForQuality) }
+            val alternateStartedAt = MonotonicClock.nowMs()
+            return try {
+                timed("$videoId newPipeStream premium/upload") {
+                    newPipeStream(videoId, select = ::pickForQuality)
+                }.also { stream ->
+                    PlaybackRouteIntelligence.record(
+                        "newpipe", MonotonicClock.nowMs() - alternateStartedAt, true, stream.kbps,
+                    )
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                PlaybackRouteIntelligence.record(
+                    "newpipe", MonotonicClock.nowMs() - alternateStartedAt, false,
+                )
+                throw e
+            }
         }
 
         val learnedAlternate = PlaybackRouteIntelligence.shouldPreferNewPipe()
@@ -559,6 +588,7 @@ object StreamResolver {
             }
             PlaybackRouteIntelligence.record(
                 "innertubex", MonotonicClock.nowMs() - primaryStartedAt, found != null,
+                found?.kbps ?: 0,
             )
             if (found != null) {
                 preferNewPipeUntil = 0L
@@ -576,7 +606,7 @@ object StreamResolver {
                 newPipeStream(videoId, attempts = 1, select = ::pickForQuality)
             }
             PlaybackRouteIntelligence.record(
-                "newpipe", MonotonicClock.nowMs() - alternateStartedAt, true,
+                "newpipe", MonotonicClock.nowMs() - alternateStartedAt, true, found.kbps,
             )
             // Only a fallback after an actual InnerTubeX failure opens the global
             // preference; alternate-first successes do not extend it indefinitely.
@@ -585,7 +615,9 @@ object StreamResolver {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            PlaybackRouteIntelligence.record("newpipe", 0L, false)
+            PlaybackRouteIntelligence.record(
+                "newpipe", MonotonicClock.nowMs() - alternateStartedAt, false,
+            )
             alternateFailure = e
             preferNewPipeUntil = 0L
             newPipePreferredTracks.remove(videoId)
@@ -618,8 +650,9 @@ object StreamResolver {
         playRefusedUpload: Boolean = false,
         attempts: Int = INNERTUBEX_ATTEMPTS,
         deadlineMs: Long? = null,
+        initialSkipClients: Set<String> = emptySet(),
     ): Stream? {
-        val skip = mutableSetOf<String>()
+        val skip = initialSkipClients.toMutableSet()
         repeat(attempts) { attempt ->
             val found = try {
                 InnerTubeXResolver.extract(videoId, maxKbps, skip, requireM4a, uploaded, premiumAudio())
@@ -692,18 +725,27 @@ object StreamResolver {
         videoId: String,
         maxKbps: Int = maxKbps(),
         requireM4a: Boolean = false,
+        initialSkipClients: Set<String> = emptySet(),
     ): Stream? {
         val known = UploadedTracks.contains(videoId)
         if (known) {
-            innerTubeXStream(videoId, maxKbps, requireM4a, uploaded = true, playRefusedUpload = true)
-                ?.let { return it }
+            innerTubeXStream(
+                videoId, maxKbps, requireM4a, uploaded = true, playRefusedUpload = true,
+                initialSkipClients = initialSkipClients,
+            )?.let { return it }
             TrackLog.w(TAG, "$videoId is marked as an upload but did not resolve as one; trying an ordinary ask")
-            return innerTubeXStream(videoId, maxKbps, requireM4a, uploaded = false, escalateToUpload = false)
+            return innerTubeXStream(
+                videoId, maxKbps, requireM4a, uploaded = false, escalateToUpload = false,
+                initialSkipClients = initialSkipClients,
+            )
         }
         // A CDN refusal is not evidence that the listener owns an upload.
         // Keep the verified upload path for known uploads only; avoid a speculative
         // second network walk for ordinary catalogue tracks.
-        return innerTubeXStream(videoId, maxKbps, requireM4a, escalateToUpload = false)
+        return innerTubeXStream(
+            videoId, maxKbps, requireM4a, escalateToUpload = false,
+            initialSkipClients = initialSkipClients,
+        )
     }
 
     /** The headers a media fetch for [url] must carry to match whoever minted it. */
