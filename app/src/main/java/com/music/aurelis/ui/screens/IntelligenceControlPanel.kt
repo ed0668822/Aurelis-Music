@@ -38,6 +38,7 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.*
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -127,6 +128,8 @@ import com.music.aurelis.intelligence.IntelligenceCore
 import com.music.aurelis.intelligence.IntelligenceComputeBudget
 import com.music.aurelis.intelligence.IntelligencePerformanceMode
 import com.music.aurelis.streamintelligence.android.AsiDiagnostics
+import com.music.aurelis.streamintelligence.routing.PlaybackRouteIntelligence
+import com.music.aurelis.streamintelligence.routing.ProviderRouteSnapshot
 import com.music.aurelis.fusion.AndroidFusionCore
 import com.music.aurelis.intelligence.IntelligenceSnapshot
 import com.music.aurelis.intelligence.IntelligenceWorker
@@ -244,6 +247,12 @@ internal fun IntelligenceActivityPanel(
     LaunchedEffect(context.applicationContext) { AsiDiagnostics.initialize(context.applicationContext) }
     val stream by AsiDiagnostics.state.collectAsStateWithLifecycle()
     val streamNumber = NumberFormat.getIntegerInstance(LocalConfiguration.current.locales[0])
+    val routeStats = remember { mutableStateOf(PlaybackRouteIntelligence.detailedSnapshot()) }
+    DisposableEffect(Unit) {
+        val observer: (Map<String, ProviderRouteSnapshot>) -> Unit = { routeStats.value = it }
+        PlaybackRouteIntelligence.addObserver(observer)
+        onDispose { PlaybackRouteIntelligence.removeObserver(observer) }
+    }
     V2Panel {
         V2Heading("Stream Intelligence", Icons.Rounded.GraphicEq)
         if (stream.enabled) {
@@ -252,6 +261,33 @@ internal fun IntelligenceActivityPanel(
             V2Caption(stringResource(R.string.asi_error_events, streamNumber.format(stream.playbackErrors)))
             V2Caption(stringResource(R.string.asi_session_only))
         } else V2Caption(stringResource(R.string.asi_diagnostics_off))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        V2Caption(stringResource(R.string.asi_route_stats_title))
+        listOf("innertubex", "newpipe").forEach { providerId ->
+            val stats = routeStats.value[providerId]
+            val label = stringResource(if (providerId == "innertubex") R.string.asi_route_innertubex else R.string.asi_route_newpipe)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                    V2Caption(
+                        if (stats == null) stringResource(R.string.asi_route_no_samples)
+                        else stringResource(
+                            R.string.asi_route_success_rate,
+                            streamNumber.format(stats.successes),
+                            streamNumber.format(stats.attempts),
+                        ),
+                    )
+                }
+                Text(
+                    stats?.latencyEwmaMs?.takeIf { stats.attempts > 0 }?.let {
+                        stringResource(R.string.studio_refine_milliseconds, NumberFormat.getNumberInstance(LocalConfiguration.current.locales[0]).format(it))
+                    } ?: "—",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+        V2Caption(stringResource(R.string.asi_route_ewma_note))
     }
     V2Panel {
         V2Caption(stringResource(R.string.studio_v2_intelligent_actions_session))
