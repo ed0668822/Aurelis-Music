@@ -240,7 +240,7 @@ fun ReplayStories(
             scope.launch { progress.snapTo(1f) }
             return
         }
-        goTo(currentPage + if (forward) 1 else -1, animate = true)
+        goTo(currentPage + if (forward) 1 else -1, animate = false)
     }
 
     var timerPage by remember { mutableStateOf(-1) }
@@ -327,9 +327,9 @@ fun ReplayStories(
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     ReplayControl(Icons.Rounded.Replay, stringResource(R.string.replay2_restart)) {
-                        manuallyPaused = false; goTo(0, true)
+                        manuallyPaused = false; goTo(0, false)
                     }
-                    ReplayControl(Icons.Rounded.SkipPrevious, stringResource(R.string.replay2_previous)) { goTo(current - 1, true) }
+                    ReplayControl(Icons.Rounded.SkipPrevious, stringResource(R.string.replay2_previous)) { goTo(current - 1, false) }
                     ReplayControl(if (manuallyPaused || finished) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
                         stringResource(if (manuallyPaused || finished) R.string.play else R.string.pause), primary = true) {
                         if (finished) { manuallyPaused = false; goTo(0, true) }
