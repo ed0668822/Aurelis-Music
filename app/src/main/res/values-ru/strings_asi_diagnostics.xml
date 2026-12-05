@@ -13,4 +13,8 @@
     <string name="asi_pilot_export">Экспорт локального черновика</string>
     <string name="asi_pilot_clear">Очистить данные обучения и черновики ASI</string>
     <string name="asi_pilot_confirm">Удалить опыт и черновики ASI на этом устройстве?</string>
+    <string name="asi_route_stats_title">Производительность маршрутов поставщиков</string>
+    <string name="asi_route_no_samples">Пока нет завершённых попыток</string>
+    <string name="asi_route_success_rate">Успешные попытки: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">Задержка — это экспоненциальное скользящее среднее (EWMA), а не гарантированная оценка следующего воспроизведения.</string>
 </resources>
