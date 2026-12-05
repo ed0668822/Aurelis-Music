@@ -45,6 +45,9 @@ object SourceResolver {
 
     private const val TAG = "Aurelis Music"
 
+    /** Maximum time to collect competing provider answers before starting playback. */
+    private const val SOURCE_PROVIDER_RACE_TIMEOUT_MS = 2_000L
+
     /**
      * What to ask a source for, right now, from the connection's ceiling alone
      * — see [AppSettings.effectiveAudioQuality].
@@ -293,8 +296,17 @@ object SourceResolver {
         val active = SourceRegistry.activeForPlayback()
         val youtube = active.firstOrNull { it.kind == SourceKind.YOUTUBE } ?: return null
         val request = requestForNow()
-        val (source, stream) = bestAcross(rankedAbove(youtube.configId, active), target, request)
-            ?: return null
+        // Fan out to every enabled playback source, not only the sources ranked
+        // above YouTube. Let each answer compete on actual stream format/quality;
+        // cap the wait so a slow or offline provider cannot stall track start.
+        val candidates = active.filterNot { it.configId == youtube.configId }
+        val (source, stream) = bestAcross(
+            candidates,
+            target,
+            request,
+            waitForAll = true,
+            timeoutMs = SOURCE_PROVIDER_RACE_TIMEOUT_MS,
+        ) ?: return null
         // Says what was found, not what the caller will do with it. This
         // line used to read "substituted" unconditionally, including for
         // streams the caller went on to refuse — which made a log of a
