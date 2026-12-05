@@ -23,6 +23,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
