@@ -13,4 +13,8 @@
     <string name="asi_pilot_export">로컬 초안 내보내기</string>
     <string name="asi_pilot_clear">ASI 학습 데이터 및 초안 삭제</string>
     <string name="asi_pilot_confirm">이 기기에 저장된 ASI 경험과 초안을 삭제하시겠습니까?</string>
+    <string name="asi_route_stats_title">제공업체 경로 성능</string>
+    <string name="asi_route_no_samples">완료된 시도가 아직 없습니다</string>
+    <string name="asi_route_success_rate">성공한 시도: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">지연 시간은 지수 이동 평균(EWMA)이며 다음 재생 시간을 보장하는 예측값이 아닙니다.</string>
 </resources>
