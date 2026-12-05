@@ -183,7 +183,7 @@ internal fun IntelligenceOverview(
             learning -> R.string.studio_v2_learning
             failed -> R.string.failed
             !installation.verifiedCurrent || !runtime.sessionReady -> R.string.song_info_unavailable
-            else -> R.string.status_idle
+            else -> R.string.studio_refine_ready
         }
         V3Thinking(
             working = enabled && !storageError && (checking || processing || learning),
@@ -1076,7 +1076,7 @@ private fun StudioModelUsage(
         installation.checking || runtime.checking -> R.string.checking
         processing -> R.string.studio_refine_processing
         installation.failed || runtime.initializationFailure != null || runtime.inferenceFailure != null -> R.string.failed
-        installation.verifiedCurrent && runtime.sessionReady -> R.string.status_idle
+        installation.verifiedCurrent && runtime.sessionReady -> R.string.studio_refine_ready
         else -> R.string.song_info_unavailable
     }
     val locale = LocalConfiguration.current.locales[0]

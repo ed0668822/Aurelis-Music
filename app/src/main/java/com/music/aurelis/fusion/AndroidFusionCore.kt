@@ -15,7 +15,9 @@ import android.os.SystemClock
 import android.util.Log
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.IntelligenceComputeBudget
+import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.intelligence.IntelligencePerformanceMode
+import com.music.aurelis.intelligence.IntelligenceWorker
 import java.io.File
 import java.nio.file.Path
 import java.util.concurrent.TimeUnit
@@ -100,6 +102,9 @@ internal object AndroidFusionCore {
     @Volatile private var runtime: Runtime? = null
     @Volatile private var retryAfter = 0L
     private var automaticRetries = 0
+    @Volatile private var appContext: Context? = null
+    private val lastConsult = java.util.concurrent.ConcurrentHashMap<IntelligenceWorker, Long>()
+    private const val CONSULT_INTERVAL_MS = 4_000L
 
     fun ranker(): File? = state.value.verifiedRoot?.resolve("ranker/ranker.onnx")?.toFile()
     fun encoder(): File? = state.value.verifiedRoot?.resolve("ced/ced.onnx")?.toFile()
@@ -113,6 +118,7 @@ internal object AndroidFusionCore {
             }
             if (verifyAgain) automaticRetries = 0
             val app = context.applicationContext
+            appContext = app
             val installer = AipInstaller(app.noBackupFilesDir.resolve("aurelis-intelligence").toPath())
             val expected = expectation
             var stage = AipInstaller.Stage.PRIVATE_STORAGE
@@ -373,6 +379,29 @@ internal object AndroidFusionCore {
                 engine.neural.observe(Task.SIMILARITY, ExpertId.RANKER, result, FloatArray(8), work)
             }
         }
+    }
+
+    /**
+     * Called by every decision lane (Home, Search, AutoPlay, AutoMix, Lyrics, Discovery, Library).
+     * Feeds Fusion Core the approved acoustic vector of the track the listener most recently
+     * played. That is real on-device evidence, so a use is counted only when inference succeeds.
+     * Lanes keep their own fallback; nothing happens without a vector, a ready package or while
+     * playback needs the CPU. Throttled per lane so a busy lane cannot flood the runtime.
+     */
+    internal fun consult(worker: IntelligenceWorker) {
+        val app = appContext ?: return
+        if (worker == IntelligenceWorker.CORE || worker == IntelligenceWorker.AUDIO ||
+            worker == IntelligenceWorker.LEARNING || playbackActivity.urgent ||
+            !AppSettings.intelligenceEnabled.value || !state.value.verifiedCurrent
+        ) return
+        val now = SystemClock.elapsedRealtime()
+        val previous = lastConsult[worker]
+        if (previous != null && now - previous < CONSULT_INTERVAL_MS) return
+        lastConsult[worker] = now
+        val vector = IntelligenceMemory.snapshot.value.tracks.values.asSequence()
+            .filter { it.acoustic?.approvedVector?.size == 256 }
+            .maxByOrNull { it.last }?.acoustic?.approvedVector?.toFloatArray() ?: return
+        observeApproved(app, vector)
     }
 
     /** Requests are proposals. Production callers continue to own their prior fallback. */
