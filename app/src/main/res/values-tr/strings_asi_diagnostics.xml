@@ -13,4 +13,8 @@
     <string name="asi_pilot_export">Yerel taslağı dışa aktar</string>
     <string name="asi_pilot_clear">ASI öğrenimini ve taslaklarını temizle</string>
     <string name="asi_pilot_confirm">Bu cihazda saklanan ASI deneyimleri ve taslakları silinsin mi?</string>
+    <string name="asi_route_stats_title">Sağlayıcı rota performansı</string>
+    <string name="asi_route_no_samples">Henüz tamamlanmış deneme yok</string>
+    <string name="asi_route_success_rate">Başarılı denemeler: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">Gecikme, üstel hareketli ortalamadır (EWMA); sonraki oynatma için garantili bir tahmin değildir.</string>
 </resources>
