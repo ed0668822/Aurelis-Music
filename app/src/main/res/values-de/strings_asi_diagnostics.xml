@@ -13,4 +13,8 @@
     <string name="asi_pilot_export">Lokalen Entwurf exportieren</string>
     <string name="asi_pilot_clear">ASI-Lerndaten und Entwürfe löschen</string>
     <string name="asi_pilot_confirm">Auf diesem Gerät gespeicherte ASI-Erfahrungen und Entwürfe löschen?</string>
+    <string name="asi_route_stats_title">Leistung der Anbieterrouten</string>
+    <string name="asi_route_no_samples">Noch keine abgeschlossenen Versuche</string>
+    <string name="asi_route_success_rate">Erfolgreiche Versuche: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">Die Latenz ist ein exponentieller gleitender Durchschnitt (EWMA), keine garantierte Schätzung für die nächste Wiedergabe.</string>
 </resources>
