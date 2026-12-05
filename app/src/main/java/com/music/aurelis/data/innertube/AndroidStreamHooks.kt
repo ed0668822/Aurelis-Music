@@ -130,7 +130,11 @@ object AndroidStreamHooks {
         // It is only useful when the listener has enabled Premium audio and is signed in.
         if (AppSettings.youtubePremiumAudio.value && !Innertube.cookie.isNullOrBlank()) {
             poTokenWarmupScope.launch {
-                poTokens.prewarm(Innertube.ensureVisitorData())
+                // Visitor data can be unavailable offline; let normal extraction
+                // obtain it later rather than passing null to the BotGuard minter.
+                Innertube.ensureVisitorData()?.let { sessionId ->
+                    poTokens.prewarm(sessionId)
+                }
             }
         }
     }
