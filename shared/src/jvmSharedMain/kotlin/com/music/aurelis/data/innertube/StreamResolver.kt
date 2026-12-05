@@ -600,8 +600,8 @@ object StreamResolver {
         }
 
         val alternateFailure: Exception
+        val alternateStartedAt = MonotonicClock.nowMs()
         try {
-            val alternateStartedAt = MonotonicClock.nowMs()
             val found = timed("$videoId newPipeStream") {
                 newPipeStream(videoId, attempts = 1, select = ::pickForQuality)
             }
