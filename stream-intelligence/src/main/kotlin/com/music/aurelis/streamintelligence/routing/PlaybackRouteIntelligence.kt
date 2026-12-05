@@ -4,6 +4,7 @@
 package com.music.aurelis.streamintelligence.routing
 
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CopyOnWriteArraySet
 
 /** Aggregate counters only; deliberately contains no track, account, or session identifiers. */
 data class ProviderRouteSnapshot(
@@ -28,6 +29,7 @@ object PlaybackRouteIntelligence {
     )
 
     private val stats = ConcurrentHashMap<String, Stats>()
+    private val observers = CopyOnWriteArraySet<(Map<String, ProviderRouteSnapshot>) -> Unit>()
     private const val INNERTUBEX = "innertubex"
     private const val NEWPIPE = "newpipe"
 
@@ -44,7 +46,7 @@ object PlaybackRouteIntelligence {
         val latency = elapsedMs.coerceAtLeast(0).toDouble().coerceAtMost(MAX_LATENCY_MS)
         sample.latencyEwmaMs = if (sample.attempts == 1) latency
             else sample.latencyEwmaMs * 0.7 + latency * 0.3
-        onSnapshot?.invoke(detailedSnapshot())
+        publishSnapshot()
     }
 
     /** Restores only the two known providers and rejects malformed or unbounded values. */
@@ -79,9 +81,25 @@ object PlaybackRouteIntelligence {
     @Synchronized
     fun reset() {
         stats.clear()
-        onSnapshot?.invoke(emptyMap())
+        publishSnapshot()
     }
 
+    /** Registers a read-only observer for live diagnostic surfaces. */
+    fun addObserver(observer: (Map<String, ProviderRouteSnapshot>) -> Unit) {
+        observers.add(observer)
+        observer(detailedSnapshot())
+    }
+
+    fun removeObserver(observer: (Map<String, ProviderRouteSnapshot>) -> Unit) {
+        observers.remove(observer)
+    }
+
+    @Synchronized
+    private fun publishSnapshot() {
+        val current = detailedSnapshot()
+        onSnapshot?.invoke(current)
+        observers.forEach { observer -> runCatching { observer(current) } }
+    }
     /** Backwards-compatible attempt-count snapshot. */
     @Synchronized
     fun snapshot(): Map<String, Int> = stats.mapValues { (_, value) -> value.attempts }
