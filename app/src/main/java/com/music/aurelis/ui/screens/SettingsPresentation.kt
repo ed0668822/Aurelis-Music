@@ -60,6 +60,7 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
@@ -251,8 +252,10 @@ private fun SettingsPanelHeader(title: String, root: Boolean, onNavigateBack: ()
 
 @Composable
 private fun SettingsHeaderButton(root: Boolean, onClick: () -> Unit) {
+    val description = stringResource(if (root) R.string.close else R.string.back)
     Box(
         Modifier.size(44.dp).settingsGlass(CircleShape, button = true)
+            .semantics { contentDescription = description }
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -260,7 +263,7 @@ private fun SettingsHeaderButton(root: Boolean, onClick: () -> Unit) {
             if (root) R.drawable.settings_close else R.drawable.settings_back,
             MaterialTheme.colorScheme.onSurface,
             Modifier.size(22.dp),
-            stringResource(if (root) R.string.close else R.string.back),
+            null,
         )
     }
 }

@@ -52,6 +52,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
@@ -534,6 +536,7 @@ fun TopBarAccountButton(
     onSwipeProfile: ((forward: Boolean) -> Boolean)? = null,
     modifier: Modifier = Modifier,
 ) {
+    val description = stringResource(R.string.account_integrations)
     val translation = remember { Animatable(0f) }
     val localPhoto by LocalProfile.photoUri.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -542,6 +545,7 @@ fun TopBarAccountButton(
     IconButton(
         onClick = onClick,
         modifier = modifier
+            .semantics { contentDescription = description }
             .graphicsLayer { translationY = translation.value }
             .pointerInput(onSwipeProfile) {
                 if (onSwipeProfile == null) return@pointerInput
@@ -562,7 +566,7 @@ fun TopBarAccountButton(
         if (photo != null) {
             AsyncImage(
                 model = photo,
-                contentDescription = stringResource(R.string.account_integrations),
+                contentDescription = null,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(AVATAR_SIZE)
@@ -580,7 +584,7 @@ fun TopBarAccountButton(
             ) {
                 Icon(
                     Icons.Rounded.Person,
-                    contentDescription = stringResource(R.string.account_integrations),
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp),
                 )

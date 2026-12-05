@@ -15,6 +15,9 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.hasClickAction
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -333,18 +336,26 @@ class SettingsNavigationInstrumentedTest {
                     laterLabel = activity.getString(R.string.later)
                 }
                 click(libraryLabel)
+                val list = compose.onNode(hasTestTag("aurelis_library_list"))
+                compose.waitUntil(timeoutMillis = 15_000) {
+                    compose.onAllNodes(hasTestTag("aurelis_library_list"))
+                        .fetchSemanticsNodes(atLeastOneRootRequired = false).isNotEmpty()
+                }
+                list.performScrollToNode(hasText(localMusicLabel))
+                compose.onNode(hasText(localMusicLabel) and hasAnyAncestor(hasTestTag("aurelis_library_list")), useUnmergedTree = true)
+                    .assertIsDisplayed()
+                // Keep the real accessibility-heading and no-second-search requirements.
                 val automation = instrumentation.uiAutomation
-                val deadline = SystemClock.uptimeMillis() + 15_000L
+                val deadline = SystemClock.uptimeMillis() + 5_000L
                 do {
                     val root = automation.rootInActiveWindow
                     if (hasHeading(root, localMusicLabel)) {
                         assertFalse(findEditable(root) != null)
                         return@use
                     }
-                    scrollForward(root)
-                    SystemClock.sleep(250L)
+                    SystemClock.sleep(100L)
                 } while (SystemClock.uptimeMillis() < deadline)
-                throw AssertionError("No '$localMusicLabel' heading inside the Library tab")
+                throw AssertionError("No '$localMusicLabel' heading inside the Library tab after scrolling its own list")
             }
         } finally {
             instrumentation.runOnMainSync {
@@ -534,6 +545,18 @@ class SettingsNavigationInstrumentedTest {
             val root = automation.rootInActiveWindow
             // The optional update prompt can appear on a clean launch outside CI.
             if (findClickable(root, laterLabel)?.performAction(AccessibilityNodeInfo.ACTION_CLICK) != true) {
+                // For the profile and navigation buttons, Compose exposes the actual
+                // click action even while the platform accessibility tree is settling.
+                // Check that the node is visible and use its real click semantics.
+                val buttons = compose.onAllNodes(hasContentDescription(label) and hasClickAction())
+                val count = buttons.fetchSemanticsNodes(atLeastOneRootRequired = false).size
+                if (count == 1) {
+                    val acted = runCatching {
+                        buttons[0].assertIsDisplayed()
+                        if (click) buttons[0].performClick()
+                    }.isSuccess
+                    if (acted) return
+                }
                 val target = findClickable(root, label)
                 if (target != null &&
                     (!click || target.performAction(AccessibilityNodeInfo.ACTION_CLICK))
