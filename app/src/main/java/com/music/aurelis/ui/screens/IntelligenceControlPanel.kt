@@ -1136,7 +1136,7 @@ private fun StudioModelRow(
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     V2Inner {
-        Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().clickable { expanded = !expanded }.semantics(mergeDescendants = true) { contentDescription = name }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             V3Symbol(icon, 30)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
