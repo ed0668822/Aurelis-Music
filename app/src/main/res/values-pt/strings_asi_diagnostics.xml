@@ -13,4 +13,8 @@
     <string name="asi_pilot_export">Exportar rascunho local</string>
     <string name="asi_pilot_clear">Apagar aprendizagem e rascunhos ASI</string>
     <string name="asi_pilot_confirm">Apagar as experiências e os rascunhos ASI guardados neste dispositivo?</string>
+    <string name="asi_route_stats_title">Desempenho das rotas dos provedores</string>
+    <string name="asi_route_no_samples">Ainda não há tentativas concluídas</string>
+    <string name="asi_route_success_rate">Tentativas bem-sucedidas: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">A latência é uma média móvel exponencial (EWMA), não uma estimativa garantida da próxima reprodução.</string>
 </resources>
