@@ -187,6 +187,8 @@ internal class ReplayScene(
         audioPositionMs: Long = -1L,
         summaryTheme: ReplaySummaryTheme = ReplayThemeState.selectedSummaryTheme,
     ) {
+        layerAlpha = 1f
+        type.alphaScale = 1f
         val time = if (motion) elapsedMs.coerceAtLeast(0L) else 1_800L
         val accent = if (page == ReplayStoryPage.SUMMARY) summaryTheme.accent else accentColor(page)
         val bgColor = chapterBackdropColor(page, summaryTheme)
@@ -606,7 +608,7 @@ internal class ReplayScene(
                         textX + fillW,
                         barY + 2.25f,
                         3.5f + 2f * beatWave,
-                        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = pitchBlack },
+                        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = faded(pitchBlack) },
                     )
                 }
             }
@@ -633,26 +635,29 @@ internal class ReplayScene(
             }
 
             // Rotating vinyl disc peeking out from behind the #1 album sleeve
-            val vinylCx = 216f
-            val vinylCy = 304f
-            val vinylR = 76f + 3f * beatWave
-            c.save()
-            val spin = if (motion) (time / 24f) % 360f else 30f
-            c.rotate(spin, vinylCx, vinylCy)
-            val vp = Paint(Paint.ANTI_ALIAS_FLAG)
-            vp.color = pitchBlack
-            c.drawCircle(vinylCx, vinylCy, vinylR, vp)
-            vp.style = Paint.Style.STROKE
-            vp.strokeWidth = 1.2f
-            vp.color = withAlpha(pureWhite, 0x26)
-            c.drawCircle(vinylCx, vinylCy, vinylR * 0.78f, vp)
-            c.drawCircle(vinylCx, vinylCy, vinylR * 0.58f, vp)
-            vp.style = Paint.Style.FILL
-            vp.color = solarOrange
-            c.drawCircle(vinylCx, vinylCy, 24f, vp)
-            vp.color = pitchBlack
-            c.drawCircle(vinylCx, vinylCy, 6f, vp)
-            c.restore()
+            val vinylReveal = easeOutCubic(time, 120, 540)
+            withLayerAlpha(vinylReveal) {
+                val vinylCx = 216f
+                val vinylCy = 304f
+                val vinylR = 76f + 3f * beatWave
+                c.save()
+                val spin = if (motion) (time / 24f) % 360f else 30f
+                c.rotate(spin, vinylCx, vinylCy)
+                val vp = Paint(Paint.ANTI_ALIAS_FLAG)
+                vp.color = faded(pitchBlack)
+                c.drawCircle(vinylCx, vinylCy, vinylR, vp)
+                vp.style = Paint.Style.STROKE
+                vp.strokeWidth = 1.2f
+                vp.color = faded(withAlpha(pureWhite, 0x26))
+                c.drawCircle(vinylCx, vinylCy, vinylR * 0.78f, vp)
+                c.drawCircle(vinylCx, vinylCy, vinylR * 0.58f, vp)
+                vp.style = Paint.Style.FILL
+                vp.color = faded(solarOrange)
+                c.drawCircle(vinylCx, vinylCy, 24f, vp)
+                vp.color = faded(pitchBlack)
+                c.drawCircle(vinylCx, vinylCy, 6f, vp)
+                c.restore()
+            }
 
             animatedPosterCover(c, lead.artworkUrl, lead.title, 46f, 214f, 176f, -2f, time, 120)
 
@@ -829,41 +834,44 @@ internal class ReplayScene(
             layer.drawText(badgeText, 180f, 88.5f, bp)
             // Live AI pulse indicator dot
             val dotAlpha = if (motion) (140 + 115 * abs(sin(time / 240.0))).toInt().coerceIn(80, 255) else 255
-            layer.drawCircle(bx + w - 13f, 85f, 3.2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = withAlpha(acidLime, dotAlpha) })
+            layer.drawCircle(bx + w - 13f, 85f, 3.2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = faded(withAlpha(acidLime, dotAlpha)) })
         }
 
         // Bold Aura Sonora 3-ring concentric graphic arcs
-        val arcProgress = easeOutCubic(time, 80, 1_000)
-        val arcSpecs = listOf(
-            Triple(68f, insights.explorationScore, acidLime),
-            Triple(52f, insights.rhythmScore, hotPink),
-            Triple(36f, insights.intensityScore, skyCyan),
-        )
-        val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = 6.5f
-            color = withAlpha(pureWhite, 0x24)
-        }
-        val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            style = Paint.Style.STROKE
-            strokeWidth = 6.5f
-            strokeCap = Paint.Cap.ROUND
-        }
-        // Smooth oscillation instead of a wrapping angle: (t % 360) * 0.28 jumped ~100° at the wrap.
-        val driftDeg = if (motion) sin(time / 2_400.0).toFloat() * 40f else 0f
-        arcSpecs.forEachIndexed { idx, (radius, score, col) ->
-            val r = radius + beatWave * (2.6f + idx * 0.8f)
-            val oval = RectF(cx - r, cy - r, cx + r, cy + r)
-            c.drawOval(oval, trackPaint)
-            val startAngle = -90f + idx * 45f + driftDeg * (if (idx % 2 == 0) 0.28f else -0.22f)
-            val sweep = 300f * score * arcProgress
-            arcPaint.color = col
-            c.drawArc(oval, startAngle, sweep, false, arcPaint)
-        }
+        val auraReveal = easeOutCubic(time, 40, 480)
+        withLayerAlpha(auraReveal) {
+            val arcProgress = easeOutCubic(time, 80, 1_000)
+            val arcSpecs = listOf(
+                Triple(68f, insights.explorationScore, acidLime),
+                Triple(52f, insights.rhythmScore, hotPink),
+                Triple(36f, insights.intensityScore, skyCyan),
+            )
+            val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = 6.5f
+                color = faded(withAlpha(pureWhite, 0x24))
+            }
+            val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                style = Paint.Style.STROKE
+                strokeWidth = 6.5f
+                strokeCap = Paint.Cap.ROUND
+            }
+            // Smooth oscillation instead of a wrapping angle: (t % 360) * 0.28 jumped ~100° at the wrap.
+            val driftDeg = if (motion) sin(time / 2_400.0).toFloat() * 40f else 0f
+            arcSpecs.forEachIndexed { idx, (radius, score, col) ->
+                val r = radius + beatWave * (2.6f + idx * 0.8f)
+                val oval = RectF(cx - r, cy - r, cx + r, cy + r)
+                c.drawOval(oval, trackPaint)
+                val startAngle = -90f + idx * 45f + driftDeg * (if (idx % 2 == 0) 0.28f else -0.22f)
+                val sweep = 300f * score * arcProgress
+                arcPaint.color = faded(col)
+                c.drawArc(oval, startAngle, sweep, false, arcPaint)
+            }
 
-        // BPM-reactive center core
-        val coreR = 15f + 5f * beatWave
-        c.drawCircle(cx, cy, coreR, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = pureWhite })
+            // BPM-reactive center core
+            val coreR = 15f + 5f * beatWave
+            c.drawCircle(cx, cy, coreR, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = faded(pureWhite) })
+        }
 
         // Live AI typewriter for archetype title (220ms -> 860ms)
         val titleP = if (motion) ((time - 220L).toFloat() / 640f).coerceIn(0f, 1f) else 1f
@@ -908,7 +916,7 @@ internal class ReplayScene(
                 val scanFrac = ((time % 1_900L).toFloat() / 1_900f)
                 val scanY = 396f + scanFrac * 140f
                 val scanPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = withAlpha(acidLime, 0x22)
+                    color = faded(withAlpha(acidLime, 0x22))
                 }
                 layer.drawRoundRect(24f, scanY, 336f, (scanY + 18f).coerceAtMost(546f), 6f, 6f, scanPaint)
             }
@@ -924,7 +932,7 @@ internal class ReplayScene(
 
             // Subtle hairline divider
             layer.drawLine(36f, 420f, 324f, 420f, Paint().apply {
-                color = withAlpha(pureWhite, 0x1E)
+                color = faded(withAlpha(pureWhite, 0x1E))
                 strokeWidth = 1f
             })
 
@@ -1028,7 +1036,7 @@ internal class ReplayScene(
 
             // Divider line
             val divPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = withAlpha(th.ink, 0x26)
+                color = faded(withAlpha(th.ink, 0x26))
                 strokeWidth = 2f
             }
             layer.drawLine(34f, 200f, 326f, 200f, divPaint)
@@ -1149,22 +1157,24 @@ internal class ReplayScene(
         playing: Boolean,
         beatWave: Float,
     ) {
-        val enterP = easeOutCubic(time, 0, 340)
-        val saved = c.save()
-        c.translate(0f, (1f - enterP) * 16f)
-        posterRect(c, 16f, 572f, 344f, 624f, 18f, withAlpha(pitchBlack, 0xE6), withAlpha(pureWhite, 0x2E), shadowOffset = 0f)
-        cover(c, track.song.thumbnailUrl, track.song.title, 24f, 580f, 36f)
-        text(c, track.song.title, 70f, 594f, 12f, pureWhite, true, 218f)
-        text(c, track.song.artist, 70f, 610f, 10f, withAlpha(pureWhite, 0xB8), false, 218f)
-        val eqColor = if (accent == pitchBlack) acidLime else accent
-        for (i in 0..4) {
-            val h = if (playing) {
-                val s = sin(time / 320.0 + i * 1.25).toFloat()
-                (5f + 16f * s * s + 3f * beatWave).coerceAtMost(22f)
-            } else 5f
-            rect(c, 300f + i * 6.5f, 598f - h / 2f, 303.5f + i * 6.5f, 598f + h / 2f, 2f, eqColor)
+        val enterP = easeOutCubic(time, 0, 380)
+        withLayerAlpha(enterP) {
+            val saved = c.save()
+            c.translate(0f, (1f - enterP) * 10f)
+            posterRect(c, 16f, 572f, 344f, 624f, 18f, withAlpha(pitchBlack, 0xE6), withAlpha(pureWhite, 0x2E), shadowOffset = 0f)
+            cover(c, track.song.thumbnailUrl, track.song.title, 24f, 580f, 36f)
+            text(c, track.song.title, 70f, 594f, 12f, pureWhite, true, 218f)
+            text(c, track.song.artist, 70f, 610f, 10f, withAlpha(pureWhite, 0xB8), false, 218f)
+            val eqColor = if (accent == pitchBlack) acidLime else accent
+            for (i in 0..4) {
+                val h = if (playing) {
+                    val s = sin(time / 320.0 + i * 1.25).toFloat()
+                    (5f + 16f * s * s + 3f * beatWave).coerceAtMost(22f)
+                } else 5f
+                rect(c, 300f + i * 6.5f, 598f - h / 2f, 303.5f + i * 6.5f, 598f + h / 2f, 2f, eqColor)
+            }
+            c.restoreToCount(saved)
         }
-        c.restoreToCount(saved)
     }
 
     private fun tr(id: Int) = context.getString(id)
@@ -1172,22 +1182,40 @@ internal class ReplayScene(
     private fun withAlpha(color: Int, alpha: Int): Int =
         (color and 0x00FFFFFF) or ((alpha and 0xFF) shl 24)
 
-    /** Ease-out quint: fast start, very long soft tail, so things glide to rest instead of stopping. */
+    /** Smooth ease-out cubic: even deceleration without front-loading a sudden visual jump. */
     private fun easeOutCubic(t: Long, delay: Int, duration: Int): Float {
         val p = ((t - delay).toFloat() / duration).coerceIn(0f, 1f)
         val inv = 1f - p
-        return 1f - inv * inv * inv * inv * inv
+        return 1f - inv * inv * inv
     }
 
     /**
-     * Soft landing without overshoot (ease-out quart). The old "back" curve
-     * overshot and snapped back, which read as a jump on every card.
-     * Name kept so every call site gets the new motion.
+     * Soft landing without overshoot (ease-out cubic). Kept by name so call sites
+     * share the same calm editorial deceleration.
      */
-    private fun easeOutBack(t: Long, delay: Int, duration: Int): Float {
-        val p = ((t - delay).toFloat() / duration).coerceIn(0f, 1f)
-        val inv = 1f - p
-        return 1f - inv * inv * inv * inv
+    private fun easeOutBack(t: Long, delay: Int, duration: Int): Float = easeOutCubic(t, delay, duration)
+
+    // Current editorial reveal opacity propagated into text, shapes, and artwork without saveLayer stalls.
+    private var layerAlpha: Float = 1f
+
+    private fun faded(color: Int): Int {
+        if (layerAlpha >= 0.999f) return color
+        val a = (((color ushr 24) and 0xFF) * layerAlpha.coerceIn(0f, 1f)).toInt()
+        return (color and 0x00FFFFFF) or (a shl 24)
+    }
+
+    private inline fun withLayerAlpha(alpha: Float, block: () -> Unit) {
+        val prev = layerAlpha
+        val next = (prev * alpha).coerceIn(0f, 1f)
+        if (next <= 0.004f) return
+        layerAlpha = next
+        type.alphaScale = next
+        try {
+            block()
+        } finally {
+            layerAlpha = prev
+            type.alphaScale = prev
+        }
     }
 
     // Reusable drawing primitives to avoid per-frame allocations and full-viewport saveLayer stalls.
@@ -1196,37 +1224,45 @@ internal class ReplayScene(
         style = Paint.Style.STROKE
         strokeWidth = 2f
     }
+    private val reusableCoverBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2.4f
+    }
     private val reusableShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = withAlpha(pitchBlack, 0xD8)
     }
     private val reusableRect = RectF()
 
+    /** Editorial Drift-Fade: smooth opacity reveal with a subtle upward settle. */
     private inline fun enter(c: Canvas, time: Long, delay: Int, rise: Float = 24f, block: (Canvas) -> Unit) {
-        val p = easeOutCubic(time, delay, 700)
+        val p = easeOutCubic(time, delay, 560)
         if (p <= 0.001f) return
         val saved = c.save()
-        // Shorter travel + a long glide: content floats into place rather than dropping in.
-        c.translate(0f, (1f - p) * rise * 0.55f)
-        block(c)
+        c.translate(0f, (1f - p) * rise * 0.42f)
+        withLayerAlpha(p) { block(c) }
         c.restoreToCount(saved)
     }
 
+    /**
+     * Editorial Float-Fade: replaces the old center-pivot (180, 280) scale pop that
+     * pulled off-center badges toward the middle of the screen.
+     */
     private inline fun enterPop(c: Canvas, time: Long, delay: Int, block: (Canvas) -> Unit) {
-        val p = easeOutBack(time, delay, 560)
+        val p = easeOutCubic(time, delay, 520)
         if (p <= 0.001f) return
         val saved = c.save()
-        val s = 0.94f + 0.06f * p
-        c.scale(s, s, 180f, 280f)
-        block(c)
+        c.translate(0f, (1f - p) * 10f)
+        withLayerAlpha(p) { block(c) }
         c.restoreToCount(saved)
     }
 
+    /** Editorial Glide-Fade: gentle horizontal settle paired with an opacity fade. */
     private inline fun enterSlide(c: Canvas, time: Long, delay: Int, block: (Canvas) -> Unit) {
         val p = easeOutCubic(time, delay, 480)
         if (p <= 0.001f) return
         val saved = c.save()
-        c.translate((1f - p) * -28f, 0f)
-        block(c)
+        c.translate((1f - p) * -18f, 0f)
+        withLayerAlpha(p) { block(c) }
         c.restoreToCount(saved)
     }
 
@@ -1238,7 +1274,7 @@ internal class ReplayScene(
     private fun rect(c: Canvas, x: Float, y: Float, right: Float, bottom: Float, radius: Float, color: Int) {
         if (right <= x || bottom <= y) return
         reusableRect.set(x, y, right, bottom)
-        reusableFillPaint.color = color
+        reusableFillPaint.color = faded(color)
         c.drawRoundRect(reusableRect, radius, radius, reusableFillPaint)
     }
 
@@ -1256,12 +1292,13 @@ internal class ReplayScene(
         if (right <= x || bottom <= y) return
         if (shadowOffset > 0f) {
             reusableRect.set(x + shadowOffset, y + shadowOffset, right + shadowOffset, bottom + shadowOffset)
+            reusableShadowPaint.color = faded(withAlpha(pitchBlack, 0xD8))
             c.drawRoundRect(reusableRect, radius, radius, reusableShadowPaint)
         }
         reusableRect.set(x, y, right, bottom)
-        reusableFillPaint.color = fillColor
+        reusableFillPaint.color = faded(fillColor)
         c.drawRoundRect(reusableRect, radius, radius, reusableFillPaint)
-        reusableStrokePaint.color = strokeColor
+        reusableStrokePaint.color = faded(strokeColor)
         c.drawRoundRect(reusableRect, radius, radius, reusableStrokePaint)
     }
 
@@ -1319,10 +1356,10 @@ internal class ReplayScene(
 
     private fun cover(c: Canvas, url: String?, fallback: String, x: Float, y: Float, size: Float) {
         val image = url?.let { artwork[it] }
-        drawArtwork(c, image, fallback, x, y, size, false)
+        drawArtwork(c, image, fallback, x, y, size, false, alpha = layerAlpha)
         if (image == null) {
             val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = 0x44FFFFFF
+                color = faded(0x44FFFFFF)
                 style = Paint.Style.STROKE
                 strokeWidth = 1f
             }
@@ -1345,34 +1382,27 @@ internal class ReplayScene(
         delay: Int,
         borderColor: Int = pitchBlack,
     ) {
-        val e = easeOutBack(time, delay, 620)
+        val e = easeOutCubic(time, delay, 540)
+        if (e <= 0.001f) return
         // Sway fades in with the entrance so it never kicks in abruptly.
         val sway = sin((time - delay).coerceAtLeast(0L) / 1_100.0).toFloat() * e
-        val saved = c.save()
-        c.translate(0f, (1f - e) * 16f + sway * 2f)
-        c.rotate(rotation + (1f - e) * -5f + sway * 0.8f, x + size / 2f, y + size / 2f)
-        val scale = 0.9f + 0.1f * e
-        c.scale(scale, scale, x + size / 2f, y + size / 2f)
-        val radius = size * 0.11f
-        // Neo-poster hard shadow + crisp border
-        c.drawRoundRect(
-            RectF(x + 5f, y + 5f, x + size + 5f, y + size + 5f),
-            radius,
-            radius,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = withAlpha(pitchBlack, 0xD8) },
-        )
-        cover(c, url, fallback, x, y, size)
-        c.drawRoundRect(
-            RectF(x, y, x + size, y + size),
-            radius,
-            radius,
-            Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = 2.4f
-                color = borderColor
-            },
-        )
-        c.restoreToCount(saved)
+        withLayerAlpha(e) {
+            val saved = c.save()
+            c.translate(0f, (1f - e) * 10f + sway * 2f)
+            c.rotate(rotation + (1f - e) * -2.5f + sway * 0.8f, x + size / 2f, y + size / 2f)
+            val scale = 0.95f + 0.05f * e
+            c.scale(scale, scale, x + size / 2f, y + size / 2f)
+            val radius = size * 0.11f
+            // Neo-poster hard shadow + crisp border
+            reusableRect.set(x + 5f, y + 5f, x + size + 5f, y + size + 5f)
+            reusableShadowPaint.color = faded(withAlpha(pitchBlack, 0xD8))
+            c.drawRoundRect(reusableRect, radius, radius, reusableShadowPaint)
+            cover(c, url, fallback, x, y, size)
+            reusableRect.set(x, y, x + size, y + size)
+            reusableCoverBorderPaint.color = faded(borderColor)
+            c.drawRoundRect(reusableRect, radius, radius, reusableCoverBorderPaint)
+            c.restoreToCount(saved)
+        }
     }
 
     private fun collagePoster(c: Canvas, top: Float, time: Long, scale: Float, rows: List<ReplayRow> = songs) {
