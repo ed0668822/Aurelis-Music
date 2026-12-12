@@ -90,16 +90,6 @@ export const DEFAULT_MUSIC_ROUTES: ProviderRouteMetric[] = [
     bitrateOrQuality: '160 kbps Opus',
     score: 0.81,
   },
-  {
-    id: 'google_drive',
-    label: 'Google Drive Cloud',
-    kind: 'music',
-    ewmaMs: 290,
-    attempts: 8,
-    successes: 8,
-    bitrateOrQuality: 'Original FLAC/WAV',
-    score: 0.77,
-  },
 ];
 
 export const DEFAULT_LYRICS_ROUTES: ProviderRouteMetric[] = [

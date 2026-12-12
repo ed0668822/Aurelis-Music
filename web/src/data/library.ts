@@ -35,7 +35,7 @@ export interface Track {
   sampleRateHz: number;
   bitrateKbps: number;
   channels: number;
-  source: 'On Device' | 'Local Import' | 'Google Drive';
+  source: 'On Device' | 'Local Import';
   fileUrl?: string;
   fileSizeMb: number;
   favorite: boolean;

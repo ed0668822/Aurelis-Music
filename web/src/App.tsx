@@ -21,7 +21,6 @@ import {
   Trash2,
   ListPlus,
   X,
-  Cloud,
   Sparkles,
 } from 'lucide-react';
 import {
@@ -39,7 +38,6 @@ import { EqualizerState, EqualizerView } from './components/EqualizerView';
 import { AudioPipelineModal } from './components/AudioPipelineModal';
 import { NowPlayingPanel } from './components/NowPlayingPanel';
 import { AppPreferences, SettingsView } from './components/SettingsView';
-import { DriveAudioImportPayload, GoogleDriveView } from './components/GoogleDriveView';
 import {
   DEFAULT_INTELLIGENCE_STATE,
   IntelligenceState,
@@ -47,7 +45,7 @@ import {
   scoreTrackWithUnifiedBrain,
 } from './components/IntelligenceStudioView';
 
-type NavSection = 'home' | 'library' | 'playlists' | 'intelligence' | 'drive' | 'equalizer' | 'settings';
+type NavSection = 'home' | 'library' | 'playlists' | 'intelligence' | 'equalizer' | 'settings';
 type LibraryFilter = 'songs' | 'favorites' | 'albums' | 'artists';
 
 const DEFAULT_EQ: EqualizerState = {
@@ -405,73 +403,6 @@ export function App() {
     showNotice('Exported aurelis-music-backup.json');
   };
 
-  const handleImportDriveAudio = ({ id, name, blob, sizeBytes }: DriveAudioImportPayload) => {
-    const url = URL.createObjectURL(blob);
-    const cleanName = name.replace(/\.[^/.]+$/, '');
-    const parts = cleanName.split(' - ');
-    const artist = parts.length > 1 ? parts[0].trim() : 'Google Drive';
-    const title = parts.length > 1 ? parts.slice(1).join(' - ').trim() : cleanName;
-    const fmt = guessFormat(name);
-    const isLossless = fmt === 'FLAC' || fmt === 'ALAC' || fmt === 'WAV';
-    const trackId = `gdrive-${id}-${Date.now()}`;
-
-    const probe = new Audio(url);
-    probe.addEventListener('loadedmetadata', () => {
-      if (Number.isFinite(probe.duration) && probe.duration > 0) {
-        const rounded = Math.round(probe.duration);
-        setTracks((prev) =>
-          prev.map((t) => (t.id === trackId ? { ...t, durationSec: rounded } : t)),
-        );
-      }
-    });
-
-    const newTrack: Track = {
-      id: trackId,
-      title,
-      artist,
-      album: 'Google Drive',
-      year: new Date().getFullYear(),
-      genre: 'Cloud Audio',
-      durationSec: 180,
-      artwork: '',
-      accentHex: '#FA2D48',
-      format: fmt,
-      bitDepth: isLossless ? 24 : 16,
-      sampleRateHz: isLossless ? 48000 : 44100,
-      bitrateKbps: isLossless ? 1411 : 320,
-      channels: 2,
-      source: 'Google Drive',
-      fileUrl: url,
-      fileSizeMb: Number((sizeBytes / (1024 * 1024)).toFixed(1)),
-      favorite: false,
-      bpm: 100,
-      keyLabel: 'Unknown',
-      lyrics: [],
-    };
-
-    setTracks((prev) => [newTrack, ...prev]);
-    const nextQueue = [newTrack.id, ...queueIds];
-    playTrack(newTrack, nextQueue);
-    showNotice(`Playing "${title}" from Google Drive`);
-  };
-
-  const handleRestoreBackup = (payload: Record<string, unknown>) => {
-    if (payload.preferences && typeof payload.preferences === 'object') {
-      setPrefs((prev) => ({ ...prev, ...(payload.preferences as Partial<AppPreferences>) }));
-    }
-    if (payload.equalizer && typeof payload.equalizer === 'object') {
-      setEq((prev) => ({ ...prev, ...(payload.equalizer as Partial<EqualizerState>) }));
-    }
-    if (Array.isArray(payload.playlists)) {
-      setPlaylists(payload.playlists as Playlist[]);
-    }
-    if (Array.isArray(payload.favorites)) {
-      const favSet = new Set(payload.favorites.filter((x): x is string => typeof x === 'string'));
-      setTracks((prev) => prev.map((t) => ({ ...t, favorite: favSet.has(t.id) })));
-    }
-    showNotice('Restored Aurelis Music backup from Google Drive');
-  };
-
   const homeOrderedTracks = useMemo(() => {
     if (!intelligence.enabled || !intelligence.lanes.home) return tracks;
     return [...tracks].sort(
@@ -565,7 +496,6 @@ export function App() {
     { id: 'library', label: 'Library', shortLabel: 'Library', icon: Library },
     { id: 'playlists', label: 'Playlists', shortLabel: 'Lists', icon: ListMusic },
     { id: 'intelligence', label: 'Intelligence', shortLabel: 'IA', icon: Sparkles },
-    { id: 'drive', label: 'Google Drive', shortLabel: 'Drive', icon: Cloud },
     { id: 'equalizer', label: 'Equalizer', shortLabel: 'EQ', icon: SlidersHorizontal },
     { id: 'settings', label: 'Settings', shortLabel: 'Config', icon: Settings },
   ];
@@ -1245,16 +1175,6 @@ export function App() {
               currentTrack={currentTrack}
               isPlaying={isPlaying}
               onPlayTrack={playTrack}
-              onNotify={showNotice}
-            />
-          )}
-
-          {/* GOOGLE DRIVE */}
-          {activeNav === 'drive' && (
-            <GoogleDriveView
-              buildBackupPayload={buildBackupPayload}
-              onImportDriveAudio={handleImportDriveAudio}
-              onRestoreBackup={handleRestoreBackup}
               onNotify={showNotice}
             />
           )}
