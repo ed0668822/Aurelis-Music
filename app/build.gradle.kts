@@ -256,7 +256,13 @@ abstract class PrepareAui2Models : DefaultTask() {
 }
 
 android {
-    androidResources { noCompress += listOf("onnx", "litertlm") }
+    androidResources {
+        noCompress += listOf("onnx", "litertlm")
+        if (isArm32Only) {
+            ignoreAssetsPattern =
+                "!asi_lab_fp32.onnx.gz:!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~"
+        }
+    }
     namespace = "com.music.aurelis"
     // InnerTubeX's AAR requires compiling against 37; targetSdk (runtime behaviour) stays 36.
     compileSdk = 37
@@ -311,7 +317,10 @@ android {
     // The phone <-> watch protocol, one file shared with the watch app so the
     // two cannot drift. See wearos/protocol/.../WearProtocol.kt.
     sourceSets {
-        getByName("main") { java.srcDir("../wearos/protocol") }
+        getByName("main") {
+            java.srcDir("../wearos/protocol")
+            java.srcDir(if (supports64BitIntelligence) "src/litertEnabled/java" else "src/litertDisabled/java")
+        }
     }
 
     externalNativeBuild {
@@ -479,8 +488,10 @@ dependencies {
     implementation(project(":stream-intelligence"))
     if (includeDiscordSdk) implementation(files(discordSocialSdk))
 
-    // ---- On-device FunctionGemma routing (LiteRT-LM; Kotlin 2.3-compatible) ----
-    implementation("com.google.ai.edge.litertlm:litertlm-android:0.16.1")
+    // ---- On-device FunctionGemma routing (LiteRT-LM; 64-bit builds only) ----
+    if (supports64BitIntelligence) {
+        implementation("com.google.ai.edge.litertlm:litertlm-android:0.16.1")
+    }
 
     // ---- Compose (Material 3) ----
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")

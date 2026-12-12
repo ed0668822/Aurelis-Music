@@ -27,14 +27,15 @@ buildscript {
  * Keep the literal "v" out of Android's versionName: the in-app updater
  * compares dot-separated numeric versions. Release tags can use "v2.2".
  */
+val aurelisVersionCodeBase = 40
 val requestedBuildNumber = providers.gradleProperty("aurelis.buildNumber").orNull
 val aurelisBuildNumber = requestedBuildNumber?.toIntOrNull()
-    ?: if (requestedBuildNumber == null) 41
+    ?: if (requestedBuildNumber == null) 1
     else error("Invalid aurelis.buildNumber: expected a positive integer")
-require(aurelisBuildNumber in 1..2_100_000_000) {
+require(aurelisBuildNumber in 1..(2_100_000_000 - aurelisVersionCodeBase)) {
     "aurelis.buildNumber must be >= 1 and valid as Android versionCode"
 }
-extra["aurelisVersionCode"] = aurelisBuildNumber
+extra["aurelisVersionCode"] = aurelisVersionCodeBase + aurelisBuildNumber
 extra["aurelisVersionName"] = "2.2"
 
 /*
