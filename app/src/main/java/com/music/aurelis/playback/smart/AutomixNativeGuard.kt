@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Process
 import android.util.Log
 import com.music.aurelis.BuildConfig
+import com.music.aurelis.intelligence.IntelligenceComputeBudget
 import com.music.aurelis.intelligence.model.ApprovedAcousticModel
 import com.music.aurelis.intelligence.unified.AurelisUnifiedIntelligence
 import com.music.aurelis.intelligence.unified.AndroidSystemProbes
@@ -43,10 +44,12 @@ internal class AutomixNativeGuard(context: Context) {
             ) {
                 ApprovedAcousticModel.releaseIdle()
             }
+            IntelligenceComputeBudget.onAutomixInferenceChanged(true)
             Log.d(TAG, "ONNX ${model.name} begin ${diagnostics()}")
             try {
                 run()
             } finally {
+                IntelligenceComputeBudget.onAutomixInferenceChanged(false)
                 if (acquiredHeavy) {
                     scheduler.releaseHeavySession(
                         AurelisUnifiedIntelligenceScheduler.HeavySessionKind.AUTOMIX_ONNX,
