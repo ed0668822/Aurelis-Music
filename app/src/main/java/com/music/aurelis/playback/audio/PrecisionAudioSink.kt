@@ -13,6 +13,7 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import com.music.aurelis.BuildConfig
 import com.music.aurelis.playback.AudioOutputStatus
+import com.music.aurelis.playback.cast.LiveCastMixBus
 import com.music.aurelis.playback.loopmix.LoopMixPort
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -77,6 +78,8 @@ class PrecisionAudioSink(
      * sink's to write; the spare stays quiet.
      */
     private val isAudible: () -> Boolean = { true },
+    private val liveMixBus: LiveCastMixBus? = LiveCastMixBus.default,
+    private val liveMixDeckId: Int = liveMixBus?.allocateDeckId() ?: -1,
 ) : ForwardingAudioSink(delegate) {
 
     /** Whether the precision Float32 DSP path is currently active for the configured format. */
@@ -99,6 +102,10 @@ class PrecisionAudioSink(
 
     /** Sample rate of the configured format, for timestamping split sub-blocks. */
     private var configuredSampleRate: Int = 0
+
+    /** Current ExoPlayer / CrossfadeController deck volume envelope (0..1). */
+    @Volatile
+    private var sinkVolume: Float = 1f
 
     private var audioBlock: AudioBlock = AudioBlock(
         channelCount = AudioBlock.DEFAULT_CHANNELS,
@@ -412,6 +419,7 @@ class PrecisionAudioSink(
 
             // Process normalized Float32 samples through custom DSP chain
             dspChain.process(audioBlock)
+            captureForLiveCastIfActive()
 
             // Encode processed samples to target PCM output buffer (Float32 or PCM16)
             outputByteBuffer.clear()
@@ -592,6 +600,7 @@ class PrecisionAudioSink(
             arm.renderer.render(loopNextFrame, audioBlock.samples, 0, frames)
             loopNextFrame += frames
             dspChain.process(audioBlock)
+            captureForLiveCastIfActive()
             outputByteBuffer.clear()
             PcmBoundary.encode(sourceBlock = audioBlock, encoding = outEncoding, outputBuffer = outputByteBuffer)
             outputByteBuffer.flip()
@@ -658,7 +667,28 @@ class PrecisionAudioSink(
         return true
     }
 
+    override fun setVolume(volume: Float) {
+        sinkVolume = volume.coerceIn(0f, 1f)
+        super.setVolume(volume)
+    }
+
+    private fun captureForLiveCastIfActive() {
+        val bus = liveMixBus ?: return
+        if (!bus.active || liveMixDeckId < 0 || configuredSampleRate <= 0) return
+        bus.writeDeck(
+            deckId = liveMixDeckId,
+            samples = audioBlock.samples,
+            frameCount = audioBlock.frameCount,
+            channelCount = audioBlock.channelCount,
+            sampleRate = configuredSampleRate,
+            gain = sinkVolume,
+        )
+        // Keep DefaultAudioSink's hardware clock pacing at 1.0x while silencing phone speakers.
+        audioBlock.samples.fill(0f, 0, audioBlock.sampleCount)
+    }
+
     override fun flush() {
+        if (liveMixDeckId >= 0) liveMixBus?.flushDeck(liveMixDeckId)
         processedEndUs = C.TIME_UNSET
         dspChain.transition.leadUs = 0L
         loopInterrupted()
@@ -677,6 +707,7 @@ class PrecisionAudioSink(
     }
 
     override fun reset() {
+        if (liveMixDeckId >= 0) liveMixBus?.unregisterDeck(liveMixDeckId)
         processedEndUs = C.TIME_UNSET
         dspChain.transition.leadUs = 0L
         loopInterrupted()
