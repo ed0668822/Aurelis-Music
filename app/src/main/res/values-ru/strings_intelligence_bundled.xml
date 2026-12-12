@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_model_bundled_description">Подписанная бета-версия аудиомодели включена в приложение. Загружать её не нужно.</string>
+    <string name="intelligence_model_bundled_candidate">Включено в этот APK · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">Музыкальные рекомендации этой модели пока недоступны.</string>
+    <string name="intelligence_dashboard_model_included">Модель включена в приложение</string>
+    <string name="intelligence_dashboard_playback">Во время воспроизведения</string>
+    <string name="intelligence_dashboard_autoplay">Продлевает очередь: для локальной музыки подбирает треки из медиатеки, а онлайн — похожие треки.</string>
+    <string name="intelligence_dashboard_automix">Плавно сводит соседние треки без использования встроенной модели рекомендаций.</string>
+    <string name="intelligence_dashboard_mixing">Идёт сведение</string>
+    <string name="intelligence_dashboard_diagnostics">Модель и диагностика</string>
+    <string name="intelligence_dashboard_integrity">Проверено при сборке. Запуск модели на устройстве ещё не включён.</string>
+</resources>

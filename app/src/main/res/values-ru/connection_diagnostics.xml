@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connection_diagnostics_title">Диагностика соединений</string>
+    <string name="connection_diagnostics_hint">Ручные локальные проверки. Проверка Render может вывести сервер из спящего режима.</string>
+    <string name="connection_diagnostics_primary">Проверить Cloudflare</string>
+    <string name="connection_diagnostics_backup">Проверить Render</string>
+    <string name="connection_diagnostics_checking">Проверка…</string>
+    <string name="connection_diagnostics_ok">Доступен</string>
+    <string name="connection_diagnostics_http">Ошибка HTTP</string>
+    <string name="connection_diagnostics_invalid">Неожиданный ответ</string>
+    <string name="connection_diagnostics_unknown">Не подтверждено</string>
+    <string name="connection_diagnostics_result">%1$s · %2$d мс · HTTP %3$s</string>
+    <string name="connection_diagnostics_offline">Нет подключения к интернету</string>
+    <string name="connection_diagnostics_servers_active">Серверы активны</string>
+    <string name="connection_diagnostics_backup_active">Резервный сервер активен</string>
+    <string name="connection_diagnostics_error">Ошибка подключения</string>
+    <string name="connection_diagnostics_offline_body">Подключитесь к интернету, чтобы проверить состояние серверов и создать комнату или войти в неё.</string>
+    <string name="listen_together_activity_set_track">Сменил трек</string>
+    <string name="listen_together_activity_set_queue">Обновил общую очередь</string>
+</resources>

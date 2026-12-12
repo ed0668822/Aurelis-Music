@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aui2_brain_card_title">AUI 2.0 Beyin</string>
+    <string name="aui2_brain_models_subtitle">%1$d/%2$d ONNX modeli hazır</string>
+    <string name="aui2_models_count_short">%1$d/%2$d ONNX</string>
+    <string name="aui2_download_badge_pct">%1$d%%</string>
+    <string name="aui2_download_badge_ready">Hazır</string>
+    <string name="aui2_download_badge_error">Hata</string>
+    <string name="aui2_download_checking">Katalog kontrol ediliyor…</string>
+    <string name="aui2_download_verifying">SHA-256 doğrulanıyor…</string>
+    <string name="aui2_download_verifying_file">%1$s doğrulanıyor…</string>
+    <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
+    <string name="aui2_download_in_progress">Modeller indiriliyor…</string>
+    <string name="aui2_download_pending_note">Otonom beyni yerel olarak çalıştırmak için kalan ONNX modellerini (SmolLM2-135M dahil) indirin.</string>
+    <string name="aui2_download_action">Modelleri indir</string>
+    <string name="aui2_download_retry">Tekrar dene</string>
+    <string name="aui2_download_err_unconfigured">Model indirme sunucusu yapılandırılmamış</string>
+    <string name="aui2_download_err_network">Modeller indirilirken bağlantı hatası oluştu</string>
+    <string name="aui2_download_err_server">Model sunucusu bir hata döndürdü</string>
+    <string name="aui2_download_err_integrity">İndirilen dosyanın bütünlük doğrulaması başarısız oldu</string>
+    <string name="aui2_download_err_storage">Model dosyaları cihaza kaydedilemedi</string>
+    <string name="aui2_download_err_generic">Model indirme başarısız oldu</string>
+</resources>

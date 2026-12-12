@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_home_first_steps">开始使用</string>
+    <string name="studio_home_recent">最近更新的记忆</string>
+    <string name="studio_home_ranking_pending">请从技术详情页面导入声学排序模型。本地推荐可使用你的收听档案。</string>
+    <string name="studio_home_ranking_installed">声学排序模型已安装。Aurelis 分析歌曲音频后，该模型可以帮助查找相似歌曲。</string>
+    <string name="studio_home_title">工作室</string>
+    <string name="studio_home_waiting_for_listens">正在等待收听活动</string>
+    <string name="studio_home_profile_ready">本地档案已就绪</string>
+    <string name="studio_home_storage_notice">Aurelis 无法读取或保存部分收听偏好。请打开隐私页面管理本地记忆。</string>
+    <string name="studio_home_model_status">模型可用性</string>
+    <string name="studio_home_view_model">查看模型</string>
+    <string name="studio_home_build_profile">收听音乐并为歌曲评分，即可开始建立本地档案。</string>
+    <string name="studio_home_recent_evaluations">近期评估</string>
+    <string name="studio_home_no_evaluations">本次会话暂无评估</string>
+    <string name="studio_home_counted_tracks">本次评估的歌曲数：%1$s</string>
+    <string name="studio_home_autoplay_state">个性化：%1$s</string>
+</resources>

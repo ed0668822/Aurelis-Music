@@ -1,0 +1,658 @@
+// SPDX-FileCopyrightText: © 2026 Aurelis
+
+package com.music.aurelis.ui.components
+
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import com.music.aurelis.R
+import com.music.aurelis.data.model.CARD_ART_PX
+import com.music.aurelis.data.model.ROW_ART_PX
+import com.music.aurelis.data.model.Song
+import com.music.aurelis.data.model.artworkAt
+import com.music.aurelis.ui.theme.AccentRed
+
+/** Spacing scale for the Aurelis Music Compact design system. */
+object CompactSpacing {
+    val GutterXs = 4.dp
+    val GutterSm = 8.dp
+    val GutterMd = 12.dp
+    val GutterLg = 16.dp
+    val GutterXl = 24.dp
+    val Section = 24.dp
+    val PageMargin = 16.dp
+    val TrackArtSize = 60.dp
+    val TrackTextGap = 14.dp
+    val TrackDividerInset = 90.dp
+    val RankedTrackDividerInset = 120.dp
+}
+
+/** Corner radii for the Aurelis Music Compact design system. */
+object CompactShapes {
+    val Small = RoundedCornerShape(6.dp)
+    val Default = RoundedCornerShape(8.dp)
+    val TrackArt = RoundedCornerShape(10.dp)
+    val Medium = RoundedCornerShape(12.dp)
+    val Large = RoundedCornerShape(16.dp)
+    val ExtraLarge = RoundedCornerShape(20.dp)
+    val Pill = CircleShape
+}
+
+/** Compact screen title header matching Apple Music editorial rhythm. */
+@Composable
+fun CompactPageHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(
+                horizontal = CompactSpacing.PageMargin,
+                vertical = CompactSpacing.GutterSm,
+            ),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
+        )
+        if (trailing != null) {
+            Spacer(Modifier.width(CompactSpacing.GutterMd))
+            trailing()
+        }
+    }
+}
+
+/** Compact section header with optional red accent action button or trailing slot. */
+@Composable
+fun CompactSectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    showChevron: Boolean = false,
+    onActionClick: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = CompactSpacing.PageMargin),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineSmall,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
+        )
+        when {
+            trailing != null -> {
+                Spacer(Modifier.width(CompactSpacing.GutterSm))
+                trailing()
+            }
+            onActionClick != null && (actionLabel != null || showChevron) -> {
+                Row(
+                    modifier = Modifier
+                        .clip(CompactShapes.Small)
+                        .clickable(onClick = onActionClick)
+                        .heightIn(min = 36.dp)
+                        .padding(horizontal = CompactSpacing.GutterXs, vertical = CompactSpacing.GutterXs),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (actionLabel != null) {
+                        Text(
+                            text = actionLabel,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = AccentRed,
+                        )
+                    }
+                    if (showChevron) {
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronRight,
+                            contentDescription = null,
+                            tint = if (actionLabel != null) AccentRed else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Hairline tonal divider matching `#262629` in dark mode and `#E5E5EA` in light mode. */
+@Composable
+fun CompactHairlineDivider(
+    modifier: Modifier = Modifier,
+    startInset: Dp = 0.dp,
+) {
+    HorizontalDivider(
+        modifier = modifier.padding(start = startInset),
+        thickness = 0.5.dp,
+        color = MaterialTheme.colorScheme.outlineVariant,
+    )
+}
+
+/** Framed artwork container with crisp border and fallback gradient/icon. */
+@Composable
+fun CompactArtworkBox(
+    artworkUrl: String?,
+    contentDescription: String?,
+    modifier: Modifier = Modifier,
+    shape: Shape = CompactShapes.Medium,
+    fallbackIcon: ImageVector = Icons.Rounded.MusicNote,
+    fallbackColors: List<Color>? = null,
+    artPx: Int = CARD_ART_PX,
+) {
+    val bgColors = fallbackColors ?: listOf(
+        MaterialTheme.colorScheme.surfaceVariant,
+        MaterialTheme.colorScheme.surface,
+    )
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(Brush.linearGradient(bgColors))
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = fallbackIcon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+            modifier = Modifier.size(26.dp),
+        )
+        if (!artworkUrl.isNullOrBlank()) {
+            AsyncImage(
+                model = artworkUrl.artworkAt(artPx),
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
+/** Compact 4:5 portrait hero card used in Home's "Tus Mixes y Replay" shelf. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun CompactHeroPortraitCard(
+    title: String,
+    subtitle: String,
+    artworkUrl: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onLongPress: (() -> Unit)? = null,
+    badgeText: String? = null,
+    fallbackColors: List<Color> = listOf(Color(0xFF3A1020), Color(0xFF1C1C1E)),
+    width: Dp = 184.dp,
+) {
+    val shape = CompactShapes.Large
+    Box(
+        modifier = modifier
+            .width(width)
+            .aspectRatio(4f / 5f)
+            .clip(shape)
+            .background(Brush.verticalGradient(fallbackColors))
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongPress,
+            ),
+    ) {
+        if (!artworkUrl.isNullOrBlank()) {
+            AsyncImage(
+                model = artworkUrl.artworkAt(CARD_ART_PX),
+                contentDescription = title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        // Editorial dark scrim so typography stays legible regardless of cover brightness or light/dark theme.
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to Color.Transparent,
+                        0.48f to Color.Black.copy(alpha = 0.30f),
+                        1.0f to Color.Black.copy(alpha = 0.88f),
+                    ),
+                ),
+        )
+        if (!badgeText.isNullOrBlank()) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(CompactSpacing.GutterSm)
+                    .clip(CompactShapes.Pill)
+                    .background(AccentRed)
+                    .padding(horizontal = CompactSpacing.GutterSm, vertical = CompactSpacing.GutterXs),
+            ) {
+                Text(
+                    text = badgeText,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                    maxLines = 1,
+                )
+            }
+        }
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .fillMaxWidth()
+                .padding(CompactSpacing.GutterMd),
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                color = Color.White,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitle.isNotBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.78f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/** Compact square artwork card for horizontal shelves and 2-column grids. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun CompactSquareCard(
+    title: String,
+    subtitle: String,
+    artworkUrl: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onLongPress: (() -> Unit)? = null,
+    isCircular: Boolean = false,
+    fallbackIcon: ImageVector = Icons.Rounded.MusicNote,
+) {
+    val artShape = if (isCircular) CircleShape else CompactShapes.Medium
+    Column(
+        modifier = modifier
+            .clip(CompactShapes.Medium)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onLongPress,
+            )
+            .padding(bottom = CompactSpacing.GutterXs),
+    ) {
+        CompactArtworkBox(
+            artworkUrl = artworkUrl,
+            contentDescription = title,
+            shape = artShape,
+            fallbackIcon = fallbackIcon,
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f),
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onBackground,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (subtitle.isNotBlank()) {
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** Compact track row with optional rank index, 60dp rounded artwork, and trailing more-options button. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun CompactTrackRow(
+    song: Song,
+    onClick: () -> Unit,
+    onMoreClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    rankNumber: Int? = null,
+    isCurrent: Boolean = false,
+    isPlaying: Boolean = false,
+    showDuration: Boolean = true,
+) {
+    val artUrl = rememberRemoteArtworkUrl(song)
+    val subtitleText = buildString {
+        if (song.artist.isNotBlank()) append(song.artist)
+        val duration = song.durationText?.takeIf { showDuration && it.isNotBlank() }
+        if (duration != null) {
+            if (isNotEmpty()) append(" · ")
+            append(duration)
+        }
+    }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 72.dp)
+            .combinedClickable(
+                onClick = onClick,
+                onLongClick = onMoreClick,
+            )
+            .padding(
+                horizontal = CompactSpacing.PageMargin,
+                vertical = 7.dp,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (rankNumber != null) {
+            Text(
+                text = rankNumber.toString(),
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = if (isCurrent) AccentRed else MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.width(22.dp),
+            )
+            Spacer(Modifier.width(CompactSpacing.GutterSm))
+        }
+        Box(modifier = Modifier.size(CompactSpacing.TrackArtSize)) {
+            CompactArtworkBox(
+                artworkUrl = artUrl,
+                contentDescription = song.title,
+                shape = CompactShapes.TrackArt,
+                artPx = CARD_ART_PX,
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (isCurrent) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CompactShapes.TrackArt)
+                        .background(Color.Black.copy(alpha = 0.45f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        tint = AccentRed,
+                        modifier = Modifier.size(24.dp),
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.width(CompactSpacing.TrackTextGap))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = song.title,
+                style = MaterialTheme.typography.titleMedium,
+                color = if (isCurrent) AccentRed else MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (subtitleText.isNotBlank()) {
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = subtitleText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        IconButton(
+            onClick = onMoreClick,
+            modifier = Modifier
+                .menuAnchor()
+                .size(44.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.MoreHoriz,
+                contentDescription = stringResource(R.string.more),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+/** Compact pill button with a red play icon, e.g. Quick Picks "Todo" action. */
+@Composable
+fun CompactPlayPillButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .clip(CompactShapes.Pill)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Pill)
+            .clickable(onClick = onClick)
+            .heightIn(min = 34.dp)
+            .padding(horizontal = CompactSpacing.GutterMd, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.PlayArrow,
+            contentDescription = null,
+            tint = AccentRed,
+            modifier = Modifier.size(16.dp),
+        )
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+    }
+}
+
+/** Compact offline strip shown cleanly inside feed lists when the device is offline. */
+@Composable
+fun CompactOfflineBanner(
+    message: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = CompactSpacing.PageMargin)
+            .clip(CompactShapes.Medium)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Medium)
+            .padding(horizontal = CompactSpacing.GutterMd, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.CloudOff,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(18.dp),
+        )
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** Compact empty/error message block with optional retry or sign-in pill button. */
+@Composable
+fun CompactEmptyCard(
+    title: String,
+    subtitle: String? = null,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = CompactSpacing.PageMargin)
+            .clip(CompactShapes.Medium)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Medium)
+            .padding(CompactSpacing.GutterLg),
+        horizontalAlignment = Alignment.Start,
+        verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        if (!subtitle.isNullOrBlank()) {
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        if (!actionLabel.isNullOrBlank() && onAction != null) {
+            Spacer(Modifier.height(CompactSpacing.GutterXs))
+            Box(
+                modifier = Modifier
+                    .clip(CompactShapes.Pill)
+                    .background(AccentRed)
+                    .clickable(onClick = onAction)
+                    .padding(horizontal = CompactSpacing.GutterLg, vertical = 10.dp)
+                    .testTag("compact_empty_action_button"),
+            ) {
+                Text(
+                    text = actionLabel,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = Color.White,
+                )
+            }
+        }
+    }
+}
+
+/** Subtle pulsing placeholder shelf for loading states. */
+@Composable
+fun CompactSkeletonRow(
+    cardWidth: Dp,
+    cardAspectRatio: Float = 1f,
+    count: Int = 4,
+    modifier: Modifier = Modifier,
+) {
+    val transition = rememberInfiniteTransition(label = "compactSkeleton")
+    val alpha by transition.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 0.85f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(850),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "skeletonAlpha",
+    )
+    LazyRow(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+        horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+        userScrollEnabled = false,
+    ) {
+        items(count) {
+            Column(modifier = Modifier.width(cardWidth)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .aspectRatio(cardAspectRatio)
+                        .clip(CompactShapes.Medium)
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = alpha)),
+                )
+                Spacer(Modifier.height(8.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.78f)
+                        .height(12.dp)
+                        .clip(CompactShapes.Small)
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = alpha)),
+                )
+            }
+        }
+    }
+}

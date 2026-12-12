@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="provider_asi_balanced_footer">Aurelis Intelligence classe dynamiquement les fournisseurs actifs selon la qualité audio et la latence, en ignorant automatiquement les extraits de moins de 30 secondes.</string>
+    <string name="provider_jiosaavn_subtitle">320 kbps AAC · Associé par Aurelis IA</string>
+    <string name="provider_audius_subtitle">320 kbps MP3 · API officielle Open Audio</string>
+    <string name="provider_soundcloud_subtitle">Opus et AAC · Extracteur natif</string>
+    <string name="provider_bandcamp_subtitle">Artistes indépendants et titres complets · Natif</string>
+    <string name="provider_archive_subtitle">FLAC 16/24 bits · Internet Archive officiel</string>
+    <string name="provider_radio_browser_subtitle">Radios FLAC et Hi-Fi en direct · Annuaire officiel</string>
+    <string name="provider_opensubsonic_setup">Optionnel · Toucher pour connecter Navidrome, Jellyfin ou Gonic</string>
+    <string name="provider_opensubsonic_url_description">Saisissez l’adresse de votre serveur OpenSubsonic ou Subsonic avec identifiants (https://user:password@server.example). Stockée chiffrée sur cet appareil et désactivée par défaut.</string>
+    <string name="provider_jellyfin_setup">Optionnel · Appuyez pour connecter votre serveur Jellyfin</string>
+    <string name="provider_jellyfin_url_description">Saisissez l\'adresse de votre serveur Jellyfin avec vos identifiants (https://utilisateur:motdepasse@serveur.example) ou clé API (https://apikey@serveur.example). Stockée chiffrée sur cet appareil et désactivée par défaut jusqu\'à la connexion.</string>
+</resources>

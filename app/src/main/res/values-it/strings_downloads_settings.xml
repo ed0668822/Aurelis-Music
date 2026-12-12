@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_liked_songs">Scarica i brani preferiti</string>
+    <string name="download_liked_songs_subtitle">Scarica la tua Musica che ti piace e ogni brano a cui metti Mi piace d\'ora in poi</string>
+    <string name="replay_export_fps_30_fixed">30 FPS</string>
+    <string name="replay_export_background_hint">Esportazione in background — puoi chiudere questa finestra</string>
+    <string name="replay_export_notification_channel">Esportazioni video Replay</string>
+    <string name="replay_export_notification_running">Esportazione video Replay (30 FPS)…</string>
+    <string name="replay_export_notification_done">Video Replay salvato nella Galleria</string>
+    <string name="replay_export_notification_ready">Video Replay pronto per la condivisione</string>
+    <string name="replay_export_notification_failed">Impossibile esportare il video Replay</string>
+</resources>

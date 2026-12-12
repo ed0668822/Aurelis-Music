@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_studio_listening_profile">פרופיל האזנה</string>
+    <string name="intelligence_studio_engine">מנוע והגדרות</string>
+    <string name="intelligence_studio_engine_status">מצב המנוע</string>
+    <string name="intelligence_studio_learning_signals">אותות למידה</string>
+    <string name="intelligence_studio_listening_activity">פעילות האזנה</string>
+    <string name="intelligence_studio_activity_summary">%1$d שירים · %2$d אמנים · %3$d השמעות</string>
+    <string name="intelligence_studio_engine_disabled">ההתאמה האישית תישאר כבויה עד שיהיה אפשר לאמת את המודל במכשיר.</string>
+    <string name="intelligence_studio_playback">כלי ניגון</string>
+    <string name="intelligence_model_card_title">מודל שמע בטא</string>
+    <string name="intelligence_model_card_description">הורדת מקודד שמע חתום. הוא לא יופעל אוטומטית.</string>
+    <string name="intelligence_model_metered_title">להוריד בחיבור הנוכחי?</string>
+    <string name="intelligence_model_metered_body">חיבור זה עשוי להשתמש בנתונים סלולריים. מודל הבטא שוקל כ־38 MB. אפשר להמתין ל-Wi-Fi או להמשיך בחיבור זה.</string>
+    <string name="intelligence_model_download_progress">מתבצעת הורדה · %1$d%%</string>
+    <string name="intelligence_model_download_queued">בהמתנה ל-Wi-Fi או לאינטרנט</string>
+    <string name="intelligence_model_download_verify">המודל נבדק</string>
+    <string name="intelligence_model_failed_network">לא ניתן להתחבר לשרת. יש לבדוק את החיבור ולנסות שוב.</string>
+    <string name="intelligence_model_failed_security">לא ניתן לאמת את הקטלוג או את הקובץ. לא הותקן דבר.</string>
+    <string name="intelligence_model_failed_storage">יש לפנות מקום ולנסות להוריד שוב.</string>
+    <string name="intelligence_model_failed_empty">אין מודל בטא תואם לאפליקציה זו.</string>
+    <string name="intelligence_model_failed_generic">ההורדה נכשלה. אפשר לנסות שוב.</string>
+</resources>

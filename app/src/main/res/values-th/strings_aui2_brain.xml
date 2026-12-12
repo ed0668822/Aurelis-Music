@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aui2_brain_card_title">สมอง AUI 2.0</string>
+    <string name="aui2_brain_models_subtitle">โมเดล ONNX พร้อมใช้งาน %1$d/%2$d</string>
+    <string name="aui2_models_count_short">%1$d/%2$d ONNX</string>
+    <string name="aui2_download_badge_pct">%1$d%%</string>
+    <string name="aui2_download_badge_ready">พร้อม</string>
+    <string name="aui2_download_badge_error">ข้อผิดพลาด</string>
+    <string name="aui2_download_checking">กำลังตรวจสอบแคตตาล็อก…</string>
+    <string name="aui2_download_verifying">กำลังตรวจสอบ SHA-256…</string>
+    <string name="aui2_download_verifying_file">กำลังตรวจสอบ %1$s…</string>
+    <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
+    <string name="aui2_download_in_progress">กำลังดาวน์โหลดโมเดล…</string>
+    <string name="aui2_download_pending_note">ดาวน์โหลดโมเดล ONNX ที่เหลือ (รวม SmolLM2-135M) เพื่อรันสมองอัตโนมัติบนอุปกรณ์</string>
+    <string name="aui2_download_action">ดาวน์โหลดโมเดล</string>
+    <string name="aui2_download_retry">ลองอีกครั้ง</string>
+    <string name="aui2_download_err_unconfigured">ยังไม่ได้ตั้งค่าเซิร์ฟเวอร์ดาวน์โหลดโมเดล</string>
+    <string name="aui2_download_err_network">การเชื่อมต่อล้มเหลวขณะดาวน์โหลดโมเดล</string>
+    <string name="aui2_download_err_server">เซิร์ฟเวอร์โมเดลส่งคืนข้อผิดพลาด</string>
+    <string name="aui2_download_err_integrity">การตรวจสอบความสมบูรณ์ของไฟล์ล้มเหลว</string>
+    <string name="aui2_download_err_storage">ไม่สามารถบันทึกไฟล์โมเดลลงในอุปกรณ์ได้</string>
+    <string name="aui2_download_err_generic">ดาวน์โหลดโมเดลไม่สำเร็จ</string>
+</resources>

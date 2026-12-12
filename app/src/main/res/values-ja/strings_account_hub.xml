@@ -1,0 +1,16 @@
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+
+<resources>
+    <string name="account_hub_offline_status">オフライン</string>
+    <string name="account_hub_offline_saved_profile">オフライン · 保存済みプロフィール</string>
+    <string name="account_hub_paused_status">一時停止</string>
+    <string name="account_hub_off_status">オフ</string>
+    <string name="account_hub_now_broadcasting">配信中</string>
+    <string name="account_hub_playback_paused">再生一時停止中</string>
+    <string name="account_hub_local_only_tag">デバイスのみ</string>
+    <string name="account_hub_integrations_header">連携サービス</string>
+    <string name="account_hub_active_count">%1$d件有効</string>
+    <string name="account_hub_premium_audio_short">プレミアムオーディオ</string>
+    <string name="account_hub_coming_soon_header">一時停止・近日公開</string>
+    <string name="account_hub_advanced_timing">詳細タイミング</string>
+</resources>

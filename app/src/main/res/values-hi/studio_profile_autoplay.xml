@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_skipped">छोड़े गए</string>
+    <string name="studio_memory_most_played">सबसे अधिक सुने गए</string>
+    <string name="studio_memory_counts">प्ले: %1$d · छोड़े: %2$d</string>
+    <string name="studio_forget">इसे भूलें</string>
+    <string name="studio_forget_artist">कलाकार भूलें</string>
+    <string name="studio_forget_album">एल्बम भूलें</string>
+    <string name="studio_forget_confirm">केवल AI मेमोरी से %1$d गाने हटाएँ?</string>
+    <string name="studio_edit_failed">संपादन पूरा नहीं हुआ। मेमोरी बदल गई हो सकती है।</string>
+    <string name="studio_personal_note">आयु और लिंग वैकल्पिक हैं, स्थानीय प्रोफ़ाइल में रहते हैं और पसंद का अनुमान लगाने में उपयोग नहीं होते। खाली छोड़ सकते हैं।</string>
+    <string name="studio_profile_period">अवधि</string>
+    <string name="studio_discovery_familiar_note">परिचित गानों को प्राथमिकता।</string>
+    <string name="studio_discovery_balanced_note">परिचित और विविध गानों का संतुलन।</string>
+    <string name="studio_discovery_explore_note">विविधता और नई खोज को प्राथमिकता।</string>
+    <string name="studio_more_like">ऐसे और</string>
+    <string name="studio_less_like">ऐसे कम</string>
+    <string name="studio_feedback_note">प्रतिक्रिया भविष्य के स्थानीय सुझाव बदलती है, वर्तमान कतार नहीं।</string>
+</resources>

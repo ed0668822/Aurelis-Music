@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_model_cellular_download_title">모바일 데이터로 AI 모델을 다운로드할까요?</string>
+    <string name="ai_model_cellular_download_message">첫 다운로드에는 약 82MB(78MiB)가 사용됩니다. 데이터 요금이 부과되는 연결에서 누락된 모델을 지금 다운로드하거나 기다릴 수 있습니다. 데이터 요금이 없는 연결을 사용할 수 있게 되면 Aurelis가 자동으로 다운로드합니다.</string>
+    <string name="ai_model_cellular_download_confirm">지금 다운로드</string>
+    <string name="ai_model_cellular_download_wifi">Wi-Fi 기다리기</string>
+</resources>

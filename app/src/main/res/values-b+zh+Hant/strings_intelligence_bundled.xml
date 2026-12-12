@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_model_bundled_description">應用程式已內建簽署的 Beta 音訊模型，無須下載。</string>
+    <string name="intelligence_model_bundled_candidate">已包含在此 APK · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">此模型暫不提供音樂推薦。</string>
+    <string name="intelligence_dashboard_model_included">已內建模型</string>
+    <string name="intelligence_dashboard_playback">播放期間</string>
+    <string name="intelligence_dashboard_autoplay">延長播放佇列。本機播放時使用你的音樂庫，線上播放時使用相關歌曲。</string>
+    <string name="intelligence_dashboard_automix">不使用內建推薦模型即可混合相鄰曲目。</string>
+    <string name="intelligence_dashboard_mixing">正在混音</string>
+    <string name="intelligence_dashboard_diagnostics">模型與診斷</string>
+    <string name="intelligence_dashboard_integrity">已在建置時驗證，尚未啟用裝置端推論。</string>
+</resources>

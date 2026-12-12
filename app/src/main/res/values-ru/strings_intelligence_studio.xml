@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_studio_listening_profile">Профиль прослушивания</string>
+    <string name="intelligence_studio_engine">Движок и настройки</string>
+    <string name="intelligence_studio_engine_status">Состояние движка</string>
+    <string name="intelligence_studio_learning_signals">Сигналы обучения</string>
+    <string name="intelligence_studio_listening_activity">История прослушивания</string>
+    <string name="intelligence_studio_activity_summary">Треки: %1$d · Исполнители: %2$d · Воспроизведения: %3$d</string>
+    <string name="intelligence_studio_engine_disabled">Персонализация останется выключенной до проверки модели на вашем устройстве.</string>
+    <string name="intelligence_studio_playback">Инструменты воспроизведения</string>
+    <string name="intelligence_model_card_title">Аудиомодель, бета</string>
+    <string name="intelligence_model_card_description">Загружает подписанный аудиокодировщик. Он не активируется автоматически.</string>
+    <string name="intelligence_model_metered_title">Скачать через текущее подключение?</string>
+    <string name="intelligence_model_metered_body">Подключение может использовать мобильные данные. Бета-модель занимает около 38 МБ. Дождитесь Wi-Fi или продолжите с текущим подключением.</string>
+    <string name="intelligence_model_download_progress">Загрузка · %1$d%%</string>
+    <string name="intelligence_model_download_queued">Ожидание Wi-Fi или интернета</string>
+    <string name="intelligence_model_download_verify">Проверка модели</string>
+    <string name="intelligence_model_failed_network">Не удалось связаться с сервером. Проверьте подключение и повторите попытку.</string>
+    <string name="intelligence_model_failed_security">Не удалось проверить каталог или файл. Ничего не установлено.</string>
+    <string name="intelligence_model_failed_storage">Освободите место и повторите загрузку.</string>
+    <string name="intelligence_model_failed_empty">Для этого приложения нет совместимой бета-модели.</string>
+    <string name="intelligence_model_failed_generic">Не удалось скачать. Попробуйте ещё раз.</string>
+</resources>

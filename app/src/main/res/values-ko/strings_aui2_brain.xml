@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aui2_brain_card_title">AUI 2.0 브레인</string>
+    <string name="aui2_brain_models_subtitle">%1$d/%2$d ONNX 모델 준비됨</string>
+    <string name="aui2_models_count_short">%1$d/%2$d ONNX</string>
+    <string name="aui2_download_badge_pct">%1$d%%</string>
+    <string name="aui2_download_badge_ready">준비됨</string>
+    <string name="aui2_download_badge_error">오류</string>
+    <string name="aui2_download_checking">카탈로그 확인 중…</string>
+    <string name="aui2_download_verifying">SHA-256 검증 중…</string>
+    <string name="aui2_download_verifying_file">%1$s 검증 중…</string>
+    <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
+    <string name="aui2_download_in_progress">모델 다운로드 중…</string>
+    <string name="aui2_download_pending_note">남은 ONNX 모델(SmolLM2-135M 포함)을 다운로드하여 자율 브레인을 로컬에서 실행하세요.</string>
+    <string name="aui2_download_action">모델 다운로드</string>
+    <string name="aui2_download_retry">다시 시도</string>
+    <string name="aui2_download_err_unconfigured">모델 다운로드 서버가 설정되지 않았습니다</string>
+    <string name="aui2_download_err_network">모델 다운로드 중 연결에 실패했습니다</string>
+    <string name="aui2_download_err_server">모델 서버에서 오류가 발생했습니다</string>
+    <string name="aui2_download_err_integrity">다운로드한 파일의 무결성 검증에 실패했습니다</string>
+    <string name="aui2_download_err_storage">기기에 모델 파일을 저장할 수 없습니다</string>
+    <string name="aui2_download_err_generic">모델 다운로드에 실패했습니다</string>
+</resources>

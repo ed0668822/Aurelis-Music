@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="provider_asi_balanced_footer">Aurelis Intelligence จัดลำดับผู้ให้บริการที่เปิดใช้งานตามคุณภาพเสียงและความหน่วงแบบไดนามิก และข้ามตัวอย่างเพลงที่สั้นกว่า 30 วินาทีโดยอัตโนมัติ</string>
+    <string name="provider_jiosaavn_subtitle">320 kbps AAC · จับคู่อัตโนมัติโดย Aurelis AI</string>
+    <string name="provider_audius_subtitle">320 kbps MP3 · Open Audio API อย่างเป็นทางการ</string>
+    <string name="provider_soundcloud_subtitle">Opus และ AAC · ตัวดึงข้อมูลในตัว</string>
+    <string name="provider_bandcamp_subtitle">ศิลปินอิสระและเพลงเต็ม · ในตัว</string>
+    <string name="provider_archive_subtitle">FLAC 16/24 บิต · Internet Archive อย่างเป็นทางการ</string>
+    <string name="provider_radio_browser_subtitle">สถานีวิทยุ FLAC และ Hi-Fi สด · ไดเรกทอรีทางการ</string>
+    <string name="provider_opensubsonic_setup">ทางเลือก · แตะเพื่อเชื่อมต่อ Navidrome, Jellyfin หรือ Gonic</string>
+    <string name="provider_opensubsonic_url_description">ป้อนที่อยู่เซิร์ฟเวอร์ OpenSubsonic หรือ Subsonic พร้อมข้อมูลเข้าสู่ระบบ (https://user:password@server.example) ข้อมูลจะถูกเข้ารหัสไว้ในอุปกรณ์นี้และปิดไว้เป็นค่าเริ่มต้น</string>
+    <string name="provider_jellyfin_setup">ไม่บังคับ · แตะเพื่อเชื่อมต่อเซิร์ฟเวอร์ Jellyfin ของคุณ</string>
+    <string name="provider_jellyfin_url_description">ป้อนที่อยู่เซิร์ฟเวอร์ Jellyfin พร้อมข้อมูลรับรอง (https://user:password@server.example) หรือคีย์ API (https://apikey@server.example) จัดเก็บแบบเข้ารหัสบนอุปกรณ์นี้และปิดใช้งานไว้โดยค่าเริ่มต้นจนกว่าจะเชื่อมต่อ</string>
+</resources>

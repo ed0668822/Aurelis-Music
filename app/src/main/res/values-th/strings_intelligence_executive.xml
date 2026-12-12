@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_exec_health_score_label">ความเสถียร</string>
+    <string name="ai_exec_health_optimal">ยอดเยี่ยม</string>
+    <string name="ai_exec_health_good">ปกติ</string>
+    <string name="ai_exec_health_attention">ควรตรวจสอบ</string>
+    <string name="ai_exec_health_paused">หยุดชั่วคราว</string>
+    <string name="ai_exec_health_idle">รอกิจกรรม</string>
+    <string name="ai_exec_impact_light">ภาระเบา</string>
+    <string name="ai_exec_impact_moderate">ภาระปานกลาง</string>
+    <string name="ai_exec_impact_high">ภาระสูง</string>
+    <string name="ai_exec_impact_measuring">กำลังวัด…</string>
+    <string name="ai_exec_impact_summary_light">ทำงานเบื้องหลังอย่างราบรื่นโดยไม่ทำให้เครื่องช้าลง</string>
+    <string name="ai_exec_impact_summary_moderate">วิเคราะห์เพลงอย่างต่อเนื่องโดยคงการเล่นที่ลื่นไหล</string>
+    <string name="ai_exec_impact_summary_high">กำลังประมวลผลการวิเคราะห์เสียงระดับลึก</string>
+    <string name="ai_exec_weekly_hint">แตะวันที่เพื่อดูรายละเอียด</string>
+    <string name="ai_exec_weekly_actions">%1$s รายการ</string>
+    <string name="ai_exec_genre_distribution">สัดส่วนแนวเพลง</string>
+    <string name="ai_exec_taste_balance">พื้นฐานโปรไฟล์รสนิยมของคุณ</string>
+    <string name="ai_exec_taste_liked">ถูกใจ</string>
+    <string name="ai_exec_taste_played">เล่นแล้ว</string>
+    <string name="ai_exec_taste_skipped">ข้าม</string>
+    <string name="ai_exec_taste_total_tracks">จดจำ %1$s เพลง</string>
+    <string name="ai_exec_advanced_diagnostics">รายละเอียดทางเทคนิคขั้นสูง</string>
+    <string name="ai_exec_command_badge">AUI 2.0</string>
+    <string name="ai_exec_automix_visual_hint">การปรับระดับเสียงต่อเนื่องอย่างนุ่มนวลระหว่างเพลง</string>
+    <string name="ai_exec_automix_outgoing">เพลงก่อนหน้า</string>
+    <string name="ai_exec_automix_incoming">เพลงถัดไป</string>
+    <string name="ai_exec_local_processing">ประมวลผลบนอุปกรณ์ 100%</string>
+    <string name="ai_exec_active_mode_on">เปิด</string>
+    <string name="ai_exec_active_mode_off">ปิด</string>
+    <string name="ai_exec_acoustic_signature">ลายเซ็นเสียง</string>
+    <string name="ai_exec_learning_pace">จังหวะการเรียนรู้</string>
+    <string name="ai_exec_top_affinities">ความชื่นชอบหลัก</string>
+    <string name="ai_exec_profile_managed_in_accounts">จัดการในบัญชี</string>
+    <string name="ai_exec_daily_average">เฉลี่ยต่อวัน: %1$s</string>
+</resources>

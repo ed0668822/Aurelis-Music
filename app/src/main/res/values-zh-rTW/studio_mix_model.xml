@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_live">即時混音</string>
+    <string name="studio_mix_preview">計畫預覽</string>
+    <string name="studio_mix_history">最近五次已完成混音 · 本次工作階段</string>
+    <string name="studio_mix_standard">標準淡入淡出</string>
+    <string name="studio_model_integrity">檔案完整性</string>
+    <string name="studio_model_technical">技術詳情</string>
+    <string name="studio_pause_memory">神經學習受限：記憶體不足。</string>
+    <string name="studio_pause_battery">神經學習受限：省電模式。</string>
+    <string name="studio_pause_thermal">神經學習受限：溫度過高。</string>
+    <string name="studio_model_conditions">裝置允許本機學習，活動取決於可用訊號。</string>
+    <string name="studio_model_capabilities">功能</string>
+    <string name="studio_model_capabilities_note">本機偏好引導推薦。內建編碼器與自適應學習互相獨立。</string>
+</resources>

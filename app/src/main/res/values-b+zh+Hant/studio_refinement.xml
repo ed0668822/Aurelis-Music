@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_refine_overview">總覽</string>
+    <string name="studio_refine_control">控制</string>
+    <string name="studio_refine_analyzed">已有聲學分析的歌曲</string>
+    <string name="studio_refine_processing">處理中…</string>
+    <string name="studio_refine_ready">就緒</string>
+    <string name="studio_refine_verified">已驗證</string>
+    <string name="studio_refine_mix_decisions">AutoMix 決策</string>
+    <string name="studio_refine_process_scope">自應用程式啟動以來</string>
+    <string name="studio_refine_recommendations">推薦</string>
+    <string name="studio_refine_in_use">使用中</string>
+    <string name="studio_refine_found">已找到</string>
+    <string name="studio_refine_no_result">無結果</string>
+    <string name="studio_refine_acoustic_ranking">聲學排序</string>
+    <string name="studio_refine_activity_scope">此裝置上記錄的模組執行結果。</string>
+    <string name="studio_refine_ai_ram">AI 記憶體 (RAM)</string>
+    <string name="studio_refine_fusion_duration">Fusion Core 作業耗時</string>
+    <string name="studio_refine_last_inference">上次推論</string>
+    <string name="studio_refine_local_learning">本機學習</string>
+    <string name="studio_refine_module_experience">模組經驗</string>
+    <string name="studio_refine_package_size">模型大小</string>
+    <string name="studio_refine_precision">數值精確度</string>
+    <string name="studio_refine_preferences">你的偏好</string>
+    <string name="studio_refine_pretrained">預訓練知識</string>
+    <string name="studio_refine_process_threads">應用程式執行緒數</string>
+    <string name="studio_refine_ranker">聲學排序模型</string>
+    <string name="studio_refine_ranker_latency">排序模型推論延遲</string>
+    <string name="studio_refine_transition">%1$s → %2$s</string>
+    <string name="studio_refine_slots">%1$s / %2$s</string>
+    <string name="studio_refine_milliseconds">%1$s 毫秒</string>
+    <string name="studio_refine_fallback">已使用備用方案</string>
+    <string name="studio_refine_preferences_detail">你主動為歌曲標示的喜歡和不喜歡。</string>
+    <string name="studio_refine_acoustic_duration">聲學分析耗時</string>
+    <string name="studio_refine_neural_decision">神經網路推論</string>
+    <string name="studio_refine_conventional">常規規則</string>
+</resources>

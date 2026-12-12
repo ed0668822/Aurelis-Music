@@ -1,0 +1,74 @@
+{
+  "schema": "aurelis-aui2-catalog-v2",
+  "version": "2.0.0",
+  "mode": "on_demand_remote",
+  "repository": "ed0668822/Aurelis-AI-Models",
+  "release_tag": "v2.0.0",
+  "zero_runtime_downloads": false,
+  "max_workers": 4,
+  "eq_models": 0,
+  "retired_files": [
+    "whisper_tiny_multilingual_int8.onnx",
+    "whisper_tiny_vocab.json",
+    "basic_pitch_nmp.onnx",
+    "musicnn_mtt_int8.onnx"
+  ],
+  "models": [
+    {
+      "id": "smollm2_135m_instruct",
+      "file": "smollm2_135m_instruct_int8.onnx",
+      "vocab_file": "smollm2_135m_tokenizer.json",
+      "vocab_exact_bytes": 2104556,
+      "vocab_sha256": "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c",
+      "runtime": "onnxruntime",
+      "quantization": "INT8",
+      "parameters": 134515008,
+      "approx_bytes": 137147867,
+      "exact_bytes": 137147867,
+      "sha256": "a7c33f9ef85d06734cc9d1f943f7e2ba57c77e769df727f4d3e217d9f672b0cc",
+      "license": "Apache-2.0 (HuggingFaceTB/SmolLM2-135M-Instruct)"
+    },
+    {
+      "id": "ced_tiny",
+      "file": "ced_tiny_int8.onnx",
+      "runtime": "onnxruntime",
+      "quantization": "INT8",
+      "parameters": 9560704,
+      "approx_bytes": 10081809,
+      "exact_bytes": 10081809,
+      "sha256": "f83bacdacef1cc4a0afd6d86bf5582f0ccaef297879937af2912a72d08fc017b",
+      "license": "Apache-2.0 (CED-Mini INT8)"
+    },
+    {
+      "id": "balanced_music_ranker",
+      "file": "balanced_music_ranker_fp32.onnx",
+      "runtime": "onnxruntime",
+      "quantization": "FP32",
+      "parameters": 156770,
+      "approx_bytes": 629897,
+      "exact_bytes": 629897,
+      "sha256": "5a95e4ccba5f1651f3a0bd40a671c1c9cf99a043d33d1ae8ea245c835b5c51c7",
+      "license": "LGPL-3.0-or-later"
+    },
+    {
+      "id": "beat_this_automix",
+      "file": "beat_this_final0_q8.onnx",
+      "runtime": "onnxruntime",
+      "quantization": "INT8",
+      "reused_from_automix": true,
+      "exact_bytes": 23138816,
+      "sha256": "7801f9c1adfd5ff193f37ececa3320bf1fda1ddee2bf7de341cea4c25ffd0acd",
+      "license": "MIT (Beat This!)"
+    },
+    {
+      "id": "vocals_umxhq_automix",
+      "file": "vocals_umxhq_int8.onnx",
+      "runtime": "onnxruntime",
+      "quantization": "INT8",
+      "reused_from_automix": true,
+      "exact_bytes": 9054206,
+      "sha256": "a2be987b55a29bc149d3a6ae99b08175d81f85ee292a8ea21f96c3a473bc94cb",
+      "license": "MIT (Open-Unmix UMX-HQ)"
+    }
+  ]
+}

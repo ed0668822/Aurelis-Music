@@ -1,0 +1,9 @@
+<resources>
+    <string name="studio_aip_parameters">Parameter paket</string>
+    <string name="studio_aip_experts">%1$d komponen terverifikasi</string>
+    <string name="studio_aip_bundle_integrity">Integritas arsip bawaan</string>
+    <string name="studio_aip_extraction">Ekstraksi ke penyimpanan pribadi</string>
+    <string name="studio_aip_recovered">Instalasi terverifikasi sebelumnya dipulihkan</string>
+    <string name="studio_aip_onnx_session">Sesi ONNX</string>
+    <string name="studio_aip_activation">Aktivasi</string>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_skipped">דולגו</string>
+    <string name="studio_memory_most_played">המושמעים ביותר</string>
+    <string name="studio_memory_counts">השמעות: %1$d · דילוגים: %2$d</string>
+    <string name="studio_forget">שכח פריט זה</string>
+    <string name="studio_forget_artist">שכח אמן</string>
+    <string name="studio_forget_album">שכח אלבום</string>
+    <string name="studio_forget_confirm">להסיר %1$d שירים מזיכרון הבינה בלבד?</string>
+    <string name="studio_edit_failed">לא ניתן להשלים את העריכה. ייתכן שהזיכרון השתנה.</string>
+    <string name="studio_personal_note">גיל ומגדר הם אופציונליים ונשמרים בפרופיל המקומי בלבד, ללא הסקת העדפות. אפשר להשאיר ריק.</string>
+    <string name="studio_profile_period">תקופה</string>
+    <string name="studio_discovery_familiar_note">מעדיף שירים מוכרים.</string>
+    <string name="studio_discovery_balanced_note">מאזן בין מוכרות לגיוון.</string>
+    <string name="studio_discovery_explore_note">מעדיף גיוון וגילוי.</string>
+    <string name="studio_more_like">עוד כאלה</string>
+    <string name="studio_less_like">פחות כאלה</string>
+    <string name="studio_feedback_note">המשוב משפיע על המלצות מקומיות עתידיות, לא על התור הנוכחי.</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="asi_lab_model">Modèle FP32 expérimental — candidat intégré</string>
+    <string name="asi_lab_limit">Entraîné sur des simulations. Sélection des fournisseurs non approuvée.</string>
+    <string name="asi_lab_test">Tester l’inférence ONNX locale</string>
+    <string name="asi_lab_testing">Test en cours…</string>
+    <string name="asi_lab_passed">Intégrité et inférence validées</string>
+    <string name="asi_lab_failed">Modèle indisponible ou échec de l’inférence</string>
+</resources>

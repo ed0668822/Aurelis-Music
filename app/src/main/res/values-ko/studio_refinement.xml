@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_refine_overview">요약</string>
+    <string name="studio_refine_control">제어</string>
+    <string name="studio_refine_analyzed">음향 분석이 있는 곡</string>
+    <string name="studio_refine_processing">처리 중…</string>
+    <string name="studio_refine_ready">준비됨</string>
+    <string name="studio_refine_verified">검증됨</string>
+    <string name="studio_refine_mix_decisions">AutoMix 결정</string>
+    <string name="studio_refine_process_scope">앱 실행 이후</string>
+    <string name="studio_refine_recommendations">추천</string>
+    <string name="studio_refine_in_use">사용 중</string>
+    <string name="studio_refine_found">찾음</string>
+    <string name="studio_refine_no_result">결과 없음</string>
+    <string name="studio_refine_acoustic_ranking">음향 순위 지정</string>
+    <string name="studio_refine_activity_scope">이 기기에 기록된 모듈 처리 결과입니다.</string>
+    <string name="studio_refine_ai_ram">AI 메모리(RAM)</string>
+    <string name="studio_refine_fusion_duration">Fusion Core 작업 시간</string>
+    <string name="studio_refine_last_inference">마지막 추론</string>
+    <string name="studio_refine_local_learning">로컬 학습</string>
+    <string name="studio_refine_module_experience">모듈 경험</string>
+    <string name="studio_refine_package_size">모델 크기</string>
+    <string name="studio_refine_precision">수치 정밀도</string>
+    <string name="studio_refine_preferences">내 선호도</string>
+    <string name="studio_refine_pretrained">사전 학습 지식</string>
+    <string name="studio_refine_process_threads">앱 스레드 수</string>
+    <string name="studio_refine_ranker">음향 순위 모델</string>
+    <string name="studio_refine_ranker_latency">순위 모델 추론 지연 시간</string>
+    <string name="studio_refine_transition">%1$s → %2$s</string>
+    <string name="studio_refine_slots">%1$s / %2$s</string>
+    <string name="studio_refine_milliseconds">%1$s ms</string>
+    <string name="studio_refine_fallback">대체 방식 사용</string>
+    <string name="studio_refine_preferences_detail">곡에 직접 표시한 좋아요와 싫어요입니다.</string>
+    <string name="studio_refine_acoustic_duration">음향 분석 시간</string>
+    <string name="studio_refine_neural_decision">신경망 추론</string>
+    <string name="studio_refine_conventional">기존 규칙</string>
+</resources>

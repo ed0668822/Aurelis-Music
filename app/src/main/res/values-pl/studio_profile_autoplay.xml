@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_skipped">Pominięte</string>
+    <string name="studio_memory_most_played">Najczęściej odtwarzane</string>
+    <string name="studio_memory_counts">Odtworzenia: %1$d · Pominięcia: %2$d</string>
+    <string name="studio_forget">Zapomnij</string>
+    <string name="studio_forget_artist">Zapomnij wykonawcę</string>
+    <string name="studio_forget_album">Zapomnij album</string>
+    <string name="studio_forget_confirm">Usunąć %1$d utworów tylko z pamięci AI?</string>
+    <string name="studio_edit_failed">Nie udało się edytować. Pamięć mogła się zmienić.</string>
+    <string name="studio_personal_note">Wiek i płeć są opcjonalne, zapisywane lokalnie i nie służą do wnioskowania o gustach. Pola można zostawić puste.</string>
+    <string name="studio_profile_period">Okres</string>
+    <string name="studio_discovery_familiar_note">Preferuje znane utwory.</string>
+    <string name="studio_discovery_balanced_note">Równoważy znajomość i różnorodność.</string>
+    <string name="studio_discovery_explore_note">Preferuje różnorodność i odkrywanie.</string>
+    <string name="studio_more_like">Więcej takich</string>
+    <string name="studio_less_like">Mniej takich</string>
+    <string name="studio_feedback_note">Oceny wpływają na przyszłe lokalne rekomendacje, nie na bieżącą kolejkę.</string>
+</resources>

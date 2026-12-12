@@ -1,0 +1,16 @@
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+
+<resources>
+    <string name="onboarding_photo_optional_subtitle">Tùy chọn · Chỉ lưu trên thiết bị này</string>
+    <string name="onboarding_name_clear">Xóa tên</string>
+    <string name="onboarding_connect_sync_eyebrow">Với tài khoản YouTube Music của bạn</string>
+    <string name="onboarding_connect_sync_prefix">Đồng bộ </string>
+    <string name="onboarding_connect_sync_albums">album đã lưu của bạn</string>
+    <string name="onboarding_connect_sync_likes">bài hát bạn đã thích</string>
+    <string name="onboarding_connect_sync_playlists">danh sách phát YouTube Music</string>
+    <string name="onboarding_connect_sync_history">lịch sử nghe và đề xuất</string>
+    <string name="onboarding_connect_sync_artists">nghệ sĩ và kênh đã đăng ký</string>
+    <string name="onboarding_connect_sync_static">Đồng bộ album, bài hát đã thích, danh sách phát và lịch sử.</string>
+    <string name="onboarding_privacy_notice_line1">Aurelis có thể gửi chẩn đoán kỹ thuật và hoạt động tổng hợp qua ID ngẫu nhiên mã hóa TLS.</string>
+    <string name="onboarding_privacy_notice_line2">Không bao giờ gửi bài hát, tìm kiếm, lịch sử hay thông tin đăng nhập · Cài đặt › Dữ liệu của bạn</string>
+</resources>

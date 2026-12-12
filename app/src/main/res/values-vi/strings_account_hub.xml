@@ -1,0 +1,16 @@
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+
+<resources>
+    <string name="account_hub_offline_status">Ngoại tuyến</string>
+    <string name="account_hub_offline_saved_profile">Ngoại tuyến · Hồ sơ đã lưu</string>
+    <string name="account_hub_paused_status">Tạm dừng</string>
+    <string name="account_hub_off_status">Tắt</string>
+    <string name="account_hub_now_broadcasting">Đang phát trực tiếp</string>
+    <string name="account_hub_playback_paused">Đã tạm dừng phát</string>
+    <string name="account_hub_local_only_tag">Chỉ trên thiết bị</string>
+    <string name="account_hub_integrations_header">Dịch vụ đã kết nối</string>
+    <string name="account_hub_active_count">%1$d đang hoạt động</string>
+    <string name="account_hub_premium_audio_short">Âm thanh Premium</string>
+    <string name="account_hub_coming_soon_header">Tạm dừng &amp; sắp ra mắt</string>
+    <string name="account_hub_advanced_timing">Thời gian nâng cao</string>
+</resources>

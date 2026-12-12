@@ -1,0 +1,215 @@
+{
+  "status": "EXPERIMENTAL_SIMULATION_ONLY",
+  "approved": false,
+  "productionEligible": false,
+  "providerSpecific": false,
+  "realObservations": 0,
+  "syntheticScenarios": 50000,
+  "splitCounts": {
+    "train": 35000,
+    "validation": 7500,
+    "test": 7500
+  },
+  "parameters": 19288,
+  "weightBytes": 77152,
+  "precision": "FP32",
+  "runs": [
+    {
+      "seed": 17,
+      "learning_rate": 0.001,
+      "epochs": 17,
+      "best_epoch": 7,
+      "validation_loss": 0.25852784514427185,
+      "initial_validation_loss": 0.4252457618713379,
+      "data_origin": "synthetic_simulation"
+    },
+    {
+      "seed": 41,
+      "learning_rate": 0.001,
+      "epochs": 19,
+      "best_epoch": 9,
+      "validation_loss": 0.25851792097091675,
+      "initial_validation_loss": 0.4647715985774994,
+      "data_origin": "synthetic_simulation"
+    },
+    {
+      "seed": 97,
+      "learning_rate": 0.001,
+      "epochs": 22,
+      "best_epoch": 12,
+      "validation_loss": 0.2578522562980652,
+      "initial_validation_loss": 0.5157063007354736,
+      "data_origin": "synthetic_simulation"
+    },
+    {
+      "seed": 17,
+      "learning_rate": 0.0003,
+      "epochs": 33,
+      "best_epoch": 23,
+      "validation_loss": 0.2587704658508301,
+      "initial_validation_loss": 0.4252457618713379,
+      "data_origin": "synthetic_simulation"
+    },
+    {
+      "seed": 41,
+      "learning_rate": 0.0003,
+      "epochs": 32,
+      "best_epoch": 22,
+      "validation_loss": 0.25867828726768494,
+      "initial_validation_loss": 0.4647715985774994,
+      "data_origin": "synthetic_simulation"
+    },
+    {
+      "seed": 97,
+      "learning_rate": 0.0003,
+      "epochs": 40,
+      "best_epoch": 30,
+      "validation_loss": 0.2583933174610138,
+      "initial_validation_loss": 0.5157063007354736,
+      "data_origin": "synthetic_simulation"
+    },
+    {
+      "seed": 17,
+      "learning_rate": 0.0001,
+      "epochs": 70,
+      "best_epoch": 60,
+      "validation_loss": 0.2586901783943176,
+      "initial_validation_loss": 0.4252457618713379,
+      "data_origin": "synthetic_simulation"
+    },
+    {
+      "seed": 41,
+      "learning_rate": 0.0001,
+      "epochs": 64,
+      "best_epoch": 54,
+      "validation_loss": 0.25864800810813904,
+      "initial_validation_loss": 0.4647715985774994,
+      "data_origin": "synthetic_simulation"
+    },
+    {
+      "seed": 97,
+      "learning_rate": 0.0001,
+      "epochs": 84,
+      "best_epoch": 74,
+      "validation_loss": 0.25869137048721313,
+      "initial_validation_loss": 0.5157063007354736,
+      "data_origin": "synthetic_simulation"
+    }
+  ],
+  "selected": {
+    "seed": 97,
+    "learning_rate": 0.001,
+    "epochs": 22,
+    "best_epoch": 12,
+    "validation_loss": 0.2578522562980652,
+    "initial_validation_loss": 0.5157063007354736,
+    "data_origin": "synthetic_simulation"
+  },
+  "learningRateValidationMeans": {
+    "0.001": 0.2582993408044179,
+    "0.0003": 0.2586140235265096,
+    "0.0001": 0.2586765189965566
+  },
+  "epochsExecuted": 381,
+  "testLoss": 0.25415393710136414,
+  "simulationTestMetrics": {
+    "valid_audio": {
+      "count": 7500,
+      "mae": 0.35116106271743774,
+      "rmse": 0.41626015305519104,
+      "brier": 0.1732725203037262,
+      "log_loss": 0.5119927525520325
+    },
+    "resolve_latency_ms": {
+      "count": 7500,
+      "mae": 911.2254716455936,
+      "rmse": 1159.1731756925583
+    },
+    "first_audio_ms": {
+      "count": 4880,
+      "mae": 670.0743734836578,
+      "rmse": 877.1382831037045
+    },
+    "stable_playback": {
+      "count": 7500,
+      "mae": 0.38324257731437683,
+      "rmse": 0.4379331171512604,
+      "brier": 0.19178541004657745,
+      "log_loss": 0.5564478039741516
+    },
+    "quality_normalized": {
+      "count": 4880,
+      "mae": 0.10211721807718277,
+      "rmse": 0.14891155064105988
+    },
+    "cpu_time_ms": {
+      "count": 7500,
+      "mae": 126.11125595867634,
+      "rmse": 159.96411442756653
+    },
+    "ram_delta_mib": {
+      "count": 7500,
+      "mae": 14.810135841369629,
+      "rmse": 18.15418815612793
+    },
+    "transient_error": {
+      "count": 7500,
+      "mae": 0.3531053066253662,
+      "rmse": 0.41961315274238586,
+      "brier": 0.17607519030570984,
+      "log_loss": 0.5224072933197021
+    }
+  },
+  "simulationHistoricalBaseline": {
+    "valid_audio": {
+      "count": 7500,
+      "mae": 0.38733911514282227,
+      "rmse": 0.4663475751876831,
+      "brier": 0.21748006343841553,
+      "log_loss": 0.6365745067596436
+    },
+    "resolve_latency_ms": {
+      "count": 7500,
+      "mae": 1619.2646697163582,
+      "rmse": 1985.2256029844284
+    },
+    "first_audio_ms": {
+      "count": 4880,
+      "mae": 1305.2384555339813,
+      "rmse": 1529.4643118977547
+    },
+    "stable_playback": {
+      "count": 7500,
+      "mae": 0.4450025260448456,
+      "rmse": 0.481745183467865,
+      "brier": 0.232078418135643,
+      "log_loss": 0.6570910215377808
+    },
+    "quality_normalized": {
+      "count": 4880,
+      "mae": 0.20475120842456818,
+      "rmse": 0.254794716835022
+    },
+    "cpu_time_ms": {
+      "count": 7500,
+      "mae": 390.10491222143173,
+      "rmse": 426.1942580342293
+    },
+    "ram_delta_mib": {
+      "count": 7500,
+      "mae": 45.77259826660156,
+      "rmse": 56.28740692138672
+    },
+    "transient_error": {
+      "count": 7500,
+      "mae": 0.35172611474990845,
+      "rmse": 0.4265885055065155,
+      "brier": 0.1819777637720108,
+      "log_loss": 0.5405868887901306
+    }
+  },
+  "parityMaxAbsError": 1.1920928955078125e-07,
+  "schemaSha256": "7fe40fb6ceba4f3ce123993a74831e0b337cd71bfa45e3c9ab6d5840067cda17",
+  "modelSha256": "883e92577d21ec6311eb59c8d971040c8fa9e1a022f938d7ca5d6453798e2c06",
+  "blocker": "No reviewed operational provider observations; must fine-tune and validate before APK use."
+}

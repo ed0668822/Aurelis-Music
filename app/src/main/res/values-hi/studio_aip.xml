@@ -1,0 +1,9 @@
+<resources>
+    <string name="studio_aip_parameters">पैकेज पैरामीटर</string>
+    <string name="studio_aip_experts">%1$d सत्यापित घटक</string>
+    <string name="studio_aip_bundle_integrity">बंडल किए गए संग्रह की अखंडता</string>
+    <string name="studio_aip_extraction">निजी स्टोरेज में एक्सट्रैक्शन</string>
+    <string name="studio_aip_recovered">पिछला सत्यापित इंस्टॉलेशन बहाल</string>
+    <string name="studio_aip_onnx_session">ONNX सेशन</string>
+    <string name="studio_aip_activation">सक्रियण</string>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_skipped">건너뜀</string>
+    <string name="studio_memory_most_played">많이 재생한 곡</string>
+    <string name="studio_memory_counts">재생: %1$d · 건너뜀: %2$d</string>
+    <string name="studio_forget">이 기억 지우기</string>
+    <string name="studio_forget_artist">아티스트 지우기</string>
+    <string name="studio_forget_album">앨범 지우기</string>
+    <string name="studio_forget_confirm">AI 기억에서만 곡 %1$d개를 삭제할까요?</string>
+    <string name="studio_edit_failed">편집하지 못했습니다. 기억이 변경되었을 수 있습니다.</string>
+    <string name="studio_personal_note">나이와 성별은 선택 사항이며 로컬 프로필에만 저장되고 취향 추론에 사용되지 않습니다. 비워 둘 수 있습니다.</string>
+    <string name="studio_profile_period">기간</string>
+    <string name="studio_discovery_familiar_note">익숙한 곡을 우선합니다.</string>
+    <string name="studio_discovery_balanced_note">익숙함과 다양성의 균형을 맞춥니다.</string>
+    <string name="studio_discovery_explore_note">다양성과 발견을 우선합니다.</string>
+    <string name="studio_more_like">이런 곡 더 많이</string>
+    <string name="studio_less_like">이런 곡 더 적게</string>
+    <string name="studio_feedback_note">평가는 향후 로컬 추천에 반영되며 현재 대기열은 바뀌지 않습니다.</string>
+</resources>

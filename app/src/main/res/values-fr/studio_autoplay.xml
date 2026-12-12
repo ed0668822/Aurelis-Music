@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_autoplay_local_discovery">Découverte de musique locale</string>
+    <string name="studio_autoplay_familiar">Familier</string>
+    <string name="studio_autoplay_balanced">Équilibré</string>
+    <string name="studio_autoplay_explore">Explorer</string>
+    <string name="studio_autoplay_same_artist">Même artiste</string>
+    <string name="studio_autoplay_played_before">Déjà écouté</string>
+    <string name="studio_autoplay_similarity">Similarité acoustique %1$s</string>
+</resources>

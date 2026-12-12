@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+
+<resources>
+    <string name="analysis_complete">נותח</string>
+    <string name="analysis_in_progress">מנתח…</string>
+    <string name="analysis_refining">נותח, משפר…</string>
+    <string name="audio_output">פלט שמע</string>
+    <string name="audio_output_playing">מתנגן כאן</string>
+    <string name="audio_pipeline">עיבוד שמע</string>
+    <string name="automix_analysis_status">Automix · השיר הזה: %1$s · הבא: %2$s</string>
+    <string name="automix_not_supported_video">Automix אינו נתמך בקטעי וידאו</string>
+    <string name="automix_stopped_in_party">Automix: הופסק בהאזנה ביחד</string>
+    <string name="autoplay">הפעלה אוטומטית</string>
+    <string name="autoplay_empty_description">מוזיקה דומה תמשיך להתנגן</string>
+    <string name="autoplay_off">הפעלה אוטומטית כבויה</string>
+    <string name="autoplay_on">הפעלה אוטומטית מופעלת</string>
+    <string name="autoplay_queue_description">מוזיקה דומה, נבחרה להתנגן בהמשך</string>
+    <string name="bit_depth">%1$d-ביט</string>
+    <string name="cancel">ביטול</string>
+    <string name="cast">Cast</string>
+    <string name="cast_casting">משדר</string>
+    <string name="cast_connecting">מתחבר…</string>
+    <string name="cast_row_subtitle">רמקולי Chromecast ו-Google Cast</string>
+    <string name="channel_count">%1$d ערוצים</string>
+    <string name="choose_lyrics_provider">בחירת ספק מילים</string>
+    <string name="clear">ניקוי</string>
+    <string name="close_lyrics">סגור מילים</string>
+    <string name="data_saver">חיסכון בנתונים</string>
+    <string name="decrease_lyrics_offset">הקטנת היסט מילות השיר</string>
+    <string name="downgraded_from">↓ מ-%1$s</string>
+    <string name="drag_to_reorder">גרור כדי לשנות סדר</string>
+    <string name="failed">נכשל</string>
+    <string name="hi_res_lossless">ללא אובדן נתונים ברזולוציה גבוהה</string>
+    <string name="high_quality">איכות גבוהה</string>
+    <string name="high_quality_upgrading">איכות גבוהה, משדרג</string>
+    <string name="increase_lyrics_offset">הגדלת היסט מילות השיר</string>
+    <string name="instrumental">אינסטרומנטלי</string>
+    <string name="like">לייק</string>
+    <string name="listen_together">להאזין ביחד</string>
+    <string name="listen_together_away">מרוחק — המקום נשמר</string>
+    <string name="listen_together_host">מארח</string>
+    <string name="listen_together_in_party">במסיבה · %1$s</string>
+    <string name="listen_together_jam">הג׳אם של %1$s</string>
+    <string name="listen_together_jam_unnamed">מאזינים ביחד</string>
+    <string name="listen_together_manage">ניהול</string>
+    <string name="listen_together_open">להאזין ביחד</string>
+    <string name="listen_together_open_count">מאזינים ביחד · %1$d</string>
+    <string name="listen_together_you">אתם</string>
+    <string name="mixing">מיקס</string>
+    <string name="lossless">Lossless</string>
+    <string name="lyrics_already_in_language">המילים כבר ב%1$s</string>
+    <string name="lyrics_already_romanized">המילים האלה כבר כתובות באותיות לטיניות</string>
+    <string name="lyrics_by">מילים מאת %1$s</string>
+    <string-array name="lyrics_intro_lines">
+        <item>הקצב מתקרב</item>
+        <item>השיר מתחיל</item>
+        <item>מתחממים</item>
+        <item>קובעים את האווירה</item>
+        <item>קודם בס, אחר כך מילים</item>
+        <item>חכה לזה</item>
+        <item>תרגיש את ההתגברות</item>
+        <item>רק הגרוב בינתיים</item>
+        <item>הפזמון בדרך</item>
+        <item>תן לזה לנשום</item>
+        <item>הכן את השירה</item>
+        <item>תווים ראשונים</item>
+    </string-array>
+    <string-array name="lyrics_loading_lines">
+        <item>משיג את המילים</item>
+        <item>מוצא את המילים</item>
+        <item>מביא את הבתים</item>
+        <item>המילים נטענות</item>
+        <item>בודק את דף המילים</item>
+        <item>מחפש בספר השירים</item>
+        <item>מסדר את המילים</item>
+        <item>מילים בדרך</item>
+        <item>בודק בארכיונים</item>
+        <item>מוצא את המילים הנכונות</item>
+        <item>המילים מתחברות</item>
+        <item>כמעט מצאתי את המילים</item>
+    </string-array>
+    <string name="lyrics_not_available">מילים לא זמינות</string>
+    <string name="lyrics_offset">היסט מילות השיר</string>
+    <string name="lyrics_offset_description">ערכים חיוביים מציגים את המילים מאוחר יותר</string>
+    <string name="lyrics_offset_reset">איפוס</string>
+    <string name="lyrics_provider_current">הספק הנוכחי</string>
+    <string name="lyrics_provider_fetching">מביא מילים…</string>
+    <string name="lyrics_provider_found">נמצאו מילים · הקישו לשימוש</string>
+    <string name="lyrics_provider_not_fetched">הקישו כדי להביא</string>
+    <string name="lyrics_provider_not_found">לא נמצאו מילים</string>
+    <string name="lyrics_romanization_unavailable">תעתיק לטיני לא זמין למילים האלה</string>
+    <string name="lyrics_romanized">הגייה בתעתיק לטיני</string>
+    <string name="lyrics_saved_with_download">מילים נשמרו יחד עם ההורדה הזו</string>
+    <string name="lyrics_share_preview">תצוגה מקדימה</string>
+    <string name="lyrics_translated_to">תורגם ל%1$s</string>
+    <string name="lyrics_translation_unavailable">התרגום אינו זמין כרגע</string>
+    <string name="medium_quality">איכות בינונית</string>
+    <string name="mono">מונו</string>
+    <string name="more">עוד</string>
+    <string name="next_from">הבא מתוך: %1$s</string>
+    <string name="next_in_queue">הבא בתור</string>
+    <string name="no_lyrics_for_track">אין מילים לרצועה זו</string>
+    <string name="no_lyrics_found">לא נמצאו מילים</string>
+    <string name="now_playing">מתנגן כעת</string>
+    <string name="open_lyrics">מילות השיר</string>
+    <string name="pause">השהה</string>
+    <string name="play">הפעלה</string>
+    <string name="played_by">נוגן על ידי %1$s</string>
+    <string name="playing_from">מתנגן מתוך %1$s</string>
+    <string name="playing_radio">מנגן רדיו %1$s</string>
+    <string name="queue">תור ההשמעה</string>
+    <string name="remove_from_liked">הסר ממוזיקה שאהבתי</string>
+    <string name="remove_from_queue">הסר מהתור</string>
+    <string name="repeat_all">חזור על הכל</string>
+    <string name="repeat_off">חזרה כבויה</string>
+    <string name="repeat_one">חזור על אחד</string>
+    <string name="romanize_lyrics">תעתיק לטיני למילים</string>
+    <string name="romanizing_lyrics">מתעתק את המילים…</string>
+    <string name="show_original_lyrics">הצג מילים מקוריות</string>
+    <string name="shuffle_off">ערבוב כבוי</string>
+    <string name="shuffle_on">ערבוב מופעל</string>
+    <string name="stereo">סטריאו</string>
+    <string name="translate_lyrics">תרגם מילים</string>
+    <string name="translating_lyrics_to">מתרגם ל%1$s…</string>
+    <string name="up_next">הבא בתור</string>
+    <string name="upgrading_quality">מבקש שמע</string>
+    <string name="waiting">ממתין</string>
+    <string name="widget_next">הבא</string>
+    <string name="widget_previous">הקודם</string>
+    <string name="wired_headphones">אוזניות חוטיות</string>
+    <string name="usb_audio">שמע USB</string>
+    <string name="hdmi_output">פלט HDMI</string>
+    <string name="personal_phone">הטלפון של %1$s</string>
+    <string name="this_phone">הטלפון הזה</string>
+    <string name="albums">אלבומים</string>
+    <string name="artists">אמנים</string>
+    <string name="card_plays_format">%1$s השמעות</string>
+    <string name="card_songs_format">%1$s שירים</string>
+    <string name="card_views_format">%1$s צפיות</string>
+    <string name="clear_search">ניקוי חיפוש</string>
+    <string name="downloaded">הורד</string>
+    <string name="explore">גלה</string>
+    <string name="library">ספרייה</string>
+    <string name="library_sign_in_description">היכנס לחשבון הגוגל שלך כדי לראות את השירים שאהבת, רשימות ההשמעה והיסטוריית ה-YouTube Music.</string>
+    <string name="new_playlist">פלייליסט חדש</string>
+    <string name="on_device">במכשיר</string>
+    <string name="personalized_recommendations">קבל המלצות מותאמות אישית עבורך</string>
+    <string name="pinned">נעוץ</string>
+    <string name="play_next">נגן הבא</string>
+    <string name="playlist">רשימת השמעה</string>
+    <string name="playlist_action">פלייליסט</string>
+    <string name="playlists">פלייליסטים</string>
+    <string name="recent_search_edit">עריכת “%1$s”</string>
+    <string name="recent_search_remove">הסרת “%1$s” מהחיפושים האחרונים</string>
+    <string name="recent_searches">חיפושים אחרונים</string>
+    <string name="replay_subtitle">השירים, האמנים, האלבומים והז\'אנרים המובילים שלך</string>
+    <string name="retry">ניסיון חוזר</string>
+    <string name="saved_to_youtube_music">נשמר ל-YouTube Music</string>
+    <string name="search">חיפוש</string>
+    <string name="search_empty">חפשו מיליוני שירים ב-YouTube Music.</string>
+    <string name="search_hint">אמנים, שירים, מילות שיר ועוד</string>
+    <string name="selected">נבחר</string>
+    <string name="share">שתף</string>
+    <string name="shelf_artists_on_the_rise">אמנים בצמיחה</string>
+    <string name="shelf_chart">מצעד</string>
+    <string name="shelf_charts">מצעדים</string>
+    <string name="shelf_concerts">הופעות</string>
+    <string name="shelf_featured_playlists_for_you">פלייליסטים מומלצים עבורך</string>
+    <string name="shelf_for_you">עבורך</string>
+    <string name="shelf_forgotten_favorites">מועדפים שנשכחו</string>
+    <string name="shelf_from_the_community">מהקהילה</string>
+    <string name="shelf_from_your_library">מהספרייה שלך</string>
+    <string name="shelf_hits_today">הלהיטים של היום</string>
+    <string name="shelf_listen_again">האזן שוב</string>
+    <string name="shelf_mixed_for_you">מיקסים עבורך</string>
+    <string name="shelf_new_releases">יציאות חדשות</string>
+    <string name="shelf_quick_picks">בחירות מהירות</string>
+    <string name="shelf_recents">אחרונים</string>
+    <string name="shelf_recommended_music_videos">קליפים מומלצים</string>
+    <string name="shelf_shorts">Shorts</string>
+    <string name="shelf_similar_to">דומה ל-%1$s</string>
+    <string name="shelf_single">סינגל</string>
+    <string name="shelf_song_item">שיר</string>
+    <string name="shelf_top_music_videos">קליפים מובילים</string>
+    <string name="shelf_top_tunes_right_now">השירים החמים עכשיו</string>
+    <string name="shelf_trending">פופולרי עכשיו</string>
+    <string name="shelf_trending_community_playlists">פלייליסטים קהילתיים פופולריים</string>
+    <string name="shelf_youtube_charts">מצעדי YouTube</string>
+    <string name="show_all">הצג הכול</string>
+    <string name="sign_in">התחברות</string>
+    <string name="sign_in_youtube_music">התחברות ל-YouTube Music</string>
+    <string name="subscriptions">מנויים</string>
+    <string name="your_replay">ה-Replay שלך</string>
+    <string name="your_listening_experience">חווית ההאזנה שלך</string>
+    <string name="default_replay_holder">מאזין Aurelis</string>
+    <string name="member_since">חבר מאז</string>
+    <string name="import_spotify">ייבוא מ-Spotify</string>
+    <string name="import_spotify_subtitle">מקישור לפלייליסט</string>
+    <string name="search_library_empty">מחפש את השירים בתיקיית המוזיקה המקומית שלכם.</string>
+    <string name="search_library_hint">שירים, אמנים ואלבומים</string>
+    <string name="search_library_no_results">אין דבר במוזיקה המקומית שתואם ל-„%1$s”.</string>
+    <string name="best_part">הקטע הטוב ביותר</string>
+    <string name="mixes_yours">המיקסים שלך</string>
+    <string name="mixes_none">עדיין אין מיקסים. כדאי להמשיך להאזין כדי ש-YouTube Music יכין לך מיקסים.</string>
+
+    <!-- Completed localized shared UI resources -->
+    <string name="watch_output">שעון</string>
+    <string name="watch_output_subtitle">השמעה דרך הרמקול או האוזניות של השעון</string>
+    <string name="previously_played">הושמעו בעבר</string>
+    <string name="add_to_queue">הוספה לתור</string>
+    <string name="search_addons_hint">חיפוש בתוספים שלך</string>
+    <string name="search_addons_empty">חיפוש בכל התוספים הפעילים בבת אחת. השירים מתנגנים ישירות מהתוסף.</string>
+    <string name="search_addons_no_results">לא נמצא “%1$s” באף תוסף.</string>
+    <string name="sign_in_with_google">התחברות עם Google</string>
+    <string name="top_picks_for_you">מומלץ בשבילך</string>
+    <string name="top_pick_made_for_you">נוצר בשבילך</string>
+    <string name="top_pick_mood_for_you">לפי מצב הרוח שלך</string>
+    <string name="top_pick_featuring">בהשתתפות %1$s</string>
+    <string name="top_pick_and_similar">%1$s ואמנים דומים</string>
+    <string name="top_pick_named_station">התחנה של %1$s</string>
+    <string name="top_pick_your_station">התחנה שלך</string>
+    <string name="top_pick_discovery_station">תחנת תגליות</string>
+    <string name="top_pick_new_from">חדש מאת %1$s</string>
+    <string name="mood_energy">אנרגיה</string>
+    <string name="mood_energy_line">שירים מלאי אנרגיה שיניעו אותך.</string>
+    <string name="mood_relax">רוגע</string>
+    <string name="mood_relax_line">צלילים רכים ומרגיעים כדי להאט את הקצב.</string>
+    <string name="mood_feeling_blue">מצב רוח עצוב</string>
+    <string name="mood_feeling_blue_line">שירים עצובים לרגעים שצריך אותם.</string>
+    <string name="mood_feel_good">מצב רוח טוב</string>
+    <string name="mood_feel_good_line">שירים שמחים וקצביים שיאירו את היום.</string>
+    <string name="mood_focus">ריכוז</string>
+    <string name="mood_focus_line">מוזיקה יציבה שתעזור לך להתרכז.</string>
+    <string name="mood_heartbreak">לב שבור</string>
+    <string name="mood_heartbreak_line">שירי פרידה שנותנים מקום לרגשות.</string>
+    <string name="mood_love">אהבה</string>
+    <string name="mood_love_line">שירים רומנטיים לרגע הזה.</string>
+    <string name="find_your_mood">למצוא מוזיקה לפי מצב רוח</string>
+    <string name="mood_after_hours">שעות הלילה</string>
+    <string name="mood_after_hours_line">מקצבים ליליים כשהעיר נרגעת.</string>
+    <string name="mood_alone_time">זמן לעצמך</string>
+    <string name="mood_alone_time_line">שירים רגועים לרגעים של שקט לבד.</string>
+    <string name="mood_chill">בנחת</string>
+    <string name="mood_chill_line">צלילים רגועים כדי לקחת את הזמן.</string>
+    <string name="mood_commuting">בדרך</string>
+    <string name="mood_commuting_line">פסקול מתאים לנסיעה שלך.</string>
+    <string name="mood_eating_cooking">אוכל ובישול</string>
+    <string name="mood_eating_cooking_line">מוזיקה נעימה וחמימה למטבח ולשולחן.</string>
+    <string name="mood_evening">ערב</string>
+    <string name="mood_evening_line">שירים עדינים לסיום היום.</string>
+    <string name="mood_fitness">כושר</string>
+    <string name="mood_fitness_line">שירים עוצמתיים שיעזרו לך להתאמץ יותר.</string>
+    <string name="mood_gaming">משחקים</string>
+    <string name="mood_gaming_line">פסקולים שיעזרו להגיע לשלב הבא.</string>
+    <string name="mood_home">בבית</string>
+    <string name="mood_home_line">מוזיקה קלילה ליום רגוע בבית.</string>
+    <string name="mood_morning">בוקר</string>
+    <string name="mood_morning_line">שירים שמחים לפתיחת יום מוצלחת.</string>
+    <string name="mood_motivation">מוטיבציה</string>
+    <string name="mood_motivation_line">המנונים שיתנו לך כוח לקום ולהתקדם.</string>
+    <string name="mood_outdoors">בחוץ</string>
+    <string name="mood_outdoors_line">מוזיקה לאוויר צח ולדרכים פתוחות.</string>
+    <string name="mood_party">מסיבה</string>
+    <string name="mood_party_line">להיטים שיחזיקו את המסיבה עד הלילה.</string>
+    <string name="mood_sleep">שינה</string>
+    <string name="mood_sleep_line">צלילים רכים ומרגיעים שיעזרו להירדם.</string>
+    <string name="mood_social">עם חברים</string>
+    <string name="mood_social_line">שירים שכולם בחדר מכירים.</string>
+    <string name="mood_sports">ספורט</string>
+    <string name="mood_sports_line">אנרגיה מתחילת המשחק ועד סופו.</string>
+    <string name="mood_summertime">צלילי הקיץ</string>
+    <string name="mood_summertime_line">שירים שמשיים לימים ארוכים וחמים.</string>
+    <string name="mood_holiday">חגים</string>
+    <string name="mood_holiday_line">השירים החגיגיים האהובים של העונה.</string>
+    <string name="mood_weekend">סוף השבוע</string>
+    <string name="mood_weekend_line">מוזיקה משמחת לימים החופשיים שלך.</string>
+    <string name="mood_wellbeing">רווחה אישית</string>
+    <string name="mood_wellbeing_line">מוזיקה רגועה למיינדפולנס וליוגה.</string>
+    <string name="mood_work">עבודה</string>
+    <string name="mood_work_line">מוזיקה אינסטרומנטלית יציבה לביצוע משימות.</string>
+    <string name="video_quality">איכות וידאו</string>
+    <string name="video_quality_auto">אוטומטי</string>
+    <string name="mix_view_bars">%1$d תיבות</string>
+    <string name="mix_view_one_bar">תיבה אחת</string>
+    <string name="mix_view_seconds">%1$d שניות</string>
+    <string name="mix_view_bpm">%1$d BPM</string>
+    <string name="automix_overview_unavailable">אין מעבר AutoMix מתוכנן</string>
+    <string name="queue_select">בחירה</string>
+    <string name="queue_done">סיום</string>
+    <string name="queue_select_all">בחירת הכול</string>
+    <string name="queue_selected_count">נבחרו %1$d</string>
+    <string name="queue_undo">ביטול פעולה</string>
+    <string name="daily_favorites_mix">מיקס המועדפים</string>
+</resources>

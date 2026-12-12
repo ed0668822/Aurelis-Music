@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_v2_profile">Hồ sơ</string>
+    <string name="intelligence_v2_model">Mô hình</string>
+    <string name="intelligence_v2_remembered">Bài hát đã ghi nhớ</string>
+    <string name="intelligence_v2_acoustic">Bài hát có đặc trưng âm học</string>
+    <string name="intelligence_v2_examples">Mẫu huấn luyện</string>
+    <string name="intelligence_v2_home_runs">Lượt chạy Trang chủ</string>
+    <string name="intelligence_v2_autoplay_runs">Lượt chạy AutoPlay</string>
+    <string name="intelligence_v2_description">Trí tuệ âm nhạc học từ thói quen nghe của bạn.</string>
+    <string name="intelligence_v2_coverage">Độ phủ âm học</string>
+    <string name="intelligence_v2_coverage_note">Tỷ lệ bài hát đã ghi nhớ có đặc trưng âm học được lưu; không phải độ chính xác của mô hình.</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_home_first_steps">Первые шаги</string>
+    <string name="studio_home_recent">Недавно обновлённые воспоминания</string>
+    <string name="studio_home_ranking_pending">Импортируйте модель акустического ранжирования в разделе технических сведений. Локальные рекомендации могут учитывать ваш профиль прослушивания.</string>
+    <string name="studio_home_ranking_installed">Модель акустического ранжирования установлена. Она может помогать находить похожие треки по мере анализа аудио в Aurelis.</string>
+    <string name="studio_home_title">Студия</string>
+    <string name="studio_home_waiting_for_listens">Ожидание прослушиваний</string>
+    <string name="studio_home_profile_ready">Локальный профиль готов</string>
+    <string name="studio_home_storage_notice">Aurelis не смогла прочитать или сохранить некоторые предпочтения. Откройте раздел «Конфиденциальность», чтобы управлять локальной памятью.</string>
+    <string name="studio_home_model_status">Доступность модели</string>
+    <string name="studio_home_view_model">Открыть модель</string>
+    <string name="studio_home_build_profile">Слушайте музыку и оценивайте треки, чтобы начать создавать локальный профиль.</string>
+    <string name="studio_home_recent_evaluations">Последние оценки</string>
+    <string name="studio_home_no_evaluations">В этом сеансе ещё нет оценок</string>
+    <string name="studio_home_counted_tracks">Треков в этой оценке: %1$s</string>
+    <string name="studio_home_autoplay_state">Персонализация: %1$s</string>
+</resources>

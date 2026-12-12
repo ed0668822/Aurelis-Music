@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_skipped">已略過</string>
+    <string name="studio_memory_most_played">播放最多</string>
+    <string name="studio_memory_counts">播放：%1$d · 略過：%2$d</string>
+    <string name="studio_forget">忘記此項</string>
+    <string name="studio_forget_artist">忘記藝人</string>
+    <string name="studio_forget_album">忘記專輯</string>
+    <string name="studio_forget_confirm">僅從 AI 記憶移除 %1$d 首歌曲？</string>
+    <string name="studio_edit_failed">無法完成編輯。記憶可能已變更。</string>
+    <string name="studio_personal_note">年齡與性別為選填，僅儲存在本機個人資料，不用於推斷偏好。可以留空。</string>
+    <string name="studio_profile_period">時間範圍</string>
+    <string name="studio_discovery_familiar_note">優先熟悉的歌曲。</string>
+    <string name="studio_discovery_balanced_note">平衡熟悉度與多樣性。</string>
+    <string name="studio_discovery_explore_note">優先多樣性與探索。</string>
+    <string name="studio_more_like">多推薦類似歌曲</string>
+    <string name="studio_less_like">少推薦類似歌曲</string>
+    <string name="studio_feedback_note">回饋影響未來本機推薦，不變更目前佇列。</string>
+</resources>

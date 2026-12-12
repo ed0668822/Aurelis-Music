@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+
+<!-- Aurelis © 2026. GPL-3.0-or-later. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Same beamed eighth-note geometry as foreground, scaled cleanly for themed monochrome icons. -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="1.18"
+        android:scaleY="1.18">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M46.2,41.2 C46.2,39.9 47.0,38.9 48.2,38.6 L67.4,34.4 C68.7,34.1 69.6,35.0 69.6,36.4 L69.6,61.6 L66.2,61.6 L66.2,44.4 L49.6,48.1 L49.6,66.8 L46.2,66.8 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M49.5,65.1 C50.4,67.8 48.2,71.0 44.4,72.4 C40.7,73.8 36.9,72.7 35.9,70.1 C35.0,67.4 37.2,64.2 41.0,62.8 C44.7,61.4 48.5,62.5 49.5,65.1 Z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M69.5,59.9 C70.4,62.6 68.2,65.8 64.4,67.2 C60.7,68.6 56.9,67.5 55.9,64.9 C55.0,62.2 57.2,59.0 61.0,57.6 C64.7,56.2 68.5,57.3 69.5,59.9 Z" />
+    </group>
+</vector>

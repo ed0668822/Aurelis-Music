@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_resources">실시간 리소스</string>
+    <string name="studio_reserved_slots">예약된 공유 연산 슬롯</string>
+    <string name="studio_process_cpu" formatted="false">앱 CPU (코어 하나 = 100%)</string>
+    <string name="studio_process_ram">앱 RAM (PSS)</string>
+    <string name="studio_resource_note">CPU와 RAM은 AI만이 아닌 앱 전체의 값입니다. 슬롯에는 로컬 학습과 오디오 분석이 포함됩니다. 3초마다 갱신합니다.</string>
+    <string name="studio_mix_idle">진행 중인 믹스 없음</string>
+</resources>

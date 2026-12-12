@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_live">ミックス中</string>
+    <string name="studio_mix_preview">予定のプレビュー</string>
+    <string name="studio_mix_history">直近5件の完了ミックス · このセッション</string>
+    <string name="studio_mix_standard">標準フェード</string>
+    <string name="studio_model_integrity">ファイルの整合性</string>
+    <string name="studio_model_technical">技術情報</string>
+    <string name="studio_pause_memory">ニューラル学習制限：メモリ不足。</string>
+    <string name="studio_pause_battery">ニューラル学習制限：省電力。</string>
+    <string name="studio_pause_thermal">ニューラル学習制限：高温。</string>
+    <string name="studio_model_conditions">端末はローカル学習可能です。動作は利用可能な信号によります。</string>
+    <string name="studio_model_capabilities">できること</string>
+    <string name="studio_model_capabilities_note">端末内の好みがおすすめに反映されます。同梱エンコーダーは適応学習とは別です。</string>
+</resources>

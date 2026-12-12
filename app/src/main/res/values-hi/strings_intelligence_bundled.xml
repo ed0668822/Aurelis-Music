@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_model_bundled_description">हस्ताक्षरित बीटा ऑडियो मॉडल ऐप में शामिल है। इसे डाउनलोड करने की ज़रूरत नहीं है।</string>
+    <string name="intelligence_model_bundled_candidate">इस APK में शामिल · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">इस मॉडल से संगीत सुझाव अभी उपलब्ध नहीं हैं।</string>
+    <string name="intelligence_dashboard_model_included">मॉडल शामिल है</string>
+    <string name="intelligence_dashboard_playback">प्लेबैक के दौरान</string>
+    <string name="intelligence_dashboard_autoplay">कतार को आगे बढ़ाता है। स्थानीय संगीत के लिए आपकी लाइब्रेरी और ऑनलाइन संगीत के लिए मिलते-जुलते गाने इस्तेमाल करता है।</string>
+    <string name="intelligence_dashboard_automix">शामिल सुझाव मॉडल के बिना एक गाने को अगले गाने से मिलाता है।</string>
+    <string name="intelligence_dashboard_mixing">अभी मिक्स हो रहा है</string>
+    <string name="intelligence_dashboard_diagnostics">मॉडल और निदान</string>
+    <string name="intelligence_dashboard_integrity">बिल्ड के दौरान सत्यापित। डिवाइस पर मॉडल चलाना अभी सक्षम नहीं है।</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_model_bundled_description">מודל השמע החתום בגרסת בטא כלול באפליקציה. אין צורך להוריד אותו.</string>
+    <string name="intelligence_model_bundled_candidate">כלול ב־APK זה · גרסה %1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">המלצות מוזיקה מהמודל הזה עדיין לא זמינות.</string>
+    <string name="intelligence_dashboard_model_included">המודל כלול</string>
+    <string name="intelligence_dashboard_playback">במהלך ההשמעה</string>
+    <string name="intelligence_dashboard_autoplay">מאריך את התור מהספרייה בהשמעה מקומית, ומשירים קשורים בהשמעה מקוונת.</string>
+    <string name="intelligence_dashboard_automix">משלב בין השיר הנוכחי לבא אחריו בלי להשתמש במודל ההמלצות הכלול.</string>
+    <string name="intelligence_dashboard_mixing">מיקס מתבצע כעת</string>
+    <string name="intelligence_dashboard_diagnostics">מודל ואבחון</string>
+    <string name="intelligence_dashboard_integrity">נבדק בזמן הבנייה. הפעלת המודל במכשיר עדיין אינה זמינה.</string>
+</resources>

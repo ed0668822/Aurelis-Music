@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_model_cellular_download_title">Tải mô hình AI bằng dữ liệu di động?</string>
+    <string name="ai_model_cellular_download_message">Lần tải đầu tiên sử dụng khoảng 82 MB (78 MiB). Bạn có thể tải các mô hình còn thiếu ngay bằng kết nối tính phí dữ liệu này hoặc chờ; Aurelis sẽ tự động tải khi có kết nối không tính phí dữ liệu.</string>
+    <string name="ai_model_cellular_download_confirm">Tải xuống ngay</string>
+    <string name="ai_model_cellular_download_wifi">Chờ Wi-Fi</string>
+</resources>

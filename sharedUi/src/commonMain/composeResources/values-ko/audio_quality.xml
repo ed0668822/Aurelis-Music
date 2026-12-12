@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="standard_quality">표준</string>
+    <string name="low_quality">저음질</string>
+</resources>

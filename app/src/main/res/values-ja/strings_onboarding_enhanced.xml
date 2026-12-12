@@ -1,0 +1,16 @@
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+
+<resources>
+    <string name="onboarding_photo_optional_subtitle">任意 · この端末にのみ保存されます</string>
+    <string name="onboarding_name_clear">名前をクリア</string>
+    <string name="onboarding_connect_sync_eyebrow">YouTube Musicアカウントと連携</string>
+    <string name="onboarding_connect_sync_prefix">同期: </string>
+    <string name="onboarding_connect_sync_albums">保存したアルバム</string>
+    <string name="onboarding_connect_sync_likes">高評価した曲</string>
+    <string name="onboarding_connect_sync_playlists">YouTube Musicのプレイリスト</string>
+    <string name="onboarding_connect_sync_history">再生履歴とおすすめ</string>
+    <string name="onboarding_connect_sync_artists">アーティストと登録チャンネル</string>
+    <string name="onboarding_connect_sync_static">アルバム、高評価、プレイリスト、履歴を同期します。</string>
+    <string name="onboarding_privacy_notice_line1">AurelisはTLS暗号化されたランダムIDで技術診断と集計アクティビティを送信する場合があります。</string>
+    <string name="onboarding_privacy_notice_line2">楽曲・検索・履歴・認証情報は送信しません · 設定 › データ</string>
+</resources>

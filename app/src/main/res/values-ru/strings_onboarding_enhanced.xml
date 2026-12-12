@@ -1,0 +1,16 @@
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+
+<resources>
+    <string name="onboarding_photo_optional_subtitle">Необязательно · Хранится только на этом устройстве</string>
+    <string name="onboarding_name_clear">Очистить имя</string>
+    <string name="onboarding_connect_sync_eyebrow">С вашим аккаунтом YouTube Music</string>
+    <string name="onboarding_connect_sync_prefix">Синхронизация: </string>
+    <string name="onboarding_connect_sync_albums">сохранённые альбомы</string>
+    <string name="onboarding_connect_sync_likes">понравившиеся треки</string>
+    <string name="onboarding_connect_sync_playlists">плейлисты YouTube Music</string>
+    <string name="onboarding_connect_sync_history">история и рекомендации</string>
+    <string name="onboarding_connect_sync_artists">исполнители и подписки</string>
+    <string name="onboarding_connect_sync_static">Синхронизируйте альбомы, лайки, плейлисты и историю.</string>
+    <string name="onboarding_privacy_notice_line1">Aurelis может отправлять техническую диагностику и сводную активность через случайные ID с TLS.</string>
+    <string name="onboarding_privacy_notice_line2">Без треков, поисков, истории и учётных данных · Настройки › Ваши данные</string>
+</resources>

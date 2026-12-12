@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_refine_overview">概要</string>
+    <string name="studio_refine_control">制御</string>
+    <string name="studio_refine_analyzed">音響分析済みの曲</string>
+    <string name="studio_refine_processing">処理中…</string>
+    <string name="studio_refine_ready">準備完了</string>
+    <string name="studio_refine_verified">検証済み</string>
+    <string name="studio_refine_mix_decisions">AutoMix の判断</string>
+    <string name="studio_refine_process_scope">アプリの起動以降</string>
+    <string name="studio_refine_recommendations">おすすめ</string>
+    <string name="studio_refine_in_use">使用中</string>
+    <string name="studio_refine_found">取得済み</string>
+    <string name="studio_refine_no_result">結果なし</string>
+    <string name="studio_refine_acoustic_ranking">音響ランキング</string>
+    <string name="studio_refine_activity_scope">この端末に記録されたモジュールの処理結果。</string>
+    <string name="studio_refine_ai_ram">AI のメモリ (RAM)</string>
+    <string name="studio_refine_fusion_duration">Fusion Core の処理時間</string>
+    <string name="studio_refine_last_inference">前回の推論</string>
+    <string name="studio_refine_local_learning">ローカル学習</string>
+    <string name="studio_refine_module_experience">モジュールの経験</string>
+    <string name="studio_refine_package_size">モデルサイズ</string>
+    <string name="studio_refine_precision">数値精度</string>
+    <string name="studio_refine_preferences">あなたの好み</string>
+    <string name="studio_refine_pretrained">事前学習済みの知識</string>
+    <string name="studio_refine_process_threads">アプリのスレッド数</string>
+    <string name="studio_refine_ranker">音響ランキングモデル</string>
+    <string name="studio_refine_ranker_latency">ランキングモデルの推論時間</string>
+    <string name="studio_refine_transition">%1$s → %2$s</string>
+    <string name="studio_refine_slots">%1$s / %2$s</string>
+    <string name="studio_refine_milliseconds">%1$s ms</string>
+    <string name="studio_refine_fallback">代替処理を使用</string>
+    <string name="studio_refine_preferences_detail">自分で曲に付けた高評価と低評価。</string>
+    <string name="studio_refine_acoustic_duration">音響分析の処理時間</string>
+    <string name="studio_refine_neural_decision">ニューラル推論</string>
+    <string name="studio_refine_conventional">従来のルール</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="asi_inactive">Inactif — validation en attente</string>
+    <string name="asi_pending_model">Modèle neuronal non approuvé ni installé.</string>
+    <string name="asi_no_measurements">Aucune statistique mesurée de lecture ou de ressources.</string>
+    <string name="asi_providers_count">Fournisseurs ASI approuvés : %1$d/%2$d</string>
+    <string name="asi_show_details">Afficher les détails</string>
+    <string name="asi_hide_details">Masquer les détails</string>
+</resources>

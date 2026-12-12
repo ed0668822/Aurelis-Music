@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_phase">Hiệu chỉnh pha</string>
+    <string name="studio_mix_vocal_overlap">Giọng hát chồng lấp</string>
+    <string name="studio_mix_learned_fader">Đường cong chuyển tiếp đã học</string>
+</resources>

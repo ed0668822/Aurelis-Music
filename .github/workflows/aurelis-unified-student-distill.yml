@@ -1,0 +1,142 @@
+name: Aurelis Unified Intelligence · Distillation & Evaluation ($0 CPU)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ml/unified-intelligence/**'
+      - '.github/workflows/aurelis-unified-student-distill.yml'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Student candidate semantic version'
+        required: false
+        default: '1.0.0-rc1'
+      artists:
+        description: 'Number of artist groups for leakage-free split'
+        required: false
+        default: '80'
+      tracks_per_artist:
+        description: 'Tracks per artist group'
+        required: false
+        default: '12'
+      multiseed:
+        description: 'Run 3-seed (2601/2602/2603) Phase 6 equivalence campaign & stage bundle'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aurelis-unified-student-distill-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  AIP_CACHE: aurelis-aip-fca17685fb255607a516ba01dffcbcee278f768874ff923e13793cb73eac4979
+  AIP_PATH: app/build/generated/aurelisIntelligence/assets/aurelis_models/AurelisIntelligence.aip
+  OPENBLAS_NUM_THREADS: '4'
+  OMP_NUM_THREADS: '4'
+
+jobs:
+  distill-and-evaluate:
+    name: Distill Unified Brain (FP32 + INT8) & Evaluate on Held-Out Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+          cache-dependency-path: 'ml/unified-intelligence/requirements.txt'
+
+      - name: Run zero-dependency pipeline & leakage unit tests
+        run: |
+          PYTHONPATH=ml/unified-intelligence python3 -m unittest discover -s ml/unified-intelligence -p "test_*.py" -v
+          python3 -m unittest ml/training/tests/test_fma_expansion.py -v
+
+      - name: Install CPU-only training & ONNX dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install -r ml/unified-intelligence/requirements.txt
+
+      - name: Restore or download verified release AIP teacher package
+        uses: actions/cache@v4
+        id: aip-cache
+        with:
+          path: ${{ env.AIP_PATH }}
+          key: ${{ env.AIP_CACHE }}
+
+      - name: Prepare verified AIP and approved ranker reference
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bash tools/prepare-aurelis-aip.sh
+          bash tools/prepare-aip-ranking-fixture.sh || true
+
+      - name: Train, distill, export FP32/INT8 ONNX, and evaluate on held-out test set
+        run: |
+          RANKER_ARG=""
+          if [[ -f "${RUNNER_TEMP}/approved-ranking/ranker.onnx" ]]; then
+            RANKER_ARG="--ranker-onnx ${RUNNER_TEMP}/approved-ranking/ranker.onnx"
+          fi
+          python3 -u ml/unified-intelligence/train_distill.py \
+            --aip-path "${AIP_PATH}" \
+            ${RANKER_ARG} \
+            --out-dir unified-student-out \
+            --version "${{ github.event.inputs.version || '1.0.0-rc1' }}" \
+            --artists "${{ github.event.inputs.artists || '80' }}" \
+            --tracks-per-artist "${{ github.event.inputs.tracks_per_artist || '12' }}"
+          if [[ "${{ github.event.inputs.multiseed || 'false' }}" == "true" ]]; then
+            python3 -u ml/unified-intelligence/campaign_multiseed.py \
+              --aip-path "${AIP_PATH}" \
+              ${RANKER_ARG} \
+              --out-dir unified-student-out/multiseed \
+              --version "${{ github.event.inputs.version || '1.0.0' }}" \
+              --artists "${{ github.event.inputs.artists || '80' }}" \
+              --tracks-per-artist "${{ github.event.inputs.tracks_per_artist || '12' }}"
+          fi
+
+      - name: Publish real evaluation summary to GitHub Step Summary
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("unified-student-out/evaluation_report.json").read_text())
+          fp32 = report["fp32_metrics"]
+          int8 = report["int8_metrics"]
+          dec = report["promotion_decision"]
+
+          print("## Aurelis Unified Intelligence 1.0 — Real Held-Out Evaluation")
+          print(f"- **Data provenance:** `{report['data_provenance']}`")
+          print(f"- **Production parameters:** `{report['production_parameters']:,}`")
+          print(f"- **Splits (artist/track leakage-free):** `train={report['split_sizes']['train']} / val={report['split_sizes']['val']} / test={report['split_sizes']['test']}`")
+          print(f"- **Promotion gate:** `promoted={dec['promoted']}`, selected=`{dec['selected_precision']}`")
+          if dec["reasons"]:
+              print(f"- **Gate notes:** {'; '.join(dec['reasons'])}")
+          print("")
+          print("| Precision | Size (KB) | NDCG@10 | Recall@10 | Precision@10 | Cosine Mean | EQ MAE (dB) | Provider Acc | p50 (ms) | p95 (ms) | Peak RSS (MB) |")
+          print("|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+          for row in (fp32, int8):
+              print(
+                  f"| {row['precision']} | {row['model_bytes']/1024:.1f} | {row['ndcg_at_10']:.4f} | "
+                  f"{row['recall_at_10']:.4f} | {row['precision_at_10']:.4f} | {row['embedding_cosine_mean']:.4f} | "
+                  f"{row['eq_mae_db']:.3f} | {row['provider_pairwise_accuracy']:.4f} | "
+                  f"{row['latency_p50_ms']:.2f} | {row['latency_p95_ms']:.2f} | {row['peak_rss_mb']:.1f} |"
+              )
+          PY
+
+      - name: Upload unified student artifacts & evaluation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: aurelis-unified-student-evaluation
+          path: |
+            unified-student-out/unified_student_fp32.onnx
+            unified-student-out/unified_student_int8.onnx
+            unified-student-out/manifest.json
+            unified-student-out/evaluation_report.json
+          if-no-files-found: error
+          retention-days: 14

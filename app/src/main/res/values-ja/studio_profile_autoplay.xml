@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_skipped">スキップ済み</string>
+    <string name="studio_memory_most_played">再生回数順</string>
+    <string name="studio_memory_counts">再生: %1$d · スキップ: %2$d</string>
+    <string name="studio_forget">この記憶を消去</string>
+    <string name="studio_forget_artist">アーティストを忘れる</string>
+    <string name="studio_forget_album">アルバムを忘れる</string>
+    <string name="studio_forget_confirm">AIの記憶からのみ %1$d 曲を削除しますか？</string>
+    <string name="studio_edit_failed">編集できませんでした。記憶が変更された可能性があります。</string>
+    <string name="studio_personal_note">年齢と性別は任意で、端末内のプロフィールに保存され、好みの推測には使用されません。空欄でも構いません。</string>
+    <string name="studio_profile_period">期間</string>
+    <string name="studio_discovery_familiar_note">なじみのある曲を優先。</string>
+    <string name="studio_discovery_balanced_note">なじみやすさと多様性のバランス。</string>
+    <string name="studio_discovery_explore_note">多様性と新しい発見を優先。</string>
+    <string name="studio_more_like">似た曲を増やす</string>
+    <string name="studio_less_like">似た曲を減らす</string>
+    <string name="studio_feedback_note">評価は今後の端末内のおすすめに反映され、現在のキューは変わりません。</string>
+</resources>

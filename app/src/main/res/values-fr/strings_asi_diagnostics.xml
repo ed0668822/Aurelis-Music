@@ -1,0 +1,20 @@
+<resources>
+    <string name="asi_diagnostics_mode">Diagnostic local</string>
+    <string name="asi_diagnostics_off">Désactivé</string>
+    <string name="asi_diagnostics_on">Observation du lecteur actif</string>
+    <string name="asi_diagnostics_wait">En attente du lecteur</string>
+    <string name="asi_audio_events">Événements de progression audio : %1$s</string>
+    <string name="asi_buffer_events">Événements de mise en mémoire tampon : %1$s</string>
+    <string name="asi_error_events">Erreurs de lecture : %1$s</string>
+    <string name="asi_session_only">Processus actuel uniquement ; pas de métriques neuronales ni de fournisseurs.</string>
+    <string name="asi_reset_events">Réinitialiser les compteurs</string>
+    <string name="asi_neural_unavailable">Le routage neuronal attend la validation du modèle et des fournisseurs.</string>
+    <string name="asi_pilot_capture">Pilote d’observation</string>
+    <string name="asi_pilot_export">Exporter le brouillon local</string>
+    <string name="asi_pilot_clear">Effacer les données et brouillons ASI</string>
+    <string name="asi_pilot_confirm">Effacer les expériences et brouillons ASI stockés sur cet appareil ?</string>
+    <string name="asi_route_stats_title">Performances des routes des fournisseurs</string>
+    <string name="asi_route_no_samples">Aucune tentative terminée pour le moment</string>
+    <string name="asi_route_success_rate">Tentatives réussies : %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">La latence est une moyenne mobile exponentielle (EWMA), et non une estimation garantie de la prochaine lecture.</string>
+</resources>

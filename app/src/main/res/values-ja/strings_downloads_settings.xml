@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_liked_songs">高く評価した曲をダウンロード</string>
+    <string name="download_liked_songs_subtitle">高く評価した音楽と、これから高評価するすべての曲をダウンロードします</string>
+    <string name="replay_export_fps_30_fixed">30 FPS</string>
+    <string name="replay_export_background_hint">バックグラウンドで書き出しています — このウィンドウは閉じても大丈夫です</string>
+    <string name="replay_export_notification_channel">Replayビデオの書き出し</string>
+    <string name="replay_export_notification_running">Replayビデオを書き出しています (30 FPS)…</string>
+    <string name="replay_export_notification_done">Replayビデオをギャラリーに保存しました</string>
+    <string name="replay_export_notification_ready">Replayビデオを共有する準備ができました</string>
+    <string name="replay_export_notification_failed">Replayビデオを書き出せませんでした</string>
+</resources>

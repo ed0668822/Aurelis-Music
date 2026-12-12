@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_exec_health_score_label">Güvenilirlik</string>
+    <string name="ai_exec_health_optimal">En iyi</string>
+    <string name="ai_exec_health_good">Sağlıklı</string>
+    <string name="ai_exec_health_attention">İnceleme gerekli</string>
+    <string name="ai_exec_health_paused">Duraklatıldı</string>
+    <string name="ai_exec_health_idle">Etkinlik bekleniyor</string>
+    <string name="ai_exec_impact_light">Hafif etki</string>
+    <string name="ai_exec_impact_moderate">Orta yük</string>
+    <string name="ai_exec_impact_high">Yüksek yük</string>
+    <string name="ai_exec_impact_measuring">Ölçülüyor…</string>
+    <string name="ai_exec_impact_summary_light">Telefonunuzu yavaşlatmadan arka planda sorunsuz çalışıyor.</string>
+    <string name="ai_exec_impact_summary_moderate">Oynatmayı akıcı tutarken müziği aktif olarak analiz ediyor.</string>
+    <string name="ai_exec_impact_summary_high">Şu anda daha yoğun ses analizi işleniyor.</string>
+    <string name="ai_exec_weekly_hint">Ayrıntılar için bir güne dokunun</string>
+    <string name="ai_exec_weekly_actions">%1$s işlem</string>
+    <string name="ai_exec_genre_distribution">Tür dağılımı</string>
+    <string name="ai_exec_taste_balance">Müzik profilinizin temeli</string>
+    <string name="ai_exec_taste_liked">Beğenilen</string>
+    <string name="ai_exec_taste_played">Çalınan</string>
+    <string name="ai_exec_taste_skipped">Atlanan</string>
+    <string name="ai_exec_taste_total_tracks">%1$s hatırlanan</string>
+    <string name="ai_exec_advanced_diagnostics">Gelişmiş teknik ayrıntılar</string>
+    <string name="ai_exec_command_badge">AUI 2.0</string>
+    <string name="ai_exec_automix_visual_hint">Çıkan ve giren parçalar arasında akıcı ses geçişi</string>
+    <string name="ai_exec_automix_outgoing">Çıkan</string>
+    <string name="ai_exec_automix_incoming">Giren</string>
+    <string name="ai_exec_local_processing">Cihazda tamamen yerel işleme (100%)</string>
+    <string name="ai_exec_active_mode_on">AÇIK</string>
+    <string name="ai_exec_active_mode_off">KAPALI</string>
+    <string name="ai_exec_acoustic_signature">Akustik imza</string>
+    <string name="ai_exec_learning_pace">Öğrenme hızı</string>
+    <string name="ai_exec_top_affinities">Öne çıkan eğilimler</string>
+    <string name="ai_exec_profile_managed_in_accounts">Hesaplar bölümünden yönetilir</string>
+    <string name="ai_exec_daily_average">Günlük ort.: %1$s</string>
+</resources>

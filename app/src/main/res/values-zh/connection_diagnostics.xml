@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connection_diagnostics_title">连接诊断</string>
+    <string name="connection_diagnostics_hint">手动本地测试。测试 Render 可能会唤醒服务器。</string>
+    <string name="connection_diagnostics_primary">测试 Cloudflare</string>
+    <string name="connection_diagnostics_backup">测试 Render</string>
+    <string name="connection_diagnostics_checking">正在检查…</string>
+    <string name="connection_diagnostics_ok">可访问</string>
+    <string name="connection_diagnostics_http">HTTP 错误</string>
+    <string name="connection_diagnostics_invalid">意外响应</string>
+    <string name="connection_diagnostics_unknown">尚未确认</string>
+    <string name="connection_diagnostics_result">%1$s · %2$d 毫秒 · HTTP %3$s</string>
+    <string name="connection_diagnostics_offline">无网络连接</string>
+    <string name="connection_diagnostics_servers_active">服务器在线</string>
+    <string name="connection_diagnostics_backup_active">备用服务器在线</string>
+    <string name="connection_diagnostics_error">连接错误</string>
+    <string name="connection_diagnostics_offline_body">请连接网络以检查服务器状态并创建或加入房间。</string>
+    <string name="listen_together_activity_set_track">切换了歌曲</string>
+    <string name="listen_together_activity_set_queue">更新了共享队列</string>
+</resources>

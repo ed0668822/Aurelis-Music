@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_phase">फ़ेज़ सुधार</string>
+    <string name="studio_mix_vocal_overlap">स्वर ओवरलैप</string>
+    <string name="studio_mix_learned_fader">सीखी गई फ़ेड वक्र</string>
+</resources>

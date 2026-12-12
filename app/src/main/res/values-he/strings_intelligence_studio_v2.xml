@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_v2_profile">פרופיל</string>
+    <string name="intelligence_v2_model">מודל</string>
+    <string name="intelligence_v2_remembered">שירים שנזכרו</string>
+    <string name="intelligence_v2_acoustic">שירים עם מאפיינים אקוסטיים</string>
+    <string name="intelligence_v2_examples">דוגמאות אימון</string>
+    <string name="intelligence_v2_home_runs">הרצות מסך הבית</string>
+    <string name="intelligence_v2_autoplay_runs">הרצות AutoPlay</string>
+    <string name="intelligence_v2_description">בינה מוזיקלית שלומדת מההאזנה שלך.</string>
+    <string name="intelligence_v2_coverage">כיסוי אקוסטי</string>
+    <string name="intelligence_v2_coverage_note">שיעור השירים שנשמרו עם מאפיינים אקוסטיים; לא דיוק המודל.</string>
+</resources>

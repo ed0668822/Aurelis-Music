@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_refine_overview">סקירה</string>
+    <string name="studio_refine_control">בקרה</string>
+    <string name="studio_refine_analyzed">שירים שעברו ניתוח אקוסטי</string>
+    <string name="studio_refine_processing">מתבצע עיבוד…</string>
+    <string name="studio_refine_ready">מוכן</string>
+    <string name="studio_refine_verified">מאומת</string>
+    <string name="studio_refine_mix_decisions">החלטות AutoMix</string>
+    <string name="studio_refine_process_scope">מאז הפעלת האפליקציה</string>
+    <string name="studio_refine_recommendations">המלצות</string>
+    <string name="studio_refine_in_use">בשימוש</string>
+    <string name="studio_refine_found">נמצא</string>
+    <string name="studio_refine_no_result">אין תוצאה</string>
+    <string name="studio_refine_acoustic_ranking">דירוג אקוסטי</string>
+    <string name="studio_refine_activity_scope">תוצאות המודולים שנרשמו במכשיר זה.</string>
+    <string name="studio_refine_ai_ram">זיכרון AI ‏(RAM)</string>
+    <string name="studio_refine_fusion_duration">משך הפעולה של Fusion Core</string>
+    <string name="studio_refine_last_inference">ההסקה האחרונה</string>
+    <string name="studio_refine_local_learning">למידה מקומית</string>
+    <string name="studio_refine_module_experience">ניסיון המודולים</string>
+    <string name="studio_refine_package_size">גודל המודל</string>
+    <string name="studio_refine_precision">דיוק מספרי</string>
+    <string name="studio_refine_preferences">ההעדפות שלך</string>
+    <string name="studio_refine_pretrained">ידע מאימון מוקדם</string>
+    <string name="studio_refine_process_threads">תהליכונים של האפליקציה</string>
+    <string name="studio_refine_ranker">מודל דירוג אקוסטי</string>
+    <string name="studio_refine_ranker_latency">זמן הסקה של מודל הדירוג</string>
+    <string name="studio_refine_transition">⁨%1$s⁩ ← ⁨%2$s⁩</string>
+    <string name="studio_refine_slots">%1$s / %2$s</string>
+    <string name="studio_refine_milliseconds">%1$s ms</string>
+    <string name="studio_refine_fallback">נעשה שימוש בחלופה</string>
+    <string name="studio_refine_preferences_detail">סימוני אהבתי ולא אהבתי שבחרת לשירים.</string>
+    <string name="studio_refine_acoustic_duration">משך הניתוח האקוסטי</string>
+    <string name="studio_refine_neural_decision">הסקה עצבית</string>
+    <string name="studio_refine_conventional">כללים רגילים</string>
+</resources>

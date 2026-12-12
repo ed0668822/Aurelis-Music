@@ -1,0 +1,350 @@
+<!DOCTYPE html><html lang="es" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aurelis Intelligence — Perfil</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#3B82F6',
+        'on-accent': '#181818',
+        'success': '#34D399',
+        'on-success': '#022C22',
+        'success-container': '#0F382B',
+        'on-success-container': '#A7F3D0',
+        'warning': '#FBBF24',
+        'on-warning': '#451A03',
+        'warning-container': '#3D280C',
+        'on-warning-container': '#FDE68A',
+        'danger': '#FB7185',
+        'on-danger': '#4C0519',
+        'danger-container': '#411521',
+        'on-danger-container': '#FECDD3',
+        'light-primary': '#0057BF',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1770E9',
+        'light-on-primary-container': '#FEFCFF',
+        'light-secondary': '#0284C7',
+        'light-on-secondary': '#131313',
+        'light-secondary-container': '#BAE6FD',
+        'light-on-secondary-container': '#0C4A6E',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF9FF',
+        'light-on-background': '#191B23',
+        'light-surface': '#FAF9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F3FE',
+        'light-surface-container': '#ECEDF8',
+        'light-surface-container-high': '#E6E7F2',
+        'light-surface-container-highest': '#E1E2EC',
+        'light-on-surface': '#191B23',
+        'light-on-surface-variant': '#424754',
+        'light-outline': '#727785',
+        'light-outline-variant': '#C2C6D6',
+        'dark-primary': '#74B8FF',
+        'dark-on-primary': '#002A5C',
+        'dark-primary-container': '#3B82F6',
+        'dark-on-primary-container': '#001433',
+        'dark-secondary': '#38BDF8',
+        'dark-on-secondary': '#082F49',
+        'dark-secondary-container': '#143A5C',
+        'dark-on-secondary-container': '#BAE6FD',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0E1118',
+        'dark-on-background': '#E6E9F2',
+        'dark-surface': '#0E1118',
+        'dark-surface-container-lowest': '#090B11',
+        'dark-surface-container-low': '#151923',
+        'dark-surface-container': '#1B202C',
+        'dark-surface-container-high': '#232938',
+        'dark-surface-container-highest': '#2E3548',
+        'dark-on-surface': '#E6E9F2',
+        'dark-on-surface-variant': '#A8B0C4',
+        'dark-outline': '#8C94A8',
+        'dark-outline-variant': '#2E3548',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '24px',
+        'page-margin': '16px',
+        'dock-clearance': '112px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .anim-enter { animation: fadeSlideUp 240ms cubic-bezier(0.2, 0, 0, 1) both; }
+    @media (prefers-reduced-motion: reduce) { .anim-enter { animation: none !important; } }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-dark-surface flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-dark-surface/90 backdrop-blur-md px-page-margin py-gutter-md flex items-center justify-between gap-gutter-md border-b border-dark-outline-variant/60">
+      <div class="flex items-center gap-gutter-md">
+        <a href="../aurelis-overview/AurelisOverview.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Volver al resumen" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-dark-surface-container text-dark-on-surface border border-dark-outline-variant transition-colors duration-state-change ease-state-change hover:bg-dark-surface-container-high">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_left</span>
+        </a>
+        <div class="w-9 h-9 rounded-DEFAULT bg-dark-secondary-container text-dark-secondary flex items-center justify-center shrink-0 border border-dark-secondary/30">
+          <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" aria-hidden="true">
+            <rect x="6" y="6" width="12" height="12" rx="3" stroke="currentColor" stroke-width="1.75"></rect>
+            <rect x="9.5" y="9.5" width="5" height="5" rx="1.25" fill="currentColor"></rect>
+            <path d="M9 2.5V5M15 2.5V5M9 19V21.5M15 19V21.5M2.5 9H5M2.5 15H5M19 9H21.5M19 15H21.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
+          </svg>
+        </div>
+        <div class="flex flex-col">
+          <h1 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface leading-tight">Aurelis Intelligence</h1>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Perfil</span>
+        </div>
+      </div>
+      <span data-design-text-token="label-md" class="font-label text-label-md px-gutter-md py-gutter-xs rounded-full bg-dark-secondary-container text-dark-secondary border border-dark-secondary/30 shrink-0">Beta</span>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex flex-col gap-gutter-lg px-page-margin pt-gutter-lg pb-dock-clearance">
+
+      <!-- 1. Tarjeta profesional del perfil de Aurelis Music -->
+      <section aria-labelledby="profile-card-heading">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-xl bg-dark-surface-container p-gutter-xl border border-dark-outline-variant flex flex-col gap-gutter-lg">
+          <div class="flex items-center gap-gutter-lg">
+            <div data-component-id="avatar-image" data-component-type="avatar" data-component-variant="image" role="img" aria-label="Foto de perfil de Mateo Rivera" class="w-16 h-16 rounded-full overflow-hidden border-2 border-dark-secondary bg-dark-surface-container-high shrink-0">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBd83S_52jOksOyhW2--Jlgeh5b0dKr3QdC89_stlJ2yhBz4aJ_O9kKk0l4TpwkGNupKoWICGPiEIYKARfODL-4rCmCitZzZaHx32OT-8E7BVJ3PHJk8N-tP2IUc7PyBFK5-bx0-U4_oL7N_JQoRbMW3wu7-vWVSfJP6UclLEE8PZOZW-2RhyTj1gNjMxP57kU5z4MFe5jeuyDVBY1aabOKHxWn36JaecGCkf8pp-tmRJDOkso" alt="Foto de perfil de Mateo Rivera" class="w-full h-full object-cover">
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs min-w-0">
+              <div class="flex items-center gap-gutter-xs">
+                <h2 id="profile-card-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface truncate">Mateo Rivera</h2>
+                <span class="material-symbols-outlined text-title-md text-dark-secondary shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified</span>
+              </div>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant truncate">@mateo.rivera · Aurelis Music Plus</span>
+              <div class="flex items-center gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md px-gutter-md py-gutter-xs rounded-full bg-dark-secondary-container text-dark-secondary">Sesión conectada</span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm px-gutter-sm py-gutter-xs rounded-full bg-success-container text-on-success-container tabular-nums">12 días seguidos</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-gutter-sm items-stretch">
+            <div class="h-full rounded-lg bg-dark-surface-container-low p-gutter-md border border-dark-outline-variant/60 flex flex-col gap-gutter-xs">
+              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-primary tabular-nums">42 h</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Este mes</span>
+            </div>
+            <div class="h-full rounded-lg bg-dark-surface-container-low p-gutter-md border border-dark-outline-variant/60 flex flex-col gap-gutter-xs">
+              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-secondary tabular-nums">184</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Me gusta</span>
+            </div>
+            <div class="h-full rounded-lg bg-dark-surface-container-low p-gutter-md border border-dark-outline-variant/60 flex flex-col gap-gutter-xs">
+              <span data-design-text-token="headline-md" class="font-headline text-headline-md text-success tabular-nums">14</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Mezclas IA</span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- 2. Tu ADN musical (desglose visual detallado) -->
+      <section aria-labelledby="music-dna-heading">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-xl bg-dark-surface-container p-gutter-xl border border-dark-outline-variant flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md text-dark-secondary" aria-hidden="true">equalizer</span>
+              <h2 id="music-dna-heading" data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Tu ADN musical</h2>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Últimos 30 días</span>
+          </header>
+
+          <div class="flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface">Indie Pop</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-primary tabular-nums">44%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-dark-surface-container-highest overflow-hidden">
+                <div class="h-full w-5/12 rounded-full bg-dark-primary-container"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface">Lo-Fi Chill</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-secondary tabular-nums">31%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-dark-surface-container-highest overflow-hidden">
+                <div class="h-full w-4/12 rounded-full bg-dark-secondary"></div>
+              </div>
+            </div>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between">
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface">Electrónica Melódica</span>
+                <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-success tabular-nums">25%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-dark-surface-container-highest overflow-hidden">
+                <div class="h-full w-3/12 rounded-full bg-success"></div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- 3. Lista detallada de todo lo que sabe la IA -->
+      <section aria-labelledby="ai-memory-heading" class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between px-gutter-xs">
+          <h2 id="ai-memory-heading" data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Lo que la IA sabe de ti</h2>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Solo en tu teléfono</span>
+        </div>
+
+        <ul data-component-id="list-two-line" data-component-type="list" data-component-variant="two-line" class="divide-y divide-dark-outline-variant rounded-xl bg-dark-surface-container border border-dark-outline-variant">
+          <li class="px-gutter-lg py-gutter-md flex items-start gap-gutter-md">
+            <span class="material-symbols-outlined text-dark-secondary mt-0.5 shrink-0" aria-hidden="true">library_music</span>
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Géneros y estilos favoritos</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface text-pretty">Indie Pop, Lo-Fi Chill y Electrónica Melódica con voces suaves</span>
+            </div>
+          </li>
+
+          <li class="px-gutter-lg py-gutter-md flex items-start gap-gutter-md">
+            <span class="material-symbols-outlined text-dark-primary mt-0.5 shrink-0" aria-hidden="true">tune</span>
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Preferencias de escucha</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface text-pretty">Transiciones suaves sin silencios, volumen estable y graves cálidos de noche</span>
+            </div>
+          </li>
+
+          <li class="px-gutter-lg py-gutter-md flex items-start gap-gutter-md">
+            <span class="material-symbols-outlined text-dark-secondary mt-0.5 shrink-0" aria-hidden="true">schedule</span>
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Tiempo y hábitos de escucha</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface tabular-nums">42 h este mes · Promedio 1 h 24 min/día · Pico de 20:00 a 23:00</span>
+            </div>
+          </li>
+
+          <li class="px-gutter-lg py-gutter-md flex items-start gap-gutter-md">
+            <span class="material-symbols-outlined text-danger mt-0.5 shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">favorite</span>
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Likes y biblioteca guardada</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface tabular-nums">184 canciones favoritas · 12 álbumes completos · 9 listas activas</span>
+            </div>
+          </li>
+
+          <li class="px-gutter-lg py-gutter-md flex items-start gap-gutter-md">
+            <span class="material-symbols-outlined text-success mt-0.5 shrink-0" aria-hidden="true">trending_up</span>
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Música más sonada</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface tabular-nums">1. Noche de Neón (34) · 2. Horizonte Dorado (27) · 3. Pulso Nocturno (19)</span>
+            </div>
+          </li>
+
+          <li class="px-gutter-lg py-gutter-md flex items-start gap-gutter-md">
+            <span class="material-symbols-outlined text-dark-primary mt-0.5 shrink-0" aria-hidden="true">headphones</span>
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Dispositivos habituales</span>
+              <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Audífonos Bluetooth (78%) y Bocina de sala (22%)</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+    </main>
+
+    <!-- Bottom Liquid Glass Navigation Bar -->
+    <nav aria-label="Navegación principal" class="fixed bottom-gutter-lg inset-x-page-margin z-40 max-w-sm mx-auto rounded-full bg-dark-surface-container-high/75 backdrop-blur-xl border border-dark-outline-variant shadow-2xl p-gutter-xs">
+      <ul class="grid grid-cols-4 gap-gutter-xs items-center">
+        <li>
+          <a href="../aurelis-overview/AurelisOverview.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-sm rounded-full text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">home</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Resumen</span>
+          </a>
+        </li>
+        <li>
+          <a href="../aurelis-activity/AurelisActivity.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-sm rounded-full text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">graphic_eq</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Actividad</span>
+          </a>
+        </li>
+        <li>
+          <a href="AurelisProfile.html" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-sm rounded-full bg-dark-surface-container-highest text-dark-on-surface">
+            <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">person</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Perfil</span>
+          </a>
+        </li>
+        <li>
+          <a href="../aurelis-settings/AurelisSettings.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-sm rounded-full text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Ajustes</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+  </div>
+
+
+</body></html>

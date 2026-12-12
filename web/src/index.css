@@ -1,0 +1,102 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --color-aurelis-red: #FA2D48;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  .amoled {
+    --surface-canvas: #000000;
+    --surface-card: #080808;
+    --surface-elevated: #121212;
+    --surface-outline: #262628;
+  }
+
+  .dark:not(.amoled) {
+    --surface-canvas: #000000;
+    --surface-card: #141416;
+    --surface-elevated: #1C1C1E;
+    --surface-outline: #2C2C2E;
+  }
+
+  html:not(.dark) {
+    --surface-canvas: #FFFFFF;
+    --surface-card: #F7F7F9;
+    --surface-elevated: #F2F2F7;
+    --surface-outline: #E5E5EA;
+  }
+
+  body {
+    background-color: var(--surface-canvas);
+  }
+}
+
+/* Custom hairline scrollbars matching Aurelis aesthetic */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(152, 152, 159, 0.28);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(152, 152, 159, 0.48);
+}
+
+/* Range slider styling for player scrub and EQ */
+input[type="range"].aurelis-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+input[type="range"].aurelis-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+}
+
+input[type="range"].aurelis-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: currentColor;
+  margin-top: -4px;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4);
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+input[type="range"].aurelis-range:hover::-webkit-slider-thumb {
+  transform: scale(1.22);
+}
+
+/* Liquid Glass refraction helper */
+.liquid-glass {
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

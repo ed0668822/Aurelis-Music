@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_studio_listening_profile">Profilo di ascolto</string>
+    <string name="intelligence_studio_engine">Motore e impostazioni</string>
+    <string name="intelligence_studio_engine_status">Stato del motore</string>
+    <string name="intelligence_studio_learning_signals">Segnali di apprendimento</string>
+    <string name="intelligence_studio_listening_activity">Attività di ascolto</string>
+    <string name="intelligence_studio_activity_summary">%1$d brani · %2$d artisti · %3$d riproduzioni</string>
+    <string name="intelligence_studio_engine_disabled">La personalizzazione resta disattivata finché il modello non può essere convalidato sul dispositivo.</string>
+    <string name="intelligence_studio_playback">Strumenti di riproduzione</string>
+    <string name="intelligence_model_card_title">Modello audio beta</string>
+    <string name="intelligence_model_card_description">Scarica il codificatore audio firmato. Non viene attivato automaticamente.</string>
+    <string name="intelligence_model_metered_title">Scaricare con questa connessione?</string>
+    <string name="intelligence_model_metered_body">Questa connessione può usare i dati mobili. Il modello beta pesa circa 38 MB. Attendi il Wi-Fi o continua con questa connessione.</string>
+    <string name="intelligence_model_download_progress">Download in corso · %1$d%%</string>
+    <string name="intelligence_model_download_queued">In attesa di Wi-Fi o Internet</string>
+    <string name="intelligence_model_download_verify">Verifica del modello</string>
+    <string name="intelligence_model_failed_network">Impossibile contattare il server. Controlla la connessione e riprova.</string>
+    <string name="intelligence_model_failed_security">Non è stato possibile verificare il catalogo o il file. Non è stato installato nulla.</string>
+    <string name="intelligence_model_failed_storage">Libera spazio e riprova a scaricare.</string>
+    <string name="intelligence_model_failed_empty">Nessun modello beta compatibile con questa app è disponibile.</string>
+    <string name="intelligence_model_failed_generic">Download non riuscito. Riprova.</string>
+</resources>

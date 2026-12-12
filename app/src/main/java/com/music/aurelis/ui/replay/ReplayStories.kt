@@ -1,0 +1,1303 @@
+// SPDX-FileCopyrightText: © 2026 Aurelis
+
+@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+
+package com.music.aurelis.ui.replay
+
+import android.animation.ValueAnimator
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
+import android.media.AudioFocusRequest
+import android.media.AudioManager
+import android.net.Uri
+import android.os.SystemClock
+import com.music.aurelis.ui.haptics.Haptic
+import com.music.aurelis.ui.haptics.rememberHaptics
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.IosShare
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import coil3.compose.AsyncImage
+import com.music.aurelis.R
+import com.music.aurelis.data.LocalMediaRepository
+import com.music.aurelis.data.model.ROW_ART_PX
+import com.music.aurelis.data.model.artworkAt
+import com.music.aurelis.data.stats.ReplaySummary
+import com.music.aurelis.playback.AudioCache
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlin.math.PI
+import kotlin.math.absoluteValue
+import kotlin.math.roundToInt
+import kotlin.math.sin
+
+private data class ReplayAudioState(
+    val track: ReplayTrack? = null,
+    val progressFraction: Float = 0f,
+    val isAudible: Boolean = false,
+    val ready: Boolean = true,
+    val audioPositionMs: Long = -1L,
+)
+
+private data class ReplaySoundtrackState(
+    val tracks: Map<ReplayStoryPage, ReplayTrack> = emptyMap(),
+    val loaded: Boolean = false,
+)
+
+/**
+ * Full-screen Spotify Wrapped-style Replay stories with tactile number-change haptics,
+ * BPM-synced visuals, real-time music synchronization, 4-colorway poster switcher,
+ * and 3D depth parallax.
+ */
+@Composable
+fun ReplayStories(
+    summary: ReplaySummary,
+    start: ReplayStoryPage,
+    onClose: () -> Unit,
+    /** Shares the card that was on screen when the button was pressed. */
+    onShare: (ReplayStoryPage) -> Unit,
+    /** Holds the clock while something is up in front of the story. */
+    paused: Boolean = false,
+    reduceMotion: Boolean = false,
+    holder: String = "",
+) {
+    val motionEnabled = !reduceMotion && ValueAnimator.areAnimatorsEnabled()
+    val context = LocalContext.current
+    val view = LocalView.current
+    val haptics = rememberHaptics()
+    val pages = remember(summary) { summary.replayPages() }
+    val insights = remember(summary, context) { ReplayIntelligenceBridge.buildInsights(context, summary) }
+    var scene by remember(summary, context, holder, insights) {
+        mutableStateOf(ReplayScene(context, summary, emptyMap(), holder, insights))
+    }
+    LaunchedEffect(summary, context, holder, insights) {
+        scene = loadReplayScene(context, summary, holder, insights)
+    }
+    var selectedSummaryTheme by remember { mutableStateOf(ReplayThemeState.selectedSummaryTheme) }
+    val pagerState = rememberPagerState(
+        initialPage = (if (start == ReplayStoryPage.SUMMARY) pages.lastIndex
+            else pages.indexOf(
+                if (start in listOf(
+                        ReplayStoryPage.HABITS,
+                        ReplayStoryPage.ANNUAL_MONTHS_FIRST,
+                        ReplayStoryPage.ANNUAL_MONTHS_SECOND,
+                    )
+                ) ReplayStoryPage.ANNUAL_MOMENTS else start
+            )).coerceAtLeast(0),
+        pageCount = { pages.size },
+    )
+    val scope = rememberCoroutineScope()
+    var held by remember { mutableStateOf(false) }
+    val progress = remember { Animatable(0f) }
+    val current by remember(pages.size) { derivedStateOf { pagerState.settledPage.coerceIn(0, pages.lastIndex) } }
+
+    fun goTo(target: Int, animate: Boolean) {
+        val next = target.coerceIn(0, pages.lastIndex)
+        scope.launch {
+            if (next == pagerState.settledPage) progress.snapTo(0f)
+            if (animate && motionEnabled) pagerState.animateScrollToPage(next) else pagerState.scrollToPage(next)
+        }
+    }
+
+    fun step(forward: Boolean) {
+        haptics.play(Haptic.Tick)
+        val currentPage = pagerState.settledPage
+        if (forward && currentPage == pages.lastIndex) {
+            onClose()
+            return
+        }
+        goTo(currentPage + if (forward) 1 else -1, animate = false)
+    }
+
+    var soundEnabled by rememberSaveable { mutableStateOf(true) }
+    val soundtrackState = rememberReplaySoundtrack(
+        summary = summary,
+        pages = pages,
+        aiPreferredTrackId = insights.preferredTrackId,
+        discoveryTrackId = insights.keyDiscovery?.song?.videoId,
+    )
+    val soundtrack = soundtrackState.tracks
+    val soundtrackLoaded = soundtrackState.loaded
+    // Audio, accent, "now playing" and the story clock all follow the settled
+    // page, so music and screen change together instead of at mid-swipe.
+    val showingIndex = current
+    var audioState by remember { mutableStateOf(ReplayAudioState()) }
+    // The audio clock ticks ~40x/s. It lives in its own state that is only read
+    // during draw / snapshotFlow, so it never recomposes the whole Replay (that
+    // recomposition storm was one of the sources of visible stutter).
+    val audioPosition = remember { mutableStateOf(-1L) }
+    var initialAudioGateCleared by remember(summary) { mutableStateOf(false) }
+    ReplayStoryAudio(
+        track = soundtrack[pages[showingIndex]],
+        nextTrack = pages.getOrNull(showingIndex + 1)?.let { soundtrack[it] },
+        hasSoundtrack = soundtrack.isNotEmpty(),
+        enabled = soundEnabled,
+        paused = held || paused,
+        lastPage = showingIndex == pages.lastIndex,
+        progress = progress,
+        onState = { next ->
+            audioPosition.value = next.audioPositionMs
+            val prev = audioState
+            if (prev.track != next.track ||
+                prev.isAudible != next.isAudible ||
+                prev.ready != next.ready ||
+                (prev.progressFraction - next.progressFraction).absoluteValue >= 0.004f
+            ) {
+                audioState = next
+            }
+        },
+    )
+
+    // Audio-gated startup: hold the Replay clock and entrance animations until
+    // the soundtrack is resolved and the first track is actually audible.
+    LaunchedEffect(summary, soundEnabled, soundtrackLoaded, audioState.ready, audioState.isAudible) {
+        if (initialAudioGateCleared) return@LaunchedEffect
+        if (!soundEnabled) {
+            initialAudioGateCleared = true
+            return@LaunchedEffect
+        }
+        if (!soundtrackLoaded) return@LaunchedEffect
+        val firstTrack = soundtrack[pages[showingIndex]]
+        if (firstTrack == null || (audioState.ready && audioState.isAudible)) {
+            initialAudioGateCleared = true
+            if (firstTrack != null) haptics.play(Haptic.Resume)
+        }
+    }
+    // Safety fallback timeout so a broken local/cached track never stalls Replay indefinitely.
+    LaunchedEffect(summary, soundEnabled) {
+        if (!initialAudioGateCleared && soundEnabled) {
+            delay(INITIAL_AUDIO_GATE_TIMEOUT_MS)
+            if (!initialAudioGateCleared) initialAudioGateCleared = true
+        }
+    }
+
+    // Choreographed chapter arrival haptic accent (ChapterDrop on hero reveals, SnapDetent on standard settles)
+    var lastHapticPage by remember { mutableStateOf(-1) }
+    LaunchedEffect(current) {
+        if (lastHapticPage != -1 && lastHapticPage != current) {
+            val page = pages[current]
+            if (page in setOf(
+                    ReplayStoryPage.ARTISTS,
+                    ReplayStoryPage.SONGS,
+                    ReplayStoryPage.AI_PERSONALITY,
+                    ReplayStoryPage.SUMMARY,
+                )
+            ) {
+                haptics.play(Haptic.ChapterDrop)
+            } else {
+                haptics.play(Haptic.SnapDetent)
+            }
+        }
+        lastHapticPage = current
+    }
+
+    // Counter-change tactile haptics: fires crisp ticks whenever animated chapter numbers
+    // roll up (Minutes, Genres %, Discoveries count) and a SnapDetent when they lock in.
+    val leadGenreShare = remember(summary) {
+        val totalGenreMs = summary.genres.take(5).sumOf { it.ms }.coerceAtLeast(1L)
+        val firstMs = summary.genres.firstOrNull()?.ms ?: 0L
+        ((firstMs * 100.0) / totalGenreMs).roundToInt().coerceIn(0, 100)
+    }
+    var lastCounterKey by remember { mutableStateOf<Pair<Int, Long>?>(null) }
+    var lastCounterTickMs by remember { mutableStateOf(0L) }
+    var counterSettledPage by remember { mutableStateOf(-1) }
+    LaunchedEffect(current) {
+        lastCounterKey = null
+        counterSettledPage = -1
+    }
+    LaunchedEffect(current, progress.value, held, paused, pagerState.isScrollInProgress, motionEnabled) {
+        if (held || paused || pagerState.isScrollInProgress || !motionEnabled) return@LaunchedEffect
+        val page = pages[current]
+        val elapsedMs = (page.storyDurationMillis() * progress.value).toLong()
+        val counterSample: Pair<Long, Boolean>? = when (page) {
+            ReplayStoryPage.MINUTES -> {
+                val u = ((elapsedMs - 120L).toFloat() / 1_150f).coerceIn(0f, 1f)
+                val eased = 1f - (1f - u) * (1f - u) * (1f - u)
+                val targetMinutes = (summary.totalMs / 60_000L).coerceAtLeast(0L)
+                val currentValue = (targetMinutes * eased).toLong()
+                if (elapsedMs >= 120L && targetMinutes > 0L) currentValue to (u >= 1f) else null
+            }
+            ReplayStoryPage.GENRES -> {
+                val u = ((elapsedMs - 180L).toFloat() / 880f).coerceIn(0f, 1f)
+                val eased = 1f - (1f - u) * (1f - u) * (1f - u)
+                val currentValue = (leadGenreShare * eased).toLong()
+                if (elapsedMs >= 180L && leadGenreShare > 0) currentValue to (u >= 1f) else null
+            }
+            ReplayStoryPage.DISCOVERIES -> {
+                val u = ((elapsedMs - 110L).toFloat() / 1_050f).coerceIn(0f, 1f)
+                val eased = 1f - (1f - u) * (1f - u) * (1f - u)
+                val targetSongs = summary.distinctSongs.toLong().coerceAtLeast(0L)
+                val currentValue = (targetSongs * eased).toLong()
+                if (elapsedMs >= 110L && targetSongs > 0L) currentValue to (u >= 1f) else null
+            }
+            else -> null
+        }
+        if (counterSample != null) {
+            val (displayedNumber, settled) = counterSample
+            val key = current to displayedNumber
+            val now = SystemClock.elapsedRealtime()
+            if (settled) {
+                if (counterSettledPage != current) {
+                    counterSettledPage = current
+                    haptics.play(Haptic.SnapDetent)
+                }
+            } else if (lastCounterKey != null && lastCounterKey != key && now - lastCounterTickMs >= COUNTER_HAPTIC_MIN_MS) {
+                lastCounterTickMs = now
+                haptics.play(Haptic.Tick)
+            }
+            lastCounterKey = key
+        }
+    }
+
+    // Musical downbeat haptic pulse (every 4 beats) locked to ExoPlayer's real audio clock
+    var lastDownbeatKey by remember { mutableStateOf<Pair<String?, Long>?>(null) }
+    LaunchedEffect(
+        audioState.isAudible,
+        audioState.track?.song?.videoId,
+        held,
+        paused,
+        pagerState.isScrollInProgress,
+        motionEnabled,
+    ) {
+        if (!audioState.isAudible || held || paused || pagerState.isScrollInProgress || !motionEnabled) {
+            return@LaunchedEffect
+        }
+        val barPeriodMs = (60_000.0 / scene.bpmFor(audioState.track)) * 4.0
+        androidx.compose.runtime.snapshotFlow { audioPosition.value }.collect { pos ->
+            if (pos < 0L) return@collect
+            val barIndex = (pos / barPeriodMs).toLong()
+            val key = audioState.track?.song?.videoId to barIndex
+            if (lastDownbeatKey != null && lastDownbeatKey != key) {
+                haptics.play(Haptic.BeatPulse)
+            }
+            lastDownbeatKey = key
+        }
+    }
+
+    // Tactile micro-ticks while Aurelis Intelligence writes the personalized narrative live
+    var lastAiTypeTickMs by remember { mutableStateOf(0L) }
+    var aiPillsSnappedPage by remember { mutableStateOf(-1) }
+    LaunchedEffect(current) {
+        lastAiTypeTickMs = 0L
+        aiPillsSnappedPage = -1
+    }
+    LaunchedEffect(current, progress.value, held, paused, initialAudioGateCleared, motionEnabled) {
+        if (!initialAudioGateCleared || held || paused || !motionEnabled) return@LaunchedEffect
+        val page = pages[current]
+        if (page != ReplayStoryPage.AI_PERSONALITY) return@LaunchedEffect
+        val elapsedMs = (page.storyDurationMillis() * progress.value).toLong()
+        if (elapsedMs >= 820L && aiPillsSnappedPage != current) {
+            aiPillsSnappedPage = current
+            haptics.play(Haptic.SnapDetent)
+        }
+        if (elapsedMs in 1_050L..4_550L) {
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastAiTypeTickMs >= AI_TYPE_HAPTIC_MIN_MS) {
+                lastAiTypeTickMs = now
+                haptics.play(Haptic.AiTypeTick)
+            }
+        }
+    }
+
+    var timerPage by remember { mutableStateOf(-1) }
+    LaunchedEffect(current, held, paused, pagerState.isScrollInProgress, initialAudioGateCleared) {
+        if (!initialAudioGateCleared) {
+            progress.snapTo(0f)
+            return@LaunchedEffect
+        }
+        if (timerPage != current) {
+            progress.snapTo(0f)
+            timerPage = current
+            // Sync window (up to 1600 ms) so each chapter's visual entrance locks to the chorus seek.
+            if (soundEnabled && soundtrack[pages[current]] != null) {
+                var waited = 0L
+                while ((!audioState.ready || !audioState.isAudible) && waited < CHAPTER_AUDIO_SYNC_TIMEOUT_MS) {
+                    delay(24)
+                    waited += 24L
+                }
+            }
+        }
+        if (held || paused || pagerState.isScrollInProgress) return@LaunchedEffect
+        val duration = pages[current].storyDurationMillis().toFloat()
+        // Frame-locked clock: advances by real frame time, so the progress
+        // bar and entrances stay smooth and never accumulate timer jitter.
+        var lastFrame = -1L
+        while (progress.value < 1f) {
+            val frame = androidx.compose.runtime.withFrameNanos { it }
+            if (lastFrame >= 0L) {
+                val elapsedMs = (frame - lastFrame) / 1_000_000f
+                progress.snapTo((progress.value + elapsedMs.coerceAtMost(64f) / duration).coerceAtMost(1f))
+            }
+            lastFrame = frame
+        }
+        if (current < pages.lastIndex) goTo(current + 1, animate = true)
+    }
+
+    val window = remember(context) { context.findActivity()?.window }
+    DisposableEffect(window, view, paused) {
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        val previousBehavior = controller?.systemBarsBehavior
+        controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        if (paused) controller?.show(WindowInsetsCompat.Type.systemBars())
+        else controller?.hide(WindowInsetsCompat.Type.navigationBars())
+        onDispose {
+            controller?.show(WindowInsetsCompat.Type.systemBars())
+            if (previousBehavior != null) controller?.systemBarsBehavior = previousBehavior
+        }
+    }
+    val activeAccentColor = if (pages[showingIndex] == ReplayStoryPage.SUMMARY) {
+        selectedSummaryTheme.accent
+    } else {
+        scene.accentColor(pages[showingIndex])
+    }
+    val activeAccent by animateColorAsState(
+        targetValue = Color(activeAccentColor),
+        animationSpec = tween(420),
+        label = "replayChapterAccent",
+    )
+    val chromeAlpha by animateFloatAsState(
+        targetValue = if (held) 0.12f else 1f,
+        animationSpec = tween(180),
+        label = "replayChromeAlpha",
+    )
+    val stageHoldScale by animateFloatAsState(
+        targetValue = if (held && motionEnabled) 0.972f else 1f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
+        label = "replayHoldScale",
+    )
+    val periodTag = remember(summary, context) {
+        val full = summary.localizedLabel(context).uppercase()
+        Regex("\\b20\\d{2}\\b").find(full)?.value ?: full.take(8)
+    }
+
+    Box(Modifier.fillMaxSize().background(Color(0xFF0A0A0C))) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = stageHoldScale
+                    scaleY = stageHoldScale
+                },
+        ) {
+            Stage(
+                pages = pages,
+                pagerState = pagerState,
+                current = current,
+                progress = progress,
+                onHold = { isHolding ->
+                    if (initialAudioGateCleared) {
+                        if (isHolding != held) {
+                            haptics.play(if (isHolding) Haptic.HoldPause else Haptic.Tick)
+                        }
+                        held = isHolding
+                    }
+                },
+                onStep = { forward ->
+                    if (initialAudioGateCleared) step(forward)
+                },
+                motionEnabled = motionEnabled,
+                showingIndex = showingIndex,
+                soundtrack = soundtrack,
+                audioPlayingProvider = { audioState.isAudible },
+                audioPositionMsProvider = { audioPosition.value },
+                summaryTheme = selectedSummaryTheme,
+                scene = scene,
+            )
+        }
+
+        // Top Spotify-style chrome: story progress segments + proportional 28:18 Aurelis logo + Mute/Close
+        Column(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .graphicsLayer { alpha = chromeAlpha },
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().height(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                pages.forEachIndexed { index, page ->
+                    val label = scene.description(page)
+                    val fraction = when {
+                        index < current -> 1f
+                        index > current -> 0f
+                        else -> progress.value.coerceIn(0f, 1f)
+                    }
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .semantics { contentDescription = label }
+                            .clickable {
+                                haptics.play(Haptic.Tick)
+                                goTo(index, animate = false)
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(3.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(Color.White.copy(alpha = 0.26f)),
+                        ) {
+                            if (fraction > 0f) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth(fraction)
+                                        .fillMaxHeight()
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(if (index == current) Color.White else Color.White.copy(alpha = 0.82f)),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .background(Color(0xA60A0A0C))
+                        .border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(999.dp))
+                        .padding(start = 5.dp, end = 11.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(26.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFC8FF3D)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_logo),
+                            contentDescription = null,
+                            tint = Color(0xFF0A0A0C),
+                            // Exact 28:18 horizontal aspect ratio matching ic_logo.xml
+                            modifier = Modifier.width(15.dp).height(10.dp),
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.replay_brand_title),
+                        color = Color.White,
+                        fontWeight = FontWeight.W800,
+                        fontSize = 13.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color.White.copy(alpha = 0.14f))
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
+                    ) {
+                        Text(
+                            text = periodTag,
+                            color = Color(0xFFC8FF3D),
+                            fontWeight = FontWeight.W700,
+                            fontSize = 10.sp,
+                            maxLines = 1,
+                        )
+                    }
+                }
+
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.14f))
+                            .clickable {
+                                soundEnabled = !soundEnabled
+                                haptics.play(if (soundEnabled) Haptic.ToggleOn else Haptic.ToggleOff)
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = if (soundEnabled) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
+                            contentDescription = stringResource(if (soundEnabled) R.string.pause else R.string.play),
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(34.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.14f))
+                            .clickable {
+                                haptics.play(Haptic.Collapse)
+                                onClose()
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.close_replay),
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            }
+        }
+
+        // Bottom clean overlay: Chapter 10 colorway dots + synced Now Playing pill + floating Share pill
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 14.dp)
+                .graphicsLayer { alpha = chromeAlpha },
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            // Spotify Wrapped-style 4-colorway poster switcher on Chapter 10 (Summary)
+            if (pages[showingIndex] == ReplayStoryPage.SUMMARY) {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(Color(0xC40E1018))
+                        .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(24.dp))
+                        .padding(horizontal = 14.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ReplaySummaryTheme.entries.forEach { theme ->
+                        val isSelected = theme == selectedSummaryTheme
+                        Box(
+                            modifier = Modifier
+                                .size(if (isSelected) 24.dp else 20.dp)
+                                .clip(CircleShape)
+                                .background(Color(theme.card))
+                                .border(
+                                    width = if (isSelected) 2.5.dp else 1.dp,
+                                    color = if (isSelected) Color.White else Color.White.copy(alpha = 0.35f),
+                                    shape = CircleShape,
+                                )
+                                .clickable {
+                                    if (selectedSummaryTheme != theme) {
+                                        haptics.play(Haptic.Tick)
+                                        selectedSummaryTheme = theme
+                                        ReplayThemeState.selectedSummaryTheme = theme
+                                    }
+                                },
+                        )
+                    }
+                }
+            }
+
+            // Always name the song assigned to the card on screen, never the
+            // deck that is still fading out.
+            val displayedTrack = soundtrack[pages[showingIndex]]
+            if (displayedTrack != null) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Color(0xB8111420))
+                        .border(1.dp, activeAccent.copy(alpha = 0.34f), RoundedCornerShape(18.dp)),
+                ) {
+                    AnimatedContent(
+                        targetState = displayedTrack,
+                        transitionSpec = {
+                            if (motionEnabled) {
+                                (fadeIn(tween(220)) + slideInVertically(tween(240)) { it / 4 }) togetherWith
+                                    (fadeOut(tween(160)) + slideOutVertically(tween(180)) { -it / 4 })
+                            } else {
+                                fadeIn(tween(1)) togetherWith fadeOut(tween(1))
+                            }
+                        },
+                        label = "replayNowPlayingTrack",
+                    ) { track ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            AsyncImage(
+                                model = track.song.thumbnailUrl?.artworkAt(ROW_ART_PX),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color.White.copy(alpha = 0.10f)),
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = track.song.title,
+                                    color = Color.White,
+                                    fontWeight = FontWeight.W700,
+                                    fontSize = 13.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (track.song.artist.isNotBlank()) {
+                                    Text(
+                                        text = track.song.artist,
+                                        color = Color(0xFFC4C5D8),
+                                        fontSize = 11.sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.width(10.dp))
+                            if (audioState.isAudible && motionEnabled) {
+                                Equalizer(
+                                    modifier = Modifier.width(22.dp).height(16.dp),
+                                    color = activeAccent,
+                                    bars = 4,
+                                    bpm = scene.bpmFor(track),
+                                )
+                            }
+                        }
+                    }
+                    // Live synchronized playback progress hairline along bottom of Now Playing pill
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(2.5.dp)
+                            .background(Color.White.copy(alpha = 0.10f)),
+                    ) {
+                        val liveFraction = when {
+                            audioState.isAudible -> audioState.progressFraction
+                            !soundEnabled -> progress.value
+                            else -> 0f
+                        }
+                        if (liveFraction > 0f) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(liveFraction.coerceIn(0f, 1f))
+                                    .fillMaxHeight()
+                                    .background(activeAccent),
+                            )
+                        }
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(24.dp))
+                    .background(Color.White)
+                    .clickable {
+                        haptics.play(Haptic.Tap)
+                        onShare(pages[current])
+                    }
+                    .padding(horizontal = 24.dp, vertical = 11.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.IosShare,
+                    contentDescription = null,
+                    tint = Color(0xFF0C0E16),
+                    modifier = Modifier.size(17.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.share),
+                    color = Color(0xFF0C0E16),
+                    fontWeight = FontWeight.W700,
+                    fontSize = 14.sp,
+                )
+            }
+        }
+
+        // Subtle Hold-to-Pause pill indicator
+        AnimatedVisibility(
+            visible = held,
+            enter = fadeIn(tween(150)),
+            exit = fadeOut(tween(150)),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = 74.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(Color(0xCC0A0A0C))
+                    .border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(999.dp))
+                    .padding(horizontal = 14.dp, vertical = 5.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.replay_paused_hint),
+                    color = Color.White,
+                    fontWeight = FontWeight.W600,
+                    fontSize = 11.sp,
+                )
+            }
+        }
+
+        // Audio-Gated Pre-roll Overlay: keeps story paused until music is buffered & audible
+        AnimatedVisibility(
+            visible = !initialAudioGateCleared,
+            enter = fadeIn(tween(120)),
+            exit = fadeOut(tween(280)),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xF50A0A0C))
+                    .pointerInput(Unit) { detectTapGestures {} },
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.padding(horizontal = 32.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(68.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(Color(0xFFC8FF3D)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_logo),
+                            contentDescription = null,
+                            tint = Color(0xFF0A0A0C),
+                            modifier = Modifier.width(34.dp).height(22.dp),
+                        )
+                    }
+                    Text(
+                        text = stringResource(R.string.replay_brand_title).uppercase() + " · " + periodTag,
+                        color = Color(0xFFC8FF3D),
+                        fontWeight = FontWeight.W800,
+                        fontSize = 11.sp,
+                        letterSpacing = 1.6.sp,
+                    )
+                    Text(
+                        text = stringResource(R.string.replay_audio_syncing),
+                        color = Color.White,
+                        fontWeight = FontWeight.W800,
+                        fontSize = 18.sp,
+                    )
+                    Text(
+                        text = stringResource(R.string.replay_audio_syncing_subtitle),
+                        color = Color.White.copy(alpha = 0.65f),
+                        fontSize = 12.sp,
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    CircularProgressIndicator(
+                        color = Color(0xFFC8FF3D),
+                        trackColor = Color.White.copy(alpha = 0.14f),
+                        strokeWidth = 2.5.dp,
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Which recording each card plays, loaded once for the whole story.
+ * Resolved from local storage (including normalized title/artist/duration alias matching)
+ * and the existing complete, previously played cache.
+ */
+@Composable
+private fun rememberReplaySoundtrack(
+    summary: ReplaySummary,
+    pages: List<ReplayStoryPage>,
+    aiPreferredTrackId: String? = null,
+    discoveryTrackId: String? = null,
+): ReplaySoundtrackState {
+    val context = LocalContext.current
+    var soundtrack by remember(summary, pages, context, aiPreferredTrackId, discoveryTrackId) {
+        mutableStateOf(ReplaySoundtrackState())
+    }
+    LaunchedEffect(summary, pages, context, aiPreferredTrackId, discoveryTrackId) {
+        val librarySongs = try {
+            LocalMediaRepository.getLocalMusic(context)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            emptyList()
+        }
+        val matchingLibrary = buildMatchingLocalLibrary(summary, librarySongs)
+        val cached = try {
+            AudioCache.replayCachedSources(summary.songs.map { it.song })
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            emptyMap()
+        }
+        val selected = replaySoundtrack(
+            summary = summary,
+            pages = pages,
+            library = matchingLibrary,
+            cachedSources = cached,
+            aiPreferredTrackId = aiPreferredTrackId,
+            discoveryTrackId = discoveryTrackId,
+        )
+        val localIds = librarySongs.mapTo(mutableSetOf()) { it.videoId }
+        val resolvedTracks = selected.mapValues { (_, track) ->
+            track.copy(song = matchingLibrary[track.song.videoId] ?: track.song)
+        }
+        soundtrack = ReplaySoundtrackState(
+            tracks = ReplayBestPart.resolveTracks(resolvedTracks, localIds),
+            loaded = true,
+        )
+    }
+    return soundtrack
+}
+
+/**
+ * Two private decks, so one card's recording can fade out underneath the next
+ * card's equal-power fade-in instead of the music cutting from one song to the other.
+ */
+private class ReplayDecks(context: Context) {
+    private class Deck(val player: ExoPlayer) {
+        var gain = 0f
+        var track: ReplayTrack? = null
+        var uri: String? = null
+        var startMs: Long = 0L
+        var actualStartMs: Long = 0L
+        var startPending = false
+        var preloaded = false
+    }
+
+    private val sourceFactory = DefaultMediaSourceFactory(AudioCache.replayPreviewFactory(context))
+    private val deckA = newDeck(context)
+    private val deckB = newDeck(context)
+    private var front = deckA
+    private var released = false
+
+    private fun newDeck(context: Context): Deck {
+        val player = ExoPlayer.Builder(context.applicationContext)
+            .setMediaSourceFactory(sourceFactory)
+            .build()
+        player.setAudioAttributes(
+            AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
+                .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
+            false,
+        )
+        player.setHandleAudioBecomingNoisy(true)
+        player.repeatMode = Player.REPEAT_MODE_ONE
+        player.volume = 0f
+        val deck = Deck(player)
+        player.addListener(object : Player.Listener {
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_READY && deck.startPending) {
+                    deck.startPending = false
+                    val duration = player.duration
+                    val preferred = deck.startMs.takeIf { it > 0L } ?: replayPreviewStartMs(duration)
+                    val start = if (duration > 0L) preferred.coerceAtMost(
+                        (duration - REPLAY_PREVIEW_WINDOW_MS).coerceAtLeast(0L),
+                    ) else preferred
+                    deck.actualStartMs = start.coerceAtLeast(0L)
+                    if (start > 0L) player.seekTo(start)
+                }
+            }
+        })
+        return deck
+    }
+
+    private fun other() = if (front === deckA) deckB else deckA
+
+    private fun prepare(deck: Deck, track: ReplayTrack?, preload: Boolean) {
+        val uri = track?.uri
+        val startMs = track?.startMs ?: 0L
+        deck.player.playWhenReady = false
+        deck.player.volume = 0f
+        deck.player.stop()
+        deck.player.clearMediaItems()
+        deck.gain = 0f
+        deck.track = track
+        deck.uri = uri
+        deck.startMs = startMs.coerceAtLeast(0L)
+        deck.actualStartMs = deck.startMs
+        deck.preloaded = preload
+        deck.startPending = uri != null
+        if (uri != null) {
+            deck.player.setMediaItem(MediaItem.fromUri(Uri.parse(uri)))
+            deck.player.prepare()
+        }
+    }
+
+    fun preload(track: ReplayTrack?) {
+        val uri = track?.uri
+        if (released || uri == null || (uri == front.uri && track.startMs == front.startMs)) return
+        val idle = other()
+        if (idle.gain > 0f || (idle.uri != null && !idle.preloaded)) return
+        if (idle.uri != uri || idle.startMs != track.startMs) prepare(idle, track, true)
+    }
+
+    fun show(track: ReplayTrack?) {
+        val uri = track?.uri
+        val startMs = track?.startMs ?: 0L
+        if (released || (uri == front.uri && startMs == front.startMs)) return
+        val incoming = other()
+        if (!incoming.preloaded || incoming.uri != uri || incoming.startMs != startMs) {
+            prepare(incoming, track, false)
+        }
+        incoming.preloaded = false
+        front = incoming
+    }
+
+    fun tick(allowed: Boolean, ending: Float): ReplayAudioState {
+        if (released) return ReplayAudioState()
+        step(deckA, deckA === front, allowed, ending)
+        step(deckB, deckB === front, allowed, ending)
+        val frontAudible = front.uri != null && front.player.isPlaying && front.player.volume > 0.02f
+        val otherDeck = other()
+        val otherAudible = !otherDeck.preloaded && otherDeck.uri != null && otherDeck.player.isPlaying && otherDeck.player.volume > 0.02f
+        val activeDeck = when {
+            frontAudible -> front
+            otherAudible -> otherDeck
+            else -> front
+        }
+        val pos = activeDeck.player.currentPosition.coerceAtLeast(0L)
+        val elapsedInPreview = (pos - activeDeck.actualStartMs).coerceAtLeast(0L)
+        val fraction = (elapsedInPreview.toFloat() / REPLAY_PREVIEW_WINDOW_MS.toFloat()).coerceIn(0f, 1f)
+        val audible = frontAudible || otherAudible
+        val frontReady = front.uri == null || (!front.startPending && front.player.playbackState == Player.STATE_READY)
+        return ReplayAudioState(
+            track = activeDeck.track,
+            progressFraction = fraction,
+            isAudible = audible,
+            ready = frontReady,
+            audioPositionMs = if (audible) pos else -1L,
+        )
+    }
+
+    private fun equalPower(linear: Float): Float =
+        sin(linear.coerceIn(0f, 1f).toDouble() * (PI / 2.0)).toFloat()
+
+    private fun step(deck: Deck, isFront: Boolean, allowed: Boolean, ending: Float) {
+        val player = deck.player
+        if (isFront) {
+            val play = deck.uri != null && allowed && !deck.startPending
+            if (player.playWhenReady != play) player.playWhenReady = play
+            deck.gain = when {
+                !allowed -> 0f
+                player.isPlaying -> (deck.gain + FADE_IN_STEP).coerceAtMost(1f)
+                else -> deck.gain
+            }
+            player.volume = MAX_VOLUME * equalPower(deck.gain) * ending
+        } else {
+            if (deck.preloaded) return
+            if (!allowed) {
+                deck.gain = 0f
+                player.playWhenReady = false
+            } else if (front.uri == null || front.player.isPlaying || front.player.playerError != null) {
+                deck.gain = (deck.gain - FADE_OUT_STEP).coerceAtLeast(0f)
+            } else if (deck.gain > 0f) {
+                player.playWhenReady = true
+            }
+            player.volume = MAX_VOLUME * equalPower(deck.gain)
+            if (deck.gain == 0f && deck.uri != null) {
+                player.playWhenReady = false
+                player.stop()
+                player.clearMediaItems()
+                deck.track = null
+                deck.uri = null
+                deck.startPending = false
+            }
+        }
+    }
+
+    fun release() {
+        if (released) return
+        released = true
+        deckA.player.release()
+        deckB.player.release()
+    }
+}
+
+private const val MAX_VOLUME = 0.88f
+private const val FADE_IN_STEP = 0.055f
+private const val FADE_OUT_STEP = 0.045f
+private const val COUNTER_HAPTIC_MIN_MS = 55L
+private const val AI_TYPE_HAPTIC_MIN_MS = 140L
+private const val INITIAL_AUDIO_GATE_TIMEOUT_MS = 4_500L
+private const val CHAPTER_AUDIO_SYNC_TIMEOUT_MS = 1_600L
+
+@Composable
+private fun ReplayStoryAudio(
+    track: ReplayTrack?,
+    nextTrack: ReplayTrack?,
+    hasSoundtrack: Boolean,
+    enabled: Boolean,
+    paused: Boolean,
+    lastPage: Boolean,
+    progress: Animatable<Float, *>,
+    onState: (ReplayAudioState) -> Unit,
+) {
+    val context = LocalContext.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var foreground by remember(lifecycle) { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, _ ->
+            foreground = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+
+    var decks by remember { mutableStateOf<ReplayDecks?>(null) }
+    var focused by remember { mutableStateOf(false) }
+    DisposableEffect(context, enabled, foreground, hasSoundtrack) {
+        val audio = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+        var created: ReplayDecks? = null
+        var request: AudioFocusRequest? = null
+        focused = false
+        if (enabled && foreground && hasSoundtrack && audio != null) {
+            try {
+                val focusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                    .setAudioAttributes(
+                        android.media.AudioAttributes.Builder()
+                            .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
+                            .build(),
+                    )
+                    .setOnAudioFocusChangeListener { change ->
+                        focused = change == AudioManager.AUDIOFOCUS_GAIN
+                    }
+                    .build()
+                request = focusRequest
+                if (audio.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+                    focused = true
+                    created = ReplayDecks(context)
+                    decks = created
+                }
+            } catch (_: Exception) {
+                created?.release()
+                created = null
+                request?.let { audio.abandonAudioFocusRequest(it) }
+                request = null
+                focused = false
+            }
+        }
+        onDispose {
+            decks = null
+            focused = false
+            created?.release()
+            request?.let { audio?.abandonAudioFocusRequest(it) }
+        }
+    }
+
+    LaunchedEffect(decks, track?.uri, track?.startMs) { decks?.show(track) }
+
+    LaunchedEffect(decks, focused, paused, lastPage, nextTrack?.uri, nextTrack?.startMs) {
+        val mixer = decks ?: return@LaunchedEffect
+        val allowed = focused && !paused
+        try {
+            while (isActive) {
+                val ending = if (lastPage) ((1f - progress.value) / 0.045f).coerceIn(0f, 1f) else 1f
+                val state = mixer.tick(allowed, ending)
+                if (allowed) mixer.preload(nextTrack)
+                onState(state)
+                delay(24)
+            }
+        } finally {
+            onState(ReplayAudioState())
+        }
+    }
+}
+
+@Composable
+private fun Stage(
+    pages: List<ReplayStoryPage>,
+    pagerState: PagerState,
+    current: Int,
+    progress: Animatable<Float, *>,
+    onHold: (Boolean) -> Unit,
+    onStep: (Boolean) -> Unit,
+    motionEnabled: Boolean,
+    showingIndex: Int,
+    soundtrack: Map<ReplayStoryPage, ReplayTrack>,
+    audioPlayingProvider: () -> Boolean,
+    audioPositionMsProvider: () -> Long,
+    summaryTheme: ReplaySummaryTheme,
+    scene: ReplayScene,
+) {
+    Box(
+        Modifier.fillMaxSize().pointerInput(Unit) {
+            detectTapGestures(
+                onPress = {
+                    onHold(true)
+                    try {
+                        tryAwaitRelease()
+                    } finally {
+                        onHold(false)
+                    }
+                },
+                onLongPress = {},
+                onTap = { offset ->
+                    val fraction = offset.x / size.width.coerceAtLeast(1)
+                    if (fraction < BACK_ZONE) onStep(false) else onStep(true)
+                },
+            )
+        },
+    ) {
+        HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { index ->
+            val page = pages[index]
+            val description = scene.description(page)
+            val signedOffset = if (motionEnabled) {
+                ((pagerState.currentPage - index) + pagerState.currentPageOffsetFraction).coerceIn(-1f, 1f)
+            } else 0f
+            val absOffset = signedOffset.absoluteValue
+            Canvas(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        // Depth-parallax swipe: the outgoing/incoming card glides a little
+                        // against the pager's own movement, shrinks and softens; no snap.
+                        val scale = 1f - absOffset * 0.05f
+                        scaleX = scale
+                        scaleY = scale
+                        translationX = signedOffset * size.width * 0.14f
+                        rotationY = signedOffset * -4f
+                        cameraDistance = 14f * density
+                        alpha = 1f - absOffset * 0.35f
+                    }
+                    .semantics { contentDescription = description },
+            ) {
+                val elapsed = when {
+                    index < current -> page.storyDurationMillis()
+                    index > current -> 0L
+                    else -> (page.storyDurationMillis() * progress.value).toLong()
+                }
+                val isAudioPlaying = audioPlayingProvider() && showingIndex == index
+                val currentAudioPosMs = if (isAudioPlaying) audioPositionMsProvider() else -1L
+                drawIntoCanvas { canvas ->
+                    scene.draw(
+                        canvas.nativeCanvas,
+                        size.width,
+                        size.height,
+                        page,
+                        elapsed,
+                        soundtrack[page],
+                        isAudioPlaying,
+                        motionEnabled,
+                        includeProgress = false,
+                        includeBrand = false,
+                        includeNowPlaying = false,
+                        audioPositionMs = currentAudioPosMs,
+                        summaryTheme = summaryTheme,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** Left 30% taps go back; right 70% taps advance — standard Spotify/Instagram Stories ergonomics. */
+private const val BACK_ZONE = 0.30f
+
+private tailrec fun Context.findActivity(): Activity? = when (this) {
+    is Activity -> this
+    is ContextWrapper -> baseContext.findActivity()
+    else -> null
+}

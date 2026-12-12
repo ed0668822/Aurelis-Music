@@ -1,0 +1,16 @@
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+
+<resources>
+    <string name="onboarding_photo_optional_subtitle">Opsional · Hanya disimpan di perangkat ini</string>
+    <string name="onboarding_name_clear">Hapus nama</string>
+    <string name="onboarding_connect_sync_eyebrow">Dengan akun YouTube Music Anda</string>
+    <string name="onboarding_connect_sync_prefix">Sinkronkan </string>
+    <string name="onboarding_connect_sync_albums">album tersimpan Anda</string>
+    <string name="onboarding_connect_sync_likes">lagu yang Anda sukai</string>
+    <string name="onboarding_connect_sync_playlists">playlist YouTube Music Anda</string>
+    <string name="onboarding_connect_sync_history">riwayat dan rekomendasi Anda</string>
+    <string name="onboarding_connect_sync_artists">artis dan langganan Anda</string>
+    <string name="onboarding_connect_sync_static">Sinkronkan album, lagu disukai, playlist, dan riwayat Anda.</string>
+    <string name="onboarding_privacy_notice_line1">Aurelis dapat mengirim diagnostik teknis dan aktivitas agregat melalui ID acak terenkripsi TLS.</string>
+    <string name="onboarding_privacy_notice_line2">Tidak pernah lagu, pencarian, riwayat, atau kredensial · Pengaturan › Data Anda</string>
+</resources>

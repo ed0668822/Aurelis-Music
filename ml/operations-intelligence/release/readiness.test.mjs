@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {releaseReadiness} from './readiness.mjs';
+import {previewAuthorize} from './preview-api.mjs';
+const env={ADMIN_TOKEN:'test-token',VERCEL_ENV:'preview'};
+assert.equal(previewAuthorize({headers:{authorization:'Bearer test-token'}},env),true);
+assert.equal(previewAuthorize({headers:{authorization:'Bearer wrong'}},env),false);
+assert.equal(previewAuthorize({headers:{authorization:'Bearer test-token'}},{...env,VERCEL_ENV:'production'}),false);
+assert.equal(previewAuthorize({headers:{}},env),false);
+const r=releaseReadiness({env});
+assert.equal(r.betaReady,false);assert.equal(r.neuralReady,false);assert.equal(r.connections.length,5);
+assert.ok(r.blockers.includes('runtime_connections_unverified'));assert.ok(!JSON.stringify(r).includes('test-token'));
+console.log('Release readiness and preview authorization checks passed');

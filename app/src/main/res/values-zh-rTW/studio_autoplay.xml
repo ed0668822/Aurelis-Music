@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_autoplay_local_discovery">本機音樂探索</string>
+    <string name="studio_autoplay_familiar">熟悉</string>
+    <string name="studio_autoplay_balanced">均衡</string>
+    <string name="studio_autoplay_explore">探索</string>
+    <string name="studio_autoplay_same_artist">同一演出者</string>
+    <string name="studio_autoplay_played_before">曾播放</string>
+    <string name="studio_autoplay_similarity">聲學相似度 %1$s</string>
+</resources>

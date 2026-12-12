@@ -1,0 +1,20 @@
+<resources>
+    <string name="asi_diagnostics_mode">Yerel tanılama</string>
+    <string name="asi_diagnostics_off">Devre dışı</string>
+    <string name="asi_diagnostics_on">Etkin oynatıcı izleniyor</string>
+    <string name="asi_diagnostics_wait">Oynatıcı bekleniyor</string>
+    <string name="asi_audio_events">Ses ilerleme olayları: %1$s</string>
+    <string name="asi_buffer_events">Arabelleğe alma olayları: %1$s</string>
+    <string name="asi_error_events">Oynatma hataları: %1$s</string>
+    <string name="asi_session_only">Yalnızca mevcut süreç; sağlayıcı veya model ölçümü değildir.</string>
+    <string name="asi_reset_events">Sayaçları sıfırla</string>
+    <string name="asi_neural_unavailable">Sinir ağı yönlendirmesi model ve sağlayıcı onayını bekliyor.</string>
+    <string name="asi_pilot_capture">Gözlem pilotu</string>
+    <string name="asi_pilot_export">Yerel taslağı dışa aktar</string>
+    <string name="asi_pilot_clear">ASI öğrenimini ve taslaklarını temizle</string>
+    <string name="asi_pilot_confirm">Bu cihazda saklanan ASI deneyimleri ve taslakları silinsin mi?</string>
+    <string name="asi_route_stats_title">Sağlayıcı rota performansı</string>
+    <string name="asi_route_no_samples">Henüz tamamlanmış deneme yok</string>
+    <string name="asi_route_success_rate">Başarılı denemeler: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">Gecikme, üstel hareketli ortalamadır (EWMA); sonraki oynatma için garantili bir tahmin değildir.</string>
+</resources>

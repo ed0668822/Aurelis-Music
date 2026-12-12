@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aui2_brain_card_title">Bộ não AUI 2.0</string>
+    <string name="aui2_brain_models_subtitle">%1$d/%2$d mô hình ONNX sẵn sàng</string>
+    <string name="aui2_models_count_short">%1$d/%2$d ONNX</string>
+    <string name="aui2_download_badge_pct">%1$d%%</string>
+    <string name="aui2_download_badge_ready">Sẵn sàng</string>
+    <string name="aui2_download_badge_error">Lỗi</string>
+    <string name="aui2_download_checking">Đang kiểm tra danh mục…</string>
+    <string name="aui2_download_verifying">Đang xác minh SHA-256…</string>
+    <string name="aui2_download_verifying_file">Đang xác minh %1$s…</string>
+    <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
+    <string name="aui2_download_in_progress">Đang tải mô hình…</string>
+    <string name="aui2_download_pending_note">Tải các mô hình ONNX còn lại (bao gồm SmolLM2-135M) để chạy bộ não tự động cục bộ.</string>
+    <string name="aui2_download_action">Tải mô hình</string>
+    <string name="aui2_download_retry">Thử lại</string>
+    <string name="aui2_download_err_unconfigured">Chưa cấu hình máy chủ tải mô hình</string>
+    <string name="aui2_download_err_network">Lỗi kết nối khi tải mô hình</string>
+    <string name="aui2_download_err_server">Máy chủ mô hình trả về lỗi</string>
+    <string name="aui2_download_err_integrity">Xác minh tính toàn vẹn tệp thất bại</string>
+    <string name="aui2_download_err_storage">Không thể lưu tệp mô hình vào bộ nhớ</string>
+    <string name="aui2_download_err_generic">Tải mô hình thất bại</string>
+</resources>

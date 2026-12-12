@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connection_diagnostics_title">Diagnostica delle connessioni</string>
+    <string name="connection_diagnostics_hint">Test manuali e locali. Testare Render può riattivare il server.</string>
+    <string name="connection_diagnostics_primary">Testa Cloudflare</string>
+    <string name="connection_diagnostics_backup">Testa Render</string>
+    <string name="connection_diagnostics_checking">Verifica in corso…</string>
+    <string name="connection_diagnostics_ok">Raggiungibile</string>
+    <string name="connection_diagnostics_http">Errore HTTP</string>
+    <string name="connection_diagnostics_invalid">Risposta imprevista</string>
+    <string name="connection_diagnostics_unknown">Non confermato</string>
+    <string name="connection_diagnostics_result">%1$s · %2$d ms · HTTP %3$s</string>
+    <string name="connection_diagnostics_offline">Nessuna connessione Internet</string>
+    <string name="connection_diagnostics_servers_active">Server attivi</string>
+    <string name="connection_diagnostics_backup_active">Server di backup attivo</string>
+    <string name="connection_diagnostics_error">Errore di connessione</string>
+    <string name="connection_diagnostics_offline_body">Connettiti a Internet per verificare lo stato dei server e creare o unirti a una stanza.</string>
+    <string name="listen_together_activity_set_track">Ha cambiato brano</string>
+    <string name="listen_together_activity_set_queue">Ha aggiornato la coda condivisa</string>
+</resources>

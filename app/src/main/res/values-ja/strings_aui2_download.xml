@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_model_cellular_download_title">モバイルデータ通信を使用して AI モデルをダウンロードしますか？</string>
+    <string name="ai_model_cellular_download_message">初回のダウンロードでは約 82 MB（78 MiB）を使用します。この従量制接続で不足しているモデルを今すぐダウンロードするか、従量制でない接続が利用可能になるまでお待ちください。Aurelis が自動的にダウンロードします。</string>
+    <string name="ai_model_cellular_download_confirm">今すぐダウンロード</string>
+    <string name="ai_model_cellular_download_wifi">Wi-Fi を待つ</string>
+</resources>

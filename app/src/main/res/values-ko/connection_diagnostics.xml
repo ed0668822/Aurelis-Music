@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connection_diagnostics_title">연결 진단</string>
+    <string name="connection_diagnostics_hint">수동 로컬 테스트입니다. Render를 테스트하면 서버가 깨어날 수 있습니다.</string>
+    <string name="connection_diagnostics_primary">Cloudflare 테스트</string>
+    <string name="connection_diagnostics_backup">Render 테스트</string>
+    <string name="connection_diagnostics_checking">확인 중…</string>
+    <string name="connection_diagnostics_ok">접속 가능</string>
+    <string name="connection_diagnostics_http">HTTP 오류</string>
+    <string name="connection_diagnostics_invalid">예상치 못한 응답</string>
+    <string name="connection_diagnostics_unknown">미확인</string>
+    <string name="connection_diagnostics_result">%1$s · %2$d ms · HTTP %3$s</string>
+    <string name="connection_diagnostics_offline">인터넷 연결 없음</string>
+    <string name="connection_diagnostics_servers_active">서버 활성</string>
+    <string name="connection_diagnostics_backup_active">백업 서버 활성</string>
+    <string name="connection_diagnostics_error">연결 오류</string>
+    <string name="connection_diagnostics_offline_body">서버 상태를 확인하고 방을 만들거나 참여하려면 인터넷에 연결하세요.</string>
+    <string name="listen_together_activity_set_track">트랙을 변경함</string>
+    <string name="listen_together_activity_set_queue">공유 대기열을 업데이트함</string>
+</resources>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_refine_overview">Ringkasan</string>
+    <string name="studio_refine_control">Kontrol</string>
+    <string name="studio_refine_analyzed">Lagu dengan analisis akustik</string>
+    <string name="studio_refine_processing">Memproses…</string>
+    <string name="studio_refine_ready">Siap</string>
+    <string name="studio_refine_verified">Terverifikasi</string>
+    <string name="studio_refine_mix_decisions">Keputusan AutoMix</string>
+    <string name="studio_refine_process_scope">Sejak aplikasi dibuka</string>
+    <string name="studio_refine_recommendations">Rekomendasi</string>
+    <string name="studio_refine_in_use">Sedang digunakan</string>
+    <string name="studio_refine_found">Ditemukan</string>
+    <string name="studio_refine_no_result">Tidak ada hasil</string>
+    <string name="studio_refine_acoustic_ranking">Pemeringkatan akustik</string>
+    <string name="studio_refine_activity_scope">Hasil modul yang dicatat di perangkat ini.</string>
+    <string name="studio_refine_ai_ram">Memori AI (RAM)</string>
+    <string name="studio_refine_fusion_duration">Durasi operasi Fusion Core</string>
+    <string name="studio_refine_last_inference">Inferensi terakhir</string>
+    <string name="studio_refine_local_learning">Pembelajaran lokal</string>
+    <string name="studio_refine_module_experience">Pengalaman modul</string>
+    <string name="studio_refine_package_size">Ukuran model</string>
+    <string name="studio_refine_precision">Presisi numerik</string>
+    <string name="studio_refine_preferences">Preferensi Anda</string>
+    <string name="studio_refine_pretrained">Pengetahuan pralatih</string>
+    <string name="studio_refine_process_threads">Utas aplikasi</string>
+    <string name="studio_refine_ranker">Model pemeringkat akustik</string>
+    <string name="studio_refine_ranker_latency">Latensi inferensi pemeringkat</string>
+    <string name="studio_refine_transition">%1$s → %2$s</string>
+    <string name="studio_refine_slots">%1$s / %2$s</string>
+    <string name="studio_refine_milliseconds">%1$s ms</string>
+    <string name="studio_refine_fallback">Cadangan digunakan</string>
+    <string name="studio_refine_preferences_detail">Tanda suka dan tidak suka yang Anda pilih untuk lagu.</string>
+    <string name="studio_refine_acoustic_duration">Durasi analisis akustik</string>
+    <string name="studio_refine_neural_decision">Inferensi neural</string>
+    <string name="studio_refine_conventional">Aturan konvensional</string>
+</resources>

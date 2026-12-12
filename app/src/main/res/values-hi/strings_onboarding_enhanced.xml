@@ -1,0 +1,16 @@
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+
+<resources>
+    <string name="onboarding_photo_optional_subtitle">वैकल्पिक · केवल इस डिवाइस पर सहेजा जाता है</string>
+    <string name="onboarding_name_clear">नाम मिटाएँ</string>
+    <string name="onboarding_connect_sync_eyebrow">आपके YouTube Music खाते के साथ</string>
+    <string name="onboarding_connect_sync_prefix">सिंक करें </string>
+    <string name="onboarding_connect_sync_albums">आपके सहेजे गए एल्बम</string>
+    <string name="onboarding_connect_sync_likes">आपके पसंद किए गए गाने</string>
+    <string name="onboarding_connect_sync_playlists">आपकी YouTube Music प्लेलिस्ट</string>
+    <string name="onboarding_connect_sync_history">आपका इतिहास और सुझाव</string>
+    <string name="onboarding_connect_sync_artists">आपके कलाकार और सदस्यताएँ</string>
+    <string name="onboarding_connect_sync_static">अपने एल्बम, पसंद किए गए गाने, प्लेलिस्ट और इतिहास सिंक करें।</string>
+    <string name="onboarding_privacy_notice_line1">Aurelis TLS-एन्क्रिप्टेड रैंडम ID के माध्यम से तकनीकी डायग्नोस्टिक्स और कुल गतिविधि भेज सकता है।</string>
+    <string name="onboarding_privacy_notice_line2">कभी भी गाने, खोज, इतिहास या क्रेडेंशियल नहीं · सेटिंग्स › आपका डेटा</string>
+</resources>

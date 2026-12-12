@@ -1,0 +1,16 @@
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+
+<resources>
+    <string name="account_hub_offline_status">离线</string>
+    <string name="account_hub_offline_saved_profile">离线 · 已保存的个人资料</string>
+    <string name="account_hub_paused_status">已暂停</string>
+    <string name="account_hub_off_status">关闭</string>
+    <string name="account_hub_now_broadcasting">正在同步播放</string>
+    <string name="account_hub_playback_paused">播放已暂停</string>
+    <string name="account_hub_local_only_tag">仅限本机</string>
+    <string name="account_hub_integrations_header">已连接的服务</string>
+    <string name="account_hub_active_count">%1$d 个已启用</string>
+    <string name="account_hub_premium_audio_short">高品音质</string>
+    <string name="account_hub_coming_soon_header">已暂停与即将推出</string>
+    <string name="account_hub_advanced_timing">高级计时</string>
+</resources>

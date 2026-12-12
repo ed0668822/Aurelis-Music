@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_liked_songs">下载喜欢的歌曲</string>
+    <string name="download_liked_songs_subtitle">下载你喜欢的音乐以及今后点赞的每一首歌曲</string>
+    <string name="replay_export_fps_30_fixed">30 FPS</string>
+    <string name="replay_export_background_hint">正在后台导出 — 你可以关闭此窗口</string>
+    <string name="replay_export_notification_channel">Replay 视频导出</string>
+    <string name="replay_export_notification_running">正在导出 Replay 视频 (30 FPS)…</string>
+    <string name="replay_export_notification_done">Replay 视频已保存到相册</string>
+    <string name="replay_export_notification_ready">Replay 视频已准备好分享</string>
+    <string name="replay_export_notification_failed">无法导出 Replay 视频</string>
+</resources>

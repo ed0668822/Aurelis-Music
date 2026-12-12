@@ -1,0 +1,389 @@
+<!DOCTYPE html><html lang="es" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aurelis Intelligence — Actividad</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#3B82F6',
+        'on-accent': '#181818',
+        'success': '#34D399',
+        'on-success': '#022C22',
+        'success-container': '#0F382B',
+        'on-success-container': '#A7F3D0',
+        'warning': '#FBBF24',
+        'on-warning': '#451A03',
+        'warning-container': '#3D280C',
+        'on-warning-container': '#FDE68A',
+        'danger': '#FB7185',
+        'on-danger': '#4C0519',
+        'danger-container': '#411521',
+        'on-danger-container': '#FECDD3',
+        'light-primary': '#0057BF',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1770E9',
+        'light-on-primary-container': '#FEFCFF',
+        'light-secondary': '#0284C7',
+        'light-on-secondary': '#131313',
+        'light-secondary-container': '#BAE6FD',
+        'light-on-secondary-container': '#0C4A6E',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF9FF',
+        'light-on-background': '#191B23',
+        'light-surface': '#FAF9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F3FE',
+        'light-surface-container': '#ECEDF8',
+        'light-surface-container-high': '#E6E7F2',
+        'light-surface-container-highest': '#E1E2EC',
+        'light-on-surface': '#191B23',
+        'light-on-surface-variant': '#424754',
+        'light-outline': '#727785',
+        'light-outline-variant': '#C2C6D6',
+        'dark-primary': '#74B8FF',
+        'dark-on-primary': '#002A5C',
+        'dark-primary-container': '#3B82F6',
+        'dark-on-primary-container': '#001433',
+        'dark-secondary': '#38BDF8',
+        'dark-on-secondary': '#082F49',
+        'dark-secondary-container': '#143A5C',
+        'dark-on-secondary-container': '#BAE6FD',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0E1118',
+        'dark-on-background': '#E6E9F2',
+        'dark-surface': '#0E1118',
+        'dark-surface-container-lowest': '#090B11',
+        'dark-surface-container-low': '#151923',
+        'dark-surface-container': '#1B202C',
+        'dark-surface-container-high': '#232938',
+        'dark-surface-container-highest': '#2E3548',
+        'dark-on-surface': '#E6E9F2',
+        'dark-on-surface-variant': '#A8B0C4',
+        'dark-outline': '#8C94A8',
+        'dark-outline-variant': '#2E3548',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '24px',
+        'page-margin': '16px',
+        'dock-clearance': '112px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes drawLine {
+      from { stroke-dashoffset: 360; }
+      to { stroke-dashoffset: 0; }
+    }
+    .anim-enter { animation: fadeSlideUp 240ms cubic-bezier(0.2, 0, 0, 1) both; }
+    .anim-line { stroke-dasharray: 360; animation: drawLine 650ms cubic-bezier(0.2, 0, 0, 1) both; }
+    @media (prefers-reduced-motion: reduce) {
+      .anim-enter, .anim-line { animation: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-dark-surface flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-dark-surface/90 backdrop-blur-md px-page-margin py-gutter-md flex items-center justify-between gap-gutter-md border-b border-dark-outline-variant/60">
+      <div class="flex items-center gap-gutter-md">
+        <a href="../aurelis-overview/AurelisOverview.html" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Volver al resumen" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-dark-surface-container text-dark-on-surface border border-dark-outline-variant transition-colors duration-state-change ease-state-change hover:bg-dark-surface-container-high">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_left</span>
+        </a>
+        <div class="w-9 h-9 rounded-DEFAULT bg-dark-secondary-container text-dark-secondary flex items-center justify-center shrink-0 border border-dark-secondary/30">
+          <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" aria-hidden="true">
+            <rect x="6" y="6" width="12" height="12" rx="3" stroke="currentColor" stroke-width="1.75"></rect>
+            <rect x="9.5" y="9.5" width="5" height="5" rx="1.25" fill="currentColor"></rect>
+            <path d="M9 2.5V5M15 2.5V5M9 19V21.5M15 19V21.5M2.5 9H5M2.5 15H5M19 9H21.5M19 15H21.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
+          </svg>
+        </div>
+        <div class="flex flex-col">
+          <h1 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface leading-tight">Aurelis Intelligence</h1>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Actividad</span>
+        </div>
+      </div>
+      <span data-design-text-token="label-md" class="font-label text-label-md px-gutter-md py-gutter-xs rounded-full bg-dark-secondary-container text-dark-secondary border border-dark-secondary/30 shrink-0">Beta</span>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex flex-col gap-gutter-lg px-page-margin pt-gutter-lg pb-dock-clearance">
+
+      <!-- 1. Gráfica semanal mejorada y capacidades -->
+      <section aria-labelledby="activity-chart-heading" class="anim-enter">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-xl bg-dark-surface-container p-gutter-xl border border-dark-outline-variant flex flex-col gap-gutter-lg">
+          <header class="flex items-start justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <h2 id="activity-chart-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface">Lo que ha hecho</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Mejoras automáticas esta semana</p>
+            </div>
+            <div class="flex flex-col items-end gap-gutter-xs shrink-0">
+              <span data-design-text-token="label-md" class="font-label text-label-md px-gutter-md py-gutter-xs rounded-full bg-dark-secondary-container text-dark-secondary tabular-nums">21 acciones</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-success tabular-nums">+34% esta semana</span>
+            </div>
+          </header>
+
+          <!-- Enhanced Interactive SVG Area + Column Hybrid Chart -->
+          <div class="rounded-lg bg-dark-surface-container-low p-gutter-lg border border-dark-outline-variant/60 flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span id="chart-day-label" data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Pico máximo: Miércoles</span>
+              <span id="chart-day-count" data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-secondary tabular-nums">6 mejoras</span>
+            </div>
+
+            <svg viewBox="0 0 280 110" class="w-full h-28 overflow-visible" role="img" aria-label="Gráfica semanal de actividad de Aurelis Intelligence">
+              <defs>
+                <linearGradient id="aurelisAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="currentColor" stop-opacity="0.4"></stop>
+                  <stop offset="100%" stop-color="currentColor" stop-opacity="0.02"></stop>
+                </linearGradient>
+              </defs>
+              <!-- Subtle horizontal grid lines -->
+              <line x1="8" y1="20" x2="272" y2="20" stroke="currentColor" class="text-dark-outline-variant/40" stroke-dasharray="3 3" stroke-width="1"></line>
+              <line x1="8" y1="55" x2="272" y2="55" stroke="currentColor" class="text-dark-outline-variant/40" stroke-dasharray="3 3" stroke-width="1"></line>
+              <line x1="8" y1="90" x2="272" y2="90" stroke="currentColor" class="text-dark-outline-variant/60" stroke-width="1"></line>
+
+              <!-- Soft vertical bars under each point -->
+              <rect x="14" y="74" width="12" height="16" rx="4" class="fill-dark-secondary-container/70"></rect>
+              <rect x="56" y="54" width="12" height="36" rx="4" class="fill-dark-secondary-container/70"></rect>
+              <rect x="96" y="18" width="12" height="72" rx="4" class="fill-dark-primary-container/50"></rect>
+              <rect x="136" y="64" width="12" height="26" rx="4" class="fill-dark-secondary-container/70"></rect>
+              <rect x="176" y="34" width="12" height="56" rx="4" class="fill-dark-secondary-container/70"></rect>
+              <rect x="216" y="44" width="12" height="46" rx="4" class="fill-dark-secondary-container/70"></rect>
+              <rect x="254" y="48" width="12" height="42" rx="4" class="fill-dark-secondary-container/70"></rect>
+
+              <!-- Area fill -->
+              <path d="M 20 74 C 42 74, 42 54, 62 54 C 82 54, 82 18, 102 18 C 122 18, 122 64, 142 64 C 162 64, 162 34, 182 34 C 202 34, 202 44, 222 44 C 242 44, 242 48, 260 48 L 260 90 L 20 90 Z" fill="url(#aurelisAreaGrad)" class="text-dark-primary-container"></path>
+
+              <!-- Smooth animated curve -->
+              <path d="M 20 74 C 42 74, 42 54, 62 54 C 82 54, 82 18, 102 18 C 122 18, 122 64, 142 64 C 162 64, 162 34, 182 34 C 202 34, 202 44, 222 44 C 242 44, 242 48, 260 48" fill="none" stroke="currentColor" class="text-dark-secondary anim-line" stroke-width="2.5" stroke-linecap="round"></path>
+
+              <!-- Data points -->
+              <circle cx="20" cy="74" r="3.5" class="fill-dark-primary"></circle>
+              <circle cx="62" cy="54" r="3.5" class="fill-dark-primary"></circle>
+              <circle cx="102" cy="18" r="5" class="fill-dark-secondary stroke-dark-surface" stroke-width="2"></circle>
+              <circle cx="142" cy="64" r="3.5" class="fill-dark-primary"></circle>
+              <circle cx="182" cy="34" r="3.5" class="fill-dark-primary"></circle>
+              <circle cx="222" cy="44" r="3.5" class="fill-dark-primary"></circle>
+              <circle cx="260" cy="48" r="4" class="fill-dark-secondary"></circle>
+            </svg>
+
+            <div class="grid grid-cols-7 text-center gap-gutter-xs">
+              <button type="button" data-day="Lunes" data-count="1 mejora" class="chart-day-btn py-gutter-xs rounded-full font-label text-label-sm text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">Lun</button>
+              <button type="button" data-day="Martes" data-count="3 mejoras" class="chart-day-btn py-gutter-xs rounded-full font-label text-label-sm text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">Mar</button>
+              <button type="button" data-day="Miércoles" data-count="6 mejoras" class="chart-day-btn py-gutter-xs rounded-full bg-dark-secondary-container font-label text-label-sm text-dark-secondary transition-colors duration-state-change">Mié</button>
+              <button type="button" data-day="Jueves" data-count="2 mejoras" class="chart-day-btn py-gutter-xs rounded-full font-label text-label-sm text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">Jue</button>
+              <button type="button" data-day="Viernes" data-count="4 mejoras" class="chart-day-btn py-gutter-xs rounded-full font-label text-label-sm text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">Vie</button>
+              <button type="button" data-day="Sábado" data-count="3 mejoras" class="chart-day-btn py-gutter-xs rounded-full font-label text-label-sm text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">Sáb</button>
+              <button type="button" data-day="Domingo" data-count="2 mejoras" class="chart-day-btn py-gutter-xs rounded-full font-label text-label-sm text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">Dom</button>
+            </div>
+          </div>
+
+          <!-- Qué puede hacer -->
+          <div class="flex flex-col gap-gutter-sm">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Todo lo que puede hacer por ti</span>
+            <div class="flex flex-wrap gap-gutter-sm">
+              <span data-design-text-token="label-md" class="font-label text-label-md px-gutter-md py-gutter-xs rounded-full bg-dark-secondary-container text-dark-on-secondary-container">Ecualización</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md px-gutter-md py-gutter-xs rounded-full bg-dark-secondary-container text-dark-on-secondary-container">Mezcla suave</span>
+              <span data-design-text-token="label-md" class="font-label text-label-md px-gutter-md py-gutter-xs rounded-full bg-dark-secondary-container text-dark-on-secondary-container">Ritmo y tono</span>
+            </div>
+          </div>
+        </article>
+      </section>
+
+      <!-- 2. Registro comprensible (no técnico) -->
+      <section aria-labelledby="plain-log-heading" class="flex flex-col gap-gutter-sm">
+        <h2 id="plain-log-heading" data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface px-gutter-xs">Registro reciente</h2>
+        <ul data-component-id="list-leading-icon" data-component-type="list" data-component-variant="with-leading-icon" class="divide-y divide-dark-outline-variant rounded-xl bg-dark-surface-container border border-dark-outline-variant">
+          <li class="px-gutter-lg py-gutter-md flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-success shrink-0" aria-hidden="true">check_circle</span>
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Ajustó el volumen suave entre canciones</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">Hace 12 min · Sin problemas</span>
+            </div>
+          </li>
+          <li class="px-gutter-lg py-gutter-md flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-dark-primary shrink-0" aria-hidden="true">headphones</span>
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">Mejoró los graves para tus audífonos</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">Hace 1 h · Sin problemas</span>
+            </div>
+          </li>
+          <li class="px-gutter-lg py-gutter-md flex items-center gap-gutter-md">
+            <span class="material-symbols-outlined text-danger shrink-0" aria-hidden="true">error</span>
+            <div class="flex flex-col gap-gutter-xs">
+              <span data-design-text-token="body-md" class="font-body text-body-md text-dark-on-surface">No pudo analizar una pista sin conexión</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant tabular-nums">Ayer · Con error</span>
+            </div>
+          </li>
+        </ul>
+      </section>
+
+      <!-- 3. Lista de sonidos analizados -->
+      <section aria-labelledby="sounds-heading" class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between px-gutter-xs">
+          <h2 id="sounds-heading" data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Sonidos analizados</h2>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant tabular-nums">3 recientes</span>
+        </div>
+
+        <ul data-component-id="list-two-line" data-component-type="list" data-component-variant="two-line" class="divide-y divide-dark-outline-variant rounded-xl bg-dark-surface-container border border-dark-outline-variant">
+          <li class="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDezZ2kBIvnkYR7aBPaT11_bESzz96dhvb-JauGTiPo7GcScE5CVw5AOC7dUJpqMGbjEwpgCtYWz4tG2_TkYBfMCPztPPoucWBlgxZrusV5qPFCxkRzr3CwnXxId0sA4bleB2ni65uTFijur9OSGnsgWRESOLVoLBj4WKtxHE6tE5RsTYZxnaOc1E3Mo8GEFAWosYcv970Bp9vkHWSlYKqIACMqIrc4PjZqzQxKRoYGkEmysWMxh67PFA" alt="Portada de Noche de Neón" class="w-11 h-11 rounded-DEFAULT object-cover shrink-0 border border-dark-outline-variant">
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Noche de Neón</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant truncate">Valeria Solís · Acústica cálida</span>
+              </div>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-primary tabular-nums shrink-0">98 BPM</span>
+          </li>
+
+          <li class="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrAD24LiJZ1O9k1t2fpwfyei4ssAd5zTe433aS4T_sHx0l8MNQ-VgbdVaI1r5k7nnKXtH_mWt6KQEW6Ggk2NZqu-hY_TAuEU8RW21YhRKpt8EIQN917VTIew_hssluBM8FTB_IY9V9l_Ssbcad5ubC7V4Us7RMfatUH4d6e9fEhvx-sYMma7adnswoMbl5JI7DnxGeXhnVX-CoaTXNjEyQXloHf19Kl8z4vX8WYtZ63dvTE3dk7Msj4b7tc" alt="Portada de Horizonte Dorado" class="w-11 h-11 rounded-DEFAULT object-cover shrink-0 border border-dark-outline-variant">
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Horizonte Dorado</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant truncate">Los Nómadas · Indie suave</span>
+              </div>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-primary tabular-nums shrink-0">114 BPM</span>
+          </li>
+
+          <li class="px-gutter-lg py-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDqInl8CHXblA-60wVRIEJBebOGksO-tonSrpT3cl8j2lFH_pK5PJXvgRhwfXsZZQ3mVZJ-N78thRwZp_ofhjKiDPwkNZWi5bUHbpgXeaHVvvrmt9h536ay76V-195BfQxGJRQBGqPMCEIaKVAqgqAACrkmvfna0VRs2FzABXm0g_jrUTqmeh8o2r1tWCIQbmpKi8YSBEBLMnsE067MpVVy79uOlq1wI9ckRf9-0RRE3kXZsY5O" alt="Portada de Pulso Nocturno" class="w-11 h-11 rounded-DEFAULT object-cover shrink-0 border border-dark-outline-variant">
+              <div class="flex flex-col gap-gutter-xs min-w-0">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface truncate">Pulso Nocturno</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant truncate">Kairo &amp; Vega · Electrónica</span>
+              </div>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-primary tabular-nums shrink-0">122 BPM</span>
+          </li>
+        </ul>
+      </section>
+
+    </main>
+
+    <!-- Bottom Liquid Glass Navigation Bar -->
+    <nav aria-label="Navegación principal" class="fixed bottom-gutter-lg inset-x-page-margin z-40 max-w-sm mx-auto rounded-full bg-dark-surface-container-high/75 backdrop-blur-xl border border-dark-outline-variant shadow-2xl p-gutter-xs">
+      <ul class="grid grid-cols-4 gap-gutter-xs items-center">
+        <li>
+          <a href="../aurelis-overview/AurelisOverview.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-sm rounded-full text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">home</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Resumen</span>
+          </a>
+        </li>
+        <li>
+          <a href="AurelisActivity.html" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-sm rounded-full bg-dark-surface-container-highest text-dark-on-surface">
+            <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">graphic_eq</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Actividad</span>
+          </a>
+        </li>
+        <li>
+          <a href="../aurelis-profile/AurelisProfile.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-sm rounded-full text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">person</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Perfil</span>
+          </a>
+        </li>
+        <li>
+          <a href="../aurelis-settings/AurelisSettings.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-sm rounded-full text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Ajustes</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      const label = document.getElementById('chart-day-label');
+      const count = document.getElementById('chart-day-count');
+      const btns = document.querySelectorAll('.chart-day-btn');
+      if (!label || !count || !btns.length) return;
+      btns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          btns.forEach(function (b) {
+            b.classList.remove('bg-dark-secondary-container', 'text-dark-secondary');
+            b.classList.add('text-dark-on-surface-variant');
+          });
+          btn.classList.remove('text-dark-on-surface-variant');
+          btn.classList.add('bg-dark-secondary-container', 'text-dark-secondary');
+          label.textContent = btn.dataset.day === 'Miércoles' ? 'Pico máximo: Miércoles' : btn.dataset.day;
+          count.textContent = btn.dataset.count;
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

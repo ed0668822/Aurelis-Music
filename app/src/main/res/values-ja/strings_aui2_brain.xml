@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aui2_brain_card_title">AUI 2.0 ブレイン</string>
+    <string name="aui2_brain_models_subtitle">%1$d/%2$d ONNXモデル準備完了</string>
+    <string name="aui2_models_count_short">%1$d/%2$d ONNX</string>
+    <string name="aui2_download_badge_pct">%1$d%%</string>
+    <string name="aui2_download_badge_ready">準備完了</string>
+    <string name="aui2_download_badge_error">エラー</string>
+    <string name="aui2_download_checking">カタログを確認中…</string>
+    <string name="aui2_download_verifying">SHA-256を検証中…</string>
+    <string name="aui2_download_verifying_file">%1$s を検証中…</string>
+    <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
+    <string name="aui2_download_in_progress">モデルをダウンロード中…</string>
+    <string name="aui2_download_pending_note">残りのONNXモデル（SmolLM2-135Mを含む）をダウンロードして自律ブレインをローカルで実行します。</string>
+    <string name="aui2_download_action">モデルをダウンロード</string>
+    <string name="aui2_download_retry">再試行</string>
+    <string name="aui2_download_err_unconfigured">モデルサーバーが設定されていません</string>
+    <string name="aui2_download_err_network">ダウンロード中に接続エラーが発生しました</string>
+    <string name="aui2_download_err_server">モデルサーバーからエラーが返されました</string>
+    <string name="aui2_download_err_integrity">ファイルの整合性検証に失敗しました</string>
+    <string name="aui2_download_err_storage">モデルファイルを保存できませんでした</string>
+    <string name="aui2_download_err_generic">モデルのダウンロードに失敗しました</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_home_first_steps">Premiers pas</string>
+    <string name="studio_home_recent">Souvenirs récemment actualisés</string>
+    <string name="studio_home_ranking_pending">Importez le modèle de classement acoustique depuis les détails techniques. Les suggestions locales peuvent utiliser votre profil d’écoute.</string>
+    <string name="studio_home_ranking_installed">Modèle de classement acoustique installé. Il peut rapprocher les titres à mesure qu’Aurelis analyse leur audio.</string>
+    <string name="studio_home_title">Studio</string>
+    <string name="studio_home_waiting_for_listens">En attente d’activité d’écoute</string>
+    <string name="studio_home_profile_ready">Profil local prêt</string>
+    <string name="studio_home_storage_notice">Aurelis n’a pas pu lire ou enregistrer certaines préférences d’écoute. Ouvrez Confidentialité pour gérer la mémoire locale.</string>
+    <string name="studio_home_model_status">Disponibilité du modèle</string>
+    <string name="studio_home_view_model">Voir le modèle</string>
+    <string name="studio_home_build_profile">Écoutez de la musique et notez des titres pour créer votre profil local.</string>
+    <string name="studio_home_recent_evaluations">Évaluations récentes</string>
+    <string name="studio_home_no_evaluations">Aucune évaluation dans cette session</string>
+    <string name="studio_home_counted_tracks">Titres dans cette évaluation : %1$s</string>
+    <string name="studio_home_autoplay_state">Personnalisation : %1$s</string>
+</resources>

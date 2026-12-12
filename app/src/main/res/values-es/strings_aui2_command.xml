@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Aurelis -->
+<!-- SPDX-License-Identifier: LGPL-3.0-or-later -->
+<resources>
+    <string name="aui2_command_title">Inteligencia Aurelis</string>
+    <string name="aui2_command_subtitle">Comandos naturales sin conexión para reproducción, EQ, búsqueda y AutoPlay.</string>
+    <string name="aui2_command_button_cd">Abrir comandos de Inteligencia Aurelis</string>
+    <string name="aui2_command_placeholder">Prueba \"refuerzo de graves\", \"siguiente canción\" o \"aleatorio\"…</string>
+    <string name="aui2_command_send">Ejecutar</string>
+    <string name="aui2_command_running">Procesando comando…</string>
+    <string name="aui2_command_done">Acción ejecutada: %1$s</string>
+    <string name="aui2_command_pending">Enrutado (%1$s) — %2$s</string>
+    <string name="aui2_command_chip_next">Siguiente canción</string>
+    <string name="aui2_command_chip_eq">EQ graves</string>
+    <string name="aui2_command_chip_shuffle">Activar aleatorio</string>
+    <string name="aui2_command_chip_autoplay">Actualizar AutoPlay</string>
+    <string name="aui2_command_panel_title">Barra de comandos de Inteligencia</string>
+    <string name="aui2_command_panel_note">Envía comandos naturales directamente a las herramientas offline de AUI 2.0.</string>
+    <string name="aui2_command_panel_open">Abrir</string>
+</resources>

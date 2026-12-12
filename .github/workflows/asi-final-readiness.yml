@@ -1,0 +1,49 @@
+name: ASI final readiness
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'stream-intelligence/**'
+      - 'docs/asi/protected-baseline.tsv'
+      - 'docs/asi/protected-reviewed.tsv'
+      - 'stream-intelligence/tools/final_readiness.py'
+      - 'app/src/main/java/com/music/aurelis/ui/screens/StreamIntelligenceStatusCard.kt'
+      - 'app/src/main/java/com/music/aurelis/ui/screens/IntelligenceSettingsContent.kt'
+      - 'app/src/main/res/**/strings_asi.xml'
+      - '.github/workflows/asi-final-readiness.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  readiness:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify central source integrity
+        run: python stream-intelligence/tools/final_readiness.py > asi-readiness.json
+      - name: Isolated JVM tests
+        if: always()
+        run: bash ./gradlew :stream-intelligence:test --no-daemon
+      - name: Schema and privacy tests
+        if: always()
+        run: |
+          python -m unittest discover -s stream-intelligence/training -p 'test_schema.py'
+          node --test stream-intelligence/telemetry/validate.test.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: asi-readiness
+          path: asi-readiness.json

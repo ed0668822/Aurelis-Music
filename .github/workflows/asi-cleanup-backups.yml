@@ -1,0 +1,45 @@
+name: ASI cleanup obsolete backup branches
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/asi-cleanup-backups.yml'
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Delete only verified redundant ASI backup refs
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          while read -r branch expected; do
+            ref="refs/heads/$branch"
+            actual="$(git ls-remote --heads origin "$ref" | cut -f1)"
+            if [[ -z "$actual" ]]; then
+              echo "Already absent: $branch"
+              continue
+            fi
+            if [[ "$actual" != "$expected" ]]; then
+              echo "::warning::Preserved changed branch: $branch"
+              continue
+            fi
+            git fetch origin "$ref"
+            if ! git merge-base --is-ancestor "$expected" origin/main; then
+              echo "::warning::Preserved unmerged branch: $branch"
+              continue
+            fi
+            git push --force-with-lease="$ref:$expected" origin ":$ref"
+          done <<'BRANCHES'
+          backup/asi-phase-a-216ecdd 216ecddf592cdc0eef16a10fd7bb7280276058bf
+          backup/asi-phase-b-f19e127 f19e1275d6eeb8b185b7725e62200bebe65743f8
+          backup/asi-phase-c-094228d 094228da51662f4356d359f171ea5bb8e75ad5f3
+          backup/asi-phase-d-9bc0d34 9bc0d34d4f81769e4c9b3d8f2178df1ede81388d
+          backup/asi-phase-e-74beaf5 74beaf522db6630bd21da00f5d6dcf39dfb02c7f
+          BRANCHES

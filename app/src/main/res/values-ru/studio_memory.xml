@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_explore">Просмотр записей памяти</string>
+    <string name="studio_memory_examples">Положительные %1$d · Отрицательные %2$d</string>
+    <string name="studio_memory_hours">Прослушивания по часам</string>
+    <string name="studio_memory_personal">Личные данные</string>
+    <string name="studio_memory_age_optional">Возраст (необязательно)</string>
+    <string name="studio_memory_gender_optional">Гендер (необязательно)</string>
+    <string name="studio_memory_era">Музыкальный возраст</string>
+    <string name="studio_memory_era_estimate">%1$d лет · Медианный год выпуска %2$d · Треков с данными: %3$d</string>
+</resources>

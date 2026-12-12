@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_resources">Sumber daya langsung</string>
+    <string name="studio_reserved_slots">Slot komputasi bersama yang dipesan</string>
+    <string name="studio_process_cpu" formatted="false">CPU aplikasi (satu inti = 100%)</string>
+    <string name="studio_process_ram">RAM aplikasi (PSS)</string>
+    <string name="studio_resource_note">CPU dan RAM untuk seluruh aplikasi, bukan AI saja. Slot mencakup pembelajaran lokal dan analisis audio. Diperbarui setiap 3 detik.</string>
+    <string name="studio_mix_idle">Tidak ada mix aktif</string>
+</resources>

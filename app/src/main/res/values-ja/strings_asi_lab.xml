@@ -1,0 +1,8 @@
+<resources>
+    <string name="asi_lab_model">実験的 FP32 モデル — 同梱候補</string>
+    <string name="asi_lab_limit">シミュレーションで学習済み。プロバイダー選択は未承認です。</string>
+    <string name="asi_lab_test">ローカル ONNX 推論をテスト</string>
+    <string name="asi_lab_testing">テスト中…</string>
+    <string name="asi_lab_passed">整合性と推論の検証に成功</string>
+    <string name="asi_lab_failed">モデルが利用できないか、推論に失敗しました</string>
+</resources>

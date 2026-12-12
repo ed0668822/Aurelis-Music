@@ -1,0 +1,8 @@
+<resources>
+    <string name="asi_lab_model">โมเดล FP32 ทดลอง — ตัวเลือกที่รวมมา</string>
+    <string name="asi_lab_limit">ฝึกด้วยข้อมูลจำลอง ยังไม่อนุมัติการเลือกผู้ให้บริการ</string>
+    <string name="asi_lab_test">ทดสอบการอนุมาน ONNX ในเครื่อง</string>
+    <string name="asi_lab_testing">กำลังทดสอบ…</string>
+    <string name="asi_lab_passed">ผ่านการตรวจสอบความสมบูรณ์และการอนุมาน</string>
+    <string name="asi_lab_failed">โมเดลไม่พร้อมใช้งานหรือการอนุมานล้มเหลว</string>
+</resources>

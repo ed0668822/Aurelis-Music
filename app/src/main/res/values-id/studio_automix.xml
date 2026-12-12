@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_phase">Koreksi fase</string>
+    <string name="studio_mix_vocal_overlap">Tumpang tindih vokal</string>
+    <string name="studio_mix_learned_fader">Kurva transisi terpelajar</string>
+</resources>

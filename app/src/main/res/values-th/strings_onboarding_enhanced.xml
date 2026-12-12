@@ -1,0 +1,16 @@
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+
+<resources>
+    <string name="onboarding_photo_optional_subtitle">ไม่บังคับ · บันทึกไว้ในอุปกรณ์นี้เท่านั้น</string>
+    <string name="onboarding_name_clear">ล้างชื่อ</string>
+    <string name="onboarding_connect_sync_eyebrow">ด้วยบัญชี YouTube Music ของคุณ</string>
+    <string name="onboarding_connect_sync_prefix">ซิงค์</string>
+    <string name="onboarding_connect_sync_albums">อัลบั้มที่บันทึกไว้</string>
+    <string name="onboarding_connect_sync_likes">เพลงที่คุณถูกใจ</string>
+    <string name="onboarding_connect_sync_playlists">เพลย์ลิสต์ YouTube Music ของคุณ</string>
+    <string name="onboarding_connect_sync_history">ประวัติการฟังและคำแนะนำ</string>
+    <string name="onboarding_connect_sync_artists">ศิลปินและการติดตามของคุณ</string>
+    <string name="onboarding_connect_sync_static">ซิงค์อัลบั้ม เพลงที่ถูกใจ เพลย์ลิสต์ และประวัติการฟังของคุณ</string>
+    <string name="onboarding_privacy_notice_line1">Aurelis อาจส่งข้อมูลวินิจฉัยทางเทคนิคและกิจกรรมรวมผ่านรหัสสุ่มที่เข้ารหัส TLS</string>
+    <string name="onboarding_privacy_notice_line2">ไม่เก็บเพลง การค้นหา ประวัติ หรือข้อมูลเข้าสู่ระบบ · การตั้งค่า › ข้อมูลของคุณ</string>
+</resources>

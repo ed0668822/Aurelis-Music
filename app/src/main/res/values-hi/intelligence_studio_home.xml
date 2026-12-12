@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_home_first_steps">शुरुआत करें</string>
+    <string name="studio_home_recent">हाल में अपडेट की गई यादें</string>
+    <string name="studio_home_ranking_pending">तकनीकी विवरण स्क्रीन से ध्वनिक रैंकिंग मॉडल इंपोर्ट करें। स्थानीय सुझाव आपकी सुनने की प्रोफ़ाइल का उपयोग कर सकते हैं।</string>
+    <string name="studio_home_ranking_installed">ध्वनिक रैंकिंग मॉडल इंस्टॉल है। Aurelis जब गानों का ऑडियो विश्लेषण करता है, तब यह मिलते-जुलते गाने ढूँढने में मदद कर सकता है।</string>
+    <string name="studio_home_title">स्टूडियो</string>
+    <string name="studio_home_waiting_for_listens">सुनने की गतिविधि की प्रतीक्षा है</string>
+    <string name="studio_home_profile_ready">स्थानीय प्रोफ़ाइल तैयार है</string>
+    <string name="studio_home_storage_notice">Aurelis सुनने की कुछ प्राथमिकताएँ पढ़ या सहेज नहीं सका। स्थानीय मेमोरी प्रबंधित करने के लिए गोपनीयता खोलें।</string>
+    <string name="studio_home_model_status">मॉडल की उपलब्धता</string>
+    <string name="studio_home_view_model">मॉडल देखें</string>
+    <string name="studio_home_build_profile">स्थानीय प्रोफ़ाइल बनाने के लिए संगीत सुनें और गानों को रेट करें।</string>
+    <string name="studio_home_recent_evaluations">हाल के मूल्यांकन</string>
+    <string name="studio_home_no_evaluations">इस सत्र में कोई मूल्यांकन नहीं</string>
+    <string name="studio_home_counted_tracks">इस मूल्यांकन में गाने: %1$s</string>
+    <string name="studio_home_autoplay_state">वैयक्तिकरण: %1$s</string>
+</resources>

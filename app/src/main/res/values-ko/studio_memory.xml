@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_explore">기억 살펴보기</string>
+    <string name="studio_memory_examples">긍정 %1$d개 · 부정 %2$d개</string>
+    <string name="studio_memory_hours">시간대별 청취</string>
+    <string name="studio_memory_personal">개인 정보</string>
+    <string name="studio_memory_age_optional">나이(선택)</string>
+    <string name="studio_memory_gender_optional">성별(선택)</string>
+    <string name="studio_memory_era">음악 나이</string>
+    <string name="studio_memory_era_estimate">%1$d년 · 발매 연도 중앙값 %2$d년 · 데이터가 있는 곡 %3$d개</string>
+</resources>

@@ -1,0 +1,8 @@
+<resources>
+    <string name="asi_inactive">Nieaktywny — oczekuje na walidację</string>
+    <string name="asi_pending_model">Model neuronowy nie został zatwierdzony ani zainstalowany.</string>
+    <string name="asi_no_measurements">Brak zmierzonych statystyk odtwarzania lub zasobów.</string>
+    <string name="asi_providers_count">Zatwierdzeni dostawcy ASI: %1$d/%2$d</string>
+    <string name="asi_show_details">Pokaż szczegóły</string>
+    <string name="asi_hide_details">Ukryj szczegóły</string>
+</resources>

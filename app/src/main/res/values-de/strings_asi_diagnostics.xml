@@ -1,0 +1,20 @@
+<resources>
+    <string name="asi_diagnostics_mode">Lokale Diagnose</string>
+    <string name="asi_diagnostics_off">Deaktiviert</string>
+    <string name="asi_diagnostics_on">Aktiver Player wird beobachtet</string>
+    <string name="asi_diagnostics_wait">Warten auf Player</string>
+    <string name="asi_audio_events">Audiofortschritt-Ereignisse: %1$s</string>
+    <string name="asi_buffer_events">Pufferereignisse: %1$s</string>
+    <string name="asi_error_events">Wiedergabefehler: %1$s</string>
+    <string name="asi_session_only">Nur aktueller Prozess; keine Anbieter- oder Modellmetriken.</string>
+    <string name="asi_reset_events">Zähler zurücksetzen</string>
+    <string name="asi_neural_unavailable">Neuronale Auswahl wartet auf Modell- und Anbieterfreigabe.</string>
+    <string name="asi_pilot_capture">Beobachtungspilot</string>
+    <string name="asi_pilot_export">Lokalen Entwurf exportieren</string>
+    <string name="asi_pilot_clear">ASI-Lerndaten und Entwürfe löschen</string>
+    <string name="asi_pilot_confirm">Auf diesem Gerät gespeicherte ASI-Erfahrungen und Entwürfe löschen?</string>
+    <string name="asi_route_stats_title">Leistung der Anbieterrouten</string>
+    <string name="asi_route_no_samples">Noch keine abgeschlossenen Versuche</string>
+    <string name="asi_route_success_rate">Erfolgreiche Versuche: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">Die Latenz ist ein exponentieller gleitender Durchschnitt (EWMA), keine garantierte Schätzung für die nächste Wiedergabe.</string>
+</resources>

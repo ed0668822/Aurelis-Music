@@ -1,0 +1,20 @@
+<resources>
+    <string name="asi_diagnostics_mode">Локальная диагностика</string>
+    <string name="asi_diagnostics_off">Отключена</string>
+    <string name="asi_diagnostics_on">Наблюдение за активным плеером</string>
+    <string name="asi_diagnostics_wait">Ожидание плеера</string>
+    <string name="asi_audio_events">События продвижения аудио: %1$s</string>
+    <string name="asi_buffer_events">События буферизации: %1$s</string>
+    <string name="asi_error_events">Ошибки воспроизведения: %1$s</string>
+    <string name="asi_session_only">Только текущий процесс; не метрики модели или поставщиков.</string>
+    <string name="asi_reset_events">Сбросить счётчики</string>
+    <string name="asi_neural_unavailable">Нейронная маршрутизация ожидает одобрения модели и поставщиков.</string>
+    <string name="asi_pilot_capture">Пилот наблюдений</string>
+    <string name="asi_pilot_export">Экспорт локального черновика</string>
+    <string name="asi_pilot_clear">Очистить данные обучения и черновики ASI</string>
+    <string name="asi_pilot_confirm">Удалить опыт и черновики ASI на этом устройстве?</string>
+    <string name="asi_route_stats_title">Производительность маршрутов поставщиков</string>
+    <string name="asi_route_no_samples">Пока нет завершённых попыток</string>
+    <string name="asi_route_success_rate">Успешные попытки: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">Задержка — это экспоненциальное скользящее среднее (EWMA), а не гарантированная оценка следующего воспроизведения.</string>
+</resources>

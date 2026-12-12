@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_panel_tastes">你的音乐偏好</string>
+    <string name="studio_panel_review_tastes">查看音乐偏好</string>
+    <string name="studio_panel_open_replay">打开 Replay</string>
+    <string name="studio_panel_empty_tastes">随着你收听音乐，这里会显示你的偏好。</string>
+    <string name="studio_panel_active">个性化已开启</string>
+    <string name="studio_panel_paused">个性化已暂停</string>
+    <string name="studio_panel_save_failed">无法保存你的偏好</string>
+    <string name="studio_panel_intro">自定义音乐推荐，并选择歌曲之间如何衔接。</string>
+    <string name="studio_panel_view_activity">查看活动</string>
+    <string name="studio_panel_preferences">更改偏好设置</string>
+    <string name="studio_panel_upcoming">接下来播放</string>
+    <string name="studio_panel_view_upcoming">查看接下来播放的歌曲</string>
+    <string name="studio_panel_no_upcoming">还没有自动添加任何歌曲。</string>
+    <string name="studio_panel_next_song">下一首：%1$s</string>
+    <string name="studio_panel_mixes">最近的混音</string>
+    <string name="studio_panel_view_mixes">查看最近的混音</string>
+    <string name="studio_panel_no_mixes">本次使用期间还没有完成混音。</string>
+    <string name="studio_panel_mix_pair">已将 %1$s 混入 %2$s</string>
+    <string name="studio_panel_home">个性化首页</string>
+    <string name="studio_panel_library">按偏好排列本地歌曲</string>
+    <string name="studio_panel_online">个性化在线音乐探索</string>
+    <string name="studio_panel_online_note">在线音乐推荐和搜索结果会参考你的偏好。</string>
+    <string name="studio_panel_playback">播放</string>
+    <string name="studio_panel_continue">继续播放</string>
+    <string name="studio_panel_queue_tastes">使用我的偏好</string>
+    <string name="studio_panel_queue_note">播放本地音乐时推荐相似的艺人和专辑。</string>
+    <string name="studio_panel_mix">混合歌曲</string>
+    <string name="studio_panel_clear">清除已保存的偏好</string>
+    <string name="studio_panel_clear_confirm">要清除 Aurelis 在此设备上了解的偏好吗？你的音乐、收藏和收听记录将保留。</string>
+    <string name="studio_panel_cleared">已清除保存的偏好</string>
+    <string name="studio_panel_clear_failed">无法清除已保存的偏好</string>
+    <string name="studio_panel_session">本次使用期间已个性化</string>
+    <string name="studio_panel_animations">面板动画</string>
+</resources>

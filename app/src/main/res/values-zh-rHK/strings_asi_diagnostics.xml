@@ -1,0 +1,16 @@
+<resources>
+    <string name="asi_diagnostics_mode">本機診斷</string>
+    <string name="asi_diagnostics_off">已停用</string>
+    <string name="asi_diagnostics_on">正在觀察目前播放器</string>
+    <string name="asi_diagnostics_wait">等待播放器</string>
+    <string name="asi_audio_events">音訊推進事件：%1$s</string>
+    <string name="asi_buffer_events">緩衝事件：%1$s</string>
+    <string name="asi_error_events">播放錯誤：%1$s</string>
+    <string name="asi_session_only">僅目前程序；並非供應商或神經模型指標。</string>
+    <string name="asi_reset_events">重設計數器</string>
+    <string name="asi_neural_unavailable">神經路由正在等待模型及供應商核准。</string>
+    <string name="asi_pilot_capture">觀測試辦</string>
+    <string name="asi_pilot_export">匯出本機草稿</string>
+    <string name="asi_pilot_clear">清除 ASI 學習資料與草稿</string>
+    <string name="asi_pilot_confirm">要清除儲存在此裝置上的 ASI 經驗與草稿嗎？</string>
+</resources>

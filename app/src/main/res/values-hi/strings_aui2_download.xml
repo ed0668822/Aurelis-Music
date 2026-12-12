@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_model_cellular_download_title">मोबाइल डेटा से AI मॉडल डाउनलोड करें?</string>
+    <string name="ai_model_cellular_download_message">पहले डाउनलोड में लगभग 82 MB (78 MiB) डेटा लगेगा। आप इस मीटर्ड कनेक्शन पर अभी बाकी मॉडल डाउनलोड कर सकते हैं या प्रतीक्षा कर सकते हैं; बिना मीटर्ड कनेक्शन उपलब्ध होने पर Aurelis उन्हें अपने आप डाउनलोड करेगा।</string>
+    <string name="ai_model_cellular_download_confirm">अभी डाउनलोड करें</string>
+    <string name="ai_model_cellular_download_wifi">Wi-Fi का इंतज़ार करें</string>
+</resources>

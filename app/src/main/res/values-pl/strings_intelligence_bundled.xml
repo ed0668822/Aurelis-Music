@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_model_bundled_description">Podpisany model dźwięku Beta jest częścią aplikacji. Nie trzeba go pobierać.</string>
+    <string name="intelligence_model_bundled_candidate">Zawarty w tym APK · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">Rekomendacje muzyczne z tego modelu nie są jeszcze dostępne.</string>
+    <string name="intelligence_dashboard_model_included">Model dołączony</string>
+    <string name="intelligence_dashboard_playback">Podczas odtwarzania</string>
+    <string name="intelligence_dashboard_autoplay">Wydłuża kolejkę. Dla plików lokalnych korzysta z biblioteki, a online z podobnych utworów.</string>
+    <string name="intelligence_dashboard_automix">Łączy kolejne utwory bez używania dołączonego modelu rekomendacji.</string>
+    <string name="intelligence_dashboard_mixing">Trwa miksowanie</string>
+    <string name="intelligence_dashboard_diagnostics">Model i diagnostyka</string>
+    <string name="intelligence_dashboard_integrity">Sprawdzono podczas kompilacji. Uruchamianie modelu na urządzeniu nie jest jeszcze włączone.</string>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_skipped">Saltati</string>
+    <string name="studio_memory_most_played">Più ascoltati</string>
+    <string name="studio_memory_counts">Riproduzioni: %1$d · Salti: %2$d</string>
+    <string name="studio_forget">Dimentica</string>
+    <string name="studio_forget_artist">Dimentica artista</string>
+    <string name="studio_forget_album">Dimentica album</string>
+    <string name="studio_forget_confirm">Rimuovere %1$d brani solo dalla memoria IA?</string>
+    <string name="studio_edit_failed">Modifica non riuscita. La memoria potrebbe essere cambiata.</string>
+    <string name="studio_personal_note">Età e genere sono facoltativi, salvati nel profilo locale e non usati per dedurre gusti. Puoi lasciare i campi vuoti.</string>
+    <string name="studio_profile_period">Periodo</string>
+    <string name="studio_discovery_familiar_note">Favorisce brani familiari.</string>
+    <string name="studio_discovery_balanced_note">Bilancia familiarità e varietà.</string>
+    <string name="studio_discovery_explore_note">Favorisce varietà e scoperta.</string>
+    <string name="studio_more_like">Più così</string>
+    <string name="studio_less_like">Meno così</string>
+    <string name="studio_feedback_note">Il feedback influisce sui futuri suggerimenti locali, non sulla coda attuale.</string>
+</resources>

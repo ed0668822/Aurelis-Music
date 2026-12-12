@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_skipped">Ignoradas</string>
+    <string name="studio_memory_most_played">Mais ouvidas</string>
+    <string name="studio_memory_counts">Reproduções: %1$d · Ignoradas: %2$d</string>
+    <string name="studio_forget">Esquecer isto</string>
+    <string name="studio_forget_artist">Esquecer artista</string>
+    <string name="studio_forget_album">Esquecer álbum</string>
+    <string name="studio_forget_confirm">Remover %1$d faixas apenas da memória da IA?</string>
+    <string name="studio_edit_failed">Não foi possível editar. A memória pode ter mudado.</string>
+    <string name="studio_personal_note">Idade e género são opcionais, guardados no perfil local e não usados para inferir gostos. Podes deixar os campos vazios.</string>
+    <string name="studio_profile_period">Período</string>
+    <string name="studio_discovery_familiar_note">Privilegia faixas familiares.</string>
+    <string name="studio_discovery_balanced_note">Equilibra familiaridade e variedade.</string>
+    <string name="studio_discovery_explore_note">Privilegia variedade e descoberta.</string>
+    <string name="studio_more_like">Mais assim</string>
+    <string name="studio_less_like">Menos assim</string>
+    <string name="studio_feedback_note">As avaliações influenciam futuras recomendações locais, não a fila atual.</string>
+</resources>

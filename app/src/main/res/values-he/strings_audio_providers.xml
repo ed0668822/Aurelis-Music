@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="provider_asi_balanced_footer">Aurelis Intelligence מדרג דינמית ספקים פעילים לפי איכות שמע והשהיה, ומדלג אוטומטית על תצוגות מקדימות קצרות מ-30 שניות.</string>
+    <string name="provider_jiosaavn_subtitle">320 kbps AAC · התאמה אוטומטית של Aurelis AI</string>
+    <string name="provider_audius_subtitle">320 kbps MP3 · ממשק Open Audio רשמי</string>
+    <string name="provider_soundcloud_subtitle">Opus ו-AAC · מחלץ מובנה</string>
+    <string name="provider_bandcamp_subtitle">אמנים עצמאיים ורצועות מלאות · מובנה</string>
+    <string name="provider_archive_subtitle">FLAC 16/24-bit · ארכיון Internet Archive רשמי</string>
+    <string name="provider_radio_browser_subtitle">תחנות FLAC ו-Hi-Fi בשידור חי · מדריך רשמי</string>
+    <string name="provider_opensubsonic_setup">אופציונלי · הקש לחיבור Navidrome, Jellyfin או Gonic</string>
+    <string name="provider_opensubsonic_url_description">הזן את כתובת שרת ה-OpenSubsonic או Subsonic עם פרטי התחברות (https://user:password@server.example). נשמר מוצפן במכשיר זה וכבוי כברירת מחדל.</string>
+    <string name="provider_jellyfin_setup">אופציונלי · הקש כדי לחבר את שרת ה-Jellyfin שלך</string>
+    <string name="provider_jellyfin_url_description">הזן את כתובת שרת ה-Jellyfin שלך עם פרטי התחברות (https://user:password@server.example) או מפתח API (https://apikey@server.example). נשמר מוצפן במכשיר זה ומושבת כברירת מחדל עד לחיבור.</string>
+</resources>

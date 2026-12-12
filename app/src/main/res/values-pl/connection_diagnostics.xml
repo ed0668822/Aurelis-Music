@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connection_diagnostics_title">Diagnostyka połączeń</string>
+    <string name="connection_diagnostics_hint">Testy ręczne i lokalne. Test Render może wybudzić jego serwer.</string>
+    <string name="connection_diagnostics_primary">Testuj Cloudflare</string>
+    <string name="connection_diagnostics_backup">Testuj Render</string>
+    <string name="connection_diagnostics_checking">Sprawdzanie…</string>
+    <string name="connection_diagnostics_ok">Dostępny</string>
+    <string name="connection_diagnostics_http">Błąd HTTP</string>
+    <string name="connection_diagnostics_invalid">Nieoczekiwana odpowiedź</string>
+    <string name="connection_diagnostics_unknown">Niepotwierdzony</string>
+    <string name="connection_diagnostics_result">%1$s · %2$d ms · HTTP %3$s</string>
+    <string name="connection_diagnostics_offline">Brak połączenia z internetem</string>
+    <string name="connection_diagnostics_servers_active">Aktywne serwery</string>
+    <string name="connection_diagnostics_backup_active">Serwer zapasowy aktywny</string>
+    <string name="connection_diagnostics_error">Błąd połączenia</string>
+    <string name="connection_diagnostics_offline_body">Połącz się z internetem, aby sprawdzić stan serwerów i utworzyć pokój lub do niego dołączyć.</string>
+    <string name="listen_together_activity_set_track">Zmieniono utwór</string>
+    <string name="listen_together_activity_set_queue">Zaktualizowano wspólną kolejkę</string>
+</resources>

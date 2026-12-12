@@ -1,0 +1,16 @@
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+
+<resources>
+    <string name="onboarding_photo_optional_subtitle">אופציונלי · נשמר במכשיר זה בלבד</string>
+    <string name="onboarding_name_clear">נקה שם</string>
+    <string name="onboarding_connect_sync_eyebrow">עם חשבון YouTube Music שלך</string>
+    <string name="onboarding_connect_sync_prefix">סנכרן </string>
+    <string name="onboarding_connect_sync_albums">את האלבומים השמורים שלך</string>
+    <string name="onboarding_connect_sync_likes">את השירים שאהבת</string>
+    <string name="onboarding_connect_sync_playlists">את הפלייליסטים שלך ב-YouTube Music</string>
+    <string name="onboarding_connect_sync_history">את ההיסטוריה וההמלצות שלך</string>
+    <string name="onboarding_connect_sync_artists">את האמנים והמנויים שלך</string>
+    <string name="onboarding_connect_sync_static">סנכרן את האלבומים, הלייקים, הפלייליסטים וההיסטוריה שלך.</string>
+    <string name="onboarding_privacy_notice_line1">Aurelis עשויה לשלוח אבחון טכני ופעילות מצרפית באמצעות מזהים אקראיים מוצפני TLS.</string>
+    <string name="onboarding_privacy_notice_line2">לעולם לא שירים, חיפושים, היסטוריה או פרטי התחברות · הגדרות › הנתונים שלך</string>
+</resources>

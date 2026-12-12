@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_autoplay_local_discovery">גילוי מוזיקה מקומית</string>
+    <string name="studio_autoplay_familiar">מוכר</string>
+    <string name="studio_autoplay_balanced">מאוזן</string>
+    <string name="studio_autoplay_explore">גילוי</string>
+    <string name="studio_autoplay_same_artist">אותו אמן</string>
+    <string name="studio_autoplay_played_before">נוגן בעבר</string>
+    <string name="studio_autoplay_similarity">דמיון אקוסטי %1$s</string>
+</resources>

@@ -1,0 +1,72 @@
+// SPDX-FileCopyrightText: 2026 Aurelis
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
+package com.music.aurelis.intelligence
+
+import com.music.aurelis.data.model.BrowseItem
+import com.music.aurelis.data.model.BrowseType
+import com.music.aurelis.data.model.SearchResult
+import com.music.aurelis.data.model.Song
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class IntelligenceSearchRankerTest {
+    private fun song(id: String, title: String, artist: String = "Artist") =
+        Song(videoId = id, title = title, artist = artist, thumbnailUrl = null)
+
+    @Test
+    fun exactTitleBeatsTasteAndAccents() {
+        val exact = song("exact", "Corazón")
+        val liked = song("liked", "Corazón en vivo")
+        val snapshot = IntelligenceSnapshot(mapOf("liked" to LearnedTrack("Artist", rating = 1)))
+        val ranker = IntelligenceSearchRanker("corazon", snapshot, null)
+
+        assertEquals(listOf(exact, liked), ranker.rankSongs(listOf(liked, exact)))
+        assertEquals(2, IntelligenceSearchRanker("corazon artist", snapshot, null).relevance(exact))
+    }
+
+    @Test
+    fun preferenceBreaksTiesWithoutMovingProviderRows() {
+        val disliked = SearchResult.Track(song("a", "Luna", "A"))
+        val favorite = SearchResult.Track(song("b", "Luna", "B"))
+        val top = SearchResult.TopTrack(song("c", "Luna", "C"))
+        val album = SearchResult.Browse(BrowseItem("album", "Luna", "C", null, BrowseType.ALBUM))
+        val snapshot = IntelligenceSnapshot(mapOf(
+            "a" to LearnedTrack("A", rating = -1),
+            "b" to LearnedTrack("B", rating = 1),
+        ))
+
+        assertEquals(
+            listOf(top, favorite, album, disliked),
+            IntelligenceSearchRanker("luna", snapshot, null).rankResults(listOf(top, disliked, album, favorite)),
+        )
+    }
+
+    @Test
+    fun approvedAcousticContextSortsSimilarTitlesBelowTheExactTitle() {
+        val exact = song("exact", "Luna")
+        val near = song("near", "Luna acústica")
+        val far = song("far", "Luna en vivo")
+        val vector = List(256) { if (it == 0) 1f else 0f }
+        val common = AcousticSignature(approvedVector = vector)
+        val snapshot = IntelligenceSnapshot(mapOf(
+            "exact" to LearnedTrack("Artist", acoustic = common),
+            "near" to LearnedTrack("Artist", acoustic = common),
+            "far" to LearnedTrack("Artist", acoustic = AcousticSignature(approvedVector = vector.map { -it })),
+        ))
+        assertEquals(listOf(exact, near, far),
+            IntelligenceSearchRanker("Luna", snapshot, null).rankSongs(listOf(far, near, exact)))
+    }
+
+    @Test
+    fun acousticsFromCacheWorkWithoutListeningHistory() {
+        val exact = song("q", "Luna").copy(localUri = "file:///q")
+        val near = song("a", "Luna acústica").copy(localUri = "file:///a")
+        val far = song("b", "Luna en vivo").copy(localUri = "file:///b")
+        val vector = List(256) { if (it == 0) 1f else 0f }
+        val ranker = IntelligenceSearchRanker("Luna", IntelligenceSnapshot(), null) {
+            AcousticSignature(approvedVector = if (it == far) vector.map { value -> -value } else vector)
+        }
+        assertEquals(listOf(exact, near, far), ranker.rankSongs(listOf(far, near, exact)))
+    }
+}

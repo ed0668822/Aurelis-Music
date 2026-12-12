@@ -1,0 +1,389 @@
+<!DOCTYPE html><html lang="es" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Aurelis Intelligence — Resumen</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'accent': '#3B82F6',
+        'on-accent': '#181818',
+        'success': '#34D399',
+        'on-success': '#022C22',
+        'success-container': '#0F382B',
+        'on-success-container': '#A7F3D0',
+        'warning': '#FBBF24',
+        'on-warning': '#451A03',
+        'warning-container': '#3D280C',
+        'on-warning-container': '#FDE68A',
+        'danger': '#FB7185',
+        'on-danger': '#4C0519',
+        'danger-container': '#411521',
+        'on-danger-container': '#FECDD3',
+        'light-primary': '#0057BF',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#1770E9',
+        'light-on-primary-container': '#FEFCFF',
+        'light-secondary': '#0284C7',
+        'light-on-secondary': '#131313',
+        'light-secondary-container': '#BAE6FD',
+        'light-on-secondary-container': '#0C4A6E',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FAF9FF',
+        'light-on-background': '#191B23',
+        'light-surface': '#FAF9FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F3FE',
+        'light-surface-container': '#ECEDF8',
+        'light-surface-container-high': '#E6E7F2',
+        'light-surface-container-highest': '#E1E2EC',
+        'light-on-surface': '#191B23',
+        'light-on-surface-variant': '#424754',
+        'light-outline': '#727785',
+        'light-outline-variant': '#C2C6D6',
+        'dark-primary': '#74B8FF',
+        'dark-on-primary': '#002A5C',
+        'dark-primary-container': '#3B82F6',
+        'dark-on-primary-container': '#001433',
+        'dark-secondary': '#38BDF8',
+        'dark-on-secondary': '#082F49',
+        'dark-secondary-container': '#143A5C',
+        'dark-on-secondary-container': '#BAE6FD',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#0E1118',
+        'dark-on-background': '#E6E9F2',
+        'dark-surface': '#0E1118',
+        'dark-surface-container-lowest': '#090B11',
+        'dark-surface-container-low': '#151923',
+        'dark-surface-container': '#1B202C',
+        'dark-surface-container-high': '#232938',
+        'dark-surface-container-highest': '#2E3548',
+        'dark-on-surface': '#E6E9F2',
+        'dark-on-surface-variant': '#A8B0C4',
+        'dark-outline': '#8C94A8',
+        'dark-outline-variant': '#2E3548',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '14px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '20px',
+        'section': '24px',
+        'page-margin': '16px',
+        'dock-clearance': '112px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '400' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '400' }],
+        'headline-lg': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '400' }],
+        'headline-md': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes corePulse {
+      0%, 100% { opacity: 0.85; transform: scale(1); }
+      50% { opacity: 1; transform: scale(1.06); }
+    }
+    .anim-enter { animation: fadeSlideUp 240ms cubic-bezier(0.2, 0, 0, 1) both; }
+    .anim-enter-1 { animation-delay: 40ms; }
+    .anim-enter-2 { animation-delay: 100ms; }
+    .anim-enter-3 { animation-delay: 160ms; }
+    .anim-core { animation: corePulse 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    @media (prefers-reduced-motion: reduce) {
+      .anim-enter, .anim-core { animation: none !important; }
+    }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased">
+  <div class="min-h-[884px] w-full max-w-md mx-auto bg-dark-surface flex flex-col" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-dark-surface/90 backdrop-blur-md px-page-margin py-gutter-md flex items-center justify-between gap-gutter-md border-b border-dark-outline-variant/60">
+      <div class="flex items-center gap-gutter-md">
+        <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Volver a ajustes de Aurelis Music" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-dark-surface-container text-dark-on-surface border border-dark-outline-variant transition-colors duration-state-change ease-state-change hover:bg-dark-surface-container-high">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_left</span>
+        </button>
+        <!-- Polished Processor AI Icon -->
+        <div class="w-9 h-9 rounded-DEFAULT bg-dark-secondary-container text-dark-secondary flex items-center justify-center shrink-0 border border-dark-secondary/30">
+          <svg viewBox="0 0 24 24" class="w-5 h-5" fill="none" aria-hidden="true">
+            <rect x="6" y="6" width="12" height="12" rx="3" stroke="currentColor" stroke-width="1.75"></rect>
+            <rect x="9.5" y="9.5" width="5" height="5" rx="1.25" fill="currentColor"></rect>
+            <path d="M9 2.5V5M15 2.5V5M9 19V21.5M15 19V21.5M2.5 9H5M2.5 15H5M19 9H21.5M19 15H21.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
+          </svg>
+        </div>
+        <div class="flex flex-col">
+          <h1 data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface leading-tight">Aurelis Intelligence</h1>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Resumen</span>
+        </div>
+      </div>
+      <span data-design-text-token="label-md" class="font-label text-label-md px-gutter-md py-gutter-xs rounded-full bg-dark-secondary-container text-dark-secondary border border-dark-secondary/30 shrink-0">Beta</span>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex flex-col gap-gutter-lg px-page-margin pt-gutter-lg pb-dock-clearance">
+
+      <!-- 1. Switch central y estado de la IA -->
+      <section aria-labelledby="ai-status-heading" class="anim-enter anim-enter-1">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-xl bg-dark-surface-container p-gutter-xl border border-dark-outline-variant flex flex-col gap-gutter-lg">
+          <div class="flex items-start justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md">
+              <div id="ai-status-badge" class="w-12 h-12 rounded-lg bg-dark-secondary-container text-dark-secondary flex items-center justify-center shrink-0 border border-dark-secondary/30">
+                <svg viewBox="0 0 24 24" class="w-7 h-7" fill="none" aria-hidden="true">
+                  <rect x="5.5" y="5.5" width="13" height="13" rx="3.5" stroke="currentColor" stroke-width="1.75"></rect>
+                  <rect x="9" y="9" width="6" height="6" rx="1.5" fill="currentColor" class="anim-core"></rect>
+                  <path d="M9 2V4.5M15 2V4.5M9 19.5V22M15 19.5V22M2 9H4.5M2 15H4.5M19.5 9H22M19.5 15H22" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"></path>
+                </svg>
+              </div>
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 id="ai-status-heading" data-design-text-token="headline-md" class="font-headline text-headline-md text-dark-on-surface text-balance">IA activa</h2>
+                <p id="ai-status-sub" data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant text-pretty">Funcionando en tu teléfono para mejorar tu música.</p>
+              </div>
+            </div>
+
+            <!-- Central Toggle Switch -->
+            <button id="main-ai-switch" data-component-id="toggle-standard" data-component-type="toggle" data-component-variant="standard" type="button" role="switch" aria-checked="true" aria-label="Activar o pausar Aurelis Intelligence" class="relative inline-flex h-8 w-14 shrink-0 cursor-pointer items-center rounded-full bg-dark-primary-container p-1 transition-colors duration-state-change ease-state-change focus-visible:outline focus-visible:outline-2 focus-visible:outline-dark-primary">
+              <span id="main-ai-thumb" class="pointer-events-none inline-block h-6 w-6 translate-x-6 rounded-full bg-dark-on-surface shadow transition-transform duration-state-change ease-state-change"></span>
+            </button>
+          </div>
+
+          <!-- Calm status strip -->
+          <div class="rounded-lg bg-dark-surface-container-low px-gutter-lg py-gutter-md border border-dark-outline-variant/60 flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span id="ai-dot" class="w-2.5 h-2.5 rounded-full bg-success shrink-0"></span>
+              <span id="ai-mode-text" data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface">En línea en tu dispositivo</span>
+            </div>
+            <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">Hace 4 min</span>
+          </div>
+        </article>
+      </section>
+
+      <!-- 2. Tarjeta de resultados de la IA -->
+      <section aria-labelledby="ai-results-heading" class="anim-enter anim-enter-2">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-xl bg-dark-surface-container p-gutter-xl border border-dark-outline-variant flex flex-col gap-gutter-lg">
+          <header class="flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md text-dark-secondary" aria-hidden="true">task_alt</span>
+              <h2 id="ai-results-heading" data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Resultados de la IA</h2>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">Últimas 24 h</span>
+          </header>
+
+          <!-- Segmented proportion bar -->
+          <div class="w-full h-2 rounded-full bg-dark-surface-container-highest overflow-hidden flex gap-0.5">
+            <div class="h-full w-10/12 bg-success rounded-l-full"></div>
+            <div class="h-full w-1/12 bg-warning"></div>
+            <div class="h-full w-1/12 bg-danger rounded-r-full"></div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-gutter-sm items-stretch">
+            <!-- Sin problemas -->
+            <div class="h-full min-w-0 rounded-lg bg-dark-surface-container-low p-gutter-sm border border-dark-outline-variant/60 flex flex-col justify-between gap-gutter-sm">
+              <span data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-success tabular-nums">18</span>
+              <div class="flex items-center gap-gutter-xs">
+                <span class="w-2 h-2 rounded-full bg-success shrink-0"></span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface leading-tight">Sin problemas</span>
+              </div>
+            </div>
+
+            <!-- Con problemas -->
+            <div class="h-full min-w-0 rounded-lg bg-dark-surface-container-low p-gutter-sm border border-dark-outline-variant/60 flex flex-col justify-between gap-gutter-sm">
+              <span data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-warning tabular-nums">2</span>
+              <div class="flex items-center gap-gutter-xs">
+                <span class="w-2 h-2 rounded-full bg-warning shrink-0"></span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface leading-tight">Con problemas</span>
+              </div>
+            </div>
+
+            <!-- Con error -->
+            <div class="h-full min-w-0 rounded-lg bg-dark-surface-container-low p-gutter-sm border border-dark-outline-variant/60 flex flex-col justify-between gap-gutter-sm">
+              <span data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-danger tabular-nums">1</span>
+              <div class="flex items-center gap-gutter-xs">
+                <span class="w-2 h-2 rounded-full bg-danger shrink-0"></span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface leading-tight">Con error</span>
+              </div>
+            </div>
+          </div>
+
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant text-pretty">
+            18 mejoras se completaron bien; 1 canción sin conexión no pudo analizarse.
+          </p>
+        </article>
+      </section>
+
+      <!-- 3. Tarjeta compacta de CPU y RAM (sin cosas técnicas) -->
+      <section aria-labelledby="resource-heading" class="anim-enter anim-enter-3">
+        <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="rounded-xl bg-dark-surface-container p-gutter-lg border border-dark-outline-variant flex flex-col gap-gutter-md">
+          <header class="flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md text-dark-primary" aria-hidden="true">speed</span>
+              <h2 id="resource-heading" data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Uso de tu teléfono</h2>
+            </div>
+            <span data-design-text-token="label-md" class="font-label text-label-md px-gutter-md py-gutter-xs rounded-full bg-success-container text-on-success-container shrink-0">Muy ligero</span>
+          </header>
+
+          <div class="grid grid-cols-2 gap-gutter-md items-stretch">
+            <!-- CPU -->
+            <div class="h-full min-w-0 rounded-lg bg-dark-surface-container-low p-gutter-md border border-dark-outline-variant/60 flex flex-col gap-gutter-sm">
+              <div class="flex items-baseline justify-between gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">CPU</span>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface tabular-nums shrink-0">8%</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-dark-surface-container-highest overflow-hidden">
+                <div class="h-full w-1/12 rounded-full bg-dark-primary-container"></div>
+              </div>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Casi en reposo</span>
+            </div>
+
+            <!-- RAM -->
+            <div class="h-full min-w-0 rounded-lg bg-dark-surface-container-low p-gutter-md border border-dark-outline-variant/60 flex flex-col gap-gutter-sm">
+              <div class="flex items-baseline justify-between gap-gutter-xs">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-dark-on-surface-variant">RAM</span>
+                <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface tabular-nums shrink-0">142 MB</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-dark-surface-container-highest overflow-hidden">
+                <div class="h-full w-1/5 rounded-full bg-dark-secondary"></div>
+              </div>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Espacio mínimo</span>
+            </div>
+          </div>
+
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant text-pretty">
+            Solo usa lo necesario para analizar el audio, sin gastar batería extra.
+          </p>
+        </article>
+      </section>
+
+    </main>
+
+    <!-- Bottom Liquid Glass Navigation Bar -->
+    <nav aria-label="Navegación principal" class="fixed bottom-gutter-lg inset-x-page-margin z-40 max-w-sm mx-auto rounded-full bg-dark-surface-container-high/75 backdrop-blur-xl border border-dark-outline-variant shadow-2xl p-gutter-xs">
+      <ul class="grid grid-cols-4 gap-gutter-xs items-center">
+        <li>
+          <a href="AurelisOverview.html" aria-current="page" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-sm rounded-full bg-dark-surface-container-highest text-dark-on-surface">
+            <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">home</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Resumen</span>
+          </a>
+        </li>
+        <li>
+          <a href="../aurelis-activity/AurelisActivity.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-sm rounded-full text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">graphic_eq</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Actividad</span>
+          </a>
+        </li>
+        <li>
+          <a href="../aurelis-profile/AurelisProfile.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-sm rounded-full text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">person</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Perfil</span>
+          </a>
+        </li>
+        <li>
+          <a href="../aurelis-settings/AurelisSettings.html" class="flex flex-col items-center justify-center gap-gutter-xs py-gutter-sm rounded-full text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md">Ajustes</span>
+          </a>
+        </li>
+      </ul>
+    </nav>
+
+  </div>
+
+  <script>
+    (function () {
+      const btn = document.getElementById('main-ai-switch');
+      const thumb = document.getElementById('main-ai-thumb');
+      const heading = document.getElementById('ai-status-heading');
+      const sub = document.getElementById('ai-status-sub');
+      const dot = document.getElementById('ai-dot');
+      const modeText = document.getElementById('ai-mode-text');
+      if (!btn) return;
+      btn.addEventListener('click', function () {
+        const active = btn.getAttribute('aria-checked') === 'true';
+        const next = !active;
+        btn.setAttribute('aria-checked', String(next));
+        if (next) {
+          btn.classList.remove('bg-dark-surface-container-highest');
+          btn.classList.add('bg-dark-primary-container');
+          thumb.classList.remove('translate-x-0', 'bg-dark-on-surface-variant');
+          thumb.classList.add('translate-x-6', 'bg-dark-on-surface');
+          heading.textContent = 'IA activa';
+          sub.textContent = 'Funcionando en tu teléfono para mejorar tu música.';
+          dot.classList.remove('bg-dark-outline');
+          dot.classList.add('bg-success');
+          modeText.textContent = 'En línea en tu dispositivo';
+        } else {
+          btn.classList.remove('bg-dark-primary-container');
+          btn.classList.add('bg-dark-surface-container-highest');
+          thumb.classList.remove('translate-x-6', 'bg-dark-on-surface');
+          thumb.classList.add('translate-x-0', 'bg-dark-on-surface-variant');
+          heading.textContent = 'IA en pausa';
+          sub.textContent = 'Toca el interruptor para reanudar las mejoras automáticas.';
+          dot.classList.remove('bg-success');
+          dot.classList.add('bg-dark-outline');
+          modeText.textContent = 'Pausada por el usuario';
+        }
+      });
+    })();
+  </script>
+
+
+</body></html>

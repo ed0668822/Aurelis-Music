@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_liked_songs">Скачивать понравившиеся треки</string>
+    <string name="download_liked_songs_subtitle">Скачивает вашу понравившуюся музыку и каждый трек, которому вы поставите лайк</string>
+    <string name="replay_export_fps_30_fixed">30 FPS</string>
+    <string name="replay_export_background_hint">Экспорт в фоновом режиме — это окно можно закрыть</string>
+    <string name="replay_export_notification_channel">Экспорт видео Replay</string>
+    <string name="replay_export_notification_running">Экспорт видео Replay (30 FPS)…</string>
+    <string name="replay_export_notification_done">Видео Replay сохранено в Галерею</string>
+    <string name="replay_export_notification_ready">Видео Replay готово к отправке</string>
+    <string name="replay_export_notification_failed">Не удалось экспортировать видео Replay</string>
+</resources>

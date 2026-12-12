@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_exec_health_score_label">Keandalan</string>
+    <string name="ai_exec_health_optimal">Optimal</string>
+    <string name="ai_exec_health_good">Sehat</string>
+    <string name="ai_exec_health_attention">Perlu ditinjau</string>
+    <string name="ai_exec_health_paused">Dijeda</string>
+    <string name="ai_exec_health_idle">Menunggu aktivitas</string>
+    <string name="ai_exec_impact_light">Dampak ringan</string>
+    <string name="ai_exec_impact_moderate">Beban sedang</string>
+    <string name="ai_exec_impact_high">Beban tinggi</string>
+    <string name="ai_exec_impact_measuring">Mengukur…</string>
+    <string name="ai_exec_impact_summary_light">Berjalan lancar di latar belakang tanpa memperlambat ponsel Anda.</string>
+    <string name="ai_exec_impact_summary_moderate">Menganalisis musik secara aktif sambil menjaga pemutaran tetap lancar.</string>
+    <string name="ai_exec_impact_summary_high">Sedang memproses analisis audio yang lebih berat.</string>
+    <string name="ai_exec_weekly_hint">Ketuk hari untuk melihat aktivitas</string>
+    <string name="ai_exec_weekly_actions">%1$s tindakan</string>
+    <string name="ai_exec_genre_distribution">Distribusi genre</string>
+    <string name="ai_exec_taste_balance">Dasar profil selera musik Anda</string>
+    <string name="ai_exec_taste_liked">Disukai</string>
+    <string name="ai_exec_taste_played">Diputar</string>
+    <string name="ai_exec_taste_skipped">Dilewati</string>
+    <string name="ai_exec_taste_total_tracks">%1$s diingat</string>
+    <string name="ai_exec_advanced_diagnostics">Detail teknis lanjutan</string>
+    <string name="ai_exec_command_badge">AUI 2.0</string>
+    <string name="ai_exec_automix_visual_hint">Transisi volume halus antara lagu keluar dan lagu masuk</string>
+    <string name="ai_exec_automix_outgoing">Keluar</string>
+    <string name="ai_exec_automix_incoming">Masuk</string>
+    <string name="ai_exec_local_processing">Pemrosesan 100% lokal di perangkat</string>
+    <string name="ai_exec_active_mode_on">ON</string>
+    <string name="ai_exec_active_mode_off">OFF</string>
+    <string name="ai_exec_acoustic_signature">Karakter akustik</string>
+    <string name="ai_exec_learning_pace">Ritme pembelajaran</string>
+    <string name="ai_exec_top_affinities">Afinitas utama</string>
+    <string name="ai_exec_profile_managed_in_accounts">Dikelola di Akun</string>
+    <string name="ai_exec_daily_average">Rata-rata harian: %1$s</string>
+</resources>

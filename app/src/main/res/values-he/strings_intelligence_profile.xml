@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_profile_title">פרופיל המוזיקה שלך</string>
+    <string name="intelligence_profile_summary">שירים שנלמדו: %1$d</string>
+    <string name="intelligence_profile_private">נשמר רק במכשיר הזה</string>
+    <string name="intelligence_personalization">התאמה אישית</string>
+    <string name="intelligence_advanced_title">הגדרות מתקדמות</string>
+    <string name="intelligence_profile_ready">מוכן</string>
+    <string name="intelligence_profile_albums">אלבומים מועדפים</string>
+    <string name="intelligence_profile_updated">עדכון אחרון</string>
+    <string name="intelligence_autoplay_title">הפעלה אוטומטית</string>
+    <string name="intelligence_library_order">מיון חכם של הספרייה</string>
+    <string name="intelligence_library_order_description">הצגת שירים מקומיים לפי הטעם שלך. סדר ההשמעה לא משתנה.</string>
+</resources>

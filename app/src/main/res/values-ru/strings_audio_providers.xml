@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="provider_asi_balanced_footer">Aurelis Intelligence динамически ранжирует активные источники по качеству звука и задержке, автоматически пропуская превью короче 30 секунд.</string>
+    <string name="provider_jiosaavn_subtitle">320 кбит/с AAC · Автоподбор Aurelis ИИ</string>
+    <string name="provider_audius_subtitle">320 кбит/с MP3 · Официальный API Open Audio</string>
+    <string name="provider_soundcloud_subtitle">Opus и AAC · Встроенный экстрактор</string>
+    <string name="provider_bandcamp_subtitle">Независимые исполнители и полные треки · Встроено</string>
+    <string name="provider_archive_subtitle">16/24-бит FLAC · Официальный Internet Archive</string>
+    <string name="provider_radio_browser_subtitle">Прямое FLAC и Hi-Fi радио · Официальный каталог</string>
+    <string name="provider_opensubsonic_setup">Необязательно · Нажмите для подключения Navidrome, Jellyfin или Gonic</string>
+    <string name="provider_opensubsonic_url_description">Введите адрес вашего сервера OpenSubsonic или Subsonic с учетными данными (https://user:password@server.example). Хранится в зашифрованном виде на устройстве и отключен по умолчанию.</string>
+    <string name="provider_jellyfin_setup">Необязательно · Нажмите, чтобы подключить сервер Jellyfin</string>
+    <string name="provider_jellyfin_url_description">Введите адрес сервера Jellyfin с учётными данными (https://user:password@server.example) или API-ключом (https://apikey@server.example). Хранится в зашифрованном виде на устройстве и отключён по умолчанию до подключения.</string>
+</resources>

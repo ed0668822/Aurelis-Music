@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_model_cellular_download_title">KI-Modelle über mobile Daten herunterladen?</string>
+    <string name="ai_model_cellular_download_message">Der erste Download benötigt etwa 82 MB (78 MiB). Fehlende Modelle jetzt über diese getaktete Verbindung herunterladen oder warten. Aurelis lädt sie automatisch herunter, sobald eine nicht getaktete Verbindung verfügbar ist.</string>
+    <string name="ai_model_cellular_download_confirm">Jetzt herunterladen</string>
+    <string name="ai_model_cellular_download_wifi">Auf WLAN warten</string>
+</resources>

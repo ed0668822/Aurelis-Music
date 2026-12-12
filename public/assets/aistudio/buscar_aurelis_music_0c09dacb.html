@@ -1,0 +1,242 @@
+<!DOCTYPE html><html lang="es" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Buscar — Aurelis Music</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#FFFFFF',
+        'on-primary': '#000000',
+        'accent': '#FA2D48',
+        'on-accent': '#1B1B1B',
+        'background': '#000000',
+        'on-background': '#FFFFFF',
+        'surface': '#1C1C1E',
+        'on-surface': '#FFFFFF',
+        'surface-variant': '#2C2C2E',
+        'on-surface-variant': '#98989F',
+        'surface-container': '#121212',
+        'on-surface-container': '#FFFFFF',
+        'surface-container-high': '#181818',
+        'on-surface-container-high': '#FFFFFF',
+        'outline': '#38383A',
+        'outline-subtle': '#262629',
+        'success': '#30D158',
+        'on-success': '#000000',
+        'warning': '#FF9F0A',
+        'on-warning': '#000000',
+        'error': '#FF453A',
+        'on-error': '#242424',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '20px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '12px',
+        'gutter-lg': '16px',
+        'gutter-xl': '24px',
+        'section': '24px',
+        'page-margin': '16px',
+      },
+      fontFamily: {
+        'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'display-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.5px', fontWeight: '800' }],
+        'display-lg-mobile': ['30px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '800' }],
+        'headline-lg': ['22px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['18px', { lineHeight: '24px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '19px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '17px', letterSpacing: '0.15px', fontWeight: '400' }],
+        'label-lg': ['13px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+      },
+      transitionDuration: {
+        'state-change': '100ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto flex flex-col bg-background pb-36" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Compact Apple Music Header + Sticky Searchbar -->
+    <header class="sticky top-0 z-20 bg-background/90 backdrop-blur-md px-page-margin pt-gutter-lg pb-gutter-md flex flex-col gap-gutter-md">
+      <div class="flex items-center justify-between">
+        <h1 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-on-background">Buscar</h1>
+        <button type="button" aria-label="Perfil de usuario" class="w-8 h-8 rounded-full bg-surface-variant border border-outline-subtle flex items-center justify-center text-accent hover:bg-outline transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: &#39;FILL&#39; 1;">person</span>
+        </button>
+      </div>
+
+      <!-- Searchbar Component -->
+      <form data-component-id="searchbar-standard" data-component-type="searchbar" data-component-variant="standard" role="search" class="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded-md bg-surface border border-outline-subtle focus-within:border-accent">
+        <span class="material-symbols-outlined text-[20px] text-on-surface-variant" aria-hidden="true">search</span>
+        <input id="search-input-main" type="search" aria-label="Buscar en Aurelis Music" placeholder="Artistas, canciones, letras y más" class="w-full bg-transparent border-0 p-0 text-body-md text-on-surface placeholder:text-on-surface-variant focus:ring-0">
+        <button type="button" aria-label="Buscar por voz" class="text-on-surface-variant hover:text-on-surface shrink-0">
+          <span class="material-symbols-outlined text-[20px]">mic</span>
+        </button>
+      </form>
+
+      <!-- Apple Music Source Segmented Control -->
+      <div class="grid grid-cols-2 p-gutter-xs rounded-md bg-surface border border-outline-subtle">
+        <button type="button" class="py-gutter-xs rounded-sm bg-surface-variant text-on-surface font-label text-label-lg">Catálogo Aurelis</button>
+        <button type="button" class="py-gutter-xs rounded-sm text-on-surface-variant font-label text-label-lg hover:text-on-surface">Tu Biblioteca</button>
+      </div>
+    </header>
+
+    <main class="flex flex-col gap-section px-page-margin pt-gutter-xs">
+      <!-- Recent Searches -->
+      <section aria-labelledby="section-recent-searches" class="flex flex-col gap-gutter-sm">
+        <div class="flex items-center justify-between">
+          <h2 id="section-recent-searches" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-background">Búsquedas recientes</h2>
+          <button type="button" class="font-label text-label-lg text-accent">Borrar</button>
+        </div>
+
+        <ul class="divide-y divide-outline-subtle">
+          <li class="py-gutter-sm flex items-center justify-between gap-gutter-md">
+            <a href="#res-1" class="flex items-center gap-gutter-md min-w-0">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrCILcc8Ho-OgY9j_eMdDlv71oN3mKxBw6sJ3QOe5E90yWZsjEJ9DD_uVkgJRg1Dty5YxFPWeMsi9L9fRiqcssB2K3iIriaxlKV8SZKsWc4JEwrI2qQcOROCJ2RKj5la25JbtDjJjRNmypJ3bm9vvyIi9mQMvTC9WNi0RMIG45knZlJ5-7NwuUotjg8Mrf7qJczJIuZapBTOedGSw-Gi1nJ0Uar-QG6ZJerIabMzE00BjUI_N-0GjTet" alt="Kiasmos" class="w-10 h-10 rounded-full object-cover shrink-0">
+              <div class="min-w-0 flex flex-col">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-background truncate">Kiasmos</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant truncate">Artista</span>
+              </div>
+            </a>
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant shrink-0">chevron_right</span>
+          </li>
+
+          <li class="py-gutter-sm flex items-center justify-between gap-gutter-md">
+            <a href="#res-2" class="flex items-center gap-gutter-md min-w-0">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrDgte2jt-FAvePA3CZHs1-NTktn2fDsC1WGtkI-PIr1m3lc6BeQUVm6TnSKIZzx9SjSVSz17eNeuU2UyLr4XJ5VIwJ-MjlQPdk-VV83-GmvCuKGtbcy38ILjSVl5w8A-6EcrQjFC3KBfZW90-lmDysnTsbXfrlxVnsmOIVu2UPQC-eUF7Z42lYS1qnGMe7fCAlr7bGnEVAqbXFfmq9o5JVpg3uCXQEzLwbAhQ4dsTkQ421S-JB6" alt="Khruangbin" class="w-10 h-10 rounded object-cover shrink-0">
+              <div class="min-w-0 flex flex-col">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-on-background truncate">Velvet Sessions</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-variant truncate">Álbum · Khruangbin</span>
+              </div>
+            </a>
+            <span class="material-symbols-outlined text-[18px] text-on-surface-variant shrink-0">chevron_right</span>
+          </li>
+        </ul>
+      </section>
+
+      <!-- Apple Music Browse Categories Grid -->
+      <section aria-labelledby="section-categories" class="flex flex-col gap-gutter-md">
+        <h2 id="section-categories" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-background">Explorar categorías</h2>
+
+        <div class="grid grid-cols-2 gap-gutter-md">
+          <a href="#cat-spatial" class="aspect-[16/10] rounded-md bg-surface overflow-hidden relative border border-outline-subtle">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrC08U6zyo846ZlDIqN1zJ_Q0QkOlZG-HKeQPsm2OrO0j-eE-rCWCvcMs7Iwpa1JMofJleEuqIXfHKxLvdEVVIH7TuHoobl1gfSx6dSYUW05lxspVTGsBAF4GMOUHrYCu2G2zvEt5jHefhJDpkRuN7YUH3GylTzM83JhYDy7WJcwNfehwWCNYCMcTy7a68x6dn_N4P0tu2HwjbtzFuXW93h1XvUIqhrrDPZOrha2BgKlO7YDSA" alt="Audio Espacial" class="w-full h-full object-cover">
+            <div class="absolute inset-0 bg-gradient-to-t from-background/90 via-background/30 to-transparent"></div>
+            <span data-design-text-token="title-md" class="absolute bottom-gutter-sm left-gutter-md font-title text-title-md text-on-background">Audio Espacial</span>
+          </a>
+
+          <a href="#cat-electronic" class="aspect-[16/10] rounded-md bg-surface overflow-hidden relative border border-outline-subtle">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCQFC_jhIXzdSTY5G1UQtJrlqmgRkqrZNZmE4Hm0FTWctF0BQKY5dOkNuVLOwr23Gj1r7pdTsCSr22otmmeat_zgpVKgfR60bi5Cz-QoPiS2eZrHsk4raPKOpvmjz1WwsVe8fO-ztTwjAOcUF2sq72ABwQPXuwXp4Osg3TEYREOliuyD6LcNt3Ho-YxUBev9sga4asRC3_2DvQtV6H2HLh0I0driRHeAwFGzAyfUZmWMJLl" alt="Electrónica" class="w-full h-full object-cover">
+            <div class="absolute inset-0 bg-gradient-to-t from-background/90 via-background/30 to-transparent"></div>
+            <span data-design-text-token="title-md" class="absolute bottom-gutter-sm left-gutter-md font-title text-title-md text-on-background">Electrónica</span>
+          </a>
+
+          <a href="#cat-chill" class="aspect-[16/10] rounded-md bg-surface overflow-hidden relative border border-outline-subtle">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrA8PTY_kNOLjwowe-L98yW0CpTyuip1Mx-_hlU0VJHxKs3GOgGLP1ocvzCWTo4aZzDKAlwSfGE2-gwJvKrGq5sHu6U5FTcn1nEOADq7z5HYKZhlh5RHz2s5SaN8pWimMVW2P6zI8JnTn4GMqU4jDq-4cbvPzO5ATx-xlZIQx-dnd1FKFkHL9ACE993VKCce8N3VoqAjif9bjMqdfl1LzxBdhWO4a6-aD3LDC208skLBj9bu" alt="Lo-Fi y Chill" class="w-full h-full object-cover">
+            <div class="absolute inset-0 bg-gradient-to-t from-background/90 via-background/30 to-transparent"></div>
+            <span data-design-text-token="title-md" class="absolute bottom-gutter-sm left-gutter-md font-title text-title-md text-on-background">Lo-Fi y Chill</span>
+          </a>
+
+          <a href="#cat-indie" class="aspect-[16/10] rounded-md bg-surface overflow-hidden relative border border-outline-subtle">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBirs0lM-4sgX8gCHdeYEAFwBQ3_zanq2imkAVAc2xdClrWaZyfU9jf5NVu80XCiCaw239H1PSGCQnohXBdg02Qjysas1cJL02Y1xsaPLATFdaujXGOROxgwhh3YTHUTY3opYlUGOszGzWT9RpHw0WgVeSstGFEShS4djmQro2RGWMCzL6UiNP5vXT08G3Ky9g9aHTdIFktxnfMz7XuR_78cYazWfEd_FERvW311GqqIEGwQVq4N7Mo" alt="Indie y Acústico" class="w-full h-full object-cover">
+            <div class="absolute inset-0 bg-gradient-to-t from-background/90 via-background/30 to-transparent"></div>
+            <span data-design-text-token="title-md" class="absolute bottom-gutter-sm left-gutter-md font-title text-title-md text-on-background">Indie</span>
+          </a>
+
+          <a href="#cat-urban" class="aspect-[16/10] rounded-md bg-surface overflow-hidden relative border border-outline-subtle">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrAnEZhvlWB12XPklO6gM1vApUfKVPqBaIuXMRj3FW6-yfzeithH-vD8z2u2f2q7_TLkkOE1a2f193l1h6qZAep0FlnxFec5OuYCtderDqmFygudvH9-Ml-fz70la2pe5A3DTISwn5uoRIPAw9E5NGP3RCAifEiCg-Hm34Iq0H4ZvwWpXh5W9chg1b-ynHrvReodvi9sKmHYdoV38EB61pDL6D5GbjVM2TDx9F8CNxaeol2FESY" alt="Urbano Latino" class="w-full h-full object-cover">
+            <div class="absolute inset-0 bg-gradient-to-t from-background/90 via-background/30 to-transparent"></div>
+            <span data-design-text-token="title-md" class="absolute bottom-gutter-sm left-gutter-md font-title text-title-md text-on-background">Urbano</span>
+          </a>
+
+          <a href="#cat-focus" class="aspect-[16/10] rounded-md bg-surface overflow-hidden relative border border-outline-subtle">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBG0N7G5lMhAMce9O65Kp8Z8imDkN5vFHjmqDS2ZQcfD3mG277Y7H1mhplgti3IpfcQCu6P2l-9k-yFYe56g5HYFpyOQK9Yqw-jftz_Fwwisv-fIXpSQKIi5bca2oHQq4yhk-nhCPR5Hg_KLyjMxg719eYhWoD7_b4MaCMs42ri78ZfDvuT2IYjjHbP3UsCxSDqbW7jT-YpmqqGcKSRezz-Y7TJnI3Wa1SfRDoQ256GfpimI1eo" alt="Concentración" class="w-full h-full object-cover">
+            <div class="absolute inset-0 bg-gradient-to-t from-background/90 via-background/30 to-transparent"></div>
+            <span data-design-text-token="title-md" class="absolute bottom-gutter-sm left-gutter-md font-title text-title-md text-on-background">Concentración</span>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <!-- Fixed Apple Music Mini-Player + Bottom Tab Bar Shell -->
+    <div class="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-30 flex flex-col">
+      <!-- Floating Mini Player -->
+      <div class="mx-gutter-sm mb-gutter-sm px-gutter-md py-gutter-sm rounded-lg bg-surface/95 backdrop-blur-md border border-outline-subtle flex items-center justify-between gap-gutter-md shadow-lg">
+        <div class="flex items-center gap-gutter-md min-w-0">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrCILcc8Ho-OgY9j_eMdDlv71oN3mKxBw6sJ3QOe5E90yWZsjEJ9DD_uVkgJRg1Dty5YxFPWeMsi9L9fRiqcssB2K3iIriaxlKV8SZKsWc4JEwrI2qQcOROCJ2RKj5la25JbtDjJjRNmypJ3bm9vvyIi9mQMvTC9WNi0RMIG45knZlJ5-7NwuUotjg8Mrf7qJczJIuZapBTOedGSw-Gi1nJ0Uar-QG6ZJerIabMzE00BjUI_N-0GjTet" alt="Midnight Echoes" class="w-10 h-10 rounded object-cover shrink-0">
+          <div class="min-w-0 flex flex-col">
+            <span data-design-text-token="title-md" class="font-title text-title-md text-on-surface truncate">Midnight Echoes</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-variant truncate">Kiasmos · Lossless</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-gutter-xs shrink-0">
+          <button type="button" aria-label="Pausar" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-variant">
+            <span class="material-symbols-outlined text-[24px]" style="font-variation-settings: &#39;FILL&#39; 1;">play_arrow</span>
+          </button>
+          <button type="button" aria-label="Siguiente canción" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-variant">
+            <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;">fast_forward</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Navigation Bar -->
+      <nav aria-label="Navegación principal" class="bg-surface-container/95 backdrop-blur-md border-t border-outline-subtle px-gutter-sm py-gutter-xs grid grid-cols-4">
+        <a href="../home/Home.html" class="flex flex-col items-center justify-center py-gutter-xs gap-gutter-xs text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[22px]">home</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Inicio</span>
+        </a>
+        <a href="../explore/Explore.html" class="flex flex-col items-center justify-center py-gutter-xs gap-gutter-xs text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[22px]">explore</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Explorar</span>
+        </a>
+        <a href="../library/Library.html" class="flex flex-col items-center justify-center py-gutter-xs gap-gutter-xs text-on-surface-variant hover:text-on-surface">
+          <span class="material-symbols-outlined text-[22px]">library_music</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Biblioteca</span>
+        </a>
+        <a href="../search/Search.html" aria-current="page" class="flex flex-col items-center justify-center py-gutter-xs gap-gutter-xs text-accent">
+          <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;">search</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Buscar</span>
+        </a>
+      </nav>
+    </div>
+  </div>
+
+
+</body></html>

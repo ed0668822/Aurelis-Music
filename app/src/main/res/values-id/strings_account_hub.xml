@@ -1,0 +1,16 @@
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+
+<resources>
+    <string name="account_hub_offline_status">Offline</string>
+    <string name="account_hub_offline_saved_profile">Offline · Profil tersimpan</string>
+    <string name="account_hub_paused_status">Dijeda</string>
+    <string name="account_hub_off_status">Mati</string>
+    <string name="account_hub_now_broadcasting">Sedang menyiarkan</string>
+    <string name="account_hub_playback_paused">Pemutaran dijeda</string>
+    <string name="account_hub_local_only_tag">Hanya perangkat</string>
+    <string name="account_hub_integrations_header">Layanan terhubung</string>
+    <string name="account_hub_active_count">%1$d aktif</string>
+    <string name="account_hub_premium_audio_short">Audio Premium</string>
+    <string name="account_hub_coming_soon_header">Dijeda &amp; segera hadir</string>
+    <string name="account_hub_advanced_timing">Pengaturan waktu lanjutan</string>
+</resources>

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_skipped">Пропущенные</string>
+    <string name="studio_memory_most_played">Самые прослушиваемые</string>
+    <string name="studio_memory_counts">Прослушивания: %1$d · Пропуски: %2$d</string>
+    <string name="studio_forget">Забыть</string>
+    <string name="studio_forget_artist">Забыть исполнителя</string>
+    <string name="studio_forget_album">Забыть альбом</string>
+    <string name="studio_forget_confirm">Удалить %1$d треков только из памяти ИИ?</string>
+    <string name="studio_edit_failed">Не удалось изменить. Возможно, память изменилась.</string>
+    <string name="studio_personal_note">Возраст и пол необязательны, хранятся в локальном профиле и не используются для определения вкусов. Поля можно оставить пустыми.</string>
+    <string name="studio_profile_period">Период</string>
+    <string name="studio_discovery_familiar_note">Предпочитает знакомые треки.</string>
+    <string name="studio_discovery_balanced_note">Баланс знакомых и разнообразных треков.</string>
+    <string name="studio_discovery_explore_note">Предпочитает разнообразие и открытия.</string>
+    <string name="studio_more_like">Больше похожих</string>
+    <string name="studio_less_like">Меньше похожих</string>
+    <string name="studio_feedback_note">Оценки влияют на будущие локальные рекомендации, а не на текущую очередь.</string>
+</resources>

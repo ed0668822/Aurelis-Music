@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_profile_title">Hồ sơ âm nhạc của bạn</string>
+    <string name="intelligence_profile_summary">Bài hát đã học: %1$d</string>
+    <string name="intelligence_profile_private">Chỉ lưu trên thiết bị này</string>
+    <string name="intelligence_personalization">Cá nhân hoá</string>
+    <string name="intelligence_advanced_title">Cài đặt nâng cao</string>
+    <string name="intelligence_profile_ready">Sẵn sàng</string>
+    <string name="intelligence_profile_albums">Album ưa thích</string>
+    <string name="intelligence_profile_updated">Cập nhật lần cuối</string>
+    <string name="intelligence_autoplay_title">Tự động phát (AutoPlay)</string>
+    <string name="intelligence_library_order">Sắp xếp thư viện thông minh</string>
+    <string name="intelligence_library_order_description">Hiển thị bài hát trên thiết bị theo sở thích. Thứ tự phát không thay đổi.</string>
+</resources>

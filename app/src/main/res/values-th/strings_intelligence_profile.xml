@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_profile_title">โปรไฟล์เพลงของคุณ</string>
+    <string name="intelligence_profile_summary">เพลงที่เรียนรู้: %1$d</string>
+    <string name="intelligence_profile_private">จัดเก็บไว้ในอุปกรณ์นี้เท่านั้น</string>
+    <string name="intelligence_personalization">การปรับให้เหมาะกับคุณ</string>
+    <string name="intelligence_advanced_title">การตั้งค่าขั้นสูง</string>
+    <string name="intelligence_profile_ready">พร้อมใช้งาน</string>
+    <string name="intelligence_profile_albums">อัลบั้มที่ชอบ</string>
+    <string name="intelligence_profile_updated">อัปเดตล่าสุด</string>
+    <string name="intelligence_autoplay_title">เล่นอัตโนมัติ</string>
+    <string name="intelligence_library_order">จัดเรียงคลังเพลงอัจฉริยะ</string>
+    <string name="intelligence_library_order_description">แสดงเพลงในเครื่องตามรสนิยมของคุณ โดยไม่เปลี่ยนลำดับการเล่น</string>
+</resources>

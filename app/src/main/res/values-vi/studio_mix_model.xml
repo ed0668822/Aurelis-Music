@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_live">Trộn trực tiếp</string>
+    <string name="studio_mix_preview">Xem trước dự kiến</string>
+    <string name="studio_mix_history">Năm bản trộn đã hoàn thành · phiên này</string>
+    <string name="studio_mix_standard">Chuyển âm tiêu chuẩn</string>
+    <string name="studio_model_integrity">Tính toàn vẹn tệp</string>
+    <string name="studio_model_technical">Chi tiết kỹ thuật</string>
+    <string name="studio_pause_memory">Giới hạn học mạng nơ-ron: thiếu bộ nhớ.</string>
+    <string name="studio_pause_battery">Giới hạn học mạng nơ-ron: tiết kiệm pin.</string>
+    <string name="studio_pause_thermal">Giới hạn học mạng nơ-ron: nhiệt độ cao.</string>
+    <string name="studio_model_conditions">Thiết bị cho phép học cục bộ tùy vào tín hiệu có sẵn.</string>
+    <string name="studio_model_capabilities">Khả năng</string>
+    <string name="studio_model_capabilities_note">Sở thích cục bộ định hướng đề xuất. Bộ mã hóa đi kèm tách biệt với học thích ứng.</string>
+</resources>

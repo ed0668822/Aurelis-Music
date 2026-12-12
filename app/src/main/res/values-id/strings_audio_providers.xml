@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="provider_asi_balanced_footer">Aurelis Intelligence secara dinamis mengurutkan penyedia aktif berdasarkan kualitas audio dan latensi, serta otomatis melewati pratinjau di bawah 30 detik.</string>
+    <string name="provider_jiosaavn_subtitle">320 kbps AAC · Dicocokkan otomatis oleh Aurelis AI</string>
+    <string name="provider_audius_subtitle">320 kbps MP3 · API Resmi Open Audio</string>
+    <string name="provider_soundcloud_subtitle">Opus &amp; AAC · Ekstraktor bawaan</string>
+    <string name="provider_bandcamp_subtitle">Artis independen &amp; lagu penuh · Bawaan</string>
+    <string name="provider_archive_subtitle">FLAC 16/24-bit · Internet Archive Resmi</string>
+    <string name="provider_radio_browser_subtitle">Stasiun FLAC &amp; Hi-Fi langsung · Direktori resmi</string>
+    <string name="provider_opensubsonic_setup">Opsional · Ketuk untuk menghubungkan Navidrome, Jellyfin, atau Gonic</string>
+    <string name="provider_opensubsonic_url_description">Masukkan alamat server OpenSubsonic atau Subsonic beserta kredensial (https://user:password@server.example). Disimpan terenkripsi di perangkat ini dan nonaktif secara default.</string>
+    <string name="provider_jellyfin_setup">Opsional · Ketuk untuk menghubungkan server Jellyfin Anda</string>
+    <string name="provider_jellyfin_url_description">Masukkan alamat server Jellyfin Anda beserta kredensial (https://user:password@server.example) atau kunci API (https://apikey@server.example). Disimpan terenkripsi di perangkat ini dan dinonaktifkan secara default hingga terhubung.</string>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connection_diagnostics_title">Chẩn đoán kết nối</string>
+    <string name="connection_diagnostics_hint">Kiểm tra thủ công trên thiết bị. Kiểm tra Render có thể đánh thức máy chủ.</string>
+    <string name="connection_diagnostics_primary">Kiểm tra Cloudflare</string>
+    <string name="connection_diagnostics_backup">Kiểm tra Render</string>
+    <string name="connection_diagnostics_checking">Đang kiểm tra…</string>
+    <string name="connection_diagnostics_ok">Có thể truy cập</string>
+    <string name="connection_diagnostics_http">Lỗi HTTP</string>
+    <string name="connection_diagnostics_invalid">Phản hồi không mong đợi</string>
+    <string name="connection_diagnostics_unknown">Chưa xác nhận</string>
+    <string name="connection_diagnostics_result">%1$s · %2$d ms · HTTP %3$s</string>
+    <string name="connection_diagnostics_offline">Không có kết nối internet</string>
+    <string name="connection_diagnostics_servers_active">Máy chủ đang hoạt động</string>
+    <string name="connection_diagnostics_backup_active">Máy chủ dự phòng đang hoạt động</string>
+    <string name="connection_diagnostics_error">Lỗi kết nối</string>
+    <string name="connection_diagnostics_offline_body">Kết nối internet để kiểm tra trạng thái máy chủ và tạo hoặc tham gia phòng.</string>
+    <string name="listen_together_activity_set_track">Đã đổi bài hát</string>
+    <string name="listen_together_activity_set_queue">Đã cập nhật hàng đợi chung</string>
+</resources>

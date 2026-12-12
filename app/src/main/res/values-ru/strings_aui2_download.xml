@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_model_cellular_download_title">Скачать модели ИИ через мобильный интернет?</string>
+    <string name="ai_model_cellular_download_message">Первая загрузка займёт около 82 МБ (78 МиБ). Можно скачать недостающие модели сейчас через это подключение с тарификацией трафика или подождать: Aurelis загрузит их автоматически, когда будет доступно подключение без тарификации.</string>
+    <string name="ai_model_cellular_download_confirm">Скачать сейчас</string>
+    <string name="ai_model_cellular_download_wifi">Ждать Wi-Fi</string>
+</resources>

@@ -1,0 +1,18 @@
+# Default owner for everything
+*                         @ed0668822
+
+# Android app and Gradle modules
+/app/                     @ed0668822
+/shared/                  @ed0668822
+/sharedUi/                @ed0668822
+/stream-intelligence/     @ed0668822
+/wearos/                  @ed0668822
+/native/                  @ed0668822
+
+# Web, backend services, ML and tooling
+/web/                     @ed0668822
+/services/                @ed0668822
+/ml/                      @ed0668822
+/tools/                   @ed0668822
+/docs/                    @ed0668822
+/.github/                 @ed0668822

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connection_diagnostics_title">कनेक्शन की जाँच</string>
+    <string name="connection_diagnostics_hint">मैन्युअल और स्थानीय परीक्षण। Render की जाँच से उसका सर्वर जाग सकता है।</string>
+    <string name="connection_diagnostics_primary">Cloudflare की जाँच करें</string>
+    <string name="connection_diagnostics_backup">Render की जाँच करें</string>
+    <string name="connection_diagnostics_checking">जाँच हो रही है…</string>
+    <string name="connection_diagnostics_ok">पहुँच योग्य</string>
+    <string name="connection_diagnostics_http">HTTP त्रुटि</string>
+    <string name="connection_diagnostics_invalid">अनपेक्षित प्रतिक्रिया</string>
+    <string name="connection_diagnostics_unknown">पुष्टि नहीं हुई</string>
+    <string name="connection_diagnostics_result">%1$s · %2$d ms · HTTP %3$s</string>
+    <string name="connection_diagnostics_offline">कोई इंटरनेट कनेक्शन नहीं</string>
+    <string name="connection_diagnostics_servers_active">सक्रिय सर्वर</string>
+    <string name="connection_diagnostics_backup_active">बैकअप सर्वर सक्रिय</string>
+    <string name="connection_diagnostics_error">कनेक्शन त्रुटि</string>
+    <string name="connection_diagnostics_offline_body">सर्वर स्थिति जांचने और रूम बनाने या जुड़ने के लिए इंटरनेट से कनेक्ट करें।</string>
+    <string name="listen_together_activity_set_track">ट्रैक बदला</string>
+    <string name="listen_together_activity_set_queue">साझा कतार अपडेट की</string>
+</resources>

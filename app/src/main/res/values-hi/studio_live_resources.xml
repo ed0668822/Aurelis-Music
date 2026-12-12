@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_resources">लाइव संसाधन</string>
+    <string name="studio_reserved_slots">आरक्षित साझा कंप्यूट स्लॉट</string>
+    <string name="studio_process_cpu" formatted="false">ऐप CPU (एक कोर = 100%)</string>
+    <string name="studio_process_ram">ऐप RAM (PSS)</string>
+    <string name="studio_resource_note">CPU और RAM पूरे ऐप के हैं, केवल AI के नहीं। स्लॉट में स्थानीय सीखना और ऑडियो विश्लेषण शामिल हैं। हर 3 सेकंड में अपडेट।</string>
+    <string name="studio_mix_idle">कोई मिक्स नहीं चल रहा</string>
+</resources>

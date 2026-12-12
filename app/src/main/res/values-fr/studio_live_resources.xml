@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_resources">Ressources en direct</string>
+    <string name="studio_reserved_slots">Créneaux de calcul réservés</string>
+    <string name="studio_process_cpu" formatted="false">CPU de l’application (un cœur = 100%)</string>
+    <string name="studio_process_ram">RAM de l’application (PSS)</string>
+    <string name="studio_resource_note">CPU et RAM concernent toute l’application, pas seulement l’IA. Les créneaux incluent apprentissage local et analyse audio. Mise à jour toutes les 3 secondes.</string>
+    <string name="studio_mix_idle">Aucun mix en cours</string>
+</resources>

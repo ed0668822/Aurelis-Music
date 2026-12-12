@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="provider_asi_balanced_footer">Aurelis Intelligence는 음질과 지연 시간에 따라 활성 공급자의 우선순위를 동적으로 조정하며 30초 미만 미리듣기를 자동으로 건너뜁니다.</string>
+    <string name="provider_jiosaavn_subtitle">320 kbps AAC · Aurelis AI 자동 매칭</string>
+    <string name="provider_audius_subtitle">320 kbps MP3 · 공식 Open Audio API</string>
+    <string name="provider_soundcloud_subtitle">Opus 및 AAC · 기본 추출기</string>
+    <string name="provider_bandcamp_subtitle">인디 아티스트 및 전체 트랙 · 기본 지원</string>
+    <string name="provider_archive_subtitle">16/24비트 FLAC · 공식 Internet Archive</string>
+    <string name="provider_radio_browser_subtitle">라이브 FLAC 및 Hi-Fi 라디오 · 공식 디렉터리</string>
+    <string name="provider_opensubsonic_setup">선택 사항 · 탭하여 Navidrome, Jellyfin 또는 Gonic 연결</string>
+    <string name="provider_opensubsonic_url_description">자격 증명이 포함된 OpenSubsonic 또는 Subsonic 서버 주소를 입력하세요(https://user:password@server.example). 기기에 암호화되어 저장되며 기본적으로 꺼져 있습니다.</string>
+    <string name="provider_jellyfin_setup">선택 사항 · 탭하여 Jellyfin 서버 연결</string>
+    <string name="provider_jellyfin_url_description">자격 증명(https://user:password@server.example) 또는 API 키(https://apikey@server.example)가 포함된 Jellyfin 서버 주소를 입력하세요. 이 기기에 암호화되어 저장되며 연결 전까지 기본으로 비활성화됩니다.</string>
+</resources>

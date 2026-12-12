@@ -1,0 +1,166 @@
+name: Operations Intelligence read-only checks
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ml/operations-intelligence/**'
+      - '.github/workflows/operations-intelligence-readonly.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - name: Verify Node.js runtime
+        run: node -e "if (process.versions.node.split('.')[0] !== '26') process.exit(1); console.log(process.version)"
+      - name: Verify collector contract with synthetic fixtures only
+        shell: bash
+        run: |
+          node --check ml/operations-intelligence/collector.mjs
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import {collectOperations} from './ml/operations-intelligence/collector.mjs';
+          const env={
+            CLOUDFLARE_PRIMARY_API_TOKEN:'fake-cf',
+            CLOUDFLARE_ROOMS_API_TOKEN:'fake-cf-rooms',
+            CLOUDFLARE_PRIMARY_ACCOUNT_ID:'primary',
+            CLOUDFLARE_ROOMS_ACCOUNT_ID:'secondary',
+            GITHUB_TOKEN:'fake-gh',
+            GITHUB_ACTIONS_WRITE_TOKEN:'must-not-be-used',
+            RENDER_API_KEY:'fake-render',
+            RENDER_WRITE_API_KEY:'must-not-be-used',
+            RENDER_SERVICE_ID:'srv-test',
+            VERCEL_TOKEN:'fake-vercel',
+            VERCEL_TEAM_ID:'team_test',
+            OPERATIONS_READ_ONLY_CONFIRMED:'cloudflare_primary,cloudflare_rooms,render,github,vercel'
+          };
+          const calls=[];
+          const reply=(code,body)=>({status:code,ok:code>=200&&code<300,json:async()=>body});
+          const fetcher=async(url,opts)=>{
+            calls.push({url,opts});
+            assert.equal(opts.method,'GET');
+            assert.equal(opts.redirect,'error');
+            assert.ok(!opts.headers.Authorization.includes('must-not-be-used'));
+            assert.ok(!/secrets|env-vars|billing|users|\/logs/.test(url));
+            if(url.includes('api.cloudflare.com')){
+              if(url.includes('/secondary/')){
+                assert.equal(opts.headers.Authorization,'Bearer fake-cf-rooms');
+                return reply(403,{});
+              }
+              assert.equal(opts.headers.Authorization,'Bearer fake-cf');
+              return reply(200,{success:true,result:[{id:'aurelis-presence',privateValue:'never-output'}]});
+            }
+            if(url.includes('api.github.com')){
+              if(url.includes('/actions/'))return reply(200,{workflow_runs:[{conclusion:'failure',actor:{login:'never-output'}}]});
+              return reply(200,[]);
+            }
+            if(url.includes('api.render.com')){
+              if(url.includes('/metrics/'))return reply(200,[]);
+              if(url.includes('/deploys'))return reply(200,[]);
+              return reply(200,{suspended:'not_suspended',serviceDetails:{plan:'free'}});
+            }
+            return reply(200,{deployments:[{readyState:'READY'}]});
+          };
+          const out=await collectOperations({env,fetcher,now:1796313600000});
+          assert.equal(out.model.parameters,19778);
+          assert.equal(out.model.precision,'FP64');
+          assert.equal(out.model.validated,false);
+          assert.equal(out.results.filter(x=>x.state==='permission_denied').length,2);
+          assert.equal(out.results.filter(x=>x.state==='no_data').length,5);
+          assert.equal(out.failures.length,2);
+          assert.equal(calls.length,16);
+          assert.ok(!JSON.stringify(out).includes('never-output'));
+          assert.ok(!JSON.stringify(out).includes('fake-'));
+          const blocked=await collectOperations({env:{...env,OPERATIONS_READ_ONLY_CONFIRMED:''},fetcher:()=>{throw Error('unexpected request')}});
+          assert.equal(blocked.coverage.available,0);
+          assert.ok(blocked.results.every(x=>x.state==='scope_unverified'));
+          const independent=await collectOperations({env:{...env,CLOUDFLARE_ROOMS_API_TOKEN:''},fetcher});
+          assert.ok(independent.results.filter(x=>x.platform==='cloudflare_rooms').every(x=>x.state==='credential_missing'));
+          assert.ok(independent.results.filter(x=>x.platform==='cloudflare_primary').every(x=>x.state==='available'));
+          const unconfirmed=await collectOperations({env:{...env,OPERATIONS_READ_ONLY_CONFIRMED:'cloudflare_primary'},fetcher});
+          assert.ok(unconfirmed.results.filter(x=>x.platform==='cloudflare_rooms').every(x=>x.state==='scope_unverified'));
+          assert.equal(out.connections.length,5);
+          const duplicate=await collectOperations({env:{...env,CLOUDFLARE_ROOMS_ACCOUNT_ID:'primary'},fetcher});
+          assert.ok(duplicate.results.filter(x=>x.platform.startsWith('cloudflare_')).every(x=>x.state==='configuration_missing'));
+          const denied=await collectOperations({env,fetcher:async()=>reply(429,{})});
+          assert.ok(denied.results.every(x=>x.state==='rate_limited'));
+          console.log('Read-only, privacy, missing data and permission detection contracts passed');
+          JS
+
+      - name: Test aggregate telemetry and administrator adapter
+        run: node ml/operations-intelligence/operational-sources.test.mjs
+
+      - name: Test encrypted history
+        run: node ml/operations-intelligence/history/history.test.mjs
+      - name: Test dashboard and continuous learning lifecycle
+        run: |
+          node --check ml/operations-intelligence/dashboard/dashboard.mjs
+          node ml/operations-intelligence/learning/lifecycle.test.mjs
+      - name: Test release gate and preview isolation
+        run: node ml/operations-intelligence/release/readiness.test.mjs
+      - name: Test AI status and restored Liquid Glass navigation
+        run: node ml/operations-intelligence/dashboard/dashboard.test.mjs
+      - name: Test operations presence summary
+        run: |
+          node ml/operations-intelligence/release/presence-summary.test.mjs
+  fp64-parity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Install CPU-only PyTorch
+        run: python -m pip install --disable-pip-version-check --index-url https://download.pytorch.org/whl/cpu torch==2.9.1
+      - name: Verify exact architecture and numerical parity (synthetic, no training)
+        env:
+          OMP_NUM_THREADS: '1'
+          MKL_NUM_THREADS: '1'
+        run: |
+          python ml/operations-intelligence/neural/model.py "$RUNNER_TEMP/operations-fp64-fixture.json"
+          node ml/operations-intelligence/neural/parity.test.mjs "$RUNNER_TEMP/operations-fp64-fixture.json"
+
+      - name: Exercise training and approved-model inference contracts (synthetic only)
+        env:
+          OMP_NUM_THREADS: '1'
+          MKL_NUM_THREADS: '1'
+        run: |
+          python ml/operations-intelligence/neural/train.py --smoke --epochs 4 --output "$RUNNER_TEMP/operations-training-fixture.json"
+          node ml/operations-intelligence/neural/training-inference.test.mjs "$RUNNER_TEMP/operations-training-fixture.json"
+          rm -f "$RUNNER_TEMP/operations-training-fixture.json" "$RUNNER_TEMP/operations-fp64-fixture.json"
+
+  dashboard-browser:
+    # Playwright 1.56.1 cannot install Chromium on Ubuntu 26.04.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+        with:
+          node-version: '26'
+          package-manager-cache: false
+      - name: Install pinned browser test dependency
+        working-directory: ml/operations-intelligence/dashboard
+        run: |
+          npm install --no-save --ignore-scripts --no-audit --no-fund playwright@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Test mobile and desktop navigation with local synthetic fixtures
+        run: node ml/operations-intelligence/dashboard/browser.test.mjs

@@ -1,0 +1,470 @@
+// SPDX-FileCopyrightText: 2026 Aurelis
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
+package com.music.aurelis.ui.components
+
+import android.text.format.Formatter
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.aurelis.R
+import com.music.aurelis.intelligence.unified.Aui2CatalogSummary
+import com.music.aurelis.intelligence.unified.Aui2DownloadErrorKind
+import com.music.aurelis.intelligence.unified.Aui2DownloadStage
+import com.music.aurelis.intelligence.unified.Aui2ModelCatalog
+import com.music.aurelis.intelligence.unified.Aui2RemoteModelDownloader
+import com.music.aurelis.intelligence.unified.Aui2RuntimeState
+import com.music.aurelis.intelligence.unified.Aui2TelemetryCollector
+import com.music.aurelis.intelligence.unified.AurelisUnifiedIntelligence
+import kotlin.math.roundToInt
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Native Settings-aligned AUI 2.0 status and model download card for Intelligence settings.
+ * Surfaces autonomous brain readiness (8/8 ONNX including SmolLM2-135M), live download
+ * progress bar with byte totals, actionable error banners, and compact runtime telemetry.
+ */
+@Composable
+internal fun Aui2TelemetryStatusCard(
+    modifier: Modifier = Modifier,
+    reduceMotion: Boolean = false,
+) {
+    if (Aui2RuntimeState.isArm32Locked) {
+        val colors = MaterialTheme.colorScheme
+        Surface(
+            shape = RoundedCornerShape(22.dp),
+            color = colors.surfaceContainer,
+            border = BorderStroke(width = 1.dp, color = colors.outlineVariant),
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 5.dp)
+                .alpha(0.55f),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = colors.surfaceContainerHighest,
+                            modifier = Modifier.size(36.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Memory,
+                                contentDescription = null,
+                                tint = colors.onSurfaceVariant,
+                                modifier = Modifier.padding(8.dp),
+                            )
+                        }
+                        Text(
+                            text = stringResource(R.string.aui2_brain_card_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Surface(
+                        shape = RoundedCornerShape(999.dp),
+                        color = colors.surfaceContainerHighest,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.ai_panel_arm32_only_64bit_badge),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.ai_panel_arm32_only_64bit_body),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.onSurfaceVariant,
+                )
+            }
+        }
+        return
+    }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val schedulerState by AurelisUnifiedIntelligence.scheduler.state.collectAsStateWithLifecycle()
+    val downloadProgress by Aui2RemoteModelDownloader.progress.collectAsStateWithLifecycle()
+    val telemetry = Aui2TelemetryCollector.captureFrom(
+        scheduler = schedulerState,
+        router = AurelisUnifiedIntelligence.routerMetrics(),
+        adaptiveEqPreset = AurelisUnifiedIntelligence.adaptiveEqPreset,
+    )
+    val catalogSummary by produceState<Aui2CatalogSummary?>(
+        initialValue = null,
+        context,
+        downloadProgress.stage,
+        downloadProgress.completedFiles,
+    ) {
+        value = withContext(Dispatchers.IO) {
+            Aui2ModelCatalog.summarizeOffline(context.applicationContext)
+        }
+    }
+
+    val isDownloading = downloadProgress.stage == Aui2DownloadStage.DOWNLOADING
+    val isCheckingOrVerifying =
+        downloadProgress.stage == Aui2DownloadStage.CHECKING_MANIFEST ||
+            downloadProgress.stage == Aui2DownloadStage.VERIFYING
+    val isActiveTransfer = isDownloading || isCheckingOrVerifying
+    val isError =
+        downloadProgress.stage == Aui2DownloadStage.FAILED ||
+            downloadProgress.stage == Aui2DownloadStage.UNCONFIGURED
+    val missingModels = (catalogSummary?.missingModelIds?.size ?: 0) > 0
+    val allReady = catalogSummary != null && !missingModels && !isActiveTransfer && !isError
+
+    val colors = MaterialTheme.colorScheme
+    val animatedFraction by animateFloatAsState(
+        targetValue = downloadProgress.fraction,
+        animationSpec = tween(durationMillis = if (reduceMotion) 0 else 220),
+        label = "aui2_download_fraction",
+    )
+
+    val badgeContainer = when {
+        isError -> colors.errorContainer
+        isActiveTransfer -> colors.primaryContainer
+        allReady -> colors.primaryContainer
+        else -> colors.surfaceContainerHighest
+    }
+    val badgeContent = when {
+        isError -> colors.onErrorContainer
+        isActiveTransfer -> colors.onPrimaryContainer
+        allReady -> colors.onPrimaryContainer
+        else -> colors.onSurfaceVariant
+    }
+    val badgeLabel = when (downloadProgress.stage) {
+        Aui2DownloadStage.DOWNLOADING ->
+            stringResource(R.string.aui2_download_badge_pct, (downloadProgress.fraction * 100f).roundToInt())
+        Aui2DownloadStage.CHECKING_MANIFEST ->
+            stringResource(R.string.aui2_download_checking)
+        Aui2DownloadStage.VERIFYING ->
+            stringResource(R.string.aui2_download_verifying)
+        Aui2DownloadStage.FAILED, Aui2DownloadStage.UNCONFIGURED ->
+            stringResource(R.string.aui2_download_badge_error)
+        else -> catalogSummary?.let {
+            if (it.missingModelIds.isEmpty()) {
+                stringResource(R.string.aui2_download_badge_ready)
+            } else {
+                stringResource(R.string.aui2_models_count_short, it.verifiedCount, it.totalCount)
+            }
+        } ?: "…"
+    }
+
+    val startDownload: () -> Unit = {
+        scope.launch {
+            Aui2RemoteModelDownloader.downloadMissing(context.applicationContext)
+        }
+    }
+
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = colors.surfaceContainer,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (isError) colors.error.copy(alpha = 0.45f) else colors.outlineVariant,
+        ),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 5.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (isError) colors.errorContainer else colors.primaryContainer,
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Icon(
+                            imageVector = when {
+                                isError -> Icons.Rounded.ErrorOutline
+                                allReady -> Icons.Rounded.CheckCircle
+                                else -> Icons.Rounded.Memory
+                            },
+                            contentDescription = null,
+                            tint = if (isError) colors.onErrorContainer else colors.onPrimaryContainer,
+                            modifier = Modifier.padding(8.dp),
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = stringResource(R.string.aui2_brain_card_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.onSurface,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        val countSubtitle = catalogSummary?.let {
+                            stringResource(R.string.aui2_brain_models_subtitle, it.verifiedCount, it.totalCount)
+                        } ?: stringResource(R.string.aui2_download_checking)
+                        Text(
+                            text = countSubtitle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = badgeContainer,
+                ) {
+                    Text(
+                        text = badgeLabel,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = badgeContent,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
+            }
+
+            AnimatedVisibility(
+                visible = isActiveTransfer,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (isDownloading) {
+                        LinearProgressIndicator(
+                            progress = { animatedFraction },
+                            color = colors.primary,
+                            trackColor = colors.surfaceContainerHighest,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(999.dp)),
+                            strokeCap = StrokeCap.Round,
+                        )
+                    } else {
+                        LinearProgressIndicator(
+                            color = colors.primary,
+                            trackColor = colors.surfaceContainerHighest,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(RoundedCornerShape(999.dp)),
+                            strokeCap = StrokeCap.Round,
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val statusLine = when (downloadProgress.stage) {
+                            Aui2DownloadStage.CHECKING_MANIFEST ->
+                                stringResource(R.string.aui2_download_checking)
+                            Aui2DownloadStage.VERIFYING ->
+                                downloadProgress.currentFile?.let {
+                                    stringResource(R.string.aui2_download_verifying_file, it)
+                                } ?: stringResource(R.string.aui2_download_verifying)
+                            else -> downloadProgress.currentFile?.let { file ->
+                                stringResource(
+                                    R.string.aui2_download_file_step,
+                                    file,
+                                    downloadProgress.completedFiles + 1,
+                                    downloadProgress.totalFiles.coerceAtLeast(1),
+                                )
+                            } ?: stringResource(R.string.aui2_download_in_progress)
+                        }
+                        Text(
+                            text = statusLine,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        if (isDownloading && downloadProgress.totalBytes > 0L) {
+                            Spacer(Modifier.width(8.dp))
+                            val dl = Formatter.formatShortFileSize(context, downloadProgress.downloadedBytes)
+                            val total = Formatter.formatShortFileSize(context, downloadProgress.totalBytes)
+                            Text(
+                                text = "$dl / $total",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = colors.primary,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        }
+                    }
+                }
+            }
+
+            AnimatedVisibility(
+                visible = isError,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = colors.errorContainer,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        val headlineRes = when (downloadProgress.errorKind) {
+                            Aui2DownloadErrorKind.UNCONFIGURED -> R.string.aui2_download_err_unconfigured
+                            Aui2DownloadErrorKind.NETWORK -> R.string.aui2_download_err_network
+                            Aui2DownloadErrorKind.HTTP -> R.string.aui2_download_err_server
+                            Aui2DownloadErrorKind.INTEGRITY -> R.string.aui2_download_err_integrity
+                            Aui2DownloadErrorKind.STORAGE -> R.string.aui2_download_err_storage
+                            else -> R.string.aui2_download_err_generic
+                        }
+                        Text(
+                            text = stringResource(headlineRes),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = colors.onErrorContainer,
+                        )
+                        downloadProgress.error?.takeIf { it.isNotBlank() }?.let { detail ->
+                            Text(
+                                text = detail,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = colors.onErrorContainer.copy(alpha = 0.85f),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        FilledTonalButton(
+                            onClick = startDownload,
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = colors.error,
+                                contentColor = colors.onError,
+                            ),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(text = stringResource(R.string.aui2_download_retry))
+                        }
+                    }
+                }
+            }
+
+            AnimatedVisibility(
+                visible = missingModels && !isActiveTransfer && !isError,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = stringResource(R.string.aui2_download_pending_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.onSurfaceVariant,
+                    )
+                    FilledTonalButton(
+                        onClick = startDownload,
+                        colors = ButtonDefaults.filledTonalButtonColors(
+                            containerColor = colors.primaryContainer,
+                            contentColor = colors.primary,
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.CloudDownload,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(text = stringResource(R.string.aui2_download_action))
+                    }
+                }
+            }
+
+            val ramLabel = telemetry.scheduler.availableRamMb?.let { "${it} MB" } ?: "N/A"
+            Text(
+                text = "Workers ${telemetry.scheduler.activeWorkers}/${telemetry.scheduler.effectiveWorkerLimit} " +
+                    "· Thermal ${telemetry.scheduler.thermalTier.name} · RAM $ramLabel",
+                style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurfaceVariant,
+            )
+        }
+    }
+}

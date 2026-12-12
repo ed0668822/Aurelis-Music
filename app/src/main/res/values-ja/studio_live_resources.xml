@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_resources">リアルタイムのリソース</string>
+    <string name="studio_reserved_slots">予約済み共有計算枠</string>
+    <string name="studio_process_cpu" formatted="false">アプリCPU（1コア = 100%）</string>
+    <string name="studio_process_ram">アプリRAM（PSS）</string>
+    <string name="studio_resource_note">CPUとRAMはAIだけでなくアプリ全体の値です。計算枠には端末内学習と音声解析が含まれます。3秒ごとに更新。</string>
+    <string name="studio_mix_idle">ミックス中ではありません</string>
+</resources>

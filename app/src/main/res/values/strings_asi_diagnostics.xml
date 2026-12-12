@@ -1,0 +1,22 @@
+<resources>
+    <string name="asi_diagnostics_mode">Local diagnostics</string>
+    <string name="asi_diagnostics_off">Disabled</string>
+    <string name="asi_diagnostics_on">Observing the active player</string>
+    <string name="asi_diagnostics_wait">Waiting for the player</string>
+    <string name="asi_audio_events">Audio advancement events: %1$s</string>
+    <string name="asi_buffer_events">Buffering events: %1$s</string>
+    <string name="asi_error_events">Playback errors: %1$s</string>
+    <string name="asi_session_only">Current process only; not provider or neural metrics.</string>
+    <string name="asi_reset_events">Reset counters</string>
+    <string name="asi_neural_unavailable">Neural routing remains unavailable until model and provider approval.</string>
+    <string name="asi_pilot_capture">Observation pilot</string>
+    <string name="asi_pilot_export">Export local draft</string>
+    <string name="asi_pilot_clear">Clear ASI learning and drafts</string>
+    <string name="asi_pilot_confirm">Erase ASI experiences and drafts stored on this device?</string>
+    <string name="asi_route_stats_title" translatable="false">Provider route performance</string>
+    <string name="asi_route_innertubex" translatable="false">InnerTubeX</string>
+    <string name="asi_route_newpipe" translatable="false">NewPipe</string>
+    <string name="asi_route_no_samples" translatable="false">No completed attempts yet</string>
+    <string name="asi_route_success_rate" translatable="false">Successful attempts: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note" translatable="false">Latency is an exponential moving average (EWMA), not a guaranteed next-play estimate.</string>
+</resources>

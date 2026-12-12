@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_explore">Anıları keşfet</string>
+    <string name="studio_memory_examples">Olumlu %1$d · Olumsuz %2$d</string>
+    <string name="studio_memory_hours">Saate göre dinleme</string>
+    <string name="studio_memory_personal">Kişisel bilgiler</string>
+    <string name="studio_memory_age_optional">Yaş (isteğe bağlı)</string>
+    <string name="studio_memory_gender_optional">Cinsiyet (isteğe bağlı)</string>
+    <string name="studio_memory_era">Müzikal yaş</string>
+    <string name="studio_memory_era_estimate">%1$d yıl · Ortanca çıkış yılı %2$d · Verisi olan %3$d parça</string>
+</resources>

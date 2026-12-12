@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_profile_title">Il tuo profilo musicale</string>
+    <string name="intelligence_profile_summary">Brani appresi: %1$d</string>
+    <string name="intelligence_profile_private">Salvato solo su questo dispositivo</string>
+    <string name="intelligence_personalization">Personalizzazione</string>
+    <string name="intelligence_advanced_title">Impostazioni avanzate</string>
+    <string name="intelligence_profile_ready">Pronta</string>
+    <string name="intelligence_profile_albums">Album preferiti</string>
+    <string name="intelligence_profile_updated">Ultimo aggiornamento</string>
+    <string name="intelligence_autoplay_title">Riproduzione automatica</string>
+    <string name="intelligence_library_order">Ordinamento intelligente della libreria</string>
+    <string name="intelligence_library_order_description">Mostra i brani locali secondo i tuoi gusti. L’ordine di riproduzione non cambia.</string>
+</resources>

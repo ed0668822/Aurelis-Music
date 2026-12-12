@@ -1,0 +1,20 @@
+<resources>
+    <string name="asi_diagnostics_mode">로컬 진단</string>
+    <string name="asi_diagnostics_off">비활성화</string>
+    <string name="asi_diagnostics_on">활성 플레이어 관찰 중</string>
+    <string name="asi_diagnostics_wait">플레이어 대기 중</string>
+    <string name="asi_audio_events">오디오 진행 이벤트: %1$s</string>
+    <string name="asi_buffer_events">버퍼링 이벤트: %1$s</string>
+    <string name="asi_error_events">재생 오류: %1$s</string>
+    <string name="asi_session_only">현재 프로세스만 해당하며 공급자 또는 모델 지표가 아닙니다.</string>
+    <string name="asi_reset_events">카운터 초기화</string>
+    <string name="asi_neural_unavailable">신경망 라우팅은 모델 및 공급자 승인을 기다립니다.</string>
+    <string name="asi_pilot_capture">관측 파일럿</string>
+    <string name="asi_pilot_export">로컬 초안 내보내기</string>
+    <string name="asi_pilot_clear">ASI 학습 데이터 및 초안 삭제</string>
+    <string name="asi_pilot_confirm">이 기기에 저장된 ASI 경험과 초안을 삭제하시겠습니까?</string>
+    <string name="asi_route_stats_title">제공업체 경로 성능</string>
+    <string name="asi_route_no_samples">완료된 시도가 아직 없습니다</string>
+    <string name="asi_route_success_rate">성공한 시도: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">지연 시간은 지수 이동 평균(EWMA)이며 다음 재생 시간을 보장하는 예측값이 아닙니다.</string>
+</resources>

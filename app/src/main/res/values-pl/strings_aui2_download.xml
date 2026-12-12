@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_model_cellular_download_title">Pobrać modele AI przy użyciu danych komórkowych?</string>
+    <string name="ai_model_cellular_download_message">Pierwsze pobieranie wykorzystuje około 82 MB (78 MiB). Możesz teraz pobrać brakujące modele przez połączenie taryfikowane lub poczekać; Aurelis pobierze je automatycznie, gdy dostępne będzie połączenie bez limitu danych.</string>
+    <string name="ai_model_cellular_download_confirm">Pobierz teraz</string>
+    <string name="ai_model_cellular_download_wifi">Czekaj na Wi-Fi</string>
+</resources>

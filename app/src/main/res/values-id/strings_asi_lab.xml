@@ -1,0 +1,8 @@
+<resources>
+    <string name="asi_lab_model">Model FP32 eksperimental — kandidat terbundel</string>
+    <string name="asi_lab_limit">Dilatih dengan simulasi. Pemilihan penyedia belum disetujui.</string>
+    <string name="asi_lab_test">Uji inferensi ONNX lokal</string>
+    <string name="asi_lab_testing">Menguji…</string>
+    <string name="asi_lab_passed">Integritas dan inferensi lulus</string>
+    <string name="asi_lab_failed">Model tidak tersedia atau inferensi gagal</string>
+</resources>

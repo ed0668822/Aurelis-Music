@@ -1,0 +1,631 @@
+{
+  "schemaVersion": 1,
+  "modelVersion": "asi-1.0-fp32",
+  "architecture": [
+    64,
+    128,
+    80,
+    8
+  ],
+  "parameters": 19288,
+  "features": [
+    {
+      "name": "prior_attempts",
+      "group": "history",
+      "type": "float",
+      "min": 0,
+      "max": 10000,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "prior_confirmed_rate",
+      "group": "history",
+      "type": "float",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "prior_resolve_mean_ms",
+      "group": "history",
+      "type": "float",
+      "min": 0,
+      "max": 60000,
+      "default": 4000,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "prior_resolve_p50_ms",
+      "group": "history",
+      "type": "float",
+      "min": 0,
+      "max": 60000,
+      "default": 4000,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "prior_resolve_p95_ms",
+      "group": "history",
+      "type": "float",
+      "min": 0,
+      "max": 60000,
+      "default": 10000,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "prior_first_audio_p50_ms",
+      "group": "history",
+      "type": "float",
+      "min": 0,
+      "max": 60000,
+      "default": 5000,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "prior_first_audio_p95_ms",
+      "group": "history",
+      "type": "float",
+      "min": 0,
+      "max": 60000,
+      "default": 12000,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "prior_stable_rate",
+      "group": "history",
+      "type": "float",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "prior_transient_error_rate",
+      "group": "history",
+      "type": "float",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "recent_confirmed_rate",
+      "group": "history",
+      "type": "float",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "recent_resolve_mean_ms",
+      "group": "history",
+      "type": "float",
+      "min": 0,
+      "max": 60000,
+      "default": 4000,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "recent_stable_rate",
+      "group": "history",
+      "type": "float",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "prior_quality_mean",
+      "group": "history",
+      "type": "float",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "prior_cpu_ms_mean",
+      "group": "history",
+      "type": "float",
+      "min": 0,
+      "max": 10000,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "prior_ram_mib_mean",
+      "group": "history",
+      "type": "float",
+      "min": 0,
+      "max": 512,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "history_age_seconds",
+      "group": "history",
+      "type": "float",
+      "min": 0,
+      "max": 86400,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "wifi",
+      "group": "network",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "mobile",
+      "group": "network",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "ethernet",
+      "group": "network",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "other_network",
+      "group": "network",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "connected",
+      "group": "network",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "metered",
+      "group": "network",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "rtt_ms",
+      "group": "network",
+      "type": "float",
+      "min": 0,
+      "max": 5000,
+      "default": 500,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "downlink_kbps",
+      "group": "network",
+      "type": "float",
+      "min": 0,
+      "max": 1000000,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "uplink_kbps",
+      "group": "network",
+      "type": "float",
+      "min": 0,
+      "max": 1000000,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "network_recent_change",
+      "group": "network",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "is_innertubex",
+      "group": "provider",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "is_newpipe",
+      "group": "provider",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "is_ytdlpdroid",
+      "group": "provider",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "is_ytdlp_android",
+      "group": "provider",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "is_rustypipe",
+      "group": "provider",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "is_youtube_js",
+      "group": "provider",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "is_youtube_explode",
+      "group": "provider",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "is_kmep",
+      "group": "provider",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "runtime_initialized",
+      "group": "provider",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "format_capability_match",
+      "group": "provider",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "duration_ms",
+      "group": "request",
+      "type": "float",
+      "min": 0,
+      "max": 3600000,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "requested_bitrate_kbps",
+      "group": "request",
+      "type": "float",
+      "min": 0,
+      "max": 2000,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "requested_sample_rate_hz",
+      "group": "request",
+      "type": "float",
+      "min": 0,
+      "max": 192000,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "requested_channels",
+      "group": "request",
+      "type": "float",
+      "min": 0,
+      "max": 8,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "prefer_lossless",
+      "group": "request",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "prefer_opus",
+      "group": "request",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "prefer_aac",
+      "group": "request",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "is_live",
+      "group": "request",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "available_ram_mib",
+      "group": "device",
+      "type": "float",
+      "min": 0,
+      "max": 16384,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "cpu_utilization",
+      "group": "device",
+      "type": "float",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "battery_fraction",
+      "group": "device",
+      "type": "float",
+      "min": 0,
+      "max": 1,
+      "default": 0.5,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "charging",
+      "group": "device",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "thermal_severity",
+      "group": "device",
+      "type": "float",
+      "min": 0,
+      "max": 6,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "cpu_threads_available",
+      "group": "device",
+      "type": "float",
+      "min": 0,
+      "max": 32,
+      "default": 1,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "memory_pressure",
+      "group": "device",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "battery_saver",
+      "group": "device",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "recent_timeouts",
+      "group": "recent_errors",
+      "type": "float",
+      "min": 0,
+      "max": 100,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "recent_http_5xx",
+      "group": "recent_errors",
+      "type": "float",
+      "min": 0,
+      "max": 100,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "recent_rate_limits",
+      "group": "recent_errors",
+      "type": "float",
+      "min": 0,
+      "max": 100,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "recent_access_denials",
+      "group": "recent_errors",
+      "type": "float",
+      "min": 0,
+      "max": 100,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "recent_empty_responses",
+      "group": "recent_errors",
+      "type": "float",
+      "min": 0,
+      "max": 100,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "recent_invalid_formats",
+      "group": "recent_errors",
+      "type": "float",
+      "min": 0,
+      "max": 100,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "recent_decoder_errors",
+      "group": "recent_errors",
+      "type": "float",
+      "min": 0,
+      "max": 100,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "recent_interruptions",
+      "group": "recent_errors",
+      "type": "float",
+      "min": 0,
+      "max": 100,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "preload",
+      "group": "playback",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "foreground_priority",
+      "group": "playback",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "automix",
+      "group": "playback",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    },
+    {
+      "name": "autoplay",
+      "group": "playback",
+      "type": "binary",
+      "min": 0,
+      "max": 1,
+      "default": 0,
+      "normalization": "divide_by_max_clip"
+    }
+  ],
+  "outputs": [
+    {
+      "name": "valid_audio",
+      "scale": 1,
+      "activation": "sigmoid"
+    },
+    {
+      "name": "resolve_latency_ms",
+      "scale": 60000,
+      "activation": "softplus"
+    },
+    {
+      "name": "first_audio_ms",
+      "scale": 60000,
+      "activation": "softplus"
+    },
+    {
+      "name": "stable_playback",
+      "scale": 1,
+      "activation": "sigmoid"
+    },
+    {
+      "name": "quality_normalized",
+      "scale": 1,
+      "activation": "sigmoid"
+    },
+    {
+      "name": "cpu_time_ms",
+      "scale": 10000,
+      "activation": "softplus"
+    },
+    {
+      "name": "ram_delta_mib",
+      "scale": 512,
+      "activation": "softplus"
+    },
+    {
+      "name": "transient_error",
+      "scale": 1,
+      "activation": "sigmoid"
+    }
+  ]
+}

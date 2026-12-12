@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_liked_songs">Unduh lagu yang disukai</string>
+    <string name="download_liked_songs_subtitle">Mengunduh Musik yang Disukai dan setiap lagu yang kamu sukai mulai sekarang</string>
+    <string name="replay_export_fps_30_fixed">30 FPS</string>
+    <string name="replay_export_background_hint">Mengekspor di latar belakang — kamu dapat menutup jendela ini</string>
+    <string name="replay_export_notification_channel">Ekspor video Replay</string>
+    <string name="replay_export_notification_running">Mengekspor video Replay (30 FPS)…</string>
+    <string name="replay_export_notification_done">Video Replay disimpan ke Galeri</string>
+    <string name="replay_export_notification_ready">Video Replay siap dibagikan</string>
+    <string name="replay_export_notification_failed">Tidak dapat mengekspor video Replay</string>
+</resources>

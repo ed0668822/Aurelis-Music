@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_refine_overview">Özet</string>
+    <string name="studio_refine_control">Kontrol</string>
+    <string name="studio_refine_analyzed">Akustik analizi olan parçalar</string>
+    <string name="studio_refine_processing">İşleniyor…</string>
+    <string name="studio_refine_ready">Hazır</string>
+    <string name="studio_refine_verified">Doğrulandı</string>
+    <string name="studio_refine_mix_decisions">AutoMix kararları</string>
+    <string name="studio_refine_process_scope">Uygulama açıldığından beri</string>
+    <string name="studio_refine_recommendations">Öneriler</string>
+    <string name="studio_refine_in_use">Kullanımda</string>
+    <string name="studio_refine_found">Bulundu</string>
+    <string name="studio_refine_no_result">Sonuç yok</string>
+    <string name="studio_refine_acoustic_ranking">Akustik sıralama</string>
+    <string name="studio_refine_activity_scope">Bu cihazda kaydedilen modül sonuçları.</string>
+    <string name="studio_refine_ai_ram">YZ belleği (RAM)</string>
+    <string name="studio_refine_fusion_duration">Fusion Core işlem süresi</string>
+    <string name="studio_refine_last_inference">Son çıkarım</string>
+    <string name="studio_refine_local_learning">Yerel öğrenme</string>
+    <string name="studio_refine_module_experience">Modül deneyimi</string>
+    <string name="studio_refine_package_size">Model boyutu</string>
+    <string name="studio_refine_precision">Sayısal hassasiyet</string>
+    <string name="studio_refine_preferences">Tercihlerin</string>
+    <string name="studio_refine_pretrained">Önceden eğitilmiş bilgi</string>
+    <string name="studio_refine_process_threads">Uygulama iş parçacıkları</string>
+    <string name="studio_refine_ranker">Akustik sıralama modeli</string>
+    <string name="studio_refine_ranker_latency">Sıralama modelinin çıkarım gecikmesi</string>
+    <string name="studio_refine_transition">%1$s → %2$s</string>
+    <string name="studio_refine_slots">%1$s / %2$s</string>
+    <string name="studio_refine_milliseconds">%1$s ms</string>
+    <string name="studio_refine_fallback">Yedek yöntem kullanıldı</string>
+    <string name="studio_refine_preferences_detail">Parçalar için açıkça belirttiğin beğeni ve beğenmeme işaretleri.</string>
+    <string name="studio_refine_acoustic_duration">Akustik analiz süresi</string>
+    <string name="studio_refine_neural_decision">Sinir ağı çıkarımı</string>
+    <string name="studio_refine_conventional">Geleneksel kurallar</string>
+</resources>

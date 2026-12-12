@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_explore">檢視記憶</string>
+    <string name="studio_memory_examples">正樣本 %1$d · 負樣本 %2$d</string>
+    <string name="studio_memory_hours">各時段收聽量</string>
+    <string name="studio_memory_personal">個人資料</string>
+    <string name="studio_memory_age_optional">年齡（選填）</string>
+    <string name="studio_memory_gender_optional">性別（選填）</string>
+    <string name="studio_memory_era">音樂年齡</string>
+    <string name="studio_memory_era_estimate">%1$d 年 · 發行年份中位數 %2$d · %3$d 首有資料的歌曲</string>
+</resources>

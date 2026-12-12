@@ -1,0 +1,20 @@
+<resources>
+    <string name="asi_diagnostics_mode">ローカル診断</string>
+    <string name="asi_diagnostics_off">無効</string>
+    <string name="asi_diagnostics_on">アクティブなプレーヤーを監視中</string>
+    <string name="asi_diagnostics_wait">プレーヤーを待機中</string>
+    <string name="asi_audio_events">音声進行イベント: %1$s</string>
+    <string name="asi_buffer_events">バッファリングイベント: %1$s</string>
+    <string name="asi_error_events">再生エラー: %1$s</string>
+    <string name="asi_session_only">現在のプロセスのみ。プロバイダーやモデルの指標ではありません。</string>
+    <string name="asi_reset_events">カウンターをリセット</string>
+    <string name="asi_neural_unavailable">ニューラルルーティングはモデルとプロバイダーの承認待ちです。</string>
+    <string name="asi_pilot_capture">観測パイロット</string>
+    <string name="asi_pilot_export">ローカルの下書きをエクスポート</string>
+    <string name="asi_pilot_clear">ASI の学習データと下書きを消去</string>
+    <string name="asi_pilot_confirm">この端末の ASI の経験と下書きを消去しますか？</string>
+    <string name="asi_route_stats_title">プロバイダールートのパフォーマンス</string>
+    <string name="asi_route_no_samples">完了した試行はまだありません</string>
+    <string name="asi_route_success_rate">成功した試行: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">レイテンシは指数移動平均（EWMA）であり、次回再生の確定的な予測ではありません。</string>
+</resources>

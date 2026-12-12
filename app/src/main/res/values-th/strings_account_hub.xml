@@ -1,0 +1,16 @@
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+
+<resources>
+    <string name="account_hub_offline_status">ออฟไลน์</string>
+    <string name="account_hub_offline_saved_profile">ออฟไลน์ · โปรไฟล์ที่บันทึก</string>
+    <string name="account_hub_paused_status">หยุดชั่วคราว</string>
+    <string name="account_hub_off_status">ปิด</string>
+    <string name="account_hub_now_broadcasting">กำลังส่งข้อมูล</string>
+    <string name="account_hub_playback_paused">หยุดเล่นชั่วคราว</string>
+    <string name="account_hub_local_only_tag">เฉพาะอุปกรณ์</string>
+    <string name="account_hub_integrations_header">บริการที่เชื่อมต่อ</string>
+    <string name="account_hub_active_count">ใช้งานอยู่ %1$d รายการ</string>
+    <string name="account_hub_premium_audio_short">เสียงพรีเมียม</string>
+    <string name="account_hub_coming_soon_header">หยุดชั่วคราวและเร็วๆ นี้</string>
+    <string name="account_hub_advanced_timing">ตั้งเวลาขั้นสูง</string>
+</resources>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aui2_brain_card_title">Otak AUI 2.0</string>
+    <string name="aui2_brain_models_subtitle">%1$d/%2$d model ONNX siap</string>
+    <string name="aui2_models_count_short">%1$d/%2$d ONNX</string>
+    <string name="aui2_download_badge_pct">%1$d%%</string>
+    <string name="aui2_download_badge_ready">Siap</string>
+    <string name="aui2_download_badge_error">Galat</string>
+    <string name="aui2_download_checking">Memeriksa katalog…</string>
+    <string name="aui2_download_verifying">Memverifikasi SHA-256…</string>
+    <string name="aui2_download_verifying_file">Memverifikasi %1$s…</string>
+    <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
+    <string name="aui2_download_in_progress">Mengunduh model…</string>
+    <string name="aui2_download_pending_note">Unduh model ONNX yang tersisa (termasuk SmolLM2-135M) untuk menjalankan otak otonom secara lokal.</string>
+    <string name="aui2_download_action">Unduh model</string>
+    <string name="aui2_download_retry">Coba lagi</string>
+    <string name="aui2_download_err_unconfigured">Server unduhan model belum dikonfigurasi</string>
+    <string name="aui2_download_err_network">Koneksi gagal saat mengunduh model</string>
+    <string name="aui2_download_err_server">Server model mengembalikan galat</string>
+    <string name="aui2_download_err_integrity">Verifikasi integritas berkas gagal</string>
+    <string name="aui2_download_err_storage">Tidak dapat menyimpan berkas model ke perangkat</string>
+    <string name="aui2_download_err_generic">Unduhan model gagal</string>
+</resources>

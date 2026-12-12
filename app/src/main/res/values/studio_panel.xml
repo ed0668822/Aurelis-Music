@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_panel_tastes">Profile</string>
+    <string name="studio_panel_review_tastes">Review your tastes</string>
+    <string name="studio_panel_open_replay">Open Replay</string>
+    <string name="studio_panel_empty_tastes">Your tastes will appear here as you listen.</string>
+    <string name="studio_panel_active">Personalization is on</string>
+    <string name="studio_panel_paused">Personalization is paused</string>
+    <string name="studio_panel_save_failed">Your tastes could not be saved</string>
+    <string name="studio_panel_intro">Personalize your music suggestions and decide what happens between songs.</string>
+    <string name="studio_panel_view_activity">View activity</string>
+    <string name="studio_panel_preferences">Change preferences</string>
+    <string name="studio_panel_upcoming">Upcoming songs</string>
+    <string name="studio_panel_view_upcoming">View upcoming songs</string>
+    <string name="studio_panel_no_upcoming">No songs have been added automatically yet.</string>
+    <string name="studio_panel_next_song">Next up: %1$s</string>
+    <string name="studio_panel_mixes">Recent mixes</string>
+    <string name="studio_panel_view_mixes">View recent mixes</string>
+    <string name="studio_panel_no_mixes">No completed mixes yet in this session.</string>
+    <string name="studio_panel_mix_pair">Mixed %1$s into %2$s</string>
+    <string name="studio_panel_home">Personalize Home</string>
+    <string name="studio_panel_library">Sort local songs by taste</string>
+    <string name="studio_panel_online">Personalize online discovery</string>
+    <string name="studio_panel_online_note">Use your tastes for online music suggestions and search results.</string>
+    <string name="studio_panel_playback">Playback</string>
+    <string name="studio_panel_continue">Keep playing</string>
+    <string name="studio_panel_queue_tastes">Use my tastes</string>
+    <string name="studio_panel_queue_note">Suggest similar artists and albums for local playback.</string>
+    <string name="studio_panel_mix">Mix songs</string>
+    <string name="studio_panel_clear">Clear saved tastes</string>
+    <string name="studio_panel_clear_confirm">Clear the tastes Aurelis has learned on this device? Your music, favorites and listening history will stay.</string>
+    <string name="studio_panel_cleared">Saved tastes cleared</string>
+    <string name="studio_panel_clear_failed">Could not clear your saved tastes</string>
+    <string name="studio_panel_session">Personalized in this session</string>
+    <string name="studio_panel_animations">Panel animations</string>
+</resources>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_studio_listening_profile">Dinleme profili</string>
+    <string name="intelligence_studio_engine">Motor ve ayarlar</string>
+    <string name="intelligence_studio_engine_status">Motor durumu</string>
+    <string name="intelligence_studio_learning_signals">Öğrenme sinyalleri</string>
+    <string name="intelligence_studio_listening_activity">Dinleme etkinliği</string>
+    <string name="intelligence_studio_activity_summary">%1$d parça · %2$d sanatçı · %3$d oynatma</string>
+    <string name="intelligence_studio_engine_disabled">Model cihazınızda doğrulanana kadar kişiselleştirme kapalı kalır.</string>
+    <string name="intelligence_studio_playback">Oynatma araçları</string>
+    <string name="intelligence_model_card_title">Beta ses modeli</string>
+    <string name="intelligence_model_card_description">İmzalı ses kodlayıcısını indirir. Otomatik olarak etkinleştirilmez.</string>
+    <string name="intelligence_model_metered_title">Bu bağlantıyla indirilsin mi?</string>
+    <string name="intelligence_model_metered_body">Bu bağlantı mobil veri kullanabilir. Beta model yaklaşık 38 MB boyutunda. Wi-Fi bekleyin veya bu bağlantıyla devam edin.</string>
+    <string name="intelligence_model_download_progress">İndiriliyor · %1$d%%</string>
+    <string name="intelligence_model_download_queued">Wi-Fi veya internet bağlantısı bekleniyor</string>
+    <string name="intelligence_model_download_verify">Model doğrulanıyor</string>
+    <string name="intelligence_model_failed_network">Sunucuya ulaşılamadı. Bağlantıyı kontrol edip tekrar deneyin.</string>
+    <string name="intelligence_model_failed_security">Katalog veya dosya doğrulanamadı. Hiçbir şey yüklenmedi.</string>
+    <string name="intelligence_model_failed_storage">Yer açın ve indirmeyi yeniden deneyin.</string>
+    <string name="intelligence_model_failed_empty">Bu uygulamayla uyumlu bir beta model yok.</string>
+    <string name="intelligence_model_failed_generic">İndirme başarısız. Tekrar deneyin.</string>
+</resources>

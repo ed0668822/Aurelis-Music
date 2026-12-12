@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_panel_tastes">내 음악 취향</string>
+    <string name="studio_panel_review_tastes">음악 취향 살펴보기</string>
+    <string name="studio_panel_open_replay">Replay 열기</string>
+    <string name="studio_panel_empty_tastes">음악을 들으면 여기에 내 취향이 표시됩니다.</string>
+    <string name="studio_panel_active">개인 맞춤 설정 켜짐</string>
+    <string name="studio_panel_paused">개인 맞춤 설정 일시 중지</string>
+    <string name="studio_panel_save_failed">음악 취향을 저장하지 못했습니다</string>
+    <string name="studio_panel_intro">음악 추천을 맞춤 설정하고 곡이 바뀌는 방식을 선택하세요.</string>
+    <string name="studio_panel_view_activity">활동 보기</string>
+    <string name="studio_panel_preferences">환경설정 변경</string>
+    <string name="studio_panel_upcoming">다음 곡</string>
+    <string name="studio_panel_view_upcoming">다음 곡 보기</string>
+    <string name="studio_panel_no_upcoming">아직 자동으로 추가된 곡이 없습니다.</string>
+    <string name="studio_panel_next_song">다음 곡: %1$s</string>
+    <string name="studio_panel_mixes">최근 믹스</string>
+    <string name="studio_panel_view_mixes">최근 믹스 보기</string>
+    <string name="studio_panel_no_mixes">이 세션에서 완료된 믹스가 아직 없습니다.</string>
+    <string name="studio_panel_mix_pair">%1$s에서 %2$s로 믹스했어요</string>
+    <string name="studio_panel_home">홈 맞춤 설정</string>
+    <string name="studio_panel_library">기기의 음악을 취향에 따라 정렬</string>
+    <string name="studio_panel_online">온라인 음악 탐색 맞춤 설정</string>
+    <string name="studio_panel_online_note">온라인 음악 추천과 검색 결과에 내 취향을 반영합니다.</string>
+    <string name="studio_panel_playback">재생</string>
+    <string name="studio_panel_continue">계속 재생</string>
+    <string name="studio_panel_queue_tastes">내 취향 반영</string>
+    <string name="studio_panel_queue_note">기기에 저장된 음악을 재생할 때 비슷한 아티스트와 앨범을 추천합니다.</string>
+    <string name="studio_panel_mix">곡 믹스하기</string>
+    <string name="studio_panel_clear">저장된 음악 취향 지우기</string>
+    <string name="studio_panel_clear_confirm">이 기기에서 Aurelis가 학습한 취향을 지울까요? 음악, 즐겨찾기, 재생 기록은 유지됩니다.</string>
+    <string name="studio_panel_cleared">저장된 음악 취향을 지웠습니다</string>
+    <string name="studio_panel_clear_failed">저장된 음악 취향을 지우지 못했습니다</string>
+    <string name="studio_panel_session">이번 세션에서 맞춤 설정된 항목</string>
+    <string name="studio_panel_animations">패널 애니메이션</string>
+</resources>

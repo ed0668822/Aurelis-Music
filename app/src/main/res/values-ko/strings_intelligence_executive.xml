@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_exec_health_score_label">신뢰도</string>
+    <string name="ai_exec_health_optimal">최적</string>
+    <string name="ai_exec_health_good">양호</string>
+    <string name="ai_exec_health_attention">확인 필요</string>
+    <string name="ai_exec_health_paused">일시중지됨</string>
+    <string name="ai_exec_health_idle">활동 대기 중</string>
+    <string name="ai_exec_impact_light">가벼운 부하</string>
+    <string name="ai_exec_impact_moderate">보통 부하</string>
+    <string name="ai_exec_impact_high">높은 부하</string>
+    <string name="ai_exec_impact_measuring">측정 중…</string>
+    <string name="ai_exec_impact_summary_light">휴대폰을 느리게 하지 않고 백그라운드에서 부드럽게 실행 중입니다.</string>
+    <string name="ai_exec_impact_summary_moderate">원활한 재생을 유지하며 음악을 분석하고 있습니다.</string>
+    <string name="ai_exec_impact_summary_high">현재 더 정밀한 오디오 분석을 처리 중입니다.</string>
+    <string name="ai_exec_weekly_hint">요일을 탭하여 활동 보기</string>
+    <string name="ai_exec_weekly_actions">%1$s회 작업</string>
+    <string name="ai_exec_genre_distribution">장르 분포</string>
+    <string name="ai_exec_taste_balance">취향 프로필 구성 요소</string>
+    <string name="ai_exec_taste_liked">좋아요</string>
+    <string name="ai_exec_taste_played">재생됨</string>
+    <string name="ai_exec_taste_skipped">건너뜀</string>
+    <string name="ai_exec_taste_total_tracks">%1$s곡 기억됨</string>
+    <string name="ai_exec_advanced_diagnostics">고급 기술 세부정보</string>
+    <string name="ai_exec_command_badge">AUI 2.0</string>
+    <string name="ai_exec_automix_visual_hint">이전 곡과 다음 곡 사이의 부드러운 볼륨 크로스페이드</string>
+    <string name="ai_exec_automix_outgoing">이전 곡</string>
+    <string name="ai_exec_automix_incoming">다음 곡</string>
+    <string name="ai_exec_local_processing">기기 내 100% 로컬 처리</string>
+    <string name="ai_exec_active_mode_on">ON</string>
+    <string name="ai_exec_active_mode_off">OFF</string>
+    <string name="ai_exec_acoustic_signature">음향 시그니처</string>
+    <string name="ai_exec_learning_pace">학습 속도</string>
+    <string name="ai_exec_top_affinities">주요 선호도</string>
+    <string name="ai_exec_profile_managed_in_accounts">계정에서 관리됨</string>
+    <string name="ai_exec_daily_average">일일 평균: %1$s</string>
+</resources>

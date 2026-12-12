@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compact_explore_featured_for_you">แนะนำตามรสนิยมคุณ · AI</string>
+    <string name="compact_library_playlists_and_likes">เพลย์ลิสต์และเพลงที่ถูกใจ</string>
+    <string name="compact_library_new_short">ใหม่</string>
+    <string name="compact_library_unified_likes">เพลงที่ถูกใจ</string>
+    <string name="compact_library_unified_likes_subtitle">ในเครื่อง + YT Music</string>
+    <string name="compact_library_your_local_music">เพลงในเครื่องของคุณ</string>
+    <string name="compact_library_folders">โฟลเดอร์</string>
+    <string name="compact_search_ai_recommended">แนะนำโดย Aurelis AI</string>
+</resources>

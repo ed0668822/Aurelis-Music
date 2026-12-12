@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English is the fallback for these newly introduced Replay redesign labels until all locale packs are translated. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="replay_activity_kicker">Activity summary</string>
+    <string name="replay_stat_plays">Plays</string>
+    <string name="replay_top_artist_kicker">#1 Artist of the year</string>
+    <string name="replay_year_share_pct">%1$d%% of your year</string>
+    <string name="replay_top_songs_kicker">Top 5 songs</string>
+    <string name="replay_top_songs_headline">The ones you couldn\'t let go.</string>
+    <string name="replay_albums_kicker">Favorite albums</string>
+    <string name="replay_album_number_one">Album #1</string>
+    <string name="replay_genres_kicker">Top genres</string>
+    <string name="replay_genres_headline">Your sonic DNA.</string>
+    <string name="replay_primary_genre_badge">Primary genre</string>
+    <string name="replay_genre_driven_by">Driven by %1$s</string>
+    <string name="replay_genre_number_one">Genre #1</string>
+    <string name="replay_evolution_kicker">Evolution &amp; moments</string>
+    <string name="replay_evolution_peak_headline">Your rhythm peaked in %1$s.</string>
+    <string name="replay_peak_prefix">Peak</string>
+    <string name="replay_favorite_hour">Favorite hour</string>
+    <string name="replay_active_streak">Active streak</string>
+    <string name="replay_ai_badge">Aurelis Intelligence</string>
+    <string name="replay_ai_archetype_kicker">Your musical archetype</string>
+    <string name="replay_ai_archetype_explorer">Sonic Explorer</string>
+    <string name="replay_ai_default_sound">your favorite artists</string>
+    <string name="replay_ai_narrative_peak_bpm">Around %1$s you turn %2$s into your daily ritual, averaging %3$d BPM on Aurelis.</string>
+    <string name="replay_ai_narrative_peak">Around %1$s you turn %2$s into your daily ritual.</string>
+    <string name="replay_ai_narrative_general">Your listening blends %1$s into a signature sound all your own.</string>
+    <string name="replay_ai_telemetry_bpm">AUI 2.0 · %1$d BPM avg · %2$d analyzed tracks</string>
+    <string name="replay_ai_telemetry_tracks">AUI 2.0 · %1$d acoustic tracks analyzed</string>
+    <string name="replay_ai_telemetry_active">AUI 2.0 · On-device intelligence active</string>
+    <string name="replay_ai_telemetry_local">AUI 2.0 · Local listening profile</string>
+    <string name="replay_discoveries_kicker">Discoveries</string>
+    <string name="replay_discoveries_explored">You explored</string>
+    <string name="replay_discoveries_songs_suffix">distinct songs.</string>
+    <string name="replay_key_discovery_badge">Key discovery</string>
+    <string name="replay_new_voices_label">New voices in your library</string>
+    <string name="replay_brand_title">Aurelis Replay</string>
+    <string name="replay_audio_syncing">Syncing your music…</string>
+    <string name="replay_audio_syncing_subtitle">Locking animations to the exact chorus beat</string>
+    <string name="replay_paused_hint">Paused</string>
+    <string name="replay_ai_writing_kicker">Drafting your sonic profile…</string>
+    <string name="replay_ai_live_header">✦ LIVE SYNTHESIS · AUI 2.0</string>
+    <string name="replay_ai_generating_badge">writing…</string>
+    <string name="replay_ai_done_badge">ready ✓</string>
+    <string name="replay_export_fps_60">60 fps Smooth</string>
+    <string name="replay_export_fps_30">30 fps Fast</string>
+    <string name="replay_export_include_audio">Synced AAC audio</string>
+    <string name="replay_export_stage_audio">Mixing chapter audio…</string>
+    <string name="replay_export_stage_video">Rendering %1$d fps video…</string>
+    <string name="replay_export_stage_mux">Finalizing MP4…</string>
+</resources>

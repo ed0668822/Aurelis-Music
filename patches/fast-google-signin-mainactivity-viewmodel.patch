@@ -1,0 +1,177 @@
+diff --git a/app/src/main/java/com/music/aurelis/MainActivity.kt b/app/src/main/java/com/music/aurelis/MainActivity.kt
+--- a/app/src/main/java/com/music/aurelis/MainActivity.kt
++++ b/app/src/main/java/com/music/aurelis/MainActivity.kt
+@@ -5794,19 +5794,28 @@
+                                 googleAccounts.firstOrNull { it.accountId == activeAccountId }?.cookie
+                             } else null,
+                             captureRequest = captureRequest,
++                            autoCapture = mode == WebSessionMode.SIGN_IN,
++                            onAutoCaptureStarted = {
++                                captureFailed = false
++                                confirmingProfile = true
++                            },
+                             onPageReady = { pageReady = it },
+                             onCaptureUnavailable = {
+                                 confirmingProfile = false
+                                 captureFailed = true
+                             },
+                             onCaptured = { session ->
+-                                viewModel.onWebSession(session, mode) { accepted ->
++                                confirmingProfile = true
++                                viewModel.onWebSession(session, mode) { accepted, hasMultipleProfiles ->
+                                     confirmingProfile = false
+                                     if (accepted) {
+                                         webSession = null
+                                         if (mode == WebSessionMode.SIGN_IN) {
+                                             navigator.clear()
+                                             selectedTab = TAB_LIBRARY
++                                            if (hasMultipleProfiles) {
++                                                showAccountSelector = true
++                                            }
+                                         }
+                                     } else {
+                                         captureFailed = true
+diff --git a/app/src/main/java/com/music/aurelis/ui/MainViewModel.kt b/app/src/main/java/com/music/aurelis/ui/MainViewModel.kt
+--- a/app/src/main/java/com/music/aurelis/ui/MainViewModel.kt
++++ b/app/src/main/java/com/music/aurelis/ui/MainViewModel.kt
+@@ -3652,10 +3652,10 @@
+     fun onWebSession(
+         session: CapturedSession,
+         mode: WebSessionMode,
+-        onComplete: (Boolean) -> Unit = {},
++        onComplete: (accepted: Boolean, hasMultipleProfiles: Boolean) -> Unit = { _, _ -> },
+     ) {
+         if (!session.loggedIn) {
+-            onComplete(false)
++            onComplete(false, false)
+             return
+         }
+         val oldAccountId = _activeAccountId.value
+@@ -3676,17 +3676,27 @@
+             )
+             Innertube.selectChannel(session.pageId, session.dataSyncId, session.authUser)
+ 
+-            val account = withTimeoutOrNull(20_000L) {
+-                var result = YtMusicRepository.account()
+-                if (result.isFailure) {
+-                    delay(750L)
+-                    result = YtMusicRepository.account()
++            // Fetch account metadata and all YouTube channels in parallel so
++            // sign-in resolves profiles in a single network round-trip.
++            val (account, detectedChannels) = withTimeoutOrNull(20_000L) {
++                coroutineScope {
++                    val accountDeferred = async {
++                        var result = YtMusicRepository.account()
++                        if (result.isFailure) {
++                            delay(750L)
++                            result = YtMusicRepository.account()
++                        }
++                        result.getOrNull()
++                    }
++                    val channelsDeferred = async {
++                        YtMusicRepository.accountChannels().getOrDefault(emptyList())
++                    }
++                    accountDeferred.await() to channelsDeferred.await()
+                 }
+-                result.getOrNull()
+-            }
++            } ?: (null to emptyList())
+             if (account == null) {
+                 restoreActiveSession(oldAccountId, oldProfileId)
+-                onComplete(false)
++                onComplete(false, false)
+                 return@launch
+             }
+ 
+@@ -3702,7 +3712,7 @@
+             }
+             if (accountId == null) {
+                 restoreActiveSession(oldAccountId, oldProfileId)
+-                onComplete(false)
++                onComplete(false, false)
+                 return@launch
+             }
+             val previous = authStore.sessions.firstOrNull { it.accountId == accountId }
+@@ -3717,18 +3727,45 @@
+                 authUser = session.authUser,
+                 isBrandAccount = session.pageId != null,
+             )
+-            val hasRealIdentity = profile.pageId != null || profile.dataSyncId != null
+-            val profiles = previous?.profiles.orEmpty().filterNot { known ->
+-                known.profileId == profile.profileId ||
+-                    (hasRealIdentity && known.profileId.startsWith("profile:"))
+-            } + profile
++            val detectedProfiles = detectedChannels.map { channel ->
++                YouTubeProfile(
++                    profileId = profileId(channel.pageId, channel.dataSyncId, channel.name),
++                    name = channel.name,
++                    handle = channel.subtitle,
++                    avatar = channel.thumbnailUrl,
++                    pageId = channel.pageId,
++                    dataSyncId = channel.dataSyncId,
++                    authUser = session.authUser,
++                    isBrandAccount = channel.pageId != null,
++                )
++            }
++            val hasRealIdentity = profile.pageId != null || profile.dataSyncId != null || detectedProfiles.isNotEmpty()
++            val mergedProfiles = buildList {
++                previous?.profiles.orEmpty().forEach { known ->
++                    val isStalePlaceholder = hasRealIdentity && known.profileId.startsWith("profile:")
++                    val replacedByNew = known.profileId == profile.profileId ||
++                        detectedProfiles.any { it.profileId == known.profileId }
++                    if (!isStalePlaceholder && !replacedByNew) add(known)
++                }
++                if (detectedProfiles.none { it.profileId == profile.profileId }) {
++                    add(profile)
++                }
++                addAll(detectedProfiles)
++            }
++            val activeProfile = mergedProfiles.firstOrNull { it.profileId == profile.profileId }
++                ?: detectedProfiles.firstOrNull { ch ->
++                    detectedChannels.firstOrNull { it.activeOnWeb }?.let { active ->
++                        ch.profileId == profileId(active.pageId, active.dataSyncId, active.name)
++                    } == true
++                }
++                ?: mergedProfiles.first()
+             val stored = GoogleAccountSession(
+                 accountId = accountId,
+                 cookie = session.cookie,
+                 name = account.name,
+                 email = account.email,
+-                profiles = profiles,
+-                activeProfileId = profile.profileId,
++                profiles = mergedProfiles,
++                activeProfileId = activeProfile.profileId,
+             )
+ 
+             val wasSignedIn = _signedIn.value
+@@ -3737,11 +3774,11 @@
+             authStore.cookie = session.cookie // legacy compatibility only
+             _googleAccounts.value = authStore.sessions
+             _activeAccountId.value = accountId
+-            _activeProfileId.value = profile.profileId
+-            _selectedChannelKey.value = profile.profileId
+-            _selectedChannelName.value = account.name
++            _activeProfileId.value = activeProfile.profileId
++            _selectedChannelKey.value = activeProfile.profileId
++            _selectedChannelName.value = activeProfile.name
+             _account.value = account
+-            _channels.value = emptyList()
++            _channels.value = detectedChannels
+             _signedIn.value = true
+ 
+             // Every resolver verdict and personalised page belongs to the
+@@ -3750,8 +3787,11 @@
+             clearListenerState()
+             _account.value = account
+             reloadForAccount()
+-            loadChannels(force = true)
+-            onComplete(true)
++            if (detectedChannels.isEmpty()) {
++                loadChannels(force = true)
++            }
++            val hasMultipleProfiles = mode == WebSessionMode.SIGN_IN && stored.profiles.size > 1
++            onComplete(true, hasMultipleProfiles)
+         }
+     }
+ 

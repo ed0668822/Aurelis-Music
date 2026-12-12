@@ -1,0 +1,20 @@
+<resources>
+    <string name="asi_diagnostics_mode">Diagnostyka lokalna</string>
+    <string name="asi_diagnostics_off">Wyłączona</string>
+    <string name="asi_diagnostics_on">Obserwacja aktywnego odtwarzacza</string>
+    <string name="asi_diagnostics_wait">Oczekiwanie na odtwarzacz</string>
+    <string name="asi_audio_events">Zdarzenia postępu audio: %1$s</string>
+    <string name="asi_buffer_events">Zdarzenia buforowania: %1$s</string>
+    <string name="asi_error_events">Błędy odtwarzania: %1$s</string>
+    <string name="asi_session_only">Tylko bieżący proces; bez metryk dostawców i modelu.</string>
+    <string name="asi_reset_events">Wyzeruj liczniki</string>
+    <string name="asi_neural_unavailable">Routing neuronowy oczekuje na zatwierdzenie modelu i dostawców.</string>
+    <string name="asi_pilot_capture">Pilotaż obserwacji</string>
+    <string name="asi_pilot_export">Eksportuj lokalny szkic</string>
+    <string name="asi_pilot_clear">Wyczyść dane uczenia i szkice ASI</string>
+    <string name="asi_pilot_confirm">Usunąć doświadczenia i szkice ASI zapisane na tym urządzeniu?</string>
+    <string name="asi_route_stats_title">Wydajność tras dostawców</string>
+    <string name="asi_route_no_samples">Brak ukończonych prób</string>
+    <string name="asi_route_success_rate">Udane próby: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">Opóźnienie to wykładnicza średnia krocząca (EWMA), a nie gwarantowana prognoza następnego odtwarzania.</string>
+</resources>

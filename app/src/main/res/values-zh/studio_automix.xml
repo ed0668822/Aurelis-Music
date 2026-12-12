@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_phase">相位校正</string>
+    <string name="studio_mix_vocal_overlap">人声重叠</string>
+    <string name="studio_mix_learned_fader">已学习的淡入淡出曲线</string>
+</resources>

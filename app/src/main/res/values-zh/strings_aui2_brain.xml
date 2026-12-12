@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aui2_brain_card_title">AUI 2.0 大脑</string>
+    <string name="aui2_brain_models_subtitle">已就绪 %1$d/%2$d 个 ONNX 模型</string>
+    <string name="aui2_models_count_short">%1$d/%2$d ONNX</string>
+    <string name="aui2_download_badge_pct">%1$d%%</string>
+    <string name="aui2_download_badge_ready">就绪</string>
+    <string name="aui2_download_badge_error">错误</string>
+    <string name="aui2_download_checking">正在检查目录…</string>
+    <string name="aui2_download_verifying">正在校验 SHA-256…</string>
+    <string name="aui2_download_verifying_file">正在校验 %1$s…</string>
+    <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
+    <string name="aui2_download_in_progress">正在下载模型…</string>
+    <string name="aui2_download_pending_note">下载剩余的 ONNX 模型（含 SmolLM2-135M）以在本地运行自主大脑。</string>
+    <string name="aui2_download_action">下载模型</string>
+    <string name="aui2_download_retry">重试下载</string>
+    <string name="aui2_download_err_unconfigured">未配置模型下载服务器</string>
+    <string name="aui2_download_err_network">下载模型时网络连接失败</string>
+    <string name="aui2_download_err_server">模型服务器返回错误</string>
+    <string name="aui2_download_err_integrity">下载的文件未通过完整性校验</string>
+    <string name="aui2_download_err_storage">无法将模型保存到设备存储</string>
+    <string name="aui2_download_err_generic">模型下载失败</string>
+</resources>

@@ -1,0 +1,20 @@
+<resources>
+    <string name="asi_diagnostics_mode">本地诊断</string>
+    <string name="asi_diagnostics_off">已禁用</string>
+    <string name="asi_diagnostics_on">正在观察当前播放器</string>
+    <string name="asi_diagnostics_wait">等待播放器</string>
+    <string name="asi_audio_events">音频推进事件：%1$s</string>
+    <string name="asi_buffer_events">缓冲事件：%1$s</string>
+    <string name="asi_error_events">播放错误：%1$s</string>
+    <string name="asi_session_only">仅当前进程；不是提供方或神经模型指标。</string>
+    <string name="asi_reset_events">重置计数器</string>
+    <string name="asi_neural_unavailable">神经路由正在等待模型及提供方批准。</string>
+    <string name="asi_pilot_capture">观测试点</string>
+    <string name="asi_pilot_export">导出本地草稿</string>
+    <string name="asi_pilot_clear">清除 ASI 学习数据和草稿</string>
+    <string name="asi_pilot_confirm">要清除保存在此设备上的 ASI 经验和草稿吗？</string>
+    <string name="asi_route_stats_title">提供商路由性能</string>
+    <string name="asi_route_no_samples">尚无已完成的尝试</string>
+    <string name="asi_route_success_rate">成功尝试次数：%1$s / %2$s</string>
+    <string name="asi_route_ewma_note">延迟是指数加权移动平均值（EWMA），并非对下一次播放的保证预测。</string>
+</resources>

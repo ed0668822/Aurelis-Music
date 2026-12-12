@@ -1,0 +1,9 @@
+<resources>
+    <string name="studio_aip_parameters">พารามิเตอร์ของแพ็กเกจ</string>
+    <string name="studio_aip_experts">ส่วนประกอบที่ตรวจสอบแล้ว %1$d รายการ</string>
+    <string name="studio_aip_bundle_integrity">ความสมบูรณ์ของไฟล์เก็บถาวรที่รวมมา</string>
+    <string name="studio_aip_extraction">การแตกไฟล์ในพื้นที่เก็บข้อมูลส่วนตัว</string>
+    <string name="studio_aip_recovered">กู้คืนการติดตั้งเดิมที่ผ่านการตรวจสอบแล้ว</string>
+    <string name="studio_aip_onnx_session">เซสชัน ONNX</string>
+    <string name="studio_aip_activation">การเปิดใช้งาน</string>
+</resources>

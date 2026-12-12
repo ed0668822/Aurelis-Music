@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <application
+        android:label="Aurelis Music Dev"
+        android:usesCleartextTraffic="true"
+        tools:replace="android:label,android:usesCleartextTraffic" />
+</manifest>

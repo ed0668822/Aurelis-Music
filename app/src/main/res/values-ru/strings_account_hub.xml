@@ -1,0 +1,16 @@
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+
+<resources>
+    <string name="account_hub_offline_status">Офлайн</string>
+    <string name="account_hub_offline_saved_profile">Офлайн · Сохранённый профиль</string>
+    <string name="account_hub_paused_status">На паузе</string>
+    <string name="account_hub_off_status">Выкл.</string>
+    <string name="account_hub_now_broadcasting">Сейчас транслируется</string>
+    <string name="account_hub_playback_paused">Воспроизведение на паузе</string>
+    <string name="account_hub_local_only_tag">Только устройство</string>
+    <string name="account_hub_integrations_header">Подключённые сервисы</string>
+    <string name="account_hub_active_count">%1$d активных</string>
+    <string name="account_hub_premium_audio_short">Премиум-аудио</string>
+    <string name="account_hub_coming_soon_header">На паузе и скоро</string>
+    <string name="account_hub_advanced_timing">Расширенный тайминг</string>
+</resources>

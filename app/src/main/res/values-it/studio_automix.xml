@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_phase">Correzione di fase</string>
+    <string name="studio_mix_vocal_overlap">Sovrapposizione vocale</string>
+    <string name="studio_mix_learned_fader">Curva di dissolvenza appresa</string>
+</resources>

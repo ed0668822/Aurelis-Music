@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aui2_brain_card_title">AUI 2.0 ब्रेन</string>
+    <string name="aui2_brain_models_subtitle">%1$d/%2$d ONNX मॉडल तैयार</string>
+    <string name="aui2_models_count_short">%1$d/%2$d ONNX</string>
+    <string name="aui2_download_badge_pct">%1$d%%</string>
+    <string name="aui2_download_badge_ready">तैयार</string>
+    <string name="aui2_download_badge_error">त्रुटि</string>
+    <string name="aui2_download_checking">कैटलॉग जांचा जा रहा है…</string>
+    <string name="aui2_download_verifying">SHA-256 सत्यापित हो रहा है…</string>
+    <string name="aui2_download_verifying_file">%1$s सत्यापित हो रहा है…</string>
+    <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
+    <string name="aui2_download_in_progress">मॉडल डाउनलोड हो रहे हैं…</string>
+    <string name="aui2_download_pending_note">स्थानीय रूप से स्वायत्त ब्रेन चलाने के लिए शेष ONNX मॉडल (SmolLM2-135M सहित) डाउनलोड करें।</string>
+    <string name="aui2_download_action">मॉडल डाउनलोड करें</string>
+    <string name="aui2_download_retry">पुनः प्रयास करें</string>
+    <string name="aui2_download_err_unconfigured">मॉडल डाउनलोड सर्वर कॉन्फ़िगर नहीं है</string>
+    <string name="aui2_download_err_network">मॉडल डाउनलोड करते समय कनेक्शन विफल रहा</string>
+    <string name="aui2_download_err_server">मॉडल सर्वर ने त्रुटि लौटाई</string>
+    <string name="aui2_download_err_integrity">डाउनलोड की गई फ़ाइल की अखंडता जांच विफल रही</string>
+    <string name="aui2_download_err_storage">डिवाइस स्टोरेज में मॉडल सहेजे नहीं जा सके</string>
+    <string name="aui2_download_err_generic">मॉडल डाउनलोड विफल रहा</string>
+</resources>

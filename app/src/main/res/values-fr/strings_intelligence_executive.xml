@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_exec_health_score_label">Fiabilité</string>
+    <string name="ai_exec_health_optimal">Optimal</string>
+    <string name="ai_exec_health_good">En bonne santé</string>
+    <string name="ai_exec_health_attention">Vérification nécessaire</string>
+    <string name="ai_exec_health_paused">En pause</string>
+    <string name="ai_exec_health_idle">En attente d’activité</string>
+    <string name="ai_exec_impact_light">Impact faible</string>
+    <string name="ai_exec_impact_moderate">Charge modérée</string>
+    <string name="ai_exec_impact_high">Charge élevée</string>
+    <string name="ai_exec_impact_measuring">Mesure en cours…</string>
+    <string name="ai_exec_impact_summary_light">Fonctionne en arrière-plan sans ralentir votre téléphone.</string>
+    <string name="ai_exec_impact_summary_moderate">Analyse la musique tout en maintenant une lecture fluide.</string>
+    <string name="ai_exec_impact_summary_high">Effectue actuellement une analyse audio plus intensive.</string>
+    <string name="ai_exec_weekly_hint">Touchez un jour pour consulter l’activité</string>
+    <string name="ai_exec_weekly_actions">%1$s actions</string>
+    <string name="ai_exec_genre_distribution">Répartition des genres</string>
+    <string name="ai_exec_taste_balance">Les éléments qui composent votre profil musical</string>
+    <string name="ai_exec_taste_liked">Aimés</string>
+    <string name="ai_exec_taste_played">Écoutés</string>
+    <string name="ai_exec_taste_skipped">Ignorés</string>
+    <string name="ai_exec_taste_total_tracks">%1$s mémorisés</string>
+    <string name="ai_exec_advanced_diagnostics">Diagnostics techniques avancés</string>
+    <string name="ai_exec_command_badge">AUI 2.0</string>
+    <string name="ai_exec_automix_visual_hint">Fondu enchaîné fluide du volume entre le morceau sortant et le suivant</string>
+    <string name="ai_exec_automix_outgoing">Sortant</string>
+    <string name="ai_exec_automix_incoming">Entrant</string>
+    <string name="ai_exec_local_processing">Traitement 100% local sur l’appareil</string>
+    <string name="ai_exec_active_mode_on">ON</string>
+    <string name="ai_exec_active_mode_off">OFF</string>
+    <string name="ai_exec_acoustic_signature">Signature acoustique</string>
+    <string name="ai_exec_learning_pace">Rythme d’apprentissage</string>
+    <string name="ai_exec_top_affinities">Affinités principales</string>
+    <string name="ai_exec_profile_managed_in_accounts">Géré dans Comptes</string>
+    <string name="ai_exec_daily_average">Moy. par jour : %1$s</string>
+</resources>

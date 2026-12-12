@@ -1,0 +1,48 @@
+name: ASI bundle experimental model
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/asi-vendor-experimental.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+concurrency:
+  group: asi-vendor-experimental
+  cancel-in-progress: false
+jobs:
+  vendor:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          name: asi-experimental-simulation-only
+          run-id: 47335751404
+          github-token: ${{ github.token }}
+          path: asi-original
+      - name: Verify and compress exact ONNX
+        run: python stream-intelligence/tools/vendor_experimental.py asi-original
+      - name: Persist model in main (no runtime download)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- app/src/main/assets/aurelis_stream_intelligence/asi_lab_fp32.onnx.gz app/src/main/assets/aurelis_stream_intelligence/asi_lab_manifest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "ASI: bundle verified experimental FP32 model"
+            git push origin HEAD:main
+          fi
+      - name: Build Android APK from main with persisted model
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run android.yml --ref main

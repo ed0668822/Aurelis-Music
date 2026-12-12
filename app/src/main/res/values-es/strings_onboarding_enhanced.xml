@@ -1,0 +1,16 @@
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+
+<resources>
+    <string name="onboarding_photo_optional_subtitle">Opcional · Solo se guarda en este dispositivo</string>
+    <string name="onboarding_name_clear">Borrar nombre</string>
+    <string name="onboarding_connect_sync_eyebrow">Con tu cuenta de YouTube Music</string>
+    <string name="onboarding_connect_sync_prefix">Sincroniza </string>
+    <string name="onboarding_connect_sync_albums">tus álbumes guardados</string>
+    <string name="onboarding_connect_sync_likes">tus canciones con Me gusta</string>
+    <string name="onboarding_connect_sync_playlists">tus playlists de YouTube Music</string>
+    <string name="onboarding_connect_sync_history">tu historial y recomendaciones</string>
+    <string name="onboarding_connect_sync_artists">tus artistas y suscripciones</string>
+    <string name="onboarding_connect_sync_static">Sincroniza tus álbumes, Me gusta, playlists e historial.</string>
+    <string name="onboarding_privacy_notice_line1">Aurelis puede enviar diagnósticos técnicos y uso agregado cifrados por TLS (IDs aleatorios).</string>
+    <string name="onboarding_privacy_notice_line2">Sin canciones, búsquedas, historial ni credenciales · Ajustes › Tus datos</string>
+</resources>

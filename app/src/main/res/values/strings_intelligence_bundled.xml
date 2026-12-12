@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_model_bundled_description">The signed Beta audio model is included with the app. No download is required.</string>
+    <string name="intelligence_model_bundled_candidate">Included in this APK · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">Music recommendations from this model are not available yet.</string>
+    <string name="intelligence_dashboard_model_included">Model included</string>
+    <string name="intelligence_dashboard_playback">During playback</string>
+    <string name="intelligence_dashboard_autoplay">Extends the queue. Uses your library for local tracks and related tracks when playing online.</string>
+    <string name="intelligence_dashboard_automix">Blends one track into the next without using the bundled recommendation model.</string>
+    <string name="intelligence_dashboard_mixing">Mixing now</string>
+    <string name="intelligence_dashboard_diagnostics">Model and diagnostics</string>
+    <string name="intelligence_dashboard_integrity">Verified during the build. On-device inference is not yet enabled.</string>
+    <string name="intelligence_dashboard_model_name" translatable="false">Aurelis Fusion Core 2.0 · ONNX FP32</string>
+</resources>

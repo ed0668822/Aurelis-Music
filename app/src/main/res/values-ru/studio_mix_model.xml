@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_live">Микс в реальном времени</string>
+    <string name="studio_mix_preview">Запланированный просмотр</string>
+    <string name="studio_mix_history">Последние пять завершённых миксов · этот сеанс</string>
+    <string name="studio_mix_standard">Стандартный переход</string>
+    <string name="studio_model_integrity">Целостность файла</string>
+    <string name="studio_model_technical">Технические сведения</string>
+    <string name="studio_pause_memory">Нейронное обучение ограничено: мало памяти.</string>
+    <string name="studio_pause_battery">Нейронное обучение ограничено: экономия батареи.</string>
+    <string name="studio_pause_thermal">Нейронное обучение ограничено: высокая температура.</string>
+    <string name="studio_model_conditions">Устройство допускает локальное обучение в зависимости от доступных сигналов.</string>
+    <string name="studio_model_capabilities">Возможности</string>
+    <string name="studio_model_capabilities_note">Локальные предпочтения влияют на рекомендации. Встроенный энкодер отделён от адаптивного обучения.</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_model_cellular_download_title">Download AI models using mobile data?</string>
+    <string name="ai_model_cellular_download_message">The first download uses about 82 MB (78 MiB). Download the missing models now over this metered connection, or wait; Aurelis will download them automatically when an unmetered connection is available.</string>
+    <string name="ai_model_cellular_download_confirm">Download now</string>
+    <string name="ai_model_cellular_download_wifi">Wait for Wi-Fi</string>
+</resources>

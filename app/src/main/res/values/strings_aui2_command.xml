@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: 2026 Aurelis -->
+<!-- SPDX-License-Identifier: LGPL-3.0-or-later -->
+<resources>
+    <string name="aui2_command_title">Aurelis Intelligence</string>
+    <string name="aui2_command_subtitle">Offline natural-language commands for playback, EQ, search, and AutoPlay.</string>
+    <string name="aui2_command_button_cd">Open Aurelis Intelligence commands</string>
+    <string name="aui2_command_placeholder">Try \"bass boost\", \"next track\", or \"shuffle on\"…</string>
+    <string name="aui2_command_send">Run</string>
+    <string name="aui2_command_running">Processing command…</string>
+    <string name="aui2_command_done">Action executed: %1$s</string>
+    <string name="aui2_command_pending">Routed (%1$s) — %2$s</string>
+    <string name="aui2_command_chip_next">Next track</string>
+    <string name="aui2_command_chip_eq">Bass boost EQ</string>
+    <string name="aui2_command_chip_shuffle">Shuffle on</string>
+    <string name="aui2_command_chip_autoplay">Refresh AutoPlay</string>
+    <string name="aui2_command_panel_title">Intelligence Command Bar</string>
+    <string name="aui2_command_panel_note">Send natural commands directly to AUI 2.0 offline tools.</string>
+    <string name="aui2_command_panel_open">Open</string>
+</resources>

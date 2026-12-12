@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_exec_health_score_label">Zuverlässigkeit</string>
+    <string name="ai_exec_health_optimal">Optimal</string>
+    <string name="ai_exec_health_good">Gesund</string>
+    <string name="ai_exec_health_attention">Überprüfung erforderlich</string>
+    <string name="ai_exec_health_paused">Pausiert</string>
+    <string name="ai_exec_health_idle">Wartet auf Aktivität</string>
+    <string name="ai_exec_impact_light">Geringe Auswirkung</string>
+    <string name="ai_exec_impact_moderate">Mittlere Auslastung</string>
+    <string name="ai_exec_impact_high">Hohe Auslastung</string>
+    <string name="ai_exec_impact_measuring">Wird gemessen…</string>
+    <string name="ai_exec_impact_summary_light">Läuft reibungslos im Hintergrund, ohne dein Telefon zu verlangsamen.</string>
+    <string name="ai_exec_impact_summary_moderate">Analysiert Musik aktiv und sorgt gleichzeitig für flüssige Wiedergabe.</string>
+    <string name="ai_exec_impact_summary_high">Führt gerade umfangreichere Audioanalysen durch.</string>
+    <string name="ai_exec_weekly_hint">Tippe auf einen Tag, um die Aktivität anzusehen</string>
+    <string name="ai_exec_weekly_actions">%1$s Aktionen</string>
+    <string name="ai_exec_genre_distribution">Genreverteilung</string>
+    <string name="ai_exec_taste_balance">Woraus dein Geschmacksprofil besteht</string>
+    <string name="ai_exec_taste_liked">Gefällt mir</string>
+    <string name="ai_exec_taste_played">Wiedergegeben</string>
+    <string name="ai_exec_taste_skipped">Übersprungen</string>
+    <string name="ai_exec_taste_total_tracks">%1$s gespeichert</string>
+    <string name="ai_exec_advanced_diagnostics">Erweiterte technische Details</string>
+    <string name="ai_exec_command_badge">AUI 2.0</string>
+    <string name="ai_exec_automix_visual_hint">Sanfte Lautstärkeüberblendung zwischen ausgehendem und eingehendem Titel</string>
+    <string name="ai_exec_automix_outgoing">Ausgehend</string>
+    <string name="ai_exec_automix_incoming">Eingehend</string>
+    <string name="ai_exec_local_processing">100% lokale Verarbeitung auf dem Gerät</string>
+    <string name="ai_exec_active_mode_on">EIN</string>
+    <string name="ai_exec_active_mode_off">AUS</string>
+    <string name="ai_exec_acoustic_signature">Akustische Signatur</string>
+    <string name="ai_exec_learning_pace">Lerntempo</string>
+    <string name="ai_exec_top_affinities">Top-Affinitäten</string>
+    <string name="ai_exec_profile_managed_in_accounts">In Konten verwaltet</string>
+    <string name="ai_exec_daily_average">Tagesdurchschnitt: %1$s</string>
+</resources>

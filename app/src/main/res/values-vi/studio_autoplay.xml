@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_autoplay_local_discovery">Khám phá nhạc trên thiết bị</string>
+    <string name="studio_autoplay_familiar">Quen thuộc</string>
+    <string name="studio_autoplay_balanced">Cân bằng</string>
+    <string name="studio_autoplay_explore">Khám phá</string>
+    <string name="studio_autoplay_same_artist">Cùng nghệ sĩ</string>
+    <string name="studio_autoplay_played_before">Đã phát trước đây</string>
+    <string name="studio_autoplay_similarity">Độ tương đồng âm học %1$s</string>
+</resources>

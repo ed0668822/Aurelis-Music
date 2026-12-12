@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_phase">תיקון מופע</string>
+    <string name="studio_mix_vocal_overlap">חפיפה קולית</string>
+    <string name="studio_mix_learned_fader">עקומת מעבר נלמדת</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_resources">即時資源</string>
+    <string name="studio_reserved_slots">已預留共用運算槽位</string>
+    <string name="studio_process_cpu" formatted="false">應用程式 CPU（單核心 = 100%）</string>
+    <string name="studio_process_ram">應用程式 RAM（PSS）</string>
+    <string name="studio_resource_note">CPU 與 RAM 為整個應用程式的用量，不僅限於 AI。槽位包括本機學習與音訊分析。每 3 秒更新。</string>
+    <string name="studio_mix_idle">沒有進行中的混音</string>
+</resources>

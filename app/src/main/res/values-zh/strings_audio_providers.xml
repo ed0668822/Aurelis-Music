@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="provider_asi_balanced_footer">Aurelis Intelligence 会按音质与延迟动态排序已启用的音频源，并自动跳过不足 30 秒的试听片段。</string>
+    <string name="provider_jiosaavn_subtitle">320 kbps AAC · Aurelis AI 自动匹配</string>
+    <string name="provider_audius_subtitle">320 kbps MP3 · 官方 Open Audio API</string>
+    <string name="provider_soundcloud_subtitle">Opus 与 AAC · 原生解析器</string>
+    <string name="provider_bandcamp_subtitle">独立音乐人与完整曲目 · 原生支持</string>
+    <string name="provider_archive_subtitle">16/24-bit FLAC · 官方 Internet Archive</string>
+    <string name="provider_radio_browser_subtitle">实时 FLAC 与 Hi-Fi 电台 · 官方目录</string>
+    <string name="provider_opensubsonic_setup">可选 · 点击连接 Navidrome、Jellyfin 或 Gonic</string>
+    <string name="provider_opensubsonic_url_description">输入包含凭据的 OpenSubsonic 或 Subsonic 服务器地址（https://user:password@server.example）。将加密保存在本机并默认关闭。</string>
+    <string name="provider_jellyfin_setup">可选 · 点按以连接你的 Jellyfin 服务器</string>
+    <string name="provider_jellyfin_url_description">输入包含凭据（https://user:password@server.example）或 API 密钥（https://apikey@server.example）的 Jellyfin 服务器地址。将加密保存在此设备上，在连接前默认保持关闭。</string>
+</resources>

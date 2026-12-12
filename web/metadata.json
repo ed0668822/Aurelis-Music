@@ -1,0 +1,5 @@
+{
+  "name": "Aurelis Music",
+  "description": "A local-first music player featuring word-synced lyrics, a 7-band & dynamic tone pad equalizer, live audio pipeline inspector, AutoMix, and playlist management.",
+  "requestFramePermissions": []
+}

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_exec_health_score_label">אמינות</string>
+    <string name="ai_exec_health_optimal">מיטבי</string>
+    <string name="ai_exec_health_good">תקין</string>
+    <string name="ai_exec_health_attention">דורש בדיקה</string>
+    <string name="ai_exec_health_paused">מושהה</string>
+    <string name="ai_exec_health_idle">ממתין לפעילות</string>
+    <string name="ai_exec_impact_light">עומס קל</string>
+    <string name="ai_exec_impact_moderate">עומס בינוני</string>
+    <string name="ai_exec_impact_high">עומס גבוה</string>
+    <string name="ai_exec_impact_measuring">מודד…</string>
+    <string name="ai_exec_impact_summary_light">פועל ברקע בצורה חלקה בלי להאט את הטלפון.</string>
+    <string name="ai_exec_impact_summary_moderate">מנתח מוזיקה באופן פעיל תוך שמירה על ניגון חלק.</string>
+    <string name="ai_exec_impact_summary_high">מבצע כעת ניתוח שמע מעמיק יותר.</string>
+    <string name="ai_exec_weekly_hint">הקש על יום כדי לראות פירוט</string>
+    <string name="ai_exec_weekly_actions">%1$s פעולות</string>
+    <string name="ai_exec_genre_distribution">התפלגות ז׳אנרים</string>
+    <string name="ai_exec_taste_balance">על מה מבוסס פרופיל הטעם שלך</string>
+    <string name="ai_exec_taste_liked">אהובים</string>
+    <string name="ai_exec_taste_played">הושמעו</string>
+    <string name="ai_exec_taste_skipped">דולגו</string>
+    <string name="ai_exec_taste_total_tracks">%1$s נשמרו</string>
+    <string name="ai_exec_advanced_diagnostics">פרטים טכניים מתקדמים</string>
+    <string name="ai_exec_command_badge">AUI 2.0</string>
+    <string name="ai_exec_automix_visual_hint">מעבר עוצמה חלק בין השיר היוצא לשיר הנכנס</string>
+    <string name="ai_exec_automix_outgoing">יוצא</string>
+    <string name="ai_exec_automix_incoming">נכנס</string>
+    <string name="ai_exec_local_processing">עיבוד 100% מקומי במכשיר</string>
+    <string name="ai_exec_active_mode_on">פעיל</string>
+    <string name="ai_exec_active_mode_off">כבוי</string>
+    <string name="ai_exec_acoustic_signature">חתימה אקוסטית</string>
+    <string name="ai_exec_learning_pace">קצב הלמידה</string>
+    <string name="ai_exec_top_affinities">התאמות מובילות</string>
+    <string name="ai_exec_profile_managed_in_accounts">מנוהל בחשבונות</string>
+    <string name="ai_exec_daily_average">ממוצע יומי: %1$s</string>
+</resources>

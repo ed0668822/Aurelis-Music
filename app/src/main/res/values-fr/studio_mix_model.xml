@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_live">Mix en direct</string>
+    <string name="studio_mix_preview">Aperçu prévu</string>
+    <string name="studio_mix_history">Cinq derniers mix terminés · cette session</string>
+    <string name="studio_mix_standard">Fondu standard</string>
+    <string name="studio_model_integrity">Intégrité du fichier</string>
+    <string name="studio_model_technical">Détails techniques</string>
+    <string name="studio_pause_memory">Apprentissage neuronal limité : mémoire faible.</string>
+    <string name="studio_pause_battery">Apprentissage neuronal limité : économie de batterie.</string>
+    <string name="studio_pause_thermal">Apprentissage neuronal limité : température élevée.</string>
+    <string name="studio_model_conditions">Appareil compatible avec l’apprentissage local selon les signaux disponibles.</string>
+    <string name="studio_model_capabilities">Fonctionnalités</string>
+    <string name="studio_model_capabilities_note">Les préférences locales guident les recommandations. L’encodeur intégré est distinct de l’apprentissage adaptatif.</string>
+</resources>

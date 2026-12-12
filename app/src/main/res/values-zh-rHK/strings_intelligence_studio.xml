@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_studio_listening_profile">聆聽檔案</string>
+    <string name="intelligence_studio_engine">引擎與設定</string>
+    <string name="intelligence_studio_engine_status">引擎狀態</string>
+    <string name="intelligence_studio_learning_signals">學習訊號</string>
+    <string name="intelligence_studio_listening_activity">聆聽活動</string>
+    <string name="intelligence_studio_activity_summary">%1$d 首歌曲 · %2$d 位藝人 · %3$d 次播放</string>
+    <string name="intelligence_studio_engine_disabled">在此裝置驗證模型之前，個人化功能會保持關閉。</string>
+    <string name="intelligence_studio_playback">播放工具</string>
+    <string name="intelligence_model_card_title">音訊模型測試版</string>
+    <string name="intelligence_model_card_description">下載已簽署的音訊編碼器。不會自動啟用。</string>
+    <string name="intelligence_model_metered_title">要使用目前的連線下載嗎？</string>
+    <string name="intelligence_model_metered_body">此連線可能使用行動數據。測試版模型約為 38 MB。請等待 Wi-Fi 或使用目前的連線繼續。</string>
+    <string name="intelligence_model_download_progress">正在下載 · %1$d%%</string>
+    <string name="intelligence_model_download_queued">正在等待 Wi-Fi 或網路連線</string>
+    <string name="intelligence_model_download_verify">正在驗證模型</string>
+    <string name="intelligence_model_failed_network">無法連線至伺服器。請檢查連線後再試一次。</string>
+    <string name="intelligence_model_failed_security">無法驗證目錄或檔案。未安裝任何內容。</string>
+    <string name="intelligence_model_failed_storage">請釋出儲存空間後重新下載。</string>
+    <string name="intelligence_model_failed_empty">這個應用程式沒有相容的測試版模型。</string>
+    <string name="intelligence_model_failed_generic">下載失敗。請再試一次。</string>
+</resources>

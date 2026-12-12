@@ -1,0 +1,32 @@
+name: ASI isolated module
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'stream-intelligence/**'
+      - 'settings.gradle.kts'
+      - 'docs/asi/**'
+      - '.github/workflows/asi-phase-a.yml'
+  pull_request:
+    paths:
+      - 'stream-intelligence/**'
+      - 'settings.gradle.kts'
+      - 'docs/asi/**'
+      - '.github/workflows/asi-phase-a.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  isolated-module:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
+      - name: Run isolated JVM tests
+        run: bash ./gradlew :stream-intelligence:test --no-daemon

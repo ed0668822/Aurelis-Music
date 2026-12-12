@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_exec_health_score_label">Надёжность</string>
+    <string name="ai_exec_health_optimal">Отлично</string>
+    <string name="ai_exec_health_good">В норме</string>
+    <string name="ai_exec_health_attention">Нужна проверка</string>
+    <string name="ai_exec_health_paused">На паузе</string>
+    <string name="ai_exec_health_idle">Ожидание активности</string>
+    <string name="ai_exec_impact_light">Лёгкая нагрузка</string>
+    <string name="ai_exec_impact_moderate">Умеренная нагрузка</string>
+    <string name="ai_exec_impact_high">Высокая нагрузка</string>
+    <string name="ai_exec_impact_measuring">Измерение…</string>
+    <string name="ai_exec_impact_summary_light">Плавно работает в фоне, не замедляя телефон.</string>
+    <string name="ai_exec_impact_summary_moderate">Анализирует музыку, сохраняя плавное воспроизведение.</string>
+    <string name="ai_exec_impact_summary_high">Сейчас выполняется интенсивный анализ аудио.</string>
+    <string name="ai_exec_weekly_hint">Нажмите на день для подробностей</string>
+    <string name="ai_exec_weekly_actions">%1$s действий</string>
+    <string name="ai_exec_genre_distribution">Распределение жанров</string>
+    <string name="ai_exec_taste_balance">На чём основан ваш музыкальный профиль</string>
+    <string name="ai_exec_taste_liked">Понравилось</string>
+    <string name="ai_exec_taste_played">Прослушано</string>
+    <string name="ai_exec_taste_skipped">Пропущено</string>
+    <string name="ai_exec_taste_total_tracks">Запомнено: %1$s</string>
+    <string name="ai_exec_advanced_diagnostics">Расширенные технические данные</string>
+    <string name="ai_exec_command_badge">AUI 2.0</string>
+    <string name="ai_exec_automix_visual_hint">Плавное перетекание громкости между треками</string>
+    <string name="ai_exec_automix_outgoing">Текущий</string>
+    <string name="ai_exec_automix_incoming">Следующий</string>
+    <string name="ai_exec_local_processing">100% локальная обработка на устройстве</string>
+    <string name="ai_exec_active_mode_on">ВКЛ</string>
+    <string name="ai_exec_active_mode_off">ВЫКЛ</string>
+    <string name="ai_exec_acoustic_signature">Акустическая подпись</string>
+    <string name="ai_exec_learning_pace">Темп обучения</string>
+    <string name="ai_exec_top_affinities">Главные предпочтения</string>
+    <string name="ai_exec_profile_managed_in_accounts">Управляется в Аккаунтах</string>
+    <string name="ai_exec_daily_average">В среднем в день: %1$s</string>
+</resources>

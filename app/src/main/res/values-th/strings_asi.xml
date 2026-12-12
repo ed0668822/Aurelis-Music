@@ -1,0 +1,8 @@
+<resources>
+    <string name="asi_inactive">ไม่ทำงาน — รอการตรวจสอบ</string>
+    <string name="asi_pending_model">โมเดลประสาทยังไม่ได้รับอนุมัติหรือติดตั้ง</string>
+    <string name="asi_no_measurements">ไม่มีสถิติการเล่นหรือทรัพยากรที่วัดได้</string>
+    <string name="asi_providers_count">ผู้ให้บริการ ASI ที่อนุมัติ: %1$d/%2$d</string>
+    <string name="asi_show_details">แสดงรายละเอียด</string>
+    <string name="asi_hide_details">ซ่อนรายละเอียด</string>
+</resources>

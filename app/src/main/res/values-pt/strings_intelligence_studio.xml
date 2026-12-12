@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_studio_listening_profile">Perfil de escuta</string>
+    <string name="intelligence_studio_engine">Motor e definições</string>
+    <string name="intelligence_studio_engine_status">Estado do motor</string>
+    <string name="intelligence_studio_learning_signals">Sinais de aprendizagem</string>
+    <string name="intelligence_studio_listening_activity">Atividade de escuta</string>
+    <string name="intelligence_studio_activity_summary">%1$d faixas · %2$d artistas · %3$d reproduções</string>
+    <string name="intelligence_studio_engine_disabled">A personalização fica desativada até o modelo poder ser validado no dispositivo.</string>
+    <string name="intelligence_studio_playback">Ferramentas de reprodução</string>
+    <string name="intelligence_model_card_title">Modelo de áudio beta</string>
+    <string name="intelligence_model_card_description">Transfere o codificador de áudio assinado. Não é ativado automaticamente.</string>
+    <string name="intelligence_model_metered_title">Transferir com esta ligação?</string>
+    <string name="intelligence_model_metered_body">Esta ligação pode usar dados móveis. O modelo beta ocupa cerca de 38 MB. Aguarde pelo Wi-Fi ou continue com esta ligação.</string>
+    <string name="intelligence_model_download_progress">A transferir · %1$d%%</string>
+    <string name="intelligence_model_download_queued">A aguardar Wi-Fi ou Internet</string>
+    <string name="intelligence_model_download_verify">A verificar o modelo</string>
+    <string name="intelligence_model_failed_network">Não foi possível ligar ao servidor. Verifique a ligação e tente novamente.</string>
+    <string name="intelligence_model_failed_security">Não foi possível verificar o catálogo ou o ficheiro. Não foi instalado nada.</string>
+    <string name="intelligence_model_failed_storage">Liberte espaço e volte a tentar a transferência.</string>
+    <string name="intelligence_model_failed_empty">Não existe um modelo beta compatível com esta aplicação.</string>
+    <string name="intelligence_model_failed_generic">A transferência falhou. Tente novamente.</string>
+</resources>

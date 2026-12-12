@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_resources">Zasoby na żywo</string>
+    <string name="studio_reserved_slots">Zarezerwowane wspólne sloty obliczeń</string>
+    <string name="studio_process_cpu" formatted="false">CPU aplikacji (jeden rdzeń = 100%)</string>
+    <string name="studio_process_ram">RAM aplikacji (PSS)</string>
+    <string name="studio_resource_note">CPU i RAM dotyczą całej aplikacji, nie tylko AI. Sloty obejmują lokalne uczenie i analizę audio. Aktualizacja co 3 sekundy.</string>
+    <string name="studio_mix_idle">Brak trwającego miksu</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_v2_profile">Profil</string>
+    <string name="intelligence_v2_model">Modèle</string>
+    <string name="intelligence_v2_remembered">Titres mémorisés</string>
+    <string name="intelligence_v2_acoustic">Titres analysés</string>
+    <string name="intelligence_v2_examples">Exemples d’entraînement</string>
+    <string name="intelligence_v2_home_runs">Exécutions Accueil</string>
+    <string name="intelligence_v2_autoplay_runs">Exécutions AutoPlay</string>
+    <string name="intelligence_v2_description">Une intelligence musicale qui apprend de vos écoutes.</string>
+    <string name="intelligence_v2_coverage">Couverture acoustique</string>
+    <string name="intelligence_v2_coverage_note">Part des titres mémorisés avec des caractéristiques acoustiques ; ce n’est pas la précision du modèle.</string>
+</resources>

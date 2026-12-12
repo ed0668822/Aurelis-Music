@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_phase">Phasenkorrektur</string>
+    <string name="studio_mix_vocal_overlap">Gesangsüberlappung</string>
+    <string name="studio_mix_learned_fader">Erlernte Überblendkurve</string>
+</resources>

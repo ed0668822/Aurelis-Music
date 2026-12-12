@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aui2_brain_card_title">Cerebro AUI 2.0</string>
+    <string name="aui2_brain_models_subtitle">%1$d/%2$d modelos ONNX listos</string>
+    <string name="aui2_models_count_short">%1$d/%2$d ONNX</string>
+    <string name="aui2_download_badge_pct">%1$d%%</string>
+    <string name="aui2_download_badge_ready">Listo</string>
+    <string name="aui2_download_badge_error">Error</string>
+    <string name="aui2_download_checking">Comprobando catálogo…</string>
+    <string name="aui2_download_verifying">Verificando SHA-256…</string>
+    <string name="aui2_download_verifying_file">Verificando %1$s…</string>
+    <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
+    <string name="aui2_download_in_progress">Descargando modelos…</string>
+    <string name="aui2_download_pending_note">Descarga los modelos ONNX pendientes (incluyendo SmolLM2-135M) para ejecutar el cerebro autónomo de forma local.</string>
+    <string name="aui2_download_action">Descargar modelos</string>
+    <string name="aui2_download_retry">Reintentar descarga</string>
+    <string name="aui2_download_err_unconfigured">El servidor de descarga de modelos no está configurado</string>
+    <string name="aui2_download_err_network">Error de conexión al descargar los modelos</string>
+    <string name="aui2_download_err_server">El servidor de modelos devolvió un error</string>
+    <string name="aui2_download_err_integrity">El archivo descargado no superó la verificación de integridad</string>
+    <string name="aui2_download_err_storage">No se pudieron guardar los modelos en el almacenamiento</string>
+    <string name="aui2_download_err_generic">Error al descargar los modelos</string>
+</resources>

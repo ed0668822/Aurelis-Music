@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_exec_health_score_label">विश्वसनीयता</string>
+    <string name="ai_exec_health_optimal">उत्तम</string>
+    <string name="ai_exec_health_good">स्वस्थ</string>
+    <string name="ai_exec_health_attention">समीक्षा आवश्यक</string>
+    <string name="ai_exec_health_paused">रुका हुआ</string>
+    <string name="ai_exec_health_idle">गतिविधि की प्रतीक्षा</string>
+    <string name="ai_exec_impact_light">हल्का प्रभाव</string>
+    <string name="ai_exec_impact_moderate">मध्यम लोड</string>
+    <string name="ai_exec_impact_high">उच्च लोड</string>
+    <string name="ai_exec_impact_measuring">मापा जा रहा है…</string>
+    <string name="ai_exec_impact_summary_light">आपके फ़ोन को धीमा किए बिना पृष्ठभूमि में सुचारू रूप से चल रहा है।</string>
+    <string name="ai_exec_impact_summary_moderate">प्लेबैक को सुचारू रखते हुए सक्रिय रूप से संगीत का विश्लेषण कर रहा है।</string>
+    <string name="ai_exec_impact_summary_high">अभी अधिक गहन ऑडियो विश्लेषण चल रहा है।</string>
+    <string name="ai_exec_weekly_hint">विवरण देखने के लिए किसी दिन पर टैप करें</string>
+    <string name="ai_exec_weekly_actions">%1$s क्रियाएँ</string>
+    <string name="ai_exec_genre_distribution">शैली वितरण</string>
+    <string name="ai_exec_taste_balance">आपकी संगीत पसंद का आधार</string>
+    <string name="ai_exec_taste_liked">पसंद किए गए</string>
+    <string name="ai_exec_taste_played">चलाए गए</string>
+    <string name="ai_exec_taste_skipped">छोड़े गए</string>
+    <string name="ai_exec_taste_total_tracks">%1$s याद रखे गए</string>
+    <string name="ai_exec_advanced_diagnostics">उन्नत तकनीकी विवरण</string>
+    <string name="ai_exec_command_badge">AUI 2.0</string>
+    <string name="ai_exec_automix_visual_hint">जाने वाले और आने वाले ट्रैक के बीच स्मूथ वॉल्यूम क्रॉसफ़ेड</string>
+    <string name="ai_exec_automix_outgoing">जाने वाला</string>
+    <string name="ai_exec_automix_incoming">आने वाला</string>
+    <string name="ai_exec_local_processing">डिवाइस पर 100% स्थानीय प्रोसेसिंग</string>
+    <string name="ai_exec_active_mode_on">चालू</string>
+    <string name="ai_exec_active_mode_off">बंद</string>
+    <string name="ai_exec_acoustic_signature">ध्वनिक पहचान</string>
+    <string name="ai_exec_learning_pace">सीखने की गति</string>
+    <string name="ai_exec_top_affinities">प्रमुख पसंद</string>
+    <string name="ai_exec_profile_managed_in_accounts">खातों में प्रबंधित</string>
+    <string name="ai_exec_daily_average">दैनिक औसत: %1$s</string>
+</resources>

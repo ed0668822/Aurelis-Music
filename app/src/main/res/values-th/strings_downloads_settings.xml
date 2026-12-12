@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_liked_songs">ดาวน์โหลดเพลงที่ถูกใจ</string>
+    <string name="download_liked_songs_subtitle">ดาวน์โหลดเพลงที่ถูกใจและทุกเพลงที่คุณกดถูกใจนับจากนี้</string>
+    <string name="replay_export_fps_30_fixed">30 FPS</string>
+    <string name="replay_export_background_hint">กำลังส่งออกในพื้นหลัง — คุณสามารถปิดหน้าต่างนี้ได้</string>
+    <string name="replay_export_notification_channel">การส่งออกวิดีโอ Replay</string>
+    <string name="replay_export_notification_running">กำลังส่งออกวิดีโอ Replay (30 FPS)…</string>
+    <string name="replay_export_notification_done">บันทึกวิดีโอ Replay ลงในแกลเลอรีแล้ว</string>
+    <string name="replay_export_notification_ready">วิดีโอ Replay พร้อมแชร์แล้ว</string>
+    <string name="replay_export_notification_failed">ไม่สามารถส่งออกวิดีโอ Replay ได้</string>
+</resources>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_model_bundled_description">Le modèle audio bêta signé est inclus dans l’application. Aucun téléchargement requis.</string>
+    <string name="intelligence_model_bundled_candidate">Inclus dans cet APK · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">Ce modèle ne propose pas encore de recommandations musicales.</string>
+    <string name="intelligence_dashboard_model_included">Modèle inclus</string>
+    <string name="intelligence_dashboard_playback">Pendant la lecture</string>
+    <string name="intelligence_dashboard_autoplay">Prolonge la file avec votre bibliothèque en local et des titres similaires en ligne.</string>
+    <string name="intelligence_dashboard_automix">Enchaîne deux titres sans utiliser le modèle de recommandation inclus.</string>
+    <string name="intelligence_dashboard_mixing">Mixage en cours</string>
+    <string name="intelligence_dashboard_diagnostics">Modèle et diagnostic</string>
+    <string name="intelligence_dashboard_integrity">Vérifié à la compilation. Le modèle ne peut pas encore être exécuté sur cet appareil.</string>
+</resources>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_liked_songs">Tải xuống bài hát đã thích</string>
+    <string name="download_liked_songs_subtitle">Tải xuống Nhạc đã thích và mọi bài hát bạn thích kể từ bây giờ</string>
+    <string name="replay_export_fps_30_fixed">30 FPS</string>
+    <string name="replay_export_background_hint">Đang xuất ở chế độ nền — bạn có thể đóng cửa sổ này</string>
+    <string name="replay_export_notification_channel">Xuất video Replay</string>
+    <string name="replay_export_notification_running">Đang xuất video Replay (30 FPS)…</string>
+    <string name="replay_export_notification_done">Đã lưu video Replay vào Thư viện</string>
+    <string name="replay_export_notification_ready">Video Replay đã sẵn sàng để chia sẻ</string>
+    <string name="replay_export_notification_failed">Không thể xuất video Replay</string>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compact_explore_featured_for_you">Подобрано по вкусу · ИИ</string>
+    <string name="compact_library_playlists_and_likes">Плейлисты и Любимое</string>
+    <string name="compact_library_new_short">Создать</string>
+    <string name="compact_library_unified_likes">Любимые треки</string>
+    <string name="compact_library_unified_likes_subtitle">Локальные + YT Music</string>
+    <string name="compact_library_your_local_music">Локальная музыка</string>
+    <string name="compact_library_folders">Папки</string>
+    <string name="compact_search_ai_recommended">Рекомендации Aurelis ИИ</string>
+</resources>

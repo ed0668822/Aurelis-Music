@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_model_parameters">エンコーダーのパラメーター</string>
+    <string name="studio_model_metrics">RAM、推論レイテンシー、スレッド</string>
+</resources>

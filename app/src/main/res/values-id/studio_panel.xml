@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_panel_tastes">Selera Anda</string>
+    <string name="studio_panel_review_tastes">Tinjau selera Anda</string>
+    <string name="studio_panel_open_replay">Buka Replay</string>
+    <string name="studio_panel_empty_tastes">Selera Anda akan muncul di sini saat Anda mendengarkan musik.</string>
+    <string name="studio_panel_active">Personalisasi aktif</string>
+    <string name="studio_panel_paused">Personalisasi dijeda</string>
+    <string name="studio_panel_save_failed">Selera Anda tidak dapat disimpan</string>
+    <string name="studio_panel_intro">Sesuaikan saran musik dan tentukan apa yang terjadi di antara lagu.</string>
+    <string name="studio_panel_view_activity">Lihat aktivitas</string>
+    <string name="studio_panel_preferences">Ubah preferensi</string>
+    <string name="studio_panel_upcoming">Lagu berikutnya</string>
+    <string name="studio_panel_view_upcoming">Lihat lagu berikutnya</string>
+    <string name="studio_panel_no_upcoming">Belum ada lagu yang ditambahkan secara otomatis.</string>
+    <string name="studio_panel_next_song">Berikutnya: %1$s</string>
+    <string name="studio_panel_mixes">Mix terbaru</string>
+    <string name="studio_panel_view_mixes">Lihat mix terbaru</string>
+    <string name="studio_panel_no_mixes">Belum ada mix yang selesai dalam sesi ini.</string>
+    <string name="studio_panel_mix_pair">Memadukan %1$s dengan %2$s</string>
+    <string name="studio_panel_home">Personalisasi Beranda</string>
+    <string name="studio_panel_library">Urutkan lagu lokal sesuai selera</string>
+    <string name="studio_panel_online">Personalisasi penemuan online</string>
+    <string name="studio_panel_online_note">Gunakan selera Anda untuk saran musik dan hasil pencarian online.</string>
+    <string name="studio_panel_playback">Pemutaran</string>
+    <string name="studio_panel_continue">Lanjutkan pemutaran</string>
+    <string name="studio_panel_queue_tastes">Gunakan selera saya</string>
+    <string name="studio_panel_queue_note">Menyarankan artis dan album serupa saat memutar musik lokal.</string>
+    <string name="studio_panel_mix">Padukan lagu</string>
+    <string name="studio_panel_clear">Hapus selera yang disimpan</string>
+    <string name="studio_panel_clear_confirm">Hapus selera yang dipelajari Aurelis di perangkat ini? Musik, favorit, dan riwayat dengar Anda akan tetap tersimpan.</string>
+    <string name="studio_panel_cleared">Selera yang disimpan telah dihapus</string>
+    <string name="studio_panel_clear_failed">Selera yang disimpan tidak dapat dihapus</string>
+    <string name="studio_panel_session">Dipersonalisasi dalam sesi ini</string>
+    <string name="studio_panel_animations">Animasi panel</string>
+</resources>

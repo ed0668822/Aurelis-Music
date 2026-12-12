@@ -1,0 +1,9 @@
+<resources>
+    <string name="studio_aip_parameters">Tham số của gói</string>
+    <string name="studio_aip_experts">%1$d thành phần đã xác minh</string>
+    <string name="studio_aip_bundle_integrity">Tính toàn vẹn của kho lưu trữ đi kèm</string>
+    <string name="studio_aip_extraction">Giải nén vào bộ nhớ riêng</string>
+    <string name="studio_aip_recovered">Đã khôi phục bản cài đặt đã xác minh trước đó</string>
+    <string name="studio_aip_onnx_session">Phiên ONNX</string>
+    <string name="studio_aip_activation">Kích hoạt</string>
+</resources>

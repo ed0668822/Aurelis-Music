@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_model_bundled_description">서명된 베타 오디오 모델이 앱에 포함되어 있습니다. 다운로드할 필요가 없습니다.</string>
+    <string name="intelligence_model_bundled_candidate">이 APK에 포함됨 · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">이 모델의 음악 추천은 아직 사용할 수 없습니다.</string>
+    <string name="intelligence_dashboard_model_included">모델 포함됨</string>
+    <string name="intelligence_dashboard_playback">재생 중 기능</string>
+    <string name="intelligence_dashboard_autoplay">대기열을 연장합니다. 로컬에서는 내 라이브러리에서, 온라인에서는 관련 곡을 추가합니다.</string>
+    <string name="intelligence_dashboard_automix">포함된 추천 모델을 사용하지 않고 두 곡을 자연스럽게 연결합니다.</string>
+    <string name="intelligence_dashboard_mixing">믹스 중</string>
+    <string name="intelligence_dashboard_diagnostics">모델 및 진단</string>
+    <string name="intelligence_dashboard_integrity">빌드 과정에서 검증되었습니다. 기기 내 추론은 아직 활성화되지 않았습니다.</string>
+</resources>

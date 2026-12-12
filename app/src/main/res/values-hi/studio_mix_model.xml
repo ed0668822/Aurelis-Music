@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_live">लाइव मिक्स</string>
+    <string name="studio_mix_preview">नियोजित पूर्वावलोकन</string>
+    <string name="studio_mix_history">पिछले पाँच पूरे मिक्स · इस सत्र में</string>
+    <string name="studio_mix_standard">सामान्य फेड</string>
+    <string name="studio_model_integrity">फ़ाइल की अखंडता</string>
+    <string name="studio_model_technical">तकनीकी विवरण</string>
+    <string name="studio_pause_memory">न्यूरल सीखना सीमित: कम मेमोरी।</string>
+    <string name="studio_pause_battery">न्यूरल सीखना सीमित: बैटरी सेवर।</string>
+    <string name="studio_pause_thermal">न्यूरल सीखना सीमित: उच्च तापमान।</string>
+    <string name="studio_model_conditions">डिवाइस स्थानीय सीखने की अनुमति देता है; गतिविधि उपलब्ध संकेतों पर निर्भर है।</string>
+    <string name="studio_model_capabilities">क्षमताएँ</string>
+    <string name="studio_model_capabilities_note">स्थानीय पसंद सुझावों का मार्गदर्शन करती है। शामिल एनकोडर अनुकूली सीखने से अलग है।</string>
+</resources>

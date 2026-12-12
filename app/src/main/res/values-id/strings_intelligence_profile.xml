@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_profile_title">Profil musik Anda</string>
+    <string name="intelligence_profile_summary">Lagu yang dipelajari: %1$d</string>
+    <string name="intelligence_profile_private">Disimpan hanya di perangkat ini</string>
+    <string name="intelligence_personalization">Personalisasi</string>
+    <string name="intelligence_advanced_title">Setelan lanjutan</string>
+    <string name="intelligence_profile_ready">Siap</string>
+    <string name="intelligence_profile_albums">Album pilihan</string>
+    <string name="intelligence_profile_updated">Terakhir diperbarui</string>
+    <string name="intelligence_autoplay_title">Putar otomatis</string>
+    <string name="intelligence_library_order">Urutan pustaka cerdas</string>
+    <string name="intelligence_library_order_description">Tampilkan lagu lokal sesuai selera Anda. Urutan pemutaran tetap sama.</string>
+</resources>

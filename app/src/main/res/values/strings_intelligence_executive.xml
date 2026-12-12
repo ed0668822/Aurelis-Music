@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_exec_health_score_label">Reliability</string>
+    <string name="ai_exec_health_optimal">Optimal</string>
+    <string name="ai_exec_health_good">Healthy</string>
+    <string name="ai_exec_health_attention">Needs review</string>
+    <string name="ai_exec_health_paused">Paused</string>
+    <string name="ai_exec_health_idle">Waiting for activity</string>
+    <string name="ai_exec_impact_light">Light impact</string>
+    <string name="ai_exec_impact_moderate">Moderate load</string>
+    <string name="ai_exec_impact_high">High load</string>
+    <string name="ai_exec_impact_measuring">Measuring…</string>
+    <string name="ai_exec_impact_summary_light">Running smoothly in the background without slowing down your phone.</string>
+    <string name="ai_exec_impact_summary_moderate">Actively analyzing music while keeping playback smooth.</string>
+    <string name="ai_exec_impact_summary_high">Processing heavier audio analysis right now.</string>
+    <string name="ai_exec_weekly_hint">Tap a day to inspect activity</string>
+    <string name="ai_exec_weekly_actions">%1$s actions</string>
+    <string name="ai_exec_genre_distribution">Genre distribution</string>
+    <string name="ai_exec_taste_balance">What your taste profile is built on</string>
+    <string name="ai_exec_taste_liked">Liked</string>
+    <string name="ai_exec_taste_played">Played</string>
+    <string name="ai_exec_taste_skipped">Skipped</string>
+    <string name="ai_exec_taste_total_tracks">%1$s remembered</string>
+    <string name="ai_exec_advanced_diagnostics">Advanced technical details</string>
+    <string name="ai_exec_command_badge">AUI 2.0</string>
+    <string name="ai_exec_automix_visual_hint">Smooth volume crossfade between outgoing and incoming tracks</string>
+    <string name="ai_exec_automix_outgoing">Outgoing</string>
+    <string name="ai_exec_automix_incoming">Incoming</string>
+    <string name="ai_exec_local_processing">100% local on-device processing</string>
+    <string name="ai_exec_active_mode_on">ON</string>
+    <string name="ai_exec_active_mode_off">OFF</string>
+    <string name="ai_exec_acoustic_signature">Acoustic signature</string>
+    <string name="ai_exec_learning_pace">Learning pace</string>
+    <string name="ai_exec_top_affinities">Top affinities</string>
+    <string name="ai_exec_profile_managed_in_accounts">Managed in Accounts</string>
+    <string name="ai_exec_daily_average">Daily avg: %1$s</string>
+</resources>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_home_first_steps">เริ่มต้นใช้งาน</string>
+    <string name="studio_home_recent">ความทรงจำที่อัปเดตล่าสุด</string>
+    <string name="studio_home_ranking_pending">นำเข้าโมเดลจัดอันดับตามเสียงจากหน้ารายละเอียดทางเทคนิค คำแนะนำในเครื่องสามารถใช้โปรไฟล์การฟังของคุณได้</string>
+    <string name="studio_home_ranking_installed">ติดตั้งโมเดลจัดอันดับตามเสียงแล้ว โมเดลอาจช่วยค้นหาเพลงที่คล้ายกันเมื่อ Aurelis วิเคราะห์เสียงของเพลง</string>
+    <string name="studio_home_title">สตูดิโอ</string>
+    <string name="studio_home_waiting_for_listens">กำลังรอกิจกรรมการฟัง</string>
+    <string name="studio_home_profile_ready">โปรไฟล์ในเครื่องพร้อมแล้ว</string>
+    <string name="studio_home_storage_notice">Aurelis ไม่สามารถอ่านหรือบันทึกการตั้งค่าการฟังบางส่วนได้ เปิดความเป็นส่วนตัวเพื่อจัดการหน่วยความจำในเครื่อง</string>
+    <string name="studio_home_model_status">ความพร้อมใช้งานของโมเดล</string>
+    <string name="studio_home_view_model">ดูโมเดล</string>
+    <string name="studio_home_build_profile">ฟังเพลงและให้คะแนนเพลงเพื่อเริ่มสร้างโปรไฟล์ในเครื่อง</string>
+    <string name="studio_home_recent_evaluations">การประเมินล่าสุด</string>
+    <string name="studio_home_no_evaluations">ยังไม่มีการประเมินในเซสชันนี้</string>
+    <string name="studio_home_counted_tracks">เพลงในการประเมินนี้: %1$s</string>
+    <string name="studio_home_autoplay_state">การปรับตามความชอบ: %1$s</string>
+</resources>

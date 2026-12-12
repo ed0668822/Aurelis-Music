@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_studio_listening_profile">Profil słuchania</string>
+    <string name="intelligence_studio_engine">Silnik i ustawienia</string>
+    <string name="intelligence_studio_engine_status">Stan silnika</string>
+    <string name="intelligence_studio_learning_signals">Sygnały uczenia</string>
+    <string name="intelligence_studio_listening_activity">Aktywność słuchania</string>
+    <string name="intelligence_studio_activity_summary">Utwory: %1$d · Artyści: %2$d · Odtworzenia: %3$d</string>
+    <string name="intelligence_studio_engine_disabled">Personalizacja pozostanie wyłączona, dopóki nie będzie można zweryfikować modelu na urządzeniu.</string>
+    <string name="intelligence_studio_playback">Narzędzia odtwarzania</string>
+    <string name="intelligence_model_card_title">Model audio w wersji beta</string>
+    <string name="intelligence_model_card_description">Pobiera podpisany koder dźwięku. Nie włącza go automatycznie.</string>
+    <string name="intelligence_model_metered_title">Pobrać przez to połączenie?</string>
+    <string name="intelligence_model_metered_body">To połączenie może korzystać z danych komórkowych. Model beta ma około 38 MB. Poczekaj na Wi-Fi lub kontynuuj przez to połączenie.</string>
+    <string name="intelligence_model_download_progress">Pobieranie · %1$d%%</string>
+    <string name="intelligence_model_download_queued">Oczekiwanie na Wi-Fi lub połączenie z internetem</string>
+    <string name="intelligence_model_download_verify">Weryfikacja modelu</string>
+    <string name="intelligence_model_failed_network">Nie udało się połączyć z serwerem. Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="intelligence_model_failed_security">Nie udało się zweryfikować katalogu lub pliku. Niczego nie zainstalowano.</string>
+    <string name="intelligence_model_failed_storage">Zwolnij miejsce i spróbuj ponownie pobrać model.</string>
+    <string name="intelligence_model_failed_empty">Brak zgodnego modelu beta dla tej aplikacji.</string>
+    <string name="intelligence_model_failed_generic">Pobieranie nie powiodło się. Spróbuj ponownie.</string>
+</resources>

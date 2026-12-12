@@ -1,0 +1,8 @@
+<resources>
+    <string name="asi_lab_model">Eksperymentalny model FP32 — wbudowany kandydat</string>
+    <string name="asi_lab_limit">Trenowany na symulacjach. Wybór dostawców niezatwierdzony.</string>
+    <string name="asi_lab_test">Testuj lokalne wnioskowanie ONNX</string>
+    <string name="asi_lab_testing">Testowanie…</string>
+    <string name="asi_lab_passed">Integralność i wnioskowanie poprawne</string>
+    <string name="asi_lab_failed">Model niedostępny lub błąd wnioskowania</string>
+</resources>

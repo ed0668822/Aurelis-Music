@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_model_cellular_download_title">Scaricare i modelli IA usando i dati mobili?</string>
+    <string name="ai_model_cellular_download_message">Il primo download utilizza circa 82 MB (78 MiB). Puoi scaricare ora i modelli mancanti tramite questa connessione a consumo oppure attendere: Aurelis li scaricherà automaticamente quando sarà disponibile una connessione senza limiti di consumo.</string>
+    <string name="ai_model_cellular_download_confirm">Scarica ora</string>
+    <string name="ai_model_cellular_download_wifi">Attendi il Wi-Fi</string>
+</resources>

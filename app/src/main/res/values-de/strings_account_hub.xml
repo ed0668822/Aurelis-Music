@@ -1,0 +1,16 @@
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+
+<resources>
+    <string name="account_hub_offline_status">Offline</string>
+    <string name="account_hub_offline_saved_profile">Offline · Gespeichertes Profil</string>
+    <string name="account_hub_paused_status">Pausiert</string>
+    <string name="account_hub_off_status">Aus</string>
+    <string name="account_hub_now_broadcasting">Wird übertragen</string>
+    <string name="account_hub_playback_paused">Wiedergabe pausiert</string>
+    <string name="account_hub_local_only_tag">Nur Gerät</string>
+    <string name="account_hub_integrations_header">Verbundene Dienste</string>
+    <string name="account_hub_active_count">%1$d aktiv</string>
+    <string name="account_hub_premium_audio_short">Premium-Audio</string>
+    <string name="account_hub_coming_soon_header">Pausiert &amp; demnächst</string>
+    <string name="account_hub_advanced_timing">Erweitertes Timing</string>
+</resources>

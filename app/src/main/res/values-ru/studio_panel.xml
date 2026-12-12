@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_panel_tastes">Ваши вкусы</string>
+    <string name="studio_panel_review_tastes">Посмотреть свои вкусы</string>
+    <string name="studio_panel_open_replay">Открыть Replay</string>
+    <string name="studio_panel_empty_tastes">Здесь появятся ваши предпочтения по мере прослушивания музыки.</string>
+    <string name="studio_panel_active">Персонализация включена</string>
+    <string name="studio_panel_paused">Персонализация приостановлена</string>
+    <string name="studio_panel_save_failed">Не удалось сохранить ваши предпочтения</string>
+    <string name="studio_panel_intro">Настраивайте музыкальные рекомендации и выбирайте, что происходит между треками.</string>
+    <string name="studio_panel_view_activity">Показать активность</string>
+    <string name="studio_panel_preferences">Изменить настройки</string>
+    <string name="studio_panel_upcoming">Следующие треки</string>
+    <string name="studio_panel_view_upcoming">Посмотреть следующие треки</string>
+    <string name="studio_panel_no_upcoming">Пока ни один трек не добавлен автоматически.</string>
+    <string name="studio_panel_next_song">Далее: %1$s</string>
+    <string name="studio_panel_mixes">Недавние миксы</string>
+    <string name="studio_panel_view_mixes">Посмотреть недавние миксы</string>
+    <string name="studio_panel_no_mixes">В этом сеансе пока нет завершённых миксов.</string>
+    <string name="studio_panel_mix_pair">Переход с %1$s на %2$s</string>
+    <string name="studio_panel_home">Персонализировать главную</string>
+    <string name="studio_panel_library">Сортировать локальную музыку по вкусу</string>
+    <string name="studio_panel_online">Персонализировать поиск музыки в интернете</string>
+    <string name="studio_panel_online_note">Учитывает ваши вкусы при рекомендациях и поиске музыки в интернете.</string>
+    <string name="studio_panel_playback">Воспроизведение</string>
+    <string name="studio_panel_continue">Продолжать воспроизведение</string>
+    <string name="studio_panel_queue_tastes">Учитывать мои вкусы</string>
+    <string name="studio_panel_queue_note">Предлагает похожих исполнителей и альбомы при воспроизведении локальной музыки.</string>
+    <string name="studio_panel_mix">Смешивать треки</string>
+    <string name="studio_panel_clear">Удалить сохранённые предпочтения</string>
+    <string name="studio_panel_clear_confirm">Удалить предпочтения, которые Aurelis изучил на этом устройстве? Ваша музыка, избранное и история прослушивания сохранятся.</string>
+    <string name="studio_panel_cleared">Сохранённые предпочтения удалены</string>
+    <string name="studio_panel_clear_failed">Не удалось удалить сохранённые предпочтения</string>
+    <string name="studio_panel_session">Персонализировано в этом сеансе</string>
+    <string name="studio_panel_animations">Анимации панели</string>
+</resources>

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connection_diagnostics_title">การวินิจฉัยการเชื่อมต่อ</string>
+    <string name="connection_diagnostics_hint">การทดสอบด้วยตนเองบนอุปกรณ์ การทดสอบ Render อาจปลุกเซิร์ฟเวอร์</string>
+    <string name="connection_diagnostics_primary">ทดสอบ Cloudflare</string>
+    <string name="connection_diagnostics_backup">ทดสอบ Render</string>
+    <string name="connection_diagnostics_checking">กำลังตรวจสอบ…</string>
+    <string name="connection_diagnostics_ok">เข้าถึงได้</string>
+    <string name="connection_diagnostics_http">ข้อผิดพลาด HTTP</string>
+    <string name="connection_diagnostics_invalid">การตอบกลับที่ไม่คาดคิด</string>
+    <string name="connection_diagnostics_unknown">ยังไม่ได้ยืนยัน</string>
+    <string name="connection_diagnostics_result">%1$s · %2$d มิลลิวินาที · HTTP %3$s</string>
+    <string name="connection_diagnostics_offline">ไม่มีการเชื่อมต่ออินเทอร์เน็ต</string>
+    <string name="connection_diagnostics_servers_active">เซิร์ฟเวอร์ทำงานอยู่</string>
+    <string name="connection_diagnostics_backup_active">เซิร์ฟเวอร์สำรองทำงานอยู่</string>
+    <string name="connection_diagnostics_error">ข้อผิดพลาดในการเชื่อมต่อ</string>
+    <string name="connection_diagnostics_offline_body">เชื่อมต่ออินเทอร์เน็ตเพื่อตรวจสอบสถานะเซิร์ฟเวอร์และสร้างหรือเข้าร่วมห้อง</string>
+    <string name="listen_together_activity_set_track">เปลี่ยนเพลงแล้ว</string>
+    <string name="listen_together_activity_set_queue">อัปเดตคิวที่แชร์แล้ว</string>
+</resources>

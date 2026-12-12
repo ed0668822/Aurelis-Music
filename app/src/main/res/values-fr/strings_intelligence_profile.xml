@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_profile_title">Votre profil musical</string>
+    <string name="intelligence_profile_summary">Titres appris : %1$d</string>
+    <string name="intelligence_profile_private">Enregistré uniquement sur cet appareil</string>
+    <string name="intelligence_personalization">Personnalisation</string>
+    <string name="intelligence_advanced_title">Paramètres avancés</string>
+    <string name="intelligence_profile_ready">Prêt</string>
+    <string name="intelligence_profile_albums">Albums préférés</string>
+    <string name="intelligence_profile_updated">Dernière mise à jour</string>
+    <string name="intelligence_autoplay_title">Lecture automatique</string>
+    <string name="intelligence_library_order">Tri intelligent de la bibliothèque</string>
+    <string name="intelligence_library_order_description">Affiche les titres locaux selon vos goûts. L’ordre de lecture ne change pas.</string>
+</resources>

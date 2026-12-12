@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_profile_title">你的音樂檔案</string>
+    <string name="intelligence_profile_summary">已學習的歌曲：%1$d</string>
+    <string name="intelligence_profile_private">僅儲存在此裝置上</string>
+    <string name="intelligence_personalization">個人化</string>
+    <string name="intelligence_advanced_title">進階設定</string>
+    <string name="intelligence_profile_ready">就緒</string>
+    <string name="intelligence_profile_albums">偏好的專輯</string>
+    <string name="intelligence_profile_updated">最後更新</string>
+    <string name="intelligence_autoplay_title">自動播放</string>
+    <string name="intelligence_library_order">智慧排序音樂庫</string>
+    <string name="intelligence_library_order_description">依照你的喜好顯示本機歌曲，不改變播放順序。</string>
+</resources>

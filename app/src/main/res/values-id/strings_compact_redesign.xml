@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compact_explore_featured_for_you">Pilihan sesuai seleramu · AI</string>
+    <string name="compact_library_playlists_and_likes">Playlist &amp; Disukai</string>
+    <string name="compact_library_new_short">Baru</string>
+    <string name="compact_library_unified_likes">Lagu Disukai</string>
+    <string name="compact_library_unified_likes_subtitle">Lokal + YT Music</string>
+    <string name="compact_library_your_local_music">Musik lokalmu</string>
+    <string name="compact_library_folders">Folder</string>
+    <string name="compact_search_ai_recommended">Direkomendasikan Aurelis AI</string>
+</resources>

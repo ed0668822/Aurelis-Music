@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_resources">Ресурсы в реальном времени</string>
+    <string name="studio_reserved_slots">Зарезервированные общие вычислительные слоты</string>
+    <string name="studio_process_cpu" formatted="false">CPU приложения (одно ядро = 100%)</string>
+    <string name="studio_process_ram">RAM приложения (PSS)</string>
+    <string name="studio_resource_note">CPU и RAM относятся ко всему приложению, не только к ИИ. Слоты включают локальное обучение и анализ аудио. Обновление каждые 3 секунды.</string>
+    <string name="studio_mix_idle">Нет активного микса</string>
+</resources>

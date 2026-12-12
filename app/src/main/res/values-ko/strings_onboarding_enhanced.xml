@@ -1,0 +1,16 @@
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+
+<resources>
+    <string name="onboarding_photo_optional_subtitle">선택 사항 · 이 기기에만 저장됩니다</string>
+    <string name="onboarding_name_clear">이름 지우기</string>
+    <string name="onboarding_connect_sync_eyebrow">YouTube Music 계정으로 연결</string>
+    <string name="onboarding_connect_sync_prefix">동기화: </string>
+    <string name="onboarding_connect_sync_albums">저장한 앨범</string>
+    <string name="onboarding_connect_sync_likes">좋아요 표시한 노래</string>
+    <string name="onboarding_connect_sync_playlists">YouTube Music 재생목록</string>
+    <string name="onboarding_connect_sync_history">감상 기록 및 추천</string>
+    <string name="onboarding_connect_sync_artists">아티스트 및 구독</string>
+    <string name="onboarding_connect_sync_static">앨범, 좋아요, 재생목록 및 감상 기록을 동기화합니다.</string>
+    <string name="onboarding_privacy_notice_line1">Aurelis는 TLS 암호화된 임의 ID로 기술 진단 및 집계 활동을 전송할 수 있습니다.</string>
+    <string name="onboarding_privacy_notice_line2">노래, 검색, 기록, 자격 증명은 수집하지 않음 · 설정 › 내 데이터</string>
+</resources>

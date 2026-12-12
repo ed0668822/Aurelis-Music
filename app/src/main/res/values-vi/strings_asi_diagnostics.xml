@@ -1,0 +1,20 @@
+<resources>
+    <string name="asi_diagnostics_mode">Chẩn đoán cục bộ</string>
+    <string name="asi_diagnostics_off">Đã tắt</string>
+    <string name="asi_diagnostics_on">Đang theo dõi trình phát hoạt động</string>
+    <string name="asi_diagnostics_wait">Đang chờ trình phát</string>
+    <string name="asi_audio_events">Sự kiện tiến triển âm thanh: %1$s</string>
+    <string name="asi_buffer_events">Sự kiện bộ đệm: %1$s</string>
+    <string name="asi_error_events">Lỗi phát: %1$s</string>
+    <string name="asi_session_only">Chỉ tiến trình hiện tại; không phải chỉ số mô hình hoặc nhà cung cấp.</string>
+    <string name="asi_reset_events">Đặt lại bộ đếm</string>
+    <string name="asi_neural_unavailable">Định tuyến nơ-ron đang chờ phê duyệt mô hình và nhà cung cấp.</string>
+    <string name="asi_pilot_capture">Thí điểm thu thập quan sát</string>
+    <string name="asi_pilot_export">Xuất bản nháp cục bộ</string>
+    <string name="asi_pilot_clear">Xóa dữ liệu học và bản nháp ASI</string>
+    <string name="asi_pilot_confirm">Xóa trải nghiệm và bản nháp ASI được lưu trên thiết bị này?</string>
+    <string name="asi_route_stats_title">Hiệu suất tuyến nhà cung cấp</string>
+    <string name="asi_route_no_samples">Chưa có lần thử nào hoàn tất</string>
+    <string name="asi_route_success_rate">Số lần thử thành công: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">Độ trễ là trung bình trượt hàm mũ (EWMA), không phải dự đoán được đảm bảo cho lần phát tiếp theo.</string>
+</resources>

@@ -1,0 +1,295 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+
+<resources>
+    <string name="analysis_complete">analizada</string>
+    <string name="analysis_in_progress">analizando…</string>
+    <string name="analysis_refining">analizada, ajustando…</string>
+    <string name="audio_output">Salida de audio</string>
+    <string name="audio_output_playing">Reproduciendo aquí</string>
+    <string name="audio_pipeline">Procesamiento de audio</string>
+    <string name="automix_analysis_status">Automix · canción actual: %1$s · siguiente: %2$s</string>
+    <string name="automix_not_supported_video">Automix no es compatible con canciones en formato de vídeo</string>
+    <string name="automix_stopped_in_party">Automix: detenido en Escuchar juntos</string>
+    <string name="autoplay">Reproducción automática</string>
+    <string name="autoplay_empty_description">Seguirá reproduciéndose música similar</string>
+    <string name="autoplay_off">AutoPlay desactivado</string>
+    <string name="autoplay_on">AutoPlay activado</string>
+    <string name="autoplay_queue_description">Música similar elegida para reproducirse a continuación</string>
+    <string name="bit_depth">%1$d bits</string>
+    <string name="cancel">Cancelar</string>
+    <string name="cast">Cast</string>
+    <string name="cast_casting">Transmitiendo</string>
+    <string name="cast_connecting">Conectando…</string>
+    <string name="cast_row_subtitle">Altavoces Chromecast y Google Cast</string>
+    <string name="channel_count">%1$d canales</string>
+    <string name="choose_lyrics_provider">Elegir proveedor de letras</string>
+    <string name="clear">Borrar</string>
+    <string name="close_lyrics">Cerrar letra</string>
+    <string name="data_saver">Ahorro de datos</string>
+    <string name="decrease_lyrics_offset">Reducir el desfase de la letra</string>
+    <string name="downgraded_from">↓ desde %1$s</string>
+    <string name="drag_to_reorder">Arrastrar para reordenar</string>
+    <string name="failed">Error</string>
+    <string name="hi_res_lossless">Audio sin pérdida de alta resolución</string>
+    <string name="high_quality">Alta calidad</string>
+    <string name="high_quality_upgrading">Alta calidad, mejorando</string>
+    <string name="increase_lyrics_offset">Aumentar el desfase de la letra</string>
+    <string name="instrumental">Instrumental</string>
+    <string name="like">Me gusta</string>
+    <string name="listen_together">Escuchar juntos</string>
+    <string name="listen_together_away">Ausente — su plaza está reservada</string>
+    <string name="listen_together_host">Anfitrión</string>
+    <string name="listen_together_in_party">En una fiesta · %1$s</string>
+    <string name="listen_together_jam">Jam de %1$s</string>
+    <string name="listen_together_jam_unnamed">Escuchando juntos</string>
+    <string name="listen_together_manage">Administrar</string>
+    <string name="listen_together_open">Escuchar juntos</string>
+    <string name="listen_together_open_count">Escuchando juntos · %1$d</string>
+    <string name="listen_together_you">Tú</string>
+    <string name="mixing">Mezclando</string>
+    <string name="lossless">Sin pérdida</string>
+    <string name="lyrics_already_in_language">Esta letra ya está en %1$s</string>
+    <string name="lyrics_already_romanized">Esta letra ya usa caracteres latinos</string>
+    <string name="lyrics_by">Letra de %1$s</string>
+    <string-array name="lyrics_intro_lines">
+        <item>Entra el ritmo</item>
+        <item>Empieza la canción</item>
+        <item>Tomando impulso</item>
+        <item>Creando el ambiente</item>
+        <item>Primero el bajo, luego la voz</item>
+        <item>Espera un momento</item>
+        <item>Siente cómo crece</item>
+        <item>Por ahora, solo el ritmo</item>
+        <item>Ya viene el estribillo</item>
+        <item>Deja que respire</item>
+        <item>Entra la voz</item>
+        <item>Suenan las primeras notas</item>
+    </string-array>
+    <string-array name="lyrics_loading_lines">
+        <item>Buscando la letra</item>
+        <item>Encontrando las palabras</item>
+        <item>Buscando los versos</item>
+        <item>Cargando la letra</item>
+        <item>Consultando la letra</item>
+        <item>Buscando en el cancionero</item>
+        <item>Sincronizando la letra</item>
+        <item>Las palabras están en camino</item>
+        <item>Consultando los archivos</item>
+        <item>Buscando las palabras correctas</item>
+        <item>La letra está tomando forma</item>
+        <item>La letra está casi lista</item>
+    </string-array>
+    <string name="lyrics_not_available">Letra no disponible</string>
+    <string name="lyrics_offset">Desfase de la letra</string>
+    <string name="lyrics_offset_description">Los valores positivos muestran la letra más tarde</string>
+    <string name="lyrics_offset_reset">Restablecer</string>
+    <string name="lyrics_provider_current">Proveedor actual</string>
+    <string name="lyrics_provider_fetching">Obteniendo letra…</string>
+    <string name="lyrics_provider_found">Letra encontrada · Toca para usarla</string>
+    <string name="lyrics_provider_not_fetched">Toca para obtener</string>
+    <string name="lyrics_provider_not_found">No se encontró la letra</string>
+    <string name="lyrics_romanization_unavailable">La romanización no está disponible para esta letra</string>
+    <string name="lyrics_romanized">Pronunciación romanizada</string>
+    <string name="lyrics_saved_with_download">Letra guardada con esta descarga</string>
+    <string name="lyrics_share_preview">Vista previa</string>
+    <string name="lyrics_translated_to">Traducida al %1$s</string>
+    <string name="lyrics_translation_unavailable">La traducción no está disponible ahora</string>
+    <string name="medium_quality">Calidad media</string>
+    <string name="mono">Mono</string>
+    <string name="more">Más</string>
+    <string name="next_from">A continuación de: %1$s</string>
+    <string name="next_in_queue">Siguiente en la cola</string>
+    <string name="no_lyrics_for_track">No hay letra para esta canción</string>
+    <string name="no_lyrics_found">No se encontró la letra</string>
+    <string name="now_playing">Reproduciendo</string>
+    <string name="open_lyrics">Letra</string>
+    <string name="pause">Pausar</string>
+    <string name="play">Reproducir</string>
+    <string name="played_by">Reproducido por %1$s</string>
+    <string name="playing_from">Reproduciendo desde %1$s</string>
+    <string name="playing_radio">Reproduciendo radio %1$s</string>
+    <string name="queue">Cola</string>
+    <string name="remove_from_liked">Quitar de canciones favoritas</string>
+    <string name="remove_from_queue">Quitar de la cola</string>
+    <string name="repeat_all">Repetir todo</string>
+    <string name="repeat_off">Repetición desactivada</string>
+    <string name="repeat_one">Repetir una canción</string>
+    <string name="romanize_lyrics">Romanizar letra</string>
+    <string name="romanizing_lyrics">Romanizando letra…</string>
+    <string name="show_original_lyrics">Mostrar letra original</string>
+    <string name="shuffle_off">Orden aleatorio desactivado</string>
+    <string name="shuffle_on">Orden aleatorio activado</string>
+    <string name="stereo">Estéreo</string>
+    <string name="translate_lyrics">Traducir letra</string>
+    <string name="translating_lyrics_to">Traduciendo al %1$s…</string>
+    <string name="up_next">A continuación</string>
+    <string name="upgrading_quality">Solicitando Audio</string>
+    <string name="waiting">en espera</string>
+    <string name="widget_next">Siguiente</string>
+    <string name="widget_previous">Anterior</string>
+    <string name="wired_headphones">Auriculares con cable</string>
+    <string name="usb_audio">Audio USB</string>
+    <string name="hdmi_output">Salida HDMI</string>
+    <string name="personal_phone">Teléfono de %1$s</string>
+    <string name="this_phone">Este teléfono</string>
+    <string name="albums">Álbumes</string>
+    <string name="artists">Artistas</string>
+    <string name="card_plays_format">%1$s reproducciones</string>
+    <string name="card_songs_format">%1$s canciones</string>
+    <string name="card_views_format">%1$s vistas</string>
+    <string name="clear_search">Borrar búsqueda</string>
+    <string name="downloaded">Descargada</string>
+    <string name="explore">Explorar</string>
+    <string name="library">Biblioteca</string>
+    <string name="library_sign_in_description">Inicia sesión en tu cuenta de Google para ver tus canciones favoritas, playlists e historial de YouTube Music.</string>
+    <string name="new_playlist">Nueva lista</string>
+    <string name="on_device">En el dispositivo</string>
+    <string name="personalized_recommendations">Recibe recomendaciones personalizadas</string>
+    <string name="pinned">Fijado</string>
+    <string name="play_next">Reproducir después</string>
+    <string name="playlist">lista de reproducción</string>
+    <string name="playlist_action">Lista de reproducción</string>
+    <string name="playlists">Listas de reproducción</string>
+    <string name="recent_search_edit">Editar “%1$s”</string>
+    <string name="recent_search_remove">Quitar “%1$s” de las búsquedas recientes</string>
+    <string name="recent_searches">Búsquedas recientes</string>
+    <string name="replay_subtitle">Tus canciones, artistas, álbumes y géneros principales</string>
+    <string name="retry">Reintentar</string>
+    <string name="saved_to_youtube_music">Guardada en YouTube Music</string>
+    <string name="search">Buscar</string>
+    <string name="search_empty">Busca millones de canciones en YouTube Music.</string>
+    <string name="search_hint">Artistas, canciones, letras y más</string>
+    <string name="selected">Seleccionado</string>
+    <string name="share">Compartir</string>
+    <string name="shelf_artists_on_the_rise">Artistas en ascenso</string>
+    <string name="shelf_chart">Lista de éxitos</string>
+    <string name="shelf_charts">Listas de éxitos</string>
+    <string name="shelf_concerts">Conciertos</string>
+    <string name="shelf_featured_playlists_for_you">Listas destacadas para ti</string>
+    <string name="shelf_for_you">Para ti</string>
+    <string name="shelf_forgotten_favorites">Favoritos olvidados</string>
+    <string name="shelf_from_the_community">De la comunidad</string>
+    <string name="shelf_from_your_library">De tu biblioteca</string>
+    <string name="shelf_hits_today">Éxitos de hoy</string>
+    <string name="shelf_listen_again">Escuchar de nuevo</string>
+    <string name="shelf_mixed_for_you">Mixes para ti</string>
+    <string name="shelf_new_releases">Novedades</string>
+    <string name="shelf_quick_picks">Selección rápida</string>
+    <string name="shelf_recents">Recientes</string>
+    <string name="shelf_recommended_music_videos">Vídeos musicales recomendados</string>
+    <string name="shelf_shorts">Videos cortos</string>
+    <string name="shelf_similar_to">Similar a %1$s</string>
+    <string name="shelf_single">Sencillo</string>
+    <string name="shelf_song_item">Canción</string>
+    <string name="shelf_top_music_videos">Vídeos musicales principales</string>
+    <string name="shelf_top_tunes_right_now">Temas del momento</string>
+    <string name="shelf_trending">Tendencias</string>
+    <string name="shelf_trending_community_playlists">Listas populares de la comunidad</string>
+    <string name="shelf_youtube_charts">Listas de YouTube</string>
+    <string name="show_all">Ver todo</string>
+    <string name="sign_in">Iniciar sesión</string>
+    <string name="sign_in_youtube_music">Iniciar sesión en YouTube Music</string>
+    <string name="subscriptions">Suscripciones</string>
+    <string name="your_replay">Tu Replay</string>
+    <string name="your_listening_experience">Tu experiencia musical</string>
+    <string name="default_replay_holder">Oyente de Aurelis</string>
+    <string name="member_since">Miembro desde</string>
+    <string name="import_spotify">Importar de Spotify</string>
+    <string name="import_spotify_subtitle">Desde un enlace de playlist</string>
+    <string name="search_library_empty">Busca las canciones de tu carpeta de Música local.</string>
+    <string name="search_library_hint">Canciones, artistas y álbumes</string>
+    <string name="search_library_no_results">Nada en Música local coincide con “%1$s”.</string>
+    <string name="best_part">Mejor parte</string>
+    <string name="mixes_none">Todavía no hay mezclas. Sigue escuchando y YouTube Music preparará algunas para ti.</string>
+    <string name="mixes_yours">Tus mezclas</string>
+
+    <!-- Added translations for previously missing shared UI resources. -->
+    <string name="watch_output">Reloj</string>
+    <string name="watch_output_subtitle">Reproduce música en el altavoz o los auriculares de tu reloj</string>
+    <string name="previously_played">Reproducido anteriormente</string>
+    <string name="search_addons_hint">Buscar en tus complementos</string>
+    <string name="search_addons_empty">Busca en todos los complementos habilitados a la vez. Las canciones se reproducen directamente desde el complemento.</string>
+    <string name="search_addons_no_results">Ningún complemento tiene “%1$s”.</string>
+    <string name="sign_in_with_google">Iniciar sesión con Google</string>
+    <string name="top_picks_for_you">Recomendaciones para ti</string>
+    <string name="top_pick_made_for_you">Hecho para ti</string>
+    <string name="top_pick_album">Álbum</string>
+    <string name="top_pick_mood_for_you">Música para tu estado de ánimo</string>
+    <string name="top_pick_featuring">Con %1$s</string>
+    <string name="top_pick_and_similar">%1$s y artistas similares</string>
+    <string name="top_pick_named_station">Emisora de %1$s</string>
+    <string name="top_pick_your_station">Tu emisora</string>
+    <string name="top_pick_discovery_station">Emisora de descubrimiento</string>
+    <string name="top_pick_new_from">Novedades de %1$s</string>
+    <string name="mood_energy">Energía</string>
+    <string name="mood_energy_line">Canciones llenas de energía para mantenerte en movimiento.</string>
+    <string name="mood_relax">Relajación</string>
+    <string name="mood_relax_line">Sonidos suaves y relajantes para bajar el ritmo.</string>
+    <string name="mood_feeling_blue">Melancolía</string>
+    <string name="mood_feeling_blue_line">Canciones tristes para cuando las necesites.</string>
+    <string name="mood_feel_good">Buen ánimo</string>
+    <string name="mood_feel_good_line">Canciones alegres y animadas para mejorar tu día.</string>
+    <string name="mood_focus">Concentración</string>
+    <string name="mood_focus_line">Música constante para ayudarte a concentrarte.</string>
+    <string name="mood_heartbreak">Desamor</string>
+    <string name="mood_heartbreak_line">Canciones de ruptura para desahogarte.</string>
+    <string name="mood_love">Amor</string>
+    <string name="mood_love_line">Canciones románticas para cada momento.</string>
+    <string name="find_your_mood">Encuentra tu estado de ánimo</string>
+    <string name="mood_after_hours">Trasnochando</string>
+    <string name="mood_after_hours_line">Ritmos nocturnos para cuando la ciudad se queda en silencio.</string>
+    <string name="mood_alone_time">Tiempo a solas</string>
+    <string name="mood_alone_time_line">Canciones tranquilas para disfrutar de tu tiempo.</string>
+    <string name="mood_chill">Tranquilidad</string>
+    <string name="mood_chill_line">Sonidos relajados para tomarte las cosas con calma.</string>
+    <string name="mood_commuting">De camino</string>
+    <string name="mood_commuting_line">La banda sonora ideal para tus viajes.</string>
+    <string name="mood_eating_cooking">Comer y cocinar</string>
+    <string name="mood_eating_cooking_line">Música cálida y agradable para la cocina y la mesa.</string>
+    <string name="mood_evening">Atardecer</string>
+    <string name="mood_evening_line">Canciones suaves para terminar el día.</string>
+    <string name="mood_fitness">Ejercicio</string>
+    <string name="mood_fitness_line">Canciones intensas para superar tus límites.</string>
+    <string name="mood_gaming">Videojuegos</string>
+    <string name="mood_gaming_line">Bandas sonoras para subir de nivel.</string>
+    <string name="mood_home">En casa</string>
+    <string name="mood_home_line">Música tranquila para disfrutar de un día en casa.</string>
+    <string name="mood_morning">Mañana</string>
+    <string name="mood_morning_line">Canciones alegres para empezar bien el día.</string>
+    <string name="mood_motivation">Motivación</string>
+    <string name="mood_motivation_line">Himnos musicales para levantarte y seguir adelante.</string>
+    <string name="mood_outdoors">Al aire libre</string>
+    <string name="mood_outdoors_line">Música para disfrutar del aire fresco y los caminos abiertos.</string>
+    <string name="mood_party">Fiesta</string>
+    <string name="mood_party_line">Éxitos que animarán la fiesta toda la noche.</string>
+    <string name="mood_sleep">Dormir</string>
+    <string name="mood_sleep_line">Sonidos suaves y relajantes para conciliar el sueño.</string>
+    <string name="mood_social">Con amigos</string>
+    <string name="mood_social_line">Canciones que todos reconocerán.</string>
+    <string name="mood_sports">Deportes</string>
+    <string name="mood_sports_line">Energía para el día del partido, de principio a fin.</string>
+    <string name="mood_summertime">Sonidos de verano</string>
+    <string name="mood_summertime_line">Canciones soleadas para los días largos y cálidos.</string>
+    <string name="mood_holiday">Días festivos</string>
+    <string name="mood_holiday_line">Favoritos festivos para esta temporada.</string>
+    <string name="mood_weekend">Fin de semana</string>
+    <string name="mood_weekend_line">Música alegre para disfrutar de tus días libres.</string>
+    <string name="mood_wellbeing">Bienestar</string>
+    <string name="mood_wellbeing_line">Música tranquila para practicar la atención plena y el yoga.</string>
+    <string name="mood_work">Trabajo</string>
+    <string name="mood_work_line">Música instrumental constante para concentrarte en tus tareas.</string>
+    <string name="video_quality">Calidad de video</string>
+    <string name="video_quality_auto">Automática</string>
+    <string name="mix_view_bars">%1$d compases</string>
+    <string name="mix_view_one_bar">1 compás</string>
+    <string name="mix_view_seconds">%1$d s</string>
+    <string name="mix_view_bpm">%1$d BPM</string>
+    <string name="automix_overview_unavailable">No hay ninguna transición de AutoMix próxima</string>
+    <string name="queue_select">Seleccionar</string>
+    <string name="queue_done">Listo</string>
+    <string name="queue_select_all">Seleccionar todo</string>
+    <string name="queue_selected_count">%1$d seleccionadas</string>
+    <string name="queue_undo">Deshacer</string>
+    <string name="daily_favorites_mix">Mix de favoritos</string>
+</resources>

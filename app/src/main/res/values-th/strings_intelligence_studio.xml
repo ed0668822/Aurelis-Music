@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_studio_listening_profile">โปรไฟล์การฟัง</string>
+    <string name="intelligence_studio_engine">เอนจินและการตั้งค่า</string>
+    <string name="intelligence_studio_engine_status">สถานะเอนจิน</string>
+    <string name="intelligence_studio_learning_signals">สัญญาณการเรียนรู้</string>
+    <string name="intelligence_studio_listening_activity">กิจกรรมการฟัง</string>
+    <string name="intelligence_studio_activity_summary">%1$d เพลง · %2$d ศิลปิน · เล่น %3$d ครั้ง</string>
+    <string name="intelligence_studio_engine_disabled">การปรับให้เหมาะกับคุณจะปิดอยู่จนกว่าจะตรวจสอบโมเดลบนอุปกรณ์ได้</string>
+    <string name="intelligence_studio_playback">เครื่องมือเล่นเพลง</string>
+    <string name="intelligence_model_card_title">โมเดลเสียงเบต้า</string>
+    <string name="intelligence_model_card_description">ดาวน์โหลดตัวเข้ารหัสเสียงที่ลงลายเซ็นแล้ว โดยไม่เปิดใช้งานอัตโนมัติ</string>
+    <string name="intelligence_model_metered_title">ดาวน์โหลดผ่านการเชื่อมต่อนี้ไหม</string>
+    <string name="intelligence_model_metered_body">การเชื่อมต่อนี้อาจใช้ข้อมูลมือถือ โมเดลเบต้ามีขนาดประมาณ 38 MB รอ Wi-Fi หรือดำเนินการผ่านการเชื่อมต่อนี้</string>
+    <string name="intelligence_model_download_progress">กำลังดาวน์โหลด · %1$d%%</string>
+    <string name="intelligence_model_download_queued">กำลังรอ Wi-Fi หรืออินเทอร์เน็ต</string>
+    <string name="intelligence_model_download_verify">กำลังตรวจสอบโมเดล</string>
+    <string name="intelligence_model_failed_network">เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>
+    <string name="intelligence_model_failed_security">ตรวจสอบแค็ตตาล็อกหรือไฟล์ไม่ได้ ไม่มีการติดตั้งใด ๆ</string>
+    <string name="intelligence_model_failed_storage">เพิ่มพื้นที่ว่างแล้วลองดาวน์โหลดอีกครั้ง</string>
+    <string name="intelligence_model_failed_empty">ไม่มีโมเดลเบต้าที่เข้ากันได้กับแอปนี้</string>
+    <string name="intelligence_model_failed_generic">ดาวน์โหลดไม่สำเร็จ ลองอีกครั้ง</string>
+</resources>

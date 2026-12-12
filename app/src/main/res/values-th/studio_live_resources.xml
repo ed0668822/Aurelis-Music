@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_resources">ทรัพยากรแบบเรียลไทม์</string>
+    <string name="studio_reserved_slots">สล็อตประมวลผลร่วมที่จองไว้</string>
+    <string name="studio_process_cpu" formatted="false">CPU ของแอป (หนึ่งคอร์ = 100%)</string>
+    <string name="studio_process_ram">RAM ของแอป (PSS)</string>
+    <string name="studio_resource_note">CPU และ RAM เป็นของทั้งแอป ไม่ใช่เฉพาะ AI สล็อตรวมการเรียนรู้ในเครื่องและการวิเคราะห์เสียง อัปเดตทุก 3 วินาที</string>
+    <string name="studio_mix_idle">ไม่มีมิกซ์ที่กำลังทำงาน</string>
+</resources>

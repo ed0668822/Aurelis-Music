@@ -1,0 +1,16 @@
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+
+<resources>
+    <string name="account_hub_offline_status">לא מקוון</string>
+    <string name="account_hub_offline_saved_profile">לא מקוון · פרופיל שמור</string>
+    <string name="account_hub_paused_status">מושהה</string>
+    <string name="account_hub_off_status">כבוי</string>
+    <string name="account_hub_now_broadcasting">משדר כעת</string>
+    <string name="account_hub_playback_paused">הניגון מושהה</string>
+    <string name="account_hub_local_only_tag">מכשיר בלבד</string>
+    <string name="account_hub_integrations_header">שירותים מחוברים</string>
+    <string name="account_hub_active_count">%1$d פעילים</string>
+    <string name="account_hub_premium_audio_short">שמע פרימיום</string>
+    <string name="account_hub_coming_soon_header">מושהים ובקרוב</string>
+    <string name="account_hub_advanced_timing">תזמון מתקדם</string>
+</resources>

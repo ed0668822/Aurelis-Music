@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_panel_tastes">Dein Musikgeschmack</string>
+    <string name="studio_panel_review_tastes">Musikgeschmack prüfen</string>
+    <string name="studio_panel_open_replay">Replay öffnen</string>
+    <string name="studio_panel_empty_tastes">Dein Musikgeschmack erscheint hier, sobald du Musik hörst.</string>
+    <string name="studio_panel_active">Personalisierung aktiv</string>
+    <string name="studio_panel_paused">Personalisierung pausiert</string>
+    <string name="studio_panel_save_failed">Dein Musikgeschmack konnte nicht gespeichert werden</string>
+    <string name="studio_panel_intro">Passe deine Musikvorschläge an und entscheide, was zwischen Titeln passiert.</string>
+    <string name="studio_panel_view_activity">Aktivität ansehen</string>
+    <string name="studio_panel_preferences">Einstellungen ändern</string>
+    <string name="studio_panel_upcoming">Nächste Titel</string>
+    <string name="studio_panel_view_upcoming">Nächste Titel ansehen</string>
+    <string name="studio_panel_no_upcoming">Es wurden noch keine Titel automatisch hinzugefügt.</string>
+    <string name="studio_panel_next_song">Als Nächstes: %1$s</string>
+    <string name="studio_panel_mixes">Letzte Mixe</string>
+    <string name="studio_panel_view_mixes">Letzte Mixe ansehen</string>
+    <string name="studio_panel_no_mixes">In dieser Sitzung wurden noch keine Mixe abgeschlossen.</string>
+    <string name="studio_panel_mix_pair">%1$s mit %2$s gemischt</string>
+    <string name="studio_panel_home">Startseite personalisieren</string>
+    <string name="studio_panel_library">Lokale Titel nach Geschmack sortieren</string>
+    <string name="studio_panel_online">Musiksuche im Internet personalisieren</string>
+    <string name="studio_panel_online_note">Nutze deinen Geschmack für Musikvorschläge und Suchergebnisse im Internet.</string>
+    <string name="studio_panel_playback">Wiedergabe</string>
+    <string name="studio_panel_continue">Weiterspielen</string>
+    <string name="studio_panel_queue_tastes">Meinen Geschmack verwenden</string>
+    <string name="studio_panel_queue_note">Schlägt bei der lokalen Wiedergabe ähnliche Künstler und Alben vor.</string>
+    <string name="studio_panel_mix">Titel mischen</string>
+    <string name="studio_panel_clear">Gespeicherten Musikgeschmack löschen</string>
+    <string name="studio_panel_clear_confirm">Soll der auf diesem Gerät erlernte Musikgeschmack gelöscht werden? Deine Musik, Favoriten und dein Hörverlauf bleiben erhalten.</string>
+    <string name="studio_panel_cleared">Gespeicherter Musikgeschmack gelöscht</string>
+    <string name="studio_panel_clear_failed">Dein gespeicherter Musikgeschmack konnte nicht gelöscht werden</string>
+    <string name="studio_panel_session">In dieser Sitzung personalisiert</string>
+    <string name="studio_panel_animations">Animationen im Panel</string>
+</resources>

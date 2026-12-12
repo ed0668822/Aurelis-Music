@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_studio_listening_profile">Hörprofil</string>
+    <string name="intelligence_studio_engine">Engine und Einstellungen</string>
+    <string name="intelligence_studio_engine_status">Engine-Status</string>
+    <string name="intelligence_studio_learning_signals">Lernsignale</string>
+    <string name="intelligence_studio_listening_activity">Höraktivität</string>
+    <string name="intelligence_studio_activity_summary">%1$d Titel · %2$d Künstler · %3$d Wiedergaben</string>
+    <string name="intelligence_studio_engine_disabled">Die Personalisierung bleibt aus, bis das Modell auf deinem Gerät geprüft werden kann.</string>
+    <string name="intelligence_studio_playback">Wiedergabefunktionen</string>
+    <string name="intelligence_model_card_title">Beta-Audiomodell</string>
+    <string name="intelligence_model_card_description">Lädt den signierten Audio-Encoder herunter. Er wird nicht automatisch aktiviert.</string>
+    <string name="intelligence_model_metered_title">Über diese Verbindung herunterladen?</string>
+    <string name="intelligence_model_metered_body">Diese Verbindung kann mobile Daten nutzen. Das Beta-Modell ist etwa 38 MB groß. Warte auf WLAN oder fahre über diese Verbindung fort.</string>
+    <string name="intelligence_model_download_progress">Download läuft · %1$d%%</string>
+    <string name="intelligence_model_download_queued">Warte auf WLAN oder Internet</string>
+    <string name="intelligence_model_download_verify">Modell wird geprüft</string>
+    <string name="intelligence_model_failed_network">Der Server war nicht erreichbar. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="intelligence_model_failed_security">Der Katalog oder die Datei konnte nicht verifiziert werden. Es wurde nichts installiert.</string>
+    <string name="intelligence_model_failed_storage">Gib Speicherplatz frei und versuche es erneut.</string>
+    <string name="intelligence_model_failed_empty">Für diese App ist kein kompatibles Beta-Modell verfügbar.</string>
+    <string name="intelligence_model_failed_generic">Download fehlgeschlagen. Versuche es erneut.</string>
+</resources>

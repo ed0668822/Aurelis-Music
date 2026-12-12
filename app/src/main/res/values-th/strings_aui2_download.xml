@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_model_cellular_download_title">ดาวน์โหลดโมเดล AI ผ่านอินเทอร์เน็ตมือถือหรือไม่?</string>
+    <string name="ai_model_cellular_download_message">การดาวน์โหลดครั้งแรกใช้ข้อมูลประมาณ 82 MB (78 MiB) คุณสามารถดาวน์โหลดโมเดลที่ขาดอยู่ตอนนี้ผ่านการเชื่อมต่อแบบคิดค่าบริการ หรือรอให้ Aurelis ดาวน์โหลดโดยอัตโนมัติเมื่อมีการเชื่อมต่อที่ไม่คิดค่าบริการ</string>
+    <string name="ai_model_cellular_download_confirm">ดาวน์โหลดตอนนี้</string>
+    <string name="ai_model_cellular_download_wifi">รอ Wi-Fi</string>
+</resources>

@@ -1,0 +1,16 @@
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+
+<resources>
+    <string name="account_hub_offline_status">오프라인</string>
+    <string name="account_hub_offline_saved_profile">오프라인 · 저장된 프로필</string>
+    <string name="account_hub_paused_status">일시중지됨</string>
+    <string name="account_hub_off_status">꺼짐</string>
+    <string name="account_hub_now_broadcasting">지금 공유 중</string>
+    <string name="account_hub_playback_paused">재생 일시중지됨</string>
+    <string name="account_hub_local_only_tag">기기 전용</string>
+    <string name="account_hub_integrations_header">연결된 서비스</string>
+    <string name="account_hub_active_count">%1$d개 활성</string>
+    <string name="account_hub_premium_audio_short">프리미엄 오디오</string>
+    <string name="account_hub_coming_soon_header">일시중지 및 예정</string>
+    <string name="account_hub_advanced_timing">고급 타이밍</string>
+</resources>

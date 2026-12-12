@@ -1,0 +1,8 @@
+<resources>
+    <string name="asi_inactive">निष्क्रिय — सत्यापन लंबित</string>
+    <string name="asi_pending_model">न्यूरल मॉडल स्वीकृत या इंस्टॉल नहीं है।</string>
+    <string name="asi_no_measurements">प्लेबैक या संसाधनों के माप उपलब्ध नहीं हैं।</string>
+    <string name="asi_providers_count">स्वीकृत ASI प्रदाता: %1$d/%2$d</string>
+    <string name="asi_show_details">विवरण दिखाएँ</string>
+    <string name="asi_hide_details">विवरण छिपाएँ</string>
+</resources>

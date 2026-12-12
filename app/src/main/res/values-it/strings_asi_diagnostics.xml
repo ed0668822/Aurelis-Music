@@ -1,0 +1,20 @@
+<resources>
+    <string name="asi_diagnostics_mode">Diagnostica locale</string>
+    <string name="asi_diagnostics_off">Disattivata</string>
+    <string name="asi_diagnostics_on">Monitoraggio del lettore attivo</string>
+    <string name="asi_diagnostics_wait">In attesa del lettore</string>
+    <string name="asi_audio_events">Eventi di avanzamento audio: %1$s</string>
+    <string name="asi_buffer_events">Eventi di buffering: %1$s</string>
+    <string name="asi_error_events">Errori di riproduzione: %1$s</string>
+    <string name="asi_session_only">Solo processo corrente; non sono metriche neurali o dei provider.</string>
+    <string name="asi_reset_events">Azzera contatori</string>
+    <string name="asi_neural_unavailable">La selezione neurale attende l’approvazione del modello e dei provider.</string>
+    <string name="asi_pilot_capture">Pilota di osservazione</string>
+    <string name="asi_pilot_export">Esporta la bozza locale</string>
+    <string name="asi_pilot_clear">Cancella apprendimento e bozze ASI</string>
+    <string name="asi_pilot_confirm">Cancellare le esperienze e le bozze ASI archiviate su questo dispositivo?</string>
+    <string name="asi_route_stats_title">Prestazioni dei percorsi dei provider</string>
+    <string name="asi_route_no_samples">Nessun tentativo completato</string>
+    <string name="asi_route_success_rate">Tentativi riusciti: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">La latenza è una media mobile esponenziale (EWMA), non una stima garantita della prossima riproduzione.</string>
+</resources>

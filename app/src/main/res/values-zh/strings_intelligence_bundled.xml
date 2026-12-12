@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_model_bundled_description">应用内已包含经过签名的 Beta 音频模型，无需下载。</string>
+    <string name="intelligence_model_bundled_candidate">已包含在此 APK · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">此模型暂不提供音乐推荐。</string>
+    <string name="intelligence_dashboard_model_included">已内置模型</string>
+    <string name="intelligence_dashboard_playback">播放期间</string>
+    <string name="intelligence_dashboard_autoplay">延长播放队列。本地播放时使用你的音乐库，在线播放时使用相关歌曲。</string>
+    <string name="intelligence_dashboard_automix">在不使用内置推荐模型的情况下混合相邻曲目。</string>
+    <string name="intelligence_dashboard_mixing">正在混音</string>
+    <string name="intelligence_dashboard_diagnostics">模型与诊断</string>
+    <string name="intelligence_dashboard_integrity">已在构建时验证，尚未启用设备端推理。</string>
+</resources>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_panel_tastes">I tuoi gusti</string>
+    <string name="studio_panel_review_tastes">Rivedi i tuoi gusti</string>
+    <string name="studio_panel_open_replay">Apri Replay</string>
+    <string name="studio_panel_empty_tastes">I tuoi gusti appariranno qui man mano che ascolti musica.</string>
+    <string name="studio_panel_active">Personalizzazione attiva</string>
+    <string name="studio_panel_paused">Personalizzazione in pausa</string>
+    <string name="studio_panel_save_failed">Impossibile salvare i tuoi gusti</string>
+    <string name="studio_panel_intro">Personalizza i suggerimenti musicali e scegli cosa succede tra un brano e l’altro.</string>
+    <string name="studio_panel_view_activity">Vedi attività</string>
+    <string name="studio_panel_preferences">Modifica preferenze</string>
+    <string name="studio_panel_upcoming">Prossimi brani</string>
+    <string name="studio_panel_view_upcoming">Vedi i prossimi brani</string>
+    <string name="studio_panel_no_upcoming">Non ci sono ancora brani aggiunti automaticamente.</string>
+    <string name="studio_panel_next_song">A seguire: %1$s</string>
+    <string name="studio_panel_mixes">Mix recenti</string>
+    <string name="studio_panel_view_mixes">Vedi i mix recenti</string>
+    <string name="studio_panel_no_mixes">Nessun mix completato in questa sessione.</string>
+    <string name="studio_panel_mix_pair">%1$s mixato con %2$s</string>
+    <string name="studio_panel_home">Personalizza la schermata Home</string>
+    <string name="studio_panel_library">Ordina la musica locale per gusti</string>
+    <string name="studio_panel_online">Personalizza la scoperta online</string>
+    <string name="studio_panel_online_note">Usa i tuoi gusti per i suggerimenti musicali e i risultati di ricerca online.</string>
+    <string name="studio_panel_playback">Riproduzione</string>
+    <string name="studio_panel_continue">Continua la riproduzione</string>
+    <string name="studio_panel_queue_tastes">Usa i miei gusti</string>
+    <string name="studio_panel_queue_note">Suggerisce artisti e album simili durante la riproduzione locale.</string>
+    <string name="studio_panel_mix">Mixa i brani</string>
+    <string name="studio_panel_clear">Cancella i gusti salvati</string>
+    <string name="studio_panel_clear_confirm">Cancellare i gusti appresi da Aurelis su questo dispositivo? Musica, preferiti e cronologia di ascolto verranno conservati.</string>
+    <string name="studio_panel_cleared">Gusti salvati cancellati</string>
+    <string name="studio_panel_clear_failed">Impossibile cancellare i gusti salvati</string>
+    <string name="studio_panel_session">Personalizzato in questa sessione</string>
+    <string name="studio_panel_animations">Animazioni del pannello</string>
+</resources>

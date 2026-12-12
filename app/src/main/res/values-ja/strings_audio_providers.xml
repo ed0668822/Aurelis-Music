@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="provider_asi_balanced_footer">Aurelis Intelligenceは音質と遅延に応じて有効なプロバイダーを動的に優先順位付けし、30秒未満のプレビューを自動的にスキップします。</string>
+    <string name="provider_jiosaavn_subtitle">320 kbps AAC · Aurelis AI自動マッチ</string>
+    <string name="provider_audius_subtitle">320 kbps MP3 · 公式Open Audio API</string>
+    <string name="provider_soundcloud_subtitle">Opus &amp; AAC · ネイティブ抽出</string>
+    <string name="provider_bandcamp_subtitle">インディーズ＆フル楽曲 · ネイティブ</string>
+    <string name="provider_archive_subtitle">16/24-bit FLAC · 公式Internet Archive</string>
+    <string name="provider_radio_browser_subtitle">ライブFLAC＆Hi-Fiラジオ · 公式ディレクトリ</string>
+    <string name="provider_opensubsonic_setup">任意 · タップしてNavidrome、Jellyfin、Gonicを接続</string>
+    <string name="provider_opensubsonic_url_description">認証情報を含むOpenSubsonicまたはSubsonicサーバーのURLを入力してください（https://user:password@server.example）。端末内に暗号化保存され、初期状態ではオフです。</string>
+    <string name="provider_jellyfin_setup">任意 · タップして Jellyfin サーバーを接続</string>
+    <string name="provider_jellyfin_url_description">認証情報（https://user:password@server.example）または API キー（https://apikey@server.example）付きの Jellyfin サーバーアドレスを入力してください。この端末に暗号化して保存され、接続するまで既定で無効です。</string>
+</resources>

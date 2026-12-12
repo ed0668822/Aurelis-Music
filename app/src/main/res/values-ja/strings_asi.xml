@@ -1,0 +1,8 @@
+<resources>
+    <string name="asi_inactive">無効 — 検証待ち</string>
+    <string name="asi_pending_model">ニューラルモデルは未承認・未インストールです。</string>
+    <string name="asi_no_measurements">再生やリソースの測定統計はありません。</string>
+    <string name="asi_providers_count">承認済み ASI プロバイダー: %1$d/%2$d</string>
+    <string name="asi_show_details">詳細を表示</string>
+    <string name="asi_hide_details">詳細を非表示</string>
+</resources>

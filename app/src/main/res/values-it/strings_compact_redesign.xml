@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compact_explore_featured_for_you">In evidenza per i tuoi gusti · IA</string>
+    <string name="compact_library_playlists_and_likes">Playlist e Mi piace</string>
+    <string name="compact_library_new_short">Nuova</string>
+    <string name="compact_library_unified_likes">I tuoi Mi piace</string>
+    <string name="compact_library_unified_likes_subtitle">Locale + YT Music</string>
+    <string name="compact_library_your_local_music">La tua musica locale</string>
+    <string name="compact_library_folders">Cartelle</string>
+    <string name="compact_search_ai_recommended">Consigliato da Aurelis IA</string>
+</resources>

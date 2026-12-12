@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_model_bundled_description">แอปรวมโมเดลเสียงเบต้าที่ลงลายเซ็นแล้ว ไม่ต้องดาวน์โหลด</string>
+    <string name="intelligence_model_bundled_candidate">รวมอยู่ใน APK นี้ · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">โมเดลนี้ยังไม่สามารถแนะนำเพลงได้</string>
+    <string name="intelligence_dashboard_model_included">มีโมเดลรวมอยู่แล้ว</string>
+    <string name="intelligence_dashboard_playback">ระหว่างเล่นเพลง</string>
+    <string name="intelligence_dashboard_autoplay">เพิ่มเพลงในคิวจากคลังเมื่อเล่นเพลงในเครื่อง และจากเพลงที่เกี่ยวข้องเมื่อเล่นออนไลน์</string>
+    <string name="intelligence_dashboard_automix">มิกซ์จากเพลงหนึ่งไปยังเพลงถัดไปโดยไม่ใช้โมเดลแนะนำเพลงที่รวมมา</string>
+    <string name="intelligence_dashboard_mixing">กำลังมิกซ์</string>
+    <string name="intelligence_dashboard_diagnostics">โมเดลและการวินิจฉัย</string>
+    <string name="intelligence_dashboard_integrity">ตรวจสอบแล้วระหว่างสร้างแอป แต่ยังไม่เปิดใช้โมเดลบนอุปกรณ์</string>
+</resources>

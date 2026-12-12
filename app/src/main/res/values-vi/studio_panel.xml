@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_panel_tastes">Gu âm nhạc của bạn</string>
+    <string name="studio_panel_review_tastes">Xem lại gu âm nhạc</string>
+    <string name="studio_panel_open_replay">Mở Replay</string>
+    <string name="studio_panel_empty_tastes">Gu âm nhạc của bạn sẽ xuất hiện tại đây khi bạn nghe nhạc.</string>
+    <string name="studio_panel_active">Đang bật cá nhân hóa</string>
+    <string name="studio_panel_paused">Đã tạm dừng cá nhân hóa</string>
+    <string name="studio_panel_save_failed">Không thể lưu gu âm nhạc của bạn</string>
+    <string name="studio_panel_intro">Cá nhân hóa gợi ý nhạc và chọn cách chuyển giữa các bài.</string>
+    <string name="studio_panel_view_activity">Xem hoạt động</string>
+    <string name="studio_panel_preferences">Đổi tùy chọn</string>
+    <string name="studio_panel_upcoming">Bài hát tiếp theo</string>
+    <string name="studio_panel_view_upcoming">Xem bài hát tiếp theo</string>
+    <string name="studio_panel_no_upcoming">Chưa có bài hát nào được thêm tự động.</string>
+    <string name="studio_panel_next_song">Tiếp theo: %1$s</string>
+    <string name="studio_panel_mixes">Bản phối gần đây</string>
+    <string name="studio_panel_view_mixes">Xem bản phối gần đây</string>
+    <string name="studio_panel_no_mixes">Chưa có bản phối nào hoàn tất trong phiên này.</string>
+    <string name="studio_panel_mix_pair">Đã phối %1$s với %2$s</string>
+    <string name="studio_panel_home">Cá nhân hóa Trang chủ</string>
+    <string name="studio_panel_library">Sắp xếp nhạc trên máy theo gu</string>
+    <string name="studio_panel_online">Cá nhân hóa khám phá trực tuyến</string>
+    <string name="studio_panel_online_note">Dùng gu âm nhạc của bạn để điều chỉnh gợi ý nhạc và kết quả tìm kiếm trực tuyến.</string>
+    <string name="studio_panel_playback">Phát nhạc</string>
+    <string name="studio_panel_continue">Tiếp tục phát</string>
+    <string name="studio_panel_queue_tastes">Dùng gu của tôi</string>
+    <string name="studio_panel_queue_note">Gợi ý nghệ sĩ và album tương tự khi phát nhạc trên máy.</string>
+    <string name="studio_panel_mix">Phối nhạc</string>
+    <string name="studio_panel_clear">Xóa gu âm nhạc đã lưu</string>
+    <string name="studio_panel_clear_confirm">Xóa gu âm nhạc Aurelis đã học trên thiết bị này? Nhạc, mục yêu thích và lịch sử nghe của bạn sẽ được giữ lại.</string>
+    <string name="studio_panel_cleared">Đã xóa gu âm nhạc đã lưu</string>
+    <string name="studio_panel_clear_failed">Không thể xóa gu âm nhạc đã lưu</string>
+    <string name="studio_panel_session">Đã cá nhân hóa trong phiên này</string>
+    <string name="studio_panel_animations">Hiệu ứng chuyển động của bảng điều khiển</string>
+</resources>

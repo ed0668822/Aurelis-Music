@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_model_bundled_description">İmzalı beta ses modeli uygulamaya dahildir. İndirme gerekmez.</string>
+    <string name="intelligence_model_bundled_candidate">Bu APK\'ya dahil · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">Bu model henüz müzik önerileri sunmuyor.</string>
+    <string name="intelligence_dashboard_model_included">Model uygulamaya dahil</string>
+    <string name="intelligence_dashboard_playback">Oynatma sırasında</string>
+    <string name="intelligence_dashboard_autoplay">Kuyruğu uzatır. Yerel müzikte kitaplığınızı, çevrimiçi müzikte ilgili parçaları kullanır.</string>
+    <string name="intelligence_dashboard_automix">Dahil edilen öneri modelini kullanmadan bir parçadan diğerine geçiş yapar.</string>
+    <string name="intelligence_dashboard_mixing">Miks yapılıyor</string>
+    <string name="intelligence_dashboard_diagnostics">Model ve tanılama</string>
+    <string name="intelligence_dashboard_integrity">Derleme sırasında doğrulandı. Cihazda model çalıştırma henüz etkin değil.</string>
+</resources>

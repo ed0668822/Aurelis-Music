@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_model_cellular_download_title">Unduh model AI menggunakan data seluler?</string>
+    <string name="ai_model_cellular_download_message">Unduhan pertama menggunakan sekitar 82 MB (78 MiB). Anda dapat mengunduh model yang belum tersedia sekarang melalui koneksi berkuota ini atau menunggu; Aurelis akan mengunduhnya secara otomatis saat koneksi tanpa batas kuota tersedia.</string>
+    <string name="ai_model_cellular_download_confirm">Unduh sekarang</string>
+    <string name="ai_model_cellular_download_wifi">Tunggu Wi-Fi</string>
+</resources>

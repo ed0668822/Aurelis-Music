@@ -1,0 +1,81 @@
+{
+  "version": 1,
+  "name": "aurelis-intelligence-beta-2026-12",
+  "owner": "emmanuel503xd",
+  "budget_seconds": 97200,
+  "reserve_seconds": 10800,
+  "legacy": {
+    "features": "emmanuel503xd/aurelis-v3-prepare-a8077d2e3f5a/1",
+    "checkpoint": "emmanuel503xd/aurelis-v3-pilot-fa7c43d7cf69/1",
+    "sha256": "f228767574eb722ef17bb6371ac0ba8bcdfbd9b65f24a5f6cd3acc6914545cdc"
+  },
+  "targets": [
+    1000,
+    5000,
+    10000,
+    25000,
+    50000
+  ],
+  "seeds": [
+    2601,
+    2602,
+    2603
+  ],
+  "minimum_delta": 0.01,
+  "maximum_recall_loss": 0.01,
+  "acceleration": {
+    "base": 1000,
+    "next": 5000,
+    "selection": "balanced",
+    "comparison": "wider",
+    "widths": [
+      896,
+      1920,
+      3840,
+      7680
+    ],
+    "minimum_verified_tracks": 2000,
+    "minimum_holdout_artists": 30
+  },
+  "expansion_recovery": {
+    "failed_id": "e26e3eaf25b8e250f264",
+    "control_id": "7efd3406121fb03291e5"
+  },
+  "review_window": {
+    "starts": "2026-12-04T01:24:18Z",
+    "ends": "2026-12-04T03:24:18Z"
+  },
+  "context": true,
+  "catalog_recovery": "445458a002086636e241",
+  "capacity_recovery": {
+    "failed_id": "e2c7198ef23616f2a3bf",
+    "tracks": 3174,
+    "width": 896
+  },
+  "compact_recovery": {
+    "failed_id": "2d08b96e73cbd84d57fe",
+    "tracks": 3174,
+    "repair_probe_id": "1daba72015635a64df04"
+  },
+  "low_rate_refinement": {
+    "after": "e7093c13817e68a01dd3"
+  },
+  "intensive_training": {
+    "after": "06a6294998d3cb60e69a",
+    "warm_from": "beb57240ceb6d82c932c",
+    "deadline": "2026-12-03T21:54:00+00:00",
+    "continuation": true,
+    "finalization": true
+  },
+  "two_hour_campaign": {
+    "id": "aurelis-beta-20261203T220345Z",
+    "baseline": "d3176adf6fbba7439215ad9ae694abfeac11401d",
+    "validation_cutoff": "2026-12-03T23:03:45+00:00",
+    "deadline": "2026-12-04T00:03:45+00:00",
+    "parent": "445458a002086636e241",
+    "warm": "994cb130849117b8c2b6",
+    "target": 3400,
+    "reconcile_repair": "60dd2aa15343adc7daaf",
+    "artifact_schema_revision": 2
+  }
+}

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_refine_overview">Resumen</string>
+    <string name="studio_refine_control">Control</string>
+    <string name="studio_refine_analyzed">Canciones con análisis acústico</string>
+    <string name="studio_refine_processing">Procesando…</string>
+    <string name="studio_refine_ready">Listo</string>
+    <string name="studio_refine_verified">Verificado</string>
+    <string name="studio_refine_mix_decisions">Decisiones de AutoMix</string>
+    <string name="studio_refine_process_scope">Desde que se abrió la app</string>
+    <string name="studio_refine_recommendations">Recomendaciones</string>
+    <string name="studio_refine_in_use">En uso</string>
+    <string name="studio_refine_found">Encontrado</string>
+    <string name="studio_refine_no_result">Sin resultado</string>
+    <string name="studio_refine_acoustic_ranking">Clasificación acústica</string>
+    <string name="studio_refine_activity_scope">Resultados de los módulos registrados en este dispositivo.</string>
+    <string name="studio_refine_ai_ram">Memoria de IA (RAM)</string>
+    <string name="studio_refine_fusion_duration">Duración de la operación de Fusion Core</string>
+    <string name="studio_refine_last_inference">Última inferencia</string>
+    <string name="studio_refine_local_learning">Aprendizaje local</string>
+    <string name="studio_refine_module_experience">Experiencias de los módulos</string>
+    <string name="studio_refine_package_size">Tamaño del modelo</string>
+    <string name="studio_refine_precision">Precisión numérica</string>
+    <string name="studio_refine_preferences">Tus preferencias</string>
+    <string name="studio_refine_pretrained">Conocimiento preentrenado</string>
+    <string name="studio_refine_process_threads">Hilos de la aplicación</string>
+    <string name="studio_refine_ranker">Clasificador acústico</string>
+    <string name="studio_refine_ranker_latency">Latencia de inferencia del clasificador</string>
+    <string name="studio_refine_transition">%1$s → %2$s</string>
+    <string name="studio_refine_slots">%1$s / %2$s</string>
+    <string name="studio_refine_milliseconds">%1$s ms</string>
+    <string name="studio_refine_fallback">Respaldo utilizado</string>
+    <string name="studio_refine_preferences_detail">Los Me gusta y No me gusta que marcas en tus canciones.</string>
+    <string name="studio_refine_acoustic_duration">Duración del análisis acústico</string>
+    <string name="studio_refine_neural_decision">Inferencia neuronal</string>
+    <string name="studio_refine_conventional">Reglas convencionales</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_resources">משאבים בזמן אמת</string>
+    <string name="studio_reserved_slots">משבצות חישוב משותפות שמורות</string>
+    <string name="studio_process_cpu" formatted="false">מעבד האפליקציה (ליבה אחת = 100%)</string>
+    <string name="studio_process_ram">זיכרון האפליקציה (PSS)</string>
+    <string name="studio_resource_note">המעבד והזיכרון נמדדים לכל האפליקציה ולא רק לבינה. המשבצות כוללות למידה מקומית וניתוח שמע. עדכון כל 3 שניות.</string>
+    <string name="studio_mix_idle">אין מיקס פעיל</string>
+</resources>

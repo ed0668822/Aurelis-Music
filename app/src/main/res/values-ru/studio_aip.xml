@@ -1,0 +1,9 @@
+<resources>
+    <string name="studio_aip_parameters">Параметры пакета</string>
+    <string name="studio_aip_experts">Проверено компонентов: %1$d</string>
+    <string name="studio_aip_bundle_integrity">Целостность встроенного архива</string>
+    <string name="studio_aip_extraction">Распаковка в хранилище приложения</string>
+    <string name="studio_aip_recovered">Предыдущая проверенная установка восстановлена</string>
+    <string name="studio_aip_onnx_session">Сеанс ONNX</string>
+    <string name="studio_aip_activation">Активация</string>
+</resources>

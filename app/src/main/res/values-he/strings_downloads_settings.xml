@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_liked_songs">הורדת שירים שאהבת</string>
+    <string name="download_liked_songs_subtitle">מוריד את המוזיקה שאהבת וכל שיר שתסמן בלייק מעכשיו</string>
+    <string name="replay_export_fps_30_fixed">30 FPS</string>
+    <string name="replay_export_background_hint">הייצוא מתבצע ברקע — אפשר לסגור את החלון</string>
+    <string name="replay_export_notification_channel">ייצוא סרטוני Replay</string>
+    <string name="replay_export_notification_running">מייצא סרטון Replay ‏(30 FPS)…</string>
+    <string name="replay_export_notification_done">סרטון Replay נשמר בגלריה</string>
+    <string name="replay_export_notification_ready">סרטון Replay מוכן לשיתוף</string>
+    <string name="replay_export_notification_failed">לא ניתן היה לייצא את סרטון Replay</string>
+</resources>

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_refine_overview">Обзор</string>
+    <string name="studio_refine_control">Управление</string>
+    <string name="studio_refine_analyzed">Треки с акустическим анализом</string>
+    <string name="studio_refine_processing">Обработка…</string>
+    <string name="studio_refine_ready">Готово</string>
+    <string name="studio_refine_verified">Проверено</string>
+    <string name="studio_refine_mix_decisions">Решения AutoMix</string>
+    <string name="studio_refine_process_scope">С запуска приложения</string>
+    <string name="studio_refine_recommendations">Рекомендации</string>
+    <string name="studio_refine_in_use">Используется</string>
+    <string name="studio_refine_found">Найдено</string>
+    <string name="studio_refine_no_result">Нет результата</string>
+    <string name="studio_refine_acoustic_ranking">Акустическое ранжирование</string>
+    <string name="studio_refine_activity_scope">Результаты работы модулей на этом устройстве.</string>
+    <string name="studio_refine_ai_ram">Память ИИ (ОЗУ)</string>
+    <string name="studio_refine_fusion_duration">Время операции Fusion Core</string>
+    <string name="studio_refine_last_inference">Последний вывод модели</string>
+    <string name="studio_refine_local_learning">Локальное обучение</string>
+    <string name="studio_refine_module_experience">Опыт модулей</string>
+    <string name="studio_refine_package_size">Размер модели</string>
+    <string name="studio_refine_precision">Числовая точность</string>
+    <string name="studio_refine_preferences">Ваши предпочтения</string>
+    <string name="studio_refine_pretrained">Знания после предобучения</string>
+    <string name="studio_refine_process_threads">Потоки приложения</string>
+    <string name="studio_refine_ranker">Модель акустического ранжирования</string>
+    <string name="studio_refine_ranker_latency">Задержка вывода модели ранжирования</string>
+    <string name="studio_refine_transition">%1$s → %2$s</string>
+    <string name="studio_refine_slots">%1$s / %2$s</string>
+    <string name="studio_refine_milliseconds">%1$s мс</string>
+    <string name="studio_refine_fallback">Использован резервный вариант</string>
+    <string name="studio_refine_preferences_detail">Отметки «Нравится» и «Не нравится», которые вы ставите трекам.</string>
+    <string name="studio_refine_acoustic_duration">Время акустического анализа</string>
+    <string name="studio_refine_neural_decision">Нейросетевой вывод</string>
+    <string name="studio_refine_conventional">Обычные правила</string>
+</resources>

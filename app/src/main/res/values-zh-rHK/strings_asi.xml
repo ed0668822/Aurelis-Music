@@ -1,0 +1,8 @@
+<resources>
+    <string name="asi_inactive">未啟用 — 等待驗證</string>
+    <string name="asi_pending_model">神經網絡模型尚未獲批准或安裝。</string>
+    <string name="asi_no_measurements">暫無實測播放或資源統計。</string>
+    <string name="asi_providers_count">已批准的 ASI 供應商：%1$d/%2$d</string>
+    <string name="asi_show_details">顯示詳情</string>
+    <string name="asi_hide_details">隱藏詳情</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_model_cellular_download_title">使用移动数据下载 AI 模型？</string>
+    <string name="ai_model_cellular_download_message">首次下载约使用 82 MB（78 MiB）。你可以立即通过此按流量计费的网络下载缺少的模型，也可以等待；有不限流量的网络连接时，Aurelis 会自动下载。</string>
+    <string name="ai_model_cellular_download_confirm">立即下载</string>
+    <string name="ai_model_cellular_download_wifi">等待 Wi-Fi</string>
+</resources>

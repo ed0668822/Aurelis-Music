@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connection_diagnostics_title">Verbindungsdiagnose</string>
+    <string name="connection_diagnostics_hint">Manuelle, lokale Tests. Ein Render-Test kann den Server aufwecken.</string>
+    <string name="connection_diagnostics_primary">Cloudflare testen</string>
+    <string name="connection_diagnostics_backup">Render testen</string>
+    <string name="connection_diagnostics_checking">Wird geprüft…</string>
+    <string name="connection_diagnostics_ok">Erreichbar</string>
+    <string name="connection_diagnostics_http">HTTP-Fehler</string>
+    <string name="connection_diagnostics_invalid">Unerwartete Antwort</string>
+    <string name="connection_diagnostics_unknown">Nicht bestätigt</string>
+    <string name="connection_diagnostics_result">%1$s · %2$d ms · HTTP %3$s</string>
+    <string name="connection_diagnostics_offline">Keine Internetverbindung</string>
+    <string name="connection_diagnostics_servers_active">Aktive Server</string>
+    <string name="connection_diagnostics_backup_active">Backup-Server aktiv</string>
+    <string name="connection_diagnostics_error">Verbindungsfehler</string>
+    <string name="connection_diagnostics_offline_body">Verbinde dich mit dem Internet, um den Serverstatus zu prüfen und einem Raum beizutreten.</string>
+    <string name="listen_together_activity_set_track">Titel gewechselt</string>
+    <string name="listen_together_activity_set_queue">Geteilte Warteschlange aktualisiert</string>
+</resources>

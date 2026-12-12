@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_home_first_steps">Langkah awal</string>
+    <string name="studio_home_recent">Memori yang baru diperbarui</string>
+    <string name="studio_home_ranking_pending">Impor model pemeringkatan akustik dari layar detail teknis. Saran lokal dapat menggunakan profil mendengarkan Anda.</string>
+    <string name="studio_home_ranking_installed">Model pemeringkatan akustik terpasang. Model ini dapat membantu menemukan lagu serupa saat Aurelis menganalisis audionya.</string>
+    <string name="studio_home_title">Studio</string>
+    <string name="studio_home_waiting_for_listens">Menunggu aktivitas mendengarkan</string>
+    <string name="studio_home_profile_ready">Profil lokal siap</string>
+    <string name="studio_home_storage_notice">Aurelis tidak dapat membaca atau menyimpan beberapa preferensi mendengarkan. Buka Privasi untuk mengelola memori lokal.</string>
+    <string name="studio_home_model_status">Ketersediaan model</string>
+    <string name="studio_home_view_model">Lihat model</string>
+    <string name="studio_home_build_profile">Dengarkan musik dan beri penilaian pada lagu untuk mulai membangun profil lokal.</string>
+    <string name="studio_home_recent_evaluations">Evaluasi terbaru</string>
+    <string name="studio_home_no_evaluations">Belum ada evaluasi dalam sesi ini</string>
+    <string name="studio_home_counted_tracks">Lagu dalam evaluasi ini: %1$s</string>
+    <string name="studio_home_autoplay_state">Personalisasi: %1$s</string>
+</resources>

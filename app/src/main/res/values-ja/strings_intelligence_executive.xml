@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_exec_health_score_label">信頼性</string>
+    <string name="ai_exec_health_optimal">最適</string>
+    <string name="ai_exec_health_good">良好</string>
+    <string name="ai_exec_health_attention">確認が必要</string>
+    <string name="ai_exec_health_paused">一時停止</string>
+    <string name="ai_exec_health_idle">アクティビティ待機中</string>
+    <string name="ai_exec_impact_light">軽量負荷</string>
+    <string name="ai_exec_impact_moderate">標準負荷</string>
+    <string name="ai_exec_impact_high">高負荷</string>
+    <string name="ai_exec_impact_measuring">計測中…</string>
+    <string name="ai_exec_impact_summary_light">端末を重くすることなくバックグラウンドでスムーズに動作しています。</string>
+    <string name="ai_exec_impact_summary_moderate">再生を滑らかに保ちながら音楽を解析しています。</string>
+    <string name="ai_exec_impact_summary_high">現在、より詳細な音響解析を実行しています。</string>
+    <string name="ai_exec_weekly_hint">曜日をタップして詳細を表示</string>
+    <string name="ai_exec_weekly_actions">%1$s 件</string>
+    <string name="ai_exec_genre_distribution">ジャンル分布</string>
+    <string name="ai_exec_taste_balance">好みプロファイルの構成</string>
+    <string name="ai_exec_taste_liked">高評価</string>
+    <string name="ai_exec_taste_played">再生済み</string>
+    <string name="ai_exec_taste_skipped">スキップ</string>
+    <string name="ai_exec_taste_total_tracks">%1$s 曲を記憶</string>
+    <string name="ai_exec_advanced_diagnostics">詳細な技術情報</string>
+    <string name="ai_exec_command_badge">AUI 2.0</string>
+    <string name="ai_exec_automix_visual_hint">前の曲と次の曲の間で滑らかに音量をクロスフェード</string>
+    <string name="ai_exec_automix_outgoing">再生終了</string>
+    <string name="ai_exec_automix_incoming">次の曲</string>
+    <string name="ai_exec_local_processing">100% デバイス内でローカル処理</string>
+    <string name="ai_exec_active_mode_on">ON</string>
+    <string name="ai_exec_active_mode_off">OFF</string>
+    <string name="ai_exec_acoustic_signature">音響シグネチャ</string>
+    <string name="ai_exec_learning_pace">学習ペース</string>
+    <string name="ai_exec_top_affinities">主な親和性</string>
+    <string name="ai_exec_profile_managed_in_accounts">アカウントで管理</string>
+    <string name="ai_exec_daily_average">日平均: %1$s</string>
+</resources>

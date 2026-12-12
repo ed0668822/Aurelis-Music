@@ -1,0 +1,20 @@
+<resources>
+    <string name="asi_diagnostics_mode">स्थानीय निदान</string>
+    <string name="asi_diagnostics_off">बंद</string>
+    <string name="asi_diagnostics_on">सक्रिय प्लेयर की निगरानी</string>
+    <string name="asi_diagnostics_wait">प्लेयर की प्रतीक्षा</string>
+    <string name="asi_audio_events">ऑडियो प्रगति घटनाएँ: %1$s</string>
+    <string name="asi_buffer_events">बफ़रिंग घटनाएँ: %1$s</string>
+    <string name="asi_error_events">प्लेबैक त्रुटियाँ: %1$s</string>
+    <string name="asi_session_only">केवल वर्तमान प्रक्रिया; प्रदाता या न्यूरल माप नहीं।</string>
+    <string name="asi_reset_events">काउंटर रीसेट करें</string>
+    <string name="asi_neural_unavailable">न्यूरल रूटिंग के लिए मॉडल और प्रदाता की मंज़ूरी आवश्यक है।</string>
+    <string name="asi_pilot_capture">अवलोकन पायलट</string>
+    <string name="asi_pilot_export">स्थानीय मसौदा निर्यात करें</string>
+    <string name="asi_pilot_clear">ASI की सीख और मसौदे हटाएँ</string>
+    <string name="asi_pilot_confirm">इस डिवाइस पर सहेजे गए ASI अनुभव और मसौदे हटाएँ?</string>
+    <string name="asi_route_stats_title">प्रदाता मार्ग का प्रदर्शन</string>
+    <string name="asi_route_no_samples">अभी तक कोई प्रयास पूरा नहीं हुआ</string>
+    <string name="asi_route_success_rate">सफल प्रयास: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">विलंबता घातीय चल औसत (EWMA) है, अगली प्लेबैक की गारंटीकृत भविष्यवाणी नहीं।</string>
+</resources>

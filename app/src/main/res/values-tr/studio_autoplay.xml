@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_autoplay_local_discovery">Yerel müzik keşfi</string>
+    <string name="studio_autoplay_familiar">Tanıdık</string>
+    <string name="studio_autoplay_balanced">Dengeli</string>
+    <string name="studio_autoplay_explore">Keşfet</string>
+    <string name="studio_autoplay_same_artist">Aynı sanatçı</string>
+    <string name="studio_autoplay_played_before">Daha önce çalındı</string>
+    <string name="studio_autoplay_similarity">Akustik benzerlik %1$s</string>
+</resources>

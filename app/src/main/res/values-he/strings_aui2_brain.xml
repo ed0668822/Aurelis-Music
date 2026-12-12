@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aui2_brain_card_title">מוח AUI 2.0</string>
+    <string name="aui2_brain_models_subtitle">%1$d/%2$d מודלי ONNX מוכנים</string>
+    <string name="aui2_models_count_short">%1$d/%2$d ONNX</string>
+    <string name="aui2_download_badge_pct">%1$d%%</string>
+    <string name="aui2_download_badge_ready">מוכן</string>
+    <string name="aui2_download_badge_error">שגיאה</string>
+    <string name="aui2_download_checking">בודק קטלוג…</string>
+    <string name="aui2_download_verifying">מאמת SHA-256…</string>
+    <string name="aui2_download_verifying_file">מאמת %1$s…</string>
+    <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
+    <string name="aui2_download_in_progress">מוריד מודלים…</string>
+    <string name="aui2_download_pending_note">הורד את מודלי ה-ONNX הנותרים (כולל SmolLM2-135M) להרצת המוח האוטונומי מקומית.</string>
+    <string name="aui2_download_action">הורד מודלים</string>
+    <string name="aui2_download_retry">נסה שוב</string>
+    <string name="aui2_download_err_unconfigured">שרת הורדת המודלים אינו מוגדר</string>
+    <string name="aui2_download_err_network">שגיאת חיבור בעת הורדת המודלים</string>
+    <string name="aui2_download_err_server">שרת המודלים החזיר שגיאה</string>
+    <string name="aui2_download_err_integrity">אימות התקינות של הקובץ נכשל</string>
+    <string name="aui2_download_err_storage">לא ניתן לשמור את קובצי המודלים במכשיר</string>
+    <string name="aui2_download_err_generic">הורדת המודלים נכשלה</string>
+</resources>

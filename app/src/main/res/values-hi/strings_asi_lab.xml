@@ -1,0 +1,8 @@
+<resources>
+    <string name="asi_lab_model">प्रायोगिक FP32 मॉडल — शामिल उम्मीदवार</string>
+    <string name="asi_lab_limit">सिमुलेशन पर प्रशिक्षित। प्रदाता चयन स्वीकृत नहीं है।</string>
+    <string name="asi_lab_test">स्थानीय ONNX अनुमान जाँचें</string>
+    <string name="asi_lab_testing">जाँच जारी…</string>
+    <string name="asi_lab_passed">अखंडता और अनुमान सफल</string>
+    <string name="asi_lab_failed">मॉडल उपलब्ध नहीं है या अनुमान विफल रहा</string>
+</resources>

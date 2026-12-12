@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connection_diagnostics_title">Connection diagnostics</string>
+    <string name="connection_diagnostics_hint">Manual, local tests. Testing Render may wake its server.</string>
+    <string name="connection_diagnostics_primary">Test Cloudflare</string>
+    <string name="connection_diagnostics_backup">Test Render</string>
+    <string name="connection_diagnostics_checking">Checking…</string>
+    <string name="connection_diagnostics_ok">Reachable</string>
+    <string name="connection_diagnostics_http">HTTP error</string>
+    <string name="connection_diagnostics_invalid">Unexpected response</string>
+    <string name="connection_diagnostics_unknown">Not confirmed</string>
+    <string name="connection_diagnostics_result">%1$s · %2$d ms · HTTP %3$s</string>
+    <string name="connection_diagnostics_offline">No internet connection</string>
+    <string name="connection_diagnostics_servers_active">Active servers</string>
+    <string name="connection_diagnostics_backup_active">Backup server active</string>
+    <string name="connection_diagnostics_error">Connection error</string>
+    <string name="connection_diagnostics_offline_body">Connect to the internet to check server status and create or join a room.</string>
+    <string name="listen_together_activity_set_track">Changed the track</string>
+    <string name="listen_together_activity_set_queue">Updated the shared queue</string>
+</resources>

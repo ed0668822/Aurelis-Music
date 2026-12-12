@@ -1,0 +1,16 @@
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+
+<resources>
+    <string name="onboarding_photo_optional_subtitle">選填 · 僅儲存在此裝置上</string>
+    <string name="onboarding_name_clear">清除名稱</string>
+    <string name="onboarding_connect_sync_eyebrow">使用你的 YouTube Music 帳戶</string>
+    <string name="onboarding_connect_sync_prefix">同步</string>
+    <string name="onboarding_connect_sync_albums">你儲存的專輯</string>
+    <string name="onboarding_connect_sync_likes">你喜歡的歌曲</string>
+    <string name="onboarding_connect_sync_playlists">你的 YouTube Music 播放清單</string>
+    <string name="onboarding_connect_sync_history">你的收聽紀錄與推薦</string>
+    <string name="onboarding_connect_sync_artists">你追蹤的藝人與訂閱</string>
+    <string name="onboarding_connect_sync_static">同步你的專輯、喜歡的歌曲、播放清單與紀錄。</string>
+    <string name="onboarding_privacy_notice_line1">Aurelis 可能會透過 TLS 加密的隨機 ID 傳送技術診斷與彙總活動資料。</string>
+    <string name="onboarding_privacy_notice_line2">絕不收集歌曲、搜尋、紀錄或憑證 · 可在 設定 › 你的資料 中管理</string>
+</resources>

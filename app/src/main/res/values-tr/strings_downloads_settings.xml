@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_liked_songs">Beğenilen şarkıları indir</string>
+    <string name="download_liked_songs_subtitle">Beğendiğin Müzikleri ve bundan sonra beğeneceğin her şarkıyı indirir</string>
+    <string name="replay_export_fps_30_fixed">30 FPS</string>
+    <string name="replay_export_background_hint">Arka planda dışa aktarılıyor — bu pencereyi kapatabilirsin</string>
+    <string name="replay_export_notification_channel">Replay video dışa aktarımları</string>
+    <string name="replay_export_notification_running">Replay videosu dışa aktarılıyor (30 FPS)…</string>
+    <string name="replay_export_notification_done">Replay videosu Galeriye kaydedildi</string>
+    <string name="replay_export_notification_ready">Replay videosu paylaşıma hazır</string>
+    <string name="replay_export_notification_failed">Replay videosu dışa aktarılamadı</string>
+</resources>

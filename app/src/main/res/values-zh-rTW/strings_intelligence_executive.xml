@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_exec_health_score_label">可靠性</string>
+    <string name="ai_exec_health_optimal">最佳</string>
+    <string name="ai_exec_health_good">良好</string>
+    <string name="ai_exec_health_attention">需要檢查</string>
+    <string name="ai_exec_health_paused">已暫停</string>
+    <string name="ai_exec_health_idle">等待活動</string>
+    <string name="ai_exec_impact_light">輕度佔用</string>
+    <string name="ai_exec_impact_moderate">中等負載</string>
+    <string name="ai_exec_impact_high">較高負載</string>
+    <string name="ai_exec_impact_measuring">測量中…</string>
+    <string name="ai_exec_impact_summary_light">在背景平穩執行，不會拖慢手機速度。</string>
+    <string name="ai_exec_impact_summary_moderate">在保持流暢播放的同時積極分析音樂。</string>
+    <string name="ai_exec_impact_summary_high">目前正在進行更深入的音訊分析。</string>
+    <string name="ai_exec_weekly_hint">輕觸某一天以查看詳情</string>
+    <string name="ai_exec_weekly_actions">%1$s 次操作</string>
+    <string name="ai_exec_genre_distribution">曲風分佈</string>
+    <string name="ai_exec_taste_balance">品味檔案的資料構成</string>
+    <string name="ai_exec_taste_liked">喜歡</string>
+    <string name="ai_exec_taste_played">已播放</string>
+    <string name="ai_exec_taste_skipped">已略過</string>
+    <string name="ai_exec_taste_total_tracks">已記住 %1$s 首</string>
+    <string name="ai_exec_advanced_diagnostics">進階技術詳情</string>
+    <string name="ai_exec_command_badge">AUI 2.0</string>
+    <string name="ai_exec_automix_visual_hint">前後曲目之間平滑音量淡入淡出</string>
+    <string name="ai_exec_automix_outgoing">目前曲目</string>
+    <string name="ai_exec_automix_incoming">下一首</string>
+    <string name="ai_exec_local_processing">100% 本地裝置端處理</string>
+    <string name="ai_exec_active_mode_on">ON</string>
+    <string name="ai_exec_active_mode_off">OFF</string>
+    <string name="ai_exec_acoustic_signature">聲學特徵</string>
+    <string name="ai_exec_learning_pace">學習節奏</string>
+    <string name="ai_exec_top_affinities">核心偏好</string>
+    <string name="ai_exec_profile_managed_in_accounts">於帳戶中管理</string>
+    <string name="ai_exec_daily_average">日均：%1$s</string>
+</resources>

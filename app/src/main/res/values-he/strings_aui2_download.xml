@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_model_cellular_download_title">להוריד מודלים של בינה מלאכותית באמצעות נתונים סלולריים?</string>
+    <string name="ai_model_cellular_download_message">ההורדה הראשונה משתמשת בכ־82 MB (78 MiB). אפשר להוריד עכשיו את המודלים החסרים דרך חיבור זה, המחויב לפי שימוש, או להמתין; Aurelis יוריד אותם אוטומטית כשתהיה זמינה רשת ללא חיוב לפי שימוש.</string>
+    <string name="ai_model_cellular_download_confirm">הורד עכשיו</string>
+    <string name="ai_model_cellular_download_wifi">המתן ל-Wi-Fi</string>
+</resources>

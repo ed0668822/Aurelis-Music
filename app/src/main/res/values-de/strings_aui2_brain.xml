@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aui2_brain_card_title">AUI 2.0 Gehirn</string>
+    <string name="aui2_brain_models_subtitle">%1$d/%2$d ONNX-Modelle bereit</string>
+    <string name="aui2_models_count_short">%1$d/%2$d ONNX</string>
+    <string name="aui2_download_badge_pct">%1$d%%</string>
+    <string name="aui2_download_badge_ready">Bereit</string>
+    <string name="aui2_download_badge_error">Fehler</string>
+    <string name="aui2_download_checking">Katalog wird geprüft…</string>
+    <string name="aui2_download_verifying">SHA-256 wird geprüft…</string>
+    <string name="aui2_download_verifying_file">%1$s wird geprüft…</string>
+    <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
+    <string name="aui2_download_in_progress">Modelle werden geladen…</string>
+    <string name="aui2_download_pending_note">Lade die fehlenden ONNX-Modelle (inkl. SmolLM2-135M), um das autonome Gehirn lokal auszuführen.</string>
+    <string name="aui2_download_action">Modelle herunterladen</string>
+    <string name="aui2_download_retry">Erneut versuchen</string>
+    <string name="aui2_download_err_unconfigured">Der Modellserver ist nicht konfiguriert</string>
+    <string name="aui2_download_err_network">Verbindungsfehler beim Herunterladen der Modelle</string>
+    <string name="aui2_download_err_server">Der Modellserver hat einen Fehler gemeldet</string>
+    <string name="aui2_download_err_integrity">Integritätsprüfung der heruntergeladenen Datei fehlgeschlagen</string>
+    <string name="aui2_download_err_storage">Modelldateien konnten nicht gespeichert werden</string>
+    <string name="aui2_download_err_generic">Modell-Download fehlgeschlagen</string>
+</resources>

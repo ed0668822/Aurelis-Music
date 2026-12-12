@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_phase">位相補正</string>
+    <string name="studio_mix_vocal_overlap">ボーカルの重なり</string>
+    <string name="studio_mix_learned_fader">学習済みフェード曲線</string>
+</resources>

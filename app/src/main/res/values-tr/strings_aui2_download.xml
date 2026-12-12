@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_model_cellular_download_title">Yapay zekâ modelleri mobil veri kullanılarak indirilsin mi?</string>
+    <string name="ai_model_cellular_download_message">İlk indirme yaklaşık 82 MB (78 MiB) veri kullanır. Eksik modelleri şimdi bu ücretlendirilen bağlantı üzerinden indirebilir veya bekleyebilirsiniz; ücretlendirilmemiş bir bağlantı kullanılabilir olduğunda Aurelis modelleri otomatik olarak indirir.</string>
+    <string name="ai_model_cellular_download_confirm">Şimdi indir</string>
+    <string name="ai_model_cellular_download_wifi">Wi-Fi bekle</string>
+</resources>

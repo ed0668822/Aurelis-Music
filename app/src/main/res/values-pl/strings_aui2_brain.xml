@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aui2_brain_card_title">Mózg AUI 2.0</string>
+    <string name="aui2_brain_models_subtitle">Gotowe modele ONNX: %1$d/%2$d</string>
+    <string name="aui2_models_count_short">%1$d/%2$d ONNX</string>
+    <string name="aui2_download_badge_pct">%1$d%%</string>
+    <string name="aui2_download_badge_ready">Gotowe</string>
+    <string name="aui2_download_badge_error">Błąd</string>
+    <string name="aui2_download_checking">Sprawdzanie katalogu…</string>
+    <string name="aui2_download_verifying">Weryfikacja SHA-256…</string>
+    <string name="aui2_download_verifying_file">Weryfikacja %1$s…</string>
+    <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
+    <string name="aui2_download_in_progress">Pobieranie modeli…</string>
+    <string name="aui2_download_pending_note">Pobierz brakujące modele ONNX (w tym SmolLM2-135M), aby uruchomić autonomiczny mózg lokalnie.</string>
+    <string name="aui2_download_action">Pobierz modele</string>
+    <string name="aui2_download_retry">Ponów pobieranie</string>
+    <string name="aui2_download_err_unconfigured">Serwer pobierania modeli nie jest skonfigurowany</string>
+    <string name="aui2_download_err_network">Błąd połączenia podczas pobierania modeli</string>
+    <string name="aui2_download_err_server">Serwer modeli zwrócił błąd</string>
+    <string name="aui2_download_err_integrity">Weryfikacja integralności pliku nie powiodła się</string>
+    <string name="aui2_download_err_storage">Nie udało się zapisać plików modeli na urządzeniu</string>
+    <string name="aui2_download_err_generic">Pobieranie modeli nie powiodło się</string>
+</resources>

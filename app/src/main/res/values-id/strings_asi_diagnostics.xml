@@ -1,0 +1,20 @@
+<resources>
+    <string name="asi_diagnostics_mode">Diagnostik lokal</string>
+    <string name="asi_diagnostics_off">Nonaktif</string>
+    <string name="asi_diagnostics_on">Mengamati pemutar aktif</string>
+    <string name="asi_diagnostics_wait">Menunggu pemutar</string>
+    <string name="asi_audio_events">Peristiwa kemajuan audio: %1$s</string>
+    <string name="asi_buffer_events">Peristiwa buffering: %1$s</string>
+    <string name="asi_error_events">Kesalahan pemutaran: %1$s</string>
+    <string name="asi_session_only">Hanya proses saat ini; bukan metrik penyedia atau neural.</string>
+    <string name="asi_reset_events">Reset penghitung</string>
+    <string name="asi_neural_unavailable">Perutean neural menunggu persetujuan model dan penyedia.</string>
+    <string name="asi_pilot_capture">Uji coba observasi</string>
+    <string name="asi_pilot_export">Ekspor draf lokal</string>
+    <string name="asi_pilot_clear">Hapus pembelajaran dan draf ASI</string>
+    <string name="asi_pilot_confirm">Hapus pengalaman dan draf ASI di perangkat ini?</string>
+    <string name="asi_route_stats_title">Performa rute penyedia</string>
+    <string name="asi_route_no_samples">Belum ada percobaan yang selesai</string>
+    <string name="asi_route_success_rate">Percobaan berhasil: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">Latensi adalah rata-rata bergerak eksponensial (EWMA), bukan perkiraan pemutaran berikutnya yang dijamin.</string>
+</resources>

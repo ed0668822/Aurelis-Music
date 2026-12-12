@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_explore">สำรวจความทรงจำ</string>
+    <string name="studio_memory_examples">เชิงบวก %1$d · เชิงลบ %2$d</string>
+    <string name="studio_memory_hours">การฟังตามช่วงเวลา</string>
+    <string name="studio_memory_personal">ข้อมูลส่วนตัว</string>
+    <string name="studio_memory_age_optional">อายุ (ไม่บังคับ)</string>
+    <string name="studio_memory_gender_optional">เพศ (ไม่บังคับ)</string>
+    <string name="studio_memory_era">อายุทางดนตรี</string>
+    <string name="studio_memory_era_estimate">%1$d ปี · ปีที่เผยแพร่ค่ามัธยฐาน %2$d · %3$d เพลงที่มีข้อมูล</string>
+</resources>

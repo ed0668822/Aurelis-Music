@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connection_diagnostics_title">接続診断</string>
+    <string name="connection_diagnostics_hint">手動のローカルテストです。Render のテストでサーバーが起動する場合があります。</string>
+    <string name="connection_diagnostics_primary">Cloudflare をテスト</string>
+    <string name="connection_diagnostics_backup">Render をテスト</string>
+    <string name="connection_diagnostics_checking">確認中…</string>
+    <string name="connection_diagnostics_ok">接続可能</string>
+    <string name="connection_diagnostics_http">HTTP エラー</string>
+    <string name="connection_diagnostics_invalid">予期しない応答</string>
+    <string name="connection_diagnostics_unknown">未確認</string>
+    <string name="connection_diagnostics_result">%1$s · %2$d ms · HTTP %3$s</string>
+    <string name="connection_diagnostics_offline">インターネット接続なし</string>
+    <string name="connection_diagnostics_servers_active">サーバー稼働中</string>
+    <string name="connection_diagnostics_backup_active">バックアップサーバー稼働中</string>
+    <string name="connection_diagnostics_error">接続エラー</string>
+    <string name="connection_diagnostics_offline_body">サーバーステータスを確認し、ルームを作成または参加するにはインターネットに接続してください。</string>
+    <string name="listen_together_activity_set_track">曲を変更しました</string>
+    <string name="listen_together_activity_set_queue">共有キューを更新しました</string>
+</resources>

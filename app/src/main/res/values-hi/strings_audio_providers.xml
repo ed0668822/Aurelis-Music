@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="provider_asi_balanced_footer">Aurelis Intelligence सक्रिय प्रदाताओं को ऑडियो गुणवत्ता और लेटेंसी के अनुसार स्वतः रैंक करता है और 30 सेकंड से छोटे प्रीव्यू छोड़ देता है।</string>
+    <string name="provider_jiosaavn_subtitle">320 kbps AAC · Aurelis AI द्वारा स्वतः मिलान</string>
+    <string name="provider_audius_subtitle">320 kbps MP3 · आधिकारिक Open Audio API</string>
+    <string name="provider_soundcloud_subtitle">Opus और AAC · नेटिव एक्सट्रैक्टर</string>
+    <string name="provider_bandcamp_subtitle">स्वतंत्र कलाकार और पूर्ण ट्रैक · नेटिव</string>
+    <string name="provider_archive_subtitle">16/24-bit FLAC · आधिकारिक Internet Archive</string>
+    <string name="provider_radio_browser_subtitle">लाइव FLAC और Hi-Fi रेडियो · आधिकारिक निर्देशिका</string>
+    <string name="provider_opensubsonic_setup">वैकल्पिक · Navidrome, Jellyfin या Gonic जोड़ने के लिए टैप करें</string>
+    <string name="provider_opensubsonic_url_description">क्रेडेंशियल्स के साथ अपना OpenSubsonic या Subsonic सर्वर पता दर्ज करें (https://user:password@server.example)। यह इस डिवाइस पर एन्क्रिप्ट होकर सहेजा जाता है और डिफ़ॉल्ट रूप से बंद रहता है।</string>
+    <string name="provider_jellyfin_setup">वैकल्पिक · अपना Jellyfin सर्वर कनेक्ट करने के लिए टैप करें</string>
+    <string name="provider_jellyfin_url_description">क्रेडेंशियल्स (https://user:password@server.example) या API कुंजी (https://apikey@server.example) के साथ अपने Jellyfin सर्वर का पता दर्ज करें। यह इस डिवाइस पर एन्क्रिप्टेड रूप से सहेजा जाता है और कनेक्ट होने तक डिफ़ॉल्ट रूप से बंद रहता है।</string>
+</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_mix_live">Miks na żywo</string>
+    <string name="studio_mix_preview">Planowany podgląd</string>
+    <string name="studio_mix_history">Ostatnie pięć ukończonych miksów · ta sesja</string>
+    <string name="studio_mix_standard">Standardowe przejście</string>
+    <string name="studio_model_integrity">Integralność pliku</string>
+    <string name="studio_model_technical">Szczegóły techniczne</string>
+    <string name="studio_pause_memory">Uczenie ograniczone: mało pamięci.</string>
+    <string name="studio_pause_battery">Uczenie ograniczone: oszczędzanie baterii.</string>
+    <string name="studio_pause_thermal">Uczenie ograniczone: wysoka temperatura.</string>
+    <string name="studio_model_conditions">Urządzenie pozwala na lokalne uczenie zależnie od dostępnych sygnałów.</string>
+    <string name="studio_model_capabilities">Możliwości</string>
+    <string name="studio_model_capabilities_note">Lokalne preferencje wspierają rekomendacje. Dołączony enkoder jest niezależny od uczenia adaptacyjnego.</string>
+</resources>

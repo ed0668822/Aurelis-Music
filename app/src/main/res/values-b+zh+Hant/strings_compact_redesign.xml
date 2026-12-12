@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compact_explore_featured_for_you">為你精選 · AI</string>
+    <string name="compact_library_playlists_and_likes">播放清單與喜歡</string>
+    <string name="compact_library_new_short">新增</string>
+    <string name="compact_library_unified_likes">你喜歡的音樂</string>
+    <string name="compact_library_unified_likes_subtitle">本機 + YT Music</string>
+    <string name="compact_library_your_local_music">本機音樂</string>
+    <string name="compact_library_folders">資料夾</string>
+    <string name="compact_search_ai_recommended">Aurelis AI 推薦</string>
+</resources>

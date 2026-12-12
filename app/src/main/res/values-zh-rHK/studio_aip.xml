@@ -1,0 +1,9 @@
+<resources>
+    <string name="studio_aip_parameters">套件參數</string>
+    <string name="studio_aip_experts">已驗證 %1$d 個元件</string>
+    <string name="studio_aip_bundle_integrity">內建封存完整性</string>
+    <string name="studio_aip_extraction">解壓縮至應用程式專屬儲存空間</string>
+    <string name="studio_aip_recovered">已還原先前驗證過的安裝</string>
+    <string name="studio_aip_onnx_session">ONNX 工作階段</string>
+    <string name="studio_aip_activation">啟用</string>
+</resources>

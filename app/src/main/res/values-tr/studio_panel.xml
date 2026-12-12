@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_panel_tastes">Müzik zevkin</string>
+    <string name="studio_panel_review_tastes">Müzik zevkini gözden geçir</string>
+    <string name="studio_panel_open_replay">Replay’i aç</string>
+    <string name="studio_panel_empty_tastes">Müzik dinledikçe zevklerin burada görünecek.</string>
+    <string name="studio_panel_active">Kişiselleştirme açık</string>
+    <string name="studio_panel_paused">Kişiselleştirme duraklatıldı</string>
+    <string name="studio_panel_save_failed">Müzik zevkin kaydedilemedi</string>
+    <string name="studio_panel_intro">Müzik önerilerini kişiselleştir ve şarkılar arasında ne olacağını seç.</string>
+    <string name="studio_panel_view_activity">Etkinliği görüntüle</string>
+    <string name="studio_panel_preferences">Tercihleri değiştir</string>
+    <string name="studio_panel_upcoming">Sıradaki şarkılar</string>
+    <string name="studio_panel_view_upcoming">Sıradaki şarkıları gör</string>
+    <string name="studio_panel_no_upcoming">Henüz otomatik olarak şarkı eklenmedi.</string>
+    <string name="studio_panel_next_song">Sırada: %1$s</string>
+    <string name="studio_panel_mixes">Son miksler</string>
+    <string name="studio_panel_view_mixes">Son miksleri gör</string>
+    <string name="studio_panel_no_mixes">Bu oturumda henüz tamamlanan miks yok.</string>
+    <string name="studio_panel_mix_pair">%1$s ile %2$s mikslenerek birleştirildi</string>
+    <string name="studio_panel_home">Ana sayfayı kişiselleştir</string>
+    <string name="studio_panel_library">Yerel şarkıları zevkine göre sırala</string>
+    <string name="studio_panel_online">Çevrimiçi keşfi kişiselleştir</string>
+    <string name="studio_panel_online_note">Çevrimiçi müzik önerileri ve arama sonuçları için zevklerini kullan.</string>
+    <string name="studio_panel_playback">Oynatma</string>
+    <string name="studio_panel_continue">Oynatmaya devam et</string>
+    <string name="studio_panel_queue_tastes">Zevklerimi kullan</string>
+    <string name="studio_panel_queue_note">Yerel müzik çalarken benzer sanatçılar ve albümler önerir.</string>
+    <string name="studio_panel_mix">Şarkıları miksle</string>
+    <string name="studio_panel_clear">Kaydedilen zevkleri sil</string>
+    <string name="studio_panel_clear_confirm">Aurelis’in bu cihazda öğrendiği müzik zevkleri silinsin mi? Müziklerin, favorilerin ve dinleme geçmişin korunacak.</string>
+    <string name="studio_panel_cleared">Kaydedilen zevkler silindi</string>
+    <string name="studio_panel_clear_failed">Kaydedilen zevklerin silinemedi</string>
+    <string name="studio_panel_session">Bu oturumda kişiselleştirildi</string>
+    <string name="studio_panel_animations">Panel animasyonları</string>
+</resources>

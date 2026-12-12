@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_memory_explore">Esplora i ricordi</string>
+    <string name="studio_memory_examples">Positivi %1$d · Negativi %2$d</string>
+    <string name="studio_memory_hours">Ascolti per ora</string>
+    <string name="studio_memory_personal">Dati personali</string>
+    <string name="studio_memory_age_optional">Età (facoltativa)</string>
+    <string name="studio_memory_gender_optional">Genere (facoltativo)</string>
+    <string name="studio_memory_era">Età musicale</string>
+    <string name="studio_memory_era_estimate">%1$d anni · Anno di uscita mediano %2$d · %3$d brani con dati</string>
+</resources>

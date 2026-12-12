@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="connection_diagnostics_title">Diagnóstico de conexiones</string>
+    <string name="connection_diagnostics_hint">Pruebas manuales y locales. Probar Render puede despertar su servidor.</string>
+    <string name="connection_diagnostics_primary">Probar Cloudflare</string>
+    <string name="connection_diagnostics_backup">Probar Render</string>
+    <string name="connection_diagnostics_checking">Comprobando…</string>
+    <string name="connection_diagnostics_ok">Accesible</string>
+    <string name="connection_diagnostics_http">Error HTTP</string>
+    <string name="connection_diagnostics_invalid">Respuesta inesperada</string>
+    <string name="connection_diagnostics_unknown">Sin confirmar</string>
+    <string name="connection_diagnostics_result">%1$s · %2$d ms · HTTP %3$s</string>
+    <string name="connection_diagnostics_offline">Sin conexión a internet</string>
+    <string name="connection_diagnostics_servers_active">Servidores activos</string>
+    <string name="connection_diagnostics_backup_active">Servidor de respaldo activo</string>
+    <string name="connection_diagnostics_error">Error de conexión</string>
+    <string name="connection_diagnostics_offline_body">Conéctate a internet para verificar el estado de los servidores y crear o unirte a una sala.</string>
+    <string name="listen_together_activity_set_track">Cambió de canción</string>
+    <string name="listen_together_activity_set_queue">Actualizó la cola compartida</string>
+</resources>

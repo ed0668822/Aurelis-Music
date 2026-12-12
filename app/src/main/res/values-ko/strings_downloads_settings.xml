@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="download_liked_songs">좋아요 표시한 노래 다운로드</string>
+    <string name="download_liked_songs_subtitle">좋아요 표시한 음악과 앞으로 좋아요를 누르는 모든 노래를 다운로드합니다</string>
+    <string name="replay_export_fps_30_fixed">30 FPS</string>
+    <string name="replay_export_background_hint">백그라운드에서 내보내는 중 — 이 창을 닫아도 됩니다</string>
+    <string name="replay_export_notification_channel">Replay 동영상 내보내기</string>
+    <string name="replay_export_notification_running">Replay 동영상 내보내는 중 (30 FPS)…</string>
+    <string name="replay_export_notification_done">Replay 동영상이 갤러리에 저장되었습니다</string>
+    <string name="replay_export_notification_ready">Replay 동영상을 공유할 준비가 되었습니다</string>
+    <string name="replay_export_notification_failed">Replay 동영상을 내보낼 수 없습니다</string>
+</resources>

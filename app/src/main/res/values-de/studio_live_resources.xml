@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_resources">Live-Ressourcen</string>
+    <string name="studio_reserved_slots">Reservierte gemeinsame Rechenslots</string>
+    <string name="studio_process_cpu" formatted="false">App-CPU (ein Kern = 100%)</string>
+    <string name="studio_process_ram">App-RAM (PSS)</string>
+    <string name="studio_resource_note">CPU und RAM gelten für die gesamte App, nicht nur die KI. Slots umfassen lokales Lernen und Audioanalyse. Aktualisierung alle 3 Sekunden.</string>
+    <string name="studio_mix_idle">Kein Mix aktiv</string>
+</resources>

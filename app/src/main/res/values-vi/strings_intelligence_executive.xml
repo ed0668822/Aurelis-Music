@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_exec_health_score_label">Độ tin cậy</string>
+    <string name="ai_exec_health_optimal">Tối ưu</string>
+    <string name="ai_exec_health_good">Ổn định</string>
+    <string name="ai_exec_health_attention">Cần kiểm tra</string>
+    <string name="ai_exec_health_paused">Tạm dừng</string>
+    <string name="ai_exec_health_idle">Đang chờ hoạt động</string>
+    <string name="ai_exec_impact_light">Tác động nhẹ</string>
+    <string name="ai_exec_impact_moderate">Tải trung bình</string>
+    <string name="ai_exec_impact_high">Tải cao</string>
+    <string name="ai_exec_impact_measuring">Đang đo…</string>
+    <string name="ai_exec_impact_summary_light">Chạy mượt mà ở chế độ nền mà không làm chậm điện thoại.</string>
+    <string name="ai_exec_impact_summary_moderate">Đang phân tích nhạc trong khi vẫn giữ phát lại mượt mà.</string>
+    <string name="ai_exec_impact_summary_high">Đang xử lý phân tích âm thanh chuyên sâu.</string>
+    <string name="ai_exec_weekly_hint">Chạm vào một ngày để xem chi tiết</string>
+    <string name="ai_exec_weekly_actions">%1$s tác vụ</string>
+    <string name="ai_exec_genre_distribution">Phân bố thể loại</string>
+    <string name="ai_exec_taste_balance">Cơ sở hồ sơ gu âm nhạc của bạn</string>
+    <string name="ai_exec_taste_liked">Đã thích</string>
+    <string name="ai_exec_taste_played">Đã phát</string>
+    <string name="ai_exec_taste_skipped">Đã bỏ qua</string>
+    <string name="ai_exec_taste_total_tracks">Đã nhớ %1$s bài</string>
+    <string name="ai_exec_advanced_diagnostics">Chi tiết kỹ thuật nâng cao</string>
+    <string name="ai_exec_command_badge">AUI 2.0</string>
+    <string name="ai_exec_automix_visual_hint">Chuyển âm lượng mượt mà giữa bài hát kết thúc và bài tiếp theo</string>
+    <string name="ai_exec_automix_outgoing">Đang kết thúc</string>
+    <string name="ai_exec_automix_incoming">Tiếp theo</string>
+    <string name="ai_exec_local_processing" formatted="false">Xử lý 100% cục bộ trên thiết bị</string>
+    <string name="ai_exec_active_mode_on">BẬT</string>
+    <string name="ai_exec_active_mode_off">TẮT</string>
+    <string name="ai_exec_acoustic_signature">Dấu ấn âm học</string>
+    <string name="ai_exec_learning_pace">Nhịp độ học</string>
+    <string name="ai_exec_top_affinities">Độ phù hợp hàng đầu</string>
+    <string name="ai_exec_profile_managed_in_accounts">Quản lý trong Tài khoản</string>
+    <string name="ai_exec_daily_average">TB mỗi ngày: %1$s</string>
+</resources>

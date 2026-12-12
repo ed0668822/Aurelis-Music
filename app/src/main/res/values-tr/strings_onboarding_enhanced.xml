@@ -1,0 +1,16 @@
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+
+<resources>
+    <string name="onboarding_photo_optional_subtitle">İsteğe bağlı · Yalnızca bu cihazda saklanır</string>
+    <string name="onboarding_name_clear">Adı temizle</string>
+    <string name="onboarding_connect_sync_eyebrow">YouTube Music hesabınızla</string>
+    <string name="onboarding_connect_sync_prefix">Eşitle: </string>
+    <string name="onboarding_connect_sync_albums">kayıtlı albümleriniz</string>
+    <string name="onboarding_connect_sync_likes">beğendiğiniz şarkılar</string>
+    <string name="onboarding_connect_sync_playlists">YouTube Music çalma listeleriniz</string>
+    <string name="onboarding_connect_sync_history">geçmişiniz ve önerileriniz</string>
+    <string name="onboarding_connect_sync_artists">sanatçılarınız ve abonelikleriniz</string>
+    <string name="onboarding_connect_sync_static">Albümlerinizi, beğenilerinizi, çalma listelerinizi ve geçmişinizi eşitleyin.</string>
+    <string name="onboarding_privacy_notice_line1">Aurelis, TLS şifreli rastgele kimliklerle teknik tanılama ve toplu kullanım verisi gönderebilir.</string>
+    <string name="onboarding_privacy_notice_line2">Şarkı, arama, geçmiş veya kimlik bilgisi asla gönderilmez · Ayarlar › Verileriniz</string>
+</resources>

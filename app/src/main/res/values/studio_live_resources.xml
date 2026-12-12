@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="studio_resources">Live resources</string>
+    <string name="studio_reserved_slots">Shared compute slots reserved</string>
+    <string name="studio_process_cpu" formatted="false">App CPU (one core = 100%)</string>
+    <string name="studio_process_ram">App RAM (PSS)</string>
+    <string name="studio_resource_note">CPU and RAM are for the whole app, not AI alone. Slots include local learning and audio analysis. Updated every 3 seconds.</string>
+    <string name="studio_mix_idle">No mix in progress</string>
+</resources>

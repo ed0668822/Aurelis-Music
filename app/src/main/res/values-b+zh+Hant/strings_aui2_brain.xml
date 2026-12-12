@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="aui2_brain_card_title">AUI 2.0 大腦</string>
+    <string name="aui2_brain_models_subtitle">已就緒 %1$d/%2$d 個 ONNX 模型</string>
+    <string name="aui2_models_count_short">%1$d/%2$d ONNX</string>
+    <string name="aui2_download_badge_pct">%1$d%%</string>
+    <string name="aui2_download_badge_ready">就緒</string>
+    <string name="aui2_download_badge_error">錯誤</string>
+    <string name="aui2_download_checking">正在檢查目錄…</string>
+    <string name="aui2_download_verifying">正在驗證 SHA-256…</string>
+    <string name="aui2_download_verifying_file">正在驗證 %1$s…</string>
+    <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
+    <string name="aui2_download_in_progress">正在下載模型…</string>
+    <string name="aui2_download_pending_note">下載剩餘的 ONNX 模型（含 SmolLM2-135M）以在本機執行自主大腦。</string>
+    <string name="aui2_download_action">下載模型</string>
+    <string name="aui2_download_retry">重試下載</string>
+    <string name="aui2_download_err_unconfigured">未設定模型下載伺服器</string>
+    <string name="aui2_download_err_network">下載模型時網路連線失敗</string>
+    <string name="aui2_download_err_server">模型伺服器傳回錯誤</string>
+    <string name="aui2_download_err_integrity">下載的檔案未通過完整性驗證</string>
+    <string name="aui2_download_err_storage">無法將模型儲存至裝置空間</string>
+    <string name="aui2_download_err_generic">模型下載失敗</string>
+</resources>

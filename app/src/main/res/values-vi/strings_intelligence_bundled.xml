@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="intelligence_model_bundled_description">Mô hình âm thanh Beta đã ký được tích hợp trong ứng dụng. Không cần tải xuống.</string>
+    <string name="intelligence_model_bundled_candidate">Có sẵn trong APK này · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">Mô hình này chưa đề xuất được nhạc.</string>
+    <string name="intelligence_dashboard_model_included">Đã tích hợp mô hình</string>
+    <string name="intelligence_dashboard_playback">Trong khi phát</string>
+    <string name="intelligence_dashboard_autoplay">Nối dài hàng đợi bằng thư viện khi phát nhạc trên thiết bị và bằng bài hát liên quan khi phát trực tuyến.</string>
+    <string name="intelligence_dashboard_automix">Trộn hai bài hát liền nhau mà không dùng mô hình đề xuất tích hợp.</string>
+    <string name="intelligence_dashboard_mixing">Đang trộn</string>
+    <string name="intelligence_dashboard_diagnostics">Mô hình và chẩn đoán</string>
+    <string name="intelligence_dashboard_integrity">Đã xác minh khi biên dịch. Chưa bật tính năng chạy mô hình trên thiết bị.</string>
+</resources>
