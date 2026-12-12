@@ -31,8 +31,8 @@ val requestedBuildNumber = providers.gradleProperty("aurelis.buildNumber").orNul
 val aurelisBuildNumber = requestedBuildNumber?.toIntOrNull()
     ?: if (requestedBuildNumber == null) 41
     else error("Invalid aurelis.buildNumber: expected a positive integer")
-require(aurelisBuildNumber in 41..2_100_000_000) {
-    "aurelis.buildNumber must be >= 41 and valid as Android versionCode"
+require(aurelisBuildNumber in 1..2_100_000_000) {
+    "aurelis.buildNumber must be >= 1 and valid as Android versionCode"
 }
 extra["aurelisVersionCode"] = aurelisBuildNumber
 extra["aurelisVersionName"] = "2.2"
