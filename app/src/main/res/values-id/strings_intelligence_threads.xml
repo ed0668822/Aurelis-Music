@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_exec_threads_section">Thread pemrosesan</string>
+    <string name="ai_exec_threads_title">Batas thread</string>
+    <string name="ai_exec_threads_counter_short">%1$d/%2$d thread</string>
+    <string name="ai_exec_threads_mode_low">Rendah (3)</string>
+    <string name="ai_exec_threads_mode_balanced">Seimbang</string>
+    <string name="ai_exec_threads_mode_max">Maks (5)</string>
+    <string name="ai_exec_threads_desc_low">Maksimal 3 thread bersama untuk Aurelis Intelligence dan AutoMix.</string>
+    <string name="ai_exec_threads_desc_balanced">Otomatis menyesuaikan antara 3 hingga 5 thread sesuai beban ponsel.</string>
+    <string name="ai_exec_threads_desc_max">5 thread: 2 khusus AutoMix (mati setelah analisis selesai) dan 3 untuk Aurelis Intelligence.</string>
+    <string name="ai_exec_threads_overload_note">Sedikit diturunkan sementara karena beban atau suhu perangkat tinggi.</string>
+    <string name="ai_exec_threads_pool_ai">Aurelis AI: %1$d/%2$d</string>
+    <string name="ai_exec_threads_pool_automix_active">AutoMix: %1$d/%2$d</string>
+    <string name="ai_exec_threads_pool_automix_idle">AutoMix: siaga (0/%1$d)</string>
+</resources>

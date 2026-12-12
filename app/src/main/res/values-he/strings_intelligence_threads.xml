@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_exec_threads_section">תהליכוני עיבוד</string>
+    <string name="ai_exec_threads_title">בקרת תהליכונים</string>
+    <string name="ai_exec_threads_counter_short">%1$d/%2$d תהליכונים</string>
+    <string name="ai_exec_threads_mode_low">נמוך (3)</string>
+    <string name="ai_exec_threads_mode_balanced">מאוזן</string>
+    <string name="ai_exec_threads_mode_max">מקסימום (5)</string>
+    <string name="ai_exec_threads_desc_low">עד 3 תהליכונים משותפים ל-Aurelis Intelligence ול-AutoMix.</string>
+    <string name="ai_exec_threads_desc_balanced">בוחר אוטומטית בין 3 ל-5 תהליכונים לפי עומס הטלפון.</string>
+    <string name="ai_exec_threads_desc_max">5 תהליכונים: 2 ייעודיים ל-AutoMix (נכבים בסיום הניתוח) ו-3 ל-Aurelis Intelligence.</string>
+    <string name="ai_exec_threads_overload_note">הביצועים הופחתו מעט עקב עומס גבוה או התחממות המכשיר.</string>
+    <string name="ai_exec_threads_pool_ai">Aurelis AI: %1$d/%2$d</string>
+    <string name="ai_exec_threads_pool_automix_active">AutoMix: %1$d/%2$d</string>
+    <string name="ai_exec_threads_pool_automix_idle">AutoMix: מושהה (0/%1$d)</string>
+</resources>

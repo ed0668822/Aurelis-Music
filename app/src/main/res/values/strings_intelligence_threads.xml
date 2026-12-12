@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_exec_threads_section">Processing threads</string>
+    <string name="ai_exec_threads_title">Thread budget</string>
+    <string name="ai_exec_threads_counter_short">%1$d/%2$d threads</string>
+    <string name="ai_exec_threads_mode_low">Low (3)</string>
+    <string name="ai_exec_threads_mode_balanced">Balanced</string>
+    <string name="ai_exec_threads_mode_max">Max (5)</string>
+    <string name="ai_exec_threads_desc_low">Up to 3 shared threads for Aurelis Intelligence and AutoMix.</string>
+    <string name="ai_exec_threads_desc_balanced">Automatically scales between 3 and 5 threads based on your phone\'s load.</string>
+    <string name="ai_exec_threads_desc_max">5 threads: 2 dedicated to AutoMix (shut off once analysis finishes) and 3 for Aurelis Intelligence.</string>
+    <string name="ai_exec_threads_overload_note">Slightly scaled down right now due to high device load or temperature.</string>
+    <string name="ai_exec_threads_pool_ai">Aurelis AI: %1$d/%2$d</string>
+    <string name="ai_exec_threads_pool_automix_active">AutoMix: %1$d/%2$d</string>
+    <string name="ai_exec_threads_pool_automix_idle">AutoMix: idle (0/%1$d)</string>
+</resources>
