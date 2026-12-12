@@ -12,7 +12,9 @@ import com.music.aurelis.data.settings.DownloadQuality
 import com.music.aurelis.intelligence.unified.AurelisUnifiedIntelligence
 import com.music.aurelis.playback.QualityUpgrade
 import com.music.aurelis.playback.StreamContainer
+import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -304,69 +306,82 @@ object SourceResolver {
      * unhurried half is [upgradeFor], which runs with sound already playing and
      * is where a slow source's better answer gets its hearing.
      */
+    /** Coalesces concurrent substitution lookups (e.g. live playback vs. read-ahead) for the same track. */
+    private val inFlightSubstitutions = ConcurrentHashMap<TrackMatcher.Target, CompletableDeferred<SourceStream?>>()
+
     suspend fun substituteForYouTube(target: TrackMatcher.Target): SourceStream? {
         // Video rows always use YouTube's own stream unless the listener
         // explicitly converts the current item in the player. A module match
         // is another recording and can be a wrong song altogether.
         if (target.title.isBlank() || target.isVideo) return null
         if (QualityUpgrade.hasRecentCatalogueMiss(target)) return null
-        val active = SourceRegistry.activeForPlayback()
-        val youtube = active.firstOrNull { it.kind == SourceKind.YOUTUBE } ?: return null
-        val request = requestForNow()
-        // Fan out to enabled on-demand playback sources, ranked by Aurelis
-        // Unified Intelligence. On the latency-critical initial start when
-        // Lossless is requested, skip slow non-lossless scrapers (such as
-        // SoundCloud/Bandcamp) when faster or lossless-capable sources exist,
-        // reducing socket contention with YouTube's own stream resolution.
-        val preferLossless = request is StreamRequest.Lossless
-        val maxKbps = (request as? StreamRequest.Capped)?.maxKbps
-        val allCandidates = active
-            .filter { it.configId != youtube.configId && it.kind.supportsTrackMatching }
-        val narrowedCandidates = if (preferLossless) {
-            allCandidates.filter { it.kind.canServeLossless || it.kind.worthPrefetching }
-                .ifEmpty { allCandidates }
-        } else {
-            allCandidates
-        }
-        val candidates = narrowedCandidates
-            .sortedByDescending {
-                AurelisUnifiedIntelligence.effectiveSourceScore(
-                    routeKey = "source_" + it.kind.name.lowercase(),
-                    preferLossless = preferLossless,
-                    maxKbps = maxKbps,
-                    canServeLossless = it.kind.canServeLossless,
-                )
+        val shared = CompletableDeferred<SourceStream?>()
+        val existing = inFlightSubstitutions.putIfAbsent(target, shared)
+        if (existing != null) return existing.await()
+        var resolved: SourceStream? = null
+        try {
+            val active = SourceRegistry.activeForPlayback()
+            val youtube = active.firstOrNull { it.kind == SourceKind.YOUTUBE } ?: return null
+            val request = requestForNow()
+            // Fan out to enabled on-demand playback sources, ranked by Aurelis
+            // Unified Intelligence. On the latency-critical initial start when
+            // Lossless is requested, skip slow non-lossless scrapers (such as
+            // SoundCloud/Bandcamp) when faster or lossless-capable sources exist,
+            // reducing socket contention with YouTube's own stream resolution.
+            val preferLossless = request is StreamRequest.Lossless
+            val maxKbps = (request as? StreamRequest.Capped)?.maxKbps
+            val allCandidates = active
+                .filter { it.configId != youtube.configId && it.kind.supportsTrackMatching }
+            val narrowedCandidates = if (preferLossless) {
+                allCandidates.filter { it.kind.canServeLossless || it.kind.worthPrefetching }
+                    .ifEmpty { allCandidates }
+            } else {
+                allCandidates
             }
-        if (candidates.isEmpty()) return null
-        val startedAtNs = System.nanoTime()
-        val winner = bestAcross(
-            candidates,
-            target,
-            request,
-            waitForAll = false,
-            checkFileLength = true,
-            timeoutMs = SOURCE_PROVIDER_RACE_TIMEOUT_MS,
-        )
-        if (winner == null) {
-            val elapsedMs = (System.nanoTime() - startedAtNs) / 1_000_000L
-            // Only cache a negative miss when all queried providers completed
-            // cleanly before the race timeout (not when they timed out).
-            if (elapsedMs < SOURCE_PROVIDER_RACE_TIMEOUT_MS - 150L) {
-                QualityUpgrade.recordCatalogueMiss(target)
+            val candidates = narrowedCandidates
+                .sortedByDescending {
+                    AurelisUnifiedIntelligence.effectiveSourceScore(
+                        routeKey = "source_" + it.kind.name.lowercase(),
+                        preferLossless = preferLossless,
+                        maxKbps = maxKbps,
+                        canServeLossless = it.kind.canServeLossless,
+                    )
+                }
+            if (candidates.isEmpty()) return null
+            val startedAtNs = System.nanoTime()
+            val winner = bestAcross(
+                candidates,
+                target,
+                request,
+                waitForAll = false,
+                checkFileLength = true,
+                timeoutMs = SOURCE_PROVIDER_RACE_TIMEOUT_MS,
+            )
+            if (winner == null) {
+                val elapsedMs = (System.nanoTime() - startedAtNs) / 1_000_000L
+                // Only cache a negative miss when all queried providers completed
+                // cleanly before the race timeout (not when they timed out).
+                if (elapsedMs < SOURCE_PROVIDER_RACE_TIMEOUT_MS - 150L) {
+                    QualityUpgrade.recordCatalogueMiss(target)
+                }
+                return null
             }
-            return null
+            val (source, stream) = winner
+            // Says what was found, not what the caller will do with it. This
+            // line used to read "substituted" unconditionally, including for
+            // streams the caller went on to refuse — which made a log of a
+            // track that played on YouTube look like a track that hadn't.
+            TrackLog.d(
+                TAG,
+                "substituted: '${target.title}' served by ${source.displayName} over YouTube" +
+                    " at ${stream.format.summary}" + if (stream.belowRequest) " (below request)" else "",
+            )
+            resolved = stream
+            return stream
+        } finally {
+            inFlightSubstitutions.remove(target, shared)
+            shared.complete(resolved)
         }
-        val (source, stream) = winner
-        // Says what was found, not what the caller will do with it. This
-        // line used to read "substituted" unconditionally, including for
-        // streams the caller went on to refuse — which made a log of a
-        // track that played on YouTube look like a track that hadn't.
-        TrackLog.d(
-            TAG,
-            "substituted: '${target.title}' served by ${source.displayName} over YouTube" +
-                " at ${stream.format.summary}" + if (stream.belowRequest) " (below request)" else "",
-        )
-        return stream
     }
 
     /**
@@ -1562,6 +1577,10 @@ object SourceResolver {
             // should not come down to which catalogue happened to be asked
             // first.
             settleFor = betterOf(settleFor, stream.copy(belowRequest = true))
+            // A lossy-only catalogue (e.g. JioSaavn, Audius, SoundCloud, Bandcamp)
+            // cannot produce a lossless rendition on subsequent rows; stop after
+            // its best-ranked valid match instead of probing redundant variants.
+            if (!source.kind.canServeLossless) break
         }
         return best ?: settleFor
     }
