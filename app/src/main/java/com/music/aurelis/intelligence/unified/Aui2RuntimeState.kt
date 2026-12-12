@@ -14,6 +14,7 @@ import com.music.aurelis.intelligence.IntelligenceComputeBudget
 import com.music.aurelis.intelligence.model.BalancedMusicRanker
 import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -209,22 +210,8 @@ internal object Aui2RuntimeState {
                 syncedWithVercel = manifest?.fromNetwork == true,
             ).also { updated ->
                 _catalogState.value = updated
-                if (updated.verifiedCurrent && AppSettings.intelligenceEnabled.value) {
-                    val onnx = _onnxState.value
-                    if (!onnx.sessionReady && !onnx.checking && onnx.initializationFailure == null && onnx.inferenceFailure == null) {
-                        if (updated.rankerFile != null) {
-                            requestReadiness(app)
-                        } else {
-                            checkOnnx()
-                            if (_onnxState.value.version != null) {
-                                _onnxState.value = _onnxState.value.copy(
-                                    sessionReady = true,
-                                    deferred = null,
-                                )
-                            }
-                        }
-                    }
-                }
+                // Catalog verification is metadata/file I/O only. Never initialize ONNX here:
+                // model execution must start only after an explicit feature/readiness request.
             }
         } catch (error: Exception) {
             CatalogState(
@@ -259,15 +246,27 @@ internal object Aui2RuntimeState {
         }
     }
 
+    /**
+     * Starts at most one readiness request at a time. Concurrent callers join the in-flight
+     * operation instead of cancelling/restarting it and creating duplicate native sessions.
+     */
+    @Synchronized
     fun requestReadiness(context: Context) {
         val app = context.applicationContext
         appContext = app
-        readinessJob?.cancel()
+        if (readinessJob?.isActive == true) return
         readinessJob = scope.launch {
-            runReadinessProbe(app)
+            try {
+                runReadinessProbe(app)
+            } finally {
+                synchronized(this@Aui2RuntimeState) {
+                    if (readinessJob === coroutineContext[Job]) readinessJob = null
+                }
+            }
         }
     }
 
+    @Synchronized
     fun cancelReadiness() {
         readinessJob?.cancel()
         readinessJob = null
@@ -336,6 +335,12 @@ internal object Aui2RuntimeState {
                     }
                 }
             }
+        } catch (cancelled: CancellationException) {
+            _onnxState.value = _onnxState.value.copy(
+                checking = false,
+                deferred = if (playbackUrgent.get()) Deferred.PLAYBACK else _onnxState.value.deferred,
+            )
+            throw cancelled
         } catch (error: Throwable) {
             _onnxState.value = _onnxState.value.copy(
                 checking = false,
