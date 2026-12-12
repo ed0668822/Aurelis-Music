@@ -34,15 +34,12 @@ concurrency:
   # Let the running signed APK finish even if another commit arrives.
   cancel-in-progress: false
 
-env:
-  # ABI por defecto para Debug y B13 (sin APK universal).
-  ABIS: arm64-v8a
-
 jobs:
   compilacion_debug:
     name: Compilación Debug (arm64-v8a)
     runs-on: ubuntu-latest
     env:
+      ABIS: arm64-v8a
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
     steps:
@@ -308,6 +305,8 @@ jobs:
   estabilidad:
     name: B13 | Lint y pruebas adicionales
     runs-on: ubuntu-latest
+    env:
+      ABIS: arm64-v8a
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
@@ -354,6 +353,18 @@ jobs:
             -Paurelis.abis="$ABIS" \
             -Paurelis.buildNumber="$GITHUB_RUN_NUMBER"
 
+      - name: B13 | 32-bit (armeabi-v7a) contract & gating tests
+        id: b13_arm32_checks
+        continue-on-error: true
+        run: |
+          ./gradlew :app:testProdReleaseUnitTest \
+            --tests "com.music.aurelis.AurelisAndroidIdentityContractTest" \
+            --tests "com.music.aurelis.AurelisOfficialUpdateLinksTest" \
+            --tests "com.music.aurelis.intelligence.Aui2RuntimeStateReadinessTest" \
+            --build-cache \
+            -Paurelis.abis=armeabi-v7a \
+            -Paurelis.buildNumber="$GITHUB_RUN_NUMBER"
+
       - name: B20 | Validate lyrics sharing translations
         run: python3 tools/verify_b20_locales.py
 
@@ -381,7 +392,7 @@ jobs:
       # Keep the full Lint report and complete instrumented-test compilation
       # before reporting unresolved Lint issues as a failing CI job.
       - name: Fail on unresolved B13 Gradle checks
-        if: always() && steps.b13_checks.outcome == 'failure'
+        if: always() && (steps.b13_checks.outcome == 'failure' || steps.b13_arm32_checks.outcome == 'failure')
         run: |
           echo "::error title=B13 Gradle checks::At least one unit test, Android Lint task, or instrumentation compilation failed. See aurelis-informes-b13."
           exit 1
