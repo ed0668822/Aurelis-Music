@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="high_performance_badge_hz">%1$d Hz तक</string>
+    <string name="high_performance_chip_smooth">पूर्ण ब्लर और मोशन</string>
+    <string name="high_performance_chip_battery">अधिक बैटरी उपयोग</string>
+</resources>

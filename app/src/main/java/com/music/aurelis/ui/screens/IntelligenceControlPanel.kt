@@ -1822,7 +1822,6 @@ internal fun IntelligenceControlPanel(
     val library by AppSettings.intelligenceLibrary.collectAsStateWithLifecycle()
     val online by AppSettings.intelligenceOnlineDiscovery.collectAsStateWithLifecycle()
     val autoplayTaste by AppSettings.intelligenceAutoplay.collectAsStateWithLifecycle()
-    val shareUsageData by AppSettings.shareUsageData.collectAsStateWithLifecycle()
     val colors = MaterialTheme.colorScheme
     val exec = rememberExecutivePalette()
 
@@ -1857,90 +1856,87 @@ internal fun IntelligenceControlPanel(
 
     // 2. Where it personalizes (greyed out & locked on 32-bit APKs).
     StitchSectionLabel(stringResource(R.string.ai_panel_group_where))
-    StitchSwitchCard(
-        icon = Icons.Rounded.Home,
-        title = stringResource(R.string.studio_panel_home),
-        checked = home && !arm32Locked,
-        enabled = aiEnabled,
-        onCheckedChange = AppSettings::setIntelligenceHome,
-    )
-    StitchSwitchCard(
-        icon = Icons.Rounded.LibraryMusic,
-        title = stringResource(R.string.studio_panel_library),
-        checked = library && !arm32Locked,
-        enabled = aiEnabled,
-        onCheckedChange = AppSettings::setIntelligenceLibrary,
-    )
-    StitchSwitchCard(
-        icon = Icons.Rounded.Language,
-        title = stringResource(R.string.studio_panel_online),
-        subtitle = stringResource(R.string.studio_panel_online_note),
-        checked = online && !arm32Locked,
-        enabled = aiEnabled,
-        onCheckedChange = AppSettings::setIntelligenceOnlineDiscovery,
-    )
+    StitchGroupedCard {
+        StitchGroupedSwitchRow(
+            icon = Icons.Rounded.Home,
+            title = stringResource(R.string.studio_panel_home),
+            checked = home && !arm32Locked,
+            enabled = aiEnabled,
+            onCheckedChange = AppSettings::setIntelligenceHome,
+        )
+        StitchGroupedDivider()
+        StitchGroupedSwitchRow(
+            icon = Icons.Rounded.LibraryMusic,
+            title = stringResource(R.string.studio_panel_library),
+            checked = library && !arm32Locked,
+            enabled = aiEnabled,
+            onCheckedChange = AppSettings::setIntelligenceLibrary,
+        )
+        StitchGroupedDivider()
+        StitchGroupedSwitchRow(
+            icon = Icons.Rounded.Language,
+            title = stringResource(R.string.studio_panel_online),
+            subtitle = stringResource(R.string.studio_panel_online_note),
+            checked = online && !arm32Locked,
+            enabled = aiEnabled,
+            onCheckedChange = AppSettings::setIntelligenceOnlineDiscovery,
+        )
+    }
 
     // 3. Playback controls: general AutoPlay and AutoMix remain active on 32-bit without AI.
     StitchSectionLabel(stringResource(R.string.studio_panel_playback))
-    StitchSwitchCard(
-        icon = Icons.Rounded.PlaylistPlay,
-        title = stringResource(R.string.ai_panel_general_autoplay_title),
-        subtitle = stringResource(R.string.ai_panel_general_autoplay_subtitle),
-        checked = autoplayEnabled,
-        enabled = true,
-        onCheckedChange = AppSettings::setAutoplay,
-    )
-    StitchSwitchCard(
-        icon = Icons.Rounded.FavoriteBorder,
-        title = stringResource(R.string.studio_panel_queue_tastes),
-        subtitle = stringResource(R.string.studio_panel_queue_note),
-        checked = autoplayTaste && !arm32Locked,
-        enabled = aiEnabled && autoplayEnabled,
-        onCheckedChange = AppSettings::setIntelligenceAutoplay,
-    )
-    StitchSwitchCard(
-        icon = Icons.Rounded.Shuffle,
-        title = stringResource(R.string.studio_panel_mix),
-        checked = mixingEnabled,
-        enabled = true,
-        onCheckedChange = AppSettings::setSmartFadeEnabled,
-    )
+    StitchGroupedCard {
+        StitchGroupedSwitchRow(
+            icon = Icons.Rounded.PlaylistPlay,
+            title = stringResource(R.string.ai_panel_general_autoplay_title),
+            subtitle = stringResource(R.string.ai_panel_general_autoplay_subtitle),
+            checked = autoplayEnabled,
+            enabled = true,
+            onCheckedChange = AppSettings::setAutoplay,
+        )
+        StitchGroupedDivider()
+        StitchGroupedSwitchRow(
+            icon = Icons.Rounded.FavoriteBorder,
+            title = stringResource(R.string.studio_panel_queue_tastes),
+            subtitle = stringResource(R.string.studio_panel_queue_note),
+            checked = autoplayTaste && !arm32Locked,
+            enabled = aiEnabled && autoplayEnabled,
+            onCheckedChange = AppSettings::setIntelligenceAutoplay,
+        )
+        StitchGroupedDivider()
+        StitchGroupedSwitchRow(
+            icon = Icons.Rounded.Shuffle,
+            title = stringResource(R.string.studio_panel_mix),
+            checked = mixingEnabled,
+            enabled = true,
+            onCheckedChange = AppSettings::setSmartFadeEnabled,
+        )
+    }
 
-    // 4. Privacy.
-    StitchSectionLabel(stringResource(R.string.studio_v2_privacy))
-    StitchSwitchCard(
-        icon = Icons.Rounded.Shield,
-        title = stringResource(R.string.studio_v2_privacy),
-        subtitle = stringResource(R.string.studio_v2_your_music_profile_stays_on_this_device),
-        checked = shareUsageData,
-        enabled = true,
-        onCheckedChange = AppSettings::setShareUsageData,
-    )
-
-    // 5. Clear learned tastes.
-    Spacer(Modifier.height(6.dp))
-    val clearShape = RoundedCornerShape(20.dp)
+    // 4. Clear learned tastes.
+    Spacer(Modifier.height(8.dp))
+    val clearShape = RoundedCornerShape(16.dp)
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
+            .padding(horizontal = 16.dp, vertical = 2.dp)
             .clip(clearShape)
             .background(exec.cardTop)
             .border(1.dp, if (canClear) exec.fail.copy(alpha = 0.35f) else exec.cardBorder, clearShape)
             .clickable(enabled = canClear && !clearing, role = Role.Button, onClick = onClear)
-            .padding(horizontal = 16.dp, vertical = 15.dp),
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
-            Modifier.size(36.dp).clip(RoundedCornerShape(11.dp)).background(exec.failContainer),
+            Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(exec.failContainer),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 Icons.Rounded.DeleteSweep,
                 contentDescription = null,
                 tint = if (canClear) exec.fail else colors.onSurfaceVariant,
-                modifier = Modifier.size(19.dp),
+                modifier = Modifier.size(18.dp),
             )
         }
         Text(
@@ -2772,12 +2768,39 @@ private fun StitchSectionLabel(title: String) {
         style = MaterialTheme.typography.labelMedium,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 4.dp),
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 4.dp),
     )
 }
 
 @Composable
-private fun StitchSwitchCard(
+private fun StitchGroupedCard(
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val exec = rememberExecutivePalette()
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 2.dp)
+            .clip(shape)
+            .background(exec.cardTop)
+            .border(1.dp, exec.cardBorder, shape),
+        content = content,
+    )
+}
+
+@Composable
+private fun StitchGroupedDivider() {
+    val exec = rememberExecutivePalette()
+    HorizontalDivider(
+        modifier = Modifier.padding(start = 58.dp, end = 14.dp),
+        thickness = 0.5.dp,
+        color = exec.cardBorder,
+    )
+}
+
+@Composable
+private fun StitchGroupedSwitchRow(
     icon: ImageVector,
     title: String,
     checked: Boolean,
@@ -2787,26 +2810,21 @@ private fun StitchSwitchCard(
 ) {
     val colors = MaterialTheme.colorScheme
     val exec = rememberExecutivePalette()
-    val shape = RoundedCornerShape(20.dp)
     Row(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .clip(shape)
-            .background(exec.cardTop)
-            .border(1.dp, exec.cardBorder, shape)
             .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange)
             // Keep the row exposed as one labelled, checkable accessibility control.
             // This lets TalkBack and instrumented tests read its Switch role and state.
             .semantics(mergeDescendants = true) { contentDescription = title }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
+            .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Box(
             Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(11.dp))
+                .size(32.dp)
+                .clip(RoundedCornerShape(9.dp))
                 .background(if (checked && enabled) exec.accentContainer else exec.cardInner),
             contentAlignment = Alignment.Center,
         ) {
@@ -2814,10 +2832,10 @@ private fun StitchSwitchCard(
                 icon,
                 contentDescription = null,
                 tint = if (checked && enabled) exec.accent else colors.onSurfaceVariant,
-                modifier = Modifier.size(19.dp),
+                modifier = Modifier.size(18.dp),
             )
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
             Text(
                 title,
                 style = MaterialTheme.typography.titleSmall,

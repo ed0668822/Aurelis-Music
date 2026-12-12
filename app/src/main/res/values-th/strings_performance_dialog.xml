@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="high_performance_badge_hz">สูงสุด %1$d Hz</string>
+    <string name="high_performance_chip_smooth">เบลอและแอนิเมชันเต็มรูปแบบ</string>
+    <string name="high_performance_chip_battery">ใช้แบตเตอรี่มากขึ้น</string>
+</resources>

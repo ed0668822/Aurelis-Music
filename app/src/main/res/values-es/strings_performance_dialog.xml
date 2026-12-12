@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="high_performance_badge_hz">Hasta %1$d Hz</string>
+    <string name="high_performance_chip_smooth">Fluidez y desenfoque</string>
+    <string name="high_performance_chip_battery">Mayor uso de batería</string>
+</resources>
