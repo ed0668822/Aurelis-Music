@@ -184,7 +184,6 @@ class SettingsNavigationInstrumentedTest {
                 captureStudio("06-settings")
                 awaitTextScrolling(context.getString(R.string.ai_panel_group_where))
                 awaitTextScrolling(context.getString(R.string.studio_panel_playback))
-                awaitTextScrolling(context.getString(R.string.studio_v2_privacy))
                 assertTrue(AppSettings.intelligenceEnabled.value)
 
                 // Exercise actual Settings rows, not just their presence or labels.

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="high_performance_badge_hz">До %1$d Гц</string>
+    <string name="high_performance_chip_smooth">Полное размытие и анимации</string>
+    <string name="high_performance_chip_battery">Выше расход заряда</string>
+</resources>

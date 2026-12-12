@@ -3,14 +3,9 @@
 
 package com.music.aurelis.intelligence.unified
 
-import android.content.Context
 import androidx.media3.common.Player
 import com.music.aurelis.playback.EqCurve
-import com.music.aurelis.ui.Aui2CommandFeedback
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -119,71 +114,5 @@ internal object Aui2HostBindingsController {
             PlaybackAction.SHUFFLE_OFF -> if (isShuffleEnabled()) onToggleShuffle()
             PlaybackAction.REPEAT_CYCLE -> onCycleRepeat()
         }
-    }
-}
-
-/**
- * Presentation-safe state holder for dispatching natural-language commands from [Aui2CommandSheet].
- */
-internal class Aui2CommandController(
-    private val scope: CoroutineScope,
-) {
-    private val _busy = MutableStateFlow(false)
-    val busy: StateFlow<Boolean> = _busy.asStateFlow()
-
-    private val _feedback = MutableStateFlow<Aui2CommandFeedback?>(null)
-    val feedback: StateFlow<Aui2CommandFeedback?> = _feedback.asStateFlow()
-
-    fun dispatch(
-        context: Context,
-        prompt: String,
-        contextTrackId: String? = null,
-        nextTrackId: String? = null,
-        pcm16kProvider: (suspend (String) -> FloatArray)? = null,
-    ) {
-        val trimmed = prompt.trim()
-        if (trimmed.isEmpty() || _busy.value) return
-        scope.launch {
-            _busy.value = true
-            try {
-                val app = context.applicationContext
-                val cachedTags = contextTrackId
-                    ?.let(AurelisUnifiedIntelligence::metadataForTrack)
-                    ?.musicnnTags
-                    .orEmpty()
-                val needsLyricsPcm = trimmed.contains("letra", ignoreCase = true) ||
-                    trimmed.contains("lyrics", ignoreCase = true) ||
-                    trimmed.contains("transcrib", ignoreCase = true)
-                val pcm16k = if (needsLyricsPcm && contextTrackId != null && pcm16kProvider != null) {
-                    runCatching { pcm16kProvider(contextTrackId) }.getOrDefault(FloatArray(0))
-                } else {
-                    FloatArray(0)
-                }
-                val result = AurelisUnifiedIntelligence.dispatchCommand(
-                    context = app,
-                    prompt = trimmed,
-                    execContext = Aui2ExecutionContext(
-                        context = app,
-                        musicnnTags = cachedTags,
-                        pcm16kForLyrics = pcm16k,
-                    ),
-                    contextTrackId = contextTrackId,
-                    nextTrackId = nextTrackId,
-                )
-                _feedback.value = Aui2CommandFeedback(
-                    executed = result.executed,
-                    detail = result.detail,
-                    toolName = result.decision.call.tool.wireName,
-                    backend = result.decision.backend,
-                    latencyMs = result.decision.latencyMs,
-                )
-            } finally {
-                _busy.value = false
-            }
-        }
-    }
-
-    fun clearFeedback() {
-        _feedback.value = null
     }
 }

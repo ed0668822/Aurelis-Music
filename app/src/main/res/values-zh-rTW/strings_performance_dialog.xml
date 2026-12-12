@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="high_performance_badge_hz">最高 %1$d Hz</string>
+    <string name="high_performance_chip_smooth">完整模糊與動效</string>
+    <string name="high_performance_chip_battery">耗電量增加</string>
+</resources>

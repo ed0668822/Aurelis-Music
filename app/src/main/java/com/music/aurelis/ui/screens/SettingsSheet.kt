@@ -256,7 +256,6 @@ fun SettingsScreen(
     visible: Boolean = true,
     lyricsProviderStates: StateFlow<Map<LyricsSource, LyricsProviderState>>? = null,
     lyricsSource: StateFlow<LyricsSource?>? = null,
-    onOpenAui2Commands: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val uiResources = LocalResources.current
@@ -695,7 +694,6 @@ fun SettingsScreen(
                     aiDiagnostics.homeRuns > 0 || aiDiagnostics.autoplayRuns > 0,
                     reduceMotion = pageMotionReduced,
                     onClear = { confirmClearIntelligence = true },
-                    onOpenCommands = onOpenAui2Commands,
                 )
             }
             IntelligenceSettingsPage.TECHNICAL -> {
@@ -2326,80 +2324,48 @@ fun SettingsScreen(
         )
     }
 
+    val maxPerformanceHz = supportedRefreshRates.maxOrNull() ?: selectedPerformanceRefreshRate
+
     if (showPerformanceWarning) {
-        AlertDialog(
-            onDismissRequest = { showPerformanceWarning = false },
-            title = {
-                Text(
-                    text = stringResource(R.string.enable_high_performance_title),
-                    fontWeight = FontWeight.SemiBold,
-                )
-            },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text(
-                        text = stringResource(R.string.high_performance_battery_warning),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    TextButton(
-                        onClick = {
-                            showPerformanceWarning = false
-                            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                data = Uri.fromParts("package", context.packageName, null)
-                            }
-                            val settingsIntent = intent.takeIf {
-                                it.resolveActivity(context.packageManager) != null
-                            } ?: Intent(Settings.ACTION_SETTINGS)
-                            batterySettingsLauncher.launch(settingsIntent)
-                        },
-                        contentPadding = PaddingValues(horizontal = 0.dp, vertical = 4.dp),
-                    ) {
-                        Text(stringResource(R.string.open_battery_settings))
-                    }
+        HighPerformancePromptDialog(
+            title = stringResource(R.string.enable_high_performance_title),
+            message = stringResource(R.string.high_performance_battery_warning),
+            targetHz = maxPerformanceHz,
+            confirmLabel = stringResource(R.string.enable),
+            dismissLabel = stringResource(R.string.cancel),
+            batterySettingsLabel = stringResource(R.string.open_battery_settings),
+            onOpenBatterySettings = {
+                showPerformanceWarning = false
+                val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                    data = Uri.fromParts("package", context.packageName, null)
                 }
+                val settingsIntent = intent.takeIf {
+                    it.resolveActivity(context.packageManager) != null
+                } ?: Intent(Settings.ACTION_SETTINGS)
+                batterySettingsLauncher.launch(settingsIntent)
             },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showPerformanceWarning = false
-                        AppSettings.setHighPerformanceMode(true)
-                    },
-                ) {
-                    Text(
-                        text = stringResource(R.string.enable),
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
+            onConfirm = {
+                showPerformanceWarning = false
+                AppSettings.setHighPerformanceMode(true)
             },
-            dismissButton = {
-                TextButton(onClick = { showPerformanceWarning = false }) {
-                    Text(stringResource(R.string.cancel))
-                }
-            },
+            onDismiss = { showPerformanceWarning = false },
         )
     }
 
     if (showPerformanceConfirmation) {
-        AlertDialog(
-            onDismissRequest = { showPerformanceConfirmation = false },
-            title = { Text(stringResource(R.string.enable_high_performance_title)) },
-            text = { Text(stringResource(R.string.enable_high_performance_confirmation)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showPerformanceConfirmation = false
-                        AppSettings.setHighPerformanceMode(true)
-                    },
-                ) {
-                    Text(stringResource(R.string.enable))
-                }
+        HighPerformancePromptDialog(
+            title = stringResource(R.string.enable_high_performance_title),
+            message = stringResource(R.string.enable_high_performance_confirmation),
+            targetHz = maxPerformanceHz,
+            confirmLabel = stringResource(R.string.enable),
+            dismissLabel = stringResource(R.string.not_yet),
+            batterySettingsLabel = null,
+            onOpenBatterySettings = null,
+            onConfirm = {
+                showPerformanceConfirmation = false
+                AppSettings.setHighPerformanceMode(true)
             },
-            dismissButton = {
-                TextButton(onClick = { showPerformanceConfirmation = false }) {
-                    Text(stringResource(R.string.not_yet))
-                }
-            },
+            onDismiss = { showPerformanceConfirmation = false },
         )
     }
 

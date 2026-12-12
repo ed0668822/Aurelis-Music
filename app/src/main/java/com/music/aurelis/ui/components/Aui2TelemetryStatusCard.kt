@@ -51,6 +51,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.aurelis.R
+import com.music.aurelis.intelligence.unified.Aui2BrainExecutionState
+import com.music.aurelis.intelligence.unified.Aui2BrainRuntimeTelemetry
 import com.music.aurelis.intelligence.unified.Aui2CatalogSummary
 import com.music.aurelis.intelligence.unified.Aui2DownloadErrorKind
 import com.music.aurelis.intelligence.unified.Aui2DownloadStage
@@ -148,6 +150,7 @@ internal fun Aui2TelemetryStatusCard(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val schedulerState by AurelisUnifiedIntelligence.scheduler.state.collectAsStateWithLifecycle()
+    val brainStatus by Aui2BrainRuntimeTelemetry.status.collectAsStateWithLifecycle()
     val downloadProgress by Aui2RemoteModelDownloader.progress.collectAsStateWithLifecycle()
     val telemetry = Aui2TelemetryCollector.captureFrom(
         scheduler = schedulerState,
@@ -458,10 +461,38 @@ internal fun Aui2TelemetryStatusCard(
                 }
             }
 
+            val brainStateLabel = when (brainStatus.state) {
+                Aui2BrainExecutionState.RUNNING -> "Running (${brainStatus.backend})"
+                Aui2BrainExecutionState.THROTTLED_AUTOMIX -> "Coexist · Throttled (${brainStatus.activeThreads}T)"
+                Aui2BrainExecutionState.LOADING -> "Loading ONNX…"
+                Aui2BrainExecutionState.READY_IDLE -> if (brainStatus.modelLoaded) "Warm · ${brainStatus.backend}" else "Standby"
+                Aui2BrainExecutionState.NOT_DOWNLOADED -> "Not downloaded"
+                Aui2BrainExecutionState.ERROR -> "Error"
+                Aui2BrainExecutionState.ARM32_UNSUPPORTED -> "64-bit only"
+                Aui2BrainExecutionState.DISABLED -> "Disabled"
+            }
+            val latencyPart = brainStatus.lastLatencyMs?.let { " · ${it.roundToInt()} ms" } ?: ""
+            val runsPart = if (brainStatus.totalInferences > 0L) " · ${brainStatus.totalInferences} runs" else ""
+            Text(
+                text = "SmolLM2-135M: $brainStateLabel$latencyPart$runsPart",
+                style = MaterialTheme.typography.bodySmall,
+                fontWeight = FontWeight.Medium,
+                color = colors.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+
             val ramLabel = telemetry.scheduler.availableRamMb?.let { "${it} MB" } ?: "N/A"
+            val autoMixLabel = when {
+                telemetry.scheduler.autoMixBoostActive &&
+                    (telemetry.scheduler.availableRamMb == null || telemetry.scheduler.availableRamMb >= 768L) ->
+                    " · AutoMix Coexist"
+                telemetry.scheduler.autoMixBoostActive -> " · AutoMix Priority"
+                else -> ""
+            }
             Text(
                 text = "Workers ${telemetry.scheduler.activeWorkers}/${telemetry.scheduler.effectiveWorkerLimit} " +
-                    "· Thermal ${telemetry.scheduler.thermalTier.name} · RAM $ramLabel",
+                    "· Thermal ${telemetry.scheduler.thermalTier.name} · RAM $ramLabel$autoMixLabel",
                 style = MaterialTheme.typography.bodySmall,
                 color = colors.onSurfaceVariant,
             )

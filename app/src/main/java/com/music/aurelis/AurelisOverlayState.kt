@@ -48,7 +48,6 @@ internal class AurelisOverlayState {
     val confirmJioSaavn = mutableStateOf(false)
     val confirmBitPerfect = mutableStateOf<BitPerfectMode?>(null)
     val confirmFixedVolume = mutableStateOf(false)
-    val showAui2CommandSheet = mutableStateOf(false)
     val blockedAddonSong = mutableStateOf<Song?>(null)
     val addonLeftOutOfDownload =
         mutableStateOf<Pair<String, SourceRegistry.DownloadExclusion>?>(null)

@@ -324,6 +324,8 @@ fun SystemBarIcons(dark: Boolean) {
     if (view.isInEditMode) return
     val window = findWindow(view) ?: return
     val hideStatusBar by AppSettings.hideStatusBar.collectAsStateWithLifecycle()
+    val hideStatusBarOverride by StatusBarHideOverride.active.collectAsStateWithLifecycle()
+    val shouldHideStatusBar = hideStatusBar || hideStatusBarOverride
     val amoled = LocalAmoledTheme.current
     // When AMOLED pitch-black is active, force light glyphs on black bars even if ThemeMode was LIGHT.
     val lightSystemBars = dark && !amoled
@@ -333,7 +335,7 @@ fun SystemBarIcons(dark: Boolean) {
             isAppearanceLightStatusBars = lightSystemBars
             isAppearanceLightNavigationBars = lightSystemBars
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            if (hideStatusBar) {
+            if (shouldHideStatusBar) {
                 hide(WindowInsetsCompat.Type.statusBars())
             } else {
                 show(WindowInsetsCompat.Type.statusBars())
@@ -343,7 +345,7 @@ fun SystemBarIcons(dark: Boolean) {
 
     SideEffect { applySystemBars() }
 
-    DisposableEffect(view, hideStatusBar, lightSystemBars) {
+    DisposableEffect(view, shouldHideStatusBar, lightSystemBars) {
         val listener = ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
             if (hasFocus) applySystemBars()
         }

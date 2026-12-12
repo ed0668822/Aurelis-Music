@@ -4,7 +4,9 @@ package com.music.aurelis.ui.theme
 
 import android.app.Activity
 import android.os.Build
+import android.view.ViewTreeObserver
 import android.view.WindowManager
+import kotlinx.coroutines.flow.MutableStateFlow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
@@ -36,15 +38,28 @@ actual fun StatusBarIcons(dark: Boolean) {
     }
 }
 
+/** Tracks whether a full-screen surface (such as the player) currently requests hiding the status bar. */
+object StatusBarHideOverride {
+    val active = MutableStateFlow(false)
+}
+
 @Composable
 actual fun HideStatusBar(hidden: Boolean) {
     val view = LocalView.current
     if (view.isInEditMode) return
     val window = findWindow(view) ?: return
-    DisposableEffect(window, hidden) {
-        if (!hidden) return@DisposableEffect onDispose {}
+    DisposableEffect(window, view, hidden) {
+        if (!hidden) {
+            StatusBarHideOverride.active.value = false
+            return@DisposableEffect onDispose {}
+        }
+        StatusBarHideOverride.active.value = true
         val controller = WindowCompat.getInsetsController(window, view)
         val behavior = controller.systemBarsBehavior
+        val wasStatusBarVisible = window.decorView.rootWindowInsets?.let { insets ->
+            WindowInsetsCompat.toWindowInsetsCompat(insets, view)
+                .isVisible(WindowInsetsCompat.Type.statusBars())
+        } ?: true
         // Before Android 15 a window left on the default cutout mode is only
         // let into the cutout while the status bar is there to cover it: hide
         // the bar and the whole window is pushed down below the camera, a black
@@ -60,10 +75,21 @@ actual fun HideStatusBar(hidden: Boolean) {
                 layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
             }
         }
-        controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        controller.hide(WindowInsetsCompat.Type.statusBars())
+        fun applyHidden() {
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(WindowInsetsCompat.Type.statusBars())
+        }
+        applyHidden()
+        val focusListener = ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
+            if (hasFocus) applyHidden()
+        }
+        view.viewTreeObserver.addOnWindowFocusChangeListener(focusListener)
         onDispose {
-            controller.show(WindowInsetsCompat.Type.statusBars())
+            view.viewTreeObserver.removeOnWindowFocusChangeListener(focusListener)
+            StatusBarHideOverride.active.value = false
+            if (wasStatusBarVisible) {
+                controller.show(WindowInsetsCompat.Type.statusBars())
+            }
             controller.systemBarsBehavior = behavior
             if (intoCutout && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
                 window.attributes = window.attributes.apply {

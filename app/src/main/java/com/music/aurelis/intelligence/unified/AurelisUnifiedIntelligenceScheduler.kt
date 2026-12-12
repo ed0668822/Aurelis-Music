@@ -27,8 +27,10 @@ import kotlinx.coroutines.withContext
  * Guarantees:
  * - Pool strictly bounded to [MAX_WORKERS] = 4 concurrent workers, integrated with [IntelligenceComputeBudget].
  * - Immediate preemption/deferral of P2/P3 work when P0 urgent playback occurs (0 underruns, 0 rebufferings).
- * - Heavy session mutual exclusion (AutoMix ONNX always evicts SmolLM2-135M brain session, and
- *   low available RAM below [SAFE_AVAILABLE_RAM_BYTES] evicts all conflicting heavy sessions).
+ * - Heavy session coexistence with AutoMix when available RAM >= [SAFE_AVAILABLE_RAM_BYTES] (768 MB) by
+ *   throttling background workers to [MODERATE_MAX_WORKERS] instead of evicting SmolLM2-135M; evicts
+ *   conflicting heavy sessions under RAM pressure (< 768 MB for AutoMix, < 384 MB for all), SEVERE
+ *   thermals, or P0 urgent playback.
  * - Automatic inactivity eviction: 30 s TTL for SmolLM2-135M brain, immediate close-after-cache for specialists.
  * - Thermal throttling via [PowerManager.ThermalStatus]:
  *   - NORMAL (< MODERATE): up to 4 workers
@@ -157,7 +159,10 @@ internal class AurelisUnifiedIntelligenceScheduler(
             avail < SAFE_AVAILABLE_RAM_BYTES -> minOf(MODERATE_MAX_WORKERS, thermalCap)
             else -> thermalCap
         }
-        return if (isAutoMixActive()) minOf(1, ramCap) else ramCap
+        if (!isAutoMixActive()) return ramCap
+        // When RAM is plentiful (>= 768 MB), throttle background capacity instead of choking to 1 worker.
+        val hasHeadroom = avail == Long.MAX_VALUE || avail >= SAFE_AVAILABLE_RAM_BYTES
+        return if (hasHeadroom) minOf(MODERATE_MAX_WORKERS, ramCap) else minOf(1, ramCap)
     }
 
     fun isNeuralInferenceAllowed(priority: Priority = Priority.P1_INTERACTIVE): Boolean {
@@ -180,9 +185,11 @@ internal class AurelisUnifiedIntelligenceScheduler(
     }
 
     /**
-     * Acquires a heavy neural session with mutual-exclusion memory protection.
-     * Evicts idle or conflicting heavy sessions if available RAM is below [SAFE_AVAILABLE_RAM_BYTES],
-     * and always evicts conflicting heavy sessions when [HeavySessionKind.AUTOMIX_ONNX] is acquired.
+     * Acquires a heavy neural session with RAM-aware coexistence:
+     * - If available RAM >= [SAFE_AVAILABLE_RAM_BYTES] (768 MB), AutoMix ONNX and SmolLM2-135M
+     *   coexist in memory while background workers are throttled to [MODERATE_MAX_WORKERS].
+     * - Under RAM pressure (< 768 MB for AutoMix, < 384 MB for any heavy session), conflicting
+     *   heavy sessions are evicted immediately to protect playback and prevent OOM.
      */
     fun acquireHeavySession(kind: HeavySessionKind): Boolean {
         val tier = currentThermalTier()
@@ -194,11 +201,13 @@ internal class AurelisUnifiedIntelligenceScheduler(
             val now = clockMs()
             evictExpiredLocked(now, toEvict)
             val avail = availableRamBytesProvider()
+            val lowRam = avail != Long.MAX_VALUE && avail < LOW_RAM_BYTES
             val constrained = avail != Long.MAX_VALUE && avail < SAFE_AVAILABLE_RAM_BYTES
             val conflicts = activeSessions.keys.filter { existing ->
                 existing != kind && (
-                    constrained ||
-                        kind == HeavySessionKind.AUTOMIX_ONNX ||
+                    lowRam ||
+                        (constrained && kind == HeavySessionKind.AUTOMIX_ONNX) ||
+                        (constrained && (existing == HeavySessionKind.WHISPER_TINY || kind == HeavySessionKind.WHISPER_TINY)) ||
                         (kind == HeavySessionKind.FUNCTION_GEMMA && existing == HeavySessionKind.WHISPER_TINY) ||
                         (kind == HeavySessionKind.WHISPER_TINY && existing == HeavySessionKind.FUNCTION_GEMMA)
                     )
@@ -352,7 +361,8 @@ internal class AurelisUnifiedIntelligenceScheduler(
             availableRamMb = if (avail == Long.MAX_VALUE) null else avail / (1024L * 1024L),
             activeHeavySessions = sessions,
             neuralAllowed = tier != ThermalTier.SEVERE,
-            p3Paused = tier != ThermalTier.NORMAL || playbackUrgentFlag || autoMixActive,
+            p3Paused = tier != ThermalTier.NORMAL || playbackUrgentFlag ||
+                (autoMixActive && avail != Long.MAX_VALUE && avail < SAFE_AVAILABLE_RAM_BYTES),
             estimatedActiveRamMb = estimatedRamMb,
             autoMixBoostActive = autoMixActive,
         )

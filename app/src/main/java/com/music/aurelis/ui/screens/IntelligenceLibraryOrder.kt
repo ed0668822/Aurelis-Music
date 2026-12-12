@@ -3,9 +3,6 @@
 
 package com.music.aurelis.ui.screens
 
-import com.music.aurelis.intelligence.DecisionMode
-import com.music.aurelis.intelligence.IntelligenceWorker
-import com.music.aurelis.intelligence.unified.AurelisUnifiedIntelligence
 import android.os.SystemClock
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -15,10 +12,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.intelligence.DecisionMode
 import com.music.aurelis.intelligence.IntelligenceBudget
 import com.music.aurelis.intelligence.IntelligenceLibraryRanker
 import com.music.aurelis.intelligence.IntelligenceMemory
-import com.music.aurelis.intelligence.model.BundledIntelligenceModel
+import com.music.aurelis.intelligence.IntelligenceWorker
+import com.music.aurelis.intelligence.unified.AurelisUnifiedIntelligence
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -27,7 +26,7 @@ import kotlinx.coroutines.withContext
 internal fun rememberIntelligentLibrarySongs(conventional: List<Song>): List<Song> {
     val enabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
     val sortedByTaste by AppSettings.intelligenceLibrary.collectAsStateWithLifecycle()
-    if (!enabled || !sortedByTaste || !BundledIntelligenceModel.runtimeReady || conventional.size < 2) return conventional
+    if (!enabled || !sortedByTaste || conventional.size < 2) return conventional
 
     val snapshot by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
     val performance by AppSettings.intelligencePerformance.collectAsStateWithLifecycle()
