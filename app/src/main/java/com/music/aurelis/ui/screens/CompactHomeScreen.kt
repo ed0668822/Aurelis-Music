@@ -116,6 +116,7 @@ fun CompactHomeScreen(
     dailyPicksTaste: DailyPicksTaste,
     replaySummary: ReplaySummary?,
     onOpenReplay: () -> Unit,
+    onOpenHistory: () -> Unit = {},
     onPlayFavorites: (List<Song>, String) -> Unit,
     intelligenceMixTitle: String,
     onPlayIntelligenceMix: (List<Song>, String) -> Unit,
@@ -616,9 +617,7 @@ fun CompactHomeScreen(
                                 CompactSectionHeader(
                                     title = stringResource(R.string.compact_recently_played),
                                     showChevron = true,
-                                    onActionClick = {
-                                        recentItems.firstOrNull()?.let { onItemClick(it, shelfLabel) }
-                                    },
+                                    onActionClick = onOpenHistory,
                                 )
                                 if (recentlyPlayedLoading && recentItems.isEmpty()) {
                                     CompactSkeletonRow(cardWidth = 124.dp, cardAspectRatio = 1f)
