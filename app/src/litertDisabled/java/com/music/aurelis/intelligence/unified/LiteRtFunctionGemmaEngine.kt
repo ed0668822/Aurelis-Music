@@ -16,6 +16,8 @@ internal class LiteRtFunctionGemmaEngine(
     override val isLoaded: Boolean = false
     override val activeBackend: String = "UNAVAILABLE_32BIT"
 
+    fun warmUp(): Boolean = false
+
     override suspend fun inferToolCall(prompt: String): RawModelToolResponse? = null
 
     override fun close() = Unit
