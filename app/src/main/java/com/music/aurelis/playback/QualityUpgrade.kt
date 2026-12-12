@@ -231,6 +231,10 @@ object QualityUpgrade {
             )
             return false
         }
+        val existing = pending[mediaId]
+        if (existing != null && inFlight == null && existing.servedBy == servedBy) {
+            return true
+        }
         pending[mediaId] = Pending(target, inFlight, playing, servedBy)
         NerdStats.onLosslessRaceStart(mediaId)
         TrackLog.d(
@@ -573,14 +577,12 @@ object QualityUpgrade {
                 servedBy = waiting.servedBy,
             ).also {
                 found = it
-                if (it != null && needsLosslessFollowUp(it.format)) {
-                    followUps[mediaId] = waiting.copy(
-                        target = waiting.target.copy(durationSec = effectiveDurationSec),
-                        inFlight = null,
-                        playing = it.format,
-                        servedBy = it.sourceConfigId,
-                    )
-                }
+                // Unlike [waiting.inFlight] (which races fast sources and cancels
+                // slower ones early), [SourceResolver.upgradeFor] already runs with
+                // waitForAll = true across every enabled source. If it settled on a
+                // lossy copy, every lossless-capable source has already answered and
+                // missed — scheduling another followUp would only repeat those same
+                // misses seconds later.
                 answered = true
             }
         } finally {

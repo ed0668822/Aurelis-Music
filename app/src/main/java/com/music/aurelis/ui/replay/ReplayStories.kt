@@ -21,12 +21,12 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -174,13 +174,23 @@ fun ReplayStories(
     val scope = rememberCoroutineScope()
     var held by remember { mutableStateOf(false) }
     val progress = remember { Animatable(0f) }
+    var timerPage by remember { mutableStateOf(-1) }
     val current by remember(pages.size) { derivedStateOf { pagerState.settledPage.coerceIn(0, pages.lastIndex) } }
 
     fun goTo(target: Int, animate: Boolean) {
         val next = target.coerceIn(0, pages.lastIndex)
         scope.launch {
-            if (next == pagerState.settledPage) progress.snapTo(0f)
-            if (animate && motionEnabled) pagerState.animateScrollToPage(next) else pagerState.scrollToPage(next)
+            if (next == pagerState.settledPage || !animate || !motionEnabled) {
+                progress.snapTo(0f)
+            }
+            if (animate && motionEnabled) {
+                pagerState.animateScrollToPage(
+                    page = next,
+                    animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
+                )
+            } else {
+                pagerState.scrollToPage(next)
+            }
         }
     }
 
@@ -191,7 +201,7 @@ fun ReplayStories(
             onClose()
             return
         }
-        goTo(currentPage + if (forward) 1 else -1, animate = false)
+        goTo(currentPage + if (forward) 1 else -1, animate = true)
     }
 
     var soundEnabled by rememberSaveable { mutableStateOf(true) }
@@ -290,8 +300,8 @@ fun ReplayStories(
         lastCounterKey = null
         counterSettledPage = -1
     }
-    LaunchedEffect(current, progress.value, held, paused, pagerState.isScrollInProgress, motionEnabled) {
-        if (held || paused || pagerState.isScrollInProgress || !motionEnabled) return@LaunchedEffect
+    LaunchedEffect(current, timerPage, progress.value, held, paused, pagerState.isScrollInProgress, motionEnabled) {
+        if (timerPage != current || held || paused || pagerState.isScrollInProgress || !motionEnabled) return@LaunchedEffect
         val page = pages[current]
         val elapsedMs = (page.storyDurationMillis() * progress.value).toLong()
         val counterSample: Pair<Long, Boolean>? = when (page) {
@@ -366,8 +376,8 @@ fun ReplayStories(
         lastAiTypeTickMs = 0L
         aiPillsSnappedPage = -1
     }
-    LaunchedEffect(current, progress.value, held, paused, initialAudioGateCleared, motionEnabled) {
-        if (!initialAudioGateCleared || held || paused || !motionEnabled) return@LaunchedEffect
+    LaunchedEffect(current, timerPage, progress.value, held, paused, initialAudioGateCleared, motionEnabled) {
+        if (timerPage != current || !initialAudioGateCleared || held || paused || !motionEnabled) return@LaunchedEffect
         val page = pages[current]
         if (page != ReplayStoryPage.AI_PERSONALITY) return@LaunchedEffect
         val elapsedMs = (page.storyDurationMillis() * progress.value).toLong()
@@ -384,7 +394,6 @@ fun ReplayStories(
         }
     }
 
-    var timerPage by remember { mutableStateOf(-1) }
     LaunchedEffect(current, held, paused, pagerState.isScrollInProgress, initialAudioGateCleared) {
         if (!initialAudioGateCleared) {
             progress.snapTo(0f)
@@ -468,6 +477,7 @@ fun ReplayStories(
                 pages = pages,
                 pagerState = pagerState,
                 current = current,
+                timerPage = timerPage,
                 progress = progress,
                 onHold = { isHolding ->
                     if (initialAudioGateCleared) {
@@ -509,6 +519,7 @@ fun ReplayStories(
                     val fraction = when {
                         index < current -> 1f
                         index > current -> 0f
+                        timerPage != current -> 0f
                         else -> progress.value.coerceIn(0f, 1f)
                     }
                     Box(
@@ -518,7 +529,7 @@ fun ReplayStories(
                             .semantics { contentDescription = label }
                             .clickable {
                                 haptics.play(Haptic.Tick)
-                                goTo(index, animate = false)
+                                goTo(index, animate = true)
                             },
                         contentAlignment = Alignment.Center,
                     ) {
@@ -704,8 +715,9 @@ fun ReplayStories(
                         targetState = displayedTrack,
                         transitionSpec = {
                             if (motionEnabled) {
-                                (fadeIn(tween(220)) + slideInVertically(tween(240)) { it / 4 }) togetherWith
-                                    (fadeOut(tween(160)) + slideOutVertically(tween(180)) { -it / 4 })
+                                (fadeIn(tween(200, easing = FastOutSlowInEasing)) +
+                                    slideInVertically(tween(220, easing = FastOutSlowInEasing)) { it / 5 }) togetherWith
+                                    fadeOut(tween(100))
                             } else {
                                 fadeIn(tween(1)) togetherWith fadeOut(tween(1))
                             }
@@ -1211,6 +1223,7 @@ private fun Stage(
     pages: List<ReplayStoryPage>,
     pagerState: PagerState,
     current: Int,
+    timerPage: Int,
     progress: Animatable<Float, *>,
     onHold: (Boolean) -> Unit,
     onStep: (Boolean) -> Unit,
@@ -1267,6 +1280,7 @@ private fun Stage(
                 val elapsed = when {
                     index < current -> page.storyDurationMillis()
                     index > current -> 0L
+                    timerPage != current -> 0L
                     else -> (page.storyDurationMillis() * progress.value).toLong()
                 }
                 val isAudioPlaying = audioPlayingProvider() && showingIndex == index
