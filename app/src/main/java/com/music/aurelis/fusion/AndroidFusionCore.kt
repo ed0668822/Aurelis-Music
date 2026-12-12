@@ -4,6 +4,8 @@
 package com.music.aurelis.fusion
 
 import android.content.Context
+import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.intelligence.IntelligenceThreadPolicy
 import com.music.aurelis.intelligence.IntelligenceWorker
 import com.music.aurelis.intelligence.unified.Aui2RuntimeState
 import java.io.File
@@ -45,6 +47,7 @@ internal object AndroidFusionCore {
     }
 
     fun updateResources(context: Context) {
+        IntelligenceThreadPolicy.apply(context, AppSettings.intelligencePerformance.value)
         Aui2RuntimeState.resumeIfDeferred(context)
     }
 

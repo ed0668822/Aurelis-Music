@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_exec_threads_section">Hilos de procesamiento</string>
+    <string name="ai_exec_threads_title">Control de hilos</string>
+    <string name="ai_exec_threads_counter_short">%1$d/%2$d hilos</string>
+    <string name="ai_exec_threads_mode_low">Bajo (3)</string>
+    <string name="ai_exec_threads_mode_balanced">Balanceado</string>
+    <string name="ai_exec_threads_mode_max">Máximo (5)</string>
+    <string name="ai_exec_threads_desc_low">Máximo 3 hilos compartidos entre Aurelis Intelligence y AutoMix.</string>
+    <string name="ai_exec_threads_desc_balanced">Ajusta automáticamente entre 3 y 5 hilos según la carga del teléfono.</string>
+    <string name="ai_exec_threads_desc_max">5 hilos: 2 dedicados a AutoMix (se apagan al terminar el análisis) y 3 para Aurelis Intelligence.</string>
+    <string name="ai_exec_threads_overload_note">Rendimiento reducido ligeramente por alta carga o temperatura del teléfono.</string>
+    <string name="ai_exec_threads_pool_ai">Aurelis IA: %1$d/%2$d</string>
+    <string name="ai_exec_threads_pool_automix_active">AutoMix: %1$d/%2$d</string>
+    <string name="ai_exec_threads_pool_automix_idle">AutoMix: inactivo (0/%1$d)</string>
+</resources>

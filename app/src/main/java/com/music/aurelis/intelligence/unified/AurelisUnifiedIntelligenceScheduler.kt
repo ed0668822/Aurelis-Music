@@ -146,9 +146,10 @@ internal class AurelisUnifiedIntelligenceScheduler(
     }
 
     fun effectiveWorkerLimit(): Int {
+        val intelCap = IntelligenceComputeBudget.intelligenceLimit()
         val thermalCap = when (currentThermalTier()) {
-            ThermalTier.NORMAL -> minOf(MAX_WORKERS, IntelligenceComputeBudget.workerLimit())
-            ThermalTier.MODERATE -> minOf(MODERATE_MAX_WORKERS, IntelligenceComputeBudget.workerLimit())
+            ThermalTier.NORMAL -> minOf(MAX_WORKERS, intelCap)
+            ThermalTier.MODERATE -> minOf(MODERATE_MAX_WORKERS, intelCap)
             ThermalTier.SEVERE -> 0
         }
         if (thermalCap <= 0) return 0
@@ -160,8 +161,10 @@ internal class AurelisUnifiedIntelligenceScheduler(
             else -> thermalCap
         }
         if (!isAutoMixActive()) return ramCap
-        // When RAM is plentiful (>= 768 MB), throttle background capacity instead of choking to 1 worker.
         val hasHeadroom = avail == Long.MAX_VALUE || avail >= SAFE_AVAILABLE_RAM_BYTES
+        // In dedicated 5-thread split (3 AI + 2 AutoMix), AutoMix has its own 2 slots, so AI keeps its dedicated cap.
+        if (hasHeadroom && IntelligenceComputeBudget.snapshot.value.dedicatedSplit) return ramCap
+        // When RAM is plentiful (>= 768 MB), throttle shared background capacity instead of choking to 1 worker.
         return if (hasHeadroom) minOf(MODERATE_MAX_WORKERS, ramCap) else minOf(1, ramCap)
     }
 

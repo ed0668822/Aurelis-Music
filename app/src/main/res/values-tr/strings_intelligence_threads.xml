@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ai_exec_threads_section">İşlem iş parçacıkları</string>
+    <string name="ai_exec_threads_title">İş parçacığı kontrolü</string>
+    <string name="ai_exec_threads_counter_short">%1$d/%2$d iş parçacığı</string>
+    <string name="ai_exec_threads_mode_low">Düşük (3)</string>
+    <string name="ai_exec_threads_mode_balanced">Dengeli</string>
+    <string name="ai_exec_threads_mode_max">Maks (5)</string>
+    <string name="ai_exec_threads_desc_low">Aurelis Intelligence ve AutoMix arasında paylaşılan en fazla 3 iş parçacığı.</string>
+    <string name="ai_exec_threads_desc_balanced">Telefonun yüküne göre 3 ile 5 iş parçacığı arasında otomatik ayarlar.</string>
+    <string name="ai_exec_threads_desc_max">5 iş parçacığı: 2 AutoMix\'e ayrılmış (analiz bitince kapanır) ve 3 Aurelis Intelligence için.</string>
+    <string name="ai_exec_threads_overload_note">Yüksek cihaz yükü veya ısınma nedeniyle geçici olarak hafifçe düşürüldü.</string>
+    <string name="ai_exec_threads_pool_ai">Aurelis AI: %1$d/%2$d</string>
+    <string name="ai_exec_threads_pool_automix_active">AutoMix: %1$d/%2$d</string>
+    <string name="ai_exec_threads_pool_automix_idle">AutoMix: boşta (0/%1$d)</string>
+</resources>
