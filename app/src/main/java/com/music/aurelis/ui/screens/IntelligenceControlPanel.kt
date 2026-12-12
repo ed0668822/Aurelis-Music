@@ -1050,6 +1050,8 @@ internal fun IntelligenceActivityPanel(
         else -> exec.secondary
     }
 
+    Aui2TelemetryStatusCard(reduceMotion = reduceMotion)
+
     ExecutiveStagger(index = 0, reduceMotion = reduceMotion) {
         V2Panel {
             Row(
@@ -1814,7 +1816,6 @@ internal fun IntelligenceControlPanel(
     canClear: Boolean,
     reduceMotion: Boolean,
     onClear: () -> Unit,
-    onOpenCommands: () -> Unit = {},
 ) {
     val arm32Locked = Aui2RuntimeState.isArm32Locked
     val aiEnabled = enabled && !arm32Locked

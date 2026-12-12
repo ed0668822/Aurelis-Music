@@ -112,7 +112,6 @@ import com.music.aurelis.intelligence.IntelligencePerformanceMode
 import com.music.aurelis.intelligence.IntelligenceReports
 import com.music.aurelis.intelligence.IntelligenceSearchRanker
 import com.music.aurelis.intelligence.IntelligenceWorker
-import com.music.aurelis.intelligence.unified.Aui2CommandController
 import com.music.aurelis.intelligence.unified.Aui2HostBindingsController
 import com.music.aurelis.intelligence.unified.AurelisUnifiedIntelligence
 import com.music.aurelis.playback.AudioCache
@@ -1649,15 +1648,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         libraryStale = false
         if (_library.value is UiState.Success) refresh(Feed.LIBRARY)
     }
-
-    private val aui2Commands = Aui2CommandController(viewModelScope)
-    val aui2CommandBusy: StateFlow<Boolean> = aui2Commands.busy
-    internal val aui2CommandFeedback: StateFlow<Aui2CommandFeedback?> = aui2Commands.feedback
-
-    fun dispatchIntelligenceCommand(prompt: String, contextTrackId: String? = null, nextTrackId: String? = null) =
-        aui2Commands.dispatch(getApplication(), prompt, contextTrackId, nextTrackId)
-
-    fun clearAui2CommandFeedback() = aui2Commands.clearFeedback()
 
     override fun onCleared() {
         super.onCleared()

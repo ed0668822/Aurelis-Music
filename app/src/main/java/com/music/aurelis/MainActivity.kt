@@ -230,7 +230,6 @@ import com.music.aurelis.ui.screens.CACHE_FOLDER_BROWSE_ID
 import com.music.aurelis.ui.screens.ListenTogetherScreen
 import com.music.aurelis.ui.screens.RoomMoodScreen
 import com.music.aurelis.ui.screens.SignatureApiEditor
-import com.music.aurelis.ui.components.Aui2CommandSheet
 import com.music.aurelis.ui.screens.SettingsScreen
 import com.music.aurelis.ui.screens.SourceEditorAlert
 import com.music.aurelis.ui.screens.SourcesScreen
@@ -736,7 +735,6 @@ private fun AurelisApp(
     var confirmJioSaavn by overlays.confirmJioSaavn
     var confirmBitPerfect by overlays.confirmBitPerfect
     var confirmFixedVolume by overlays.confirmFixedVolume
-    var showAui2CommandSheet by overlays.showAui2CommandSheet
     /** An addon search row tapped while the quality setting skips its addon; see [AddonBlockedAlert]. */
     var blockedAddonSong by overlays.blockedAddonSong
     /** An addon a download just went ahead without, and why; see [SourceRegistry.addonsLeftOutOfDownloads]. */
@@ -3526,7 +3524,6 @@ private fun AurelisApp(
                                 onEditSignatureApi = { editingSignatureApi = true },
                                 onConfirmBitPerfect = { confirmBitPerfect = it },
                                 onConfirmFixedVolume = { confirmFixedVolume = true },
-                                onOpenAui2Commands = { showAui2CommandSheet = true },
                             )
                         } else if (page != null) {
                             // Local Music, Downloads and the other device folders are
@@ -6073,19 +6070,6 @@ private fun AurelisApp(
     
             },
             trailing = {
-            if (showAui2CommandSheet) {
-                val aui2Busy by viewModel.aui2CommandBusy.collectAsStateWithLifecycle()
-                val aui2Feedback by viewModel.aui2CommandFeedback.collectAsStateWithLifecycle()
-                Aui2CommandSheet(
-                    busy = aui2Busy,
-                    feedback = aui2Feedback,
-                    onDispatch = { viewModel.dispatchIntelligenceCommand(it, contextTrackId = player.song?.videoId) },
-                    onDismiss = {
-                        showAui2CommandSheet = false
-                        viewModel.clearAui2CommandFeedback()
-                    },
-                )
-            }
             if (showWebDavEditor) {
                 val initialWebdavUrl by AppSettings.webdavUrl.collectAsStateWithLifecycle()
                 val initialWebdavUsername by AppSettings.webdavUsername.collectAsStateWithLifecycle()
