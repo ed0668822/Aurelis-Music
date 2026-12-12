@@ -1,5 +1,5 @@
-requests==2.32.5
+requests==2.33.0
 pandas==2.2.3
 numpy==1.26.4
 onnxruntime==1.20.1
-onnx==1.17.0
+onnx==1.22.0
