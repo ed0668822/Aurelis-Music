@@ -76,9 +76,9 @@ object CompactSpacing {
     val GutterXl = 24.dp
     val Section = 24.dp
     val PageMargin = 16.dp
-    val TrackArtSize = 60.dp
+    val TrackArtSize = 64.dp
     val TrackTextGap = 14.dp
-    val TrackDividerInset = 90.dp
+    val TrackDividerInset = 94.dp
     val RankedTrackDividerInset = 120.dp
 }
 
@@ -410,14 +410,14 @@ fun CompactTrackRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 72.dp)
+            .heightIn(min = 76.dp)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onMoreClick,
             )
             .padding(
                 horizontal = CompactSpacing.PageMargin,
-                vertical = 7.dp,
+                vertical = 6.dp,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {

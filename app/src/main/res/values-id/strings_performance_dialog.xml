@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="high_performance_badge_hz">Hingga %1$d Hz</string>
+    <string name="high_performance_chip_smooth">Blur &amp; animasi penuh</string>
+    <string name="high_performance_chip_battery">Baterai lebih boros</string>
+</resources>
