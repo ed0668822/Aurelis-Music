@@ -112,4 +112,38 @@ class LocalCastHttpServerTest {
         assertNull(parse("bytes=-", 16))
         assertNull(parse("bytes=0-", 0))
     }
+
+    @Test
+    fun servesLiveWavStreamWithDlnaHeadersAndHead() {
+        LocalCastHttpServer(loopback).use { server ->
+            val payload = LiveCastMixBus.buildWavHeader() + byteArrayOf(1, 2, 3, 4)
+            val url = requireNotNull(
+                server.publishLive(
+                    LocalCastHttpServer.LiveResource(LiveCastMixBus.MIME_TYPE) {
+                        ByteArrayInputStream(payload)
+                    },
+                ),
+            )
+            assertTrue(url.endsWith(".wav"))
+            connection(url, "HEAD").let { response ->
+                try {
+                    assertEquals(200, response.responseCode)
+                    assertEquals("audio/wav", response.contentType)
+                    assertEquals("none", response.getHeaderField("Accept-Ranges"))
+                    assertEquals("Streaming", response.getHeaderField("transferMode.dlna.org"))
+                } finally {
+                    response.disconnect()
+                }
+            }
+            connection(url).let { response ->
+                try {
+                    assertEquals(200, response.responseCode)
+                    assertEquals("audio/wav", response.contentType)
+                    assertArrayEquals(payload, response.inputStream.use { it.readBytes() })
+                } finally {
+                    response.disconnect()
+                }
+            }
+        }
+    }
 }
