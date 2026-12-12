@@ -16,8 +16,18 @@ import java.nio.LongBuffer
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import org.json.JSONArray
-import org.json.JSONObject
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 
 internal enum class Aui2BrainExecutionState {
     DISABLED,
@@ -168,28 +178,28 @@ internal class SmolLm2BpeTokenizer private constructor(
         private val TOKEN_SPLIT_REGEX = Regex("\\s+\\S+|\\S+|\\s+")
 
         fun fromJsonString(rawJson: String): SmolLm2BpeTokenizer? = runCatching {
-            val root = JSONObject(rawJson)
-            val modelObj = root.getJSONObject("model")
-            val vocabObj = modelObj.getJSONObject("vocab")
-            val vocab = HashMap<String, Int>(vocabObj.length())
+            val root = Json.parseToJsonElement(rawJson).jsonObject
+            val modelObj = root["model"]?.jsonObject ?: return@runCatching null
+            val vocabObj = modelObj["vocab"]?.jsonObject ?: return@runCatching null
+            val vocab = HashMap<String, Int>(vocabObj.size)
             var maxId = 0
-            val keys = vocabObj.keys()
-            while (keys.hasNext()) {
-                val k = keys.next()
-                val id = vocabObj.getInt(k)
+            for ((k, v) in vocabObj) {
+                val id = v.jsonPrimitive.intOrNull ?: continue
                 vocab[k] = id
                 if (id > maxId) maxId = id
             }
 
             val addedMap = HashMap<String, Int>()
-            val addedArr = root.optJSONArray("added_tokens") ?: JSONArray()
-            for (i in 0 until addedArr.length()) {
-                val item = addedArr.optJSONObject(i) ?: continue
-                val content = item.optString("content")
-                val id = item.optInt("id", -1)
-                if (content.isNotEmpty() && id >= 0) {
-                    addedMap[content] = id
-                    if (id > maxId) maxId = id
+            val addedArr = root["added_tokens"] as? JsonArray
+            if (addedArr != null) {
+                for (elem in addedArr) {
+                    val item = elem as? JsonObject ?: continue
+                    val content = (item["content"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+                    val id = (item["id"] as? JsonPrimitive)?.intOrNull ?: -1
+                    if (content.isNotEmpty() && id >= 0) {
+                        addedMap[content] = id
+                        if (id > maxId) maxId = id
+                    }
                 }
             }
 
@@ -197,21 +207,26 @@ internal class SmolLm2BpeTokenizer private constructor(
             vocab.forEach { (tok, id) -> if (id in idToToken.indices) idToToken[id] = tok }
             addedMap.forEach { (tok, id) -> if (id in idToToken.indices) idToToken[id] = tok }
 
-            val mergesArr = modelObj.optJSONArray("merges") ?: JSONArray()
-            val merges = HashMap<Pair<String, String>, Int>(mergesArr.length())
-            for (i in 0 until mergesArr.length()) {
-                val entry = mergesArr.opt(i)
-                when (entry) {
-                    is String -> {
-                        val sp = entry.indexOf(' ')
-                        if (sp > 0 && sp < entry.length - 1) {
-                            merges[entry.substring(0, sp) to entry.substring(sp + 1)] = i
+            val mergesArr = modelObj["merges"] as? JsonArray
+            val merges = HashMap<Pair<String, String>, Int>(mergesArr?.size ?: 0)
+            if (mergesArr != null) {
+                for (i in mergesArr.indices) {
+                    when (val entry = mergesArr[i]) {
+                        is JsonPrimitive -> {
+                            val text = entry.contentOrNull ?: continue
+                            val sp = text.indexOf(' ')
+                            if (sp > 0 && sp < text.length - 1) {
+                                merges[text.substring(0, sp) to text.substring(sp + 1)] = i
+                            }
                         }
-                    }
-                    is JSONArray -> {
-                        if (entry.length() >= 2) {
-                            merges[entry.getString(0) to entry.getString(1)] = i
+                        is JsonArray -> {
+                            if (entry.size >= 2) {
+                                val first = (entry[0] as? JsonPrimitive)?.contentOrNull ?: continue
+                                val second = (entry[1] as? JsonPrimitive)?.contentOrNull ?: continue
+                                merges[first to second] = i
+                            }
                         }
+                        else -> Unit
                     }
                 }
             }
@@ -662,26 +677,32 @@ internal class OnnxSmolLm2Engine(
         val start = rawText.indexOf('{')
         val end = rawText.lastIndexOf('}')
         if (start < 0 || end <= start) return null
-        val json = runCatching { JSONObject(rawText.substring(start, end + 1)) }.getOrNull() ?: return null
-        val tool = json.optString("tool").takeIf { it.isNotBlank() } ?: return null
-        val argsObj = json.optJSONObject("args") ?: JSONObject()
+        val json = runCatching {
+            Json.parseToJsonElement(rawText.substring(start, end + 1)).jsonObject
+        }.getOrNull() ?: return null
+        val tool = (json["tool"] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } ?: return null
+        val argsObj = json["args"] as? JsonObject
         val argsMap = linkedMapOf<String, Any?>()
-        val keys = argsObj.keys()
-        while (keys.hasNext()) {
-            val k = keys.next()
-            val v = argsObj.opt(k)
-            argsMap[k] = when (v) {
-                JSONObject.NULL -> null
-                is JSONObject -> {
-                    val nested = linkedMapOf<String, String>()
-                    val nk = v.keys()
-                    while (nk.hasNext()) {
-                        val innerKey = nk.next()
-                        nested[innerKey] = v.optString(innerKey)
+        if (argsObj != null) {
+            for ((k, v) in argsObj) {
+                argsMap[k] = when (v) {
+                    is JsonNull -> null
+                    is JsonObject -> {
+                        val nested = linkedMapOf<String, String>()
+                        for ((innerKey, innerVal) in v) {
+                            nested[innerKey] = (innerVal as? JsonPrimitive)?.contentOrNull ?: innerVal.toString()
+                        }
+                        nested
                     }
-                    nested
+                    is JsonPrimitive -> {
+                        if (v.isString) {
+                            v.content
+                        } else {
+                            v.booleanOrNull ?: v.intOrNull ?: v.longOrNull ?: v.doubleOrNull ?: v.content
+                        }
+                    }
+                    else -> v.toString()
                 }
-                else -> v
             }
         }
         return RawModelToolResponse(tool, argsMap, backend)

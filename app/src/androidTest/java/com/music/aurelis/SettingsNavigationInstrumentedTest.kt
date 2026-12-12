@@ -539,7 +539,8 @@ class SettingsNavigationInstrumentedTest {
         target.getBoundsInScreen(targetBounds)
         if (containerBounds.isEmpty || targetBounds.isEmpty || targetBounds.height() < 14) return false
         val centerY = targetBounds.exactCenterY()
-        return centerY >= containerBounds.top + 6f && centerY <= containerBounds.bottom - 6f
+        val margin = minOf(18f, containerBounds.height() * 0.1f)
+        return centerY >= containerBounds.top + margin && centerY <= containerBounds.bottom - margin
     }
 
     private fun navigateScrolling(label: String, arrived: (AccessibilityNodeInfo?) -> Boolean) {
@@ -554,7 +555,13 @@ class SettingsNavigationInstrumentedTest {
                 if (arrived(automation.rootInActiveWindow)) return@searchStudioContent true
                 SystemClock.sleep(75L)
             }
-            touch(target)
+            val refreshedTarget = findClickable(automation.rootInActiveWindow, label)
+                ?: findTextNode(automation.rootInActiveWindow, label)
+            val refreshedContainer = findTagged(automation.rootInActiveWindow, "aurelis_studio_scroll")
+            if (refreshedTarget == null || !isComfortablyVisible(refreshedContainer, refreshedTarget)) {
+                return@searchStudioContent arrived(automation.rootInActiveWindow)
+            }
+            touch(refreshedTarget)
             val touchWait = SystemClock.uptimeMillis() + 650L
             while (SystemClock.uptimeMillis() < touchWait) {
                 if (arrived(automation.rootInActiveWindow)) return@searchStudioContent true
@@ -589,7 +596,15 @@ class SettingsNavigationInstrumentedTest {
                 if (refreshed?.isCheckable == true && refreshed.isChecked != expected) return@searchStudioContent true
                 SystemClock.sleep(60L)
             }
-            touch(node)
+            val refreshedContainer = findTagged(automation.rootInActiveWindow, "aurelis_studio_scroll")
+            val refreshedNode = findClickable(refreshedContainer, label)
+            if (refreshedNode != null && refreshedNode.isCheckable && refreshedNode.isChecked != expected) {
+                return@searchStudioContent true
+            }
+            if (refreshedNode == null || !refreshedNode.isCheckable || !isComfortablyVisible(refreshedContainer, refreshedNode)) {
+                return@searchStudioContent false
+            }
+            touch(refreshedNode)
             val touchWait = SystemClock.uptimeMillis() + 450L
             while (SystemClock.uptimeMillis() < touchWait) {
                 val refreshed = findClickable(automation.rootInActiveWindow, label)
