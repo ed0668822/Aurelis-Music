@@ -398,13 +398,14 @@ fun CompactLibraryScreen(
         sortPlaylistsForLibrary(unifiedPlaylists, librarySort)
     }
 
-    val filteredSavedSongs = remember(selectedFilter, downloadedSongs, deviceSongs, unifiedLikedSongs) {
+    val rawFilteredSavedSongs = remember(selectedFilter, downloadedSongs, deviceSongs, unifiedLikedSongs) {
         when (selectedFilter) {
             LibrarySourceFilter.LOCAL -> deviceSongs
             LibrarySourceFilter.PLAYLISTS -> unifiedLikedSongs
             LibrarySourceFilter.DOWNLOADS -> downloadedSongs
         }
     }
+    val filteredSavedSongs = rememberIntelligentLibrarySongs(rawFilteredSavedSongs)
 
     val playSavedSongAt: (Int) -> Unit = { index ->
         if (index in filteredSavedSongs.indices) {

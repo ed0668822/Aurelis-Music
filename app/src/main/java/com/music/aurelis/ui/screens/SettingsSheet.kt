@@ -256,7 +256,6 @@ fun SettingsScreen(
     visible: Boolean = true,
     lyricsProviderStates: StateFlow<Map<LyricsSource, LyricsProviderState>>? = null,
     lyricsSource: StateFlow<LyricsSource?>? = null,
-    onOpenAui2Commands: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val uiResources = LocalResources.current
@@ -695,7 +694,6 @@ fun SettingsScreen(
                     aiDiagnostics.homeRuns > 0 || aiDiagnostics.autoplayRuns > 0,
                     reduceMotion = pageMotionReduced,
                     onClear = { confirmClearIntelligence = true },
-                    onOpenCommands = onOpenAui2Commands,
                 )
             }
             IntelligenceSettingsPage.TECHNICAL -> {
