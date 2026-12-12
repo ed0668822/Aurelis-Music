@@ -5,12 +5,12 @@ package com.music.aurelis.intelligence.unified
 
 import com.music.aurelis.data.model.HomeShelf
 import com.music.aurelis.data.model.Song
-import com.music.aurelis.intelligence.IntelligenceFeedRanker
-import com.music.aurelis.intelligence.PreparedMusicRanker
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.IntelligenceBudget
+import com.music.aurelis.intelligence.IntelligenceFeedRanker
 import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.intelligence.IntelligenceSnapshot
+import com.music.aurelis.intelligence.PreparedMusicRanker
 import com.music.aurelis.playback.smart.TrackAnalysis
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * Phase 5: Unified surface ranking coordinator connecting [MusicPreferenceEngine],
  * [Aui2AutoMixAdvisor], and cached AUI 2.0 specialist metadata for AutoPlay, Home,
- * Top Picks, Explore, and Library while preserving opt-out and privacy isolation.
+ * Top Picks, Explore, Search, and Library while preserving opt-out and privacy isolation.
  */
 internal object Aui2SurfaceCoordinator {
 
@@ -67,6 +67,63 @@ internal object Aui2SurfaceCoordinator {
     }
 
     /**
+     * Ranks local/library songs strictly offline (never mixes online discovery signals)
+     * when both Intelligence and Library taste ordering are enabled.
+     */
+    fun rankLibrarySongs(
+        candidates: List<Song>,
+        snapshot: IntelligenceSnapshot = IntelligenceMemory.snapshot.value,
+        budget: IntelligenceBudget = IntelligenceBudget(64, 64),
+        nowMs: Long = System.currentTimeMillis(),
+        enabled: Boolean = AppSettings.intelligenceEnabled.value && AppSettings.intelligenceLibrary.value,
+    ): List<Song> {
+        if (!enabled || candidates.size < 2) return candidates
+        return rankSurface(
+            surface = RecommendSurface.LIBRARY,
+            candidates = candidates,
+            snapshot = snapshot,
+            budget = budget,
+            nowMs = nowMs,
+            enabled = true,
+            includeOnline = false,
+        )
+    }
+
+    /**
+     * Ranks Explore shelves using personal taste signals (artists, acoustic tag labels,
+     * and learned profile) while preserving Explore shelf diversity.
+     */
+    fun rankExploreShelves(
+        shelves: List<HomeShelf>,
+        signedIn: Boolean,
+        preferredArtists: Set<String> = _preferredArtists.value,
+        preferredGenres: List<String> = _preferredGenres.value,
+        snapshot: IntelligenceSnapshot = IntelligenceMemory.snapshot.value,
+        ranker: PreparedMusicRanker? = null,
+        enabled: Boolean = AppSettings.intelligenceEnabled.value,
+    ): List<HomeShelf> {
+        val hasPersonalProfile = signedIn || preferredArtists.isNotEmpty() || snapshot.tracks.isNotEmpty()
+        if (!enabled || !hasPersonalProfile || shelves.isEmpty()) return shelves
+        return IntelligenceFeedRanker.orderShelvesForHome(
+            shelves = shelves,
+            hasPersonalProfile = true,
+            signedIn = signedIn,
+            preferredArtists = preferredArtists,
+            preferredGenres = preferredGenres,
+        ).mapNotNull { shelf ->
+            val items = IntelligenceFeedRanker.filterAndRankHomeShelfItems(
+                shelfTitle = shelf.title,
+                items = shelf.items,
+                preferredArtists = preferredArtists,
+                preferredGenres = preferredGenres,
+                aiEnabled = true,
+                ranker = ranker,
+            )
+            if (items.isEmpty()) null else shelf.copy(items = items)
+        }
+    }
+
+    /**
      * Ranks AutoPlay candidates combining personal taste with harmonic/tempo/energy
      * smoothness using cached [Aui2EnrichedTrackMetadata] for both seed and candidates.
      */
@@ -106,7 +163,7 @@ internal object Aui2SurfaceCoordinator {
         enabled: Boolean = AppSettings.intelligenceEnabled.value,
         limit: Int = 5,
     ): List<Song> {
-        val unique = com.music.aurelis.intelligence.IntelligenceFeedRanker.deduplicateSongs(candidates)
+        val unique = IntelligenceFeedRanker.deduplicateSongs(candidates)
         if (unique.isEmpty()) return emptyList()
         val ordered = if (enabled && unique.size >= 2) {
             rankSurface(

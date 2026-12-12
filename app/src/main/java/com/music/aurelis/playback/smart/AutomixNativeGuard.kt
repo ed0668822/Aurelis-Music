@@ -11,6 +11,7 @@ import android.util.Log
 import com.music.aurelis.BuildConfig
 import com.music.aurelis.intelligence.model.ApprovedAcousticModel
 import com.music.aurelis.intelligence.unified.AurelisUnifiedIntelligence
+import com.music.aurelis.intelligence.unified.AndroidSystemProbes
 import com.music.aurelis.intelligence.unified.AurelisUnifiedIntelligenceScheduler
 
 /** Serializes native inference and remembers a model interrupted by a native process exit. */
@@ -36,7 +37,12 @@ internal class AutomixNativeGuard(context: Context) {
             val acquiredHeavy = scheduler.acquireHeavySession(
                 AurelisUnifiedIntelligenceScheduler.HeavySessionKind.AUTOMIX_ONNX,
             )
-            ApprovedAcousticModel.releaseIdle()
+            val availableRam = AndroidSystemProbes.availableRamBytes(app)
+            if (availableRam != Long.MAX_VALUE &&
+                availableRam < AurelisUnifiedIntelligenceScheduler.SAFE_AVAILABLE_RAM_BYTES
+            ) {
+                ApprovedAcousticModel.releaseIdle()
+            }
             Log.d(TAG, "ONNX ${model.name} begin ${diagnostics()}")
             try {
                 run()

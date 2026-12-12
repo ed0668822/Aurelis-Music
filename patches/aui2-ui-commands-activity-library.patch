@@ -1,0 +1,224 @@
+--- a/app/src/main/java/com/music/aurelis/AurelisOverlayState.kt
++++ b/app/src/main/java/com/music/aurelis/AurelisOverlayState.kt
+@@ -48,7 +48,6 @@
+     val confirmJioSaavn = mutableStateOf(false)
+     val confirmBitPerfect = mutableStateOf<BitPerfectMode?>(null)
+     val confirmFixedVolume = mutableStateOf(false)
+-    val showAui2CommandSheet = mutableStateOf(false)
+     val blockedAddonSong = mutableStateOf<Song?>(null)
+     val addonLeftOutOfDownload =
+         mutableStateOf<Pair<String, SourceRegistry.DownloadExclusion>?>(null)
+--- a/app/src/main/java/com/music/aurelis/MainActivity.kt
++++ b/app/src/main/java/com/music/aurelis/MainActivity.kt
+@@ -230,7 +230,6 @@
+ import com.music.aurelis.ui.screens.ListenTogetherScreen
+ import com.music.aurelis.ui.screens.RoomMoodScreen
+ import com.music.aurelis.ui.screens.SignatureApiEditor
+-import com.music.aurelis.ui.components.Aui2CommandSheet
+ import com.music.aurelis.ui.screens.SettingsScreen
+ import com.music.aurelis.ui.screens.SourceEditorAlert
+ import com.music.aurelis.ui.screens.SourcesScreen
+@@ -736,7 +735,6 @@
+     var confirmJioSaavn by overlays.confirmJioSaavn
+     var confirmBitPerfect by overlays.confirmBitPerfect
+     var confirmFixedVolume by overlays.confirmFixedVolume
+-    var showAui2CommandSheet by overlays.showAui2CommandSheet
+     /** An addon search row tapped while the quality setting skips its addon; see [AddonBlockedAlert]. */
+     var blockedAddonSong by overlays.blockedAddonSong
+     /** An addon a download just went ahead without, and why; see [SourceRegistry.addonsLeftOutOfDownloads]. */
+@@ -3526,7 +3524,6 @@
+                                 onEditSignatureApi = { editingSignatureApi = true },
+                                 onConfirmBitPerfect = { confirmBitPerfect = it },
+                                 onConfirmFixedVolume = { confirmFixedVolume = true },
+-                                onOpenAui2Commands = { showAui2CommandSheet = true },
+                             )
+                         } else if (page != null) {
+                             // Local Music, Downloads and the other device folders are
+@@ -6073,19 +6070,6 @@
+     
+             },
+             trailing = {
+-            if (showAui2CommandSheet) {
+-                val aui2Busy by viewModel.aui2CommandBusy.collectAsStateWithLifecycle()
+-                val aui2Feedback by viewModel.aui2CommandFeedback.collectAsStateWithLifecycle()
+-                Aui2CommandSheet(
+-                    busy = aui2Busy,
+-                    feedback = aui2Feedback,
+-                    onDispatch = { viewModel.dispatchIntelligenceCommand(it, contextTrackId = player.song?.videoId) },
+-                    onDismiss = {
+-                        showAui2CommandSheet = false
+-                        viewModel.clearAui2CommandFeedback()
+-                    },
+-                )
+-            }
+             if (showWebDavEditor) {
+                 val initialWebdavUrl by AppSettings.webdavUrl.collectAsStateWithLifecycle()
+                 val initialWebdavUsername by AppSettings.webdavUsername.collectAsStateWithLifecycle()
+--- a/app/src/main/java/com/music/aurelis/ui/MainViewModel.kt
++++ b/app/src/main/java/com/music/aurelis/ui/MainViewModel.kt
+@@ -112,7 +112,6 @@
+ import com.music.aurelis.intelligence.IntelligenceReports
+ import com.music.aurelis.intelligence.IntelligenceSearchRanker
+ import com.music.aurelis.intelligence.IntelligenceWorker
+-import com.music.aurelis.intelligence.unified.Aui2CommandController
+ import com.music.aurelis.intelligence.unified.Aui2HostBindingsController
+ import com.music.aurelis.intelligence.unified.AurelisUnifiedIntelligence
+ import com.music.aurelis.playback.AudioCache
+@@ -1650,15 +1649,6 @@
+         if (_library.value is UiState.Success) refresh(Feed.LIBRARY)
+     }
+ 
+-    private val aui2Commands = Aui2CommandController(viewModelScope)
+-    val aui2CommandBusy: StateFlow<Boolean> = aui2Commands.busy
+-    internal val aui2CommandFeedback: StateFlow<Aui2CommandFeedback?> = aui2Commands.feedback
+-
+-    fun dispatchIntelligenceCommand(prompt: String, contextTrackId: String? = null, nextTrackId: String? = null) =
+-        aui2Commands.dispatch(getApplication(), prompt, contextTrackId, nextTrackId)
+-
+-    fun clearAui2CommandFeedback() = aui2Commands.clearFeedback()
+-
+     override fun onCleared() {
+         super.onCleared()
+         Aui2HostBindingsController.clearSearchBinding()
+--- a/app/src/main/java/com/music/aurelis/ui/screens/SettingsSheet.kt
++++ b/app/src/main/java/com/music/aurelis/ui/screens/SettingsSheet.kt
+@@ -256,7 +256,6 @@
+     visible: Boolean = true,
+     lyricsProviderStates: StateFlow<Map<LyricsSource, LyricsProviderState>>? = null,
+     lyricsSource: StateFlow<LyricsSource?>? = null,
+-    onOpenAui2Commands: () -> Unit = {},
+ ) {
+     val context = LocalContext.current
+     val uiResources = LocalResources.current
+@@ -695,7 +694,6 @@
+                     aiDiagnostics.homeRuns > 0 || aiDiagnostics.autoplayRuns > 0,
+                     reduceMotion = pageMotionReduced,
+                     onClear = { confirmClearIntelligence = true },
+-                    onOpenCommands = onOpenAui2Commands,
+                 )
+             }
+             IntelligenceSettingsPage.TECHNICAL -> {
+--- a/app/src/main/java/com/music/aurelis/ui/screens/IntelligenceControlPanel.kt
++++ b/app/src/main/java/com/music/aurelis/ui/screens/IntelligenceControlPanel.kt
+@@ -1050,6 +1050,8 @@
+         else -> exec.secondary
+     }
+ 
++    Aui2TelemetryStatusCard(reduceMotion = reduceMotion)
++
+     ExecutiveStagger(index = 0, reduceMotion = reduceMotion) {
+         V2Panel {
+             Row(
+@@ -1814,7 +1816,6 @@
+     canClear: Boolean,
+     reduceMotion: Boolean,
+     onClear: () -> Unit,
+-    onOpenCommands: () -> Unit = {},
+ ) {
+     val arm32Locked = Aui2RuntimeState.isArm32Locked
+     val aiEnabled = enabled && !arm32Locked
+--- a/app/src/main/java/com/music/aurelis/ui/screens/CompactLibraryScreen.kt
++++ b/app/src/main/java/com/music/aurelis/ui/screens/CompactLibraryScreen.kt
+@@ -363,13 +363,14 @@
+         sortPlaylistsForLibrary(unifiedPlaylists, librarySort)
+     }
+ 
+-    val filteredSavedSongs = remember(selectedFilter, downloadedSongs, deviceSongs, unifiedLikedSongs) {
++    val rawFilteredSavedSongs = remember(selectedFilter, downloadedSongs, deviceSongs, unifiedLikedSongs) {
+         when (selectedFilter) {
+             LibrarySourceFilter.LOCAL -> deviceSongs
+             LibrarySourceFilter.PLAYLISTS -> unifiedLikedSongs
+             LibrarySourceFilter.DOWNLOADS -> downloadedSongs
+         }
+     }
++    val filteredSavedSongs = rememberIntelligentLibrarySongs(rawFilteredSavedSongs)
+ 
+     val playSavedSongAt: (Int) -> Unit = { index ->
+         if (index in filteredSavedSongs.indices) {
+--- a/app/src/main/java/com/music/aurelis/intelligence/unified/Aui2HostBindingsController.kt
++++ b/app/src/main/java/com/music/aurelis/intelligence/unified/Aui2HostBindingsController.kt
+@@ -3,14 +3,9 @@
+ 
+ package com.music.aurelis.intelligence.unified
+ 
+-import android.content.Context
+ import androidx.media3.common.Player
+ import com.music.aurelis.playback.EqCurve
+-import com.music.aurelis.ui.Aui2CommandFeedback
+ import kotlinx.coroutines.CoroutineScope
+-import kotlinx.coroutines.flow.MutableStateFlow
+-import kotlinx.coroutines.flow.StateFlow
+-import kotlinx.coroutines.flow.asStateFlow
+ import kotlinx.coroutines.launch
+ 
+ /**
+@@ -121,69 +116,3 @@
+         }
+     }
+ }
+-
+-/**
+- * Presentation-safe state holder for dispatching natural-language commands from [Aui2CommandSheet].
+- */
+-internal class Aui2CommandController(
+-    private val scope: CoroutineScope,
+-) {
+-    private val _busy = MutableStateFlow(false)
+-    val busy: StateFlow<Boolean> = _busy.asStateFlow()
+-
+-    private val _feedback = MutableStateFlow<Aui2CommandFeedback?>(null)
+-    val feedback: StateFlow<Aui2CommandFeedback?> = _feedback.asStateFlow()
+-
+-    fun dispatch(
+-        context: Context,
+-        prompt: String,
+-        contextTrackId: String? = null,
+-        nextTrackId: String? = null,
+-        pcm16kProvider: (suspend (String) -> FloatArray)? = null,
+-    ) {
+-        val trimmed = prompt.trim()
+-        if (trimmed.isEmpty() || _busy.value) return
+-        scope.launch {
+-            _busy.value = true
+-            try {
+-                val app = context.applicationContext
+-                val cachedTags = contextTrackId
+-                    ?.let(AurelisUnifiedIntelligence::metadataForTrack)
+-                    ?.musicnnTags
+-                    .orEmpty()
+-                val needsLyricsPcm = trimmed.contains("letra", ignoreCase = true) ||
+-                    trimmed.contains("lyrics", ignoreCase = true) ||
+-                    trimmed.contains("transcrib", ignoreCase = true)
+-                val pcm16k = if (needsLyricsPcm && contextTrackId != null && pcm16kProvider != null) {
+-                    runCatching { pcm16kProvider(contextTrackId) }.getOrDefault(FloatArray(0))
+-                } else {
+-                    FloatArray(0)
+-                }
+-                val result = AurelisUnifiedIntelligence.dispatchCommand(
+-                    context = app,
+-                    prompt = trimmed,
+-                    execContext = Aui2ExecutionContext(
+-                        context = app,
+-                        musicnnTags = cachedTags,
+-                        pcm16kForLyrics = pcm16k,
+-                    ),
+-                    contextTrackId = contextTrackId,
+-                    nextTrackId = nextTrackId,
+-                )
+-                _feedback.value = Aui2CommandFeedback(
+-                    executed = result.executed,
+-                    detail = result.detail,
+-                    toolName = result.decision.call.tool.wireName,
+-                    backend = result.decision.backend,
+-                    latencyMs = result.decision.latencyMs,
+-                )
+-            } finally {
+-                _busy.value = false
+-            }
+-        }
+-    }
+-
+-    fun clearFeedback() {
+-        _feedback.value = null
+-    }
+-}
