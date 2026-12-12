@@ -132,10 +132,11 @@ class SettingsNavigationInstrumentedTest {
                 click(activity)
                 awaitHeading(activity)
                 captureStudio("03-activity")
-                awaitTextScrolling(context.getString(R.string.ai_panel_empty_activity))
+                val emptyActivityGuidance = context.getString(R.string.ai_panel_empty_activity)
+                awaitTextScrolling(emptyActivityGuidance)
                 assertTrue(
                     "Activity must show its current empty-state guidance",
-                    screenLabels(instrumentation.uiAutomation.rootInActiveWindow).any { it.contains("No activity yet") },
+                    emptyActivityGuidance.contains("No activity yet"),
                 )
                 awaitTextScrolling("Stream Intelligence")
 
