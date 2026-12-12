@@ -16,7 +16,8 @@ const fetcher=async(url,opts)=>{
     return response(200,{data:{viewer:{accounts:[{workersInvocationsAdaptive:[{sum:{requests:10,errors:1,subrequests:2},quantiles:{cpuTimeP50:100,cpuTimeP99:200}}]}]}}});
   }
   assert.equal(opts.method,'GET');assert.equal(opts.headers.Authorization,undefined);
-  assert.ok(!url.includes('onrender.com'));
+  const {hostname}=new URL(url);
+  assert.ok(hostname!=='onrender.com'&&!hostname.endsWith('.onrender.com'));
   if(url.endsWith('/v2/stats'))return response(200,{schemaVersion:2,asOf:stamp,activeSessions:5,activeInstallations:4,activeUniqueAccounts:2,historicalInstallationsEstimate:70,historicalInstallationsComplete:false,private:'private'});
   if(url.endsWith('/capacity'))return response(200,{schemaVersion:1,provider:'cloudflare',allocatedRooms:3,roomLimit:40,observedAtMs:now,acceptingNewRooms:true});
   return response(200,{activeRooms:2,connectedMembers:3});

@@ -143,7 +143,10 @@ EnvelopeResult AnalyzeEnvelope(
   for (size_t start = 0; start < samples.size(); start += window_size) {
     const size_t end = std::min(samples.size(), start + window_size);
     double sum = 0;
-    for (size_t index = start; index < end; ++index) sum += samples[index] * samples[index];
+    for (size_t index = start; index < end; ++index) {
+      const double sample = static_cast<double>(samples[index]);
+      sum += sample * sample;
+    }
     result.levels.push_back(std::sqrt(sum / std::max<size_t>(1, end - start)));
   }
   if (result.levels.empty()) return result;
@@ -216,7 +219,10 @@ double FindMixOutTime(
   for (size_t start = 0; start < samples.size(); start += window_size) {
     const size_t end = std::min(samples.size(), start + window_size);
     double sum = 0;
-    for (size_t index = start; index < end; ++index) sum += samples[index] * samples[index];
+    for (size_t index = start; index < end; ++index) {
+      const double sample = static_cast<double>(samples[index]);
+      sum += sample * sample;
+    }
     levels.push_back(std::sqrt(sum / std::max<size_t>(1, end - start)));
   }
   if (levels.empty()) return envelope.content_end;
@@ -612,8 +618,9 @@ AnalysisResult AnalyzeAudio(
   const size_t content_start = std::min(samples.size(), static_cast<size_t>(envelope.audible_start * sample_rate));
   const size_t content_end = std::min(samples.size(), static_cast<size_t>(envelope.content_end * sample_rate));
   for (size_t index = content_start; index < content_end; ++index) {
-    square_sum += samples[index] * samples[index];
-    peak = std::max(peak, std::abs(static_cast<double>(samples[index])));
+    const double sample = static_cast<double>(samples[index]);
+    square_sum += sample * sample;
+    peak = std::max(peak, std::abs(sample));
   }
   const double rms = std::sqrt(square_sum / std::max<size_t>(1, content_end - content_start));
   result.loudness_lufs = std::max(-70.0, ToDb(rms) - 0.691);
