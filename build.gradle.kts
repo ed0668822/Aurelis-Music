@@ -22,12 +22,13 @@ buildscript {
  * GitHub Actions sets -Paurelis.buildNumber to github.run_number, so every
  * workflow run generates a monotonically increasing Android versionCode.
  * Debug and signed Release share the release version name.
- * Local builds default to 41, one higher than the previously published 40.
+ * Base offset 1000 guarantees every build after the repository reset stays
+ * strictly above all previously distributed APKs (avoiding downgrade errors).
  *
  * Keep the literal "v" out of Android's versionName: the in-app updater
  * compares dot-separated numeric versions. Release tags can use "v2.2".
  */
-val aurelisVersionCodeBase = 40
+val aurelisVersionCodeBase = 1_000
 val requestedBuildNumber = providers.gradleProperty("aurelis.buildNumber").orNull
 val aurelisBuildNumber = requestedBuildNumber?.toIntOrNull()
     ?: if (requestedBuildNumber == null) 1
