@@ -200,21 +200,35 @@ class AurelisUnifiedIntelligenceSchedulerTest {
     }
 
     @Test
-    fun automixOnnxAndUrgentPlaybackEvictBrainSessionImmediately() {
-        val scheduler = AurelisUnifiedIntelligenceScheduler()
+    fun automixCoexistsWhenRamIsPlentifulAndEvictsUnderMemoryPressureOrUrgentPlayback() {
+        val ramBytes = AtomicLong(1_536L * 1024L * 1024L) // 1.5 GB free (>= 768 MB)
+        val scheduler = AurelisUnifiedIntelligenceScheduler(
+            availableRamBytesProvider = { ramBytes.get() },
+        )
         var brainEvictions = 0
         try {
             scheduler.registerHeavySessionEvictor(AurelisUnifiedIntelligenceScheduler.HeavySessionKind.FUNCTION_GEMMA) {
                 brainEvictions++
             }
             assertTrue(scheduler.acquireHeavySession(AurelisUnifiedIntelligenceScheduler.HeavySessionKind.FUNCTION_GEMMA))
-            // AutoMix always evicts the brain session even when RAM is plentiful.
+            // With plentiful RAM, AutoMix coexists with SmolLM2-135M and throttles workers to 2 instead of evicting.
+            assertTrue(scheduler.acquireHeavySession(AurelisUnifiedIntelligenceScheduler.HeavySessionKind.AUTOMIX_ONNX))
+            assertEquals(0, brainEvictions)
+            assertTrue(AurelisUnifiedIntelligenceScheduler.HeavySessionKind.FUNCTION_GEMMA in scheduler.state.value.activeHeavySessions)
+            assertTrue(AurelisUnifiedIntelligenceScheduler.HeavySessionKind.AUTOMIX_ONNX in scheduler.state.value.activeHeavySessions)
+            assertEquals(2, scheduler.effectiveWorkerLimit())
+            scheduler.releaseHeavySession(AurelisUnifiedIntelligenceScheduler.HeavySessionKind.AUTOMIX_ONNX, immediate = true)
+            assertEquals(4, scheduler.effectiveWorkerLimit())
+
+            // Under RAM pressure (< 768 MB), AutoMix evicts the brain session to protect mix headroom.
+            ramBytes.set(512L * 1024L * 1024L)
             assertTrue(scheduler.acquireHeavySession(AurelisUnifiedIntelligenceScheduler.HeavySessionKind.AUTOMIX_ONNX))
             assertEquals(1, brainEvictions)
             assertFalse(AurelisUnifiedIntelligenceScheduler.HeavySessionKind.FUNCTION_GEMMA in scheduler.state.value.activeHeavySessions)
             scheduler.releaseHeavySession(AurelisUnifiedIntelligenceScheduler.HeavySessionKind.AUTOMIX_ONNX, immediate = true)
 
-            // Urgent playback also evicts the brain session to protect transitions.
+            // Urgent P0 playback always evicts the brain session to protect transitions.
+            ramBytes.set(1_536L * 1024L * 1024L)
             assertTrue(scheduler.acquireHeavySession(AurelisUnifiedIntelligenceScheduler.HeavySessionKind.FUNCTION_GEMMA))
             scheduler.onPlaybackUrgent(true)
             assertEquals(2, brainEvictions)
