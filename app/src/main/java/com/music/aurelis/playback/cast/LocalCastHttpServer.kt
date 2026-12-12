@@ -35,6 +35,11 @@ internal class LocalCastHttpServer(private val bindAddress: Inet4Address) : Clos
         val openAt: (Long) -> InputStream,
     )
 
+    data class LiveResource(
+        val mimeType: String,
+        val open: () -> InputStream,
+    )
+
     data class ByteSpan(val start: Long, val endInclusive: Long) {
         val length: Long get() = endInclusive - start + 1
 
@@ -63,6 +68,7 @@ internal class LocalCastHttpServer(private val bindAddress: Inet4Address) : Clos
 
     private val random = SecureRandom()
     private val resources = LinkedHashMap<String, MediaResource>()
+    private val liveResources = LinkedHashMap<String, LiveResource>()
     private val connections = ConcurrentHashMap.newKeySet<Socket>()
     private var listener: ServerSocket? = null
     private var workers: ThreadPoolExecutor? = null
@@ -83,6 +89,21 @@ internal class LocalCastHttpServer(private val bindAddress: Inet4Address) : Clos
         return "http://${bindAddress.hostAddress}:${socket.localPort}/$sessionKey/$key"
     }
 
+    /** Registers a continuous live audio stream and returns an unguessable LAN URL. */
+    @Synchronized
+    fun publishLive(resource: LiveResource, extension: String = "wav"): String? {
+        if (!SAFE_MIME.matches(resource.mimeType)) return null
+        val socket = startIfNeeded() ?: return null
+        val safeExt = extension.filter { it.isLetterOrDigit() }.ifEmpty { "wav" }
+        val key = "${newKey()}.$safeExt"
+        liveResources[key] = resource
+        while (liveResources.size > MAX_LIVE_RESOURCES) {
+            val oldest = liveResources.keys.first()
+            liveResources.remove(oldest)
+        }
+        return "http://${bindAddress.hostAddress}:${socket.localPort}/$sessionKey/live/$key"
+    }
+
     @Synchronized
     private fun startIfNeeded(): ServerSocket? {
         listener?.let { return it }
@@ -92,7 +113,7 @@ internal class LocalCastHttpServer(private val bindAddress: Inet4Address) : Clos
             return null
         }
         val pool = ThreadPoolExecutor(
-            4, 4, 0L, TimeUnit.MILLISECONDS, ArrayBlockingQueue(8),
+            4, 6, 30L, TimeUnit.SECONDS, ArrayBlockingQueue(8),
             { action -> Thread(action, "AurelisLocalCastHttp").apply { isDaemon = true } },
             ThreadPoolExecutor.AbortPolicy(),
         )
@@ -161,7 +182,17 @@ internal class LocalCastHttpServer(private val bindAddress: Inet4Address) : Clos
                 respond(output, "405 Method Not Allowed", listOf("Allow" to "GET, HEAD"))
                 return
             }
-            val segments = request[1].split('/')
+            val pathOnly = request[1].substringBefore('?')
+            val segments = pathOnly.split('/')
+            val live = synchronized(this) {
+                if (segments.size == 4 && segments[0].isEmpty() &&
+                    segments[1] == sessionKey && segments[2] == "live"
+                ) liveResources[segments[3]] else null
+            }
+            if (live != null) {
+                serveLive(socket, output, method, live)
+                return
+            }
             val media = synchronized(this) {
                 if (segments.size == 3 && segments[0].isEmpty() &&
                     segments[1] == sessionKey) resources[segments[2]] else null
@@ -207,11 +238,44 @@ internal class LocalCastHttpServer(private val bindAddress: Inet4Address) : Clos
         }
     }
 
+    private fun serveLive(
+        socket: Socket,
+        output: BufferedOutputStream,
+        method: String,
+        live: LiveResource,
+    ) {
+        val mime = live.mimeType.takeIf { SAFE_MIME.matches(it) } ?: "audio/wav"
+        val headers = listOf(
+            "Content-Type" to mime,
+            "Accept-Ranges" to "none",
+            "transferMode.dlna.org" to "Streaming",
+            "contentFeatures.dlna.org" to "DLNA.ORG_OP=00;DLNA.ORG_CI=0;DLNA.ORG_FLAGS=01700000000000000000000000000000",
+        )
+        if (method == "HEAD") {
+            respond(output, "200 OK", headers, flush = true, omitContentLength = true)
+            return
+        }
+        // Live streams stay open for the entire Cast/DLNA session.
+        socket.soTimeout = 0
+        live.open().use { stream ->
+            respond(output, "200 OK", headers, flush = true, omitContentLength = true)
+            val buffer = ByteArray(4096)
+            while (true) {
+                val read = stream.read(buffer)
+                if (read < 0) break
+                if (read == 0) continue
+                output.write(buffer, 0, read)
+                output.flush()
+            }
+        }
+    }
+
     private fun respond(
         output: BufferedOutputStream,
         status: String,
         headers: List<Pair<String, String>> = emptyList(),
         flush: Boolean = true,
+        omitContentLength: Boolean = false,
     ) {
         val message = buildString {
             append("HTTP/1.1 ").append(status).append("\r\n")
@@ -219,7 +283,9 @@ internal class LocalCastHttpServer(private val bindAddress: Inet4Address) : Clos
             append("Cache-Control: no-store\r\n")
             append("Access-Control-Allow-Origin: *\r\n")
             for ((name, value) in headers) append(name).append(": ").append(value).append("\r\n")
-            if (headers.none { it.first == "Content-Length" }) append("Content-Length: 0\r\n")
+            if (!omitContentLength && headers.none { it.first == "Content-Length" }) {
+                append("Content-Length: 0\r\n")
+            }
             append("\r\n")
         }
         output.write(message.toByteArray(StandardCharsets.US_ASCII))
@@ -252,6 +318,7 @@ internal class LocalCastHttpServer(private val bindAddress: Inet4Address) : Clos
         workers?.shutdownNow()
         workers = null
         resources.clear()
+        liveResources.clear()
         sessionKey = newKey()
     }
 
@@ -259,6 +326,7 @@ internal class LocalCastHttpServer(private val bindAddress: Inet4Address) : Clos
         val RANGE = Regex("^bytes=(\\d*)-(\\d*)$")
         val SAFE_MIME = Regex("^[A-Za-z0-9.+_-]+/[A-Za-z0-9.+_-]+$")
         const val MAX_RESOURCES = 48
+        const val MAX_LIVE_RESOURCES = 8
         const val MAX_HEADERS = 32
         const val MAX_LINE_BYTES = 4096
         const val SOCKET_TIMEOUT_MS = 15_000

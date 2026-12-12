@@ -9,6 +9,9 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
+import com.music.aurelis.data.innertube.PlaybackTracker
+import com.music.aurelis.data.stats.ListeningRecorder
+import com.music.aurelis.playback.toSong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -50,6 +53,7 @@ internal object DlnaController {
 
     fun attach(context: Context, owner: CoroutineScope, target: DlnaPlayback) {
         app = context.applicationContext
+        LiveCastMixBus.bindContext(context.applicationContext)
         scope = owner
         speaker = target
     }
@@ -151,9 +155,16 @@ internal class DlnaPlayback(
     private val localPlayer: () -> ExoPlayer?,
     private val resolve: suspend (MediaItem) -> CastStream?,
     private val onReleased: () -> Unit = {},
+    private val liveMixEnabled: () -> Boolean = { true },
+    private val openLiveMix: () -> CastStream? = { LiveCastMixBus.openLiveStream() },
+    private val stopLiveMix: () -> Unit = { LiveCastMixBus.stopLiveStream() },
+    private val flushLiveMix: () -> Unit = { LiveCastMixBus.default.flush() },
+    private val loopPositionMs: () -> Long? = { null },
 ) : RemoteSpeaker {
     override var sink: CastSink? = null
     override var active = false
+        private set
+    var liveMixMode = false
         private set
     private var renderer: DlnaRenderer? = null
     private var connectJob: Job? = null
@@ -167,11 +178,24 @@ internal class DlnaPlayback(
     private var missedStatusChecks = 0
     private var volume = 50
 
-    override val playWhenReady: Boolean get() = active && !paused
-    override val isPlaying: Boolean get() = active && !paused
-    override val playbackState: Int get() = if (active) Player.STATE_READY else Player.STATE_IDLE
-    override val positionMs: Long get() = position
-    override val durationMs: Long get() = duration
+    override val playWhenReady: Boolean
+        get() = if (liveMixMode) active && localPlayer()?.playWhenReady == true else active && !paused
+    override val isPlaying: Boolean
+        get() = if (liveMixMode) active && localPlayer()?.isPlaying == true else active && !paused
+    override val playbackState: Int
+        get() = when {
+            !active -> Player.STATE_IDLE
+            liveMixMode -> localPlayer()?.playbackState ?: Player.STATE_READY
+            else -> Player.STATE_READY
+        }
+    override val positionMs: Long
+        get() = if (liveMixMode) {
+            loopPositionMs() ?: localPlayer()?.currentPosition?.coerceAtLeast(0L) ?: 0L
+        } else {
+            position
+        }
+    override val durationMs: Long
+        get() = if (liveMixMode) localPlayer()?.duration ?: C.TIME_UNSET else duration
     override val deviceVolume: Int get() = volume
 
     fun connect(target: DlnaRenderer) {
@@ -188,33 +212,62 @@ internal class DlnaPlayback(
         val startPosition = player.currentPosition.coerceAtLeast(0)
         val id = ++generation
         connectJob = scope.launch {
+            var startedLive = false
             try {
-                val media = resolve(selected) ?: run {
-                    DlnaController.onFailure(DlnaController.Failure.UNSUPPORTED)
-                    return@launch
-                }
-                val supports = withContext(Dispatchers.IO) {
-                    val sink = target.connectionUrl?.let { url ->
+                val liveStream = if (liveMixEnabled()) openLiveMix() else null
+                val sinkInfo = withContext(Dispatchers.IO) {
+                    target.connectionUrl?.let { url ->
                         target.connectionType?.let { type ->
                             val u = URL(url)
                             DlnaProtocol.request(u, "POST", DlnaProtocol.soap(type, "GetProtocolInfo", emptyMap()),
                                 "$type#GetProtocolInfo")
                         }
                     }?.let { DlnaProtocol.xmlValue(it, "Sink") }
-                    mimeSink = sink
-                    DlnaProtocol.supports(media.mimeType, sink) &&
-                        sendUri(target, media, selected, startPosition, wasPlaying)
                 }
-                if (id != generation) return@launch
-                if (!supports) {
-                    DlnaController.onFailure(DlnaController.Failure.UNSUPPORTED)
+                if (id != generation) {
+                    if (liveStream != null) stopLiveMix()
                     return@launch
                 }
+                mimeSink = sinkInfo
+
+                if (liveStream != null) {
+                    val liveOk = withContext(Dispatchers.IO) {
+                        DlnaProtocol.supports(liveStream.mimeType, sinkInfo) &&
+                            sendUri(target, liveStream, selected, startMs = 0L, beginPlaying = true)
+                    }
+                    if (id != generation) {
+                        stopLiveMix()
+                        return@launch
+                    }
+                    if (liveOk) {
+                        startedLive = true
+                    } else {
+                        stopLiveMix()
+                    }
+                }
+
+                if (!startedLive) {
+                    val media = resolve(selected) ?: run {
+                        DlnaController.onFailure(DlnaController.Failure.UNSUPPORTED)
+                        return@launch
+                    }
+                    val supports = withContext(Dispatchers.IO) {
+                        DlnaProtocol.supports(media.mimeType, sinkInfo) &&
+                            sendUri(target, media, selected, startPosition, wasPlaying)
+                    }
+                    if (id != generation) return@launch
+                    if (!supports) {
+                        DlnaController.onFailure(DlnaController.Failure.UNSUPPORTED)
+                        return@launch
+                    }
+                }
+
                 // A system Cast / watch route may have started while the
                 // slow UPnP network setup was running. Stop the orphaned TV.
                 if (CastController.state.value.casting ||
                     com.music.aurelis.wear.WearBridge.watchOutput.value.active
                 ) {
+                    if (startedLive) stopLiveMix()
                     withContext(Dispatchers.IO) {
                         DlnaProtocol.call(target, "Stop", mapOf("InstanceID" to "0"))
                     }
@@ -225,9 +278,20 @@ internal class DlnaPlayback(
                 stoppedReadings = 0
                 position = startPosition
                 duration = selected.mediaMetadata.durationMs?.takeIf { it > 0 } ?: C.TIME_UNSET
-                paused = !wasPlaying
+                liveMixMode = startedLive
                 active = true
-                player.pause()
+                if (startedLive) {
+                    paused = false
+                    if (!player.playWhenReady) {
+                        if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0) {
+                            player.prepare()
+                        }
+                        player.play()
+                    }
+                } else {
+                    paused = !wasPlaying
+                    player.pause()
+                }
                 DlnaController.onConnected(target.name, target.id)
                 sink?.onRemoteRouteChanged()
                 sink?.onRemotePlaybackChanged()
@@ -235,6 +299,7 @@ internal class DlnaPlayback(
             } catch (c: CancellationException) {
                 throw c
             } catch (e: Exception) {
+                if (startedLive) stopLiveMix()
                 Log.w("AurelisDlna", "Cannot connect DLNA renderer", e)
                 if (id == generation) DlnaController.onFailure(DlnaController.Failure.CONNECTION_FAILED)
             }
@@ -273,18 +338,33 @@ internal class DlnaPlayback(
     override fun play() {
         val target = renderer ?: return
         paused = false
-        launchCommand(target, "Play", mapOf("InstanceID" to "0", "Speed" to "1"))
+        if (liveMixMode) {
+            localPlayer()?.play()
+        } else {
+            launchCommand(target, "Play", mapOf("InstanceID" to "0", "Speed" to "1"))
+        }
         sink?.onRemotePlaybackChanged()
     }
     override fun pause() {
         val target = renderer ?: return
         paused = true
-        launchCommand(target, "Pause", mapOf("InstanceID" to "0"))
+        if (liveMixMode) {
+            localPlayer()?.pause()
+        } else {
+            launchCommand(target, "Pause", mapOf("InstanceID" to "0"))
+            ListeningRecorder.onPaused()
+        }
         sink?.onRemotePlaybackChanged()
     }
     override fun seekTo(positionMs: Long) {
         val target = renderer ?: return
         position = positionMs.coerceAtLeast(0)
+        if (liveMixMode) {
+            flushLiveMix()
+            localPlayer()?.seekTo(position)
+            sink?.onRemotePlaybackChanged()
+            return
+        }
         launchCommand(target, "Seek", mapOf(
             "InstanceID" to "0", "Unit" to "REL_TIME",
             "Target" to DlnaProtocol.relativeTime(position),
@@ -315,6 +395,12 @@ internal class DlnaPlayback(
     override fun onLocalTransition(item: MediaItem?, reason: Int) {
         val target = renderer ?: return
         if (!active || item == null) return
+        if (liveMixMode) {
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) {
+                flushLiveMix()
+            }
+            return
+        }
         val id = ++generation
         scope.launch {
             val stream = resolve(item) ?: return@launch
@@ -332,7 +418,7 @@ internal class DlnaPlayback(
     override fun onLocalQueueChanged() = Unit
     override fun onLocalRepeatChanged(repeatMode: Int) = Unit
     override fun onLocalStartedPlaying(player: Player) {
-        if (!active) return
+        if (!active || liveMixMode) return
         player.pause()
         play()
     }
@@ -343,13 +429,24 @@ internal class DlnaPlayback(
             while (active) {
                 val target = renderer ?: break
                 val result = withContext(Dispatchers.IO) {
-                    val pos = DlnaProtocol.call(target, "GetPositionInfo", mapOf("InstanceID" to "0"))
+                    val pos = if (liveMixMode) null else DlnaProtocol.call(target, "GetPositionInfo", mapOf("InstanceID" to "0"))
                     val transport = DlnaProtocol.call(target, "GetTransportInfo", mapOf("InstanceID" to "0"))
                     pos to transport
                 }
-                DlnaProtocol.parseTime(result.first?.let { DlnaProtocol.xmlValue(it, "RelTime") })?.let {
-                    position = it
-                    sink?.onRemotePlaybackChanged()
+                if (!liveMixMode) {
+                    DlnaProtocol.parseTime(result.first?.let { DlnaProtocol.xmlValue(it, "RelTime") })?.let {
+                        position = it
+                        sink?.onRemotePlaybackChanged()
+                    }
+                    if (!paused) {
+                        val player = localPlayer()
+                        val item = player?.currentMediaItem
+                        if (item != null) {
+                            PlaybackTracker.onProgress(item.mediaId, position / 1000L)
+                            val dur = duration.takeIf { it > 0 } ?: player.duration
+                            ListeningRecorder.onSample(item.toSong(), dur)
+                        }
+                    }
                 }
                 val state = result.second?.let { DlnaProtocol.xmlValue(it, "CurrentTransportState") }
                 if (result.first == null && result.second == null) {
@@ -361,6 +458,10 @@ internal class DlnaPlayback(
                     }
                 } else {
                     missedStatusChecks = 0
+                }
+                if (liveMixMode) {
+                    delay(1500)
+                    continue
                 }
                 if (!paused && state == "STOPPED") {
                     stoppedReadings++
@@ -378,6 +479,7 @@ internal class DlnaPlayback(
                     stoppedReadings = 0
                     if (state == "PAUSED_PLAYBACK" && !paused) {
                         paused = true
+                        ListeningRecorder.onPaused()
                         sink?.onRemotePlaybackChanged()
                     }
                 }
@@ -393,15 +495,22 @@ internal class DlnaPlayback(
         ticker?.cancel()
         ticker = null
         val target = renderer
-        val shouldResume = resumeHere && active && !paused
+        val wasLive = liveMixMode
+        val shouldResume = resumeHere && active && (if (wasLive) localPlayer()?.playWhenReady == true else !paused)
+        liveMixMode = false
         renderer = null
         active = false
         paused = true
+        if (wasLive) stopLiveMix() else if (target != null) ListeningRecorder.onPaused()
         DlnaController.onConnected(null)
         if (target != null) launchCommand(target, "Stop", mapOf("InstanceID" to "0"))
         localPlayer()?.let { player ->
-            if (target != null) player.seekTo(position)
-            if (shouldResume) player.play()
+            if (wasLive) {
+                if (!shouldResume) player.pause()
+            } else {
+                if (target != null) player.seekTo(position)
+                if (shouldResume) player.play()
+            }
         }
         onReleased()
         sink?.onRemoteRouteChanged()

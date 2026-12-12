@@ -22,7 +22,10 @@ import com.google.android.gms.common.api.PendingResult
 import com.google.android.gms.common.api.Result
 import com.google.android.gms.common.images.WebImage
 import com.music.aurelis.R
+import com.music.aurelis.data.innertube.PlaybackTracker
 import com.music.aurelis.data.lyrics.LyricLine
+import com.music.aurelis.data.stats.ListeningRecorder
+import com.music.aurelis.playback.toSong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -88,6 +91,11 @@ class CastPlayback(
     private val say: (Int) -> Unit,
     private val onReleased: () -> Unit = {},
     customReceiverEnabled: () -> Boolean = { false },
+    private val liveMixEnabled: () -> Boolean = { true },
+    private val openLiveMix: () -> CastStream? = { LiveCastMixBus.openLiveStream() },
+    private val stopLiveMix: () -> Unit = { LiveCastMixBus.stopLiveStream() },
+    private val flushLiveMix: () -> Unit = { LiveCastMixBus.default.flush() },
+    private val loopPositionMs: () -> Long? = { null },
 ) : RemoteSpeaker {
     override var sink: CastSink? = null
 
@@ -99,6 +107,10 @@ class CastPlayback(
 
     /** Whether the receiver is the speaker. Everything else here is meaningful only while it is. */
     override var active = false
+        private set
+
+    /** True while streaming Aurelis's live processed stereo mix (AutoMix + DSP) to the TV. */
+    var liveMixMode = false
         private set
 
     /** Set by [CastController.disconnect]: the listener chose this phone, so keep playing on it. */
@@ -122,6 +134,7 @@ class CastPlayback(
     private var loadGeneration = 0
     private var loadJob: Job? = null
     private var reconcileJob: Job? = null
+    private var directReplayJob: Job? = null
     private var reconcileAgain = false
 
     private var lastItemId = MediaQueueItem.INVALID_ITEM_ID
@@ -132,14 +145,20 @@ class CastPlayback(
     private var endWasPlaying = false
 
     override val isPlaying: Boolean
-        get() = active && !loading && client?.mediaStatus?.playerState == MediaStatus.PLAYER_STATE_PLAYING
+        get() = when {
+            !active -> false
+            liveMixMode -> !loading && localPlayer()?.isPlaying == true
+            else -> !loading && client?.mediaStatus?.playerState == MediaStatus.PLAYER_STATE_PLAYING
+        }
 
-    override val playWhenReady: Boolean get() = wantsPlay
+    override val playWhenReady: Boolean
+        get() = if (liveMixMode) active && localPlayer()?.playWhenReady == true else wantsPlay
 
     /** In [Player]'s own terms, so the session player can answer with it directly. */
     override val playbackState: Int
         get() = when {
             loading -> Player.STATE_BUFFERING
+            liveMixMode -> localPlayer()?.playbackState ?: Player.STATE_READY
             finished -> Player.STATE_ENDED
             else -> when (client?.mediaStatus?.playerState) {
                 MediaStatus.PLAYER_STATE_BUFFERING, MediaStatus.PLAYER_STATE_LOADING -> Player.STATE_BUFFERING
@@ -149,6 +168,9 @@ class CastPlayback(
 
     override val positionMs: Long
         get() {
+            if (liveMixMode) {
+                return loopPositionMs() ?: localPlayer()?.currentPosition?.coerceAtLeast(0L) ?: 0L
+            }
             val live = client?.takeIf { !loading }?.approximateStreamPosition
             val asked = requestedPositionMs
             // A seek is asked of the receiver and answered a moment later; in
@@ -162,7 +184,11 @@ class CastPlayback(
         }
 
     override val durationMs: Long
-        get() = client?.streamDuration?.takeIf { it > 0 } ?: C.TIME_UNSET
+        get() = if (liveMixMode) {
+            localPlayer()?.duration ?: C.TIME_UNSET
+        } else {
+            client?.streamDuration?.takeIf { it > 0 } ?: C.TIME_UNSET
+        }
 
     /** The receiver's own volume as the whole number 0..100 a [Player] device expects. */
     override val deviceVolume: Int get() = (CastController.volume.value * 100f).toInt()
@@ -173,21 +199,40 @@ class CastPlayback(
         if (!active) return
         wantsPlay = true
         finished = false
-        client?.play()
+        if (liveMixMode) {
+            localPlayer()?.play()
+            if (client?.mediaStatus?.playerState == MediaStatus.PLAYER_STATE_PAUSED) {
+                client?.play()
+            }
+        } else {
+            client?.play()
+        }
         sink?.onRemotePlaybackChanged()
     }
 
     override fun pause() {
         if (!active) return
         wantsPlay = false
-        client?.pause()
+        if (liveMixMode) {
+            localPlayer()?.pause()
+        } else {
+            client?.pause()
+            ListeningRecorder.onPaused()
+        }
         sink?.onRemotePlaybackChanged()
     }
 
     override fun seekTo(positionMs: Long) {
-        val client = client ?: return
         if (!active) return
-        requestedPositionMs = positionMs.coerceAtLeast(0L)
+        val clamped = positionMs.coerceAtLeast(0L)
+        if (liveMixMode) {
+            flushLiveMix()
+            localPlayer()?.seekTo(clamped)
+            sink?.onRemotePlaybackChanged()
+            return
+        }
+        val client = client ?: return
+        requestedPositionMs = clamped
         requestedAt = SystemClock.elapsedRealtime()
         client.seek(MediaSeekOptions.Builder().setPosition(requestedPositionMs).build())
         sink?.onRemotePlaybackChanged()
@@ -232,8 +277,32 @@ class CastPlayback(
             val wasPlaying = player.playWhenReady && player.playbackState != Player.STATE_ENDED
             val position = player.currentPosition.coerceAtLeast(0L)
             val currentId = player.currentMediaItem?.mediaId
-            // The phone goes quiet first, whatever happens next, so the two
-            // are never both audible.
+            val shouldPlay = wasPlaying || !resumed
+
+            if (liveMixEnabled()) {
+                val liveStream = openLiveMix()
+                if (liveStream != null) {
+                    liveMixMode = true
+                    if (shouldPlay && !player.playWhenReady) {
+                        if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0) {
+                            player.prepare()
+                        }
+                        player.play()
+                    }
+                    loadLiveMix(
+                        stream = liveStream,
+                        currentItem = player.currentMediaItem,
+                        fallbackPositionMs = position,
+                        play = shouldPlay,
+                    )
+                    sink?.onRemoteRouteChanged()
+                    sink?.onRemotePlaybackChanged()
+                    return
+                }
+            }
+
+            // Direct URL mode: the phone goes quiet first, whatever happens next,
+            // so the two are never both audible.
             player.pause()
             val onReceiver = remote.mediaStatus?.queueItems
                 ?.firstOrNull { it.itemId == remote.mediaStatus?.currentItemId }
@@ -247,7 +316,7 @@ class CastPlayback(
             } else {
                 // Choosing a TV is asking for sound there, even if the phone was
                 // paused: otherwise the receiver loads the track and sits paused.
-                load(player.currentMediaItem, position, play = wasPlaying || !resumed)
+                load(player.currentMediaItem, position, play = shouldPlay)
             }
         }
         sink?.onRemoteRouteChanged()
@@ -255,6 +324,13 @@ class CastPlayback(
     }
 
     fun onSessionEnding(ending: CastSession) {
+        if (liveMixMode) {
+            val player = localPlayer()
+            endPositionMs = player?.currentPosition?.coerceAtLeast(0L) ?: 0L
+            endMediaId = player?.currentMediaItem?.mediaId
+            endWasPlaying = player?.playWhenReady == true
+            return
+        }
         val remote = ending.remoteMediaClient ?: client ?: return
         endPositionMs = remote.approximateStreamPosition.coerceAtLeast(0L)
         endMediaId = remote.mediaStatus?.let { status ->
@@ -272,17 +348,22 @@ class CastPlayback(
      */
     fun onSessionEnded(error: Int) {
         if (!active) return
-        val resume = resumeHereOnEnd && endWasPlaying
+        val wasLive = liveMixMode
+        val resume = resumeHereOnEnd && (if (wasLive) localPlayer()?.playWhenReady == true || endWasPlaying else endWasPlaying)
         resumeHereOnEnd = false
         release()
         val player = localPlayer()
         if (player != null) {
-            val index = indexOfMediaId(player, endMediaId)
-            if (index != null) player.seekTo(index, endPositionMs) else player.seekTo(endPositionMs)
-            if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0) player.prepare()
-            if (resume) player.play()
+            if (wasLive) {
+                if (!resume) player.pause()
+            } else {
+                val index = indexOfMediaId(player, endMediaId)
+                if (index != null) player.seekTo(index, endPositionMs) else player.seekTo(endPositionMs)
+                if (player.playbackState == Player.STATE_IDLE && player.mediaItemCount > 0) player.prepare()
+                if (resume) player.play()
+            }
         }
-        Log.i(TAG, "session ended: error=$error resumeHere=$resume")
+        Log.i(TAG, "session ended: error=$error liveMix=$wasLive resumeHere=$resume")
         sink?.onRemoteRouteChanged()
         sink?.onRemotePlaybackChanged()
     }
@@ -293,13 +374,17 @@ class CastPlayback(
     fun release() {
         loadJob?.cancel()
         reconcileJob?.cancel()
+        stopDirectReplayTicker()
         client?.unregisterCallback(callback)
         client = null
+        val wasLive = liveMixMode
+        liveMixMode = false
         active = false
         loading = false
         wantsPlay = false
         finished = false
         lastItemId = MediaQueueItem.INVALID_ITEM_ID
+        if (wasLive) stopLiveMix()
         onReleased()
     }
 
@@ -308,6 +393,14 @@ class CastPlayback(
     /** A new track became the phone's current one. */
     override fun onLocalTransition(item: MediaItem?, reason: Int) {
         if (!active || item == null) return
+        if (liveMixMode) {
+            // Keep the continuous live WAV stream unbroken across AutoMix crossfades;
+            // only flush buffered latency on explicit manual skips.
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) {
+                flushLiveMix()
+            }
+            return
+        }
         val remote = client ?: return
         if (item.mediaId == remoteMediaId()) {
             // Already there: the receiver moved first and this is the phone
@@ -331,20 +424,22 @@ class CastPlayback(
     }
 
     /** The phone's queue changed under the playing track. */
-    override fun onLocalQueueChanged() = scheduleReconcile()
+    override fun onLocalQueueChanged() {
+        if (!liveMixMode) scheduleReconcile()
+    }
 
     override fun onLocalRepeatChanged(repeatMode: Int) {
-        if (!active) return
+        if (!active || liveMixMode) return
         client?.queueSetRepeatMode(receiverRepeat(repeatMode), null)
     }
 
     /**
      * Something other than the session player started the phone's own player
-     * while the receiver is the speaker. The phone goes quiet again and the
-     * request is made of the receiver instead.
+     * while the receiver is the speaker. In Direct URL mode the phone goes quiet
+     * again; in Live Mix mode the phone's player is meant to run silently.
      */
     override fun onLocalStartedPlaying(player: Player) {
-        if (!active) return
+        if (!active || liveMixMode) return
         player.pause()
         play()
     }
@@ -358,23 +453,51 @@ class CastPlayback(
         // Whatever the phone last asked for has been answered by now.
         requestedAt = 0L
 
+        if (liveMixMode) {
+            when (state) {
+                MediaStatus.PLAYER_STATE_PLAYING -> {
+                    loading = false
+                    wantsPlay = true
+                    localPlayer()?.let { if (!it.playWhenReady) it.play() }
+                }
+                MediaStatus.PLAYER_STATE_PAUSED -> {
+                    loading = false
+                    wantsPlay = false
+                    localPlayer()?.let { if (it.playWhenReady) it.pause() }
+                }
+                MediaStatus.PLAYER_STATE_IDLE -> {
+                    if (!loading && status.idleReason == MediaStatus.IDLE_REASON_ERROR) {
+                        Log.w(TAG, "Live Mix stream errored on Cast receiver; falling back to Direct URL")
+                        fallbackToDirectUrl()
+                        return
+                    }
+                }
+            }
+            sink?.onRemotePlaybackChanged()
+            return
+        }
+
         when (state) {
             MediaStatus.PLAYER_STATE_PLAYING -> {
                 wantsPlay = true
                 loading = false
                 finished = false
+                ensureDirectReplayTicker()
             }
             MediaStatus.PLAYER_STATE_PAUSED -> {
                 wantsPlay = false
                 loading = false
+                ListeningRecorder.onPaused()
             }
             MediaStatus.PLAYER_STATE_IDLE -> {
                 if (!loading && status.idleReason == MediaStatus.IDLE_REASON_FINISHED) {
                     wantsPlay = false
+                    ListeningRecorder.onPaused()
                     onReceiverFinished()
                 } else if (status.idleReason == MediaStatus.IDLE_REASON_ERROR) {
                     wantsPlay = false
                     loading = false
+                    ListeningRecorder.onPaused()
                     say(R.string.cast_track_unsupported)
                 }
             }
@@ -413,6 +536,74 @@ class CastPlayback(
      * before the receiver is asked to start: the rest are resolved while it
      * plays, so a cast begins as quickly as a single stream resolves.
      */
+    private fun loadLiveMix(
+        stream: CastStream,
+        currentItem: MediaItem?,
+        fallbackPositionMs: Long,
+        play: Boolean,
+    ) {
+        val remote = client ?: return
+        loadJob?.cancel()
+        val generation = ++loadGeneration
+        wantsPlay = play
+        loading = true
+        finished = false
+        sink?.onRemotePlaybackChanged()
+
+        loadJob = scope.launch {
+            try {
+                val metadata = currentItem?.mediaMetadata
+                val music = MediaMetadata(MediaMetadata.MEDIA_TYPE_MUSIC_TRACK).apply {
+                    putString(MediaMetadata.KEY_TITLE, metadata?.title?.toString() ?: "Aurelis Live Mix")
+                    metadata?.artist?.let { putString(MediaMetadata.KEY_ARTIST, it.toString()) }
+                    metadata?.albumTitle?.let { putString(MediaMetadata.KEY_ALBUM_TITLE, it.toString()) }
+                    metadata?.artworkUri?.takeIf { it.scheme == "http" || it.scheme == "https" }
+                        ?.let { addImage(WebImage(it)) }
+                }
+                val info = MediaInfo.Builder(stream.url)
+                    .setStreamType(MediaInfo.STREAM_TYPE_LIVE)
+                    .setContentType(stream.mimeType)
+                    .setMetadata(music)
+                    .build()
+                val request = MediaLoadRequestData.Builder()
+                    .setMediaInfo(info)
+                    .setAutoplay(true)
+                    .build()
+                val result = remote.load(request).awaitResult()
+                if (generation != loadGeneration || !active || !liveMixMode) return@launch
+                if (!result.status.isSuccess) {
+                    Log.w(TAG, "Live Mix load failed (${result.status.statusCode}); falling back to Direct URL")
+                    fallbackToDirectUrl(fallbackPositionMs)
+                    return@launch
+                }
+                loading = false
+                if (remote.mediaStatus?.playerState == MediaStatus.PLAYER_STATE_PAUSED) {
+                    remote.play()
+                }
+                sink?.onRemotePlaybackChanged()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                Log.w(TAG, "Live Mix load threw; falling back to Direct URL", t)
+                if (generation == loadGeneration && active && liveMixMode) {
+                    fallbackToDirectUrl(fallbackPositionMs)
+                }
+            }
+        }
+    }
+
+    private fun fallbackToDirectUrl(fallbackPositionMs: Long? = null) {
+        if (!liveMixMode) return
+        liveMixMode = false
+        stopLiveMix()
+        val player = localPlayer()
+        val item = player?.currentMediaItem
+        val pos = fallbackPositionMs ?: player?.currentPosition?.coerceAtLeast(0L) ?: 0L
+        val shouldPlay = player?.playWhenReady == true || wantsPlay
+        player?.pause()
+        load(item, pos, play = shouldPlay)
+    }
+
     private fun load(item: MediaItem?, positionMs: Long, play: Boolean) {
         val remote = client ?: return
         loadJob?.cancel()
@@ -571,6 +762,38 @@ class CastPlayback(
         return MediaQueueItem.Builder(info).setAutoplay(autoplay).build()
     }
 
+    /**
+     * Counts Replay ([ListeningRecorder]) and [PlaybackTracker] progress during
+     * Direct URL fallback casting while the local ExoPlayer is paused.
+     * In Live Mix mode the local ExoPlayer runs continuously, so PlaybackService's
+     * own progress loop counts Replay natively.
+     */
+    private fun ensureDirectReplayTicker() {
+        if (liveMixMode || directReplayJob?.isActive == true) return
+        directReplayJob = scope.launch {
+            while (active && !liveMixMode) {
+                if (isPlaying) {
+                    val player = localPlayer()
+                    val item = player?.currentMediaItem
+                    if (item != null) {
+                        val posSec = positionMs / 1000L
+                        PlaybackTracker.onProgress(item.mediaId, posSec)
+                        val dur = durationMs.takeIf { it > 0 } ?: player.duration
+                        ListeningRecorder.onSample(item.toSong(), dur)
+                    }
+                }
+                delay(DIRECT_REPLAY_SAMPLE_MS)
+            }
+        }
+    }
+
+    private fun stopDirectReplayTicker() {
+        val wasDirect = active && !liveMixMode
+        directReplayJob?.cancel()
+        directReplayJob = null
+        if (wasDirect) ListeningRecorder.onPaused()
+    }
+
     // ---- small helpers ------------------------------------------------------
 
     private fun MediaQueueItem.mediaId(): String? = media?.customData?.optString(KEY_MEDIA_ID)?.ifEmpty { null }
@@ -620,6 +843,7 @@ class CastPlayback(
         private const val AHEAD = 3
         private const val RECONCILE_DELAY_MS = 300L
         private const val SEEK_GRACE_MS = 1_500L
+        private const val DIRECT_REPLAY_SAMPLE_MS = 1_000L
 
         /**
          * What a stream is, for a receiver that is told rather than left to

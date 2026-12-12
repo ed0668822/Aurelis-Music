@@ -113,9 +113,10 @@ object CastController {
      * the Cast row never appears.
      */
     fun ensureStarted(context: Context) {
+        val app = context.applicationContext
+        LiveCastMixBus.bindContext(app)
         if (started) return
         started = true
-        val app = context.applicationContext
         if (GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(app) != ConnectionResult.SUCCESS) {
             Log.i(TAG, "Play Services unavailable; casting disabled")
             return

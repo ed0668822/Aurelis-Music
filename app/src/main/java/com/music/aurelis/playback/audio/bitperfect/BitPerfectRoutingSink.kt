@@ -24,6 +24,7 @@ import androidx.media3.exoplayer.audio.AudioCapabilities
 import androidx.media3.exoplayer.audio.AudioOffloadSupport
 import androidx.media3.exoplayer.audio.AudioOutputProvider
 import androidx.media3.exoplayer.audio.AudioSink
+import com.music.aurelis.playback.cast.LiveCastMixBus
 import java.nio.ByteBuffer
 
 /**
@@ -53,6 +54,7 @@ import java.nio.ByteBuffer
 internal class BitPerfectRoutingSink(
     private val normal: AudioSink,
     private val bitPerfect: BitPerfectAudioSink,
+    private val bypassBitPerfect: () -> Boolean = { LiveCastMixBus.default.active },
 ) : AudioSink {
 
     private var active: AudioSink = normal
@@ -67,7 +69,7 @@ internal class BitPerfectRoutingSink(
 
     override fun configure(audioSinkConfig: AudioSink.AudioSinkConfig) {
         lastConfig = audioSinkConfig
-        val target = if (bitPerfect.canAccept(audioSinkConfig.format)) {
+        val target = if (!bypassBitPerfect() && bitPerfect.canAccept(audioSinkConfig.format)) {
             try {
                 bitPerfect.configure(audioSinkConfig)
                 bitPerfect

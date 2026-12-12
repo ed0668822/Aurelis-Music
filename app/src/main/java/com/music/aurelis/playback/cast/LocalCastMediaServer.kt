@@ -43,6 +43,22 @@ internal class LocalCastMediaServer(private val context: Context) {
         return CastStream(url, mime)
     }
 
+    /** Publishes a live lossless WAV stream backed by [mixBus] on the active LAN interface. */
+    @Synchronized
+    fun liveStreamFor(mixBus: LiveCastMixBus): CastStream? {
+        val lan = localIpv4() ?: return null
+        if (server == null || address != lan) {
+            server?.close()
+            address = lan
+            server = LocalCastHttpServer(lan)
+        }
+        val url = server?.publishLive(
+            LocalCastHttpServer.LiveResource(LiveCastMixBus.MIME_TYPE) { mixBus.openWavStream() },
+            extension = "wav",
+        ) ?: return null
+        return CastStream(url, LiveCastMixBus.MIME_TYPE)
+    }
+
     private fun lengthOf(uri: Uri): Long? = try {
         when (uri.scheme) {
             "file" -> uri.path?.let(::File)?.takeIf { it.isFile && it.canRead() }?.length()
