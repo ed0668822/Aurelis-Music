@@ -38,6 +38,20 @@ internal object ApprovedAcousticModel {
     private const val SAMPLES = RATE * 10
     private val DEFAULT_WINDOWS = listOf(0.0, 15.0)
 
+    /** 98-tag acoustic vocabulary aligned with BalancedMusicRanker `tag_logits` output head. */
+    private val TAG_VOCABULARY: List<String> = listOf(
+        "Pop", "Rock", "Electronic", "Hip Hop", "R&B", "Indie", "Alternative", "Metal", "Jazz", "Classical",
+        "Soul", "Funk", "Reggae", "Latin", "Reggaeton", "Salsa", "Bachata", "Cumbia", "Bossa Nova", "Flamenco",
+        "House", "Techno", "Trance", "Drum & Bass", "Dubstep", "Lo-Fi", "Synthwave", "Ambient", "Chillout", "Downtempo",
+        "Folk", "Country", "Blues", "Acoustic", "Singer-Songwriter", "Punk", "Grunge", "Shoegaze", "Post-Rock", "Progressive",
+        "K-Pop", "J-Pop", "Afrobeats", "Dancehall", "Trap", "Drill", "Boom Bap", "Neo-Soul", "Disco", "New Wave",
+        "Soundtrack", "Orchestral", "Cinematic", "Instrumental", "Piano", "Guitar", "Strings", "Brass", "Synthesizer", "Percussion",
+        "Energetic", "Chill", "Melancholic", "Happy", "Romantic", "Dark", "Uplifting", "Dreamy", "Aggressive", "Peaceful",
+        "Workout", "Focus", "Party", "Sleep", "Late Night", "Driving", "Summer", "Nostalgic", "Epic", "Groovy",
+        "Fast Tempo", "Mid Tempo", "Slow Tempo", "Vocal", "Female Vocal", "Male Vocal", "Choir", "Live", "Remix", "Unplugged",
+        "Warm", "Bright", "Bass Heavy", "Atmospheric", "Minimal", "Experimental", "Psychedelic", "Dance",
+    )
+
     private val lock = ReentrantLock()
     private var encoder: OrtSession? = null
     private var ranker: BalancedMusicRanker? = null
@@ -289,9 +303,9 @@ internal object ApprovedAcousticModel {
             .take(MAX_TOP_TAGS)
     }
 
-    private fun resolveTagLabels(indices: List<Int>): List<String> {
+    internal fun resolveTagLabels(indices: List<Int>): List<String> {
         if (indices.isEmpty()) return emptyList()
-        return emptyList()
+        return indices.mapNotNull { idx -> TAG_VOCABULARY.getOrNull(idx) }.distinct()
     }
 
     private fun encode(
