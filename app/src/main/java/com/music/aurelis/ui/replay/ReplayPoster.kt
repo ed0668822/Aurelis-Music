@@ -158,7 +158,10 @@ internal fun drawArtwork(
     y: Float,
     size: Float,
     circular: Boolean,
+    alpha: Float = 1f,
 ) {
+    val paintAlpha = (alpha.coerceIn(0f, 1f) * 255f).toInt()
+    if (paintAlpha <= 0) return
     val bounds = RectF(x, y, x + size, y + size)
     val radius = if (circular) size / 2f else size * 0.10f
     val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -173,11 +176,13 @@ internal fun drawArtwork(
         }
         paint.shader = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
             .apply { setLocalMatrix(matrix) }
+        paint.alpha = paintAlpha
         canvas.drawRoundRect(bounds, radius, radius, paint)
         paint.shader = null
     } else {
         val hue = (fallback.hashCode().toFloat() % 360f + 360f) % 360f
         paint.color = ColorUtils.HSLToColor(floatArrayOf(hue, 0.55f, 0.45f))
+        paint.alpha = paintAlpha
         canvas.drawRoundRect(bounds, radius, radius, paint)
     }
 }
@@ -205,6 +210,9 @@ internal class Fonts(context: Context) {
     private val semibold = font(context, R.font.sf_pro_display_semibold) ?: Typeface.DEFAULT_BOLD
     private val regular = font(context, R.font.sf_pro_display_regular) ?: Typeface.DEFAULT
 
+    /** Optional opacity multiplier applied to every created text paint without allocating saveLayer buffers. */
+    var alphaScale: Float = 1f
+
     fun heading(size: Float, color: Int) = paint(heavy, size, color)
 
     fun body(size: Float, color: Int, bold: Boolean = false) =
@@ -217,7 +225,12 @@ internal class Fonts(context: Context) {
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = face
             textSize = size
-            this.color = color
+            this.color = if (alphaScale >= 0.999f) {
+                color
+            } else {
+                val a = (((color ushr 24) and 0xFF) * alphaScale.coerceIn(0f, 1f)).toInt()
+                (color and 0x00FFFFFF) or (a shl 24)
+            }
         }
 
     private fun font(context: Context, id: Int): Typeface? =
