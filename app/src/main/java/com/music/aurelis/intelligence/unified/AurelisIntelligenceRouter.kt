@@ -54,12 +54,21 @@ internal class LiteRtFunctionGemmaEngine(
     }
 
     private val lock = Any()
+    private val onnxEngine = OnnxSmolLm2Engine(context.applicationContext)
     @Volatile private var engine: Engine? = null
     @Volatile override var activeBackend: String = "UNLOADED"
         private set
 
     override val isLoaded: Boolean
-        get() = engine != null
+        get() = onnxEngine.isLoaded || engine != null
+
+    fun warmUp(): Boolean {
+        if (onnxEngine.warmUp()) {
+            activeBackend = onnxEngine.activeBackend
+            return true
+        }
+        return ensureInitialized() != null
+    }
 
     private fun ensureInitialized(): Engine? {
         if (Aui2RuntimeState.isArm32Locked) {
@@ -101,6 +110,15 @@ internal class LiteRtFunctionGemmaEngine(
     }
 
     override suspend fun inferToolCall(prompt: String): RawModelToolResponse? {
+        val onnxResult = onnxEngine.inferToolCall(prompt)
+        if (onnxResult != null) {
+            activeBackend = onnxEngine.activeBackend
+            return onnxResult
+        }
+        if (onnxEngine.isLoaded) {
+            activeBackend = onnxEngine.activeBackend
+            return null
+        }
         val instance = ensureInitialized() ?: return null
         val conversationConfig = ConversationConfig(
             systemInstruction = com.google.ai.edge.litertlm.Contents.of(SYSTEM_DEVELOPER_PROMPT),
@@ -123,6 +141,7 @@ internal class LiteRtFunctionGemmaEngine(
 
     override fun close() {
         synchronized(lock) {
+            runCatching { onnxEngine.close() }
             runCatching { engine?.close() }
             engine = null
             activeBackend = "UNLOADED"
