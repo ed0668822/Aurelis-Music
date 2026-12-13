@@ -43,6 +43,16 @@ import kotlinx.coroutines.launch
 object AndroidStreamHooks {
 
     private val poTokenWarmupScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Volatile
+    private var poTokenGenerator: PoTokenGenerator? = null
+
+    /** Tears down the offscreen PoToken WebView when backgrounded or under memory pressure. */
+    fun releaseIdleWebView() {
+        val generator = poTokenGenerator ?: return
+        poTokenWarmupScope.launch {
+            runCatching { generator.releaseIdle() }
+        }
+    }
 
     /** Before anything logs or resolves. */
     fun installEarly() {
@@ -130,6 +140,7 @@ object AndroidStreamHooks {
             createMinter = { PoTokenWebView.getNewPoTokenGenerator(app) },
             available = { webViewSupported },
         )
+        poTokenGenerator = poTokens
         InnerTubeXResolver.init(
             filesDir = app.filesDir,
             store = object : InnerTubeXResolver.ConfigStore {

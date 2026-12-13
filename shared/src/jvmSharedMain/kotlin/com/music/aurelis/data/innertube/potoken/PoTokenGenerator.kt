@@ -7,7 +7,13 @@ import com.metrolist.innertubex.extraction.TokenProviderCapabilities
 import com.metrolist.innertubex.extraction.strategy.PoTokenProviderKind
 import com.music.aurelis.data.TrackLog
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
@@ -47,10 +53,15 @@ interface PoTokenMinter {
 class PoTokenGenerator(
     private val createMinter: suspend () -> PoTokenMinter,
     private val available: () -> Boolean = { true },
+    private val idleReleaseTimeoutMs: Long = DEFAULT_IDLE_RELEASE_MS,
 ) {
     private val TAG = "PoTokenGenerator"
 
     private var webViewBadImpl = false // whether the platform's browser turned out to be unusable
+
+    private val idleScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val idleLock = Any()
+    private var idleReleaseJob: Job? = null
 
     private val webPoTokenGenLock = Mutex()
     private var webPoTokenSessionId: String? = null
@@ -108,11 +119,32 @@ class PoTokenGenerator(
         }
     }
 
+    /** Releases the offscreen WebView minter when idle or under memory pressure. */
+    suspend fun releaseIdle() {
+        clearGenerator()
+    }
+
     suspend fun close() {
         clearGenerator()
     }
 
+    private fun scheduleIdleRelease() {
+        if (idleReleaseTimeoutMs <= 0L) return
+        synchronized(idleLock) {
+            idleReleaseJob?.cancel()
+            idleReleaseJob = idleScope.launch {
+                delay(idleReleaseTimeoutMs)
+                TrackLog.d(TAG, "Releasing idle PoToken WebView after ${idleReleaseTimeoutMs}ms")
+                clearGenerator()
+            }
+        }
+    }
+
     private suspend fun clearGenerator() {
+        synchronized(idleLock) {
+            idleReleaseJob?.cancel()
+            idleReleaseJob = null
+        }
         webPoTokenGenLock.withLock {
             try {
                 webPoTokenGenerator?.close()
@@ -129,6 +161,7 @@ class PoTokenGenerator(
     private companion object {
         const val POTOKEN_TIMEOUT_MS = 8_000L
         const val POTOKEN_PREWARM_TIMEOUT_MS = 45_000L
+        const val DEFAULT_IDLE_RELEASE_MS = 3L * 60_000L
         const val PREWARM_VIDEO_ID = "aurelis_botguard_prewarm"
     }
 
@@ -182,6 +215,7 @@ class PoTokenGenerator(
                 )
             }
         }
+        scheduleIdleRelease()
         TrackLog.d(TAG, "PO token generated successfully")
         return PoTokenResult(
             playerRequestPoToken = playerPot,

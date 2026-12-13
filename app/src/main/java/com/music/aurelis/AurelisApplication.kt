@@ -3,6 +3,7 @@
 package com.music.aurelis
 
 import android.app.Application
+import android.content.ComponentCallbacks2
 import androidx.annotation.OptIn
 import androidx.compose.ui.ComposeUiFlags
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -223,6 +224,38 @@ class AurelisApplication : Application(), SingletonImageLoader.Factory, Configur
         backgroundInit.join()
     }
 
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
+            level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+            level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL
+        ) {
+            runCatching { SingletonImageLoader.get(this).memoryCache?.clear() }
+            AndroidStreamHooks.releaseIdleWebView()
+        }
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
+            level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+            level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL
+        ) {
+            CoroutineScope(Dispatchers.IO).launch {
+                runCatching {
+                    com.music.aurelis.intelligence.unified.AurelisUnifiedIntelligence.releaseIdle()
+                }
+            }
+        }
+    }
+
+    override fun onLowMemory() {
+        super.onLowMemory()
+        runCatching { SingletonImageLoader.get(this).memoryCache?.clear() }
+        AndroidStreamHooks.releaseIdleWebView()
+        CoroutineScope(Dispatchers.IO).launch {
+            runCatching {
+                com.music.aurelis.intelligence.unified.AurelisUnifiedIntelligence.releaseIdle()
+            }
+        }
+    }
+
     /**
      * Coil's own transport, separate from [Http][com.music.aurelis.data.Http]'s
      * playback-tuned client.
@@ -270,7 +303,7 @@ class AurelisApplication : Application(), SingletonImageLoader.Factory, Configur
             }
             .memoryCache {
                 MemoryCache.Builder()
-                    .maxSizePercent(context, 0.20)
+                    .maxSizePercent(context, 0.12)
                     .build()
             }
             .diskCache {
