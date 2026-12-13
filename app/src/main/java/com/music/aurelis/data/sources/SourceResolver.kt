@@ -51,6 +51,12 @@ object SourceResolver {
 
     /** Maximum time to collect competing provider answers before starting playback. */
     private const val SOURCE_PROVIDER_RACE_TIMEOUT_MS = 2_000L
+    private val OPEN_UPLOAD_KINDS = setOf(
+        SourceKind.AUDIUS,
+        SourceKind.SOUNDCLOUD,
+        SourceKind.BANDCAMP,
+        SourceKind.INTERNET_ARCHIVE,
+    )
 
     /**
      * What to ask a source for, right now, from the connection's ceiling alone
@@ -1363,7 +1369,13 @@ object SourceResolver {
             // [strictLength] — so with nothing to measure by, it is not strict.
             val strict = strictLength && matchOn.durationSec != null
             var matches = TrackMatcher.ranked(candidates, matchOn)
-            if (requireSharedArtist) {
+            // Open-upload catalogues (anyone can post anything under any title)
+            // must always credit the same artist, on every path. A same-length
+            // upload by a stranger is how a "better" copy turned out to be
+            // another artist's track; only curated catalogues may lean on the
+            // exact-runtime exception in [TrackMatcher.score].
+            val openUploads = source.kind in OPEN_UPLOAD_KINDS
+            if ((requireSharedArtist || openUploads) && matchOn.artist.isNotBlank()) {
                 matches = matches.filter { TrackMatcher.sharesArtist(matchOn.artist, it.artist) }
             }
             // JioSaavn can return different audio under the same title and

@@ -1258,6 +1258,7 @@ class PlaybackService : MediaLibraryService() {
         ) {
             val cutAt = swapCutAt ?: return
             swapCutAt = null
+            scope.launch { restoreSwapVolume() }
             TrackLog.d(
                 "Aurelis Music",
                 "swap seam: ${SystemClock.elapsedRealtime() - cutAt}ms of silence",
@@ -4969,6 +4970,27 @@ class PlaybackService : MediaLibraryService() {
      */
     private var swapCutAt: Long? = null
 
+    /** Volume to bring the session player back to after a quality swap faded it out. */
+    private var swapRestoreVolume: Float? = null
+
+    /** Main thread. Linear volume ramp; suspends for [ms]. */
+    private suspend fun rampVolume(target: Player, from: Float, to: Float, ms: Long) {
+        val steps = (ms / 16L).coerceAtLeast(1L)
+        for (i in 1..steps) {
+            target.volume = from + (to - from) * i / steps
+            delay(16L)
+        }
+        target.volume = to
+    }
+
+    /** Main thread. Fades the player back up after a swap, if one faded it out. */
+    private suspend fun restoreSwapVolume() {
+        val volume = swapRestoreVolume ?: return
+        swapRestoreVolume = null
+        val p = player ?: return
+        rampVolume(p, p.volume, volume, UPGRADE_FADE_IN_MS)
+    }
+
     /**
      * The track [ExoPlayer.getAudioFormat] is currently describing.
      *
@@ -5445,12 +5467,40 @@ class PlaybackService : MediaLibraryService() {
                 )
             }
 
+            // A quick fade-out instead of a hard cut. The swap tears the old
+            // source down, so the music stops either way; ramping to silence
+            // first removes the click/jump, and the matching fade-in runs when
+            // the new source starts putting samples out (see
+            // [onAudioPositionAdvancing]). Everything checked above is checked
+            // again afterwards, because the ramp suspends and a crossfade or a
+            // skip may have landed during it.
+            val restoreVolume = player.volume
+            if (restoreVolume > 0f) {
+                rampVolume(player, restoreVolume, 0f, UPGRADE_FADE_OUT_MS)
+                if (crossfade?.isTransitioning() == true || swapPointFor(mediaId) == null) {
+                    player.volume = restoreVolume
+                    QualityUpgrade.shelve(mediaId, stream)
+                    TrackLog.d("Aurelis Music", "upgrade for $mediaId shelved: playback changed during the fade")
+                    return@withContext
+                }
+                swapRestoreVolume = restoreVolume
+            }
+            // Where the listener is *now*, after the fade, so the new source
+            // opens at the same moment of the song rather than 120ms behind.
+            val landingPosition = player.currentPosition
+
             // Read before the swap overwrites it — see [watchUpgrade]'s
             // NerdStats cleanup for why the pre-upgrade claim has to be
             // captured here rather than looked up again on revert.
             val previousFormat = NerdStats.declaredFormat(mediaId)
             swappingMediaId = mediaId
             swapCutAt = SystemClock.elapsedRealtime()
+            // Safety net: whatever happens to the new source, the volume
+            // always comes back.
+            scope.launch {
+                delay(UPGRADE_FADE_RESTORE_GUARD_MS)
+                restoreSwapVolume()
+            }
             val upgradedMetadata = now.item.mediaMetadata.buildUpon()
                 .setExtras(Bundle(now.item.mediaMetadata.extras ?: Bundle()).apply {
                     putBoolean(EXTRA_QUALITY_UPGRADED, true)
@@ -5468,11 +5518,11 @@ class PlaybackService : MediaLibraryService() {
                 ?: "Upgrade"
             NerdStats.onSourceStream(mediaId, stream.format, upgradedSourceName)
             NerdStats.recordSource(mediaId, upgradedSourceName)
-            player.seekTo(player.currentMediaItemIndex, now.position)
+            player.seekTo(player.currentMediaItemIndex, landingPosition)
             player.prepare()
             QualityUpgrade.unshelve(mediaId)
-            TrackLog.d("Aurelis Music", "upgraded to ${stream.format.summary} at ${now.position}ms ($upgradedSourceName)")
-            watchUpgrade(mediaId, now.uri, now.position, now.duration, previousFormat)
+            TrackLog.d("Aurelis Music", "upgraded to ${stream.format.summary} at ${landingPosition}ms ($upgradedSourceName)")
+            watchUpgrade(mediaId, now.uri, landingPosition, now.duration, previousFormat)
             if (QualityUpgrade.continueAfterLossySwap(mediaId)) {
                 // The immediate JioSaavn improvement stays audible while a
                 // slower lossless source is checked against its higher-quality
@@ -10222,6 +10272,12 @@ class PlaybackService : MediaLibraryService() {
          * enough for a large file over a phone connection.
          */
         const val UPGRADE_PROVE_MS = 10_000L
+        /** Fade-out before a quality swap cuts the old source. */
+        const val UPGRADE_FADE_OUT_MS = 120L
+        /** Fade-in once the swapped source is putting audio out. */
+        const val UPGRADE_FADE_IN_MS = 350L
+        /** The volume is forced back after this long even if the new source never starts. */
+        const val UPGRADE_FADE_RESTORE_GUARD_MS = 4_000L
         const val UPGRADE_PROVE_STEP_MS = 200L
 
         /**
