@@ -115,7 +115,9 @@ fun ReplayScreen(
 ) {
     val context = LocalContext.current
     val summary = state.summary
-    val showAnnualOverview = state.period == ReplayPeriod.THIS_YEAR
+    val showAnnualOverview = state.period == ReplayPeriod.THIS_MONTH ||
+        state.period == ReplayPeriod.THIS_YEAR ||
+        state.period == ReplayPeriod.ALL_TIME
     val scope = rememberCoroutineScope()
     val leadArtwork = summary?.songs?.firstOrNull()?.song?.thumbnailUrl
     val palette = rememberArtworkColors(leadArtwork)
@@ -190,11 +192,12 @@ fun ReplayScreen(
                     }
                     if (showAnnualOverview) {
                         item("annual-highlights") {
-                            val year = java.time.LocalDate.now().year
-                            val annual = summary.annualHighlights(year)
+                            val periodHeader = summary.localizedLabel(context)
+                            val annual = summary.periodHighlights(periodLabel = periodHeader)
+                            val durationEquivalent = formatDurationEquivalent(context, summary.totalMs)
                             AnnualReplayBento(
-                                periodLabel = state.period.localizedChip(context),
-                                year = year,
+                                headerLabel = periodHeader,
+                                durationEquivalent = durationEquivalent,
                                 annual = annual,
                                 dark = dark,
                                 onOpenStory = { onOpenStory(ReplayStoryPage.INTRO) },
@@ -308,7 +311,94 @@ private fun Heading(state: ReplayState, onPeriodChange: (ReplayPeriod) -> Unit, 
         )
         Spacer(Modifier.height(14.dp))
         PeriodPicker(state.period, onPeriodChange, dark)
+        if (state.period == ReplayPeriod.THIS_MONTH && state.availableMonths.isNotEmpty()) {
+            Spacer(Modifier.height(10.dp))
+            MonthSelectorRow(
+                months = state.availableMonths,
+                selected = state.selectedMonth,
+                onSelect = state.onSelectMonth,
+                dark = dark,
+            )
+        } else if (state.period == ReplayPeriod.THIS_YEAR && state.availableYears.size > 1) {
+            Spacer(Modifier.height(10.dp))
+            YearSelectorRow(
+                years = state.availableYears,
+                selected = state.selectedYear,
+                onSelect = state.onSelectYear,
+                dark = dark,
+            )
+        }
         Spacer(Modifier.height(18.dp))
+    }
+}
+
+@Composable
+private fun MonthSelectorRow(
+    months: List<java.time.YearMonth>,
+    selected: java.time.YearMonth,
+    onSelect: (java.time.YearMonth) -> Unit,
+    dark: Boolean,
+) {
+    val context = LocalContext.current
+    val locale = context.resources.configuration.locales[0]
+    val formatter = remember(locale) { java.time.format.DateTimeFormatter.ofPattern("MMM yyyy", locale) }
+    val haptics = rememberHaptics()
+    val textColor = if (dark) Color.White else Color.Black
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(months, key = { it.toString() }) { month ->
+            val active = month == selected
+            val label = formatter.format(month).replaceFirstChar { it.titlecase(locale) }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (active) FontWeight.W800 else FontWeight.W600,
+                color = if (active) Color(0xFF0A0A0C) else textColor.copy(alpha = 0.78f),
+                maxLines = 1,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(if (active) Color(0xFFC8FF3D) else textColor.copy(alpha = 0.10f))
+                    .clickable {
+                        if (!active) haptics.play(Haptic.SnapDetent)
+                        onSelect(month)
+                    }
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun YearSelectorRow(
+    years: List<Int>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    dark: Boolean,
+) {
+    val haptics = rememberHaptics()
+    val textColor = if (dark) Color.White else Color.Black
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(years, key = { it }) { year ->
+            val active = year == selected
+            Text(
+                text = year.toString(),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (active) FontWeight.W800 else FontWeight.W600,
+                color = if (active) Color(0xFF0A0A0C) else textColor.copy(alpha = 0.78f),
+                maxLines = 1,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(if (active) Color(0xFFC8FF3D) else textColor.copy(alpha = 0.10f))
+                    .clickable {
+                        if (!active) haptics.play(Haptic.SnapDetent)
+                        onSelect(year)
+                    }
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+            )
+        }
     }
 }
 
@@ -681,8 +771,8 @@ private fun EmptyReplay(period: ReplayPeriod, dark: Boolean) {
 
 @Composable
 private fun AnnualReplayBento(
-    periodLabel: String,
-    year: Int,
+    headerLabel: String,
+    durationEquivalent: String?,
     annual: AnnualReplayHighlights,
     dark: Boolean,
     onOpenStory: () -> Unit,
@@ -695,8 +785,8 @@ private fun AnnualReplayBento(
     val borderBrush = Brush.verticalGradient(
         listOf(textColor.copy(alpha = 0.22f), textColor.copy(alpha = 0.05f)),
     )
-    val reveal = remember(year, annual.minutes) { Animatable(0f) }
-    LaunchedEffect(year, annual.minutes) {
+    val reveal = remember(headerLabel, annual.minutes) { Animatable(0f) }
+    LaunchedEffect(headerLabel, annual.minutes) {
         reveal.snapTo(0f)
         reveal.animateTo(1f, tween(780, easing = FastOutSlowInEasing))
     }
@@ -732,7 +822,7 @@ private fun AnnualReplayBento(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = (periodLabel + " · " + year).uppercase(),
+                text = headerLabel.uppercase(),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.W800,
                 letterSpacing = 1.2.sp,
@@ -746,9 +836,9 @@ private fun AnnualReplayBento(
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            val shownMinutes = scaled(annual.minutes.toLong(), reveal.value)
+            val shownMinutes = scaled(annual.minutes, reveal.value)
             Text(
-                text = shownMinutes.toString(),
+                text = grouped(shownMinutes),
                 style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
                 fontWeight = FontWeight.W800,
                 color = textColor,
@@ -758,6 +848,14 @@ private fun AnnualReplayBento(
                 style = MaterialTheme.typography.bodyMedium,
                 color = textColor.copy(alpha = 0.68f),
             )
+            if (!durationEquivalent.isNullOrBlank()) {
+                Text(
+                    text = durationEquivalent,
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.W600,
+                    color = AccentRed.copy(alpha = 0.92f),
+                )
+            }
         }
 
         Row(
