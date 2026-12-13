@@ -62,7 +62,6 @@ import com.music.aurelis.intelligence.LocalMusicIntelligence
 import com.music.aurelis.intelligence.unified.Aui2SurfaceCoordinator
 import com.music.aurelis.ui.components.AppleMusicTopSongsList
 import com.music.aurelis.ui.components.CompactEmptyCard
-import com.music.aurelis.ui.components.CompactHairlineDivider
 import com.music.aurelis.ui.components.CompactHeroPortraitCard
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -81,7 +80,6 @@ import com.music.aurelis.ui.components.CompactShapes
 import com.music.aurelis.ui.components.CompactSkeletonRow
 import com.music.aurelis.ui.components.CompactSpacing
 import com.music.aurelis.ui.components.CompactSquareCard
-import com.music.aurelis.ui.components.CompactTrackRow
 import com.music.aurelis.ui.theme.AccentRed
 import java.util.Calendar
 
