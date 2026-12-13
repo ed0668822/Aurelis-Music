@@ -1074,7 +1074,7 @@ object InnertubeParser {
             if (raw.isEmpty()) return@forEach
             val pieces = raw.split('•', '·')
             pieces.forEachIndexed { idx, piece ->
-                if (idx > 0) groups += mutableListOf()
+                if (idx > 0) groups.add(mutableListOf())
                 if (piece.isNotBlank()) {
                     groups.last() += RunFragment(piece.trim(), pageType)
                 }
