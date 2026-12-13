@@ -823,7 +823,7 @@ object TrackMatcher {
      * for a shared credit. To the second, near enough — this is the only
      * evidence there is in that case, so it has to be the strong kind.
      */
-    private const val CREDIT_OVERRIDE_SEC = 2
+    private const val CREDIT_OVERRIDE_SEC = 1
     private const val DURATION_TIGHT = 40
     private const val DURATION_LOOSE = 15
     private const val ALBUM_EXACT = 35
