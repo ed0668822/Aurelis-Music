@@ -464,14 +464,18 @@ internal class ReplayScene(
             posterRect(layer, 22f, 186f, 338f, 356f, 24f, pitchBlack, pitchBlack, shadowOffset = 6f)
             eyebrow(layer, tr(R.string.minutes_listened), 38f, 214f, signalGold)
             val pop = 0.94f + 0.06f * easeOutBack(time, 120, 680)
+            val equivText = formatDurationEquivalent(context, summary.totalMs)
             val s = layer.save()
-            layer.scale(pop, pop, 38f, 278f)
-            text(layer, grouped(minutesShown), 38f, 294f, 60f, pureWhite, true, 284f)
+            layer.scale(pop, pop, 38f, 270f)
+            text(layer, grouped(minutesShown), 38f, if (equivText != null) 280f else 294f, 56f, pureWhite, true, 284f)
             layer.restoreToCount(s)
+            if (equivText != null) {
+                text(layer, equivText, 38f, 308f, 13f, pureWhite, true, 284f)
+            }
             val peakText = summary.peakHour?.let {
                 context.getString(R.string.listen_most_around, formatHour(context, it))
             } ?: periodUpper
-            text(layer, peakText, 38f, 332f, 12f, acidLime, true, 284f)
+            text(layer, peakText, 38f, 336f, 11.5f, acidLime, true, 284f)
         }
 
         // 3 high-contrast color-blocked editorial stat tiles
@@ -501,7 +505,12 @@ internal class ReplayScene(
 
     private fun drawArtists(c: Canvas, time: Long, beatWave: Float) {
         enterPop(c, time, 0) { layer ->
-            val kicker = tr(R.string.replay_top_artist_kicker).uppercase()
+            val kickerRes = if (summary.period == com.music.aurelis.data.stats.ReplayPeriod.THIS_YEAR) {
+                R.string.replay_top_artist_kicker
+            } else {
+                R.string.replay_top_artist_period_kicker
+            }
+            val kicker = tr(kickerRes).uppercase()
             val w = (type.label(10f, acidLime, 0.10f).measureText(kicker) + 22f).coerceIn(96f, 240f)
             posterRect(layer, 22f, 74f, 22f + w, 98f, 8f, pitchBlack, pitchBlack, shadowOffset = 3f)
             text(layer, kicker, 33f, 90f, 10f, acidLime, true, w - 22f)
@@ -525,8 +534,13 @@ internal class ReplayScene(
 
         if (sharePct > 0) {
             enterPop(c, time, 220) { layer ->
-                val shareTxt = context.getString(R.string.replay_year_share_pct, sharePct)
-                val sw = (type.heading(13f, pitchBlack).measureText(shareTxt) + 24f).coerceIn(98f, 200f)
+                val shareRes = if (summary.period == com.music.aurelis.data.stats.ReplayPeriod.THIS_YEAR) {
+                    R.string.replay_year_share_pct
+                } else {
+                    R.string.replay_period_share_pct
+                }
+                val shareTxt = context.getString(shareRes, sharePct)
+                val sw = (type.heading(13f, pitchBlack).measureText(shareTxt) + 24f).coerceIn(98f, 220f)
                 val sx = (292f - sw).coerceAtLeast(140f)
                 posterRect(layer, sx, 344f, sx + sw, 378f, 12f, acidLime, pitchBlack, shadowOffset = 4f)
                 text(layer, shareTxt, sx + 12f, 366f, 13f, pitchBlack, true, sw - 24f)
@@ -666,8 +680,18 @@ internal class ReplayScene(
             // Dual high-contrast bottom cards
             enter(c, time, 260, rise = 20f) { layer ->
                 posterRect(layer, 22f, 434f, 154f, 520f, 18f, pitchBlack, pitchBlack, shadowOffset = 4f)
-                text(layer, formatMinutes(lead.ms), 34f, 476f, 26f, acidLime, true, 108f)
-                wrapped(layer, tr(R.string.minutes_listened).uppercase(), 34f, 496f, 9f, withAlpha(pureWhite, 0xC4), true, 108f, 2)
+                val albumDuration = if (lead.ms >= 60L * 60_000L) {
+                    formatListening(context, lead.ms)
+                } else {
+                    formatMinutes(lead.ms)
+                }
+                val albumCaption = if (lead.ms >= 60L * 60_000L) {
+                    "${formatMinutes(lead.ms)} ${tr(R.string.minutes)}".uppercase()
+                } else {
+                    tr(R.string.minutes_listened).uppercase()
+                }
+                text(layer, albumDuration, 34f, 476f, 24f, acidLime, true, 108f)
+                wrapped(layer, albumCaption, 34f, 496f, 9f, withAlpha(pureWhite, 0xC4), true, 108f, 2)
             }
             enter(c, time, 340, rise = 20f) { layer ->
                 posterRect(layer, 166f, 434f, 294f, 520f, 18f, pureWhite, pitchBlack, shadowOffset = 4f)
@@ -786,15 +810,29 @@ internal class ReplayScene(
     }
 
     private fun drawMonthlyBars(c: Canvas, time: Long, beatWave: Float) {
-        val rawSeries: List<Pair<String, Float>> = summary.annual?.months?.takeIf { it.size >= 3 }
-            ?.map {
-                val lbl = it.month.format(java.time.format.DateTimeFormatter.ofPattern("MMMMM", context.resources.configuration.locales[0])).uppercase()
+        val locale = context.resources.configuration.locales[0]
+        val months = summary.annual?.months.orEmpty()
+        val series: List<Pair<String, Float>> = when {
+            months.size > 12 -> {
+                val byYear = months.groupBy { it.month.year }
+                    .toSortedMap()
+                    .map { (yr, list) -> yr.toString() to list.sumOf { it.milliseconds }.toFloat() }
+                if (byYear.size >= 2) {
+                    byYear
+                } else {
+                    months.takeLast(12).map {
+                        val lbl = it.month.format(java.time.format.DateTimeFormatter.ofPattern("MMMMM", locale)).uppercase(locale)
+                        lbl to it.milliseconds.toFloat()
+                    }
+                }
+            }
+            months.size >= 3 -> months.map {
+                val lbl = it.month.format(java.time.format.DateTimeFormatter.ofPattern("MMMMM", locale)).uppercase(locale)
                 lbl to it.milliseconds.toFloat()
             }
-            ?: summary.hourOfDay.chunked(3).mapIndexed { idx, chunk -> "${idx * 3}h" to chunk.sum().toFloat() }
-        val series = if (rawSeries.all { it.second <= 0f }) {
-            listOf("E" to 42f, "F" to 55f, "M" to 48f, "A" to 64f, "M" to 72f, "J" to 65f, "J" to 80f, "A" to 85f, "S" to 78f, "O" to 100f, "N" to 88f, "D" to 92f)
-        } else rawSeries
+            else -> summary.hourOfDay.chunked(3).mapIndexed { idx, chunk -> "${idx * 3}h" to chunk.sum().toFloat() }
+        }
+        if (series.isEmpty() || series.all { it.second <= 0f }) return
 
         val maxVal = series.maxOfOrNull { it.second }?.coerceAtLeast(1f) ?: 1f
         val peakIdx = series.indices.maxByOrNull { series[it].second } ?: 0
@@ -1029,12 +1067,21 @@ internal class ReplayScene(
 
             val minsPop = 1f
             val s = layer.save()
-            layer.scale(minsPop, minsPop, 130f, 152f)
-            text(layer, grouped(summary.minutes), 130f, 160f, 36f, th.ink, true, 196f)
+            layer.scale(minsPop, minsPop, 130f, 150f)
+            text(layer, grouped(summary.minutes), 130f, 156f, 34f, th.ink, true, 196f)
             layer.restoreToCount(s)
 
+            val equivSummary = formatDurationEquivalent(context, summary.totalMs)
             val holderSuffix = if (holder.isNotBlank()) " · $holder" else ""
-            text(layer, tr(R.string.minutes_listened) + holderSuffix, 130f, 178f, 10.5f, th.sub, true, 196f)
+            val subLine = if (equivSummary != null) {
+                equivSummary
+            } else {
+                tr(R.string.minutes_listened) + holderSuffix
+            }
+            text(layer, subLine, 130f, 176f, 10.5f, th.sub, true, 196f)
+            if (equivSummary != null && holder.isNotBlank()) {
+                text(layer, holder, 130f, 190f, 9.5f, th.sub, true, 196f)
+            }
 
             // Divider line
             val divPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -1109,14 +1156,14 @@ internal class ReplayScene(
     private fun drawBrand(canvas: Canvas, page: ReplayStoryPage, time: Long, motion: Boolean) {
         val brandTitle = tr(R.string.replay_brand_title)
         val badgeTitlePaint = type.heading(11.5f, pureWhite)
-        val periodTag = periodUpper.take(10)
         val periodPaint = type.label(8.5f, acidLime, 0.06f)
         val titleW = badgeTitlePaint.measureText(brandTitle)
+        val periodTag = ellipsised(summary.shortPeriodTag(context), periodPaint, 96f)
         val periodW = periodPaint.measureText(periodTag)
         val pillLeft = 16f
         val pillTop = 24f
         val pillH = 26f
-        val pillRight = (pillLeft + 32f + titleW + 10f + periodW + 14f).coerceAtMost(246f)
+        val pillRight = (pillLeft + 32f + titleW + 10f + periodW + 14f).coerceAtMost(268f)
 
         // Sleek dark glass pill top-left matching live Aurelis Replay header
         posterRect(

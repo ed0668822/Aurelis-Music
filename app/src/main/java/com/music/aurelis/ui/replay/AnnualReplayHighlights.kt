@@ -6,7 +6,7 @@ package com.music.aurelis.ui.replay
 import com.music.aurelis.data.stats.ReplaySummary
 import com.music.aurelis.data.model.Song
 
-/** B09 — Snapshot of the actual local listening year, with no invented statistics. */
+/** B09 — Snapshot of actual local listening for any Replay period, with no invented statistics. */
 data class AnnualReplayHighlights(
     val year: Int,
     val minutes: Long,
@@ -18,8 +18,9 @@ data class AnnualReplayHighlights(
     val uniqueSongs: Int,
     val busiestDay: String?,
     val personality: AnnualListeningPersonality?,
-    /** A locally stored song that exists in this year's rankings. */
+    /** A locally stored song that exists in this period's rankings. */
     val localHighlight: Song?,
+    val periodLabel: String = year.toString(),
 )
 
 /** Based solely on the local listening histogram. Never infer a personality without data. */
@@ -43,6 +44,12 @@ internal fun annualListeningPersonality(hours: List<Long>): AnnualListeningPerso
 }
 
 fun ReplaySummary.annualHighlights(year: Int): AnnualReplayHighlights =
+    periodHighlights(periodLabel = year.toString(), year = year)
+
+fun ReplaySummary.periodHighlights(
+    periodLabel: String,
+    year: Int = targetYear ?: targetMonth?.year ?: java.time.LocalDate.now().year,
+): AnnualReplayHighlights =
     AnnualReplayHighlights(
         year = year,
         minutes = minutes,
@@ -55,4 +62,5 @@ fun ReplaySummary.annualHighlights(year: Int): AnnualReplayHighlights =
         busiestDay = busiestDay?.takeIf { it.isNotBlank() },
         personality = annualListeningPersonality(hourOfDay),
         localHighlight = songs.firstOrNull { it.song.localUri != null }?.song,
+        periodLabel = periodLabel,
     )

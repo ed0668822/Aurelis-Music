@@ -175,6 +175,11 @@ fun ReplayShareSheet(
         )
     }
 
+    LaunchedEffect(summary.period, summary.label) {
+        saved = false
+        ReplayBackgroundExporter.resetSavedState()
+    }
+
     LaunchedEffect(summary, page, selectedTheme) {
         failed = false
         poster = runCatching {
