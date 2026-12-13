@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_file_import_action">M3U/M3U8をインポート</string>
+    <string name="playlist_file_export_action">M3U8をエクスポート</string>
+    <string name="playlist_file_export_dialog_title">ローカルプレイリストをエクスポート</string>
+    <string name="playlist_file_import_dialog_title">%1$sをインポートしますか？</string>
+    <string name="playlist_file_found_tracks">検出：%1$d件のローカルトラック</string>
+    <string name="playlist_file_preview_summary">不明：%1$d · 曖昧：%2$d · 重複：%3$d</string>
+    <string name="playlist_file_preview_note">見つからない曲や曖昧な曲は追加されません。ファイルは削除されません。</string>
+    <string name="playlist_file_import_confirm">%1$d曲をインポート</string>
+    <string name="playlist_file_imported_notice">%1$d曲を%2$sにインポートしました</string>
+    <string name="playlist_file_exported_notice">%1$d曲をエクスポートしました。</string>
+    <string name="playlist_file_import_error">プレイリストをインポートできません：%1$s</string>
+    <string name="playlist_file_export_error">プレイリストをエクスポートできません：%1$s</string>
+    <string name="playlist_file_invalid_file">無効なファイル</string>
+    <string name="playlist_file_write_failed">書き込みに失敗しました</string>
+    <string name="playlist_file_ok">OK</string>
+</resources>

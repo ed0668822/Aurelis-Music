@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_file_import_action">M3U/M3U8 आयात करें</string>
+    <string name="playlist_file_export_action">M3U8 निर्यात करें</string>
+    <string name="playlist_file_export_dialog_title">लोकल प्लेलिस्ट निर्यात करें</string>
+    <string name="playlist_file_import_dialog_title">%1$s आयात करें?</string>
+    <string name="playlist_file_found_tracks">मिले: %1$d लोकल ट्रैक</string>
+    <string name="playlist_file_preview_summary">गायब: %1$d · अस्पष्ट: %2$d · दोहराए गए: %3$d</string>
+    <string name="playlist_file_preview_note">गायब या अस्पष्ट ट्रैक नहीं जोड़े जाते। कोई भी फ़ाइल हटाई नहीं जाएगी।</string>
+    <string name="playlist_file_import_confirm">%1$d ट्रैक आयात करें</string>
+    <string name="playlist_file_imported_notice">%2$s में %1$d ट्रैक आयात किए गए</string>
+    <string name="playlist_file_exported_notice">%1$d ट्रैक निर्यात किए गए।</string>
+    <string name="playlist_file_import_error">प्लेलिस्ट आयात नहीं की जा सकी: %1$s</string>
+    <string name="playlist_file_export_error">प्लेलिस्ट निर्यात नहीं की जा सकी: %1$s</string>
+    <string name="playlist_file_invalid_file">अमान्य फ़ाइल</string>
+    <string name="playlist_file_write_failed">लिखना विफल रहा</string>
+    <string name="playlist_file_ok">ठीक है</string>
+</resources>

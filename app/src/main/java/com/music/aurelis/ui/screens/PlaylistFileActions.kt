@@ -22,8 +22,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.music.aurelis.R
 import com.music.aurelis.data.LocalPlaylistM3uFiles
 import com.music.aurelis.data.OfflinePlaylist
 import com.music.aurelis.data.OfflinePlaylists
@@ -50,7 +52,10 @@ internal fun PlaylistFileActions() {
                 busy = true
                 runCatching { LocalPlaylistM3uFiles.read(context, uri) }
                     .onSuccess { preview = it }
-                    .onFailure { notice = "Cannot import playlist: " + (it.message ?: "invalid file") }
+                    .onFailure {
+                        val reason = it.message ?: context.getString(R.string.playlist_file_invalid_file)
+                        notice = context.getString(R.string.playlist_file_import_error, reason)
+                    }
                 busy = false
             }
         }
@@ -64,8 +69,13 @@ internal fun PlaylistFileActions() {
             scope.launch {
                 busy = true
                 runCatching { LocalPlaylistM3uFiles.write(context, uri, selected.songs) }
-                    .onSuccess { notice = "Exported " + selected.songs.size + " tracks." }
-                    .onFailure { notice = "Cannot export playlist: " + (it.message ?: "write failed") }
+                    .onSuccess {
+                        notice = context.getString(R.string.playlist_file_exported_notice, selected.songs.size)
+                    }
+                    .onFailure {
+                        val reason = it.message ?: context.getString(R.string.playlist_file_write_failed)
+                        notice = context.getString(R.string.playlist_file_export_error, reason)
+                    }
                 busy = false
             }
         }
@@ -77,13 +87,15 @@ internal fun PlaylistFileActions() {
     ) {
         TextButton(enabled = !busy, onClick = {
             importPicker.launch(arrayOf("*/*"))
-        }) { Text("Import M3U/M3U8") }
-        TextButton(enabled = !busy, onClick = { choosingExport = true }) { Text("Export M3U8") }
+        }) { Text(stringResource(R.string.playlist_file_import_action)) }
+        TextButton(enabled = !busy, onClick = { choosingExport = true }) {
+            Text(stringResource(R.string.playlist_file_export_action))
+        }
     }
     if (choosingExport) {
         AlertDialog(
             onDismissRequest = { choosingExport = false },
-            title = { Text("Export local playlist") },
+            title = { Text(stringResource(R.string.playlist_file_export_dialog_title)) },
             text = {
                 Column {
                     available.forEach { playlist ->
@@ -97,44 +109,59 @@ internal fun PlaylistFileActions() {
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = { choosingExport = false }) { Text("Close") } },
+            confirmButton = {
+                TextButton(onClick = { choosingExport = false }) { Text(stringResource(R.string.close)) }
+            },
         )
     }
     preview?.let { pending ->
         val result = pending.result
         AlertDialog(
             onDismissRequest = { preview = null },
-            title = { Text("Import " + pending.title + "?") },
+            title = { Text(stringResource(R.string.playlist_file_import_dialog_title, pending.title)) },
             text = {
                 Column {
-                    Text("Found: " + result.songs.size + " local tracks")
-                    Text("Missing: " + result.missing.size +
-                        " · Ambiguous: " + result.ambiguous.size +
-                        " · Repeated: " + result.repeated)
+                    Text(stringResource(R.string.playlist_file_found_tracks, result.songs.size))
+                    Text(
+                        stringResource(
+                            R.string.playlist_file_preview_summary,
+                            result.missing.size,
+                            result.ambiguous.size,
+                            result.repeated,
+                        )
+                    )
                     (result.missing + result.ambiguous).take(5).forEach { path ->
                         Text(path.take(120), style = MaterialTheme.typography.bodySmall)
                     }
                     if (result.missing.isNotEmpty() || result.ambiguous.isNotEmpty()) {
-                        Text("Missing or ambiguous tracks are not added. No files will be deleted.")
+                        Text(stringResource(R.string.playlist_file_preview_note))
                     }
                 }
             },
             confirmButton = {
                 TextButton(enabled = result.songs.isNotEmpty(), onClick = {
                     OfflinePlaylists.create(pending.title, result.songs)
-                    notice = "Imported " + result.songs.size + " tracks into " + pending.title
+                    notice = context.getString(
+                        R.string.playlist_file_imported_notice,
+                        result.songs.size,
+                        pending.title,
+                    )
                     preview = null
-                }) { Text("Import " + result.songs.size + " tracks") }
+                }) { Text(stringResource(R.string.playlist_file_import_confirm, result.songs.size)) }
             },
-            dismissButton = { TextButton(onClick = { preview = null }) { Text("Cancel") } },
+            dismissButton = {
+                TextButton(onClick = { preview = null }) { Text(stringResource(R.string.cancel)) }
+            },
         )
     }
     notice?.let { message ->
         AlertDialog(
             onDismissRequest = { notice = null },
-            title = { Text("Playlist") },
+            title = { Text(stringResource(R.string.playlist_action)) },
             text = { Text(message) },
-            confirmButton = { TextButton(onClick = { notice = null }) { Text("OK") } },
+            confirmButton = {
+                TextButton(onClick = { notice = null }) { Text(stringResource(R.string.playlist_file_ok)) }
+            },
         )
     }
 }

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playlist_file_import_action">Import M3U/M3U8</string>
+    <string name="playlist_file_export_action">Export M3U8</string>
+    <string name="playlist_file_export_dialog_title">Export local playlist</string>
+    <string name="playlist_file_import_dialog_title">Import %1$s?</string>
+    <string name="playlist_file_found_tracks">Found: %1$d local tracks</string>
+    <string name="playlist_file_preview_summary">Missing: %1$d · Ambiguous: %2$d · Repeated: %3$d</string>
+    <string name="playlist_file_preview_note">Missing or ambiguous tracks are not added. No files will be deleted.</string>
+    <string name="playlist_file_import_confirm">Import %1$d tracks</string>
+    <string name="playlist_file_imported_notice">Imported %1$d tracks into %2$s</string>
+    <string name="playlist_file_exported_notice">Exported %1$d tracks.</string>
+    <string name="playlist_file_import_error">Cannot import playlist: %1$s</string>
+    <string name="playlist_file_export_error">Cannot export playlist: %1$s</string>
+    <string name="playlist_file_invalid_file">invalid file</string>
+    <string name="playlist_file_write_failed">write failed</string>
+    <string name="playlist_file_ok">OK</string>
+</resources>

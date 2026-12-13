@@ -1354,9 +1354,18 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * Drops [song] from the playlist page it is being read on, and takes the
      * row out from under the reader rather than waiting for a re-fetch.
      */
-    fun removeFromPlaylist(browseId: String, song: Song) {
+    fun removeFromPlaylist(
+        browseId: String,
+        song: Song,
+        onFailure: (String) -> Unit = {},
+    ) {
         val setVideoId = song.setVideoId ?: return
         if (!requireSignIn()) return
+        if (!online.value) {
+            onFailure(text(R.string.no_internet_connection))
+            return
+        }
+        val identity = listenerKey()
         val playlistId = browseId.removePrefix("VL")
         viewModelScope.launch {
             YtMusicRepository.removeFromPlaylist(
@@ -1364,6 +1373,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 listOf(setVideoId to song.videoId),
             ).fold(
                 onSuccess = {
+                    if (identity != listenerKey()) return@fold
                     libraryStale = true
                     _detailStack.value = _detailStack.value.map { page ->
                         val songs = (page.songs as? UiState.Success)?.data
@@ -1378,7 +1388,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                         }
                     }
                 },
-                onFailure = {},
+                onFailure = { if (identity == listenerKey()) onFailure(it.friendly()) },
             )
         }
     }
@@ -1400,12 +1410,22 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * than after a re-fetch. A response that named no id still adds the row;
      * it just can't offer to take it back out yet.
      */
-    fun addSuggestedSong(browseId: String, song: Song) {
+    fun addSuggestedSong(
+        browseId: String,
+        song: Song,
+        onFailure: (String) -> Unit = {},
+    ) {
         if (!requireSignIn()) return
+        if (!online.value) {
+            onFailure(text(R.string.no_internet_connection))
+            return
+        }
+        val identity = listenerKey()
         val playlistId = browseId.removePrefix("VL")
         viewModelScope.launch {
             YtMusicRepository.addToPlaylist(playlistId, listOf(song.videoId)).fold(
                 onSuccess = { added ->
+                    if (identity != listenerKey()) return@fold
                     libraryStale = true
                     _detailStack.value = _detailStack.value.map { page ->
                         if (page.browseId != browseId) {
@@ -1419,7 +1439,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     }
                     appendToOpenPlaylist(browseId, song, added[song.videoId])
                 },
-                onFailure = {},
+                onFailure = { if (identity == listenerKey()) onFailure(it.friendly()) },
             )
         }
     }
@@ -1466,17 +1486,27 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * own page or its card, so there is always something on screen still
      * showing the old name.
      */
-    fun renamePlaylist(playlist: UserPlaylist, title: String) {
+    fun renamePlaylist(
+        playlist: UserPlaylist,
+        title: String,
+        onFailure: (String) -> Unit = {},
+    ) {
         if (!requireSignIn()) return
         val name = title.trim()
         if (name.isBlank() || name == playlist.title) return
+        if (!online.value) {
+            onFailure(text(R.string.no_internet_connection))
+            return
+        }
+        val identity = listenerKey()
         viewModelScope.launch {
             YtMusicRepository.renamePlaylist(playlist.playlistId, name).fold(
                 onSuccess = {
+                    if (identity != listenerKey()) return@fold
                     setPlaylistTitle(playlist, name)
                     libraryStale = true
                 },
-                onFailure = {},
+                onFailure = { if (identity == listenerKey()) onFailure(it.friendly()) },
             )
         }
     }
@@ -1527,11 +1557,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun deletePlaylist(playlist: UserPlaylist) {
+    fun deletePlaylist(
+        playlist: UserPlaylist,
+        onFailure: (String) -> Unit = {},
+    ) {
         if (!requireSignIn()) return
+        if (!online.value) {
+            onFailure(text(R.string.no_internet_connection))
+            return
+        }
+        val identity = listenerKey()
         viewModelScope.launch {
             YtMusicRepository.deletePlaylist(playlist.playlistId).fold(
                 onSuccess = {
+                    if (identity != listenerKey()) return@fold
                     _playlists.value = _playlists.value
                         .filterNot { it.playlistId == playlist.playlistId }
                     // The card in the library tab, which is the surface the
@@ -1548,7 +1587,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     navigator.onDetailStackShrunk(_detailStack.value.size)
                     libraryStale = true
                 },
-                onFailure = {},
+                onFailure = { if (identity == listenerKey()) onFailure(it.friendly()) },
             )
         }
     }
