@@ -4,7 +4,6 @@
     <string name="playlist_file_export_action">匯出 M3U8</string>
     <string name="playlist_file_export_dialog_title">匯出本機播放清單</string>
     <string name="playlist_file_import_dialog_title">要匯入 %1$s 嗎？</string>
-    <string name="playlist_file_found_tracks": "已找到：%1$d 首本機曲目",
     <string name="playlist_file_found_tracks">已找到：%1$d 首本機曲目</string>
     <string name="playlist_file_preview_summary">遺失：%1$d · 不明確：%2$d · 重複：%3$d</string>
     <string name="playlist_file_preview_note">遺失或不明確的曲目不會加入，且不會刪除任何檔案。</string>
