@@ -424,7 +424,19 @@ internal class ReplayScene(
             titleTop = 148f
         }
 
-        val lines = tr(R.string.replay2_intro).split('\n').take(3)
+        val introTitleRes = when (summary.period) {
+            com.music.aurelis.data.stats.ReplayPeriod.THIS_MONTH -> R.string.replay_intro_monthly_title
+            com.music.aurelis.data.stats.ReplayPeriod.THIS_YEAR -> R.string.replay_intro_yearly_title
+            com.music.aurelis.data.stats.ReplayPeriod.ALL_TIME -> R.string.replay_intro_all_time_title
+            else -> R.string.replay2_intro
+        }
+        val introSubtitleRes = when (summary.period) {
+            com.music.aurelis.data.stats.ReplayPeriod.THIS_MONTH -> R.string.replay_intro_monthly_subtitle
+            com.music.aurelis.data.stats.ReplayPeriod.THIS_YEAR -> R.string.replay_intro_yearly_subtitle
+            com.music.aurelis.data.stats.ReplayPeriod.ALL_TIME -> R.string.replay_intro_all_time_subtitle
+            else -> R.string.replay2_intro_subtitle
+        }
+        val lines = tr(introTitleRes).split('\n').take(3)
         lines.forEachIndexed { i, line ->
             enter(c, time, 75 + i * 95, rise = 32f) { layer ->
                 text(
@@ -445,7 +457,7 @@ internal class ReplayScene(
 
         enter(c, time, 420, rise = 18f) { layer ->
             posterRect(layer, 22f, 492f, 338f, 548f, 16f, withAlpha(pitchBlack, 0xD8), withAlpha(pureWhite, 0x38), shadowOffset = 0f)
-            wrapped(layer, tr(R.string.replay2_intro_subtitle), 36f, 514f, 12f, pureWhite, true, 288f, 2)
+            wrapped(layer, tr(introSubtitleRes), 36f, 514f, 12f, pureWhite, true, 288f, 2)
         }
     }
 
@@ -710,7 +722,16 @@ internal class ReplayScene(
         }
 
         val shareList = insights.topGenresWithShare.ifEmpty {
-            genres.take(4).mapIndexed { i, row -> row.title to (42 - i * 9).coerceAtLeast(10) }
+            val topGenres = genres.take(4).filter { it.ms > 0L }
+            val totalGenreMs = topGenres.sumOf { it.ms }
+            if (totalGenreMs > 0L) {
+                topGenres.map { row ->
+                    val pct = ((row.ms.toDouble() / totalGenreMs.toDouble()) * 100.0).roundToInt().coerceIn(1, 100)
+                    row.title to pct
+                }
+            } else {
+                emptyList()
+            }
         }
         val barColors = listOf(pitchBlack, electricCobalt, hotPink, solarOrange)
 
@@ -788,7 +809,7 @@ internal class ReplayScene(
         }
 
         // Dual Color-Blocked Cards: Favorite Hour (Acid Lime) + Active Streak / Plays (Solar Orange)
-        val peakHourText = summary.peakHour?.let { formatHour(context, it) } ?: "—"
+        val peakHourText = summary.peakHour?.let { formatHour(context, it) }
         val streakDays = summary.annual?.longestStreak ?: 0
         val secondLabel = if (streakDays > 1) tr(R.string.replay_active_streak) else tr(R.string.replay_stat_plays)
         val secondValue = if (streakDays > 1) {
@@ -797,15 +818,23 @@ internal class ReplayScene(
             grouped(summary.totalPlays.toLong())
         }
 
-        enter(c, time, 280, rise = 20f) { layer ->
-            posterRect(layer, 22f, 418f, 174f, 522f, 18f, acidLime, pitchBlack, shadowOffset = 4f)
-            wrapped(layer, tr(R.string.replay_favorite_hour).uppercase(), 34f, 442f, 9.5f, withAlpha(pitchBlack, 0xB8), true, 128f, 2)
-            text(layer, peakHourText, 34f, 492f, 23f, pitchBlack, true, 128f)
-        }
-        enter(c, time, 355, rise = 20f) { layer ->
-            posterRect(layer, 186f, 418f, 338f, 522f, 18f, solarOrange, pitchBlack, shadowOffset = 4f)
-            wrapped(layer, secondLabel.uppercase(), 198f, 442f, 9.5f, withAlpha(pureWhite, 0xD8), true, 128f, 2)
-            text(layer, secondValue, 198f, 492f, 23f, pureWhite, true, 128f)
+        if (peakHourText != null) {
+            enter(c, time, 280, rise = 20f) { layer ->
+                posterRect(layer, 22f, 418f, 174f, 522f, 18f, acidLime, pitchBlack, shadowOffset = 4f)
+                wrapped(layer, tr(R.string.replay_favorite_hour).uppercase(), 34f, 442f, 9.5f, withAlpha(pitchBlack, 0xB8), true, 128f, 2)
+                text(layer, peakHourText, 34f, 492f, 23f, pitchBlack, true, 128f)
+            }
+            enter(c, time, 355, rise = 20f) { layer ->
+                posterRect(layer, 186f, 418f, 338f, 522f, 18f, solarOrange, pitchBlack, shadowOffset = 4f)
+                wrapped(layer, secondLabel.uppercase(), 198f, 442f, 9.5f, withAlpha(pureWhite, 0xD8), true, 128f, 2)
+                text(layer, secondValue, 198f, 492f, 23f, pureWhite, true, 128f)
+            }
+        } else {
+            enter(c, time, 280, rise = 20f) { layer ->
+                posterRect(layer, 22f, 418f, 338f, 522f, 18f, solarOrange, pitchBlack, shadowOffset = 4f)
+                wrapped(layer, secondLabel.uppercase(), 38f, 442f, 9.5f, withAlpha(pureWhite, 0xD8), true, 284f, 2)
+                text(layer, secondValue, 38f, 492f, 26f, pureWhite, true, 284f)
+            }
         }
     }
 
@@ -931,19 +960,26 @@ internal class ReplayScene(
             layer.drawText(ellipsised(titleDisplay, tp, 316f), 180f, 329f, tp)
         }
 
-        // 3 Color-Blocked Trait Pills (Acid Lime, Hot Pink, Pitch Black) pop in as archetype completes
-        val chips = listOf(
-            Triple("${insights.meanBpm ?: 118} BPM", acidLime, pitchBlack),
-            Triple("${insights.explorationPercent}%", hotPink, pureWhite),
-            Triple(insights.peakHourLabel ?: periodUpper, pitchBlack, pureWhite),
-        )
-        val chipW = 98f
-        chips.forEachIndexed { idx, (chipLabel, fill, fg) ->
-            enterPop(c, time, 780 + idx * 70) { layer ->
-                val x = 22f + idx * (chipW + 11f)
-                posterRect(layer, x, 346f, x + chipW, 374f, 14f, fill, pitchBlack, shadowOffset = 3f)
-                val p = type.body(11f, fg, true).apply { textAlign = Paint.Align.CENTER }
-                layer.drawText(ellipsised(chipLabel, p, chipW - 14f), x + chipW / 2f, 364f, p)
+        // Real-data-only Trait Pills (omit synthetic BPM or empty values cleanly)
+        val chips = buildList {
+            insights.meanBpm?.takeIf { it > 0 }?.let { add(Triple("$it BPM", acidLime, pitchBlack)) }
+            insights.explorationPercent.takeIf { it > 0 && summary.distinctSongs > 0 }?.let {
+                add(Triple("$it%", hotPink, pureWhite))
+            }
+            insights.peakHourLabel?.takeIf { it.isNotBlank() }?.let {
+                add(Triple(it, pitchBlack, pureWhite))
+            }
+        }
+        if (chips.isNotEmpty()) {
+            val gap = 11f
+            val chipW = (316f - gap * (chips.size - 1)) / chips.size
+            chips.forEachIndexed { idx, (chipLabel, fill, fg) ->
+                enterPop(c, time, 780 + idx * 70) { layer ->
+                    val x = 22f + idx * (chipW + gap)
+                    posterRect(layer, x, 346f, x + chipW, 374f, 14f, fill, pitchBlack, shadowOffset = 3f)
+                    val p = type.body(11f, fg, true).apply { textAlign = Paint.Align.CENTER }
+                    layer.drawText(ellipsised(chipLabel, p, chipW - 14f), x + chipW / 2f, 364f, p)
+                }
             }
         }
 
@@ -1094,14 +1130,21 @@ internal class ReplayScene(
             posterListColumn(layer, tr(R.string.top_artists), artists.map { it.title }, 34f, 222f, th.ink, th.sub)
             posterListColumn(layer, tr(R.string.top_songs), songs.map { it.title }, 186f, 222f, th.ink, th.sub)
 
-            // Bottom Divider + Top Album / Genre + AURELIS badge
-            layer.drawLine(34f, 434f, 326f, 434f, divPaint)
-            val topAlbumTitle = albums.firstOrNull()?.title.orEmpty().ifBlank { "—" }
-            val topGenreTitle = genres.firstOrNull()?.title.orEmpty().ifBlank { "—" }
-            eyebrow(layer, tr(R.string.replay_album_number_one), 34f, 456f, th.sub)
-            text(layer, topAlbumTitle, 34f, 476f, 13f, th.ink, true, 140f)
-            eyebrow(layer, tr(R.string.replay_genre_number_one), 186f, 456f, th.sub)
-            text(layer, topGenreTitle, 186f, 476f, 13f, th.ink, true, 140f)
+            // Bottom Divider + Real Top Album / Genre (omitted cleanly when absent)
+            val topAlbumTitle = albums.firstOrNull()?.title?.takeIf { it.isNotBlank() }
+            val topGenreTitle = genres.firstOrNull()?.title?.takeIf { it.isNotBlank() }
+            if (topAlbumTitle != null || topGenreTitle != null) {
+                layer.drawLine(34f, 434f, 326f, 434f, divPaint)
+                if (topAlbumTitle != null) {
+                    eyebrow(layer, tr(R.string.replay_album_number_one), 34f, 456f, th.sub)
+                    text(layer, topAlbumTitle, 34f, 476f, 13f, th.ink, true, if (topGenreTitle != null) 140f else 284f)
+                }
+                if (topGenreTitle != null) {
+                    val gx = if (topAlbumTitle != null) 186f else 34f
+                    eyebrow(layer, tr(R.string.replay_genre_number_one), gx, 456f, th.sub)
+                    text(layer, topGenreTitle, gx, 476f, 13f, th.ink, true, if (topAlbumTitle != null) 140f else 284f)
+                }
+            }
 
             // Footer Brand Strip inside Poster
             rect(layer, 34f, 494f, 166f, 520f, 8f, pitchBlack)

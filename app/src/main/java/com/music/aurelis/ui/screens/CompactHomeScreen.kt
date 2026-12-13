@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -52,12 +53,14 @@ import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.model.TopPickMood
 import com.music.aurelis.data.model.UiState
 import com.music.aurelis.data.model.playingRowMatcher
+import com.music.aurelis.data.stats.ListeningStats
 import com.music.aurelis.data.stats.ReplaySummary
 import com.music.aurelis.intelligence.IntelligenceBudget
 import com.music.aurelis.intelligence.IntelligenceFeedRanker
 import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.intelligence.LocalMusicIntelligence
 import com.music.aurelis.intelligence.unified.Aui2SurfaceCoordinator
+import com.music.aurelis.ui.components.AppleMusicTopSongsList
 import com.music.aurelis.ui.components.CompactEmptyCard
 import com.music.aurelis.ui.components.CompactHairlineDivider
 import com.music.aurelis.ui.components.CompactHeroPortraitCard
@@ -211,8 +214,10 @@ fun CompactHomeScreen(
                 .mapNotNullTo(this) { InnertubeParser.artistOf(it).takeUnless(InnertubeParser::isNoiseArtistToken) }
         }
     }
-    val userPreferredGenres = remember(publishedGenres, replaySummary) {
-        publishedGenres.ifEmpty { replaySummary?.genres.orEmpty().map { it.title } }
+    val replayLearnedGenres = remember(replaySummary) { ListeningStats.learnedGenres() }
+    val userPreferredGenres = remember(publishedGenres, replaySummary, replayLearnedGenres) {
+        (publishedGenres + replaySummary?.genres.orEmpty().map { it.title } + replayLearnedGenres)
+            .distinctBy(IntelligenceFeedRanker::genreKey)
     }
 
     val hasPersonalProfile = signedIn || userPreferredArtists.isNotEmpty() || intelligenceSnapshot.tracks.isNotEmpty()
@@ -227,20 +232,29 @@ fun CompactHomeScreen(
             IntelligenceFeedRanker.normalizedTrackKey(item.title, InnertubeParser.artistOf(item))
         }.filter { it.isNotEmpty() }.toSet()
         val favoriteIds = favorites.mapTo(HashSet()) { it.videoId }
+        val knownSongs = buildList {
+            addAll(favorites)
+            replaySummary?.songs.orEmpty().mapTo(this) { it.song }
+            recentItems.mapNotNullTo(this, InnertubeParser::songFromShelfItem)
+        }
 
         val pickSourceShelf = if (!hasPersonalProfile && topMusicShelf != null) topMusicShelf else quickPicksShelf
         val fromShelf = pickSourceShelf?.items.orEmpty().mapNotNull(InnertubeParser::songFromShelfItem)
         val rawPool = when {
-            // Keep YouTube shelf rows pure when the shelf already has enough tracks.
-            fromShelf.size >= 4 -> fromShelf
-            signedIn && fromShelf.isNotEmpty() -> fromShelf
             hasPersonalProfile && aiEnabled && dailyPicksTaste.intelligenceMix.isNotEmpty() ->
                 dailyPicksTaste.intelligenceMix + fromShelf + favorites
+            fromShelf.size >= 4 -> fromShelf
+            signedIn && fromShelf.isNotEmpty() -> fromShelf
             fromShelf.isNotEmpty() -> fromShelf
             favorites.isNotEmpty() -> favorites + replaySummary?.songs.orEmpty().map { it.song }
             else -> replaySummary?.songs.orEmpty().map { it.song }
         }
-        val uniquePool = IntelligenceFeedRanker.deduplicateSongs(rawPool)
+        val uniquePool = IntelligenceFeedRanker.filterStrictRecommendations(
+            candidates = rawPool,
+            knownSongs = knownSongs,
+            preferredArtists = userPreferredArtists,
+            preferredGenres = userPreferredGenres,
+        )
         val withoutRecents = uniquePool.filter { song ->
             song.videoId !in recentIds &&
                 IntelligenceFeedRanker.normalizedTrackKey(song.title, song.artist) !in recentKeys
@@ -312,6 +326,29 @@ fun CompactHomeScreen(
 
     val quickPickSongs = rankedHomeFeed.quickPicks
     val remainingShelves = rankedHomeFeed.shelves
+
+    val trendingTopArtistItems = remember(
+        shelves, newReleaseShelves, replaySummary, userPreferredArtists, userPreferredGenres, aiEnabled, homeRanker,
+    ) {
+        val topArtists = buildSet {
+            replaySummary?.artists.orEmpty().take(10).mapTo(this) { it.title }
+            addAll(userPreferredArtists.take(12))
+        }
+        val allCandidates = (
+            shelves.filter { IntelligenceFeedRanker.isTopMusicOrChartShelf(it.title) }.flatMap { it.items } +
+                newReleaseShelves.flatMap { it.items } +
+                shelves.flatMap { it.items }
+            )
+            .filter { !it.isVideo && (it.videoId != null || it.browseId != null) }
+            .distinctBy { it.videoId ?: it.browseId ?: "${it.title}|${it.subtitle}" }
+        val ranked = IntelligenceFeedRanker.rankExploreItems(
+            items = allCandidates,
+            preferredArtists = topArtists,
+            preferredGenres = userPreferredGenres,
+            ranker = if (aiEnabled) homeRanker else null,
+        )
+        ranked.take(14)
+    }
 
     val ytMixItems = remember(shelves, signedIn, userPreferredArtists, userPreferredGenres, aiEnabled, homeRanker) {
         if (!signedIn) emptyList()
@@ -559,6 +596,7 @@ fun CompactHomeScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
                         CompactSectionHeader(
                             title = stringResource(R.string.compact_home_mixes_replay),
+                            leadingIcon = Icons.Rounded.AutoAwesome,
                             actionLabel = stringResource(R.string.compact_see_all),
                             showChevron = true,
                             onActionClick = onMoodsShowAll,
@@ -598,7 +636,7 @@ fun CompactHomeScreen(
                     }
                     item(key = "home:skeleton_shelves") {
                         Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
-                            CompactSectionHeader(title = stringResource(R.string.compact_quick_picks))
+                            CompactSectionHeader(title = stringResource(R.string.compact_home_recommendations))
                             CompactSkeletonRow(cardWidth = 138.dp, cardAspectRatio = 1f, count = 3)
                         }
                     }
@@ -656,49 +694,38 @@ fun CompactHomeScreen(
                         }
                     }
 
-                    // Quick Picks Compact Track List
+                    // Recommendations (Apple Music Top Songs list with strict title+artist validation)
                     if (quickPickSongs.isNotEmpty()) {
                         item(key = "home:quick_picks") {
-                            val quickPicksTitle = (if (!hasPersonalProfile) topMusicShelf?.title else quickPicksShelf?.title)
-                                ?.takeIf { it.isNotBlank() }
-                                ?: stringResource(R.string.compact_quick_picks)
+                            val recommendationsTitle = stringResource(R.string.compact_home_recommendations)
                             val isCurrentRow = remember(quickPickSongs, currentSong) {
                                 playingRowMatcher(quickPickSongs, currentSong)
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm)) {
                                 CompactSectionHeader(
-                                    title = quickPicksTitle,
+                                    title = recommendationsTitle,
                                     trailing = {
                                         CompactPlayPillButton(
                                             label = stringResource(R.string.compact_play_all),
-                                            onClick = { onSongClick(quickPickSongs, 0, quickPicksTitle) },
+                                            onClick = { onSongClick(quickPickSongs, 0, recommendationsTitle) },
                                             modifier = Modifier.testTag("home_quick_picks_play_all"),
                                         )
                                     },
                                 )
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = CompactSpacing.PageMargin)
-                                        .clip(RoundedCornerShape(18.dp))
-                                        .background(MaterialTheme.colorScheme.surface)
-                                        .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))
-                                        .padding(vertical = 4.dp),
-                                ) {
-                                    quickPickSongs.forEachIndexed { index, song ->
-                                        val active = isCurrentRow(song)
-                                        CompactTrackRow(
-                                            song = song,
-                                            isCurrent = active,
-                                            isPlaying = active && isPlaying,
-                                            onClick = { onSongClick(quickPickSongs, index, quickPicksTitle) },
-                                            onMoreClick = { onSongLongPress(song) },
-                                        )
-                                        if (index < quickPickSongs.lastIndex) {
-                                            CompactHairlineDivider(startInset = CompactSpacing.TrackDividerInset)
+                                AppleMusicTopSongsList(
+                                    songs = quickPickSongs,
+                                    isCurrentRow = isCurrentRow,
+                                    isPlaying = isPlaying,
+                                    showRank = false,
+                                    showDuration = true,
+                                    onSongClick = { index ->
+                                        quickPickSongs.getOrNull(index)?.let {
+                                            ListeningStats.rememberRecommendationGenres(it, userPreferredGenres)
                                         }
-                                    }
-                                }
+                                        onSongClick(quickPickSongs, index, recommendationsTitle)
+                                    },
+                                    onSongMoreClick = onSongLongPress,
+                                )
                             }
                         }
                     }
@@ -745,6 +772,50 @@ fun CompactHomeScreen(
                                         onLongPress = { onItemLongPress(item) },
                                         modifier = Modifier.width(134.dp),
                                     )
+                                }
+                            }
+                        }
+                    }
+
+                    // Bottom Section: Tendencias por Top Artistas
+                    if (trendingTopArtistItems.isNotEmpty()) {
+                        item(key = "home:trending_top_artists") {
+                            val trendingArtistsTitle = stringResource(R.string.compact_home_trending_top_artists)
+                            Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
+                                CompactSectionHeader(
+                                    title = trendingArtistsTitle,
+                                    leadingIcon = Icons.Rounded.TrendingUp,
+                                    showChevron = trendingTopArtistItems.size > 3,
+                                    onActionClick = {
+                                        onShowAllShelf(
+                                            HomeShelf(
+                                                title = trendingArtistsTitle,
+                                                items = trendingTopArtistItems,
+                                            ),
+                                        )
+                                    },
+                                )
+                                val trendingRowState = rememberLazyListState()
+                                LazyRow(
+                                    state = trendingRowState,
+                                    flingBehavior = rememberSnapFlingBehavior(lazyListState = trendingRowState),
+                                    contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+                                    horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+                                    modifier = Modifier.testTag("home_trending_top_artists_carousel"),
+                                ) {
+                                    items(
+                                        items = trendingTopArtistItems,
+                                        key = { "trending_artist:${it.browseId ?: it.videoId ?: it.title}:${it.subtitle}" },
+                                    ) { item ->
+                                        CompactSquareCard(
+                                            title = item.title,
+                                            subtitle = item.subtitle,
+                                            artworkUrl = item.thumbnailUrl,
+                                            onClick = { onItemClick(item, trendingArtistsTitle) },
+                                            onLongPress = { onItemLongPress(item) },
+                                            modifier = Modifier.width(134.dp),
+                                        )
+                                    }
                                 }
                             }
                         }

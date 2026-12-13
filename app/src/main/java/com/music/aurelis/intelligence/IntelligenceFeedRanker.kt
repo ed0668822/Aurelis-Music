@@ -120,6 +120,69 @@ internal object IntelligenceFeedRanker {
         }
     }
 
+    /** Normalized title without parenthetical suffixes for strict title+artist collision checks. */
+    fun normalizedTitleOnly(title: String): String =
+        Normalizer.normalize(title, Normalizer.Form.NFKD)
+            .replace(DIACRITICS, "")
+            .replace(BRACKET_SUFFIX, " ")
+            .lowercase(Locale.ROOT)
+            .replace(SEPARATORS, " ")
+            .trim()
+
+    /**
+     * Strict title + artist validation for Recommendations:
+     * - Drops tracks missing a valid title or artist.
+     * - Prevents homonym collisions where a candidate shares the exact normalized title
+     *   of a known/listened song but belongs to a different artist.
+     * - Boosts candidates matching preferred artists or learned Replay genres.
+     */
+    fun filterStrictRecommendations(
+        candidates: List<Song>,
+        knownSongs: Collection<Song>,
+        preferredArtists: Set<String>,
+        preferredGenres: List<String>,
+    ): List<Song> {
+        if (candidates.isEmpty()) return emptyList()
+        val knownArtistsByTitle = HashMap<String, MutableSet<String>>()
+        knownSongs.forEach { song ->
+            val titleKey = normalizedTitleOnly(song.title)
+            val artistKey = intelligenceKey(song.artist)
+            if (titleKey.isNotEmpty() && !artistKey.isNullOrBlank()) {
+                knownArtistsByTitle.getOrPut(titleKey) { HashSet() }.add(artistKey)
+            }
+        }
+        val normalizedArtists = preferredArtists.mapNotNull(::intelligenceKey).toSet()
+        val normalizedGenres = preferredGenres.map(::genreKey).filter { it.length >= 3 }.toSet()
+
+        val valid = deduplicateSongs(candidates).filter { song ->
+            val titleKey = normalizedTitleOnly(song.title)
+            val artistKey = intelligenceKey(song.artist)
+            if (titleKey.isEmpty() || artistKey.isNullOrBlank()) return@filter false
+            val expectedArtists = knownArtistsByTitle[titleKey]
+            if (expectedArtists != null && expectedArtists.isNotEmpty()) {
+                // Same song title as a known track: require matching artist so covers/homonyms never slip in.
+                expectedArtists.any { expected ->
+                    artistKey == expected || artistKey.contains(expected) || expected.contains(artistKey)
+                }
+            } else {
+                true
+            }
+        }
+
+        if (valid.size < 2 || (normalizedArtists.isEmpty() && normalizedGenres.isEmpty())) return valid
+        return valid.withIndex().sortedWith(
+            compareByDescending<IndexedValue<Song>> { (_, song) ->
+                var score = 0
+                val artistKey = intelligenceKey(song.artist)
+                if (artistKey != null && artistKey in normalizedArtists) score += 24
+                val meta = "${song.title} ${song.artist} ${song.albumName.orEmpty()}".lowercase(Locale.ROOT)
+                if (normalizedGenres.any { meta.contains(it) }) score += 10
+                if (!song.isVideo) score += 3
+                score
+            }.thenBy { it.index },
+        ).map { it.value }
+    }
+
     /** Identifies Recents / Listen Again / History shelves across locales without stealing recommendation shelves. */
     fun isRecentsOrHistoryShelf(title: String): Boolean {
         val lower = title.lowercase(Locale.ROOT).trim()

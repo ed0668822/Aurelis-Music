@@ -8,6 +8,7 @@ import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
+import android.content.Intent
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.net.Uri
@@ -56,9 +57,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.IosShare
+import androidx.compose.material.icons.rounded.Videocam
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -95,6 +99,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -394,7 +399,20 @@ fun ReplayStories(
         }
     }
 
-    LaunchedEffect(current, held, paused, pagerState.isScrollInProgress, initialAudioGateCleared) {
+    val bgExport by ReplayBackgroundExporter.state.collectAsStateWithLifecycle()
+    var finalInteracted by remember(summary) { mutableStateOf(false) }
+
+    LaunchedEffect(bgExport.shareIntent, paused) {
+        if (paused) return@LaunchedEffect
+        val intent = bgExport.shareIntent ?: return@LaunchedEffect
+        ReplayBackgroundExporter.consumeShareIntent()
+        haptics.play(Haptic.ExportComplete)
+        context.startActivity(
+            Intent.createChooser(intent, context.getString(R.string.share_your_replay)),
+        )
+    }
+
+    LaunchedEffect(current, held, paused, pagerState.isScrollInProgress, initialAudioGateCleared, bgExport.running, finalInteracted) {
         if (!initialAudioGateCleared) {
             progress.snapTo(0f)
             return@LaunchedEffect
@@ -411,7 +429,10 @@ fun ReplayStories(
                 }
             }
         }
-        if (held || paused || pagerState.isScrollInProgress) return@LaunchedEffect
+        val isSummaryPage = pages[current] == ReplayStoryPage.SUMMARY
+        if (held || paused || pagerState.isScrollInProgress || (isSummaryPage && (bgExport.running || finalInteracted))) {
+            return@LaunchedEffect
+        }
         val duration = pages[current].storyDurationMillis().toFloat()
         // Frame-locked clock: advances by real frame time, so the progress
         // bar and entrances stay smooth and never accumulate timer jitter.
@@ -793,31 +814,193 @@ fun ReplayStories(
                 }
             }
 
-            Row(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(24.dp))
-                    .background(Color.White)
-                    .clickable {
-                        haptics.play(Haptic.Tap)
-                        onShare(pages[current])
+            if (pages[showingIndex] == ReplayStoryPage.SUMMARY) {
+                if (bgExport.running) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0xD60E1018))
+                            .border(1.dp, activeAccent.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = stringResource(R.string.replay_export_notification_running),
+                                color = Color.White,
+                                fontWeight = FontWeight.W700,
+                                fontSize = 12.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.replay2_video_progress, bgExport.progress),
+                                color = activeAccent,
+                                fontWeight = FontWeight.W800,
+                                fontSize = 12.sp,
+                            )
+                        }
+                        LinearProgressIndicator(
+                            progress = { (bgExport.progress / 100f).coerceIn(0f, 1f) },
+                            color = activeAccent,
+                            trackColor = Color.White.copy(alpha = 0.16f),
+                            modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
+                        )
+                        Text(
+                            text = stringResource(R.string.replay_export_background_hint),
+                            color = Color.White.copy(alpha = 0.72f),
+                            fontSize = 10.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
-                    .padding(horizontal = 24.dp, vertical = 11.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.IosShare,
-                    contentDescription = null,
-                    tint = Color(0xFF0C0E16),
-                    modifier = Modifier.size(17.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.share),
-                    color = Color(0xFF0C0E16),
-                    fontWeight = FontWeight.W700,
-                    fontSize = 14.sp,
-                )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(Color.White)
+                            .clickable {
+                                finalInteracted = true
+                                haptics.play(Haptic.Tap)
+                                scope.launch {
+                                    val bitmap = runCatching {
+                                        renderReplayPoster(
+                                            context = context,
+                                            summary = summary,
+                                            holder = holder,
+                                            memberSince = null,
+                                            page = ReplayStoryPage.SUMMARY,
+                                            summaryTheme = selectedSummaryTheme,
+                                        )
+                                    }.getOrNull() ?: return@launch
+                                    val uri = cacheForSharing(context, bitmap) ?: return@launch
+                                    context.startActivity(
+                                        Intent.createChooser(
+                                            sendIntent(uri),
+                                            context.getString(R.string.share_your_replay),
+                                        ),
+                                    )
+                                }
+                            }
+                            .padding(horizontal = 14.dp, vertical = 11.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Image,
+                            contentDescription = null,
+                            tint = Color(0xFF0C0E16),
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.replay_share_photo_action),
+                            color = Color(0xFF0C0E16),
+                            fontWeight = FontWeight.W700,
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(activeAccent)
+                            .clickable(enabled = !bgExport.running) {
+                                finalInteracted = true
+                                haptics.play(Haptic.Resume)
+                                ReplayBackgroundExporter.startShareVideo(
+                                    context = context,
+                                    summary = summary,
+                                    holder = holder,
+                                    memberSince = null,
+                                    summaryTheme = selectedSummaryTheme,
+                                    includeAudio = soundEnabled,
+                                    withSummary = false,
+                                )
+                            }
+                            .padding(horizontal = 14.dp, vertical = 11.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Videocam,
+                            contentDescription = null,
+                            tint = Color(0xFF0C0E16),
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = stringResource(R.string.replay_share_video_action),
+                            color = Color(0xFF0C0E16),
+                            fontWeight = FontWeight.W700,
+                            fontSize = 13.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(42.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xC40E1018))
+                            .border(1.dp, Color.White.copy(alpha = 0.24f), CircleShape)
+                            .clickable {
+                                finalInteracted = true
+                                haptics.play(Haptic.Tap)
+                                onShare(pages[current])
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.IosShare,
+                            contentDescription = stringResource(R.string.share),
+                            tint = Color.White,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(Color.White)
+                        .clickable {
+                            haptics.play(Haptic.Tap)
+                            onShare(pages[current])
+                        }
+                        .padding(horizontal = 24.dp, vertical = 11.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.IosShare,
+                        contentDescription = null,
+                        tint = Color(0xFF0C0E16),
+                        modifier = Modifier.size(17.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.share),
+                        color = Color(0xFF0C0E16),
+                        fontWeight = FontWeight.W700,
+                        fontSize = 14.sp,
+                    )
+                }
             }
         }
 

@@ -1745,4 +1745,19 @@
     <string name="aui2_command_panel_title">Barra de comandos Intelligence</string>
     <string name="aui2_command_panel_note">Envie comandos naturais diretamente para as ferramentas offline do AUI 2.0.</string>
     <string name="aui2_command_panel_open">Abrir</string>
+
+    <string name="compact_home_recommendations">Recomendações</string>
+    <string name="compact_home_trending_top_artists">Tendências por Top Artistas</string>
+    <string name="replay_intro_monthly_title">SEU MÊS\nEM MÚSICA</string>
+    <string name="replay_intro_monthly_subtitle">Suas reproduções reais, artistas favoritos e faixas em destaque deste mês.</string>
+    <string name="replay_intro_yearly_title">SEU ANO\nEM MÚSICA</string>
+    <string name="replay_intro_yearly_subtitle">Uma retrospectiva das músicas, artistas e momentos que marcaram seu ano.</string>
+    <string name="replay_intro_all_time_title">REPLAY\nDE TODOS OS TEMPOS</string>
+    <string name="replay_intro_all_time_subtitle">Todo o seu histórico real de escuta, salvo 100% localmente no dispositivo.</string>
+    <string name="replay_share_format_photo">Foto</string>
+    <string name="replay_share_format_video">Vídeo</string>
+    <string name="replay_share_photo_action">Compartilhar foto</string>
+    <string name="replay_share_video_action">Compartilhar vídeo</string>
+    <string name="listen_together_standby_badge">Em espera · Crie uma sala para conectar</string>
+    <string name="listen_together_live_synced">Ao vivo · Sincronizado</string>
 </resources>

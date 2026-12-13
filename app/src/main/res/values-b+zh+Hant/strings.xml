@@ -1701,4 +1701,19 @@
     <string name="replay2_distinct_artists">不同藝人</string>
     <string name="replay2_top_month">聽音樂最多的月份</string>
     <string name="replay2_partial_audio">%2$d 個章節中有 %1$d 個可以使用已獲授權的本機音訊。其他章節仍保留在影片中，但沒有配樂。</string>
+
+    <string name="compact_home_recommendations">推薦</string>
+    <string name="compact_home_trending_top_artists">熱門藝人趨勢</string>
+    <string name="replay_intro_monthly_title">你的本月\n音樂回顧</string>
+    <string name="replay_intro_monthly_subtitle">回顧你本月的真實播放紀錄、最愛藝人與精選曲目。</string>
+    <string name="replay_intro_yearly_title">你的年度\n音樂回顧</string>
+    <string name="replay_intro_yearly_subtitle">重溫定義你這一年的歌曲、藝人與音樂時刻。</string>
+    <string name="replay_intro_all_time_title">歷年全部\n音樂回顧</string>
+    <string name="replay_intro_all_time_subtitle">你完整的真實聆聽紀錄，100% 本地保存在裝置中。</string>
+    <string name="replay_share_format_photo">圖片</string>
+    <string name="replay_share_format_video">影片</string>
+    <string name="replay_share_photo_action">分享圖片</string>
+    <string name="replay_share_video_action">分享影片</string>
+    <string name="listen_together_standby_badge">待命中 · 建立房間以連線</string>
+    <string name="listen_together_live_synced">即時 · 已同步</string>
 </resources>

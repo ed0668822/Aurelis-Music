@@ -158,6 +158,52 @@ object ListeningStats {
             .toList()
     }
 
+    /**
+     * Persists genre hints when a user plays a recommended track so Replay and
+     * Aurelis Intelligence share a durable genre memory across sessions.
+     */
+    fun rememberRecommendationGenres(song: Song, genres: Collection<String>) {
+        if (!ready) return
+        val cleanGenres = buildList {
+            genres.map { it.trim() }.filter { it.isNotEmpty() }.forEach { add(it) }
+            primaryArtist(song.artist)?.let { artist ->
+                ArtistFacts.noticed(artist)
+                ArtistFacts.genresFor(artist).forEach { add(it) }
+            }
+        }.distinctBy { it.lowercase(Locale.ROOT) }
+        if (cleanGenres.isEmpty()) return
+        synchronized(lock) {
+            val bucket = bucketFor(YearMonth.now())
+            cleanGenres.forEach { genre ->
+                bucket.genreHints[genre] = (bucket.genreHints[genre] ?: 0) + 1
+            }
+            dirty = true
+        }
+        flush()
+    }
+
+    /** Returns top learned genres from the open bucket's real plays and saved genre hints. */
+    fun learnedGenres(limit: Int = 12): List<String> = synchronized(lock) {
+        val bucket = open ?: return@synchronized emptyList()
+        val scores = LinkedHashMap<String, Long>()
+        bucket.genreHints.forEach { (genre, hits) ->
+            if (genre.isNotBlank() && hits > 0) {
+                scores[genre] = (scores[genre] ?: 0L) + hits.toLong() * 60_000L
+            }
+        }
+        bucket.artists.values.asSequence()
+            .filter { it.plays > 0 }
+            .forEach { artist ->
+                ArtistFacts.genresFor(artist.name).forEach { genre ->
+                    scores[genre] = (scores[genre] ?: 0L) + artist.ms.coerceAtLeast(30_000L)
+                }
+            }
+        scores.entries
+            .sortedByDescending { it.value }
+            .take(limit.coerceIn(1, 32))
+            .map { it.key }
+    }
+
     // ── Writing ─────────────────────────────────────────────────────────────
 
     /**
@@ -245,6 +291,13 @@ object ListeningStats {
                 artist.days.computeIfAbsent(dayKey) { DayStats() }.also { d ->
                     d.ms += playedMs
                     if (countsAsPlay) d.plays++
+                }
+                if (countsAsPlay) {
+                    ArtistFacts.genresFor(name).forEach { genre ->
+                        if (genre.isNotBlank()) {
+                            bucket.genreHints[genre] = (bucket.genreHints[genre] ?: 0) + 1
+                        }
+                    }
                 }
             }
 
@@ -574,6 +627,7 @@ object ListeningStats {
         val trackDays: MutableMap<String, DayStats> = mutableMapOf(),
         val artistDays: MutableMap<String, DayStats> = mutableMapOf(),
         val albumDays: MutableMap<String, DayStats> = mutableMapOf(),
+        val genreHints: MutableMap<String, Int> = mutableMapOf(),
     ) {
         fun snapshot() = StoredBucket(
             month = key,
@@ -585,6 +639,7 @@ object ListeningStats {
             trackDays = trackDays.mapValues { it.value },
             artistDays = artistDays.mapValues { it.value },
             albumDays = albumDays.mapValues { it.value },
+            genreHints = genreHints.toMap(),
         )
 
         companion object {
@@ -603,6 +658,7 @@ object ListeningStats {
                 trackDays = stored.trackDays?.toMutableMap() ?: mutableMapOf(),
                 artistDays = stored.artistDays?.toMutableMap() ?: mutableMapOf(),
                 albumDays = stored.albumDays?.toMutableMap() ?: mutableMapOf(),
+                genreHints = stored.genreHints.toMutableMap(),
             )
         }
     }
@@ -691,11 +747,13 @@ object ListeningStats {
             // For weekly mode, compute per-entity totals from day-level sub-buckets.
             val weekRange = if (period.needsDayFilter()) period.range(today) else null
 
+            // Only count tracks that cleared the real play threshold (plays > 0) so short skips
+            // never inflate distinctSongs, top charts, or total minutes listened.
             val rankedSongs = if (weekRange != null) {
                 tracks.values
                     .mapNotNull { entry ->
                         val (ms, plays) = entry.weekRange(weekRange)
-                        if (ms > 0) entry to (ms to plays) else null
+                        if (ms > 0 && plays > 0) entry to (ms to plays) else null
                     }
                     .sortedWith(compareByDescending<Pair<TrackEntry, Pair<Long, Int>>> { it.second.first }
                         .thenByDescending { it.second.second })
@@ -717,6 +775,7 @@ object ListeningStats {
                     }
             } else {
                 tracks.values
+                    .filter { it.ms > 0 && it.plays > 0 }
                     .sortedWith(compareByDescending<TrackEntry> { it.ms }.thenByDescending { it.plays })
                     .map {
                         RankedSong(
@@ -745,7 +804,7 @@ object ListeningStats {
                 artists.values
                     .mapNotNull { entry ->
                         val (ms, plays) = entry.weekRange(weekRange)
-                        if (ms > 0) entry to (ms to plays) else null
+                        if (ms > 0 && plays > 0) entry to (ms to plays) else null
                     }
                     .sortedWith(compareByDescending<Pair<NameEntry, Pair<Long, Int>>> { it.second.first }
                         .thenByDescending { it.second.second })
@@ -762,6 +821,7 @@ object ListeningStats {
                     }
             } else {
                 artists.values
+                    .filter { it.ms > 0 && it.plays > 0 }
                     .sortedWith(compareByDescending<NameEntry> { it.ms }.thenByDescending { it.plays })
                     .map {
                         RankedEntry(
@@ -779,7 +839,7 @@ object ListeningStats {
                 albums.values
                     .mapNotNull { entry ->
                         val (ms, plays) = entry.weekRange(weekRange)
-                        if (ms > 0) entry to (ms to plays) else null
+                        if (ms > 0 && plays > 0) entry to (ms to plays) else null
                     }
                     .sortedWith(compareByDescending<Pair<NameEntry, Pair<Long, Int>>> { it.second.first }
                         .thenByDescending { it.second.second })
@@ -789,6 +849,7 @@ object ListeningStats {
                     }
             } else {
                 albums.values
+                    .filter { it.ms > 0 && it.plays > 0 }
                     .sortedWith(compareByDescending<NameEntry> { it.ms }.thenByDescending { it.plays })
                     .map { RankedEntry(it.name, it.sub, it.art, it.id, it.ms, it.plays) }
             }
@@ -1090,6 +1151,8 @@ data class StoredBucket(
     val artistDays: Map<String, DayStats>? = null,
     /** Per-day sub-buckets for albums. Key: "YYYY-MM-DD". */
     val albumDays: Map<String, DayStats>? = null,
+    /** Persisted genre hints from real plays & recommendations for AI and Replay. */
+    val genreHints: Map<String, Int> = emptyMap(),
 )
 
 /** A row on one of the four charts. */

@@ -1774,4 +1774,19 @@
     <string name="aui2_command_panel_title">Панель команд Intelligence</string>
     <string name="aui2_command_panel_note">Отправляйте команды на естественном языке прямо в офлайн-инструменты AUI 2.0.</string>
     <string name="aui2_command_panel_open">Открыть</string>
+
+    <string name="compact_home_recommendations">Рекомендации</string>
+    <string name="compact_home_trending_top_artists">Тренды по топ-артистам</string>
+    <string name="replay_intro_monthly_title">ТВОЙ МЕСЯЦ\nВ МУЗЫКЕ</string>
+    <string name="replay_intro_monthly_subtitle">Твои реальные прослушивания, любимые артисты и главные треки месяца.</string>
+    <string name="replay_intro_yearly_title">ТВОЙ ГОД\nВ МУЗЫКЕ</string>
+    <string name="replay_intro_yearly_subtitle">Вспомни треки, артистов и моменты, которые определили твой год.</string>
+    <string name="replay_intro_all_time_title">REPLAY\nЗА ВСЁ ВРЕМЯ</string>
+    <string name="replay_intro_all_time_subtitle">Вся твоя реальная история прослушиваний, 100% локально на устройстве.</string>
+    <string name="replay_share_format_photo">Фото</string>
+    <string name="replay_share_format_video">Видео</string>
+    <string name="replay_share_photo_action">Поделиться фото</string>
+    <string name="replay_share_video_action">Поделиться видео</string>
+    <string name="listen_together_standby_badge">Ожидание · Создайте комнату для подключения</string>
+    <string name="listen_together_live_synced">В эфире · Синхронизировано</string>
 </resources>

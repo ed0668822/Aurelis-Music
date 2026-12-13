@@ -99,7 +99,8 @@ object ListeningRecorder {
 
         val length = durationMs.takeIf { it > 0 } ?: song.durationMillis()
         val threshold = if (length > 0) {
-            min(length / 2, PLAY_CEILING_MS).coerceAtLeast(PLAY_FLOOR_MS)
+            val floor = min((length * 3L) / 4L, PLAY_FLOOR_MS).coerceAtLeast(10_000L)
+            min(length / 2, PLAY_CEILING_MS).coerceAtLeast(floor)
         } else {
             PLAY_FLOOR_MS
         }

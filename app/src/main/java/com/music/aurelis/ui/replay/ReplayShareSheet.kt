@@ -196,42 +196,102 @@ fun ReplayShareSheet(
             .getOrNull()
     }
 
+    var selectedFormat by remember { mutableStateOf(0) } // 0 = Photo, 1 = Video
+
     Column(
         Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp)
-            .padding(bottom = 20.dp),
+            .padding(bottom = 22.dp),
     ) {
-        Text(
-            text = stringResource(R.string.share_my_replay),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.W800,
-            color = MaterialTheme.colorScheme.onBackground,
-            modifier = Modifier.padding(bottom = 4.dp),
-        )
-        Text(
-            text = if (page == null) {
-                stringResource(R.string.replay_share_summary_description)
-            } else {
-                stringResource(R.string.replay_share_card_description)
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        // Header row with title + free close action (never cancels background export)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.Top,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.share_my_replay),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.W800,
+                    color = MaterialTheme.colorScheme.onBackground,
+                )
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    text = if (page == null) {
+                        stringResource(R.string.replay_share_summary_description)
+                    } else {
+                        stringResource(R.string.replay_share_card_description)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TextButton(onClick = onDismiss) {
+                Text(
+                    text = stringResource(R.string.done),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+        Spacer(Modifier.height(14.dp))
+
+        // Segmented Photo / Video mode selector
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f))
+                .padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            listOf(
+                0 to stringResource(R.string.replay_share_format_photo),
+                1 to stringResource(R.string.replay_share_format_video),
+            ).forEach { (tabIndex, tabLabel) ->
+                val active = selectedFormat == tabIndex
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(
+                            if (active) MaterialTheme.colorScheme.surface
+                            else Color.Transparent,
+                        )
+                        .clickable {
+                            if (selectedFormat != tabIndex) {
+                                haptics.play(Haptic.Tick)
+                                selectedFormat = tabIndex
+                            }
+                        }
+                        .padding(vertical = 9.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = tabLabel,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+                        color = if (active) MaterialTheme.colorScheme.onSurface
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(16.dp))
 
-        // Small enough that the row of apps under it is on screen with it. A
-        // preview that pushes the share targets below the fold is a preview
-        // nobody scrolls past, and the targets are the point of the sheet.
+        // Refined 9:16 preview card with subtle frame
         Box(
             Modifier
-                .fillMaxWidth(0.42f)
+                .fillMaxWidth(0.46f)
                 .align(Alignment.CenterHorizontally)
                 .aspectRatio(9f / 16f)
-                .clip(RoundedCornerShape(18.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+                .clip(RoundedCornerShape(20.dp))
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(20.dp)),
             contentAlignment = Alignment.Center,
         ) {
             val image = poster
@@ -239,7 +299,7 @@ fun ReplayShareSheet(
                 image != null -> Image(
                     bitmap = image.asImageBitmap(),
                     contentDescription = stringResource(R.string.your_replay),
-                    contentScale = ContentScale.Fit,
+                    contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 failed -> Text(
@@ -247,8 +307,9 @@ fun ReplayShareSheet(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(12.dp),
                 )
-                else -> CircularProgressIndicator()
+                else -> CircularProgressIndicator(strokeWidth = 2.5.dp)
             }
         }
 
@@ -256,7 +317,11 @@ fun ReplayShareSheet(
         if (page == null || page == ReplayStoryPage.SUMMARY) {
             Spacer(Modifier.height(14.dp))
             Row(
-                modifier = Modifier.align(Alignment.CenterHorizontally),
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -264,7 +329,7 @@ fun ReplayShareSheet(
                     val isSelected = theme == selectedTheme
                     Box(
                         modifier = Modifier
-                            .size(if (isSelected) 34.dp else 28.dp)
+                            .size(if (isSelected) 30.dp else 24.dp)
                             .clip(CircleShape)
                             .background(Color(theme.card))
                             .border(
@@ -286,148 +351,182 @@ fun ReplayShareSheet(
             }
         }
 
-        Spacer(Modifier.height(20.dp))
+        Spacer(Modifier.height(18.dp))
 
-        // Disabled rather than hidden while the poster renders: buttons that
-        // appear a second after the sheet does are buttons that get tapped at
-        // exactly the moment they move.
-        val ready = poster != null && !exporting
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            ShareAction(
-                label = if (saved) stringResource(R.string.saved) else stringResource(R.string.save),
-                icon = Icons.Rounded.Download,
-                accent = false,
-                enabled = ready && !saved,
-                modifier = Modifier.weight(1f),
-            ) {
-                val image = poster ?: return@ShareAction
-                scope.launch {
-                    saved = saveToGallery(context, image, summary.label)
-                    if (saved) haptics.play(Haptic.SnapDetent)
-                }
-            }
-            ShareAction(
-                label = stringResource(R.string.share),
-                icon = Icons.Rounded.IosShare,
-                accent = true,
-                enabled = ready,
-                modifier = Modifier.weight(1f),
-            ) {
-                val image = poster ?: return@ShareAction
-                scope.launch {
-                    val uri = cacheForSharing(context, image) ?: return@launch
-                    context.startActivity(
-                        Intent.createChooser(sendIntent(uri), uiResources.getString(R.string.share_your_replay)),
-                    )
-                    onDismiss()
-                }
-            }
-        }
-        Spacer(Modifier.height(12.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.16f))
-                    .border(
-                        width = 1.5.dp,
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = RoundedCornerShape(12.dp),
-                    )
-                    .padding(vertical = 8.dp, horizontal = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = stringResource(R.string.replay_export_fps_30_fixed),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.W700,
-                    color = MaterialTheme.colorScheme.primary,
-                    maxLines = 1,
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(
-                        if (includeAudioInVideo) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
-                        else MaterialTheme.colorScheme.surfaceVariant,
-                    )
-                    .border(
-                        width = 1.dp,
-                        color = if (includeAudioInVideo) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
-                        shape = RoundedCornerShape(12.dp),
-                    )
-                    .clickable(enabled = !exporting) {
-                        includeAudioInVideo = !includeAudioInVideo
-                        haptics.play(if (includeAudioInVideo) Haptic.ToggleOn else Haptic.ToggleOff)
-                    }
-                    .padding(vertical = 8.dp, horizontal = 12.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    text = if (includeAudioInVideo) "♪ ON" else "♪ OFF",
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.W800,
-                    color = if (includeAudioInVideo) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-        ShareAction(
-            label = stringResource(R.string.replay2_share_video),
-            icon = Icons.Rounded.Videocam,
-            accent = true,
-            enabled = !exporting,
-            modifier = Modifier.fillMaxWidth(),
-        ) { shareVideo(withSummary = false) }
-        Spacer(Modifier.height(8.dp))
-        ShareAction(
-            label = stringResource(R.string.save) + " · " + stringResource(R.string.replay2_share_video),
-            icon = Icons.Rounded.Download,
-            accent = false,
-            enabled = !exporting && !videoSaved,
-            saved = videoSaved,
-            savedLabel = stringResource(R.string.saved),
-            modifier = Modifier.fillMaxWidth(),
-        ) { saveVideo() }
-        Spacer(Modifier.height(8.dp))
-        ShareAction(
-            label = stringResource(R.string.replay2_share_both),
-            icon = Icons.Rounded.IosShare,
-            accent = false,
-            enabled = !exporting,
-            modifier = Modifier.fillMaxWidth(),
-        ) { shareVideo(withSummary = true) }
+        // Live background export progress card (visible across both tabs while exporting)
         if (exporting) {
-            Spacer(Modifier.height(12.dp))
             val stageText = when {
                 exportProgress < 12 -> stringResource(R.string.replay_export_stage_audio)
                 exportProgress < 95 -> stringResource(R.string.replay_export_stage_video, REPLAY_EXPORT_FPS)
                 else -> stringResource(R.string.replay_export_stage_mux)
             }
-            LinearProgressIndicator(progress = { exportProgress / 100f }, modifier = Modifier.fillMaxWidth())
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = "$stageText · " + stringResource(R.string.replay2_video_progress, exportProgress),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall,
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = stringResource(R.string.replay_export_background_hint),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.labelSmall,
-            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f))
+                    .border(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f), RoundedCornerShape(16.dp))
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stageText,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = stringResource(R.string.replay2_video_progress, exportProgress),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                LinearProgressIndicator(
+                    progress = { (exportProgress / 100f).coerceIn(0f, 1f) },
+                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+                )
+                Text(
+                    text = stringResource(R.string.replay_export_background_hint),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+        }
+
+        if (selectedFormat == 0) {
+            // Photo actions
+            val ready = poster != null
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                ShareAction(
+                    label = if (saved) stringResource(R.string.saved) else stringResource(R.string.save),
+                    icon = Icons.Rounded.Download,
+                    accent = false,
+                    enabled = ready && !saved,
+                    saved = saved,
+                    savedLabel = stringResource(R.string.saved),
+                    modifier = Modifier.weight(1f),
+                ) {
+                    val image = poster ?: return@ShareAction
+                    scope.launch {
+                        saved = saveToGallery(context, image, summary.label)
+                        if (saved) haptics.play(Haptic.SnapDetent)
+                    }
+                }
+                ShareAction(
+                    label = stringResource(R.string.share),
+                    icon = Icons.Rounded.IosShare,
+                    accent = true,
+                    enabled = ready,
+                    modifier = Modifier.weight(1f),
+                ) {
+                    val image = poster ?: return@ShareAction
+                    scope.launch {
+                        val uri = cacheForSharing(context, image) ?: return@launch
+                        context.startActivity(
+                            Intent.createChooser(sendIntent(uri), uiResources.getString(R.string.share_your_replay)),
+                        )
+                        onDismiss()
+                    }
+                }
+            }
+        } else {
+            // Video options & background export actions
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                        .border(
+                            width = 1.dp,
+                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                            shape = RoundedCornerShape(12.dp),
+                        )
+                        .padding(vertical = 9.dp, horizontal = 10.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.replay_export_fps_30_fixed),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.W700,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(
+                            if (includeAudioInVideo) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                            else MaterialTheme.colorScheme.surfaceVariant,
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = if (includeAudioInVideo) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+                            else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                            shape = RoundedCornerShape(12.dp),
+                        )
+                        .clickable(enabled = !exporting) {
+                            includeAudioInVideo = !includeAudioInVideo
+                            haptics.play(if (includeAudioInVideo) Haptic.ToggleOn else Haptic.ToggleOff)
+                        }
+                        .padding(vertical = 9.dp, horizontal = 14.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = if (includeAudioInVideo) "♪ ON" else "♪ OFF",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.W800,
+                        color = if (includeAudioInVideo) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            ShareAction(
+                label = stringResource(R.string.replay2_share_video),
+                icon = Icons.Rounded.Videocam,
+                accent = true,
+                enabled = !exporting,
+                modifier = Modifier.fillMaxWidth(),
+            ) { shareVideo(withSummary = false) }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ShareAction(
+                    label = stringResource(R.string.save),
+                    icon = Icons.Rounded.Download,
+                    accent = false,
+                    enabled = !exporting && !videoSaved,
+                    saved = videoSaved,
+                    savedLabel = stringResource(R.string.saved),
+                    modifier = Modifier.weight(1f),
+                ) { saveVideo() }
+                ShareAction(
+                    label = stringResource(R.string.replay2_share_both),
+                    icon = Icons.Rounded.IosShare,
+                    accent = false,
+                    enabled = !exporting,
+                    modifier = Modifier.weight(1f),
+                ) { shareVideo(withSummary = true) }
+            }
         }
         if (exportFailed) {
-            Text(stringResource(R.string.replay2_video_failure),
-                color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.replay2_video_failure),
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
     }
 }

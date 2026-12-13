@@ -1794,4 +1794,19 @@
     <string name="aui2_command_panel_title">Pasek poleceń Intelligence</string>
     <string name="aui2_command_panel_note">Wysyłaj polecenia naturalnym językiem bezpośrednio do narzędzi offline AUI 2.0.</string>
     <string name="aui2_command_panel_open">Otwórz</string>
+
+    <string name="compact_home_recommendations">Rekomendacje</string>
+    <string name="compact_home_trending_top_artists">Trendy według top artystów</string>
+    <string name="replay_intro_monthly_title">TWÓJ MIESIĄC\nW MUZYCE</string>
+    <string name="replay_intro_monthly_subtitle">Twoje prawdziwe odtworzenia, ulubieni artyści i utwory tego miesiąca.</string>
+    <string name="replay_intro_yearly_title">TWÓJ ROK\nW MUZYCE</string>
+    <string name="replay_intro_yearly_subtitle">Podsumowanie utworów, artystów i chwil, które zdefiniowały Twój rok.</string>
+    <string name="replay_intro_all_time_title">REPLAY\nWSZECH CZASÓW</string>
+    <string name="replay_intro_all_time_subtitle">Twoja pełna historia słuchania, w 100% lokalnie na urządzeniu.</string>
+    <string name="replay_share_format_photo">Zdjęcie</string>
+    <string name="replay_share_format_video">Wideo</string>
+    <string name="replay_share_photo_action">Udostępnij zdjęcie</string>
+    <string name="replay_share_video_action">Udostępnij wideo</string>
+    <string name="listen_together_standby_badge">Oczekiwanie · Utwórz pokój, aby połączyć</string>
+    <string name="listen_together_live_synced">Na żywo · Zsynchronizowano</string>
 </resources>

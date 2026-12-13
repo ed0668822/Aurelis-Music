@@ -411,6 +411,10 @@ fun ListenTogetherScreen(
     ) {
         if (!state.inParty) {
             SettingsPageTitle(stringResource(R.string.listen_together))
+            Box(modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)) {
+                JamLiveStatusPill(state)
+            }
+            Spacer(Modifier.height(6.dp))
             if (!isOnline) {
                 CompactOfflineBanner(message = stringResource(R.string.compact_offline_banner))
                 Spacer(Modifier.height(12.dp))
@@ -907,19 +911,25 @@ private fun InAParty(
 
 @Composable
 private fun JamLiveStatusPill(state: ListenTogether.State) {
-    val isLive = state.connection == ListenTogether.Connection.LIVE && state.clockSynced
-    val pillColor = if (isLive) AurelisSuccessGreen else AurelisWarningAmber
-    val label = if (isLive) {
-        stringResource(R.string.listen_together_live_badge, state.roundTripMs)
-    } else {
-        connectionLine(state)
+    val isStandby = !state.inParty
+    val isLive = state.inParty && state.connection == ListenTogether.Connection.LIVE && state.clockSynced
+    val pillColor = when {
+        isStandby -> MaterialTheme.colorScheme.onSurfaceVariant
+        isLive -> AurelisSuccessGreen
+        else -> AurelisWarningAmber
+    }
+    val label = when {
+        isStandby -> stringResource(R.string.listen_together_standby_badge)
+        isLive && state.roundTripMs > 0L -> stringResource(R.string.listen_together_live_badge, state.roundTripMs)
+        isLive -> stringResource(R.string.listen_together_live_synced)
+        else -> connectionLine(state)
     }
 
     Row(
         modifier = Modifier
             .clip(RoundedCornerShape(percent = 50))
-            .background(pillColor.copy(alpha = 0.14f))
-            .border(1.dp, pillColor.copy(alpha = 0.35f), RoundedCornerShape(percent = 50))
+            .background(pillColor.copy(alpha = if (isStandby) 0.10f else 0.14f))
+            .border(1.dp, pillColor.copy(alpha = if (isStandby) 0.24f else 0.35f), RoundedCornerShape(percent = 50))
             .padding(horizontal = 10.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1436,12 +1446,14 @@ private fun PartyOptionsSheetContent(
 /** One line saying whether this device is actually keeping up, and how well. */
 @Composable
 private fun connectionLine(state: ListenTogether.State): String = when {
+    !state.inParty -> stringResource(R.string.listen_together_standby_badge)
     state.connection != ListenTogether.Connection.LIVE ->
         stringResource(R.string.listen_together_reconnecting)
     // Live, but the clock has not been measured yet — so the position above is
     // the server's last word on it rather than this device's own reckoning, and
     // saying so is more use than a spinner.
     !state.clockSynced -> stringResource(R.string.listen_together_syncing_clock)
+    state.roundTripMs <= 0L -> stringResource(R.string.listen_together_live_synced)
     else -> stringResource(R.string.listen_together_in_sync, state.roundTripMs)
 }
 
