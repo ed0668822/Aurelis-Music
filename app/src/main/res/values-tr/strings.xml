@@ -1705,7 +1705,7 @@
     <string name="replay_intro_yearly_title">BU YILIN\nMÜZİK ÖZETİ</string>
     <string name="replay_intro_yearly_subtitle">Yılına damga vuran şarkılara, sanatçılara ve anlara göz at.</string>
     <string name="replay_intro_all_time_title">TÜM ZAMANLAR\nREPLAY</string>
-    <string name="replay_intro_all_time_subtitle">Cihazında %100 yerel olarak oluşturulan tüm gerçek dinleme geçmişin.</string>
+    <string name="replay_intro_all_time_subtitle" formatted="false">Cihazında %100 yerel olarak oluşturulan tüm gerçek dinleme geçmişin.</string>
     <string name="replay_share_format_photo">Fotoğraf</string>
     <string name="replay_share_format_video">Video</string>
     <string name="replay_share_photo_action">Fotoğrafı paylaş</string>
