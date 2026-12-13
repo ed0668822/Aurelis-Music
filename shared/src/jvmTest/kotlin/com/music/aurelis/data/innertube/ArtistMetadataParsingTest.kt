@@ -151,9 +151,9 @@ class ArtistMetadataParsingTest {
         assertEquals("Aurora, Guest Vocal", song.artist)
         assertEquals("UC_AURORA", song.artistId)
         assertEquals("1:05:10", song.durationText)
-        assertEquals(2, song.artists.size)
+        assertEquals(1, song.artists.size)
         assertEquals("Aurora", song.artists[0].name)
-        assertEquals("Guest Vocal", song.artists[1].name)
+        assertEquals("UC_AURORA", song.artists[0].browseId)
     }
 
     @Test

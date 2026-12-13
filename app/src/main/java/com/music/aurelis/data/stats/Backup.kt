@@ -83,7 +83,7 @@ object Backup {
         val sha256Hex: String,
     )
 
-    private fun buildBackupFile(): BackupFile {
+    private suspend fun buildBackupFile(): BackupFile {
         val buckets = ListeningStats.exportAll()
         val device = listOfNotNull(
             Build.MANUFACTURER?.takeIf { it.isNotBlank() },
