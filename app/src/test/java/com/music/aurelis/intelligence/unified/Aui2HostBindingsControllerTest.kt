@@ -3,6 +3,7 @@
 
 package com.music.aurelis.intelligence.unified
 
+import com.music.aurelis.data.model.SearchFilter
 import com.music.aurelis.playback.EqCurve
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.advanceUntilIdle
@@ -53,6 +54,35 @@ class Aui2HostBindingsControllerTest {
         Aui2HostBindingsController.clearSearchBinding()
         val afterClear = Aui2ToolExecutor.execute(decisionOnline)
         assertFalse(afterClear.executed)
+    }
+
+    @Test
+    fun searchBindingWithFiltersMapsScopeToSearchFilterAndPropagatesFilters() = runTest {
+        var capturedFilter: SearchFilter? = null
+        var capturedFilters: Map<String, String> = emptyMap()
+        var capturedLocal = true
+
+        Aui2HostBindingsController.registerSearchBindingWithFilters(this) { _, localOnly, filter, filters ->
+            capturedLocal = localOnly
+            capturedFilter = filter
+            capturedFilters = filters
+        }
+
+        val decision = Aui2RouteDecision(
+            call = Aui2ToolCall.MusicSearch(
+                query = "Radiohead",
+                scope = SearchScope.ARTISTS,
+                filters = mapOf("era" to "90s"),
+            ),
+            path = UnifiedExecutionPath.DETERMINISTIC_RULES,
+            latencyMs = 0.1,
+        )
+        val res = Aui2ToolExecutor.execute(decision)
+        advanceUntilIdle()
+        assertTrue(res.executed)
+        assertFalse(capturedLocal)
+        assertEquals(SearchFilter.ARTISTS, capturedFilter)
+        assertEquals(mapOf("era" to "90s"), capturedFilters)
     }
 
     @Test

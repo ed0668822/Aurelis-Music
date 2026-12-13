@@ -70,7 +70,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.aurelis.R
+import com.music.aurelis.data.LocalSearchEngine
+import com.music.aurelis.data.settings.SearchHistory
 import com.music.aurelis.intelligence.IntelligenceFeedRanker
+import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.intelligence.unified.Aui2SurfaceCoordinator
 import com.music.aurelis.data.model.BrowseItem
 import com.music.aurelis.data.model.BrowseType
@@ -172,14 +175,29 @@ fun CompactSearchScreen(
         null
     }
     val publishedAiRecs by Aui2SurfaceCoordinator.searchRecommendations.collectAsStateWithLifecycle()
+    val preferredArtists by Aui2SurfaceCoordinator.preferredArtists.collectAsStateWithLifecycle()
+    val localHistory by SearchHistory.localRecent.collectAsStateWithLifecycle()
+    val intelligenceSnapshot by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
     val effectiveAiRecs = remember(aiRecommendedSongs, publishedAiRecs) {
         aiRecommendedSongs.ifEmpty { publishedAiRecs }
     }
-    val refinedSuggestions = remember(query, suggestions, effectiveAiRecs) {
+    val localAiRecs = remember(effectiveAiRecs, libraryResults) {
+        LocalSearchEngine.strictlyLocalSuggestions(effectiveAiRecs, libraryResults)
+    }
+    val localSectioned = remember(query, libraryResults, intelligenceSnapshot, searchSource) {
+        if (searchSource == SearchSource.LIBRARY && query.isNotBlank()) {
+            LocalSearchEngine.search(query, libraryResults, intelligenceSnapshot)
+        } else {
+            null
+        }
+    }
+    val refinedSuggestions = remember(query, suggestions, effectiveAiRecs, preferredArtists) {
+        val mergedArtists = HashSet<String>(preferredArtists)
+        effectiveAiRecs.forEach { if (it.artist.isNotBlank()) mergedArtists += it.artist }
         IntelligenceFeedRanker.refineSearchSuggestions(
             query = query,
             rawSuggestions = suggestions,
-            preferredArtists = effectiveAiRecs.mapNotNullTo(HashSet()) { it.artist.takeIf(String::isNotBlank) },
+            preferredArtists = mergedArtists,
         )
     }
     var searchFocused by remember { mutableStateOf(false) }
@@ -291,6 +309,9 @@ fun CompactSearchScreen(
                             keyboardActions = KeyboardActions(
                                 onSearch = {
                                     keyboard?.hide()
+                                    if (searchSource == SearchSource.LIBRARY && query.isNotBlank()) {
+                                        SearchHistory.recordLocalQuery(query)
+                                    }
                                     onSubmit()
                                 },
                             ),
@@ -446,6 +467,146 @@ fun CompactSearchScreen(
                         }
                     }
                 }
+            } else if (searchSource == SearchSource.LIBRARY) {
+                if (localHistory.isNotEmpty()) {
+                    item(key = "search:local_history_header") {
+                        CompactSectionHeader(
+                            title = stringResource(R.string.compact_search_local_recent),
+                            actionLabel = stringResource(R.string.clear),
+                            onActionClick = { SearchHistory.clearLocalQueries() },
+                            modifier = Modifier.padding(top = CompactSpacing.GutterSm, bottom = CompactSpacing.GutterXs),
+                        )
+                    }
+                    item(key = "search:local_history_row") {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+                            horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
+                            modifier = Modifier.testTag("search_local_history_row"),
+                        ) {
+                            itemsIndexed(
+                                items = localHistory.take(12),
+                                key = { index, term -> "search:loc_hist:$index:$term" },
+                            ) { _, term ->
+                                Row(
+                                    modifier = Modifier
+                                        .heightIn(min = 36.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.surface)
+                                        .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                                        .clickable { onQueryChange(term) }
+                                        .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.History,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(16.dp),
+                                    )
+                                    Text(
+                                        text = term,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Icon(
+                                        imageVector = Icons.Rounded.Close,
+                                        contentDescription = stringResource(R.string.recent_search_remove, term),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier
+                                            .size(16.dp)
+                                            .clickable { SearchHistory.removeLocalQuery(term) },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (localAiRecs.isNotEmpty()) {
+                    item(key = "search:local_ai_recs") {
+                        val isCurrentRow = remember(localAiRecs, currentSong) {
+                            playingRowMatcher(localAiRecs, currentSong)
+                        }
+                        Column(
+                            modifier = Modifier.padding(top = CompactSpacing.GutterLg),
+                            verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = CompactSpacing.PageMargin),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = AccentRed,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                                Text(
+                                    text = stringResource(R.string.compact_search_local_ai_picks),
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onBackground,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                localAiRecs.forEachIndexed { index, song ->
+                                    val active = isCurrentRow(song)
+                                    CompactTrackRow(
+                                        song = song,
+                                        isCurrent = active,
+                                        isPlaying = active && isPlaying,
+                                        onClick = { onLibrarySongClick(localAiRecs, index) },
+                                        onMoreClick = { onSongLongPress(song) },
+                                    )
+                                    if (index < localAiRecs.lastIndex) {
+                                        CompactHairlineDivider(startInset = CompactSpacing.TrackDividerInset)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item(key = "search:local_moods") {
+                    Column(
+                        modifier = Modifier.padding(top = CompactSpacing.GutterLg),
+                        verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
+                    ) {
+                        CompactSectionHeader(title = stringResource(R.string.compact_search_local_moods))
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+                            horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
+                        ) {
+                            items(LocalSearchEngine.QUICK_LOCAL_MOODS, key = { "local_mood:$it" }) { mood ->
+                                Box(
+                                    modifier = Modifier
+                                        .clip(CompactShapes.Pill)
+                                        .background(MaterialTheme.colorScheme.surface)
+                                        .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Pill)
+                                        .clickable {
+                                            SearchHistory.recordLocalQuery(mood)
+                                            onQueryChange(mood)
+                                        }
+                                        .padding(horizontal = 14.dp, vertical = 9.dp),
+                                ) {
+                                    Text(
+                                        text = mood,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = MaterialTheme.colorScheme.onSurface,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
             } else if (history.isNotEmpty()) {
                 item(key = "search:history_compact_strip") {
                     Column(
@@ -474,7 +635,13 @@ fun CompactSearchScreen(
                                         .background(MaterialTheme.colorScheme.surface)
                                         .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
                                         .combinedClickable(
-                                            onClick = { onHistoryClick(entity) },
+                                            onClick = {
+                                                if (entity.id.startsWith("q:")) {
+                                                    onSuggestionClick(entity.title)
+                                                } else {
+                                                    onHistoryClick(entity)
+                                                }
+                                            },
                                             onLongClick = { onHistoryRemove(entity) },
                                         )
                                         .padding(start = 5.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
@@ -516,8 +683,8 @@ fun CompactSearchScreen(
                 }
             }
 
-            // AI Recommended Songs for Blank Search State
-            if (effectiveAiRecs.isNotEmpty() && searchSource != SearchSource.ADDONS) {
+            // AI Recommended Songs for Blank Search State (Catalogue only)
+            if (effectiveAiRecs.isNotEmpty() && searchSource == SearchSource.YOUTUBE) {
                 item(key = "search:ai_recommendations_section") {
                     val isCurrentRow = remember(effectiveAiRecs, currentSong) {
                         playingRowMatcher(effectiveAiRecs, currentSong)
@@ -571,8 +738,8 @@ fun CompactSearchScreen(
                 }
             }
 
-            // Browse Categories 2-Column 16:10 Grid
-            item(key = "search:categories_section") {
+            // Browse Categories 2-Column 16:10 Grid (Catalogue only)
+            if (searchSource == SearchSource.YOUTUBE) item(key = "search:categories_section") {
                 Column(
                     modifier = Modifier.padding(top = CompactSpacing.GutterLg),
                     verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
@@ -616,29 +783,139 @@ fun CompactSearchScreen(
             // Active query state by selected SearchSource
             when (searchSource) {
                 SearchSource.LIBRARY -> {
-                    if (libraryResults.isEmpty()) {
+                    val sectioned = localSectioned
+                    val displaySongs = sectioned?.songs?.ifEmpty { libraryResults } ?: libraryResults
+                    if (displaySongs.isEmpty() && (sectioned == null || sectioned.isEmpty)) {
                         item(key = "search:lib_empty") {
                             CompactEmptyCard(
                                 title = stringResource(R.string.compact_search_no_results, query),
                             )
                         }
                     } else {
-                        val isCurrentRow = playingRowMatcher(libraryResults, currentSong)
-                        itemsIndexed(
-                            items = libraryResults,
-                            key = { index, song -> "search:lib:${song.videoId}:$index" },
-                        ) { index, song ->
-                            val isCurrent = isCurrentRow(song)
-                            Column {
-                                CompactTrackRow(
-                                    song = song,
-                                    isCurrent = isCurrent,
-                                    isPlaying = isCurrent && isPlaying,
-                                    onClick = { onLibrarySongClick(libraryResults, index) },
-                                    onMoreClick = { onSongLongPress(song) },
+                        if (sectioned != null && sectioned.suggestions.isNotEmpty()) {
+                            item(key = "search:lib_suggestions") {
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+                                    horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
+                                    modifier = Modifier.padding(bottom = CompactSpacing.GutterSm),
+                                ) {
+                                    items(sectioned.suggestions, key = { "lib_sug:$it" }) { suggestion ->
+                                        Box(
+                                            modifier = Modifier
+                                                .clip(CompactShapes.Pill)
+                                                .background(MaterialTheme.colorScheme.surface)
+                                                .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Pill)
+                                                .clickable {
+                                                    SearchHistory.recordLocalQuery(suggestion)
+                                                    onQueryChange(suggestion)
+                                                }
+                                                .padding(horizontal = 12.dp, vertical = 7.dp),
+                                        ) {
+                                            Text(
+                                                text = suggestion,
+                                                style = MaterialTheme.typography.labelMedium,
+                                                color = MaterialTheme.colorScheme.onSurface,
+                                                maxLines = 1,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (sectioned != null && sectioned.artists.isNotEmpty()) {
+                            item(key = "search:lib_artists_hdr") {
+                                CompactSectionHeader(
+                                    title = stringResource(R.string.compact_search_local_artists),
+                                    modifier = Modifier.padding(top = CompactSpacing.GutterXs, bottom = CompactSpacing.GutterXs),
                                 )
-                                if (index < libraryResults.lastIndex) {
-                                    CompactHairlineDivider(startInset = CompactSpacing.TrackDividerInset)
+                            }
+                            itemsIndexed(
+                                items = sectioned.artists,
+                                key = { index, grp -> "search:lib_art:${grp.browseId}:$index" },
+                            ) { index, grp ->
+                                Column {
+                                    CompactBrowseResultRow(
+                                        item = BrowseItem(
+                                            browseId = grp.browseId,
+                                            title = grp.title,
+                                            subtitle = stringResource(R.string.compact_entity_artist),
+                                            thumbnailUrl = grp.thumbnailUrl,
+                                            type = BrowseType.ARTIST,
+                                        ),
+                                        onClick = {
+                                            SearchHistory.recordLocalQuery(grp.title)
+                                            onQueryChange(grp.title)
+                                        },
+                                        onLongPress = {},
+                                    )
+                                    if (index < sectioned.artists.lastIndex) {
+                                        CompactHairlineDivider(startInset = CompactSpacing.TrackDividerInset)
+                                    }
+                                }
+                            }
+                        }
+                        if (sectioned != null && sectioned.albums.isNotEmpty()) {
+                            item(key = "search:lib_albums_hdr") {
+                                CompactSectionHeader(
+                                    title = stringResource(R.string.compact_search_local_albums),
+                                    modifier = Modifier.padding(top = CompactSpacing.GutterMd, bottom = CompactSpacing.GutterXs),
+                                )
+                            }
+                            itemsIndexed(
+                                items = sectioned.albums,
+                                key = { index, grp -> "search:lib_alb:${grp.browseId}:$index" },
+                            ) { index, grp ->
+                                Column {
+                                    CompactBrowseResultRow(
+                                        item = BrowseItem(
+                                            browseId = grp.browseId,
+                                            title = grp.title,
+                                            subtitle = listOfNotNull(
+                                                stringResource(R.string.compact_entity_album),
+                                                grp.subtitle.takeIf(String::isNotBlank),
+                                            ).joinToString(" · "),
+                                            thumbnailUrl = grp.thumbnailUrl,
+                                            type = BrowseType.ALBUM,
+                                        ),
+                                        onClick = {
+                                            SearchHistory.recordLocalQuery(grp.title)
+                                            onQueryChange(grp.title)
+                                        },
+                                        onLongPress = {},
+                                    )
+                                    if (index < sectioned.albums.lastIndex) {
+                                        CompactHairlineDivider(startInset = CompactSpacing.TrackDividerInset)
+                                    }
+                                }
+                            }
+                        }
+                        if (displaySongs.isNotEmpty()) {
+                            item(key = "search:lib_songs_hdr") {
+                                CompactSectionHeader(
+                                    title = stringResource(R.string.compact_search_local_songs),
+                                    modifier = Modifier.padding(top = CompactSpacing.GutterMd, bottom = CompactSpacing.GutterXs),
+                                )
+                            }
+                            val isCurrentRow = playingRowMatcher(displaySongs, currentSong)
+                            itemsIndexed(
+                                items = displaySongs,
+                                key = { index, song -> "search:lib:${song.videoId}:$index" },
+                            ) { index, song ->
+                                val isCurrent = isCurrentRow(song)
+                                Column {
+                                    CompactTrackRow(
+                                        song = song,
+                                        isCurrent = isCurrent,
+                                        isPlaying = isCurrent && isPlaying,
+                                        onClick = {
+                                            SearchHistory.recordLocalQuery(query)
+                                            onLibrarySongClick(displaySongs, index)
+                                        },
+                                        onMoreClick = { onSongLongPress(song) },
+                                    )
+                                    if (index < displaySongs.lastIndex) {
+                                        CompactHairlineDivider(startInset = CompactSpacing.TrackDividerInset)
+                                    }
                                 }
                             }
                         }
@@ -895,20 +1172,57 @@ fun CompactSearchScreen(
                                         }
                                     }
                                     val isCurrentRow = playingRowMatcher(trackList, currentSong)
-                                    itemsIndexed(
-                                        items = rows,
-                                        key = { index, res -> "search:res:$index:${res.hashCode()}" },
-                                    ) { index, res ->
-                                        when (res) {
-                                            is SearchResult.TopTrack -> {
+                                    if (filter == SearchFilter.ALL) {
+                                        val topTrack = rows.filterIsInstance<SearchResult.TopTrack>().firstOrNull()
+                                        val songsSection = rows.filterIsInstance<SearchResult.Track>()
+                                        val artistsSection = rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.ARTIST }
+                                        val albumsSection = rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.ALBUM }
+                                        val playlistsSection = rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.PLAYLIST || it.item.type == BrowseType.OTHER }
+
+                                        if (topTrack != null) {
+                                            item(key = "search:all:top:${topTrack.song.videoId}") {
                                                 CompactTopResultCard(
-                                                    song = res.song,
-                                                    onPlay = { onTopResultPlay(res.song) },
-                                                    onAddToPlaylist = { onTopResultPlaylist(res.song) },
-                                                    onLongPress = { onSongLongPress(res.song) },
+                                                    song = topTrack.song,
+                                                    onPlay = { onTopResultPlay(topTrack.song) },
+                                                    onAddToPlaylist = { onTopResultPlaylist(topTrack.song) },
+                                                    onLongPress = { onSongLongPress(topTrack.song) },
                                                 )
                                             }
-                                            is SearchResult.Track -> {
+                                        }
+                                        if (artistsSection.isNotEmpty() && rows.firstOrNull() is SearchResult.Browse && (rows.first() as SearchResult.Browse).item.type == BrowseType.ARTIST) {
+                                            item(key = "search:all:artists_hdr_top") {
+                                                CompactSectionHeader(
+                                                    title = stringResource(R.string.compact_search_filter_artists),
+                                                    modifier = Modifier.padding(top = CompactSpacing.GutterSm, bottom = CompactSpacing.GutterXs),
+                                                )
+                                            }
+                                            itemsIndexed(
+                                                items = artistsSection,
+                                                key = { idx, r -> "search:all:art_top:${r.item.browseId}:$idx" },
+                                            ) { idx, res ->
+                                                Column {
+                                                    CompactBrowseResultRow(
+                                                        item = res.item,
+                                                        onClick = { onBrowseClick(res.item) },
+                                                        onLongPress = { onBrowseLongPress(res.item) },
+                                                    )
+                                                    if (idx < artistsSection.lastIndex) {
+                                                        CompactHairlineDivider(startInset = CompactSpacing.TrackDividerInset)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        if (songsSection.isNotEmpty()) {
+                                            item(key = "search:all:songs_hdr") {
+                                                CompactSectionHeader(
+                                                    title = stringResource(R.string.compact_search_filter_songs),
+                                                    modifier = Modifier.padding(top = CompactSpacing.GutterSm, bottom = CompactSpacing.GutterXs),
+                                                )
+                                            }
+                                            itemsIndexed(
+                                                items = songsSection,
+                                                key = { idx, r -> "search:all:song:${r.song.videoId}:$idx" },
+                                            ) { idx, res ->
                                                 val songIdx = trackList.indexOfFirst { it.videoId == res.song.videoId }
                                                 val isCurrent = isCurrentRow(res.song)
                                                 Column {
@@ -919,20 +1233,121 @@ fun CompactSearchScreen(
                                                         onClick = { onSongClick(trackList, songIdx.coerceAtLeast(0)) },
                                                         onMoreClick = { onSongLongPress(res.song) },
                                                     )
-                                                    if (index < rows.lastIndex) {
+                                                    if (idx < songsSection.lastIndex) {
                                                         CompactHairlineDivider(startInset = CompactSpacing.TrackDividerInset)
                                                     }
                                                 }
                                             }
-                                            is SearchResult.Browse -> {
+                                        }
+                                        if (artistsSection.isNotEmpty() && !(rows.firstOrNull() is SearchResult.Browse && (rows.first() as SearchResult.Browse).item.type == BrowseType.ARTIST)) {
+                                            item(key = "search:all:artists_hdr") {
+                                                CompactSectionHeader(
+                                                    title = stringResource(R.string.compact_search_filter_artists),
+                                                    modifier = Modifier.padding(top = CompactSpacing.GutterMd, bottom = CompactSpacing.GutterXs),
+                                                )
+                                            }
+                                            itemsIndexed(
+                                                items = artistsSection,
+                                                key = { idx, r -> "search:all:art:${r.item.browseId}:$idx" },
+                                            ) { idx, res ->
                                                 Column {
                                                     CompactBrowseResultRow(
                                                         item = res.item,
                                                         onClick = { onBrowseClick(res.item) },
                                                         onLongPress = { onBrowseLongPress(res.item) },
                                                     )
-                                                    if (index < rows.lastIndex) {
+                                                    if (idx < artistsSection.lastIndex) {
                                                         CompactHairlineDivider(startInset = CompactSpacing.TrackDividerInset)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        if (albumsSection.isNotEmpty()) {
+                                            item(key = "search:all:albums_hdr") {
+                                                CompactSectionHeader(
+                                                    title = stringResource(R.string.compact_search_filter_albums),
+                                                    modifier = Modifier.padding(top = CompactSpacing.GutterMd, bottom = CompactSpacing.GutterXs),
+                                                )
+                                            }
+                                            itemsIndexed(
+                                                items = albumsSection,
+                                                key = { idx, r -> "search:all:alb:${r.item.browseId}:$idx" },
+                                            ) { idx, res ->
+                                                Column {
+                                                    CompactBrowseResultRow(
+                                                        item = res.item,
+                                                        onClick = { onBrowseClick(res.item) },
+                                                        onLongPress = { onBrowseLongPress(res.item) },
+                                                    )
+                                                    if (idx < albumsSection.lastIndex) {
+                                                        CompactHairlineDivider(startInset = CompactSpacing.TrackDividerInset)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        if (playlistsSection.isNotEmpty()) {
+                                            item(key = "search:all:playlists_hdr") {
+                                                CompactSectionHeader(
+                                                    title = stringResource(R.string.compact_search_filter_playlists),
+                                                    modifier = Modifier.padding(top = CompactSpacing.GutterMd, bottom = CompactSpacing.GutterXs),
+                                                )
+                                            }
+                                            itemsIndexed(
+                                                items = playlistsSection,
+                                                key = { idx, r -> "search:all:pl:${r.item.browseId}:$idx" },
+                                            ) { idx, res ->
+                                                Column {
+                                                    CompactBrowseResultRow(
+                                                        item = res.item,
+                                                        onClick = { onBrowseClick(res.item) },
+                                                        onLongPress = { onBrowseLongPress(res.item) },
+                                                    )
+                                                    if (idx < playlistsSection.lastIndex) {
+                                                        CompactHairlineDivider(startInset = CompactSpacing.TrackDividerInset)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    } else {
+                                        itemsIndexed(
+                                            items = rows,
+                                            key = { index, res -> "search:res:$index:${res.hashCode()}" },
+                                        ) { index, res ->
+                                            when (res) {
+                                                is SearchResult.TopTrack -> {
+                                                    CompactTopResultCard(
+                                                        song = res.song,
+                                                        onPlay = { onTopResultPlay(res.song) },
+                                                        onAddToPlaylist = { onTopResultPlaylist(res.song) },
+                                                        onLongPress = { onSongLongPress(res.song) },
+                                                    )
+                                                }
+                                                is SearchResult.Track -> {
+                                                    val songIdx = trackList.indexOfFirst { it.videoId == res.song.videoId }
+                                                    val isCurrent = isCurrentRow(res.song)
+                                                    Column {
+                                                        CompactTrackRow(
+                                                            song = res.song,
+                                                            isCurrent = isCurrent,
+                                                            isPlaying = isCurrent && isPlaying,
+                                                            onClick = { onSongClick(trackList, songIdx.coerceAtLeast(0)) },
+                                                            onMoreClick = { onSongLongPress(res.song) },
+                                                        )
+                                                        if (index < rows.lastIndex) {
+                                                            CompactHairlineDivider(startInset = CompactSpacing.TrackDividerInset)
+                                                        }
+                                                    }
+                                                }
+                                                is SearchResult.Browse -> {
+                                                    Column {
+                                                        CompactBrowseResultRow(
+                                                            item = res.item,
+                                                            onClick = { onBrowseClick(res.item) },
+                                                            onLongPress = { onBrowseLongPress(res.item) },
+                                                        )
+                                                        if (index < rows.lastIndex) {
+                                                            CompactHairlineDivider(startInset = CompactSpacing.TrackDividerInset)
+                                                        }
                                                     }
                                                 }
                                             }
@@ -1100,16 +1515,25 @@ private fun CompactBrowseResultRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            if (item.subtitle.isNotBlank()) {
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    text = item.subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            val entityLabel = when (item.type) {
+                BrowseType.ARTIST -> stringResource(R.string.compact_entity_artist)
+                BrowseType.ALBUM -> stringResource(R.string.compact_entity_album)
+                BrowseType.PLAYLIST -> stringResource(R.string.compact_entity_playlist)
+                BrowseType.OTHER -> stringResource(R.string.compact_entity_track)
             }
+            val displaySubtitle = when {
+                item.subtitle.isBlank() -> entityLabel
+                item.subtitle.startsWith(entityLabel, ignoreCase = true) -> item.subtitle
+                else -> "$entityLabel · ${item.subtitle}"
+            }
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = displaySubtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
         Icon(
             imageVector = Icons.Rounded.ChevronRight,
