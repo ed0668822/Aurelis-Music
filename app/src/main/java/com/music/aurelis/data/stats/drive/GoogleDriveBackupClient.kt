@@ -3,13 +3,21 @@
 package com.music.aurelis.data.stats.drive
 
 import com.music.aurelis.data.stats.BackupEncryption
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.add
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.UUID
@@ -60,12 +68,13 @@ class GoogleDriveBackupClient(
         httpClient.newCall(request).execute().use { response ->
             if (response.code == 401) throw DriveUnauthorizedException()
             if (!response.isSuccessful) throw IOException("Drive list failed (${response.code})")
-            val root = JSONObject(response.body?.string() ?: "{}")
-            val files = root.optJSONArray("files") ?: return emptyList()
+            val bodyText = response.body.string().ifBlank { "{}" }
+            val root = json.parseToJsonElement(bodyText).jsonObject
+            val files = root["files"]?.jsonArray ?: return emptyList()
             return buildList {
-                for (i in 0 until files.length()) {
-                    val obj = files.optJSONObject(i) ?: continue
-                    val id = obj.optString("id").takeIf { it.isNotBlank() } ?: continue
+                for (element in files) {
+                    val obj = element as? JsonObject ?: continue
+                    val id = obj["id"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() } ?: continue
                     add(parseMetadata(obj, id))
                 }
             }
@@ -83,16 +92,19 @@ class GoogleDriveBackupClient(
             throw UnencryptedBackupRejectedException("Refusing to upload unencrypted backup to Google Drive")
         }
         val boundary = "aurelis_${UUID.randomUUID().toString().replace("-", "")}"
-        val metadata = JSONObject().apply {
+        val metadata = buildJsonObject {
             put("name", fileName)
             put("mimeType", "application/octet-stream")
             if (existingFileId.isNullOrBlank()) {
-                put("parents", JSONArray().put("appDataFolder"))
+                put("parents", buildJsonArray { add("appDataFolder") })
             }
             if (appProperties.isNotEmpty()) {
-                val props = JSONObject()
-                appProperties.forEach { (k, v) -> props.put(k, v) }
-                put("appProperties", props)
+                put(
+                    "appProperties",
+                    buildJsonObject {
+                        appProperties.forEach { (k, v) -> put(k, v) }
+                    },
+                )
             }
         }
         val bodyBytes = buildMultipartBody(boundary, metadata.toString(), encryptedBytes)
@@ -121,8 +133,9 @@ class GoogleDriveBackupClient(
         httpClient.newCall(request).execute().use { response ->
             if (response.code == 401) throw DriveUnauthorizedException()
             if (!response.isSuccessful) throw IOException("Drive upload failed (${response.code})")
-            val obj = JSONObject(response.body?.string() ?: "{}")
-            val id = obj.optString("id").takeIf { it.isNotBlank() }
+            val bodyText = response.body.string().ifBlank { "{}" }
+            val obj = json.parseToJsonElement(bodyText).jsonObject
+            val id = obj["id"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
                 ?: existingFileId
                 ?: throw IOException("Drive upload response missing file id")
             return parseMetadata(obj, id)
@@ -141,7 +154,7 @@ class GoogleDriveBackupClient(
         httpClient.newCall(request).execute().use { response ->
             if (response.code == 401) throw DriveUnauthorizedException()
             if (!response.isSuccessful) throw IOException("Drive download failed (${response.code})")
-            val body = response.body ?: throw IOException("Empty Drive backup response")
+            val body = response.body
             val out = ByteArrayOutputStream()
             val buf = ByteArray(8192)
             body.byteStream().use { stream ->
@@ -175,22 +188,21 @@ class GoogleDriveBackupClient(
         return out.toByteArray()
     }
 
-    private fun parseMetadata(obj: JSONObject, id: String): DriveBackupMetadata {
-        val propsObj = obj.optJSONObject("appProperties")
+    private fun parseMetadata(obj: JsonObject, id: String): DriveBackupMetadata {
+        val propsObj = obj["appProperties"] as? JsonObject
         val props = buildMap {
-            if (propsObj != null) {
-                val keys = propsObj.keys()
-                while (keys.hasNext()) {
-                    val key = keys.next()
-                    put(key, propsObj.optString(key))
-                }
+            propsObj?.forEach { (key, value) ->
+                put(key, value.jsonPrimitive.contentOrNull.orEmpty())
             }
         }
+        val sizeStr = obj["size"]?.jsonPrimitive?.contentOrNull
         return DriveBackupMetadata(
             id = id,
-            name = obj.optString("name", DEFAULT_BACKUP_FILENAME),
-            modifiedTime = obj.optString("modifiedTime").takeIf { it.isNotBlank() && it != "null" },
-            sizeBytes = obj.optString("size").toLongOrNull() ?: obj.optLong("size", 0L),
+            name = obj["name"]?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
+                ?: DEFAULT_BACKUP_FILENAME,
+            modifiedTime = obj["modifiedTime"]?.jsonPrimitive?.contentOrNull
+                ?.takeIf { it.isNotBlank() && it != "null" },
+            sizeBytes = sizeStr?.toLongOrNull() ?: 0L,
             appProperties = props,
         )
     }
@@ -200,6 +212,8 @@ class GoogleDriveBackupClient(
         const val DEFAULT_UPLOAD_BASE_URL = "https://www.googleapis.com/upload/drive/v3"
         const val DEFAULT_BACKUP_FILENAME = "aurelis-cloud-backup.aurelisbackup"
         const val MAX_DOWNLOAD_BYTES = 18 * 1024 * 1024
+
+        private val json = Json { ignoreUnknownKeys = true }
 
         private fun defaultClient(): OkHttpClient = OkHttpClient.Builder()
             .callTimeout(45, TimeUnit.SECONDS)
