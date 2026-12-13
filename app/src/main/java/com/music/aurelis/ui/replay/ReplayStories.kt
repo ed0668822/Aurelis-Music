@@ -1257,29 +1257,33 @@ private fun Stage(
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { index ->
             val page = pages[index]
             val description = scene.description(page)
-            val signedOffset = if (motionEnabled) {
-                ((pagerState.currentPage - index) + pagerState.currentPageOffsetFraction).coerceIn(-1f, 1f)
-            } else 0f
-            val absOffset = signedOffset.absoluteValue
             Canvas(
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        // Depth-parallax swipe: the outgoing/incoming card glides a little
-                        // against the pager's own movement, shrinks and softens; no snap.
-                        val scale = 1f - absOffset * 0.05f
+                        // Read inside the layer block, so a swipe only re-runs this block
+                        // and never recomposes the card. A soft slide-and-fade with a tiny
+                        // scale: no 3D rotation and no camera distance, which skewed the
+                        // edges of the card and made the swipe look like it was jumping.
+                        val signedOffset = if (motionEnabled) {
+                            ((pagerState.currentPage - index) + pagerState.currentPageOffsetFraction)
+                                .coerceIn(-1f, 1f)
+                        } else 0f
+                        val absOffset = signedOffset.absoluteValue
+                        val scale = 1f - absOffset * 0.03f
                         scaleX = scale
                         scaleY = scale
-                        translationX = signedOffset * size.width * 0.14f
-                        rotationY = signedOffset * -4f
-                        cameraDistance = 14f * density
-                        alpha = 1f - absOffset * 0.35f
+                        translationX = signedOffset * size.width * 0.10f
+                        alpha = 1f - absOffset * 0.30f
                     }
                     .semantics { contentDescription = description },
             ) {
+                // Every card that is not the settled one waits at the start of its own
+                // timeline, in both swipe directions. Showing a revisited card in its
+                // finished state and then restarting it at zero when the swipe settled
+                // was a visible snap from full to blank.
                 val elapsed = when {
-                    index < current -> page.storyDurationMillis()
-                    index > current -> 0L
+                    index != current -> 0L
                     timerPage != current -> 0L
                     else -> (page.storyDurationMillis() * progress.value).toLong()
                 }

@@ -3817,6 +3817,10 @@ private fun AurelisApp(
                                     replayLandingPage = ReplayStoryPage.INTRO
                                     navigator.push(AppRoute.Replay)
                                 },
+                                onOpenHistory = {
+                                    navigator.push(AppRoute.History)
+                                    viewModel.loadHistory()
+                                },
                                 onPlayFavorites = { songs, label ->
                                     playFrom(songs.shuffled(), 0, QueueSource(label, PlaybackSourceType.HOME))
                                 },
