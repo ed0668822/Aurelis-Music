@@ -3540,10 +3540,6 @@ private fun AurelisApp(
                                     replayLandingPage = ReplayStoryPage.INTRO
                                     navigator.push(AppRoute.Replay)
                                 },
-                                onOpenHistory = {
-                                    navigator.push(AppRoute.History)
-                                    viewModel.loadHistory()
-                                },
                                 onLyricsSources = { showLyricsSources = true },
                                 onTranslationLanguage = { showTranslationLanguage = true },
                                 onSources = { navigator.push(AppRoute.Sources) },
@@ -3734,7 +3730,9 @@ private fun AurelisApp(
                                 onArtistClick = { id, name ->
                                     viewModel.openDetail(id, name, "Artist", null, BrowseType.ARTIST)
                                 },
-                                onAddSuggested = { song -> viewModel.addSuggestedSong(page.browseId, song) },
+                                onAddSuggested = { song ->
+                                    viewModel.addSuggestedSong(page.browseId, song) { showQueueNotice(it) }
+                                },
                                 // Saving is an account action, so it isn't offered to a
                                 // guest at all — same as the like and add-to-playlist rows
                                 // in the track menu.
@@ -4935,7 +4933,7 @@ private fun AurelisApp(
                 onRemoveFromPlaylist = editable?.let {
                     {
                         songActions = null
-                        viewModel.removeFromPlaylist(it.browseId, song)
+                        viewModel.removeFromPlaylist(it.browseId, song) { message -> showQueueNotice(message) }
                     }
                 } ?: detail?.browseId
                     ?.takeIf { !fromPlayer && song.localUri != null && OfflinePlaylists.isOfflinePlaylist(it) }
@@ -5662,7 +5660,7 @@ private fun AurelisApp(
                 onRename = playlist?.let { p ->
                     { name: String ->
                         browseActions = null
-                        viewModel.renamePlaylist(p, name)
+                        viewModel.renamePlaylist(p, name) { showQueueNotice(it) }
                     }
                 } ?: offlineEditable?.let { p ->
                     { name: String ->
@@ -5701,7 +5699,7 @@ private fun AurelisApp(
                 onDelete = playlist?.let { p ->
                     {
                         browseActions = null
-                        viewModel.deletePlaylist(p)
+                        viewModel.deletePlaylist(p) { showQueueNotice(it) }
                     }
                 } ?: offlineEditable?.let { p ->
                     {
