@@ -374,10 +374,10 @@ export const NowPlayingPanel: React.FC<NowPlayingPanelProps> = ({
                     const isPast = effectiveTime > line.endSec;
                     return (
                       <button
-                        key={line.startSec}
+                        key={`${line.startSec}-${lineIdx}`}
                         ref={isActive ? activeLineRef : undefined}
                         type="button"
-                        onClick={() => onSeek(line.startSec)}
+                        onClick={() => onSeek(Math.max(0, line.startSec - lyricsOffset))}
                         className={`block text-left transition-all duration-200 leading-snug ${
                           isActive
                             ? 'text-2xl sm:text-3xl font-extrabold text-white'

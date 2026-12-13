@@ -1,3 +1,10 @@
+import albumNocturneGlass from '../assets/images/album_nocturne_glass_1796521345339.jpg';
+import albumVelvetHorizon from '../assets/images/album_velvet_horizon_1796521346735.jpg';
+import albumKineticPulse from '../assets/images/album_kinetic_pulse_1796521346880.jpg';
+import albumAmberSession from '../assets/images/album_amber_session_1796521347950.jpg';
+import albumNordicDrift from '../assets/images/album_nordic_drift_1796521348090.jpg';
+import albumCrimsonEcho from '../assets/images/album_crimson_echo_1796521348974.jpg';
+
 export interface LyricWord {
   text: string;
   startSec: number;
@@ -111,7 +118,7 @@ export const INITIAL_TRACKS: Track[] = [
     year: 2026,
     genre: 'Ambient Electronic',
     durationSec: 214,
-    artwork: '/src/assets/images/album_nocturne_glass_1796521345339.jpg',
+    artwork: albumNocturneGlass,
     accentHex: '#7A8B9C',
     format: 'FLAC',
     bitDepth: 24,
@@ -156,7 +163,7 @@ export const INITIAL_TRACKS: Track[] = [
     year: 2025,
     genre: 'Dream Pop',
     durationSec: 238,
-    artwork: '/src/assets/images/album_velvet_horizon_1796521346735.jpg',
+    artwork: albumVelvetHorizon,
     accentHex: '#C94A38',
     format: 'FLAC',
     bitDepth: 24,
@@ -199,7 +206,7 @@ export const INITIAL_TRACKS: Track[] = [
     year: 2026,
     genre: 'Minimal Techno',
     durationSec: 196,
-    artwork: '/src/assets/images/album_kinetic_pulse_1796521346880.jpg',
+    artwork: albumKineticPulse,
     accentHex: '#D19152',
     format: 'ALAC',
     bitDepth: 24,
@@ -242,7 +249,7 @@ export const INITIAL_TRACKS: Track[] = [
     year: 2024,
     genre: 'Modern Jazz',
     durationSec: 264,
-    artwork: '/src/assets/images/album_amber_session_1796521347950.jpg',
+    artwork: albumAmberSession,
     accentHex: '#B68546',
     format: 'FLAC',
     bitDepth: 24,
@@ -285,7 +292,7 @@ export const INITIAL_TRACKS: Track[] = [
     year: 2025,
     genre: 'Neo-Classical',
     durationSec: 246,
-    artwork: '/src/assets/images/album_nordic_drift_1796521348090.jpg',
+    artwork: albumNordicDrift,
     accentHex: '#7A97A8',
     format: 'FLAC',
     bitDepth: 24,
@@ -326,7 +333,7 @@ export const INITIAL_TRACKS: Track[] = [
     year: 2026,
     genre: 'Chamber Pop',
     durationSec: 208,
-    artwork: '/src/assets/images/album_crimson_echo_1796521348974.jpg',
+    artwork: albumCrimsonEcho,
     accentHex: '#FA2D48',
     format: 'FLAC',
     bitDepth: 16,

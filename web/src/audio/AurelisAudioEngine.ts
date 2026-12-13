@@ -46,6 +46,7 @@ export class AurelisAudioEngine {
   private lastTickTime = 0;
   private onProgressCb: ((pos: number, dur: number) => void) | null = null;
   private onEndedCb: (() => void) | null = null;
+  private onPlaybackErrorCb: ((message: string) => void) | null = null;
   private rafId: number | null = null;
 
   private ensureContext(): AudioContext {
@@ -107,9 +108,14 @@ export class AurelisAudioEngine {
     return this.ctx?.sampleRate ?? 48000;
   }
 
-  public setCallbacks(onProgress: (pos: number, dur: number) => void, onEnded: () => void): void {
+  public setCallbacks(
+    onProgress: (pos: number, dur: number) => void,
+    onEnded: () => void,
+    onPlaybackError?: (message: string) => void,
+  ): void {
     this.onProgressCb = onProgress;
     this.onEndedCb = onEnded;
+    this.onPlaybackErrorCb = onPlaybackError ?? null;
   }
 
   public setVolume(vol: number): void {
@@ -181,8 +187,17 @@ export class AurelisAudioEngine {
     this.lastTickTime = performance.now();
 
     if (this.currentTrack.fileUrl && this.audioEl) {
-      void this.audioEl.play().catch(() => {
-        /* User interaction gate handled gracefully */
+      const expectedTrackId = this.currentTrack.id;
+      const expectedTitle = this.currentTrack.title;
+      void this.audioEl.play().catch((err: unknown) => {
+        if (this.currentTrack?.id !== expectedTrackId) return;
+        this.isPlaying = false;
+        this.stopProgressLoop();
+        const reason =
+          err instanceof Error && err.message
+            ? err.message
+            : 'Playback blocked or unsupported format';
+        this.onPlaybackErrorCb?.(`Unable to play "${expectedTitle}": ${reason}`);
       });
     } else {
       this.startSynth();
