@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -29,36 +30,64 @@ class ReplayState(
     val summary: ReplaySummary?,
     val loading: Boolean,
     val memberSince: String?,
+    val selectedMonth: YearMonth = YearMonth.now(),
+    val selectedYear: Int = LocalDate.now().year,
+    val availableMonths: List<YearMonth> = emptyList(),
+    val availableYears: List<Int> = emptyList(),
+    val onSelectMonth: (YearMonth) -> Unit = {},
+    val onSelectYear: (Int) -> Unit = {},
 )
 
 @Composable
 fun rememberReplayState(active: Boolean): Pair<ReplayState, (ReplayPeriod) -> Unit> {
     var period by rememberSaveable { mutableStateOf(ReplayPeriod.THIS_YEAR) }
+    var selectedMonthKey by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
+    var selectedYear by rememberSaveable { mutableStateOf(LocalDate.now().year) }
+    val selectedMonth = remember(selectedMonthKey) {
+        runCatching { YearMonth.parse(selectedMonthKey) }.getOrElse { YearMonth.now() }
+    }
     var summary by remember { mutableStateOf<ReplaySummary?>(null) }
     var loading by remember { mutableStateOf(true) }
     var memberSince by remember { mutableStateOf<String?>(null) }
+    var availableMonths by remember { mutableStateOf<List<YearMonth>>(listOf(YearMonth.now())) }
+    var availableYears by remember { mutableStateOf<List<Int>>(listOf(LocalDate.now().year)) }
 
     LaunchedEffect(active) {
         if (!active) return@LaunchedEffect
-        memberSince = withContext(Dispatchers.IO) {
-            ListeningStats.months().firstOrNull()?.let {
-                "%02d/%02d".format(Locale.ROOT, it.monthValue, it.year % 100)
-            }
+        val storedMonths = withContext(Dispatchers.IO) { ListeningStats.months() }
+        val nowMonth = YearMonth.now()
+        val nowYear = LocalDate.now().year
+        availableMonths = (storedMonths + nowMonth).distinct().sortedDescending()
+        availableYears = (storedMonths.map { it.year } + nowYear).distinct().sortedDescending()
+        memberSince = storedMonths.firstOrNull()?.let {
+            "%02d/%02d".format(Locale.ROOT, it.monthValue, it.year % 100)
         }
     }
-    LaunchedEffect(period, active) {
+    LaunchedEffect(period, selectedMonth, selectedYear, active) {
         if (!active) return@LaunchedEffect
         loading = summary == null
-        summary = ListeningStats.summary(period)
+        val monthArg = if (period == ReplayPeriod.THIS_MONTH) selectedMonth else null
+        val yearArg = if (period == ReplayPeriod.THIS_YEAR) selectedYear else null
+        summary = ListeningStats.summary(period = period, month = monthArg, year = yearArg)
         loading = false
 
         ArtistFacts.revision.drop(1).collectLatest {
             delay(SETTLE_MILLIS)
-            summary = ListeningStats.summary(period)
+            summary = ListeningStats.summary(period = period, month = monthArg, year = yearArg)
         }
     }
-    return ReplayState(period, summary, loading, memberSince) to
-        { next: ReplayPeriod -> period = next }
+    return ReplayState(
+        period = period,
+        summary = summary,
+        loading = loading,
+        memberSince = memberSince,
+        selectedMonth = selectedMonth,
+        selectedYear = selectedYear,
+        availableMonths = availableMonths,
+        availableYears = availableYears,
+        onSelectMonth = { next -> selectedMonthKey = next.toString() },
+        onSelectYear = { next -> selectedYear = next },
+    ) to { next: ReplayPeriod -> period = next }
 }
 
 private const val SETTLE_MILLIS = 1_200L
@@ -159,13 +188,32 @@ fun ReplayPeriod.localizedTab(context: Context): String = when (this) {
     ReplayPeriod.ALL_TIME -> context.getString(R.string.replay_period_lifetime)
 }
 
-fun ReplaySummary.localizedLabel(context: Context): String = when (period) {
-    ReplayPeriod.THIS_WEEK -> "This week"
-    ReplayPeriod.THIS_MONTH -> DateTimeFormatter.ofPattern("MMMM yyyy", Locale.getDefault())
-        .format(LocalDate.now())
-        .replaceFirstChar { it.titlecase(Locale.getDefault()) }
-    ReplayPeriod.THIS_YEAR -> LocalDate.now().year.toString()
-    ReplayPeriod.ALL_TIME -> context.getString(R.string.all_time)
+fun ReplaySummary.localizedLabel(context: Context): String {
+    val locale = context.resources.configuration.locales[0]
+    return when (period) {
+        ReplayPeriod.THIS_WEEK -> context.getString(R.string.replay_this_week)
+        ReplayPeriod.THIS_MONTH -> {
+            val ym = targetMonth ?: YearMonth.now()
+            DateTimeFormatter.ofPattern("MMMM yyyy", locale)
+                .format(ym)
+                .replaceFirstChar { it.titlecase(locale) }
+        }
+        ReplayPeriod.THIS_YEAR -> (targetYear ?: LocalDate.now().year).toString()
+        ReplayPeriod.ALL_TIME -> context.getString(R.string.all_time)
+    }
+}
+
+fun ReplaySummary.shortPeriodTag(context: Context): String {
+    val locale = context.resources.configuration.locales[0]
+    return when (period) {
+        ReplayPeriod.THIS_YEAR -> (targetYear ?: LocalDate.now().year).toString()
+        ReplayPeriod.THIS_MONTH -> {
+            val ym = targetMonth ?: YearMonth.now()
+            DateTimeFormatter.ofPattern("MMM yyyy", locale).format(ym).uppercase(locale)
+        }
+        ReplayPeriod.THIS_WEEK -> context.getString(R.string.replay_period_weekly).uppercase(locale)
+        ReplayPeriod.ALL_TIME -> context.getString(R.string.replay_period_lifetime).uppercase(locale)
+    }
 }
 
 fun ReplaySummary.storyArtwork(page: ReplayStoryPage): String? {
@@ -250,12 +298,80 @@ internal fun ReplaySummary.annualStoryRows(context: Context, page: ReplayStoryPa
     }
 }
 
-fun formatListening(context: Context, ms: Long): String {
-    val minutes = ms / 60_000
+/** Structured duration equivalence for listening totals of 60 minutes or more. */
+sealed class DurationEquivalent {
+    data class HoursMinutes(val hours: Long, val minutes: Long) : DurationEquivalent()
+    data class DaysHours(val days: Long, val hours: Long) : DurationEquivalent()
+    data class MonthsDays(val months: Long, val days: Long) : DurationEquivalent()
+}
+
+private const val MINUTES_PER_HOUR = 60L
+private const val MINUTES_PER_DAY = 1_440L
+private const val MINUTES_PER_MONTH = 43_200L // 30-day month
+
+/**
+ * Computes a human-readable duration equivalence for [totalMs]:
+ * - `< 60 min` -> `null` (avoid repeating plain minutes)
+ * - `60 min .. < 24 h` -> hours + minutes
+ * - `>= 24 h .. < 30 days` -> days + hours
+ * - `>= 30 days` -> 30-day months + remaining days
+ */
+fun computeDurationEquivalent(totalMs: Long): DurationEquivalent? {
+    val totalMinutes = totalMs.coerceAtLeast(0L) / 60_000L
     return when {
-        minutes < 60 -> context.getString(R.string.minutes_short, minutes)
-        minutes < 1_440 -> context.getString(R.string.hours_minutes_short, minutes / 60, minutes % 60)
-        else -> context.getString(R.string.minutes_grouped_short, grouped(minutes))
+        totalMinutes < MINUTES_PER_HOUR -> null
+        totalMinutes < MINUTES_PER_DAY -> DurationEquivalent.HoursMinutes(
+            hours = totalMinutes / MINUTES_PER_HOUR,
+            minutes = totalMinutes % MINUTES_PER_HOUR,
+        )
+        totalMinutes < MINUTES_PER_MONTH -> DurationEquivalent.DaysHours(
+            days = totalMinutes / MINUTES_PER_DAY,
+            hours = (totalMinutes % MINUTES_PER_DAY) / MINUTES_PER_HOUR,
+        )
+        else -> DurationEquivalent.MonthsDays(
+            months = totalMinutes / MINUTES_PER_MONTH,
+            days = (totalMinutes % MINUTES_PER_MONTH) / MINUTES_PER_DAY,
+        )
+    }
+}
+
+/** Localized secondary duration line (e.g., "Equivalent to 5 h 22 min"), or null under 60 min. */
+fun formatDurationEquivalent(context: Context, ms: Long): String? =
+    when (val eq = computeDurationEquivalent(ms)) {
+        null -> null
+        is DurationEquivalent.HoursMinutes -> if (eq.minutes > 0L) {
+            context.getString(R.string.replay_equiv_hours_minutes, eq.hours, eq.minutes)
+        } else {
+            context.getString(R.string.replay_equiv_hours, eq.hours)
+        }
+        is DurationEquivalent.DaysHours -> when {
+            eq.days == 1L && eq.hours > 0L -> context.getString(R.string.replay_equiv_one_day_hours, eq.hours)
+            eq.days == 1L -> context.getString(R.string.replay_equiv_one_day)
+            eq.hours > 0L -> context.getString(R.string.replay_equiv_days_hours, eq.days, eq.hours)
+            else -> context.getString(R.string.replay_equiv_days, eq.days)
+        }
+        is DurationEquivalent.MonthsDays -> when {
+            eq.months == 1L && eq.days > 0L -> context.getString(R.string.replay_equiv_one_month_days, eq.days)
+            eq.months == 1L -> context.getString(R.string.replay_equiv_one_month)
+            eq.days > 0L -> context.getString(R.string.replay_equiv_months_days, eq.months, eq.days)
+            else -> context.getString(R.string.replay_equiv_months, eq.months)
+        }
+    }
+
+fun formatListening(context: Context, ms: Long): String {
+    val minutes = ms.coerceAtLeast(0L) / 60_000L
+    return when {
+        minutes < MINUTES_PER_HOUR -> context.getString(R.string.minutes_short, minutes)
+        minutes < MINUTES_PER_DAY -> context.getString(R.string.hours_minutes_short, minutes / 60L, minutes % 60L)
+        else -> {
+            val days = minutes / MINUTES_PER_DAY
+            val hours = (minutes % MINUTES_PER_DAY) / MINUTES_PER_HOUR
+            if (hours > 0L) {
+                context.getString(R.string.days_hours_short, days, hours)
+            } else {
+                context.getString(R.string.days_short, days)
+            }
+        }
     }
 }
 
@@ -350,12 +466,16 @@ data class ReplayHeroCard(
 )
 
 fun ReplaySummary.cards(context: Context): List<ReplayHeroCard> = buildList {
+    val equiv = formatDurationEquivalent(context, totalMs)
     add(
         ReplayHeroCard(
             label = context.getString(R.string.minutes_listened),
             value = formatMinutes(totalMs),
-            detail = "${context.replayCount(totalPlays, R.plurals.replay_play_count)} · " +
+            detail = listOfNotNull(
+                equiv,
+                context.replayCount(totalPlays, R.plurals.replay_play_count),
                 localizedLabel(context),
+            ).joinToString(" · "),
             artworkUrl = songs.firstOrNull()?.song?.thumbnailUrl,
             page = ReplayStoryPage.MINUTES,
         ),
