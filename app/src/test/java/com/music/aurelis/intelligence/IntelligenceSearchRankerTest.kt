@@ -65,9 +65,14 @@ class IntelligenceSearchRankerTest {
         val near = song("a", "Luna acústica").copy(localUri = "file:///a")
         val far = song("b", "Luna en vivo").copy(localUri = "file:///b")
         val vector = List(256) { if (it == 0) 1f else 0f }
-        val ranker = IntelligenceSearchRanker("Luna", IntelligenceSnapshot(), null) {
-            AcousticSignature(approvedVector = if (it == far) vector.map { value -> -value } else vector)
-        }
+        val ranker = IntelligenceSearchRanker(
+            rawQuery = "Luna",
+            snapshot = IntelligenceSnapshot(),
+            neural = null,
+            lookup = {
+                AcousticSignature(approvedVector = if (it == far) vector.map { value -> -value } else vector)
+            },
+        )
         assertEquals(listOf(exact, near, far), ranker.rankSongs(listOf(far, near, exact)))
     }
 
@@ -102,10 +107,15 @@ class IntelligenceSearchRankerTest {
     fun moodActivityQueryMatchesAcousticTags() {
         val studyTrack = song("s1", "Midnight Library", "LoFi Beats").copy(localUri = "file:///s1")
         val partyTrack = song("p1", "Club Anthem", "DJ Loud").copy(localUri = "file:///p1")
-        val ranker = IntelligenceSearchRanker("música tranquila para estudiar", IntelligenceSnapshot(), null) { s ->
-            if (s.videoId == "s1") AcousticSignature(tagLabels = listOf("Focus", "Lo-Fi", "Peaceful"))
-            else AcousticSignature(tagLabels = listOf("Party", "Aggressive"))
-        }
+        val ranker = IntelligenceSearchRanker(
+            rawQuery = "música tranquila para estudiar",
+            snapshot = IntelligenceSnapshot(),
+            neural = null,
+            lookup = { s ->
+                if (s.videoId == "s1") AcousticSignature(tagLabels = listOf("Focus", "Lo-Fi", "Peaceful"))
+                else AcousticSignature(tagLabels = listOf("Party", "Aggressive"))
+            },
+        )
 
         assertEquals(SearchIntent.MOOD_ACTIVITY, ranker.intent.intent)
         assertTrue(ranker.relevance(studyTrack) > 0)
