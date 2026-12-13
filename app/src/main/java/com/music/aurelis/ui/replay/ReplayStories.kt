@@ -84,6 +84,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -153,6 +154,7 @@ fun ReplayStories(
 ) {
     val motionEnabled = !reduceMotion && ValueAnimator.areAnimatorsEnabled()
     val context = LocalContext.current
+    val uiResources = LocalResources.current
     val view = LocalView.current
     val haptics = rememberHaptics()
     val pages = remember(summary) { summary.replayPages() }
@@ -408,7 +410,7 @@ fun ReplayStories(
         ReplayBackgroundExporter.consumeShareIntent()
         haptics.play(Haptic.ExportComplete)
         context.startActivity(
-            Intent.createChooser(intent, context.getString(R.string.share_your_replay)),
+            Intent.createChooser(intent, uiResources.getString(R.string.share_your_replay)),
         )
     }
 
@@ -890,7 +892,7 @@ fun ReplayStories(
                                     context.startActivity(
                                         Intent.createChooser(
                                             sendIntent(uri),
-                                            context.getString(R.string.share_your_replay),
+                                            uiResources.getString(R.string.share_your_replay),
                                         ),
                                     )
                                 }
