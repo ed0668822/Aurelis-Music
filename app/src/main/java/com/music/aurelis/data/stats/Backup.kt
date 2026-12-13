@@ -4,27 +4,32 @@ package com.music.aurelis.data.stats
 
 import android.content.Context
 import android.net.Uri
+import android.os.Build
 import com.music.aurelis.BuildConfig
+import com.music.aurelis.data.OfflinePlaylists
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.data.settings.LocalProfile
 import com.music.aurelis.data.settings.SearchHistory
+import com.music.aurelis.data.spotify.LocalPlaylistStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Required
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.decodeFromStream
 import kotlinx.serialization.json.encodeToStream
+import java.io.ByteArrayOutputStream
+import java.io.File
 import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
-import java.io.File
-import java.time.YearMonth
+import java.security.MessageDigest
 import java.time.Instant
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -38,10 +43,11 @@ import java.time.format.DateTimeFormatter
  *
  * ## What is in it
  *
- * Every preference except credentials (see [AppSettings.exportPrefs]), and every
- * month of listening. Not the audio cache, the downloads or the artwork: those
- * are megabytes that re-fetch themselves, and a backup that is mostly cache is
- * one nobody keeps.
+ * Every preference except credentials (see [AppSettings.exportPrefs]), every
+ * month of listening, the local profile name, and optionally local/offline
+ * playlists. Not the audio cache, the downloads or the artwork: those are
+ * megabytes that re-fetch themselves, and a backup that is mostly cache is one
+ * nobody keeps.
  *
  * ## Typed values rather than a JSON object
  *
@@ -68,6 +74,64 @@ object Backup {
             Instant.now().atZone(ZoneId.systemDefault()),
         )}.aurelisbackup"
 
+    /** Encrypted backup payload ready for SAF or Google Drive upload. */
+    data class EncryptedBackupPayload(
+        val bytes: ByteArray,
+        val months: Int,
+        val settingsCount: Int,
+        val exportedAt: String,
+        val sha256Hex: String,
+    )
+
+    private fun buildBackupFile(): BackupFile {
+        val buckets = ListeningStats.exportAll()
+        val device = listOfNotNull(
+            Build.MANUFACTURER?.takeIf { it.isNotBlank() },
+            Build.MODEL?.takeIf { it.isNotBlank() },
+        ).joinToString(" ").takeIf { it.isNotBlank() }
+        return BackupFile(
+            versionName = BuildConfig.VERSION_NAME,
+            exportedAt = Instant.now().toString(),
+            settings = AppSettings.exportPrefs().mapNotNull { (key, value) ->
+                PrefValue.of(value)?.let { key to it }
+            }.toMap(),
+            listening = buckets,
+            localProfileName = LocalProfile.exportDisplayName(),
+            deviceModel = device,
+            localPlaylistsJson = LocalPlaylistStore.exportRawJson(),
+            offlinePlaylistsJson = OfflinePlaylists.exportRawJson(),
+        )
+    }
+
+    /**
+     * Produces an E2E-encrypted `AURLBAK1` payload in memory with a fresh PBKDF2
+     * salt and AES-256-GCM nonce on every invocation.
+     */
+    @OptIn(ExperimentalSerializationApi::class)
+    suspend fun exportEncryptedBytes(password: CharArray): Result<EncryptedBackupPayload> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                restoreLock.withLock {
+                    require(password.size in 12..128) { "Invalid backup passphrase length" }
+                    val file = buildBackupFile()
+                    val buffer = ByteArrayOutputStream()
+                    BackupEncryption.encrypt(buffer, password, MAX_ENCRYPTED_PLAINTEXT_BYTES) { plaintext ->
+                        compactJson.encodeToStream(BackupFile.serializer(), file, plaintext)
+                    }
+                    val bytes = buffer.toByteArray()
+                    val digest = MessageDigest.getInstance("SHA-256").digest(bytes)
+                        .joinToString("") { "%02x".format(it) }
+                    EncryptedBackupPayload(
+                        bytes = bytes,
+                        months = file.listening.size,
+                        settingsCount = file.settings.size,
+                        exportedAt = file.exportedAt,
+                        sha256Hex = digest,
+                    )
+                }
+            }.onFailure { if (it is CancellationException) throw it }
+        }
+
     /**
      * Writes a backup to [target], a document the user picked.
      *
@@ -80,16 +144,7 @@ object Backup {
     suspend fun exportTo(context: Context, target: Uri, password: CharArray): Result<Int> = withContext(Dispatchers.IO) {
         runCatching {
             restoreLock.withLock {
-                val buckets = ListeningStats.exportAll()
-                val file = BackupFile(
-                    versionName = BuildConfig.VERSION_NAME,
-                    exportedAt = Instant.now().toString(),
-                    settings = AppSettings.exportPrefs().mapNotNull { (key, value) ->
-                        PrefValue.of(value)?.let { key to it }
-                    }.toMap(),
-                    listening = buckets,
-                    localProfileName = LocalProfile.exportDisplayName(),
-                )
+                val file = buildBackupFile()
                 require(password.size in 12..128) { "Invalid backup passphrase length" }
                 context.contentResolver.openOutputStream(target, "wt")
                     ?.buffered()?.use { out ->
@@ -97,7 +152,7 @@ object Backup {
                             compactJson.encodeToStream(BackupFile.serializer(), file, plaintext)
                         }
                     } ?: error("Couldn't open that file for writing")
-                buckets.size
+                file.listening.size
             }
         }.onFailure { if (it is CancellationException) throw it }
     }
@@ -129,14 +184,36 @@ object Backup {
             }.onFailure { if (it is CancellationException) throw it }
         }
 
-    internal fun parseDocument(input: InputStream, password: CharArray? = null): BackupFile {
+    /**
+     * Authenticates and previews an encrypted backup stream (e.g. downloaded from
+     * Google Drive). When [requireEncrypted] is true, any non-`AURLBAK1` payload
+     * is rejected with [BackupEncryption.AuthenticationFailed].
+     */
+    suspend fun previewEncryptedStream(
+        input: InputStream,
+        password: CharArray,
+        requireEncrypted: Boolean = true,
+    ): Result<BackupFile> = withContext(Dispatchers.IO) {
+        runCatching {
+            parseDocument(input, password, requireEncrypted = requireEncrypted)
+        }.onFailure { if (it is CancellationException) throw it }
+    }
+
+    suspend fun previewEncryptedBytes(bytes: ByteArray, password: CharArray): Result<BackupFile> =
+        previewEncryptedStream(bytes.inputStream(), password, requireEncrypted = true)
+
+    internal fun parseDocument(
+        input: InputStream,
+        password: CharArray? = null,
+        requireEncrypted: Boolean = false,
+    ): BackupFile {
         val buffered = input.buffered()
         buffered.mark(8)
         val encrypted = BackupEncryption.hasMagic(buffered)
         buffered.reset()
         if (!encrypted) {
-            // A file unlocked with a password must still be encrypted if the provider changed it.
-            if (password != null) throw BackupEncryption.AuthenticationFailed()
+            // A file unlocked with a password or fetched from cloud sync must be encrypted.
+            if (requireEncrypted || password != null) throw BackupEncryption.AuthenticationFailed()
             return parseStream(buffered)
         }
         val passphrase = password ?: throw BackupEncryption.PasswordRequired()
@@ -175,6 +252,8 @@ object Backup {
     private fun applySettings(context: Context, file: BackupFile) {
         AppSettings.importPrefs(context, file.settings.mapValues { requireNotNull(it.value.decoded()) })
         file.localProfileName?.let { LocalProfile.importDisplayName(context, it) }
+        file.localPlaylistsJson?.let { LocalPlaylistStore.importRawJson(context, it) }
+        file.offlinePlaylistsJson?.let { OfflinePlaylists.importRawJson(context, it) }
         AppSettings.reload()
         LocalProfile.reload()
         SearchHistory.reload()
@@ -196,8 +275,12 @@ object Backup {
                 }
                 ListeningStats.replaceHistory {
                     val before = BackupFile(
-                        settings = AppSettings.exportPrefs().mapValues { requireNotNull(PrefValue.of(it.value)) },
+                        settings = AppSettings.exportPrefs().mapNotNull { (key, value) ->
+                            PrefValue.of(value)?.let { key to it }
+                        }.toMap(),
                         localProfileName = LocalProfile.exportDisplayName(),
+                        localPlaylistsJson = LocalPlaylistStore.exportRawJson(),
+                        offlinePlaylistsJson = OfflinePlaylists.exportRawJson(),
                     )
                     transaction.replace(json.encodeToString(BackupFile.serializer(), before),
                         { applySettings(context, file) },
@@ -224,8 +307,9 @@ object Backup {
 
     /**
      * Bump when the shape below stops being readable by an older build. A file
-     * from a *newer* schema is refused rather than partially read; one from an
-     * version-one backup may omit optional fields such as the profile name.
+     * from a *newer* schema is refused rather than partially read; one from a
+     * version-one backup may omit optional fields such as the profile name or
+     * local playlists.
      */
     private const val SCHEMA_VERSION = 1
 
@@ -241,6 +325,11 @@ object Backup {
         // Added in A007. Nullable for backwards-compatible imports of v1 JSON.
         // The local photo stays in Android private backup, not portable JSON.
         val localProfileName: String? = null,
+        // Added for Google Drive sync metadata & portable local/offline playlists.
+        // All nullable so legacy v1 backups remain 100% compatible.
+        val deviceModel: String? = null,
+        val localPlaylistsJson: String? = null,
+        val offlinePlaylistsJson: String? = null,
     )
 
     /** One preference, with the type it has to be restored as. */
