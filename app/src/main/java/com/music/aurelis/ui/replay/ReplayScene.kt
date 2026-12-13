@@ -196,16 +196,18 @@ internal class ReplayScene(
         // Full-bleed edge-to-edge color-blocked editorial backdrop
         canvas.drawColor(bgColor)
 
-        // Breathing pulse, not a bounce: the old abs(sin) had a sharp kink on every
-        // beat and, at 150-200 BPM, pumped the shapes ~4 times a second. Now the
-        // pulse runs at half-time (never faster than ~110 BPM), follows a smooth
-        // cosine (zero slope at both ends) and is gentle in amplitude.
+        // Breathing pulse for the background shapes only. Text, numbers and covers
+        // never scale with it: that rhythmic rescale read as the content jumping.
+        // The pulse runs on the card's own clock, never on the audio position: the
+        // audio clock arrives in coarse ticks and switching between the two clocks
+        // when playback started shifted the phase and made the shapes snap. It
+        // fades in with the card instead of switching on at full strength.
         var pulseBpm = bpmFor(track)
         while (pulseBpm > 110.0) pulseBpm /= 2.0
         val beatPeriodMs = 60_000.0 / pulseBpm
-        val beatClockMs = if (playing && audioPositionMs >= 0L) audioPositionMs else time
+        val beatRamp = easeOutCubic(time, 0, 900)
         val beatWave = if (playing && motion) {
-            (0.5 - 0.5 * cos(2.0 * PI * beatClockMs / beatPeriodMs)).toFloat() * BEAT_PULSE_GAIN
+            (0.5 - 0.5 * cos(2.0 * PI * time / beatPeriodMs)).toFloat() * BEAT_PULSE_GAIN * beatRamp
         } else 0f
 
         // Uniform 1:1 logical scaling (360 x 640) so circles, covers, and type never distort
@@ -439,7 +441,7 @@ internal class ReplayScene(
         }
 
         // Stacked neo-poster album covers with black border & hard shadow
-        collagePoster(c, titleTop + 126f, time, 0.94f + 0.03f * beatWave, songs)
+        collagePoster(c, titleTop + 126f, time, 0.955f, songs)
 
         enter(c, time, 420, rise = 18f) { layer ->
             posterRect(layer, 22f, 492f, 338f, 548f, 16f, withAlpha(pitchBlack, 0xD8), withAlpha(pureWhite, 0x38), shadowOffset = 0f)
@@ -461,7 +463,7 @@ internal class ReplayScene(
         enterPop(c, time, 120) { layer ->
             posterRect(layer, 22f, 186f, 338f, 356f, 24f, pitchBlack, pitchBlack, shadowOffset = 6f)
             eyebrow(layer, tr(R.string.minutes_listened), 38f, 214f, signalGold)
-            val pop = (0.94f + 0.06f * easeOutBack(time, 120, 680)) * (1f + 0.02f * beatWave)
+            val pop = 0.94f + 0.06f * easeOutBack(time, 120, 680)
             val s = layer.save()
             layer.scale(pop, pop, 38f, 278f)
             text(layer, grouped(minutesShown), 38f, 294f, 60f, pureWhite, true, 284f)
@@ -511,7 +513,7 @@ internal class ReplayScene(
         }
 
         // BPM-reactive tilted portrait with hard shadow + overlapping Acid Lime % badge
-        val artPulse = 1f + 0.028f * beatWave
+        val artPulse = 1f
         val ps = c.save()
         c.scale(artPulse, artPulse, 180f, 270f)
         animatedPosterCover(c, lead.artworkUrl, lead.title, 86f, 174f, 188f, -3.5f, time, 110)
@@ -704,7 +706,7 @@ internal class ReplayScene(
                 val fillRight = 25f + (310f * fillFrac).coerceAtLeast(20f)
                 rect(layer, 25f, y + 27f, fillRight, y + 51f, 8f, barColors[i % barColors.size])
                 if (i == 0 && fillFrac > 0.45f) {
-                    val badgeScale = 1f + 0.02f * beatWave
+                    val badgeScale = 1f
                     val s = layer.save()
                     layer.scale(badgeScale, badgeScale, 36f, y + 39f)
                     text(layer, tr(R.string.replay_primary_genre_badge).uppercase(), 34f, y + 43f, 9.5f, acidYellow, true, fillRight - 44f)
@@ -966,7 +968,7 @@ internal class ReplayScene(
         enter(c, time, 0, rise = 20f) { layer ->
             eyebrow(layer, tr(R.string.replay_discoveries_kicker) + " · " + periodUpper, 22f, 88f, withAlpha(pitchBlack, 0xCC))
             val shown = scaled(summary.distinctSongs, easeOutCubic(time, 110, 1_050))
-            val pop = 1f + 0.02f * beatWave
+            val pop = 1f
             val s = layer.save()
             layer.scale(pop, pop, 22f, 154f)
             text(layer, grouped(shown.toLong()), 22f, 162f, 62f, pureWhite, true, 316f)
@@ -1025,7 +1027,7 @@ internal class ReplayScene(
             rect(layer, 130f, 98f, 130f + archW, 120f, 11f, th.pill)
             text(layer, archText, 139f, 112.5f, 9f, th.pillText, true, archW - 18f)
 
-            val minsPop = 1f + 0.018f * beatWave
+            val minsPop = 1f
             val s = layer.save()
             layer.scale(minsPop, minsPop, 130f, 152f)
             text(layer, grouped(summary.minutes), 130f, 160f, 36f, th.ink, true, 196f)
@@ -1303,7 +1305,11 @@ internal class ReplayScene(
     }
 
     private fun text(c: Canvas, value: String, x: Float, y: Float, size: Float, color: Int, bold: Boolean, max: Float) {
-        val paint = if (bold) type.heading(size, color) else type.body(size, color)
+        // Tabular digits: a counting number keeps the same width for every digit
+        // instead of nudging its right edge each time a 1 turns into a 4.
+        val paint = (if (bold) type.heading(size, color) else type.body(size, color)).apply {
+            fontFeatureSettings = "tnum"
+        }
         c.drawText(ellipsised(value, paint, max), x, y, paint)
     }
 

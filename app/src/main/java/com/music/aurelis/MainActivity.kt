@@ -399,6 +399,7 @@ import com.music.aurelis.data.settings.LibraryViewType
 import com.music.aurelis.data.settings.LocalMusicSort
 import com.music.aurelis.ui.screens.HomeScreen
 import com.music.aurelis.ui.screens.LibraryGridPage
+import com.music.aurelis.ui.screens.ShelfShowAllPage
 import com.music.aurelis.ui.screens.LibraryScreen
 import com.music.aurelis.ui.screens.rememberAurelisDiscovery
 import com.music.aurelis.ui.screens.MoodGenrePlaylistsScreen
@@ -1372,6 +1373,7 @@ private fun AurelisApp(
     val historyListState = rememberLazyListState()
     val libraryShowAllGridState = rememberLazyGridState()
     val moodsGridState = rememberLazyGridState()
+    val shelfShowAllGridState = rememberLazyGridState()
     val searchListState = rememberLazyListState()
     val currentListState = when (selectedTab) {
         TAB_HOME -> homeListState
@@ -3317,6 +3319,30 @@ private fun AurelisApp(
                                     contentPadding = listPadding,
                                 )
                             }
+                        } else if (pageRoute is AppRoute.ShelfShowAll) {
+                            val shelfTitle = pageRoute.shelf.title
+                            ShelfShowAllPage(
+                                shelf = pageRoute.shelf,
+                                gridState = shelfShowAllGridState,
+                                onItemClick = { item ->
+                                    val song = shelfSong(item)
+                                    val browseId = item.browseId
+                                    when {
+                                        song != null -> playRadio(
+                                            song,
+                                            QueueSource(shelfTitle, PlaybackSourceType.HOME),
+                                        )
+                                        browseId != null -> viewModel.openDetail(
+                                            browseId = browseId,
+                                            title = item.title,
+                                            subtitle = item.subtitle,
+                                            thumbnailUrl = item.thumbnailUrl,
+                                        )
+                                    }
+                                },
+                                onItemLongPress = onShelfLongPress,
+                                contentPadding = listPadding,
+                            )
                         } else if (pageRoute == AppRoute.Moods) {
                             MoodGridPage(
                                 gridState = moodsGridState,
@@ -3817,6 +3843,10 @@ private fun AurelisApp(
                                     replayLandingPage = ReplayStoryPage.INTRO
                                     navigator.push(AppRoute.Replay)
                                 },
+                                onOpenHistory = {
+                                    navigator.push(AppRoute.History)
+                                    viewModel.loadHistory()
+                                },
                                 onPlayFavorites = { songs, label ->
                                     playFrom(songs.shuffled(), 0, QueueSource(label, PlaybackSourceType.HOME))
                                 },
@@ -3825,6 +3855,7 @@ private fun AurelisApp(
                                     playFrom(songs, 0, QueueSource(label, PlaybackSourceType.HOME))
                                 },
                                 onMoodsShowAll = { navigator.push(AppRoute.Moods) },
+                                onShowAllShelf = { shelf -> navigator.push(AppRoute.ShelfShowAll(shelf)) },
                             )
                             TAB_EXPLORE -> selectedMoodGenre?.let { category ->
                                 MoodGenrePlaylistsScreen(
@@ -3893,6 +3924,7 @@ private fun AurelisApp(
                                 },
                                 onSongLongPress = openSongMenu,
                                 onRetry = viewModel::loadExplore,
+                                onShowAllShelf = { shelf -> navigator.push(AppRoute.ShelfShowAll(shelf)) },
                                 refreshing = MainViewModel.Feed.EXPLORE in refreshing,
                                 onRefresh = { viewModel.refresh(MainViewModel.Feed.EXPLORE) },
                                 pullState = explorePull,
@@ -4204,6 +4236,7 @@ private fun AurelisApp(
                         is AppRoute.LibraryCategory -> stringResource(route.kind.titleRes)
                         is AppRoute.LibraryShowAll -> route.shelf.title
                         is AppRoute.ArtistShelf -> route.shelf.title
+                        is AppRoute.ShelfShowAll -> route.shelf.title
                         AppRoute.Moods -> stringResource(R.string.find_your_mood)
                         is AppRoute.RoomMoods -> stringResource(R.string.listen_together_room_mood)
                         AppRoute.AccountScrobbling -> stringResource(R.string.account_scrobbling)

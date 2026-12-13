@@ -114,6 +114,7 @@ fun CompactExploreScreen(
     onItemClick: (ShelfItem, String) -> Unit,
     onItemLongPress: (ShelfItem) -> Unit,
     onSongClick: (List<Song>, Int, String) -> Unit,
+    onShowAllShelf: (HomeShelf) -> Unit = {},
     onSongLongPress: (Song) -> Unit,
     onRetry: () -> Unit,
     refreshing: Boolean,
@@ -417,7 +418,22 @@ fun CompactExploreScreen(
                             title = topSongsLabel,
                             actionLabel = stringResource(R.string.compact_explore_see_list),
                             showChevron = true,
-                            onActionClick = { onSongClick(topChartSongs, 0, topSongsLabel) },
+                            onActionClick = {
+                                onShowAllShelf(
+                                    HomeShelf(
+                                        title = topSongsLabel,
+                                        items = topChartSongs.map { song ->
+                                            ShelfItem(
+                                                title = song.title,
+                                                subtitle = song.artist,
+                                                thumbnailUrl = song.thumbnailUrl,
+                                                videoId = song.videoId,
+                                                browseId = null,
+                                            )
+                                        },
+                                    ),
+                                )
+                            },
                         )
                         Column(modifier = Modifier.fillMaxWidth()) {
                             topChartSongs.forEachIndexed { index, song ->
@@ -447,9 +463,7 @@ fun CompactExploreScreen(
                         CompactSectionHeader(
                             title = newReleasesLabel,
                             showChevron = true,
-                            onActionClick = {
-                                newReleases.firstOrNull()?.let { onItemClick(it, newReleasesLabel) }
-                            },
+                            onActionClick = { onShowAllShelf(HomeShelf(title = newReleasesLabel, items = newReleases)) },
                         )
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
@@ -484,9 +498,7 @@ fun CompactExploreScreen(
                         CompactSectionHeader(
                             title = shelf.title,
                             showChevron = true,
-                            onActionClick = {
-                                shelf.items.firstOrNull()?.let { onItemClick(it, shelf.title) }
-                            },
+                            onActionClick = { onShowAllShelf(shelf) },
                         )
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),

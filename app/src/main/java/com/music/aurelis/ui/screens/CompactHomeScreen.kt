@@ -117,6 +117,7 @@ fun CompactHomeScreen(
     replaySummary: ReplaySummary?,
     onOpenReplay: () -> Unit,
     onOpenHistory: () -> Unit = {},
+    onShowAllShelf: (HomeShelf) -> Unit = {},
     onPlayFavorites: (List<Song>, String) -> Unit,
     intelligenceMixTitle: String,
     onPlayIntelligenceMix: (List<Song>, String) -> Unit,
@@ -714,9 +715,7 @@ fun CompactHomeScreen(
                             CompactSectionHeader(
                                 title = shelf.title,
                                 showChevron = shelf.items.size > 3,
-                                onActionClick = {
-                                    shelf.items.firstOrNull()?.let { onItemClick(it, shelf.title) }
-                                },
+                                onActionClick = { onShowAllShelf(shelf) },
                             )
                             LazyRow(
                                 contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),

@@ -47,6 +47,12 @@ sealed interface AppRoute {
      */
     data class ArtistShelf(val browseId: String, val shelf: HomeShelf) : AppRoute
 
+    /**
+     * A Home or Explore shelf's chevron: its own cards laid out again as a grid.
+     * Unlike [LibraryShowAll] this carries no library sort or pinning.
+     */
+    data class ShelfShowAll(val shelf: HomeShelf) : AppRoute
+
     /** Find Your Mood's Show all: every mood and activity, as a grid. */
     data object Moods : AppRoute
     data class RoomMoods(val code: String, val memberId: String) : AppRoute
