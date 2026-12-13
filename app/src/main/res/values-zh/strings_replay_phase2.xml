@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+<resources>
+    <string name="days_hours_short">%1$d天%2$d小时</string>
+    <string name="days_short">%1$d天</string>
+    <string name="replay_equiv_hours_minutes">相当于 %1$d 小时 %2$d 分钟</string>
+    <string name="replay_equiv_hours">相当于 %1$d 小时</string>
+    <string name="replay_equiv_one_day_hours">相当于 1 天 %1$d 小时</string>
+    <string name="replay_equiv_one_day">相当于 1 天</string>
+    <string name="replay_equiv_days_hours">相当于 %1$d 天 %2$d 小时</string>
+    <string name="replay_equiv_days">相当于 %1$d 天</string>
+    <string name="replay_equiv_one_month_days">相当于 1 个月 %1$d 天</string>
+    <string name="replay_equiv_one_month">相当于 1 个月</string>
+    <string name="replay_equiv_months_days">相当于 %1$d 个月 %2$d 天</string>
+    <string name="replay_equiv_months">相当于 %1$d 个月</string>
+    <string name="replay_top_artist_period_kicker">第 1 名艺人</string>
+    <string name="replay_period_share_pct">占你收听时长的 %1$d%%</string>
+    <string name="compact_replay_strip_duration">%1$s · %2$d 位艺人</string>
+</resources>

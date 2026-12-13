@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+<resources>
+    <string name="days_hours_short">%1$d日 %2$d時間</string>
+    <string name="days_short">%1$d日</string>
+    <string name="replay_equiv_hours_minutes">%1$d時間%2$d分に相当</string>
+    <string name="replay_equiv_hours">%1$d時間に相当</string>
+    <string name="replay_equiv_one_day_hours">1日と%1$d時間に相当</string>
+    <string name="replay_equiv_one_day">1日に相当</string>
+    <string name="replay_equiv_days_hours">%1$d日と%2$d時間に相当</string>
+    <string name="replay_equiv_days">%1$d日に相当</string>
+    <string name="replay_equiv_one_month_days">1か月と%1$d日に相当</string>
+    <string name="replay_equiv_one_month">1か月に相当</string>
+    <string name="replay_equiv_months_days">%1$dか月と%2$d日に相当</string>
+    <string name="replay_equiv_months">%1$dか月に相当</string>
+    <string name="replay_top_artist_period_kicker">1位のアーティスト</string>
+    <string name="replay_period_share_pct">再生時間の%1$d%%</string>
+    <string name="compact_replay_strip_duration">%1$s · %2$d人のアーティスト</string>
+</resources>

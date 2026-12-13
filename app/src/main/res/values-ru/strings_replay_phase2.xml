@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+<resources>
+    <string name="days_hours_short">%1$d д %2$d ч</string>
+    <string name="days_short">%1$d д</string>
+    <string name="replay_equiv_hours_minutes">Эквивалентно %1$d ч %2$d мин</string>
+    <string name="replay_equiv_hours">Эквивалентно %1$d ч</string>
+    <string name="replay_equiv_one_day_hours">Эквивалентно 1 дню и %1$d ч</string>
+    <string name="replay_equiv_one_day">Эквивалентно 1 дню</string>
+    <string name="replay_equiv_days_hours">Эквивалентно %1$d дн. и %2$d ч</string>
+    <string name="replay_equiv_days">Эквивалентно %1$d дн.</string>
+    <string name="replay_equiv_one_month_days">Эквивалентно 1 мес. и %1$d дн.</string>
+    <string name="replay_equiv_one_month">Эквивалентно 1 мес.</string>
+    <string name="replay_equiv_months_days">Эквивалентно %1$d мес. и %2$d дн.</string>
+    <string name="replay_equiv_months">Эквивалентно %1$d мес.</string>
+    <string name="replay_top_artist_period_kicker">Артист № 1</string>
+    <string name="replay_period_share_pct">%1$d%% вашего прослушивания</string>
+    <string name="compact_replay_strip_duration">%1$s · %2$d исполн.</string>
+</resources>
