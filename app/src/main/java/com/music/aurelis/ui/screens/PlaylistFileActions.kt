@@ -22,6 +22,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -38,6 +39,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun PlaylistFileActions() {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val available by OfflinePlaylists.playlists.collectAsStateWithLifecycle()
     var preview by remember { mutableStateOf<LocalPlaylistM3uFiles.Preview?>(null) }
@@ -53,8 +55,8 @@ internal fun PlaylistFileActions() {
                 runCatching { LocalPlaylistM3uFiles.read(context, uri) }
                     .onSuccess { preview = it }
                     .onFailure {
-                        val reason = it.message ?: context.getString(R.string.playlist_file_invalid_file)
-                        notice = context.getString(R.string.playlist_file_import_error, reason)
+                        val reason = it.message ?: resources.getString(R.string.playlist_file_invalid_file)
+                        notice = resources.getString(R.string.playlist_file_import_error, reason)
                     }
                 busy = false
             }
@@ -70,11 +72,11 @@ internal fun PlaylistFileActions() {
                 busy = true
                 runCatching { LocalPlaylistM3uFiles.write(context, uri, selected.songs) }
                     .onSuccess {
-                        notice = context.getString(R.string.playlist_file_exported_notice, selected.songs.size)
+                        notice = resources.getString(R.string.playlist_file_exported_notice, selected.songs.size)
                     }
                     .onFailure {
-                        val reason = it.message ?: context.getString(R.string.playlist_file_write_failed)
-                        notice = context.getString(R.string.playlist_file_export_error, reason)
+                        val reason = it.message ?: resources.getString(R.string.playlist_file_write_failed)
+                        notice = resources.getString(R.string.playlist_file_export_error, reason)
                     }
                 busy = false
             }
@@ -141,7 +143,7 @@ internal fun PlaylistFileActions() {
             confirmButton = {
                 TextButton(enabled = result.songs.isNotEmpty(), onClick = {
                     OfflinePlaylists.create(pending.title, result.songs)
-                    notice = context.getString(
+                    notice = resources.getString(
                         R.string.playlist_file_imported_notice,
                         result.songs.size,
                         pending.title,
