@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+<resources>
+    <string name="gdrive_backup_title">Cadangan terenkripsi Google Drive</string>
+    <string name="gdrive_backup_subtitle">Hubungkan Google Drive untuk menyinkronkan cadangan terenkripsi secara privat</string>
+    <string name="gdrive_backup_e2e_badge">Terenkripsi ujung-ke-ujung (AES-256-GCM) · Folder aplikasi privat</string>
+    <string name="gdrive_backup_not_configured">Sinkronisasi Google Drive belum dikonfigurasi di build ini. Gunakan ekspor/impor lokal terenkripsi.</string>
+    <string name="gdrive_backup_sync_now">Sinkronkan ke Drive sekarang</string>
+    <string name="gdrive_backup_restore">Pulihkan dari Drive</string>
+    <string name="gdrive_backup_restore_subtitle">Unduh dan verifikasi cadangan terenkripsi terbaru sebelum memulihkan</string>
+    <string name="gdrive_backup_auto_sync">Sinkronisasi Drive otomatis</string>
+    <string name="gdrive_backup_auto_sync_subtitle">Cadangan terenkripsi harian lewat Wi-Fi saat baterai cukup (frasa sandi dilindungi Android Keystore)</string>
+    <string name="gdrive_backup_auto_sync_enabled">Sinkronisasi Drive terenkripsi otomatis diaktifkan</string>
+    <string name="gdrive_backup_auto_sync_disabled">Sinkronisasi otomatis dimatikan dan frasa sandi dihapus</string>
+    <string name="gdrive_backup_disconnect">Putuskan Google Drive</string>
+    <string name="gdrive_backup_disconnect_subtitle">Cabut akses Drive dan hapus token lokal serta frasa sandi</string>
+    <string name="gdrive_backup_disconnected">Google Drive terputus</string>
+    <string name="gdrive_backup_last_sync">Sinkronisasi terakhir: %1$s · Terenkripsi E2E</string>
+    <string name="gdrive_backup_sync_succeeded">Cadangan terenkripsi disinkronkan ke Drive (%1$s)</string>
+    <string name="gdrive_backup_sync_failed">Sinkronisasi Drive gagal: %1$s</string>
+    <string name="gdrive_backup_storage_error">Penyimpanan Android Keystore tidak tersedia di perangkat ini</string>
+    <string name="gdrive_backup_browser_error">Tidak ada browser yang tersedia untuk masuk ke Google Drive</string>
+    <string name="gdrive_backup_auth_failed">Proses masuk Google Drive tidak dapat diselesaikan</string>
+</resources>

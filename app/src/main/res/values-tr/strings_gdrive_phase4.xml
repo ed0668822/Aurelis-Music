@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+<resources>
+    <string name="gdrive_backup_title">Google Drive şifreli yedekleme</string>
+    <string name="gdrive_backup_subtitle">Şifreli yedeğinizi gizli şekilde eşitlemek için Google Drive\'ı bağlayın</string>
+    <string name="gdrive_backup_e2e_badge">Uçtan uca şifreli (AES-256-GCM) · Özel uygulama klasörü</string>
+    <string name="gdrive_backup_not_configured">Bu derlemede Google Drive eşitleme yapılandırılmamış. Yerel şifreli dışa/içe aktarmayı kullanın.</string>
+    <string name="gdrive_backup_sync_now">Şimdi Drive ile eşitle</string>
+    <string name="gdrive_backup_restore">Drive\'dan geri yükle</string>
+    <string name="gdrive_backup_restore_subtitle">Geri yüklemeden önce en son şifreli yedeği indirip doğrulayın</string>
+    <string name="gdrive_backup_auto_sync">Otomatik Drive eşitleme</string>
+    <string name="gdrive_backup_auto_sync_subtitle">Pil düşük değilken Wi-Fi üzerinden günlük şifreli yedekleme (parola Android Keystore\'da korunur)</string>
+    <string name="gdrive_backup_auto_sync_enabled">Otomatik şifreli Drive eşitleme etkinleştirildi</string>
+    <string name="gdrive_backup_auto_sync_disabled">Otomatik Drive eşitleme kapatıldı ve kayıtlı parola silindi</string>
+    <string name="gdrive_backup_disconnect">Google Drive bağlantısını kes</string>
+    <string name="gdrive_backup_disconnect_subtitle">Drive erişimini iptal edin ve yerel belirteçlerle parolayı silin</string>
+    <string name="gdrive_backup_disconnected">Google Drive bağlantısı kesildi</string>
+    <string name="gdrive_backup_last_sync">Son eşitleme: %1$s · Uçtan uca şifreli</string>
+    <string name="gdrive_backup_sync_succeeded">Şifreli yedek Drive ile eşitlendi (%1$s)</string>
+    <string name="gdrive_backup_sync_failed">Drive eşitleme başarısız: %1$s</string>
+    <string name="gdrive_backup_storage_error">Bu cihazda Android Keystore depolaması kullanılamıyor</string>
+    <string name="gdrive_backup_browser_error">Google Drive\'da oturum açmak için tarayıcı bulunamadı</string>
+    <string name="gdrive_backup_auth_failed">Google Drive oturum açma işlemi tamamlanamadı</string>
+</resources>

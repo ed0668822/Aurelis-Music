@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+<resources>
+    <string name="gdrive_backup_title">สำรองข้อมูลแบบเข้ารหัสบน Google Drive</string>
+    <string name="gdrive_backup_subtitle">เชื่อมต่อ Google Drive เพื่อซิงค์ข้อมูลสำรองที่เข้ารหัสแบบส่วนตัว</string>
+    <string name="gdrive_backup_e2e_badge">เข้ารหัสจากต้นทางถึงปลายทาง (AES-256-GCM) · โฟลเดอร์ส่วนตัวของแอป</string>
+    <string name="gdrive_backup_not_configured">บิลด์นี้ยังไม่ได้ตั้งค่าการซิงค์ Google Drive กรุณาใช้การส่งออก/นำเข้าแบบเข้ารหัสในเครื่อง</string>
+    <string name="gdrive_backup_sync_now">ซิงค์ไปยัง Drive ทันที</string>
+    <string name="gdrive_backup_restore">กู้คืนจาก Drive</string>
+    <string name="gdrive_backup_restore_subtitle">ดาวน์โหลดและตรวจสอบข้อมูลสำรองที่เข้ารหัสล่าสุดก่อนกู้คืน</string>
+    <string name="gdrive_backup_auto_sync">ซิงค์ Drive อัตโนมัติ</string>
+    <string name="gdrive_backup_auto_sync_subtitle">สำรองข้อมูลเข้ารหัสรายวันผ่าน Wi-Fi เมื่อแบตเตอรี่ไม่ต่ำ (วลีรหัสผ่านปกป้องใน Android Keystore)</string>
+    <string name="gdrive_backup_auto_sync_enabled">เปิดใช้งานการซิงค์ Drive แบบเข้ารหัสอัตโนมัติแล้ว</string>
+    <string name="gdrive_backup_auto_sync_disabled">ปิดการซิงค์อัตโนมัติและลบวลีรหัสผ่านที่บันทึกไว้แล้ว</string>
+    <string name="gdrive_backup_disconnect">ยกเลิกการเชื่อมต่อ Google Drive</string>
+    <string name="gdrive_backup_disconnect_subtitle">เพิกถอนสิทธิ์ Drive และล้างโทเค็นรวมถึงวลีรหัสผ่านในเครื่อง</string>
+    <string name="gdrive_backup_disconnected">ยกเลิกการเชื่อมต่อ Google Drive แล้ว</string>
+    <string name="gdrive_backup_last_sync">ซิงค์ล่าสุด: %1$s · เข้ารหัส E2E</string>
+    <string name="gdrive_backup_sync_succeeded">ซิงค์ข้อมูลสำรองแบบเข้ารหัสไปยัง Drive แล้ว (%1$s)</string>
+    <string name="gdrive_backup_sync_failed">การซิงค์ Drive ล้มเหลว: %1$s</string>
+    <string name="gdrive_backup_storage_error">ไม่สามารถใช้งาน Android Keystore บนอุปกรณ์นี้ได้</string>
+    <string name="gdrive_backup_browser_error">ไม่พบเบราว์เซอร์สำหรับลงชื่อเข้าใช้ Google Drive</string>
+    <string name="gdrive_backup_auth_failed">ไม่สามารถลงชื่อเข้าใช้ Google Drive ให้เสร็จสมบูรณ์ได้</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+<resources>
+    <string name="gdrive_backup_title">Copia cifrada en Google Drive</string>
+    <string name="gdrive_backup_subtitle">Conecta Google Drive para sincronizar tu copia cifrada en privado</string>
+    <string name="gdrive_backup_e2e_badge">Cifrado de extremo a extremo (AES-256-GCM) · Carpeta privada de la app</string>
+    <string name="gdrive_backup_not_configured">La sincronización con Google Drive no está configurada en esta compilación. Usa la exportación local cifrada.</string>
+    <string name="gdrive_backup_sync_now">Sincronizar con Drive ahora</string>
+    <string name="gdrive_backup_restore">Restaurar desde Drive</string>
+    <string name="gdrive_backup_restore_subtitle">Descarga y verifica tu última copia cifrada antes de restaurar</string>
+    <string name="gdrive_backup_auto_sync">Sincronización automática en Drive</string>
+    <string name="gdrive_backup_auto_sync_subtitle">Copia cifrada diaria por Wi-Fi sin batería baja (frase protegida en Android Keystore)</string>
+    <string name="gdrive_backup_auto_sync_enabled">Sincronización automática cifrada en Drive activada</string>
+    <string name="gdrive_backup_auto_sync_disabled">Sincronización automática desactivada y frase borrada</string>
+    <string name="gdrive_backup_disconnect">Desconectar Google Drive</string>
+    <string name="gdrive_backup_disconnect_subtitle">Revoca el acceso a Drive y borra tokens y frase de respaldo automático</string>
+    <string name="gdrive_backup_disconnected">Google Drive desconectado</string>
+    <string name="gdrive_backup_last_sync">Última sincronización: %1$s · Cifrado E2E</string>
+    <string name="gdrive_backup_sync_succeeded">Copia cifrada sincronizada con Drive (%1$s)</string>
+    <string name="gdrive_backup_sync_failed">Error al sincronizar con Drive: %1$s</string>
+    <string name="gdrive_backup_storage_error">El almacenamiento seguro Android Keystore no está disponible en este dispositivo</string>
+    <string name="gdrive_backup_browser_error">No hay un navegador disponible para iniciar sesión en Google Drive</string>
+    <string name="gdrive_backup_auth_failed">No se pudo completar el inicio de sesión en Google Drive</string>
+</resources>

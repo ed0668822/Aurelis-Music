@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+<resources>
+    <string name="gdrive_backup_title">Google Drive एन्क्रिप्टेड बैकअप</string>
+    <string name="gdrive_backup_subtitle">अपने एन्क्रिप्टेड बैकअप को निजी रूप से सिंक करने के लिए Google Drive कनेक्ट करें</string>
+    <string name="gdrive_backup_e2e_badge">एंड-टू-एंड एन्क्रिप्टेड (AES-256-GCM) · निजी ऐप फ़ोल्डर</string>
+    <string name="gdrive_backup_not_configured">इस बिल्ड में Google Drive सिंक कॉन्फ़िगर नहीं है। स्थानीय एन्क्रिप्टेड एक्सपोर्ट/इम्पोर्ट उपयोग करें।</string>
+    <string name="gdrive_backup_sync_now">अभी Drive पर सिंक करें</string>
+    <string name="gdrive_backup_restore">Drive से रीस्टोर करें</string>
+    <string name="gdrive_backup_restore_subtitle">रीस्टोर करने से पहले नवीनतम एन्क्रिप्टेड बैकअप डाउनलोड और सत्यापित करें</string>
+    <string name="gdrive_backup_auto_sync">ऑटोमैटिक Drive सिंक</string>
+    <string name="gdrive_backup_auto_sync_subtitle">बैटरी कम न होने पर Wi-Fi से दैनिक एन्क्रिप्टेड बैकअप (पासफ़्रेज़ Android Keystore में सुरक्षित)</string>
+    <string name="gdrive_backup_auto_sync_enabled">ऑटोमैटिक एन्क्रिप्टेड Drive सिंक चालू किया गया</string>
+    <string name="gdrive_backup_auto_sync_disabled">ऑटोमैटिक Drive सिंक बंद और सहेजा गया पासफ़्रेज़ हटाया गया</string>
+    <string name="gdrive_backup_disconnect">Google Drive डिस्कनेक्ट करें</string>
+    <string name="gdrive_backup_disconnect_subtitle">Drive एक्सेस रद्द करें और स्थानीय टोकन व पासफ़्रेज़ मिटाएँ</string>
+    <string name="gdrive_backup_disconnected">Google Drive डिस्कनेक्ट हो गया</string>
+    <string name="gdrive_backup_last_sync">अंतिम सिंक: %1$s · E2E एन्क्रिप्टेड</string>
+    <string name="gdrive_backup_sync_succeeded">एन्क्रिप्टेड बैकअप Drive पर सिंक हुआ (%1$s)</string>
+    <string name="gdrive_backup_sync_failed">Drive सिंक विफल रहा: %1$s</string>
+    <string name="gdrive_backup_storage_error">इस डिवाइस पर Android Keystore स्टोरेज उपलब्ध नहीं है</string>
+    <string name="gdrive_backup_browser_error">Google Drive में साइन इन करने के लिए कोई ब्राउज़र उपलब्ध नहीं है</string>
+    <string name="gdrive_backup_auth_failed">Google Drive साइन-इन पूरा नहीं हो सका</string>
+</resources>

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+<resources>
+    <string name="gdrive_backup_title">Verschlüsseltes Google Drive-Backup</string>
+    <string name="gdrive_backup_subtitle">Google Drive verbinden, um dein verschlüsseltes Backup privat zu synchronisieren</string>
+    <string name="gdrive_backup_e2e_badge">Ende-zu-Ende-verschlüsselt (AES-256-GCM) · Privater App-Ordner</string>
+    <string name="gdrive_backup_not_configured">Google Drive-Synchronisierung ist in diesem Build nicht konfiguriert. Nutze den lokalen verschlüsselten Export/Import.</string>
+    <string name="gdrive_backup_sync_now">Jetzt mit Drive synchronisieren</string>
+    <string name="gdrive_backup_restore">Aus Drive wiederherstellen</string>
+    <string name="gdrive_backup_restore_subtitle">Neuestes verschlüsseltes Backup herunterladen und vor der Wiederherstellung prüfen</string>
+    <string name="gdrive_backup_auto_sync">Automatische Drive-Synchronisierung</string>
+    <string name="gdrive_backup_auto_sync_subtitle">Tägliches verschlüsseltes Backup über WLAN bei ausreichendem Akku (Passphrase im Android Keystore)</string>
+    <string name="gdrive_backup_auto_sync_enabled">Automatische verschlüsselte Drive-Synchronisierung aktiviert</string>
+    <string name="gdrive_backup_auto_sync_disabled">Automatische Drive-Synchronisierung deaktiviert und Passphrase gelöscht</string>
+    <string name="gdrive_backup_disconnect">Google Drive trennen</string>
+    <string name="gdrive_backup_disconnect_subtitle">Drive-Zugriff widerrufen und lokale Token sowie Auto-Sync-Passphrase löschen</string>
+    <string name="gdrive_backup_disconnected">Google Drive getrennt</string>
+    <string name="gdrive_backup_last_sync">Zuletzt synchronisiert: %1$s · Ende-zu-Ende-verschlüsselt</string>
+    <string name="gdrive_backup_sync_succeeded">Verschlüsseltes Backup mit Drive synchronisiert (%1$s)</string>
+    <string name="gdrive_backup_sync_failed">Drive-Synchronisierung fehlgeschlagen: %1$s</string>
+    <string name="gdrive_backup_storage_error">Android Keystore-Speicher ist auf diesem Gerät nicht verfügbar</string>
+    <string name="gdrive_backup_browser_error">Kein Browser für die Anmeldung bei Google Drive verfügbar</string>
+    <string name="gdrive_backup_auth_failed">Anmeldung bei Google Drive konnte nicht abgeschlossen werden</string>
+</resources>
