@@ -140,6 +140,24 @@ object LocalPlaylistStore {
         return _playlists.value.firstOrNull { it.id == cleanId || it.id == id || it.browseId == id }
     }
 
+    /** Portable JSON snapshot for encrypted backups; null when uninitialized or empty. */
+    fun exportRawJson(): String? {
+        if (!this::prefs.isInitialized) return null
+        return prefs.getString(KEY_PLAYLISTS, null)?.takeIf { it.isNotBlank() }
+    }
+
+    /** Replaces stored local/guest playlists from a validated backup and reloads state. */
+    @Synchronized
+    fun importRawJson(context: Context, rawJson: String?) {
+        if (rawJson.isNullOrBlank()) return
+        val parsed = runCatching { JSONArray(rawJson) }.getOrNull() ?: return
+        val store = if (this::prefs.isInitialized) prefs else {
+            context.applicationContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).also { prefs = it }
+        }
+        store.edit().putString(KEY_PLAYLISTS, parsed.toString()).commit()
+        load()
+    }
+
     private fun persist(list: List<LocalPlaylist>) {
         if (!this::prefs.isInitialized) return
         runCatching {

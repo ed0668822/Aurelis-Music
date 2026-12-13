@@ -4,6 +4,7 @@
 package com.music.aurelis.intelligence.unified
 
 import androidx.media3.common.Player
+import com.music.aurelis.data.model.SearchFilter
 import com.music.aurelis.playback.EqCurve
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -70,15 +71,33 @@ internal object Aui2HostBindingsController {
         }
     }
 
+    fun mapScopeToFilter(scope: SearchScope): SearchFilter = when (scope) {
+        SearchScope.ALL, SearchScope.LOCAL -> SearchFilter.ALL
+        SearchScope.SONGS -> SearchFilter.SONGS
+        SearchScope.ALBUMS -> SearchFilter.ALBUMS
+        SearchScope.ARTISTS -> SearchFilter.ARTISTS
+        SearchScope.PLAYLISTS -> SearchFilter.PLAYLISTS
+    }
+
     fun registerSearchBinding(
         scope: CoroutineScope,
         onSearch: (query: String, localOnly: Boolean) -> Unit,
+    ) {
+        registerSearchBindingWithFilters(scope) { query, localOnly, _, _ ->
+            onSearch(query, localOnly)
+        }
+    }
+
+    fun registerSearchBindingWithFilters(
+        scope: CoroutineScope,
+        onSearch: (query: String, localOnly: Boolean, filter: SearchFilter, filters: Map<String, String>) -> Unit,
     ) {
         Aui2ToolExecutor.updateBindings { current ->
             current.copy(
                 onSearchQuery = { call ->
                     val localOnly = call.scope == SearchScope.LOCAL
-                    scope.launch { onSearch(call.query, localOnly) }
+                    val filter = mapScopeToFilter(call.scope)
+                    scope.launch { onSearch(call.query, localOnly, filter, call.filters) }
                     true
                 },
             )

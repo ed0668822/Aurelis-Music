@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+<resources>
+    <string name="gdrive_backup_title">גיבוי מוצפן ב-Google Drive</string>
+    <string name="gdrive_backup_subtitle">חבר את Google Drive כדי לסנכרן את הגיבוי המוצפן שלך באופן פרטי</string>
+    <string name="gdrive_backup_e2e_badge">הצפנה מקצה לקצה (AES-256-GCM) · תיקיית אפליקציה פרטית</string>
+    <string name="gdrive_backup_not_configured">סנכרון Google Drive אינו מוגדר בגרסה זו. השתמש בייצוא/ייבוא מקומי מוצפן.</string>
+    <string name="gdrive_backup_sync_now">סנכרן ל-Drive עכשיו</string>
+    <string name="gdrive_backup_restore">שחזר מ-Drive</string>
+    <string name="gdrive_backup_restore_subtitle">הורד ואמת את הגיבוי המוצפן האחרון לפני השחזור</string>
+    <string name="gdrive_backup_auto_sync">סנכרון Drive אוטומטי</string>
+    <string name="gdrive_backup_auto_sync_subtitle">גיבוי מוצפן יומי ב-Wi-Fi כשהסוללה אינה חלשה (ביטוי סיסמה מוגן ב-Android Keystore)</string>
+    <string name="gdrive_backup_auto_sync_enabled">סנכרון Drive מוצפן אוטומטי הופעל</string>
+    <string name="gdrive_backup_auto_sync_disabled">סנכרון אוטומטי כובה וביטוי הסיסמה השמור נמחק</string>
+    <string name="gdrive_backup_disconnect">נתק את Google Drive</string>
+    <string name="gdrive_backup_disconnect_subtitle">בטל גישה ל-Drive ומחק אסימונים מקומיים וביטוי סיסמה</string>
+    <string name="gdrive_backup_disconnected">Google Drive נותק</string>
+    <string name="gdrive_backup_last_sync">סונכרן לאחרונה: %1$s · הצפנה מקצה לקצה</string>
+    <string name="gdrive_backup_sync_succeeded">הגיבוי המוצפן סונכרן ל-Drive (%1$s)</string>
+    <string name="gdrive_backup_sync_failed">סנכרון Drive נכשל: %1$s</string>
+    <string name="gdrive_backup_storage_error">אחסון Android Keystore אינו זמין במכשיר זה</string>
+    <string name="gdrive_backup_browser_error">אין דפדפן זמין להתחברות ל-Google Drive</string>
+    <string name="gdrive_backup_auth_failed">לא ניתן להשלים את ההתחברות ל-Google Drive</string>
+</resources>

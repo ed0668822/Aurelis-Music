@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+<resources>
+    <string name="gdrive_backup_title">Google ドライブ暗号化バックアップ</string>
+    <string name="gdrive_backup_subtitle">Google ドライブを接続して暗号化バックアップを非公開で同期します</string>
+    <string name="gdrive_backup_e2e_badge">エンドツーエンド暗号化 (AES-256-GCM) · アプリ専用フォルダ</string>
+    <string name="gdrive_backup_not_configured">このビルドでは Google ドライブ同期が設定されていません。ローカルの暗号化エクスポート/インポートを使用してください。</string>
+    <string name="gdrive_backup_sync_now">今すぐドライブに同期</string>
+    <string name="gdrive_backup_restore">ドライブから復元</string>
+    <string name="gdrive_backup_restore_subtitle">最新の暗号化バックアップをダウンロードして検証してから復元します</string>
+    <string name="gdrive_backup_auto_sync">ドライブ自動同期</string>
+    <string name="gdrive_backup_auto_sync_subtitle">Wi-Fi 接続かつバッテリー十分時に毎日暗号化バックアップ (パスフレーズは Android Keystore で保護)</string>
+    <string name="gdrive_backup_auto_sync_enabled">ドライブ自動暗号化同期を有効にしました</string>
+    <string name="gdrive_backup_auto_sync_disabled">自動同期をオフにし、保存済みパスフレーズを削除しました</string>
+    <string name="gdrive_backup_disconnect">Google ドライブの接続を解除</string>
+    <string name="gdrive_backup_disconnect_subtitle">ドライブへのアクセスを取り消し、ローカルのトークンとパスフレーズを削除します</string>
+    <string name="gdrive_backup_disconnected">Google ドライブの接続を解除しました</string>
+    <string name="gdrive_backup_last_sync">最終同期: %1$s · E2E暗号化</string>
+    <string name="gdrive_backup_sync_succeeded">暗号化バックアップをドライブに同期しました (%1$s)</string>
+    <string name="gdrive_backup_sync_failed">ドライブ同期に失敗しました: %1$s</string>
+    <string name="gdrive_backup_storage_error">このデバイスでは Android Keystore が利用できません</string>
+    <string name="gdrive_backup_browser_error">Google ドライブにサインインできるブラウザがありません</string>
+    <string name="gdrive_backup_auth_failed">Google ドライブへのサインインを完了できませんでした</string>
+</resources>

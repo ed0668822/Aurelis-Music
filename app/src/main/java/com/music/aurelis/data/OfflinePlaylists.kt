@@ -96,6 +96,25 @@ object OfflinePlaylists {
 
     fun isLiked(song: Song): Boolean = song.localUri?.let { it in _liked.value } == true
 
+    /** Portable JSON snapshot for encrypted backups; null when uninitialized or empty. */
+    fun exportRawJson(): String? {
+        if (!this::prefs.isInitialized) return null
+        return prefs.getString(KEY_PLAYLISTS, null)?.takeIf { it.isNotBlank() }
+    }
+
+    /** Replaces stored offline playlists from a validated backup and reloads state. */
+    fun importRawJson(context: Context, rawJson: String?) {
+        if (rawJson.isNullOrBlank()) return
+        val parsed = runCatching { JSONArray(rawJson) }.getOrNull() ?: return
+        synchronized(lock) {
+            val store = if (this::prefs.isInitialized) prefs else {
+                context.applicationContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE).also { prefs = it }
+            }
+            store.edit().putString(KEY_PLAYLISTS, parsed.toString()).commit()
+            publish(load())
+        }
+    }
+
     /** Likes or unlikes a device file; returns whether it is liked now. */
     fun toggleLike(song: Song): Boolean {
         val key = song.localUri ?: return false

@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+<resources>
+    <string name="gdrive_backup_title">Зашифрованный бэкап в Google Диске</string>
+    <string name="gdrive_backup_subtitle">Подключите Google Диск для приватной синхронизации зашифрованной копии</string>
+    <string name="gdrive_backup_e2e_badge">Сквозное шифрование (AES-256-GCM) · Приватная папка приложения</string>
+    <string name="gdrive_backup_not_configured">Синхронизация с Google Диском не настроена в этой сборке. Используйте локальный зашифрованный экспорт/импорт.</string>
+    <string name="gdrive_backup_sync_now">Синхронизировать с Диском</string>
+    <string name="gdrive_backup_restore">Восстановить из Диска</string>
+    <string name="gdrive_backup_restore_subtitle">Скачать и проверить последнюю зашифрованную копию перед восстановлением</string>
+    <string name="gdrive_backup_auto_sync">Автосинхронизация с Диском</string>
+    <string name="gdrive_backup_auto_sync_subtitle">Ежедневная зашифрованная копия по Wi-Fi при достаточном заряде (фраза защищена в Android Keystore)</string>
+    <string name="gdrive_backup_auto_sync_enabled">Автоматическая зашифрованная синхронизация включена</string>
+    <string name="gdrive_backup_auto_sync_disabled">Автосинхронизация отключена, сохранённая фраза удалена</string>
+    <string name="gdrive_backup_disconnect">Отключить Google Диск</string>
+    <string name="gdrive_backup_disconnect_subtitle">Отозвать доступ к Диску и удалить локальные токены и фразу</string>
+    <string name="gdrive_backup_disconnected">Google Диск отключён</string>
+    <string name="gdrive_backup_last_sync">Последняя синхронизация: %1$s · E2E-шифрование</string>
+    <string name="gdrive_backup_sync_succeeded">Зашифрованная копия сохранена в Диске (%1$s)</string>
+    <string name="gdrive_backup_sync_failed">Ошибка синхронизации с Диском: %1$s</string>
+    <string name="gdrive_backup_storage_error">Хранилище Android Keystore недоступно на этом устройстве</string>
+    <string name="gdrive_backup_browser_error">Нет браузера для входа в Google Диск</string>
+    <string name="gdrive_backup_auth_failed">Не удалось выполнить вход в Google Диск</string>
+</resources>

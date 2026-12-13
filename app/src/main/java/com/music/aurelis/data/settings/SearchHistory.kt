@@ -16,13 +16,9 @@ import com.music.aurelis.data.model.withCorrectedType
 /**
  * What's been searched for lately, kept on this device only.
  *
- * YouTube Music has an account-level search history, but reading it back needs
- * a separate signed-in call on every keystroke's worth of empty query — and it
- * would be wrong for a signed-out user. A local list is instant, works either
- * way, and is what Spotify and Apple Music show in the same spot.
- *
- * Stored as JSON rather than a delimited string: a query can contain any
- * character, separators included.
+ * Catalogue ([recent]), local library ([localRecent]), and addon ([addonRecent])
+ * histories are stored under separate keys so offline/device queries never leak
+ * into online catalogue history or vice versa.
  */
 object SearchHistory {
 
@@ -32,12 +28,17 @@ object SearchHistory {
     private lateinit var prefs: SharedPreferences
     private val json = Json
     private val serializer = ListSerializer(SearchHistoryEntity.serializer())
-    private val addonSerializer = ListSerializer(String.serializer())
+    private val textSerializer = ListSerializer(String.serializer())
 
     private val _recent = MutableStateFlow<List<SearchHistoryEntity>>(emptyList())
 
-    /** Most recent first. */
+    /** Most recent catalogue entities first. */
     val recent: StateFlow<List<SearchHistoryEntity>> = _recent.asStateFlow()
+
+    private val _localRecent = MutableStateFlow<List<String>>(emptyList())
+
+    /** Most recent local-library queries first, strictly isolated from online history. */
+    val localRecent: StateFlow<List<String>> = _localRecent.asStateFlow()
 
     private val _addonRecent = MutableStateFlow<List<String>>(emptyList())
 
@@ -47,6 +48,24 @@ object SearchHistory {
      * is what a tap on it should do.
      */
     val addonRecent: StateFlow<List<String>> = _addonRecent.asStateFlow()
+
+    fun recordLocalQuery(query: String) {
+        val text = query.trim()
+        if (text.isEmpty()) return
+        saveLocal((listOf(text) + _localRecent.value.filterNot { it.equals(text, ignoreCase = true) }).take(MAX_ENTRIES))
+    }
+
+    fun removeLocalQuery(query: String) =
+        saveLocal(_localRecent.value.filterNot { it.equals(query, ignoreCase = true) })
+
+    fun clearLocalQueries() = saveLocal(emptyList())
+
+    private fun saveLocal(value: List<String>) {
+        _localRecent.value = value
+        if (this::prefs.isInitialized) {
+            prefs.edit().putString(KEY_LOCAL_HISTORY, json.encodeToString(textSerializer, value)).apply()
+        }
+    }
 
     fun recordAddonQuery(query: String) {
         val text = query.trim()
@@ -60,7 +79,9 @@ object SearchHistory {
 
     private fun saveAddon(value: List<String>) {
         _addonRecent.value = value
-        prefs.edit().putString(KEY_ADDON_HISTORY, json.encodeToString(addonSerializer, value)).apply()
+        if (this::prefs.isInitialized) {
+            prefs.edit().putString(KEY_ADDON_HISTORY, json.encodeToString(textSerializer, value)).apply()
+        }
     }
 
     fun init(context: Context) {
@@ -69,10 +90,10 @@ object SearchHistory {
     }
 
     /**
-     * Re-reads the list off disk.
+     * Re-reads the lists off disk.
      *
      * This shares its preference file with [AppSettings], so an import replaces
-     * what is stored here without ever calling [record] — and the flow above
+     * what is stored here without ever calling [record] — and the flows above
      * would otherwise go on serving the list the old device had.
      */
     fun reload() {
@@ -81,8 +102,11 @@ object SearchHistory {
             json.decodeFromString(serializer, prefs.getString(KEY_HISTORY, null) ?: "[]")
                 .map { it.withCorrectedType() }
         }.getOrDefault(emptyList())
+        _localRecent.value = runCatching {
+            json.decodeFromString(textSerializer, prefs.getString(KEY_LOCAL_HISTORY, null) ?: "[]")
+        }.getOrDefault(emptyList())
         _addonRecent.value = runCatching {
-            json.decodeFromString(addonSerializer, prefs.getString(KEY_ADDON_HISTORY, null) ?: "[]")
+            json.decodeFromString(textSerializer, prefs.getString(KEY_ADDON_HISTORY, null) ?: "[]")
         }.getOrDefault(emptyList())
     }
 
@@ -103,9 +127,12 @@ object SearchHistory {
 
     private fun save(value: List<SearchHistoryEntity>) {
         _recent.value = value
-        prefs.edit().putString(KEY_HISTORY, json.encodeToString(serializer, value)).apply()
+        if (this::prefs.isInitialized) {
+            prefs.edit().putString(KEY_HISTORY, json.encodeToString(serializer, value)).apply()
+        }
     }
 
     private const val KEY_HISTORY = "search_history"
+    private const val KEY_LOCAL_HISTORY = "local_search_history"
     private const val KEY_ADDON_HISTORY = "addon_search_history"
 }

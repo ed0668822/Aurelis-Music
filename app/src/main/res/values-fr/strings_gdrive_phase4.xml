@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+<resources>
+    <string name="gdrive_backup_title">Sauvegarde chiffrée Google Drive</string>
+    <string name="gdrive_backup_subtitle">Connectez Google Drive pour synchroniser votre sauvegarde chiffrée en privé</string>
+    <string name="gdrive_backup_e2e_badge">Chiffrement de bout en bout (AES-256-GCM) · Dossier privé de l\'app</string>
+    <string name="gdrive_backup_not_configured">La synchronisation Google Drive n\'est pas configurée dans cette version. Utilisez l\'export/import local chiffré.</string>
+    <string name="gdrive_backup_sync_now">Synchroniser avec Drive</string>
+    <string name="gdrive_backup_restore">Restaurer depuis Drive</string>
+    <string name="gdrive_backup_restore_subtitle">Télécharger et vérifier la dernière sauvegarde chiffrée avant restauration</string>
+    <string name="gdrive_backup_auto_sync">Synchronisation Drive automatique</string>
+    <string name="gdrive_backup_auto_sync_subtitle">Sauvegarde chiffrée quotidienne en Wi-Fi hors batterie faible (phrase protégée par Android Keystore)</string>
+    <string name="gdrive_backup_auto_sync_enabled">Synchronisation Drive chiffrée automatique activée</string>
+    <string name="gdrive_backup_auto_sync_disabled">Synchronisation automatique désactivée et phrase effacée</string>
+    <string name="gdrive_backup_disconnect">Déconnecter Google Drive</string>
+    <string name="gdrive_backup_disconnect_subtitle">Révoquer l\'accès Drive et effacer les jetons et la phrase enregistrée</string>
+    <string name="gdrive_backup_disconnected">Google Drive déconnecté</string>
+    <string name="gdrive_backup_last_sync">Dernière synchro : %1$s · Chiffré de bout en bout</string>
+    <string name="gdrive_backup_sync_succeeded">Sauvegarde chiffrée synchronisée sur Drive (%1$s)</string>
+    <string name="gdrive_backup_sync_failed">Échec de la synchronisation Drive : %1$s</string>
+    <string name="gdrive_backup_storage_error">Le stockage sécurisé Android Keystore est indisponible sur cet appareil</string>
+    <string name="gdrive_backup_browser_error">Aucun navigateur disponible pour se connecter à Google Drive</string>
+    <string name="gdrive_backup_auth_failed">La connexion à Google Drive n\'a pas pu aboutir</string>
+</resources>

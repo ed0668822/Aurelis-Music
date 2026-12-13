@@ -19,6 +19,10 @@
 -keep class androidx.work.impl.WorkDatabase_Impl {
     <init>();
 }
+# WorkManager instantiates Worker/CoroutineWorker subclasses reflectively by class name.
+-keep class * extends androidx.work.ListenableWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}
 # Preserve Room database implementations and their generated constructors.
 -keep class * extends androidx.room.RoomDatabase {
     <init>();

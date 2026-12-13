@@ -26,6 +26,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -59,9 +60,26 @@ private val SubtitleWidths = listOf(0.34f, 0.44f, 0.27f, 0.38f, 0.31f)
  * screenful of these would otherwise recompose on every animation frame, and
  * all any of them needs per frame is a fresh gradient.
  */
+/**
+ * App-wide reduced-motion signal combining `AppSettings.reduceAnimation` and
+ * system `ANIMATOR_DURATION_SCALE == 0f` (provided by Android's MainActivity).
+ */
+val LocalReducedMotion = compositionLocalOf { false }
+
 @Composable
 fun ShimmerBox(modifier: Modifier = Modifier, shape: Shape = BlockShape) {
     val base = MaterialTheme.colorScheme.surfaceVariant
+    val reducedMotion = LocalReducedMotion.current
+    if (reducedMotion) {
+        Box(
+            modifier
+                .clip(shape)
+                .drawWithCache {
+                    onDrawBehind { drawRect(base) }
+                },
+        )
+        return
+    }
     val highlight = MaterialTheme.colorScheme.onSurfaceVariant
         .copy(alpha = 0.16f)
         .compositeOver(base)

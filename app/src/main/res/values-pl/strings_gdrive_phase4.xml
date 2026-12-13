@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+<resources>
+    <string name="gdrive_backup_title">Szyfrowana kopia na Dysku Google</string>
+    <string name="gdrive_backup_subtitle">Połącz Dysk Google, aby prywatnie synchronizować szyfrowaną kopię</string>
+    <string name="gdrive_backup_e2e_badge">Szyfrowanie end-to-end (AES-256-GCM) · Prywatny folder aplikacji</string>
+    <string name="gdrive_backup_not_configured">Synchronizacja z Dyskiem Google nie jest skonfigurowana w tej kompilacji. Użyj lokalnego szyfrowanego eksportu/importu.</string>
+    <string name="gdrive_backup_sync_now">Synchronizuj z Dyskiem teraz</string>
+    <string name="gdrive_backup_restore">Przywróć z Dysku</string>
+    <string name="gdrive_backup_restore_subtitle">Pobierz i zweryfikuj najnowszą szyfrowaną kopię przed przywróceniem</string>
+    <string name="gdrive_backup_auto_sync">Automatyczna synchronizacja z Dyskiem</string>
+    <string name="gdrive_backup_auto_sync_subtitle">Codzienna szyfrowana kopia przez Wi-Fi przy naładowanej baterii (hasło chronione w Android Keystore)</string>
+    <string name="gdrive_backup_auto_sync_enabled">Włączono automatyczną szyfrowaną synchronizację z Dyskiem</string>
+    <string name="gdrive_backup_auto_sync_disabled">Wyłączono automatyczną synchronizację i usunięto zapisane hasło</string>
+    <string name="gdrive_backup_disconnect">Odłącz Dysk Google</string>
+    <string name="gdrive_backup_disconnect_subtitle">Cofnij dostęp do Dysku i usuń lokalne tokeny oraz zapisane hasło</string>
+    <string name="gdrive_backup_disconnected">Odłączono Dysk Google</string>
+    <string name="gdrive_backup_last_sync">Ostatnia synchronizacja: %1$s · Szyfrowanie E2E</string>
+    <string name="gdrive_backup_sync_succeeded">Zsynchronizowano szyfrowaną kopię z Dyskiem (%1$s)</string>
+    <string name="gdrive_backup_sync_failed">Błąd synchronizacji z Dyskiem: %1$s</string>
+    <string name="gdrive_backup_storage_error">Magazyn Android Keystore jest niedostępny na tym urządzeniu</string>
+    <string name="gdrive_backup_browser_error">Brak przeglądarki do zalogowania się na Dysk Google</string>
+    <string name="gdrive_backup_auth_failed">Nie udało się ukończyć logowania do Dysku Google</string>
+</resources>

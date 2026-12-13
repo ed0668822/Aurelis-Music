@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+<resources>
+    <string name="gdrive_backup_title">Google Drive encrypted backup</string>
+    <string name="gdrive_backup_subtitle">Connect Google Drive to sync your encrypted backup privately</string>
+    <string name="gdrive_backup_e2e_badge">End-to-end encrypted (AES-256-GCM) · Private app folder</string>
+    <string name="gdrive_backup_not_configured">Google Drive sync is not configured in this build. Use local encrypted export/import.</string>
+    <string name="gdrive_backup_sync_now">Sync to Drive now</string>
+    <string name="gdrive_backup_restore">Restore from Drive</string>
+    <string name="gdrive_backup_restore_subtitle">Download and verify your latest encrypted backup before restoring</string>
+    <string name="gdrive_backup_auto_sync">Automatic Drive sync</string>
+    <string name="gdrive_backup_auto_sync_subtitle">Daily encrypted backup on Wi-Fi while battery is not low (passphrase protected in Android Keystore)</string>
+    <string name="gdrive_backup_auto_sync_enabled">Automatic encrypted Drive sync enabled</string>
+    <string name="gdrive_backup_auto_sync_disabled">Automatic Drive sync turned off and saved passphrase cleared</string>
+    <string name="gdrive_backup_disconnect">Disconnect Google Drive</string>
+    <string name="gdrive_backup_disconnect_subtitle">Revoke Drive access and wipe local tokens and auto-sync passphrase</string>
+    <string name="gdrive_backup_disconnected">Google Drive disconnected</string>
+    <string name="gdrive_backup_last_sync">Last synced: %1$s · End-to-end encrypted</string>
+    <string name="gdrive_backup_sync_succeeded">Encrypted backup synced to Drive (%1$s)</string>
+    <string name="gdrive_backup_sync_failed">Drive sync failed: %1$s</string>
+    <string name="gdrive_backup_storage_error">Android Keystore storage is unavailable on this device</string>
+    <string name="gdrive_backup_browser_error">No browser available to sign in to Google Drive</string>
+    <string name="gdrive_backup_auth_failed">Google Drive sign-in could not be completed</string>
+</resources>

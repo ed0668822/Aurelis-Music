@@ -424,6 +424,12 @@ data class ShelfItem(
      * picture the player can show. Drawn as a 16:9 card, as the web player does.
      */
     val isVideo: Boolean = false,
+    val artist: String? = null,
+    val artistId: String? = null,
+    val artists: List<ArtistRef> = emptyList(),
+    val albumName: String? = null,
+    val albumId: String? = null,
+    val durationText: String? = null,
 )
 
 /** Displayed YouTube mix and its English name for stable classification. */
@@ -621,7 +627,7 @@ data class DetailPage(
     val monthlyListenerCount: String? = null,
     /**
      * Whether this artist's channel can be subscribed to and whether it already
-     * is — null when the page doesn't offer it. Only ever set for an artist page
+     * is — null when the page doesn't offer it at all. Only ever set for an artist page
      * fetched with a session; see [SubscriptionState].
      */
     val subscription: SubscriptionState? = null,

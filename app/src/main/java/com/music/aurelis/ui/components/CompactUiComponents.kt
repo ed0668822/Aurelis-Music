@@ -12,6 +12,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import com.music.aurelis.ui.components.SearchPlayingBars
+import com.music.aurelis.ui.components.longPressMenuClickable
+import com.music.aurelis.ui.components.pressScale
+import com.music.aurelis.ui.components.rememberReducedMotion
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,7 +36,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CloudOff
-import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -263,7 +266,8 @@ fun CompactHeroPortraitCard(
             .clip(shape)
             .background(Brush.verticalGradient(fallbackColors))
             .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, shape)
-            .combinedClickable(
+            .pressScale()
+            .longPressMenuClickable(
                 onClick = onClick,
                 onLongClick = onLongPress,
             ),
@@ -349,7 +353,8 @@ fun CompactSquareCard(
     Column(
         modifier = modifier
             .clip(CompactShapes.Medium)
-            .combinedClickable(
+            .pressScale()
+            .longPressMenuClickable(
                 onClick = onClick,
                 onLongClick = onLongPress,
             )
@@ -411,7 +416,8 @@ fun CompactTrackRow(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 76.dp)
-            .combinedClickable(
+            .pressScale(pressedScale = 0.985f)
+            .longPressMenuClickable(
                 onClick = onClick,
                 onLongClick = onMoreClick,
             )
@@ -449,12 +455,16 @@ fun CompactTrackRow(
                         .background(Color.Black.copy(alpha = 0.45f)),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.PlayArrow,
-                        contentDescription = null,
-                        tint = AccentRed,
-                        modifier = Modifier.size(24.dp),
-                    )
+                    if (isPlaying) {
+                        SearchPlayingBars(modifier = Modifier.size(18.dp))
+                    } else {
+                        Icon(
+                            imageVector = Icons.Rounded.PlayArrow,
+                            contentDescription = null,
+                            tint = AccentRed,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
                 }
             }
         }
@@ -597,6 +607,7 @@ fun CompactEmptyCard(
                 modifier = Modifier
                     .clip(CompactShapes.Pill)
                     .background(AccentRed)
+                    .pressScale()
                     .clickable(onClick = onAction)
                     .padding(horizontal = CompactSpacing.GutterLg, vertical = 10.dp)
                     .testTag("compact_empty_action_button"),
@@ -619,16 +630,22 @@ fun CompactSkeletonRow(
     count: Int = 4,
     modifier: Modifier = Modifier,
 ) {
-    val transition = rememberInfiniteTransition(label = "compactSkeleton")
-    val alpha by transition.animateFloat(
-        initialValue = 0.45f,
-        targetValue = 0.85f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(850),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "skeletonAlpha",
-    )
+    val reducedMotion = rememberReducedMotion()
+    val alpha = if (reducedMotion) {
+        0.65f
+    } else {
+        val transition = rememberInfiniteTransition(label = "compactSkeleton")
+        val animated by transition.animateFloat(
+            initialValue = 0.45f,
+            targetValue = 0.85f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(850),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "skeletonAlpha",
+        )
+        animated
+    }
     LazyRow(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),

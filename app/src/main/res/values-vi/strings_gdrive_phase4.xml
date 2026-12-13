@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+<resources>
+    <string name="gdrive_backup_title">Sao lưu mã hóa trên Google Drive</string>
+    <string name="gdrive_backup_subtitle">Kết nối Google Drive để đồng bộ bản sao lưu mã hóa riêng tư</string>
+    <string name="gdrive_backup_e2e_badge">Mã hóa đầu cuối (AES-256-GCM) · Thư mục ứng dụng riêng tư</string>
+    <string name="gdrive_backup_not_configured">Đồng bộ Google Drive chưa được cấu hình trong bản dựng này. Hãy dùng xuất/nhập mã hóa cục bộ.</string>
+    <string name="gdrive_backup_sync_now">Đồng bộ lên Drive ngay</string>
+    <string name="gdrive_backup_restore">Khôi phục từ Drive</string>
+    <string name="gdrive_backup_restore_subtitle">Tải xuống và xác minh bản sao lưu mã hóa mới nhất trước khi khôi phục</string>
+    <string name="gdrive_backup_auto_sync">Tự động đồng bộ Drive</string>
+    <string name="gdrive_backup_auto_sync_subtitle">Sao lưu mã hóa hằng ngày qua Wi-Fi khi pin đủ (cụm mật khẩu được bảo vệ trong Android Keystore)</string>
+    <string name="gdrive_backup_auto_sync_enabled">Đã bật tự động đồng bộ mã hóa lên Drive</string>
+    <string name="gdrive_backup_auto_sync_disabled">Đã tắt tự động đồng bộ và xóa cụm mật khẩu đã lưu</string>
+    <string name="gdrive_backup_disconnect">Ngắt kết nối Google Drive</string>
+    <string name="gdrive_backup_disconnect_subtitle">Thu hồi quyền truy cập Drive và xóa mã thông báo cùng cụm mật khẩu</string>
+    <string name="gdrive_backup_disconnected">Đã ngắt kết nối Google Drive</string>
+    <string name="gdrive_backup_last_sync">Đồng bộ gần nhất: %1$s · Mã hóa đầu cuối</string>
+    <string name="gdrive_backup_sync_succeeded">Đã đồng bộ bản sao lưu mã hóa lên Drive (%1$s)</string>
+    <string name="gdrive_backup_sync_failed">Đồng bộ Drive thất bại: %1$s</string>
+    <string name="gdrive_backup_storage_error">Bộ nhớ Android Keystore không khả dụng trên thiết bị này</string>
+    <string name="gdrive_backup_browser_error">Không có trình duyệt khả dụng để đăng nhập Google Drive</string>
+    <string name="gdrive_backup_auth_failed">Không thể hoàn tất đăng nhập Google Drive</string>
+</resources>

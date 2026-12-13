@@ -54,6 +54,11 @@ val lastfmSecret: String = (
         ?: System.getenv("LASTFM_SECRET")
         ?: ""
     ).trim()
+val googleDriveClientId: String = (
+    localProps.getProperty("GOOGLE_DRIVE_CLIENT_ID")
+        ?: System.getenv("GOOGLE_DRIVE_CLIENT_ID")
+        ?: ""
+    ).trim()
 
 /*
  * The service that checks this app's hardware key attestation and issues addon
@@ -286,9 +291,10 @@ android {
             }
         }
 
-        // Last.fm credentials are supplied locally and never committed.
+        // Last.fm and Google Drive OAuth client IDs are supplied locally and never committed.
         buildConfigField("String", "LASTFM_API_KEY", "\"${lastfmApiKey.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField("String", "LASTFM_SECRET", "\"${lastfmSecret.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
+        buildConfigField("String", "GOOGLE_DRIVE_CLIENT_ID", "\"${googleDriveClientId.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         buildConfigField(
             "String",
             "ADDON_AUTH_URL",

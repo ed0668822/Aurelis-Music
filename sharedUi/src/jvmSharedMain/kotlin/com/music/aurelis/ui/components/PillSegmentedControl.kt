@@ -75,7 +75,8 @@ fun PillSegmentedControl(
     val trackColor = TRACK_FILL.copy(alpha = if (light) LIGHT_TRACK_ALPHA else DARK_TRACK_ALPHA)
     val pillColor = if (light) Color.White else DARK_PILL
     val labelColor = if (light) Color.Black else Color.White
-    val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val appReduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val reduceAnimation = appReduceAnimation || LocalReducedMotion.current
     val selected = selectedIndex.takeIf { it in options.indices }
 
     BoxWithConstraints(

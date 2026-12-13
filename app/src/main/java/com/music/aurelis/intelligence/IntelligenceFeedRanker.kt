@@ -184,7 +184,7 @@ internal object IntelligenceFeedRanker {
                     else -> true
                 }
                 if (!primaryOk) return@filter false
-                val artist = InnertubeParser.artistFromSubtitle(item.subtitle)
+                val artist = InnertubeParser.artistOf(item)
                 val semanticKey = normalizedTrackKey(item.title, artist)
                 semanticKey.isEmpty() || seenTrackKeys.add(semanticKey)
             }
@@ -199,14 +199,14 @@ internal object IntelligenceFeedRanker {
                         when {
                             track != null -> MusicCandidate(trackId, track.artist, track.album)
                             hasTasteEvidence -> {
-                                val artist = InnertubeParser.artistFromSubtitle(item.subtitle)
+                                val artist = InnertubeParser.artistOf(item)
                                 if (artist.isNotBlank()) MusicCandidate(trackId, artist, null) else null
                             }
                             else -> null
                         }
                     }
                     browseId != null && hasTasteEvidence -> {
-                        val artist = InnertubeParser.artistFromSubtitle(item.subtitle)
+                        val artist = InnertubeParser.artistOf(item)
                         if (artist.isNotBlank()) MusicCandidate("browse:$browseId", artist, item.title) else null
                     }
                     else -> null
@@ -249,7 +249,7 @@ internal object IntelligenceFeedRanker {
         val rankScores = if (ranker != null) {
             val cands = items.mapNotNull { item ->
                 val id = item.videoId ?: item.browseId ?: return@mapNotNull null
-                val artist = InnertubeParser.artistFromSubtitle(item.subtitle)
+                val artist = InnertubeParser.artistOf(item)
                 if (artist.isBlank() && item.videoId == null) return@mapNotNull null
                 MusicCandidate(id, artist, item.title)
             }
@@ -262,7 +262,7 @@ internal object IntelligenceFeedRanker {
             compareByDescending<IndexedValue<ShelfItem>> { (_, item) ->
                 val id = item.videoId ?: item.browseId
                 if (id != null && ranker?.isExplicitlyRejected(id) == true) return@compareByDescending -1000.0
-                val artistText = InnertubeParser.artistFromSubtitle(item.subtitle)
+                val artistText = InnertubeParser.artistOf(item)
                 val artistKey = intelligenceKey(artistText)
                 val fullLower = "${item.title} ${item.subtitle}".lowercase(Locale.ROOT)
                 var score = id?.let(rankScores::get) ?: 0.0
@@ -428,6 +428,17 @@ internal object IntelligenceFeedRanker {
 
     fun isGenericUnpersonalizedShelf(title: String): Boolean {
         val lower = title.trim().lowercase(Locale.ROOT)
+        if (
+            lower.contains("for you") ||
+            lower.contains("para ti") ||
+            lower.contains("pour vous") ||
+            lower.contains("für dich") ||
+            lower.contains("per te") ||
+            lower.contains("para você") ||
+            lower.contains("para voce")
+        ) {
+            return false
+        }
         return lower == "trending" ||
             lower == "albums & singles" ||
             lower == "new albums & singles" ||
@@ -482,7 +493,7 @@ internal object IntelligenceFeedRanker {
                 if (signedIn && isPersonalizedMixShelf(shelf.title)) score += 35
                 if (isMusicVideoShelf(shelf.title)) score -= 25
                 val matches = shelf.items.count { item ->
-                    val artistKey = intelligenceKey(InnertubeParser.artistFromSubtitle(item.subtitle))
+                    val artistKey = intelligenceKey(InnertubeParser.artistOf(item))
                     val fullLower = "${item.title} ${item.subtitle}".lowercase(Locale.ROOT)
                     (artistKey != null && artistKey in normalizedArtists) ||
                         normalizedArtists.any { it.length >= 3 && fullLower.contains(it) } ||
@@ -519,7 +530,7 @@ internal object IntelligenceFeedRanker {
                     // Cold-start guest: allow non-video songs and official chart entries, drop random videos.
                     if (item.isVideo && !isChartShelf) return@filter false
                 } else {
-                    val artistKey = intelligenceKey(InnertubeParser.artistFromSubtitle(item.subtitle))
+                    val artistKey = intelligenceKey(InnertubeParser.artistOf(item))
                     val fullLower = "${item.title} ${item.subtitle}".lowercase(Locale.ROOT)
                     val matchesArtist = (artistKey != null && artistKey in normalizedArtists) ||
                         normalizedArtists.any { it.length >= 3 && fullLower.contains(it) }
@@ -572,7 +583,7 @@ internal object IntelligenceFeedRanker {
         if (items.size < 2 || normalizedArtists.isEmpty()) return items
         return items.withIndex().sortedWith(
             compareByDescending<IndexedValue<ShelfItem>> { (_, item) ->
-                val artistKey = intelligenceKey(InnertubeParser.artistFromSubtitle(item.subtitle))
+                val artistKey = intelligenceKey(InnertubeParser.artistOf(item))
                 val fullLower = "${item.title} ${item.subtitle}".lowercase(Locale.ROOT)
                 when {
                     artistKey != null && artistKey in normalizedArtists -> 20
@@ -616,15 +627,17 @@ internal object IntelligenceFeedRanker {
                 queryTokens.any { lower.contains(it) }
         }
 
-        val pool = filtered.ifEmpty { rawSuggestions.distinctBy { it.trim().lowercase(Locale.ROOT) } }
+        val rawPool = filtered.ifEmpty { rawSuggestions.distinctBy { it.trim().lowercase(Locale.ROOT) } }
+        // Drop bare query echo when richer autocomplete completions exist.
+        val withoutEcho = rawPool.filterNot { it.trim().lowercase(Locale.ROOT) == cleanQuery }
+        val pool = if (withoutEcho.isNotEmpty()) withoutEcho else rawPool
         return pool.withIndex().sortedWith(
             compareByDescending<IndexedValue<String>> { (_, suggestion) ->
                 val lower = suggestion.lowercase(Locale.ROOT)
                 var score = 0
-                if (lower == cleanQuery) score += 40
-                else if (lower.startsWith(cleanQuery)) score += 25
+                if (lower.startsWith(cleanQuery)) score += 25
                 else if (lower.contains(cleanQuery)) score += 15
-                if (normalizedArtists.any { it.length >= 3 && lower.contains(it) }) score += 10
+                if (normalizedArtists.any { it.length >= 3 && lower.contains(it) }) score += 14
                 if (suggestion.length <= 42) score += 3
                 score
             }.thenBy { it.index },

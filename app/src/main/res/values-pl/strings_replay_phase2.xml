@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+<resources>
+    <string name="days_hours_short">%1$dd %2$dg</string>
+    <string name="days_short">%1$dd</string>
+    <string name="replay_equiv_hours_minutes">Odpowiada %1$d godz. %2$d min</string>
+    <string name="replay_equiv_hours">Odpowiada %1$d godz.</string>
+    <string name="replay_equiv_one_day_hours">Odpowiada 1 dniu i %1$d godz.</string>
+    <string name="replay_equiv_one_day">Odpowiada 1 dniu</string>
+    <string name="replay_equiv_days_hours">Odpowiada %1$d dniom i %2$d godz.</string>
+    <string name="replay_equiv_days">Odpowiada %1$d dniom</string>
+    <string name="replay_equiv_one_month_days">Odpowiada 1 miesiącowi i %1$d dniom</string>
+    <string name="replay_equiv_one_month">Odpowiada 1 miesiącowi</string>
+    <string name="replay_equiv_months_days">Odpowiada %1$d mies. i %2$d dniom</string>
+    <string name="replay_equiv_months">Odpowiada %1$d mies.</string>
+    <string name="replay_top_artist_period_kicker">Artysta nr 1</string>
+    <string name="replay_period_share_pct">%1$d%% Twojego słuchania</string>
+    <string name="compact_replay_strip_duration">%1$s · %2$d wykonawców</string>
+</resources>

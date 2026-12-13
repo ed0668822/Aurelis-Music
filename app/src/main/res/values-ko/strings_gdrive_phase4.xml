@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+<resources>
+    <string name="gdrive_backup_title">Google 드라이브 암호화 백업</string>
+    <string name="gdrive_backup_subtitle">Google 드라이브를 연결해 암호화된 백업을 비공개로 동기화합니다</string>
+    <string name="gdrive_backup_e2e_badge">종단 간 암호화 (AES-256-GCM) · 비공개 앱 폴더</string>
+    <string name="gdrive_backup_not_configured">이 빌드에는 Google 드라이브 동기화가 구성되지 않았습니다. 로컬 암호화 내보내기/가져오기를 사용하세요.</string>
+    <string name="gdrive_backup_sync_now">지금 드라이브에 동기화</string>
+    <string name="gdrive_backup_restore">드라이브에서 복원</string>
+    <string name="gdrive_backup_restore_subtitle">복원 전 최신 암호화 백업을 다운로드하고 검증합니다</string>
+    <string name="gdrive_backup_auto_sync">자동 드라이브 동기화</string>
+    <string name="gdrive_backup_auto_sync_subtitle">배터리가 충분할 때 Wi-Fi로 매일 암호화 백업 (암호는 Android Keystore에 보호됨)</string>
+    <string name="gdrive_backup_auto_sync_enabled">자동 암호화 드라이브 동기화가 활성화되었습니다</string>
+    <string name="gdrive_backup_auto_sync_disabled">자동 동기화가 꺼지고 저장된 암호가 삭제되었습니다</string>
+    <string name="gdrive_backup_disconnect">Google 드라이브 연결 해제</string>
+    <string name="gdrive_backup_disconnect_subtitle">드라이브 액세스를 철회하고 로컬 토큰과 자동 동기화 암호를 삭제합니다</string>
+    <string name="gdrive_backup_disconnected">Google 드라이브 연결이 해제되었습니다</string>
+    <string name="gdrive_backup_last_sync">마지막 동기화: %1$s · 종단 간 암호화</string>
+    <string name="gdrive_backup_sync_succeeded">암호화 백업이 드라이브에 동기화되었습니다 (%1$s)</string>
+    <string name="gdrive_backup_sync_failed">드라이브 동기화 실패: %1$s</string>
+    <string name="gdrive_backup_storage_error">이 기기에서는 Android Keystore를 사용할 수 없습니다</string>
+    <string name="gdrive_backup_browser_error">Google 드라이브에 로그인할 브라우저가 없습니다</string>
+    <string name="gdrive_backup_auth_failed">Google 드라이브 로그인을 완료할 수 없습니다</string>
+</resources>

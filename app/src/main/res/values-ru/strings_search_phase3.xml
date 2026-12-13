@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+<resources>
+    <string name="compact_search_local_recent">Недавнее в библиотеке</string>
+    <string name="compact_search_local_ai_picks">Локальные подборки ИИ</string>
+    <string name="compact_search_local_moods">Локальные настроения</string>
+    <string name="compact_search_local_songs">Треки в библиотеке</string>
+    <string name="compact_search_local_artists">Исполнители в библиотеке</string>
+    <string name="compact_search_local_albums">Альбомы в библиотеке</string>
+</resources>

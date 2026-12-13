@@ -52,6 +52,13 @@ internal object ReplayBackgroundExporter {
         _state.value = _state.value.copy(shareIntent = null, partialCoverage = null)
     }
 
+    fun resetSavedState() {
+        val current = _state.value
+        if (!current.running && (current.savedToGallery || current.failed)) {
+            _state.value = current.copy(savedToGallery = false, failed = false)
+        }
+    }
+
     fun startSaveToGallery(
         context: Context,
         summary: ReplaySummary,

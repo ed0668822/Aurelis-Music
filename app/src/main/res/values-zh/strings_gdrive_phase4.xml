@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+<resources>
+    <string name="gdrive_backup_title">Google 云端硬盘加密备份</string>
+    <string name="gdrive_backup_subtitle">连接 Google 云端硬盘以私密同步您的加密备份</string>
+    <string name="gdrive_backup_e2e_badge">端到端加密 (AES-256-GCM) · 应用私密文件夹</string>
+    <string name="gdrive_backup_not_configured">此版本未配置 Google 云端硬盘同步，请使用本地加密导出/导入。</string>
+    <string name="gdrive_backup_sync_now">立即同步到云端硬盘</string>
+    <string name="gdrive_backup_restore">从云端硬盘恢复</string>
+    <string name="gdrive_backup_restore_subtitle">恢复前下载并校验最新加密备份</string>
+    <string name="gdrive_backup_auto_sync">自动同步到云端硬盘</string>
+    <string name="gdrive_backup_auto_sync_subtitle">电量充足时每日通过 Wi-Fi 自动加密备份（密码短语受 Android Keystore 保护）</string>
+    <string name="gdrive_backup_auto_sync_enabled">已开启云端硬盘自动加密同步</string>
+    <string name="gdrive_backup_auto_sync_disabled">已关闭自动同步并清除已保存的密码短语</string>
+    <string name="gdrive_backup_disconnect">断开 Google 云端硬盘</string>
+    <string name="gdrive_backup_disconnect_subtitle">撤销云端硬盘访问权限并清除本地令牌和自动同步密码短语</string>
+    <string name="gdrive_backup_disconnected">已断开 Google 云端硬盘</string>
+    <string name="gdrive_backup_last_sync">上次同步：%1$s · 端到端加密</string>
+    <string name="gdrive_backup_sync_succeeded">加密备份已同步到云端硬盘 (%1$s)</string>
+    <string name="gdrive_backup_sync_failed">云端硬盘同步失败：%1$s</string>
+    <string name="gdrive_backup_storage_error">此设备不支持 Android Keystore 安全存储</string>
+    <string name="gdrive_backup_browser_error">没有可用于登录 Google 云端硬盘的浏览器</string>
+    <string name="gdrive_backup_auth_failed">无法完成 Google 云端硬盘登录</string>
+</resources>

@@ -61,7 +61,16 @@ import com.music.aurelis.intelligence.unified.Aui2SurfaceCoordinator
 import com.music.aurelis.ui.components.CompactEmptyCard
 import com.music.aurelis.ui.components.CompactHairlineDivider
 import com.music.aurelis.ui.components.CompactHeroPortraitCard
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import com.music.aurelis.ui.components.CompactOfflineBanner
+import com.music.aurelis.ui.components.compactTweenOrSnap
+import com.music.aurelis.ui.components.rememberReducedMotion
 import com.music.aurelis.ui.components.CompactPageHeader
 import com.music.aurelis.ui.components.CompactPlayPillButton
 import com.music.aurelis.ui.components.CompactSectionHeader
@@ -166,7 +175,7 @@ fun CompactHomeScreen(
         val seenKeys = HashSet<String>()
         raw.filter { item ->
             val id = item.videoId ?: item.browseId
-            val artist = InnertubeParser.artistFromSubtitle(item.subtitle)
+            val artist = InnertubeParser.artistOf(item)
             val semantic = IntelligenceFeedRanker.normalizedTrackKey(item.title, artist)
             val key = semantic.ifEmpty { id ?: item.title.lowercase() }
             seenKeys.add(key)
@@ -194,10 +203,12 @@ fun CompactHomeScreen(
 
     val userPreferredArtists = remember(publishedArtists, favorites, replaySummary, recentItems) {
         buildSet {
-            addAll(publishedArtists)
-            favorites.mapNotNullTo(this) { it.artist.takeIf(String::isNotBlank) }
-            replaySummary?.songs.orEmpty().mapNotNullTo(this) { it.song.artist.takeIf(String::isNotBlank) }
-            recentItems.mapNotNullTo(this) { InnertubeParser.artistFromSubtitle(it.subtitle).takeIf(String::isNotBlank) }
+            addAll(publishedArtists.filterNot(InnertubeParser::isNoiseArtistToken))
+            favorites.mapNotNullTo(this) { it.artist.takeUnless(InnertubeParser::isNoiseArtistToken) }
+            replaySummary?.songs.orEmpty().mapNotNullTo(this) { it.song.artist.takeUnless(InnertubeParser::isNoiseArtistToken) }
+            recentItems
+                .filter { it.videoId != null || !it.artist.isNullOrBlank() }
+                .mapNotNullTo(this) { InnertubeParser.artistOf(it).takeUnless(InnertubeParser::isNoiseArtistToken) }
         }
     }
     val userPreferredGenres = remember(publishedGenres, replaySummary) {
@@ -213,31 +224,19 @@ fun CompactHomeScreen(
     ) {
         val recentIds = recentItems.mapNotNull { it.videoId }.toSet()
         val recentKeys = recentItems.map { item ->
-            IntelligenceFeedRanker.normalizedTrackKey(item.title, InnertubeParser.artistFromSubtitle(item.subtitle))
+            IntelligenceFeedRanker.normalizedTrackKey(item.title, InnertubeParser.artistOf(item))
         }.filter { it.isNotEmpty() }.toSet()
         val favoriteIds = favorites.mapTo(HashSet()) { it.videoId }
 
         val pickSourceShelf = if (!hasPersonalProfile && topMusicShelf != null) topMusicShelf else quickPicksShelf
-        val fromShelf = pickSourceShelf?.items.orEmpty().mapNotNull { item ->
-            item.videoId?.let { vid ->
-                Song(
-                    videoId = vid,
-                    title = item.title,
-                    artist = InnertubeParser.artistFromSubtitle(item.subtitle),
-                    thumbnailUrl = item.thumbnailUrl,
-                    isVideo = item.isVideo,
-                )
-            }
-        }
+        val fromShelf = pickSourceShelf?.items.orEmpty().mapNotNull(InnertubeParser::songFromShelfItem)
         val rawPool = when {
-            // Signed in to YouTube Music: lead with YT Music's real recommendations and let AI rank them.
+            // Keep YouTube shelf rows pure when the shelf already has enough tracks.
+            fromShelf.size >= 4 -> fromShelf
             signedIn && fromShelf.isNotEmpty() -> fromShelf
-            // Guest with local listening history & AI enabled: lead with learned Intelligence mix + local favorites.
             hasPersonalProfile && aiEnabled && dailyPicksTaste.intelligenceMix.isNotEmpty() ->
                 dailyPicksTaste.intelligenceMix + fromShelf + favorites
-            // Cold-start guest: lead with Top Music / Chart songs (no random niche videos).
-            !hasPersonalProfile && fromShelf.isNotEmpty() -> fromShelf
-            fromShelf.isNotEmpty() -> fromShelf + favorites
+            fromShelf.isNotEmpty() -> fromShelf
             favorites.isNotEmpty() -> favorites + replaySummary?.songs.orEmpty().map { it.song }
             else -> replaySummary?.songs.orEmpty().map { it.song }
         }
@@ -279,7 +278,7 @@ fun CompactHomeScreen(
         val seenVideoIds = (recentItems.mapNotNull { it.videoId } + finalQuickPicks.map { it.videoId }).toMutableSet()
         val seenBrowseIds = recentItems.mapNotNull { it.browseId }.toMutableSet()
         val seenTrackKeys = (
-            recentItems.map { IntelligenceFeedRanker.normalizedTrackKey(it.title, InnertubeParser.artistFromSubtitle(it.subtitle)) } +
+            recentItems.map { IntelligenceFeedRanker.normalizedTrackKey(it.title, InnertubeParser.artistOf(it)) } +
                 finalQuickPicks.map { IntelligenceFeedRanker.normalizedTrackKey(it.title, it.artist) }
             ).filter { it.isNotEmpty() }.toMutableSet()
         val seenShelfTitles = HashSet<String>(usedTitles)
@@ -298,7 +297,7 @@ fun CompactHomeScreen(
                 if (!idOk) return@filter false
                 val key = IntelligenceFeedRanker.normalizedTrackKey(
                     item.title,
-                    InnertubeParser.artistFromSubtitle(item.subtitle),
+                    InnertubeParser.artistOf(item),
                 )
                 key.isEmpty() || seenTrackKeys.add(key)
             }
@@ -541,9 +540,16 @@ fun CompactHomeScreen(
                 )
             }
 
-            if (!offlineBanner.isNullOrBlank()) {
-                item(key = "home:offline") {
-                    CompactOfflineBanner(message = offlineBanner)
+            item(key = "home:offline") {
+                val reducedMotion = rememberReducedMotion()
+                AnimatedVisibility(
+                    visible = !offlineBanner.isNullOrBlank(),
+                    enter = if (reducedMotion) EnterTransition.None else fadeIn(compactTweenOrSnap(200, false)) + expandVertically(),
+                    exit = if (reducedMotion) ExitTransition.None else fadeOut(compactTweenOrSnap(160, false)) + shrinkVertically(),
+                ) {
+                    if (!offlineBanner.isNullOrBlank()) {
+                        CompactOfflineBanner(message = offlineBanner)
+                    }
                 }
             }
 
@@ -623,7 +629,10 @@ fun CompactHomeScreen(
                                 if (recentlyPlayedLoading && recentItems.isEmpty()) {
                                     CompactSkeletonRow(cardWidth = 124.dp, cardAspectRatio = 1f)
                                 } else {
+                                    val recentRowState = rememberLazyListState()
                                     LazyRow(
+                                        state = recentRowState,
+                                        flingBehavior = rememberSnapFlingBehavior(lazyListState = recentRowState),
                                         contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
                                         horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
                                         modifier = Modifier.testTag("home_recent_carousel"),
@@ -717,7 +726,10 @@ fun CompactHomeScreen(
                                 showChevron = shelf.items.size > 3,
                                 onActionClick = { onShowAllShelf(shelf) },
                             )
+                            val shelfRowState = rememberLazyListState()
                             LazyRow(
+                                state = shelfRowState,
+                                flingBehavior = rememberSnapFlingBehavior(lazyListState = shelfRowState),
                                 contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
                                 horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
                             ) {

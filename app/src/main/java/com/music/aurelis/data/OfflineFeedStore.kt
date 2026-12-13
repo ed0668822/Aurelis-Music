@@ -10,6 +10,7 @@ import android.util.AtomicFile
 import androidx.annotation.WorkerThread
 import java.io.File
 import java.security.MessageDigest
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
@@ -22,7 +23,7 @@ import kotlinx.serialization.json.Json
 
 /** Last usable screens, partitioned by the active YouTube listener. */
 internal class OfflineFeedStore(context: Context) {
-    private val directory = File(context.filesDir, "offline-feeds-v1")
+    private val directory = File(context.filesDir, "offline-feeds-v2")
     private val json = Json { ignoreUnknownKeys = true }
     private val disk = Mutex()
 
@@ -59,11 +60,19 @@ internal class OfflineFeedStore(context: Context) {
     }
 
     @WorkerThread
-    private fun entry(listener: String, screen: String): AtomicFile =
-        AtomicFile(File(File(directory, digest(listener)), digest(screen) + if (screen.startsWith("detail:")) ".detail" else ".json"))
+    private fun entry(listener: String, screen: String): AtomicFile {
+        val lang = Locale.getDefault().toLanguageTag()
+        return AtomicFile(
+            File(
+                File(directory, digest("$listener:$lang")),
+                digest(screen) + if (screen.startsWith("detail:")) ".detail" else ".json",
+            ),
+        )
+    }
 
     private fun pruneDetails(listener: String) {
-        val files = File(directory, digest(listener)).listFiles { file -> file.extension == "detail" }.orEmpty()
+        val lang = Locale.getDefault().toLanguageTag()
+        val files = File(directory, digest("$listener:$lang")).listFiles { file -> file.extension == "detail" }.orEmpty()
         if (files.size > 40) files.sortedByDescending(File::lastModified).drop(40).forEach { AtomicFile(it).delete() }
     }
 

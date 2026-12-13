@@ -460,8 +460,7 @@ fun ReplayStories(
         label = "replayHoldScale",
     )
     val periodTag = remember(summary, context) {
-        val full = summary.localizedLabel(context).uppercase()
-        Regex("\\b20\\d{2}\\b").find(full)?.value ?: full.take(8)
+        summary.shortPeriodTag(context)
     }
 
     Box(Modifier.fillMaxSize().background(Color(0xFF0A0A0C))) {
