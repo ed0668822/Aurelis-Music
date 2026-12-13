@@ -1717,4 +1717,19 @@
     <string name="aui2_command_panel_title">Intelligence コマンドバー</string>
     <string name="aui2_command_panel_note">自然言語コマンドを AUI 2.0 のオフラインツールに直接送信します。</string>
     <string name="aui2_command_panel_open">開く</string>
+
+    <string name="compact_home_recommendations">おすすめ</string>
+    <string name="compact_home_trending_top_artists">トップアーティストのトレンド</string>
+    <string name="replay_intro_monthly_title">今月の\n音楽まとめ</string>
+    <string name="replay_intro_monthly_subtitle">今月の実際の再生履歴、トップアーティスト、注目の楽曲を振り返ります。</string>
+    <string name="replay_intro_yearly_title">今年の\n音楽まとめ</string>
+    <string name="replay_intro_yearly_subtitle">今年を彩った楽曲、アーティスト、音楽の瞬間を振り返りましょう。</string>
+    <string name="replay_intro_all_time_title">全期間の\nリプレイ</string>
+    <string name="replay_intro_all_time_subtitle">端末内で100%ローカルに記録された、あなたのすべての再生履歴です。</string>
+    <string name="replay_share_format_photo">写真</string>
+    <string name="replay_share_format_video">動画</string>
+    <string name="replay_share_photo_action">写真を共有</string>
+    <string name="replay_share_video_action">動画を共有</string>
+    <string name="listen_together_standby_badge">待機中 · ルームを作成して接続</string>
+    <string name="listen_together_live_synced">ライブ · 同期済み</string>
 </resources>

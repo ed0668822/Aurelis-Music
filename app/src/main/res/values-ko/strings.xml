@@ -1590,4 +1590,19 @@
     <string name="aui2_command_panel_title">Intelligence 명령 바</string>
     <string name="aui2_command_panel_note">자연어 명령을 AUI 2.0 오프라인 도구로 직접 보냅니다.</string>
     <string name="aui2_command_panel_open">열기</string>
+
+    <string name="compact_home_recommendations">추천</string>
+    <string name="compact_home_trending_top_artists">인기 아티스트 트렌드</string>
+    <string name="replay_intro_monthly_title">이번 달\n음악 리플레이</string>
+    <string name="replay_intro_monthly_subtitle">이번 달의 실제 재생 기록, 인기 아티스트와 대표 곡을 확인하세요.</string>
+    <string name="replay_intro_yearly_title">올해의\n음악 리플레이</string>
+    <string name="replay_intro_yearly_subtitle">올 한 해를 채운 노래, 아티스트, 그리고 순간들을 되돌아보세요.</string>
+    <string name="replay_intro_all_time_title">전체 기간\n리플레이</string>
+    <string name="replay_intro_all_time_subtitle">기기에 100% 로컬로 저장된 나만의 전체 감상 기록입니다.</string>
+    <string name="replay_share_format_photo">사진</string>
+    <string name="replay_share_format_video">동영상</string>
+    <string name="replay_share_photo_action">사진 공유</string>
+    <string name="replay_share_video_action">동영상 공유</string>
+    <string name="listen_together_standby_badge">대기 중 · 방을 만들어 연결하세요</string>
+    <string name="listen_together_live_synced">실시간 · 동기화됨</string>
 </resources>

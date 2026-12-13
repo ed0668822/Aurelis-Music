@@ -1716,4 +1716,19 @@
     <string name="aui2_command_panel_title">Intelligence 命令栏</string>
     <string name="aui2_command_panel_note">将自然语言命令直接发送到 AUI 2.0 离线工具。</string>
     <string name="aui2_command_panel_open">打开</string>
+
+    <string name="compact_home_recommendations">推荐</string>
+    <string name="compact_home_trending_top_artists">热门歌手趋势</string>
+    <string name="replay_intro_monthly_title">你的本月\n音乐回顾</string>
+    <string name="replay_intro_monthly_subtitle">回顾你本月的真实播放记录、最爱歌手与精选曲目。</string>
+    <string name="replay_intro_yearly_title">你的年度\n音乐回顾</string>
+    <string name="replay_intro_yearly_subtitle">重温定义你这一年的歌曲、歌手与音乐时刻。</string>
+    <string name="replay_intro_all_time_title">历史全部\n音乐回顾</string>
+    <string name="replay_intro_all_time_subtitle">你完整的真实听歌记录，100% 本地保存在设备中。</string>
+    <string name="replay_share_format_photo">图片</string>
+    <string name="replay_share_format_video">视频</string>
+    <string name="replay_share_photo_action">分享图片</string>
+    <string name="replay_share_video_action">分享视频</string>
+    <string name="listen_together_standby_badge">待机中 · 创建房间以连接</string>
+    <string name="listen_together_live_synced">实时 · 已同步</string>
 </resources>

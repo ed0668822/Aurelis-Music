@@ -1722,4 +1722,19 @@
     <string name="aui2_command_panel_title">แถบคำสั่ง Intelligence</string>
     <string name="aui2_command_panel_note">ส่งคำสั่งภาษาธรรมชาติโดยตรงไปยังเครื่องมือออฟไลน์ของ AUI 2.0</string>
     <string name="aui2_command_panel_open">เปิด</string>
+
+    <string name="compact_home_recommendations">แนะนำสำหรับคุณ</string>
+    <string name="compact_home_trending_top_artists">กำลังมาแรงจากศิลปินยอดนิยม</string>
+    <string name="replay_intro_monthly_title">เดือนนี้ของคุณ\nในเสียงเพลง</string>
+    <string name="replay_intro_monthly_subtitle">ยอดฟังจริง ศิลปินโปรด และเพลงเด่นประจำเดือนนี้ของคุณ</string>
+    <string name="replay_intro_yearly_title">ปีนี้ของคุณ\nในเสียงเพลง</string>
+    <string name="replay_intro_yearly_subtitle">ย้อนดูเพลง ศิลปิน และช่วงเวลาที่นิยามปีนี้ของคุณ</string>
+    <string name="replay_intro_all_time_title">รีเพลย์\nตลอดกาล</string>
+    <string name="replay_intro_all_time_subtitle">ประวัติการฟังจริงทั้งหมดของคุณ สร้างบนอุปกรณ์แบบออฟไลน์ 100%</string>
+    <string name="replay_share_format_photo">รูปภาพ</string>
+    <string name="replay_share_format_video">วิดีโอ</string>
+    <string name="replay_share_photo_action">แชร์รูปภาพ</string>
+    <string name="replay_share_video_action">แชร์วิดีโอ</string>
+    <string name="listen_together_standby_badge">พร้อมใช้งาน · สร้างห้องเพื่อเชื่อมต่อ</string>
+    <string name="listen_together_live_synced">สด · ซิงก์แล้ว</string>
 </resources>

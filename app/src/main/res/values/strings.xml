@@ -1596,4 +1596,19 @@
     <string name="replay2_distinct_artists">Different artists</string>
     <string name="replay2_top_month">Most musical month</string>
     <string name="replay2_partial_audio">Authorized local audio was available for %1$d of %2$d sections. The other sections remain in the video without a soundtrack.</string>
+
+    <string name="compact_home_recommendations">Recommendations</string>
+    <string name="compact_home_trending_top_artists">Trending by Top Artists</string>
+    <string name="replay_intro_monthly_title">YOUR MONTH\nIN MUSIC</string>
+    <string name="replay_intro_monthly_subtitle">Your real plays, top artists, and standout tracks from this month.</string>
+    <string name="replay_intro_yearly_title">YOUR YEAR\nIN MUSIC</string>
+    <string name="replay_intro_yearly_subtitle">A look back at the songs, artists, and moments that defined your year.</string>
+    <string name="replay_intro_all_time_title">ALL-TIME\nREPLAY</string>
+    <string name="replay_intro_all_time_subtitle">Your complete listening history, built 100% locally on your device.</string>
+    <string name="replay_share_format_photo">Photo</string>
+    <string name="replay_share_format_video">Video</string>
+    <string name="replay_share_photo_action">Share photo</string>
+    <string name="replay_share_video_action">Share video</string>
+    <string name="listen_together_standby_badge">On standby · Create a room to connect</string>
+    <string name="listen_together_live_synced">Live · Synced</string>
 </resources>

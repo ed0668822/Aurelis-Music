@@ -542,7 +542,7 @@ internal fun ReplayStoryPage.storyDurationMillis(): Long = when (this) {
     ReplayStoryPage.ANNUAL_MOMENTS -> 8_500L
     ReplayStoryPage.AI_PERSONALITY -> 9_000L
     ReplayStoryPage.DISCOVERIES -> 8_000L
-    ReplayStoryPage.SUMMARY -> 9_000L
+    ReplayStoryPage.SUMMARY -> 60_000L
     ReplayStoryPage.HABITS, ReplayStoryPage.ANNUAL_MONTHS_FIRST, ReplayStoryPage.ANNUAL_MONTHS_SECOND -> 8_200L
 }
 

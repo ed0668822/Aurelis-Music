@@ -130,11 +130,13 @@ fun CompactPageHeader(
     }
 }
 
-/** Compact section header with optional red accent action button or trailing slot. */
+/** Compact section header with optional leading icon, red accent action button, or trailing slot. */
 @Composable
 fun CompactSectionHeader(
     title: String,
     modifier: Modifier = Modifier,
+    leadingIcon: ImageVector? = null,
+    leadingIconTint: Color = AccentRed,
     actionLabel: String? = null,
     showChevron: Boolean = false,
     onActionClick: (() -> Unit)? = null,
@@ -147,16 +149,38 @@ fun CompactSectionHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .weight(1f)
-                .semantics { heading() },
-        )
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            if (leadingIcon != null) {
+                Box(
+                    modifier = Modifier
+                        .size(28.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(leadingIconTint.copy(alpha = 0.14f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = leadingIcon,
+                        contentDescription = null,
+                        tint = leadingIconTint,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineSmall,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .semantics { heading() },
+            )
+        }
         when {
             trailing != null -> {
                 Spacer(Modifier.width(CompactSpacing.GutterSm))
@@ -165,16 +189,17 @@ fun CompactSectionHeader(
             onActionClick != null && (actionLabel != null || showChevron) -> {
                 Row(
                     modifier = Modifier
-                        .clip(CompactShapes.Small)
+                        .clip(CompactShapes.Pill)
                         .clickable(onClick = onActionClick)
                         .heightIn(min = 36.dp)
-                        .padding(horizontal = CompactSpacing.GutterXs, vertical = CompactSpacing.GutterXs),
+                        .padding(horizontal = 8.dp, vertical = CompactSpacing.GutterXs),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     if (actionLabel != null) {
                         Text(
                             text = actionLabel,
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
                             color = AccentRed,
                         )
                     }
@@ -183,7 +208,7 @@ fun CompactSectionHeader(
                             imageVector = Icons.Rounded.ChevronRight,
                             contentDescription = null,
                             tint = if (actionLabel != null) AccentRed else MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
@@ -500,6 +525,137 @@ fun CompactTrackRow(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
             )
+        }
+    }
+}
+
+/**
+ * Reusable Apple Music–style Top Songs / Recommendations track list:
+ * square artwork with soft corners, crisp title/artist hierarchy, optional rank index,
+ * subtle inset hairline dividers, and quick play / more actions.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun AppleMusicTopSongsList(
+    songs: List<Song>,
+    isCurrentRow: (Song) -> Boolean,
+    isPlaying: Boolean,
+    onSongClick: (Int) -> Unit,
+    onSongMoreClick: (Song) -> Unit,
+    modifier: Modifier = Modifier,
+    showRank: Boolean = false,
+    showDuration: Boolean = false,
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = CompactSpacing.PageMargin)
+            .clip(CompactShapes.Large)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Large)
+            .padding(vertical = 4.dp),
+    ) {
+        songs.forEachIndexed { index, song ->
+            val active = isCurrentRow(song)
+            val artUrl = rememberRemoteArtworkUrl(song)
+            val subtitleText = buildString {
+                if (song.artist.isNotBlank()) append(song.artist)
+                val duration = song.durationText?.takeIf { showDuration && it.isNotBlank() }
+                if (duration != null) {
+                    if (isNotEmpty()) append(" · ")
+                    append(duration)
+                }
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 68.dp)
+                    .pressScale(pressedScale = 0.985f)
+                    .longPressMenuClickable(
+                        onClick = { onSongClick(index) },
+                        onLongClick = { onSongMoreClick(song) },
+                    )
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (showRank) {
+                    Text(
+                        text = (index + 1).toString(),
+                        style = MaterialTheme.typography.titleSmall.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        color = if (active) AccentRed else MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.width(24.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                }
+                Box(modifier = Modifier.size(54.dp)) {
+                    CompactArtworkBox(
+                        artworkUrl = artUrl,
+                        contentDescription = song.title,
+                        shape = RoundedCornerShape(9.dp),
+                        artPx = CARD_ART_PX,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    if (active) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .clip(RoundedCornerShape(9.dp))
+                                .background(Color.Black.copy(alpha = 0.45f)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (isPlaying) {
+                                SearchPlayingBars(modifier = Modifier.size(16.dp))
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Rounded.PlayArrow,
+                                    contentDescription = null,
+                                    tint = AccentRed,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = song.title,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (active) AccentRed else MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (subtitleText.isNotBlank()) {
+                        Spacer(Modifier.height(2.dp))
+                        Text(
+                            text = subtitleText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                IconButton(
+                    onClick = { onSongMoreClick(song) },
+                    modifier = Modifier
+                        .menuAnchor()
+                        .size(40.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.MoreHoriz,
+                        contentDescription = stringResource(R.string.more),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+            }
+            if (index < songs.lastIndex) {
+                CompactHairlineDivider(startInset = if (showRank) 108.dp else 78.dp)
+            }
         }
     }
 }

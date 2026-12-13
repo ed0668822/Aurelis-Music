@@ -1656,4 +1656,19 @@
     <string name="aui2_command_panel_title">Thanh lệnh Intelligence</string>
     <string name="aui2_command_panel_note">Gửi lệnh tự nhiên trực tiếp đến các công cụ ngoại tuyến của AUI 2.0.</string>
     <string name="aui2_command_panel_open">Mở</string>
+
+    <string name="compact_home_recommendations">Đề xuất</string>
+    <string name="compact_home_trending_top_artists">Xu hướng theo Nghệ sĩ hàng đầu</string>
+    <string name="replay_intro_monthly_title">THÁNG CỦA BẠN\nTRONG ÂM NHẠC</string>
+    <string name="replay_intro_monthly_subtitle">Lượt nghe thực tế, nghệ sĩ yêu thích và ca khúc nổi bật tháng này.</string>
+    <string name="replay_intro_yearly_title">NĂM CỦA BẠN\nTRONG ÂM NHẠC</string>
+    <string name="replay_intro_yearly_subtitle">Nhìn lại những bài hát, nghệ sĩ và khoảnh khắc định hình năm của bạn.</string>
+    <string name="replay_intro_all_time_title">REPLAY\nMỌI THỜI ĐẠI</string>
+    <string name="replay_intro_all_time_subtitle">Toàn bộ lịch sử nghe nhạc thực của bạn, 100% cục bộ trên thiết bị.</string>
+    <string name="replay_share_format_photo">Ảnh</string>
+    <string name="replay_share_format_video">Video</string>
+    <string name="replay_share_photo_action">Chia sẻ ảnh</string>
+    <string name="replay_share_video_action">Chia sẻ video</string>
+    <string name="listen_together_standby_badge">Đang chờ · Tạo phòng để kết nối</string>
+    <string name="listen_together_live_synced">Trực tiếp · Đã đồng bộ</string>
 </resources>

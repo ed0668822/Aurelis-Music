@@ -1696,4 +1696,19 @@
     <string name="replay2_distinct_artists">Artistas diferentes</string>
     <string name="replay2_top_month">Mes más musical</string>
     <string name="replay2_partial_audio">Había audio local autorizado para %1$d de %2$d secciones. Las demás secciones permanecen en el video sin banda sonora.</string>
+
+    <string name="compact_home_recommendations">Recomendaciones</string>
+    <string name="compact_home_trending_top_artists">Tendencias por Top Artistas</string>
+    <string name="replay_intro_monthly_title">TU MES\nEN MÚSICA</string>
+    <string name="replay_intro_monthly_subtitle">Tus escuchas reales, artistas favoritos y canciones destacadas de este mes.</string>
+    <string name="replay_intro_yearly_title">TU AÑO\nEN MÚSICA</string>
+    <string name="replay_intro_yearly_subtitle">Un repaso por las canciones, artistas y momentos que marcaron tu año.</string>
+    <string name="replay_intro_all_time_title">REPLAY\nHISTÓRICO</string>
+    <string name="replay_intro_all_time_subtitle">Todo tu historial musical real, guardado 100% de forma local en tu dispositivo.</string>
+    <string name="replay_share_format_photo">Foto</string>
+    <string name="replay_share_format_video">Video</string>
+    <string name="replay_share_photo_action">Compartir foto</string>
+    <string name="replay_share_video_action">Compartir video</string>
+    <string name="listen_together_standby_badge">En espera · Crea una sala para conectar</string>
+    <string name="listen_together_live_synced">En vivo · Sincronizado</string>
 </resources>

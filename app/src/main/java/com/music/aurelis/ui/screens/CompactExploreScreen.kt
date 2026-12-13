@@ -65,11 +65,12 @@ import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.model.UiState
 import com.music.aurelis.data.model.artworkAt
 import com.music.aurelis.data.model.playingRowMatcher
+import com.music.aurelis.data.stats.ListeningStats
 import com.music.aurelis.intelligence.IntelligenceFeedRanker
 import com.music.aurelis.intelligence.unified.Aui2SurfaceCoordinator
 import com.music.aurelis.intelligence.unified.RecommendSurface
+import com.music.aurelis.ui.components.AppleMusicTopSongsList
 import com.music.aurelis.ui.components.CompactEmptyCard
-import com.music.aurelis.ui.components.CompactHairlineDivider
 import com.music.aurelis.ui.components.CompactOfflineBanner
 import com.music.aurelis.ui.components.CompactPageHeader
 import com.music.aurelis.ui.components.CompactSectionHeader
@@ -77,7 +78,6 @@ import com.music.aurelis.ui.components.CompactShapes
 import com.music.aurelis.ui.components.CompactSkeletonRow
 import com.music.aurelis.ui.components.CompactSpacing
 import com.music.aurelis.ui.components.CompactSquareCard
-import com.music.aurelis.ui.components.CompactTrackRow
 import androidx.compose.animation.animateColorAsState
 import com.music.aurelis.ui.components.compactTweenOrSnap
 import com.music.aurelis.ui.components.pressScale
@@ -130,6 +130,7 @@ fun CompactExploreScreen(
     var activeFilter by rememberSaveable { mutableStateOf(ExploreFilterChip.ALL) }
     val publishedArtists by Aui2SurfaceCoordinator.preferredArtists.collectAsStateWithLifecycle()
     val publishedGenres by Aui2SurfaceCoordinator.preferredGenres.collectAsStateWithLifecycle()
+    val replayGenres = remember { ListeningStats.learnedGenres() }
     val effectiveArtists = remember(preferredArtists, publishedArtists, fallbackSongs) {
         preferredArtists.ifEmpty {
             publishedArtists.ifEmpty {
@@ -137,8 +138,8 @@ fun CompactExploreScreen(
             }
         }
     }
-    val effectiveGenres = remember(preferredGenres, publishedGenres) {
-        preferredGenres.ifEmpty { publishedGenres }
+    val effectiveGenres = remember(preferredGenres, publishedGenres, replayGenres) {
+        (preferredGenres + publishedGenres + replayGenres).distinctBy(IntelligenceFeedRanker::genreKey)
     }
 
     val newReleases = remember(newReleaseShelves, homeShelves, effectiveArtists, effectiveGenres) {
@@ -175,35 +176,38 @@ fun CompactExploreScreen(
             ?: homeShelves.firstOrNull()?.items?.firstOrNull()
     }
 
-    val topChartSongs = remember(homeShelves, newReleaseShelves, fallbackSongs, effectiveArtists) {
+    val topChartSongs = remember(homeShelves, newReleaseShelves, fallbackSongs, effectiveArtists, effectiveGenres) {
         val chartShelf = (homeShelves + newReleaseShelves).firstOrNull { shelf ->
             val lower = shelf.title.lowercase()
             (lower.contains("chart") || lower.contains("top") ||
                 lower.contains("éxito") || lower.contains("trending") ||
                 lower.contains("popular")) && shelf.items.any { it.videoId != null }
         }
-        val fromShelves = (chartShelf?.items.orEmpty() + homeShelves.flatMap { it.items })
+        val fromShelves = (chartShelf?.items.orEmpty() + homeShelves.flatMap { it.items } + newReleaseShelves.flatMap { it.items })
             .mapNotNull(InnertubeParser::songFromShelfItem)
-        val combined = IntelligenceFeedRanker.deduplicateSongs(
-            if (effectiveArtists.isNotEmpty() && fallbackSongs.isNotEmpty()) {
+        val combined = IntelligenceFeedRanker.filterStrictRecommendations(
+            candidates = if (effectiveArtists.isNotEmpty() && fallbackSongs.isNotEmpty()) {
                 fallbackSongs.take(15) + fromShelves
             } else {
                 fromShelves + fallbackSongs
             },
+            knownSongs = fallbackSongs,
+            preferredArtists = effectiveArtists,
+            preferredGenres = effectiveGenres,
         )
         val ranked = Aui2SurfaceCoordinator.rankSurface(
             surface = RecommendSurface.EXPLORE,
             candidates = combined,
         )
-        ranked.take(10)
+        ranked.take(12)
     }
 
-    val extraExploreShelves = remember(homeShelves, newReleases, topChartSongs, effectiveArtists, effectiveGenres) {
+    val extraExploreShelves = remember(homeShelves, newReleaseShelves, newReleases, topChartSongs, effectiveArtists, effectiveGenres) {
         val usedIds = (
             newReleases.mapNotNull { it.videoId ?: it.browseId } +
                 topChartSongs.map { it.videoId }
             ).toMutableSet()
-        homeShelves.mapNotNull { shelf ->
+        (homeShelves + newReleaseShelves).distinctBy { IntelligenceFeedRanker.genreKey(it.title) }.mapNotNull { shelf ->
             if (IntelligenceFeedRanker.isMusicVideoShelf(shelf.title)) return@mapNotNull null
             val rankedItems = IntelligenceFeedRanker.rankExploreItems(
                 items = shelf.items,
@@ -213,8 +217,8 @@ fun CompactExploreScreen(
                 val id = item.videoId ?: item.browseId ?: return@filter false
                 usedIds.add(id)
             }
-            if (rankedItems.size < 3) null else shelf.copy(items = rankedItems.take(14))
-        }.take(3)
+            if (rankedItems.size < 3) null else shelf.copy(items = rankedItems.take(18))
+        }.take(5)
     }
 
     val topSongsLabel = stringResource(R.string.compact_explore_top_songs)
@@ -436,23 +440,15 @@ fun CompactExploreScreen(
                                 )
                             },
                         )
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            topChartSongs.forEachIndexed { index, song ->
-                                val active = isCurrentRow(song)
-                                CompactTrackRow(
-                                    song = song,
-                                    rankNumber = index + 1,
-                                    isCurrent = active,
-                                    isPlaying = active && isPlaying,
-                                    showDuration = false,
-                                    onClick = { onSongClick(topChartSongs, index, topSongsLabel) },
-                                    onMoreClick = { onSongLongPress(song) },
-                                )
-                                if (index < topChartSongs.lastIndex) {
-                                    CompactHairlineDivider(startInset = CompactSpacing.RankedTrackDividerInset)
-                                }
-                            }
-                        }
+                        AppleMusicTopSongsList(
+                            songs = topChartSongs,
+                            isCurrentRow = isCurrentRow,
+                            isPlaying = isPlaying,
+                            showRank = true,
+                            showDuration = false,
+                            onSongClick = { index -> onSongClick(topChartSongs, index, topSongsLabel) },
+                            onSongMoreClick = onSongLongPress,
+                        )
                     }
                 }
             }
