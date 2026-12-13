@@ -13,9 +13,12 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.FloatBuffer
 import java.nio.LongBuffer
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -321,7 +324,7 @@ internal class OnnxSmolLm2Engine(
     private fun resolveTokenizerFile(): File? {
         val local = File(Aui2ModelCatalog.localStorageDir(context), TOKENIZER_FILE)
         if (local.isFile && local.length() > 0L) return local
-        return null
+        return Aui2ModelCatalog.ensureLocalTokenizerFile(context)
     }
 
     private fun desiredThreads(): Int = when {
@@ -436,6 +439,7 @@ internal class OnnxSmolLm2Engine(
 
     override suspend fun inferToolCall(prompt: String): RawModelToolResponse? {
         val (ortSession, tok) = ensureInitialized() ?: return null
+        val callerContext = currentCoroutineContext()
         val startedNanos = System.nanoTime()
         val autoMixThrottled = scheduler.isAutoMixActive()
         Aui2BrainRuntimeTelemetry.update {
@@ -449,9 +453,15 @@ internal class OnnxSmolLm2Engine(
 
         return try {
             val generatedJson = synchronized(lock) {
-                runGreedyDecode(ortSession, tok, prompt)
+                runGreedyDecode(
+                    ortSession = ortSession,
+                    tok = tok,
+                    userPrompt = prompt,
+                    shouldAbort = { !callerContext.isActive },
+                )
             }
             val elapsedMs = (System.nanoTime() - startedNanos) / 1_000_000.0
+            val aborted = !callerContext.isActive
             Aui2BrainRuntimeTelemetry.update {
                 it.copy(
                     state = if (scheduler.isAutoMixActive()) {
@@ -459,12 +469,28 @@ internal class OnnxSmolLm2Engine(
                     } else {
                         Aui2BrainExecutionState.READY_IDLE
                     },
-                    lastLatencyMs = elapsedMs,
-                    totalInferences = it.totalInferences + 1L,
-                    detail = if (generatedJson != null) "ok" else "empty_output",
+                    lastLatencyMs = if (aborted) it.lastLatencyMs else elapsedMs,
+                    totalInferences = if (aborted) it.totalInferences else it.totalInferences + 1L,
+                    detail = when {
+                        aborted -> "timeout_or_cancelled"
+                        generatedJson != null -> "ok"
+                        else -> "empty_output"
+                    },
                 )
             }
-            generatedJson?.let { parseJsonToolResponse(it, activeBackend) }
+            if (aborted) null else generatedJson?.let { parseJsonToolResponse(it, activeBackend) }
+        } catch (cancelled: CancellationException) {
+            Aui2BrainRuntimeTelemetry.update {
+                it.copy(
+                    state = if (scheduler.isAutoMixActive()) {
+                        Aui2BrainExecutionState.THROTTLED_AUTOMIX
+                    } else {
+                        Aui2BrainExecutionState.READY_IDLE
+                    },
+                    detail = "timeout_or_cancelled",
+                )
+            }
+            throw cancelled
         } catch (error: Throwable) {
             Log.w(TAG, "SmolLM2-135M ONNX inference failed", error)
             Aui2BrainRuntimeTelemetry.update {
@@ -481,6 +507,7 @@ internal class OnnxSmolLm2Engine(
         ortSession: OrtSession,
         tok: SmolLm2BpeTokenizer,
         userPrompt: String,
+        shouldAbort: () -> Boolean = { false },
     ): String? {
         val env = OrtEnvironment.getEnvironment()
         val rawPromptIds = tok.encodeChatPrompt(SYSTEM_PROMPT, userPrompt)
@@ -504,6 +531,7 @@ internal class OnnxSmolLm2Engine(
         try {
             var currentStepIds = promptIds
             for (step in 0 until MAX_NEW_TOKENS) {
+                if (shouldAbort()) return null
                 val stepLen = currentStepIds.size
                 totalSeqLen += stepLen
 

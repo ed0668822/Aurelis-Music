@@ -70,7 +70,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Native Settings-aligned AUI 2.0 status and model download card for Intelligence settings.
- * Surfaces autonomous brain readiness (8/8 ONNX including SmolLM2-135M), live download
+ * Surfaces autonomous brain readiness (5/5 ONNX including SmolLM2-135M), live download
  * progress bar with byte totals, actionable error banners, and compact runtime telemetry.
  */
 @Composable

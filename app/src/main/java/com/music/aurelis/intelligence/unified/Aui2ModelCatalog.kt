@@ -289,6 +289,47 @@ internal object Aui2ModelCatalog {
         }
     }
 
+    /**
+     * Resolves or extracts `smollm2_135m_tokenizer.json` from bundled assets (if packaged)
+     * into app-private noBackup storage with byte-count and SHA-256 verification.
+     */
+    fun ensureLocalTokenizerFile(context: Context): File? {
+        val dir = localStorageDir(context)
+        if (!dir.isDirectory && !dir.mkdirs()) return null
+        val target = File(dir, "smollm2_135m_tokenizer.json")
+        if (target.isFile && target.length() == SMOLLM2_TOKENIZER_BYTES) {
+            val actualSha = runCatching { sha256Of(target) }.getOrNull()
+            if (actualSha == SMOLLM2_TOKENIZER_SHA256) return target
+        }
+        val tmp = File(dir, "smollm2_135m_tokenizer.json.part")
+        return try {
+            context.assets.open(SMOLLM2_TOKENIZER_ASSET_PATH).use { input ->
+                tmp.outputStream().use { output ->
+                    val md = MessageDigest.getInstance("SHA-256")
+                    val buf = ByteArray(64 * 1024)
+                    var total = 0L
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        total += n
+                        output.write(buf, 0, n)
+                        md.update(buf, 0, n)
+                    }
+                    val sha = md.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
+                    if (total != SMOLLM2_TOKENIZER_BYTES || sha != SMOLLM2_TOKENIZER_SHA256) return null
+                }
+            }
+            if (!tmp.renameTo(target)) {
+                if (!target.delete() || !tmp.renameTo(target)) return null
+            }
+            target
+        } catch (_: Exception) {
+            null
+        } finally {
+            tmp.delete()
+        }
+    }
+
     fun verifyFile(
         file: File,
         spec: Aui2ModelSpec,

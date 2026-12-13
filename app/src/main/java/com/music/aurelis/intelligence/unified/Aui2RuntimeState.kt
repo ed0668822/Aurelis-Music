@@ -210,6 +210,23 @@ internal object Aui2RuntimeState {
                 syncedWithVercel = manifest?.fromNetwork == true,
             ).also { updated ->
                 _catalogState.value = updated
+                val brainReady = summary.brainModelReady && Aui2RemoteModelDownloader.isBrainTokenizerReady(app)
+                Aui2BrainRuntimeTelemetry.update { currentBrain ->
+                    when {
+                        brainReady && currentBrain.state == Aui2BrainExecutionState.NOT_DOWNLOADED ->
+                            currentBrain.copy(
+                                state = Aui2BrainExecutionState.READY_IDLE,
+                                detail = "downloaded_standby",
+                            )
+                        !brainReady && !currentBrain.modelLoaded &&
+                            currentBrain.state == Aui2BrainExecutionState.READY_IDLE ->
+                            currentBrain.copy(
+                                state = Aui2BrainExecutionState.NOT_DOWNLOADED,
+                                detail = if (summary.brainModelReady) "tokenizer_missing" else "model_missing",
+                            )
+                        else -> currentBrain
+                    }
+                }
                 // Catalog verification is metadata/file I/O only. Never initialize ONNX here:
                 // model execution must start only after an explicit feature/readiness request.
             }

@@ -94,6 +94,27 @@ class AurelisIntelligenceRouterTest {
             assertTrue(second.fromCache)
             assertEquals(1, goodEngine.calls)
             assertEquals(1L, router3.metrics().cacheHits)
+
+            // 4. Cold-start engine (isLoaded == false) receives coldStartTimeoutMs instead of failing at warm timeoutMs
+            val coldEngine = object : FunctionGemmaEngine {
+                override var isLoaded: Boolean = false
+                override val activeBackend: String = "ONNX_CPU"
+                override suspend fun inferToolCall(prompt: String): RawModelToolResponse {
+                    delay(120L)
+                    isLoaded = true
+                    return RawModelToolResponse("playback_control", mapOf("action" to "PAUSE"))
+                }
+                override fun close() { isLoaded = false }
+            }
+            val router4 = AurelisIntelligenceRouter(
+                scheduler = scheduler,
+                engineProvider = { coldEngine },
+                timeoutMs = 50L,
+                coldStartTimeoutMs = 500L,
+            )
+            val d4 = router4.route(Aui2RouteRequest("pausa"))
+            assertEquals(UnifiedExecutionPath.UNIFIED_NEURAL, d4.path)
+            assertEquals(PlaybackAction.PAUSE, (d4.call as Aui2ToolCall.PlaybackControl).action)
         } finally {
             scheduler.shutdown()
         }

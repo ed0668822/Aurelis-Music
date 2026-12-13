@@ -391,9 +391,16 @@ internal fun IntelligenceOverview(
     }
     var mobilePromptHandled by remember(enabled) { mutableStateOf(false) }
     var showCellularDownloadPrompt by remember { mutableStateOf(false) }
-    LaunchedEffect(visible, enabled, meteredConnection, installation.verifiedCurrent, mobilePromptHandled) {
+    LaunchedEffect(
+        visible,
+        enabled,
+        meteredConnection,
+        installation.verifiedCurrent,
+        catalogSummary?.missingModelIds,
+        mobilePromptHandled,
+    ) {
         if (!enabled) mobilePromptHandled = false
-        val needsModels = !installation.verifiedCurrent
+        val needsModels = !installation.verifiedCurrent || (catalogSummary?.missingModelIds?.isNotEmpty() == true)
         showCellularDownloadPrompt =
             visible && enabled && meteredConnection == true && needsModels && !mobilePromptHandled
     }
@@ -435,7 +442,7 @@ internal fun IntelligenceOverview(
     }
     val modelsBadge = catalogSummary?.let {
         stringResource(R.string.aui2_models_count_short, it.verifiedCount, it.totalCount)
-    } ?: "8/8 ONNX"
+    } ?: "5/5 ONNX"
 
     val exec = rememberExecutivePalette()
 
