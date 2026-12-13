@@ -198,7 +198,7 @@ internal fun StudioAuditPanel(reduceMotion: Boolean, initiallyExpanded: Boolean 
             value = stringResource(filesStatus),
             subtitle = summary?.let {
                 if (it.allSpecialistsReady && !it.functionGemmaReady) {
-                    "${it.verifiedCount}/${it.totalCount} AUI 2.0 · 7/7 especialistas activos"
+                    "${it.verifiedCount}/${it.totalCount} AUI 2.0 · 4/4 especialistas activos"
                 } else {
                     "${it.verifiedCount}/${it.totalCount} AUI 2.0"
                 }

@@ -58,10 +58,12 @@ internal class AurelisIntelligenceRouter(
     private val scheduler: AurelisUnifiedIntelligenceScheduler,
     private val engineProvider: () -> FunctionGemmaEngine?,
     private val timeoutMs: Long = INTERACTIVE_TIMEOUT_MS,
+    private val coldStartTimeoutMs: Long = COLD_START_TIMEOUT_MS,
     private val maxCacheEntries: Int = 128,
 ) {
     companion object {
-        const val INTERACTIVE_TIMEOUT_MS = 800L
+        const val INTERACTIVE_TIMEOUT_MS = 2_500L
+        const val COLD_START_TIMEOUT_MS = 6_000L
     }
 
     private val cacheLock = Any()
@@ -123,13 +125,14 @@ internal class AurelisIntelligenceRouter(
             return fallback(request, startedNanos, "heavy_session_denied")
         }
 
+        val effectiveTimeoutMs = if (engine.isLoaded) timeoutMs else maxOf(timeoutMs, coldStartTimeoutMs)
         var timedOut = false
         val rawResponse = scheduler.submit(
             lane = AurelisUnifiedIntelligenceScheduler.WorkerLane.INTERACTIVE_ROUTER,
             priority = AurelisUnifiedIntelligenceScheduler.Priority.P1_INTERACTIVE,
             requiresNeural = true,
         ) {
-            val result = withTimeoutOrNull(timeoutMs) {
+            val result = withTimeoutOrNull(effectiveTimeoutMs) {
                 engine.inferToolCall(request.userPrompt)
             }
             if (result == null) timedOut = true
@@ -146,7 +149,7 @@ internal class AurelisIntelligenceRouter(
             return fallback(
                 request = request,
                 startedNanos = startedNanos,
-                reason = if (timedOut) "timeout_${timeoutMs}ms" else "engine_returned_null",
+                reason = if (timedOut) "timeout_${effectiveTimeoutMs}ms" else "engine_returned_null",
             )
         }
 

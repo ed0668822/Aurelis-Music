@@ -19,6 +19,6 @@ test "$(stat -c '%s' "$VOCALS")" -eq 9054206
 test -s "$MANIFEST"
 test -s "$NOTICES"
 
-python3 -c 'import json, sys; data=json.load(open(sys.argv[1])); assert data["schema"]=="aurelis-aui2-catalog-v2" and data["mode"]=="on_demand_remote" and data["zero_runtime_downloads"] is False and len(data["models"])==8' "$MANIFEST"
+python3 -c 'import json, sys; data=json.load(open(sys.argv[1])); assert data["schema"]=="aurelis-aui2-catalog-v2" and data["mode"]=="on_demand_remote" and data["zero_runtime_downloads"] is False and len(data["models"])==5' "$MANIFEST"
 
 echo "AUI 2.0 offline models and manifest verified (beat_this + vocals_umxhq + manifest.json)."

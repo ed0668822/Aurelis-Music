@@ -512,6 +512,20 @@ internal object Aui2RemoteModelDownloader {
         }
     }
 
+    fun isBrainTokenizerReady(context: Context): Boolean {
+        val app = context.applicationContext
+        val local = File(Aui2ModelCatalog.localStorageDir(app), "smollm2_135m_tokenizer.json")
+        if (isLocallyVerified(local, Aui2ModelCatalog.SMOLLM2_TOKENIZER_BYTES, Aui2ModelCatalog.SMOLLM2_TOKENIZER_SHA256)) {
+            return true
+        }
+        return isBundledAssetVerified(
+            app,
+            Aui2ModelCatalog.SMOLLM2_TOKENIZER_ASSET_PATH,
+            Aui2ModelCatalog.SMOLLM2_TOKENIZER_BYTES,
+            Aui2ModelCatalog.SMOLLM2_TOKENIZER_SHA256,
+        )
+    }
+
     private fun isLocallyVerified(file: File, expectedBytes: Long?, expectedSha256: String?): Boolean {
         if (!file.isFile || file.length() <= 0L) return false
         if (expectedBytes != null && file.length() != expectedBytes) return false
