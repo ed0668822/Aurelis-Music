@@ -80,6 +80,25 @@ function guessFormat(filename: string): Track['format'] {
   return 'MP3';
 }
 
+const STORAGE_KEYS = {
+  eq: 'aurelis_web_eq_v1',
+  prefs: 'aurelis_web_prefs_v1',
+} as const;
+
+function loadStoredState<T extends object>(key: string, fallback: T): T {
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object') {
+      return { ...fallback, ...parsed };
+    }
+  } catch {
+    // Ignore storage access or malformed JSON errors
+  }
+  return fallback;
+}
+
 export function App() {
   const engineRef = useRef<AurelisAudioEngine | null>(null);
   if (!engineRef.current) {
@@ -102,8 +121,11 @@ export function App() {
   const [shuffle, setShuffle] = useState(false);
   const [repeatMode, setRepeatMode] = useState<'off' | 'all' | 'one'>('off');
 
-  const [eq, setEq] = useState<EqualizerState>(DEFAULT_EQ);
-  const [prefs, setPrefs] = useState<AppPreferences>(DEFAULT_PREFS);
+  const [eq, setEq] = useState<EqualizerState>(() => loadStoredState(STORAGE_KEYS.eq, DEFAULT_EQ));
+  const [prefs, setPrefs] = useState<AppPreferences>(() =>
+    loadStoredState(STORAGE_KEYS.prefs, DEFAULT_PREFS),
+  );
+  const objectUrlsRef = useRef<string[]>([]);
   const [intelligence, setIntelligence] = useState<IntelligenceState>(DEFAULT_INTELLIGENCE_STATE);
   const [nowPlayingOpen, setNowPlayingOpen] = useState(false);
   const [pipelineOpen, setPipelineOpen] = useState(false);
@@ -139,6 +161,31 @@ export function App() {
     root.classList.toggle('dark', prefs.theme !== 'light');
     root.classList.toggle('amoled', prefs.theme === 'amoled');
   }, [prefs.theme]);
+
+  // Persist preferences and EQ to localStorage
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.prefs, JSON.stringify(prefs));
+    } catch {
+      // Ignore storage quota/privacy errors
+    }
+  }, [prefs]);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.eq, JSON.stringify(eq));
+    } catch {
+      // Ignore storage quota/privacy errors
+    }
+  }, [eq]);
+
+  // Revoke imported local object URLs on unmount
+  useEffect(() => {
+    return () => {
+      objectUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+      objectUrlsRef.current = [];
+    };
+  }, []);
 
   // Sync EQ & Spatial config to Web Audio Engine
   useEffect(() => {
@@ -219,8 +266,13 @@ export function App() {
               scoreTrackWithUnifiedBrain(a, currentTrack, intelligence.playHistory),
           );
         if (candidates.length > 0) {
-          playTrack(candidates[0]);
-          showNotice(`AutoPlay IA · Siguiente pista: ${candidates[0].title}`);
+          const nextTrack = candidates[0];
+          const updatedQueueIds = [
+            ...queueIds.filter((id) => id !== nextTrack.id),
+            nextTrack.id,
+          ];
+          playTrack(nextTrack, updatedQueueIds);
+          showNotice(`AutoPlay IA · Siguiente pista: ${nextTrack.title}`);
           return;
         }
         engineRef.current?.pause();
@@ -261,6 +313,10 @@ export function App() {
       () => {
         handleNextRef.current();
       },
+      (errorMsg) => {
+        setIsPlaying(false);
+        showNotice(errorMsg);
+      },
     );
     return () => engine.dispose();
   }, []);
@@ -291,6 +347,7 @@ export function App() {
 
     const added: Track[] = files.map((file, idx) => {
       const url = URL.createObjectURL(file);
+      objectUrlsRef.current.push(url);
       const cleanName = file.name.replace(/\.[^/.]+$/, '');
       const parts = cleanName.split(' - ');
       const artist = parts.length > 1 ? parts[0].trim() : 'Local Artist';
