@@ -8,6 +8,7 @@ import com.music.aurelis.data.model.BrowseType
 import com.music.aurelis.data.model.SearchResult
 import com.music.aurelis.data.model.Song
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class IntelligenceSearchRankerTest {
@@ -68,5 +69,46 @@ class IntelligenceSearchRankerTest {
             AcousticSignature(approvedVector = if (it == far) vector.map { value -> -value } else vector)
         }
         assertEquals(listOf(exact, near, far), ranker.rankSongs(listOf(far, near, exact)))
+    }
+
+    @Test
+    fun canonicalTrackBeatsUnsolicitedCoverAndKaraoke() {
+        val karaoke = SearchResult.TopTrack(song("k", "Yellow (Karaoke Version)", "Karaoke Stars"))
+        val remix = SearchResult.Track(song("r", "Yellow (Sped Up Remix)", "DJ Nightcore"))
+        val canonical = SearchResult.Track(song("c", "Yellow", "Coldplay"))
+        val ranker = IntelligenceSearchRanker("Yellow", IntelligenceSnapshot(), null)
+
+        val ranked = ranker.rankResults(listOf(karaoke, remix, canonical))
+        assertEquals(canonical, ranked.first())
+    }
+
+    @Test
+    fun artistIntentPromotesMatchingArtistCardAboveTracks() {
+        val track = SearchResult.Track(song("t1", "Numb", "Linkin Park"))
+        val artistCard = SearchResult.Browse(BrowseItem("UC123", "Linkin Park", "Artist", null, BrowseType.ARTIST))
+        val ranker = IntelligenceSearchRanker(
+            rawQuery = "Linkin Park",
+            snapshot = IntelligenceSnapshot(),
+            neural = null,
+            knownArtists = setOf("Linkin Park"),
+        )
+
+        val ranked = ranker.rankResults(listOf(track, artistCard))
+        assertEquals(SearchIntent.ARTIST, ranker.intent.intent)
+        assertEquals(artistCard, ranked.first())
+    }
+
+    @Test
+    fun moodActivityQueryMatchesAcousticTags() {
+        val studyTrack = song("s1", "Midnight Library", "LoFi Beats").copy(localUri = "file:///s1")
+        val partyTrack = song("p1", "Club Anthem", "DJ Loud").copy(localUri = "file:///p1")
+        val ranker = IntelligenceSearchRanker("música tranquila para estudiar", IntelligenceSnapshot(), null) { s ->
+            if (s.videoId == "s1") AcousticSignature(tagLabels = listOf("Focus", "Lo-Fi", "Peaceful"))
+            else AcousticSignature(tagLabels = listOf("Party", "Aggressive"))
+        }
+
+        assertEquals(SearchIntent.MOOD_ACTIVITY, ranker.intent.intent)
+        assertTrue(ranker.relevance(studyTrack) > 0)
+        assertEquals(0, ranker.relevance(partyTrack))
     }
 }
