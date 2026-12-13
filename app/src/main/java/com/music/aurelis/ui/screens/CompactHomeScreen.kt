@@ -61,7 +61,16 @@ import com.music.aurelis.intelligence.unified.Aui2SurfaceCoordinator
 import com.music.aurelis.ui.components.CompactEmptyCard
 import com.music.aurelis.ui.components.CompactHairlineDivider
 import com.music.aurelis.ui.components.CompactHeroPortraitCard
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import com.music.aurelis.ui.components.CompactOfflineBanner
+import com.music.aurelis.ui.components.compactTweenOrSnap
+import com.music.aurelis.ui.components.rememberReducedMotion
 import com.music.aurelis.ui.components.CompactPageHeader
 import com.music.aurelis.ui.components.CompactPlayPillButton
 import com.music.aurelis.ui.components.CompactSectionHeader
@@ -531,9 +540,16 @@ fun CompactHomeScreen(
                 )
             }
 
-            if (!offlineBanner.isNullOrBlank()) {
-                item(key = "home:offline") {
-                    CompactOfflineBanner(message = offlineBanner)
+            item(key = "home:offline") {
+                val reducedMotion = rememberReducedMotion()
+                AnimatedVisibility(
+                    visible = !offlineBanner.isNullOrBlank(),
+                    enter = if (reducedMotion) EnterTransition.None else fadeIn(compactTweenOrSnap(200, false)) + expandVertically(),
+                    exit = if (reducedMotion) ExitTransition.None else fadeOut(compactTweenOrSnap(160, false)) + shrinkVertically(),
+                ) {
+                    if (!offlineBanner.isNullOrBlank()) {
+                        CompactOfflineBanner(message = offlineBanner)
+                    }
                 }
             }
 
@@ -613,7 +629,10 @@ fun CompactHomeScreen(
                                 if (recentlyPlayedLoading && recentItems.isEmpty()) {
                                     CompactSkeletonRow(cardWidth = 124.dp, cardAspectRatio = 1f)
                                 } else {
+                                    val recentRowState = rememberLazyListState()
                                     LazyRow(
+                                        state = recentRowState,
+                                        flingBehavior = rememberSnapFlingBehavior(lazyListState = recentRowState),
                                         contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
                                         horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
                                         modifier = Modifier.testTag("home_recent_carousel"),
@@ -707,7 +726,10 @@ fun CompactHomeScreen(
                                 showChevron = shelf.items.size > 3,
                                 onActionClick = { onShowAllShelf(shelf) },
                             )
+                            val shelfRowState = rememberLazyListState()
                             LazyRow(
+                                state = shelfRowState,
+                                flingBehavior = rememberSnapFlingBehavior(lazyListState = shelfRowState),
                                 contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
                                 horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
                             ) {
