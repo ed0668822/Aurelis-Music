@@ -6,6 +6,7 @@ package com.music.aurelis.intelligence
 import android.content.Context
 import android.content.SharedPreferences
 import android.os.SystemClock
+import com.music.aurelis.data.innertube.InnertubeParser
 import com.music.aurelis.data.model.LikeStatus
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.settings.AppSettings
@@ -280,7 +281,11 @@ internal object IntelligenceMemory {
         recentlyLiked.forEach { (id, song) -> if (id.isNotBlank()) songMetadata[id] = song }
 
         likedSongs.asSequence()
-            .filter { it.localUri.isNullOrBlank() && it.videoId.isNotBlank() && it.artist.isNotBlank() }
+            .filter {
+                it.localUri.isNullOrBlank() &&
+                    it.videoId.isNotBlank() &&
+                    !InnertubeParser.isNoiseArtistToken(it.artist)
+            }
             .distinctBy(Song::videoId)
             .take(MAX_SYNCED_YT_LIKES)
             .forEachIndexed { idx, song ->
@@ -299,11 +304,11 @@ internal object IntelligenceMemory {
                         title = song.title.takeIf { it.isNotBlank() },
                     )
                     changed = true
-                } else if (current.rating == 0) {
+                } else if (current.rating == 0 || InnertubeParser.isNoiseArtistToken(current.artist)) {
                     rows[key] = current.copy(
-                        artist = song.artist.ifBlank { current.artist },
+                        artist = song.artist.takeUnless(InnertubeParser::isNoiseArtistToken) ?: current.artist,
                         album = song.albumName ?: current.album,
-                        rating = 1,
+                        rating = if (current.rating == 0) 1 else current.rating,
                         title = song.title.takeIf { it.isNotBlank() } ?: current.title,
                     )
                     changed = true
@@ -311,7 +316,11 @@ internal object IntelligenceMemory {
             }
 
         historySongs.asSequence()
-            .filter { it.localUri.isNullOrBlank() && it.videoId.isNotBlank() && it.artist.isNotBlank() }
+            .filter {
+                it.localUri.isNullOrBlank() &&
+                    it.videoId.isNotBlank() &&
+                    !InnertubeParser.isNoiseArtistToken(it.artist)
+            }
             .distinctBy(Song::videoId)
             .take(MAX_SYNCED_YT_HISTORY)
             .forEachIndexed { idx, song ->
@@ -329,11 +338,14 @@ internal object IntelligenceMemory {
                         title = song.title.takeIf { it.isNotBlank() },
                     )
                     changed = true
-                } else if (current.plays == 0 && current.rating == 0 && current.skips == 0) {
+                } else if (
+                    (current.plays == 0 && current.rating == 0 && current.skips == 0) ||
+                    InnertubeParser.isNoiseArtistToken(current.artist)
+                ) {
                     rows[key] = current.copy(
-                        artist = song.artist.ifBlank { current.artist },
+                        artist = song.artist.takeUnless(InnertubeParser::isNoiseArtistToken) ?: current.artist,
                         album = song.albumName ?: current.album,
-                        plays = 2,
+                        plays = if (current.plays == 0 && current.rating == 0 && current.skips == 0) 2 else current.plays,
                         title = song.title.takeIf { it.isNotBlank() } ?: current.title,
                     )
                     changed = true
