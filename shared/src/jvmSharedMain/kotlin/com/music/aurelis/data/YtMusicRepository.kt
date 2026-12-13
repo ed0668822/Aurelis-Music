@@ -225,14 +225,7 @@ object YtMusicRepository {
                 it.title.contains("recommend", ignoreCase = true)
         }
         val qpSongs = qpShelf?.items?.mapNotNull { item ->
-            item.videoId?.takeUnless { it in excludeSongIds }?.let { vid ->
-                Song(
-                    videoId = vid,
-                    title = item.title,
-                    artist = InnertubeParser.artistFromSubtitle(item.subtitle),
-                    thumbnailUrl = item.thumbnailUrl,
-                )
-            }
+            InnertubeParser.songFromShelfItem(item)?.takeUnless { it.videoId in excludeSongIds }
         }.orEmpty()
         if (qpSongs.isNotEmpty()) return@call qpSongs
 
@@ -247,14 +240,7 @@ object YtMusicRepository {
 
         val homeShelfSongs = candidateShelves.flatMap { shelf ->
             shelf.items.mapNotNull { item ->
-                item.videoId?.takeUnless { it in excludeSongIds }?.let { vid ->
-                    Song(
-                        videoId = vid,
-                        title = item.title,
-                        artist = InnertubeParser.artistFromSubtitle(item.subtitle),
-                        thumbnailUrl = item.thumbnailUrl,
-                    )
-                }
+                InnertubeParser.songFromShelfItem(item)?.takeUnless { it.videoId in excludeSongIds }
             }
         }.distinctBy { it.videoId }
 
@@ -262,16 +248,7 @@ object YtMusicRepository {
 
         // 3. Any shelf items on Home that have videoId
         val allHomeTrackSongs = shelves.flatMap { shelf ->
-            shelf.items.mapNotNull { item ->
-                item.videoId?.let { vid ->
-                    Song(
-                        videoId = vid,
-                        title = item.title,
-                        artist = InnertubeParser.artistFromSubtitle(item.subtitle),
-                        thumbnailUrl = item.thumbnailUrl,
-                    )
-                }
-            }
+            shelf.items.mapNotNull(InnertubeParser::songFromShelfItem)
         }.distinctBy { it.videoId }
 
         val uniqueAllHome = allHomeTrackSongs.filterNot { it.videoId in excludeSongIds }
@@ -281,14 +258,7 @@ object YtMusicRepository {
         val explore = runCatching { shelvesOf("FEmusic_new_releases") }.getOrDefault(emptyList())
         val exploreSongs = explore.flatMap { shelf ->
             shelf.items.mapNotNull { item ->
-                item.videoId?.takeUnless { it in excludeSongIds }?.let { vid ->
-                    Song(
-                        videoId = vid,
-                        title = item.title,
-                        artist = InnertubeParser.artistFromSubtitle(item.subtitle),
-                        thumbnailUrl = item.thumbnailUrl,
-                    )
-                }
+                InnertubeParser.songFromShelfItem(item)?.takeUnless { it.videoId in excludeSongIds }
             }
         }.distinctBy { it.videoId }
 

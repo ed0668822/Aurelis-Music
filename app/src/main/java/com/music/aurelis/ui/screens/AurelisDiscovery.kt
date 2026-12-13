@@ -93,7 +93,7 @@ internal fun rememberAurelisDiscovery(
                 .flatMap { it.items.asSequence() }
                 .mapNotNull { item ->
                     val vid = item.videoId?.takeIf { ytId.matches(it) } ?: return@mapNotNull null
-                    val artist = InnertubeParser.artistFromSubtitle(item.subtitle)
+                    val artist = InnertubeParser.artistOf(item)
                     if (artist.isBlank()) return@mapNotNull null
                     Song(
                         videoId = vid,

@@ -179,17 +179,7 @@ fun CompactExploreScreen(
                 lower.contains("popular")) && shelf.items.any { it.videoId != null }
         }
         val fromShelves = (chartShelf?.items.orEmpty() + homeShelves.flatMap { it.items })
-            .mapNotNull { item ->
-                item.videoId?.let { vid ->
-                    Song(
-                        videoId = vid,
-                        title = item.title,
-                        artist = InnertubeParser.artistFromSubtitle(item.subtitle),
-                        thumbnailUrl = item.thumbnailUrl,
-                        isVideo = item.isVideo,
-                    )
-                }
-            }
+            .mapNotNull(InnertubeParser::songFromShelfItem)
         val combined = IntelligenceFeedRanker.deduplicateSongs(
             if (effectiveArtists.isNotEmpty() && fallbackSongs.isNotEmpty()) {
                 fallbackSongs.take(15) + fromShelves
