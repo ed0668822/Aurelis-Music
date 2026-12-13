@@ -40,6 +40,8 @@ internal object SearchIntentClassifier {
 
     const val ROUTER_ENRICHMENT_TIMEOUT_MS = 800L
 
+    private val NON_ALNUM = Regex("[^a-z0-9]+")
+
     /** 98-tag acoustic vocabulary aligned 1:1 with ApprovedAcousticModel. */
     val ACOUSTIC_TAG_VOCABULARY: List<String> = listOf(
         "Pop", "Rock", "Electronic", "Hip Hop", "R&B", "Indie", "Alternative", "Metal", "Jazz", "Classical",
@@ -103,7 +105,6 @@ internal object SearchIntentClassifier {
         "oscuro" to setOf("Dark", "Atmospheric", "Aggressive"),
     )
 
-    private val NON_ALNUM = Regex("[^a-z0-9]+")
     private val LOCAL_HINTS = Regex("\\b(en mi biblioteca|mi biblioteca|biblioteca local|local|offline|descargas|en mi telefono|in my library|my library|downloaded)\\b", RegexOption.IGNORE_CASE)
     private val ARTIST_PREFIX = Regex("^(artista|artist|cantante|banda|band|grupo)\\s+(.+)$", RegexOption.IGNORE_CASE)
     private val ALBUM_PREFIX = Regex("^(album|álbum|disco|lp|ep)\\s+(.+)$", RegexOption.IGNORE_CASE)
