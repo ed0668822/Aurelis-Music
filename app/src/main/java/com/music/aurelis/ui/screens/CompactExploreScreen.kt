@@ -78,6 +78,10 @@ import com.music.aurelis.ui.components.CompactSkeletonRow
 import com.music.aurelis.ui.components.CompactSpacing
 import com.music.aurelis.ui.components.CompactSquareCard
 import com.music.aurelis.ui.components.CompactTrackRow
+import androidx.compose.animation.animateColorAsState
+import com.music.aurelis.ui.components.compactTweenOrSnap
+import com.music.aurelis.ui.components.pressScale
+import com.music.aurelis.ui.components.rememberReducedMotion
 import com.music.aurelis.ui.theme.AccentRed
 
 private enum class ExploreFilterChip(val labelRes: Int) {
@@ -253,13 +257,22 @@ fun CompactExploreScreen(
                 ) {
                     items(ExploreFilterChip.entries, key = { it.name }) { chip ->
                         val selected = chip == activeFilter
+                        val reducedMotion = rememberReducedMotion()
+                        val chipBg by animateColorAsState(
+                            targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                            animationSpec = compactTweenOrSnap(180, reducedMotion),
+                            label = "exploreChipBg",
+                        )
+                        val chipFg by animateColorAsState(
+                            targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            animationSpec = compactTweenOrSnap(180, reducedMotion),
+                            label = "exploreChipFg",
+                        )
                         Box(
                             modifier = Modifier
+                                .pressScale()
                                 .clip(CompactShapes.Pill)
-                                .background(
-                                    if (selected) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.surface,
-                                )
+                                .background(chipBg)
                                 .then(
                                     if (!selected) {
                                         Modifier.border(
@@ -280,11 +293,7 @@ fun CompactExploreScreen(
                             Text(
                                 text = stringResource(chip.labelRes),
                                 style = MaterialTheme.typography.labelLarge,
-                                color = if (selected) {
-                                    MaterialTheme.colorScheme.onPrimary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurface
-                                },
+                                color = chipFg,
                             )
                         }
                     }
@@ -295,7 +304,9 @@ fun CompactExploreScreen(
             if ((activeFilter == ExploreFilterChip.ALL || activeFilter == ExploreFilterChip.NEW) && featuredItem != null) {
                 item(key = "explore:featured") {
                     Column(
-                        modifier = Modifier.padding(horizontal = CompactSpacing.PageMargin),
+                        modifier = Modifier
+                            .animateItem()
+                            .padding(horizontal = CompactSpacing.PageMargin),
                         verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
                     ) {
                         Text(
