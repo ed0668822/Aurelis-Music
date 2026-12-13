@@ -616,15 +616,17 @@ internal object IntelligenceFeedRanker {
                 queryTokens.any { lower.contains(it) }
         }
 
-        val pool = filtered.ifEmpty { rawSuggestions.distinctBy { it.trim().lowercase(Locale.ROOT) } }
+        val rawPool = filtered.ifEmpty { rawSuggestions.distinctBy { it.trim().lowercase(Locale.ROOT) } }
+        // Drop bare query echo when richer autocomplete completions exist.
+        val withoutEcho = rawPool.filterNot { it.trim().lowercase(Locale.ROOT) == cleanQuery }
+        val pool = if (withoutEcho.isNotEmpty()) withoutEcho else rawPool
         return pool.withIndex().sortedWith(
             compareByDescending<IndexedValue<String>> { (_, suggestion) ->
                 val lower = suggestion.lowercase(Locale.ROOT)
                 var score = 0
-                if (lower == cleanQuery) score += 40
-                else if (lower.startsWith(cleanQuery)) score += 25
+                if (lower.startsWith(cleanQuery)) score += 25
                 else if (lower.contains(cleanQuery)) score += 15
-                if (normalizedArtists.any { it.length >= 3 && lower.contains(it) }) score += 10
+                if (normalizedArtists.any { it.length >= 3 && lower.contains(it) }) score += 14
                 if (suggestion.length <= 42) score += 3
                 score
             }.thenBy { it.index },
