@@ -1664,7 +1664,7 @@
     <string name="replay_intro_yearly_title">NĂM CỦA BẠN\nTRONG ÂM NHẠC</string>
     <string name="replay_intro_yearly_subtitle">Nhìn lại những bài hát, nghệ sĩ và khoảnh khắc định hình năm của bạn.</string>
     <string name="replay_intro_all_time_title">REPLAY\nMỌI THỜI ĐẠI</string>
-    <string name="replay_intro_all_time_subtitle">Toàn bộ lịch sử nghe nhạc thực của bạn, 100% cục bộ trên thiết bị.</string>
+    <string name="replay_intro_all_time_subtitle" formatted="false">Toàn bộ lịch sử nghe nhạc thực của bạn, 100% cục bộ trên thiết bị.</string>
     <string name="replay_share_format_photo">Ảnh</string>
     <string name="replay_share_format_video">Video</string>
     <string name="replay_share_photo_action">Chia sẻ ảnh</string>

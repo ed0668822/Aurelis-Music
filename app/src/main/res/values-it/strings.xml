@@ -1687,7 +1687,7 @@
     <string name="replay_intro_yearly_title">IL TUO ANNO\nIN MUSICA</string>
     <string name="replay_intro_yearly_subtitle">Un viaggio tra i brani, gli artisti e i momenti che hanno definito il tuo anno.</string>
     <string name="replay_intro_all_time_title">REPLAY\nDI SEMPRE</string>
-    <string name="replay_intro_all_time_subtitle">Tutta la tua cronologia d\'ascolto reale, creata al 100% sul dispositivo.</string>
+    <string name="replay_intro_all_time_subtitle" formatted="false">Tutta la tua cronologia d\'ascolto reale, creata al 100% sul dispositivo.</string>
     <string name="replay_share_format_photo">Foto</string>
     <string name="replay_share_format_video">Video</string>
     <string name="replay_share_photo_action">Condividi foto</string>
