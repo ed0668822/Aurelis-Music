@@ -1142,7 +1142,7 @@ object InnertubeParser {
         for (group in groups) {
             if (group.any { isNonArtistCollectionPageType(it.pageType) }) continue
             val text = group.joinToString(" ") { it.text }
-                .replace(Regex("""\s+([,&])"""), "$1")
+                .replace(Regex("""\s+,"""), ",")
                 .trim()
             if (text.isBlank()) continue
             if (albumName != null && text.equals(albumName, ignoreCase = true)) continue
@@ -1425,9 +1425,9 @@ object InnertubeParser {
         val credits = creditsOf(bylineRuns)
         val creditedArtists = artistNamesFromRuns(bylineRuns)
         val unlinkedArtist = unlinkedArtistFromRuns(bylineRuns, credits.albumName)
-        val resolvedArtist = creditedArtists
+        val resolvedArtist = unlinkedArtist
+            ?: creditedArtists
             ?: credits.artistName?.takeIf { it.isNotBlank() && !isNoiseArtistToken(it) }
-            ?: unlinkedArtist
             ?: "Unknown artist"
         val bylineText = bylineRuns.joinToString("") { it.s("text").orEmpty() }
         val videoByType = renderer.musicVideoType()?.let { it != MUSIC_VIDEO_TYPE_ATV }
