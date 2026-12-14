@@ -9,19 +9,20 @@ import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -29,16 +30,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.IosShare
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -48,22 +49,18 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -75,7 +72,6 @@ import com.music.aurelis.R
 import com.music.aurelis.data.model.ROW_ART_PX
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.model.artworkAt
-import com.music.aurelis.data.stats.ArtistFacts
 import com.music.aurelis.data.stats.ReplayPeriod
 import com.music.aurelis.data.stats.ReplaySummary
 import com.music.aurelis.ui.components.PAGE_GUTTER
@@ -84,31 +80,45 @@ import com.music.aurelis.ui.haptics.rememberHaptics
 import com.music.aurelis.ui.icons.AurelisIcons
 import com.music.aurelis.ui.player.MeshGradientBackground
 import com.music.aurelis.ui.player.rememberArtworkColors
-import com.music.aurelis.ui.theme.AccentRed
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
-import kotlinx.coroutines.launch
 import kotlin.math.absoluteValue
 
-/** Whether the Replay page is being shown in dark mode (vs light). */
-@Composable
-private fun isDarkMode(): Boolean =
-    MaterialTheme.colorScheme.background.luminance() < 0.5f
+private val ObsidianBase = Color(0xFF06070B)
+private val CyanGlass = Color(0xFF38BDF8)
+private val IndigoGlass = Color(0xFF6366F1)
+private val CrimsonGlass = Color(0xFFFF2D55)
+private val VioletGlass = Color(0xFF7C3AED)
+private val GoldGlass = Color(0xFFFBBF24)
+private val AmberDeep = Color(0xFFD97706)
+private val EmeraldGlass = Color(0xFF34D399)
+
+private enum class ReplayChartTab { SONGS, ARTISTS, ALBUMS }
+
+private data class ReplayMilestoneUi(
+    val id: String,
+    val badge: String,
+    val title: String,
+    val subtitle: String,
+    val progress: Float,
+    val color: Color,
+)
 
 /**
- * The Replay page: four headline cards, four charts and a way to share the lot.
+ * Aurelis Replay Hub — Liquid Glass Apple Music Replay inspired experience
+ * with 3 distinct period designs (Monthly, Yearly, All-Time) and a living
+ * music-reactive Liquid Glass backdrop.
  */
 @Composable
 fun ReplayScreen(
     state: ReplayState,
     /** The signed-in account name embossed on the Replay cards. */
-    holder: String,
+    @Suppress("UNUSED_PARAMETER") holder: String,
     onPeriodChange: (ReplayPeriod) -> Unit,
     onOpenStory: (ReplayStoryPage) -> Unit,
     onPlaySong: (Song) -> Unit,
     onOpenArtist: (String?, String) -> Unit,
     onOpenAlbum: (String?, String, String?, String?) -> Unit,
-    onSearchGenre: (String) -> Unit = {},
     onShare: () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
@@ -117,226 +127,266 @@ fun ReplayScreen(
 ) {
     val context = LocalContext.current
     val summary = state.summary
-    val showAnnualOverview = state.period == ReplayPeriod.THIS_MONTH ||
-        state.period == ReplayPeriod.THIS_YEAR ||
-        state.period == ReplayPeriod.ALL_TIME
-    val scope = rememberCoroutineScope()
     val leadArtwork = summary?.songs?.firstOrNull()?.song?.thumbnailUrl
+    val secondArtwork = summary?.songs?.getOrNull(1)?.song?.thumbnailUrl
+        ?: summary?.albums?.firstOrNull()?.artworkUrl
     var activeArtworkUrl by remember(state.period, leadArtwork) { mutableStateOf(leadArtwork) }
     val palette = rememberArtworkColors(activeArtworkUrl ?: leadArtwork)
-    val topSongs = stringResource(R.string.top_songs)
-    val topArtists = stringResource(R.string.top_artists)
-    val topAlbums = stringResource(R.string.top_albums)
-    val topGenres = stringResource(R.string.top_genres)
 
+    var selectedTab by rememberSaveable { mutableStateOf(ReplayChartTab.SONGS) }
     var landed by rememberSaveable(landingPage, state.period) { mutableStateOf(false) }
+
     LaunchedEffect(landingPage, state.period, summary == null) {
         if (landed) return@LaunchedEffect
-        val target = when {
-            landingPage == ReplayStoryPage.INTRO || landingPage == ReplayStoryPage.MINUTES -> 0
-            summary == null || summary.isEmpty -> 0
-            else -> replayChartIndex(summary, landingPage, showAnnualOverview)
+        when (landingPage) {
+            ReplayStoryPage.ARTISTS -> selectedTab = ReplayChartTab.ARTISTS
+            ReplayStoryPage.ALBUMS -> selectedTab = ReplayChartTab.ALBUMS
+            ReplayStoryPage.SONGS -> selectedTab = ReplayChartTab.SONGS
+            else -> Unit
         }
-        listState.scrollToItem(target)
         if (summary != null) landed = true
     }
 
-    Box(modifier.fillMaxSize()) {
-        MeshGradientBackground(palette = palette, trackKey = activeArtworkUrl ?: leadArtwork, animated = true)
-        val dark = isDarkMode()
+    val periodAccent = when (state.period) {
+        ReplayPeriod.THIS_MONTH -> CyanGlass
+        ReplayPeriod.ALL_TIME -> GoldGlass
+        else -> CrimsonGlass
+    }
+
+    Box(
+        modifier
+            .fillMaxSize()
+            .background(ObsidianBase),
+    ) {
+        // Living music-reactive Liquid Glass moving backdrop
+        MeshGradientBackground(
+            palette = palette,
+            trackKey = activeArtworkUrl ?: leadArtwork,
+            animated = true,
+        )
         Box(
             Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        if (dark) listOf(
-                            Color.Black.copy(alpha = 0.30f),
-                            Color.Black.copy(alpha = 0.72f),
-                            Color.Black.copy(alpha = 0.88f),
-                        ) else listOf(
-                            Color.White.copy(alpha = 0.25f),
-                            Color.White.copy(alpha = 0.65f),
-                            Color.White.copy(alpha = 0.82f),
-                        ),
+                        0.0f to Color.Black.copy(alpha = 0.24f),
+                        0.45f to ObsidianBase.copy(alpha = 0.62f),
+                        1.0f to ObsidianBase.copy(alpha = 0.94f),
                     ),
                 ),
         )
-
-        val textColor = if (dark) Color.White else Color.Black
 
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
             contentPadding = contentPadding,
+            verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            item("heading") { Heading(state, onPeriodChange, dark) }
+            item("heading") {
+                LiquidGlassHeader(
+                    state = state,
+                    periodAccent = periodAccent,
+                    onPeriodChange = onPeriodChange,
+                    onShare = onShare,
+                )
+            }
 
             when {
                 state.loading && summary == null -> item("loading") {
-                    Box(Modifier.fillMaxWidth().padding(64.dp), Alignment.Center) {
-                        CircularProgressIndicator(color = textColor.copy(alpha = 0.6f))
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 72.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator(color = Color.White.copy(alpha = 0.7f))
                     }
                 }
-                summary == null || summary.isEmpty -> item("empty") { EmptyReplay(state.period, dark) }
+
+                summary == null || summary.isEmpty -> item("empty") {
+                    EmptyReplay(state.period)
+                }
+
                 else -> {
-                    item("cards") {
-                        ReplayCardRow(
-                            cards = summary.cards(context),
-                            holder = holder,
+                    val periodHeader = summary.localizedLabel(context)
+                    val annual = summary.periodHighlights(periodLabel = periodHeader)
+                    val durationEquivalent = formatDurationEquivalent(context, summary.totalMs)
+
+                    // 1. Dynamic Hero Card — 3 completely distinct designs per period
+                    item("period-hero") {
+                        PeriodHeroCard(
+                            period = state.period,
+                            headerLabel = periodHeader,
+                            summary = summary,
+                            annual = annual,
+                            durationEquivalent = durationEquivalent,
                             memberSince = state.memberSince,
-                            onCardClick = { page ->
-                                if (showAnnualOverview) {
-                                    scope.launch { listState.scrollToItem(replayChartIndex(summary, page, true)) }
-                                } else {
-                                    onOpenStory(page)
-                                }
-                            },
+                            leadArtworkUrl = leadArtwork,
+                            secondArtworkUrl = secondArtwork,
+                            onOpenStory = { onOpenStory(ReplayStoryPage.INTRO) },
+                            onShare = onShare,
                         )
-                    }
-                    if (showAnnualOverview) {
-                        item("annual-highlights") {
-                            val periodHeader = summary.localizedLabel(context)
-                            val annual = summary.periodHighlights(periodLabel = periodHeader)
-                            val durationEquivalent = formatDurationEquivalent(context, summary.totalMs)
-                            AnnualReplayBento(
-                                period = state.period,
-                                headerLabel = periodHeader,
-                                durationEquivalent = durationEquivalent,
-                                annual = annual,
-                                distinctArtists = summary.distinctArtists,
-                                leadArtworkUrl = leadArtwork,
-                                dark = dark,
-                                onOpenStory = { onOpenStory(ReplayStoryPage.INTRO) },
-                                onPlayLocal = onPlaySong,
-                            )
-                        }
-                    }
-                    chart(
-                        key = "songs",
-                        title = topSongs,
-                        rows = summary.songRows(CHART_LENGTH),
-                        dark = dark,
-                        onClick = { index ->
-                            summary.songs.getOrNull(index)?.let { entry ->
-                                activeArtworkUrl = entry.song.thumbnailUrl ?: activeArtworkUrl
-                                onPlaySong(entry.song)
-                            }
-                        },
-                    )
-                    chart(
-                        key = "artists",
-                        title = topArtists,
-                        rows = summary.artistRows(CHART_LENGTH),
-                        dark = dark,
-                        circular = true,
-                        onClick = { index ->
-                            val artist = summary.artists.getOrNull(index) ?: return@chart
-                            activeArtworkUrl = artist.artworkUrl ?: activeArtworkUrl
-                            onOpenArtist(artist.browseId, artist.title)
-                        },
-                    )
-                    chart(
-                        key = "albums",
-                        title = topAlbums,
-                        rows = summary.albumRows(CHART_LENGTH),
-                        dark = dark,
-                        onClick = { index ->
-                            val album = summary.albums.getOrNull(index) ?: return@chart
-                            activeArtworkUrl = album.artworkUrl ?: activeArtworkUrl
-                            onOpenAlbum(album.browseId, album.title, album.subtitle, album.artworkUrl)
-                        },
-                    )
-                    if (summary.genres.isNotEmpty()) {
-                        chart(
-                            key = "genres",
-                            title = topGenres,
-                            rows = summary.genreRows(CHART_LENGTH),
-                            dark = dark,
-                            onClick = { index ->
-                                val genre = summary.genres.getOrNull(index) ?: return@chart
-                                onSearchGenre(genre.title)
-                            },
-                        )
-                    } else if (ArtistFacts.genresAvailable) {
-                        item("genres-pending") {
-                            Note(
-                                text = stringResource(R.string.genres_pending),
-                                dark = dark,
-                                modifier = Modifier.padding(horizontal = PAGE_GUTTER + 4.dp),
-                            )
-                        }
                     }
 
-                    item("habits") { Habits(summary, dark) }
-                    item("share") {
-                        ReplayActionRow(
-                            Icons.Rounded.IosShare,
-                            stringResource(R.string.share_my_replay),
-                            dark,
-                            onShare,
+                    // 2. Milestones horizontal Liquid Glass strip
+                    item("milestones") {
+                        MilestonesSection(
+                            summary = summary,
+                            periodAccent = periodAccent,
+                            onMilestoneClick = onShare,
                         )
                     }
+
+                    // 3. Tabbed Favorites (Songs / Artists / Albums) + Hall of Fame Podium for All-Time
+                    item("favorites-section") {
+                        FavoritesLiquidSection(
+                            period = state.period,
+                            summary = summary,
+                            selectedTab = selectedTab,
+                            periodAccent = periodAccent,
+                            onSelectTab = { selectedTab = it },
+                            onTapSong = { index ->
+                                summary.songs.getOrNull(index)?.let { entry ->
+                                    activeArtworkUrl = entry.song.thumbnailUrl ?: activeArtworkUrl
+                                    onPlaySong(entry.song)
+                                }
+                            },
+                            onTapArtist = { index ->
+                                val artist = summary.artists.getOrNull(index) ?: return@FavoritesLiquidSection
+                                activeArtworkUrl = artist.artworkUrl ?: activeArtworkUrl
+                                onOpenArtist(artist.browseId, artist.title)
+                            },
+                            onTapAlbum = { index ->
+                                val album = summary.albums.getOrNull(index) ?: return@FavoritesLiquidSection
+                                activeArtworkUrl = album.artworkUrl ?: activeArtworkUrl
+                                onOpenAlbum(album.browseId, album.title, album.subtitle, album.artworkUrl)
+                            },
+                        )
+                    }
+
+                    // 4. Bento Audio Profile (Personality, Streak/Plays, Equivalent Duration + Summary CTA)
+                    item("bento-profile") {
+                        SoundProfileBento(
+                            summary = summary,
+                            annual = annual,
+                            durationEquivalent = durationEquivalent,
+                            periodAccent = periodAccent,
+                            onOpenSummary = { onOpenStory(ReplayStoryPage.SUMMARY) },
+                        )
+                    }
+
+                    item("bottom-spacer") { Spacer(Modifier.height(12.dp)) }
                 }
             }
         }
-
     }
 }
 
-// ── Heading ─────────────────────────────────────────────────────────────────
+// ── Liquid Glass Surface Helpers ────────────────────────────────────────────
+
+private fun Modifier.liquidGlassSurface(
+    shape: RoundedCornerShape,
+    strong: Boolean = false,
+    tintStart: Color = Color.White.copy(alpha = if (strong) 0.17f else 0.11f),
+    tintEnd: Color = Color.White.copy(alpha = if (strong) 0.05f else 0.035f),
+    borderTop: Color = Color.White.copy(alpha = if (strong) 0.28f else 0.18f),
+    borderBottom: Color = Color.White.copy(alpha = 0.06f),
+): Modifier = this
+    .clip(shape)
+    .background(Brush.linearGradient(listOf(tintStart, tintEnd)))
+    .border(
+        width = 1.dp,
+        brush = Brush.verticalGradient(listOf(borderTop, borderBottom)),
+        shape = shape,
+    )
+
+// ── Header & 3-Version Segmented Pill ───────────────────────────────────────
 
 @Composable
-private fun Heading(state: ReplayState, onPeriodChange: (ReplayPeriod) -> Unit, dark: Boolean) {
+private fun LiquidGlassHeader(
+    state: ReplayState,
+    periodAccent: Color,
+    onPeriodChange: (ReplayPeriod) -> Unit,
+    onShare: () -> Unit,
+) {
     val context = LocalContext.current
-    val textColor = if (dark) Color.White else Color.Black
-    Column(Modifier.padding(horizontal = PAGE_GUTTER + 4.dp)) {
-        Spacer(Modifier.height(48.dp))
+    val haptics = rememberHaptics()
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = PAGE_GUTTER + 4.dp),
+    ) {
+        Spacer(Modifier.height(42.dp))
         Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(10.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                androidx.compose.foundation.Image(
-                    painter = painterResource(R.drawable.ic_launcher_background),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-                androidx.compose.foundation.Image(
-                    painter = painterResource(R.drawable.ic_launcher_foreground),
-                    contentDescription = stringResource(R.string.app_name),
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
+            Column(modifier = Modifier.weight(1f)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.app_name).uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.W800,
+                        letterSpacing = 1.6.sp,
+                        color = Color.White.copy(alpha = 0.62f),
+                    )
+                    Text(
+                        text = "100% LOCAL · ≥25s",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontSize = 9.sp,
+                        fontWeight = FontWeight.W700,
+                        color = periodAccent,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.10f))
+                            .border(0.75.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                    )
+                }
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = stringResource(R.string.replay_brand_title),
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.W900,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text(
-                text = stringResource(R.string.replay_brand_title),
-                style = MaterialTheme.typography.displaySmall,
-                fontWeight = FontWeight.W900,
-                color = textColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .liquidGlassSurface(CircleShape, strong = true)
+                    .clickable {
+                        haptics.play(Haptic.Select)
+                        onShare()
+                    },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.IosShare,
+                    contentDescription = stringResource(R.string.share_my_replay),
+                    tint = Color.White,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
-        Text(
-            text = state.summary?.localizedLabel(context) ?: state.period.localizedChip(context),
-            style = MaterialTheme.typography.titleMedium,
-            color = textColor.copy(alpha = 0.6f),
-        )
+
         Spacer(Modifier.height(14.dp))
-        PeriodPicker(state.period, onPeriodChange, dark)
-        if (state.period == ReplayPeriod.THIS_MONTH && state.availableMonths.isNotEmpty()) {
+        PeriodPicker(state.period, onPeriodChange)
+
+        if (state.period == ReplayPeriod.THIS_MONTH && state.availableMonths.size > 1) {
             Spacer(Modifier.height(10.dp))
             MonthSelectorRow(
                 months = state.availableMonths,
                 selected = state.selectedMonth,
                 onSelect = state.onSelectMonth,
-                dark = dark,
+                accent = periodAccent,
             )
         } else if (state.period == ReplayPeriod.THIS_YEAR && state.availableYears.size > 1) {
             Spacer(Modifier.height(10.dp))
@@ -344,77 +394,7 @@ private fun Heading(state: ReplayState, onPeriodChange: (ReplayPeriod) -> Unit, 
                 years = state.availableYears,
                 selected = state.selectedYear,
                 onSelect = state.onSelectYear,
-                dark = dark,
-            )
-        }
-        Spacer(Modifier.height(18.dp))
-    }
-}
-
-@Composable
-private fun MonthSelectorRow(
-    months: List<java.time.YearMonth>,
-    selected: java.time.YearMonth,
-    onSelect: (java.time.YearMonth) -> Unit,
-    dark: Boolean,
-) {
-    val locale = LocalConfiguration.current.locales[0]
-    val formatter = remember(locale) { java.time.format.DateTimeFormatter.ofPattern("MMM yyyy", locale) }
-    val haptics = rememberHaptics()
-    val textColor = if (dark) Color.White else Color.Black
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(months, key = { it.toString() }) { month ->
-            val active = month == selected
-            val label = formatter.format(month).replaceFirstChar { it.titlecase(locale) }
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = if (active) FontWeight.W800 else FontWeight.W600,
-                color = if (active) Color(0xFF0A0A0C) else textColor.copy(alpha = 0.78f),
-                maxLines = 1,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(if (active) Color(0xFFC8FF3D) else textColor.copy(alpha = 0.10f))
-                    .clickable {
-                        if (!active) haptics.play(Haptic.SnapDetent)
-                        onSelect(month)
-                    }
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
-            )
-        }
-    }
-}
-
-@Composable
-private fun YearSelectorRow(
-    years: List<Int>,
-    selected: Int,
-    onSelect: (Int) -> Unit,
-    dark: Boolean,
-) {
-    val haptics = rememberHaptics()
-    val textColor = if (dark) Color.White else Color.Black
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        items(years, key = { it }) { year ->
-            val active = year == selected
-            Text(
-                text = year.toString(),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = if (active) FontWeight.W800 else FontWeight.W600,
-                color = if (active) Color(0xFF0A0A0C) else textColor.copy(alpha = 0.78f),
-                maxLines = 1,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(if (active) Color(0xFFC8FF3D) else textColor.copy(alpha = 0.10f))
-                    .clickable {
-                        if (!active) haptics.play(Haptic.SnapDetent)
-                        onSelect(year)
-                    }
-                    .padding(horizontal = 14.dp, vertical = 6.dp),
+                accent = periodAccent,
             )
         }
     }
@@ -427,38 +407,29 @@ private val CORE_REPLAY_PERIODS = listOf(
 )
 
 @Composable
-private fun PeriodPicker(selected: ReplayPeriod, onSelect: (ReplayPeriod) -> Unit, dark: Boolean) {
+private fun PeriodPicker(selected: ReplayPeriod, onSelect: (ReplayPeriod) -> Unit) {
     val context = LocalContext.current
     val haptics = rememberHaptics()
-    val textColor = if (dark) Color.White else Color.Black
     val pickerShape = RoundedCornerShape(999.dp)
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(pickerShape)
-            .background(textColor.copy(alpha = if (dark) 0.11f else 0.08f))
-            .border(
-                width = 1.dp,
-                brush = Brush.verticalGradient(
-                    listOf(textColor.copy(alpha = 0.24f), textColor.copy(alpha = 0.06f)),
-                ),
-                shape = pickerShape,
-            )
+            .liquidGlassSurface(pickerShape, strong = false)
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         CORE_REPLAY_PERIODS.forEach { period ->
             val active = period == selected
             val background by animateColorAsState(
-                if (active) textColor.copy(alpha = 0.92f) else Color.Transparent,
-                tween(160),
+                targetValue = if (active) Color.White else Color.Transparent,
+                animationSpec = tween(180),
                 label = "periodChip",
             )
             Text(
                 text = period.localizedTab(context),
                 style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.W700,
-                color = if (active) if (dark) Color.Black else Color.White else textColor.copy(alpha = 0.75f),
+                fontWeight = FontWeight.W800,
+                color = if (active) Color(0xFF0A0A0C) else Color.White.copy(alpha = 0.72f),
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -476,7 +447,1224 @@ private fun PeriodPicker(selected: ReplayPeriod, onSelect: (ReplayPeriod) -> Uni
     }
 }
 
-// ── The cards ───────────────────────────────────────────────────────────────
+@Composable
+private fun MonthSelectorRow(
+    months: List<java.time.YearMonth>,
+    selected: java.time.YearMonth,
+    onSelect: (java.time.YearMonth) -> Unit,
+    accent: Color,
+) {
+    val locale = LocalConfiguration.current.locales[0]
+    val formatter = remember(locale) { java.time.format.DateTimeFormatter.ofPattern("MMM yyyy", locale) }
+    val haptics = rememberHaptics()
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(months, key = { it.toString() }) { month ->
+            val active = month == selected
+            val label = formatter.format(month).replaceFirstChar { it.titlecase(locale) }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (active) FontWeight.W800 else FontWeight.W600,
+                color = if (active) Color(0xFF06070B) else Color.White.copy(alpha = 0.78f),
+                maxLines = 1,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(if (active) accent else Color.White.copy(alpha = 0.10f))
+                    .border(0.75.dp, Color.White.copy(alpha = if (active) 0.4f else 0.14f), CircleShape)
+                    .clickable {
+                        if (!active) haptics.play(Haptic.SnapDetent)
+                        onSelect(month)
+                    }
+                    .padding(horizontal = 12.dp, vertical = 6.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun YearSelectorRow(
+    years: List<Int>,
+    selected: Int,
+    onSelect: (Int) -> Unit,
+    accent: Color,
+) {
+    val haptics = rememberHaptics()
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(years, key = { it }) { year ->
+            val active = year == selected
+            Text(
+                text = year.toString(),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = if (active) FontWeight.W800 else FontWeight.W600,
+                color = if (active) Color.White else Color.White.copy(alpha = 0.78f),
+                maxLines = 1,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(if (active) accent.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.10f))
+                    .border(0.75.dp, Color.White.copy(alpha = if (active) 0.4f else 0.14f), CircleShape)
+                    .clickable {
+                        if (!active) haptics.play(Haptic.SnapDetent)
+                        onSelect(year)
+                    }
+                    .padding(horizontal = 14.dp, vertical = 6.dp),
+            )
+        }
+    }
+}
+
+// ── 3 Distinct Period Hero Designs (Capsule / Magazine / Hall of Fame) ──────
+
+@Composable
+private fun PeriodHeroCard(
+    period: ReplayPeriod,
+    headerLabel: String,
+    summary: ReplaySummary,
+    annual: AnnualReplayHighlights,
+    durationEquivalent: String?,
+    memberSince: String?,
+    leadArtworkUrl: String?,
+    secondArtworkUrl: String?,
+    onOpenStory: () -> Unit,
+    onShare: () -> Unit,
+) {
+    val haptics = rememberHaptics()
+    val reveal = remember(period, headerLabel, annual.minutes) { Animatable(0f) }
+    LaunchedEffect(period, headerLabel, annual.minutes) {
+        reveal.snapTo(0f)
+        reveal.animateTo(1f, tween(640, easing = FastOutSlowInEasing))
+    }
+
+    val ctaInteraction = remember { MutableInteractionSource() }
+    val ctaPressed by ctaInteraction.collectIsPressedAsState()
+    val ctaScale by animateFloatAsState(
+        targetValue = if (ctaPressed) 0.96f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "heroCtaScale",
+    )
+
+    val shownMinutes = scaled(annual.minutes, reveal.value)
+    val heroShape = RoundedCornerShape(28.dp)
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = PAGE_GUTTER + 4.dp)
+            .graphicsLayer { alpha = 0.25f + 0.75f * reveal.value }
+            .clickable {
+                haptics.play(Haptic.ChapterDrop)
+                onOpenStory()
+            },
+    ) {
+        when (period) {
+            ReplayPeriod.THIS_MONTH -> {
+                // MENSUAL: Editorial Liquid Glass Capsule + 4-block activity sparkline
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .liquidGlassSurface(
+                            shape = heroShape,
+                            strong = true,
+                            tintStart = CyanGlass.copy(alpha = 0.22f),
+                            tintEnd = IndigoGlass.copy(alpha = 0.14f),
+                            borderTop = CyanGlass.copy(alpha = 0.45f),
+                            borderBottom = Color.White.copy(alpha = 0.08f),
+                        )
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.Top,
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = headerLabel.uppercase(),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.W800,
+                                letterSpacing = 1.2.sp,
+                                color = Color(0xFFBAE6FD),
+                                modifier = Modifier
+                                    .clip(CircleShape)
+                                    .background(CyanGlass.copy(alpha = 0.20f))
+                                    .border(0.75.dp, CyanGlass.copy(alpha = 0.35f), CircleShape)
+                                    .padding(horizontal = 10.dp, vertical = 3.dp),
+                            )
+                            Spacer(Modifier.height(10.dp))
+                            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    text = grouped(shownMinutes),
+                                    style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
+                                    fontWeight = FontWeight.W900,
+                                    color = Color.White,
+                                )
+                                Text(
+                                    text = stringResource(R.string.minutes),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.W700,
+                                    color = Color.White.copy(alpha = 0.68f),
+                                    modifier = Modifier.padding(bottom = 5.dp),
+                                )
+                            }
+                            Text(
+                                text = durationEquivalent
+                                    ?: stringResource(R.string.replay_annual_unique_songs, annual.uniqueSongs),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = Color.White.copy(alpha = 0.72f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        if (leadArtworkUrl != null) {
+                            AsyncImage(
+                                model = leadArtworkUrl.artworkAt(ROW_ART_PX),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(64.dp)
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .border(1.2.dp, Color.White.copy(alpha = 0.32f), RoundedCornerShape(16.dp)),
+                            )
+                        }
+                    }
+
+                    // 4-block Liquid Glass listening pulse bars
+                    MonthlyPulseBars(summary = summary, reveal = reveal.value)
+
+                    HeroActionButtons(
+                        primaryText = stringResource(R.string.rewind_open_story),
+                        primaryBg = CyanGlass.copy(alpha = 0.32f),
+                        primaryBorder = CyanGlass.copy(alpha = 0.50f),
+                        primaryTextColor = Color.White,
+                        ctaScale = ctaScale,
+                        ctaInteraction = ctaInteraction,
+                        onOpenStory = onOpenStory,
+                        onShare = onShare,
+                    )
+                }
+            }
+
+            ReplayPeriod.ALL_TIME -> {
+                // TODO EL TIEMPO: Obsidian & Warm Gold Hall of Fame Plaque
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .liquidGlassSurface(
+                            shape = heroShape,
+                            strong = true,
+                            tintStart = AmberDeep.copy(alpha = 0.24f),
+                            tintEnd = Color(0xFF10121E).copy(alpha = 0.80f),
+                            borderTop = GoldGlass.copy(alpha = 0.48f),
+                            borderBottom = Color.White.copy(alpha = 0.08f),
+                        )
+                        .padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = headerLabel.uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.W800,
+                            letterSpacing = 1.2.sp,
+                            color = Color(0xFFFDE68A),
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(GoldGlass.copy(alpha = 0.20f))
+                                .border(0.75.dp, GoldGlass.copy(alpha = 0.40f), CircleShape)
+                                .padding(horizontal = 10.dp, vertical = 3.dp),
+                        )
+                        if (!memberSince.isNullOrBlank()) {
+                            Text(
+                                text = memberSince,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.W700,
+                                color = Color(0xFFFDE68A).copy(alpha = 0.80f),
+                            )
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        if (leadArtworkUrl != null) {
+                            AsyncImage(
+                                model = leadArtworkUrl.artworkAt(ROW_ART_PX),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clip(CircleShape)
+                                    .border(1.5.dp, GoldGlass.copy(alpha = 0.65f), CircleShape),
+                            )
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.replay_brand_title),
+                                style = MaterialTheme.typography.headlineSmall,
+                                fontWeight = FontWeight.W900,
+                                color = Color.White,
+                            )
+                            if (!durationEquivalent.isNullOrBlank()) {
+                                Text(
+                                    text = durationEquivalent,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFFFDE68A).copy(alpha = 0.85f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
+
+                    // 3-Column Legacy Archive Counters
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        LegacyCounterTile(
+                            value = grouped(shownMinutes),
+                            label = stringResource(R.string.minutes),
+                            highlight = true,
+                            modifier = Modifier.weight(1f),
+                        )
+                        LegacyCounterTile(
+                            value = grouped(summary.distinctArtists.toLong()),
+                            label = stringResource(R.string.artists),
+                            highlight = false,
+                            modifier = Modifier.weight(1f),
+                        )
+                        LegacyCounterTile(
+                            value = grouped(summary.distinctSongs.toLong()),
+                            label = stringResource(R.string.songs),
+                            highlight = false,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+
+                    HeroActionButtons(
+                        primaryText = stringResource(R.string.rewind_open_story),
+                        primaryBg = AmberDeep.copy(alpha = 0.30f),
+                        primaryBorder = GoldGlass.copy(alpha = 0.50f),
+                        primaryTextColor = Color(0xFFFEF3C7),
+                        ctaScale = ctaScale,
+                        ctaInteraction = ctaInteraction,
+                        onOpenStory = onOpenStory,
+                        onShare = onShare,
+                    )
+                }
+            }
+
+            else -> {
+                // ANUAL: Apple Music Replay Magazine Showcase with 2 floating artworks
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .liquidGlassSurface(
+                            shape = heroShape,
+                            strong = true,
+                            tintStart = CrimsonGlass.copy(alpha = 0.42f),
+                            tintEnd = Color(0xFF140D26).copy(alpha = 0.84f),
+                            borderTop = Color.White.copy(alpha = 0.28f),
+                            borderBottom = VioletGlass.copy(alpha = 0.22f),
+                        )
+                        .padding(18.dp),
+                ) {
+                    // Dual overlapping tilted artworks top-right
+                    Row(
+                        modifier = Modifier.align(Alignment.TopEnd),
+                        horizontalArrangement = Arrangement.spacedBy((-18).dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (secondArtworkUrl != null) {
+                            AsyncImage(
+                                model = secondArtworkUrl.artworkAt(ROW_ART_PX),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(58.dp)
+                                    .graphicsLayer { rotationZ = -6f }
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .border(1.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(14.dp)),
+                            )
+                        }
+                        if (leadArtworkUrl != null) {
+                            AsyncImage(
+                                model = leadArtworkUrl.artworkAt(ROW_ART_PX),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(72.dp)
+                                    .graphicsLayer { rotationZ = 4f }
+                                    .clip(RoundedCornerShape(16.dp))
+                                    .border(1.4.dp, Color.White.copy(alpha = 0.38f), RoundedCornerShape(16.dp)),
+                            )
+                        }
+                    }
+
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(
+                            text = headerLabel.uppercase(),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.W800,
+                            letterSpacing = 1.2.sp,
+                            color = Color.White,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(Color.Black.copy(alpha = 0.35f))
+                                .border(0.75.dp, Color.White.copy(alpha = 0.18f), CircleShape)
+                                .padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+
+                        Spacer(Modifier.height(10.dp))
+
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = durationEquivalent
+                                    ?: stringResource(R.string.replay_annual_unique_songs, annual.uniqueSongs),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.W600,
+                                color = Color.White.copy(alpha = 0.80f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(
+                                    text = grouped(shownMinutes),
+                                    style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
+                                    fontWeight = FontWeight.W900,
+                                    color = Color.White,
+                                )
+                                Text(
+                                    text = stringResource(R.string.minutes),
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.W700,
+                                    color = Color.White.copy(alpha = 0.72f),
+                                    modifier = Modifier.padding(bottom = 5.dp),
+                                )
+                            }
+                        }
+
+                        HeroActionButtons(
+                            primaryText = stringResource(R.string.rewind_open_story),
+                            primaryBg = Color.White.copy(alpha = 0.22f),
+                            primaryBorder = Color.White.copy(alpha = 0.35f),
+                            primaryTextColor = Color.White,
+                            ctaScale = ctaScale,
+                            ctaInteraction = ctaInteraction,
+                            onOpenStory = onOpenStory,
+                            onShare = onShare,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MonthlyPulseBars(summary: ReplaySummary, reveal: Float) {
+    val buckets = remember(summary) {
+        val raw = summary.hourOfDay.chunked(6).mapIndexed { idx, chunk ->
+            val label = when (idx) {
+                0 -> "00h"
+                1 -> "06h"
+                2 -> "12h"
+                else -> "18h"
+            }
+            label to chunk.sum().toFloat()
+        }
+        val maxVal = raw.maxOfOrNull { it.second }?.coerceAtLeast(1f) ?: 1f
+        raw.map { (lbl, v) -> lbl to (v / maxVal).coerceIn(0.22f, 1f) }
+    }
+    val peakFrac = buckets.maxOfOrNull { it.second } ?: 1f
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(68.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.Black.copy(alpha = 0.26f))
+            .border(0.75.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(16.dp))
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        buckets.forEach { (lbl, frac) ->
+            val isPeak = frac >= peakFrac - 0.01f
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Bottom,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f),
+                    contentAlignment = Alignment.BottomCenter,
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .fillMaxHeight((frac * reveal).coerceIn(0.18f, 1f))
+                            .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
+                            .background(
+                                if (isPeak) {
+                                    Brush.verticalGradient(listOf(CyanGlass, IndigoGlass))
+                                } else {
+                                    Brush.verticalGradient(
+                                        listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.12f)),
+                                    )
+                                },
+                            ),
+                    )
+                }
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    text = lbl,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontSize = 9.sp,
+                    fontWeight = FontWeight.W700,
+                    color = if (isPeak) CyanGlass else Color.White.copy(alpha = 0.65f),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun LegacyCounterTile(
+    value: String,
+    label: String,
+    highlight: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(Color.Black.copy(alpha = 0.36f))
+            .border(
+                width = 0.85.dp,
+                color = if (highlight) GoldGlass.copy(alpha = 0.32f) else Color.White.copy(alpha = 0.14f),
+                shape = RoundedCornerShape(16.dp),
+            )
+            .padding(horizontal = 8.dp, vertical = 10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            text = value,
+            style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
+            fontWeight = FontWeight.W900,
+            color = if (highlight) Color(0xFFFDE68A) else Color.White,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(
+            text = label.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            fontSize = 9.sp,
+            letterSpacing = 0.8.sp,
+            color = Color.White.copy(alpha = 0.60f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun HeroActionButtons(
+    primaryText: String,
+    primaryBg: Color,
+    primaryBorder: Color,
+    primaryTextColor: Color,
+    ctaScale: Float,
+    ctaInteraction: MutableInteractionSource,
+    onOpenStory: () -> Unit,
+    onShare: () -> Unit,
+) {
+    val haptics = rememberHaptics()
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .graphicsLayer {
+                    scaleX = ctaScale
+                    scaleY = ctaScale
+                }
+                .clip(CircleShape)
+                .background(primaryBg)
+                .border(1.dp, primaryBorder, CircleShape)
+                .clickable(
+                    interactionSource = ctaInteraction,
+                    indication = null,
+                    onClick = {
+                        haptics.play(Haptic.ChapterDrop)
+                        onOpenStory()
+                    },
+                )
+                .padding(horizontal = 16.dp, vertical = 11.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.PlayArrow,
+                contentDescription = null,
+                tint = primaryTextColor,
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(Modifier.width(6.dp))
+            Text(
+                text = primaryText,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.W800,
+                color = primaryTextColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Box(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(Color.White.copy(alpha = 0.12f))
+                .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                .clickable {
+                    haptics.play(Haptic.Select)
+                    onShare()
+                }
+                .padding(horizontal = 14.dp, vertical = 11.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.IosShare,
+                contentDescription = stringResource(R.string.share_my_replay),
+                tint = Color.White,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+    }
+}
+
+// ── Horizontal Milestones Strip ─────────────────────────────────────────────
+
+@Composable
+private fun MilestonesSection(
+    summary: ReplaySummary,
+    periodAccent: Color,
+    onMilestoneClick: () -> Unit,
+) {
+    val context = LocalContext.current
+    val haptics = rememberHaptics()
+    val milestones = remember(summary, periodAccent) {
+        buildList {
+            val minTarget = when {
+                summary.minutes >= 10_000L -> 25_000L
+                summary.minutes >= 1_000L -> 5_000L
+                else -> 500L
+            }
+            add(
+                ReplayMilestoneUi(
+                    id = "minutes",
+                    badge = "${grouped(summary.minutes)}M",
+                    title = stringResourceSafe(context, R.string.minutes_listened),
+                    subtitle = formatListening(context, summary.totalMs),
+                    progress = (summary.minutes.toFloat() / minTarget.toFloat()).coerceIn(0.18f, 1f),
+                    color = periodAccent,
+                ),
+            )
+            add(
+                ReplayMilestoneUi(
+                    id = "plays",
+                    badge = grouped(summary.totalPlays.toLong()),
+                    title = stringResourceSafe(context, R.string.replay_stat_plays),
+                    subtitle = context.replayCount(summary.distinctSongs, R.plurals.replay_song_count),
+                    progress = (summary.totalPlays / 100f).coerceIn(0.22f, 1f),
+                    color = CyanGlass,
+                ),
+            )
+            val streak = summary.annual?.longestStreak ?: 0
+            if (streak > 1) {
+                add(
+                    ReplayMilestoneUi(
+                        id = "streak",
+                        badge = "${streak}D",
+                        title = stringResourceSafe(context, R.string.replay_active_streak),
+                        subtitle = context.getString(R.string.rewind_days, grouped(streak.toLong())),
+                        progress = (streak / 30f).coerceIn(0.25f, 1f),
+                        color = EmeraldGlass,
+                    ),
+                )
+            }
+            add(
+                ReplayMilestoneUi(
+                    id = "artists",
+                    badge = grouped(summary.distinctArtists.toLong()),
+                    title = stringResourceSafe(context, R.string.artists),
+                    subtitle = context.replayCount(summary.distinctArtists, R.plurals.replay_artist_count),
+                    progress = (summary.distinctArtists / 50f).coerceIn(0.24f, 1f),
+                    color = GoldGlass,
+                ),
+            )
+        }
+    }
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            text = stringResource(R.string.rewind_year_highlights),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.W800,
+            color = Color.White,
+            modifier = Modifier.padding(horizontal = PAGE_GUTTER + 4.dp),
+        )
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = PAGE_GUTTER + 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            items(milestones, key = { it.id }) { m ->
+                Column(
+                    modifier = Modifier
+                        .width(152.dp)
+                        .liquidGlassSurface(RoundedCornerShape(20.dp), strong = false)
+                        .clickable {
+                            haptics.play(Haptic.Select)
+                            onMilestoneClick()
+                        }
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            text = m.badge,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.W900,
+                            color = Color(0xFF06070B),
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(m.color)
+                                .padding(horizontal = 7.dp, vertical = 2.dp),
+                        )
+                        Text(
+                            text = "${(m.progress * 100).toInt()}%",
+                            style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                            fontWeight = FontWeight.W700,
+                            color = Color.White.copy(alpha = 0.60f),
+                        )
+                    }
+                    Text(
+                        text = m.title,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.W800,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = m.subtitle,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.65f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(4.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.12f)),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(m.progress)
+                                .fillMaxHeight()
+                                .clip(CircleShape)
+                                .background(m.color),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun stringResourceSafe(context: android.content.Context, resId: Int): String =
+    context.getString(resId)
+
+// ── Tabbed Favorites + Hall of Fame Podium ──────────────────────────────────
+
+@Composable
+private fun FavoritesLiquidSection(
+    period: ReplayPeriod,
+    summary: ReplaySummary,
+    selectedTab: ReplayChartTab,
+    periodAccent: Color,
+    onSelectTab: (ReplayChartTab) -> Unit,
+    onTapSong: (Int) -> Unit,
+    onTapArtist: (Int) -> Unit,
+    onTapAlbum: (Int) -> Unit,
+) {
+    val haptics = rememberHaptics()
+    val rows = remember(summary, selectedTab) {
+        when (selectedTab) {
+            ReplayChartTab.SONGS -> summary.songRows(CHART_LENGTH)
+            ReplayChartTab.ARTISTS -> summary.artistRows(CHART_LENGTH)
+            ReplayChartTab.ALBUMS -> summary.albumRows(CHART_LENGTH)
+        }
+    }
+    val circular = selectedTab == ReplayChartTab.ARTISTS
+    val onRowTap: (Int) -> Unit = { idx ->
+        when (selectedTab) {
+            ReplayChartTab.SONGS -> onTapSong(idx)
+            ReplayChartTab.ARTISTS -> onTapArtist(idx)
+            ReplayChartTab.ALBUMS -> onTapAlbum(idx)
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = PAGE_GUTTER + 4.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = when (selectedTab) {
+                    ReplayChartTab.SONGS -> stringResource(R.string.top_songs)
+                    ReplayChartTab.ARTISTS -> stringResource(R.string.top_artists)
+                    ReplayChartTab.ALBUMS -> stringResource(R.string.top_albums)
+                },
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.W800,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(8.dp))
+            Row(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.08f))
+                    .border(0.75.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+                    .padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                listOf(
+                    ReplayChartTab.SONGS to stringResource(R.string.songs),
+                    ReplayChartTab.ARTISTS to stringResource(R.string.artists),
+                    ReplayChartTab.ALBUMS to stringResource(R.string.albums),
+                ).forEach { (tab, label) ->
+                    val active = tab == selectedTab
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.W800,
+                        color = if (active) Color(0xFF06070B) else Color.White.copy(alpha = 0.68f),
+                        maxLines = 1,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(if (active) Color.White else Color.Transparent)
+                            .clickable {
+                                if (!active) haptics.play(Haptic.SnapDetent)
+                                onSelectTab(tab)
+                            }
+                            .padding(horizontal = 9.dp, vertical = 5.dp),
+                    )
+                }
+            }
+        }
+
+        // Hall of Fame Podium Shelf (#2 / #1 / #3) for All-Time
+        if (period == ReplayPeriod.ALL_TIME && rows.size >= 3) {
+            val podiumOrder = listOf(rows[1], rows[0], rows[2])
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                podiumOrder.forEach { item ->
+                    val isCrown = item.rank == 1
+                    val shape = RoundedCornerShape(18.dp)
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .liquidGlassSurface(
+                                shape = shape,
+                                strong = isCrown,
+                                tintStart = if (isCrown) GoldGlass.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.10f),
+                                tintEnd = Color.White.copy(alpha = 0.04f),
+                                borderTop = if (isCrown) GoldGlass.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.16f),
+                            )
+                            .clickable {
+                                haptics.play(Haptic.Tap)
+                                onRowTap(item.rank - 1)
+                            }
+                            .padding(horizontal = 8.dp, vertical = if (isCrown) 14.dp else 10.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text(
+                            text = "#${item.rank}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.W900,
+                            color = if (isCrown) GoldGlass else Color.White.copy(alpha = 0.65f),
+                        )
+                        val artShape = if (circular) CircleShape else RoundedCornerShape(12.dp)
+                        val artSize = if (isCrown) 56.dp else 44.dp
+                        if (item.artworkUrl != null) {
+                            AsyncImage(
+                                model = item.artworkUrl.artworkAt(ROW_ART_PX),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .size(artSize)
+                                    .clip(artShape)
+                                    .border(1.dp, Color.White.copy(alpha = 0.28f), artShape),
+                            )
+                        } else {
+                            InitialTile(item.title, artSize, artShape)
+                        }
+                        Text(
+                            text = item.title,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.W800,
+                            color = Color.White,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            textAlign = TextAlign.Center,
+                        )
+                        Text(
+                            text = formatListening(LocalContext.current, item.ms),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 9.sp,
+                            color = Color.White.copy(alpha = 0.62f),
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+
+        // Liquid Glass Chart Rows
+        rows.forEach { row ->
+            LiquidChartRow(
+                row = row,
+                circular = circular,
+                accent = periodAccent,
+                onClick = { onRowTap(row.rank - 1) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun LiquidChartRow(
+    row: ReplayRow,
+    circular: Boolean,
+    accent: Color,
+    onClick: () -> Unit,
+) {
+    val context = LocalContext.current
+    val haptics = rememberHaptics()
+    val artShape = if (circular) CircleShape else RoundedCornerShape(12.dp)
+    val rowShape = RoundedCornerShape(18.dp)
+    val isFirst = row.rank == 1
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .liquidGlassSurface(
+                shape = rowShape,
+                strong = isFirst,
+                tintStart = if (isFirst) accent.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.09f),
+                tintEnd = Color.White.copy(alpha = 0.035f),
+                borderTop = if (isFirst) accent.copy(alpha = 0.36f) else Color.White.copy(alpha = 0.16f),
+            )
+            .clickable {
+                haptics.play(Haptic.Tap)
+                onClick()
+            }
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "#${row.rank}",
+            style = MaterialTheme.typography.labelMedium.copy(fontFeatureSettings = "tnum"),
+            fontWeight = FontWeight.W900,
+            color = if (isFirst) accent else Color.White.copy(alpha = 0.58f),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.width(26.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        if (row.artworkUrl != null) {
+            AsyncImage(
+                model = row.artworkUrl.artworkAt(ROW_ART_PX),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(46.dp)
+                    .clip(artShape)
+                    .border(0.85.dp, Color.White.copy(alpha = 0.24f), artShape),
+            )
+        } else {
+            InitialTile(row.title, 46.dp, artShape)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = row.title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.W800,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = listOfNotNull(row.subtitle, formatListening(context, row.ms)).joinToString(" · "),
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.White.copy(alpha = 0.64f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (row.plays > 0) {
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = grouped(row.plays.toLong()),
+                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                fontWeight = FontWeight.W800,
+                color = Color.White.copy(alpha = 0.88f),
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.10f))
+                    .padding(horizontal = 9.dp, vertical = 4.dp),
+            )
+        }
+    }
+}
+
+// ── Bento Audio Profile ─────────────────────────────────────────────────────
+
+@Composable
+private fun SoundProfileBento(
+    summary: ReplaySummary,
+    annual: AnnualReplayHighlights,
+    durationEquivalent: String?,
+    periodAccent: Color,
+    onOpenSummary: () -> Unit,
+) {
+    val context = LocalContext.current
+    val haptics = rememberHaptics()
+    val tileShape = RoundedCornerShape(20.dp)
+    val personalityText = annual.personality?.let { personality ->
+        val res = when (personality) {
+            AnnualListeningPersonality.NIGHT_OWL -> R.string.replay_personality_night
+            AnnualListeningPersonality.EARLY_BIRD -> R.string.replay_personality_early
+            AnnualListeningPersonality.GOLDEN_HOUR -> R.string.replay_personality_evening
+            AnnualListeningPersonality.DAYTIME -> R.string.replay_personality_day
+            AnnualListeningPersonality.ALL_DAY -> R.string.replay_personality_all
+        }
+        stringResource(res)
+    } ?: stringResource(R.string.listening_shape)
+
+    val streakDays = summary.annual?.longestStreak ?: 0
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = PAGE_GUTTER + 4.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.listening_shape),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.W800,
+            color = Color.White,
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .liquidGlassSurface(tileShape, strong = false)
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.replay_annual_personality).uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontSize = 9.sp,
+                    letterSpacing = 0.9.sp,
+                    color = Color.White.copy(alpha = 0.55f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = personalityText,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.W800,
+                    color = Color.White,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                summary.peakHour?.let { hour ->
+                    Text(
+                        text = formatHour(context, hour),
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.W700,
+                        color = periodAccent,
+                    )
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .liquidGlassSurface(tileShape, strong = false)
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = (if (streakDays > 1) stringResource(R.string.replay_active_streak) else stringResource(R.string.replay_stat_plays)).uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontSize = 9.sp,
+                    letterSpacing = 0.9.sp,
+                    color = Color.White.copy(alpha = 0.55f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = if (streakDays > 1) {
+                        context.getString(R.string.rewind_days, grouped(streakDays.toLong()))
+                    } else {
+                        grouped(summary.totalPlays.toLong())
+                    },
+                    style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.W900,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "100% Local · ≥25s",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.W700,
+                    color = EmeraldGlass,
+                )
+            }
+        }
+
+        // Full-width bottom Bento card with direct Story Summary CTA
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .liquidGlassSurface(tileShape, strong = false)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = stringResource(R.string.minutes_listened).uppercase(),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontSize = 9.sp,
+                    letterSpacing = 0.9.sp,
+                    color = Color.White.copy(alpha = 0.55f),
+                )
+                Text(
+                    text = durationEquivalent ?: formatListening(context, summary.totalMs),
+                    style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"),
+                    fontWeight = FontWeight.W800,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text = stringResource(R.string.replay2_summary),
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.W800,
+                color = Color.White,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.16f))
+                    .border(0.85.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                    .clickable {
+                        haptics.play(Haptic.Select)
+                        onOpenSummary()
+                    }
+                    .padding(horizontal = 14.dp, vertical = 8.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmptyReplay(period: ReplayPeriod) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 36.dp, vertical = 56.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            imageVector = AurelisIcons.Clock,
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.45f),
+            modifier = Modifier.size(44.dp),
+        )
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = stringResource(R.string.not_enough_listening),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.W800,
+            color = Color.White,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = when (period) {
+                ReplayPeriod.THIS_WEEK -> stringResource(R.string.not_enough_this_week)
+                ReplayPeriod.THIS_MONTH -> stringResource(R.string.not_enough_this_month)
+                else -> stringResource(R.string.replay_empty_description)
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = Color.White.copy(alpha = 0.65f),
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+// ── Retained internal API for external callers (Home / Library) ─────────────
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -537,560 +1725,6 @@ internal fun ReplayCardRow(
                         alpha = 1f - absOff * 0.14f
                     },
             )
-        }
-    }
-}
-
-private fun replayChartIndex(summary: ReplaySummary, page: ReplayStoryPage, showAnnualOverview: Boolean): Int {
-    val firstChart = if (showAnnualOverview) 3 else 2
-    val songs = summary.songRows(CHART_LENGTH)
-    val artists = summary.artistRows(CHART_LENGTH)
-    fun span(rows: List<ReplayRow>): Int = if (rows.isEmpty()) 0 else rows.size + 2
-
-    return when (page) {
-        ReplayStoryPage.MINUTES -> if (showAnnualOverview) firstChart - 1 else 0
-        ReplayStoryPage.SONGS -> firstChart
-        ReplayStoryPage.ARTISTS -> firstChart + span(songs)
-        ReplayStoryPage.ALBUMS -> firstChart + span(songs) + span(artists)
-        else -> 0
-    }
-}
-
-@Composable
-private fun ReplayActionRow(icon: ImageVector, label: String, dark: Boolean, onClick: () -> Unit) {
-    val haptics = rememberHaptics()
-    val textColor = if (dark) Color.White else Color.Black
-    Row(
-        Modifier
-            .padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 18.dp)
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(textColor.copy(alpha = 0.12f))
-            .clickable {
-                haptics.play(Haptic.Select)
-                onClick()
-            }
-            .padding(horizontal = 16.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = textColor,
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(Modifier.width(12.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleMedium,
-            color = textColor,
-            modifier = Modifier.weight(1f),
-        )
-        Icon(
-            imageVector = AurelisIcons.ChevronRight,
-            contentDescription = null,
-            tint = textColor.copy(alpha = 0.5f),
-            modifier = Modifier.size(16.dp),
-        )
-    }
-}
-
-// ── Charts ──────────────────────────────────────────────────────────────────
-
-private fun LazyListScope.chart(
-    key: String,
-    title: String,
-    rows: List<ReplayRow>,
-    dark: Boolean,
-    onClick: ((Int) -> Unit)? = null,
-    circular: Boolean = false,
-) {
-    if (rows.isEmpty()) return
-    item("$key-title") { SectionTitle(title, dark) }
-    items(rows, key = { "$key-${it.key}" }) { row ->
-        val rowClick = onClick?.let { handler -> { handler(row.rank - 1) } }
-        ReplayChartRow(row, circular, dark, rowClick)
-    }
-    item("$key-gap") { Spacer(Modifier.height(20.dp)) }
-}
-
-@Composable
-private fun SectionTitle(text: String, dark: Boolean) {
-    val textColor = if (dark) Color.White else Color.Black
-    Text(
-        text = text,
-        style = MaterialTheme.typography.headlineMedium,
-        fontWeight = FontWeight.W800,
-        color = textColor,
-        modifier = Modifier.padding(
-            start = PAGE_GUTTER + 4.dp,
-            end = PAGE_GUTTER + 4.dp,
-            top = 8.dp,
-            bottom = 10.dp,
-        ),
-    )
-}
-
-@Composable
-private fun ReplayChartRow(row: ReplayRow, circular: Boolean, dark: Boolean, onClick: (() -> Unit)?) {
-    val haptics = rememberHaptics()
-    val textColor = if (dark) Color.White else Color.Black
-    val textVariant = if (dark) Color.White.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.55f)
-    val shape = if (circular) CircleShape else RoundedCornerShape(6.dp)
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable {
-                        haptics.play(Haptic.Tap)
-                        onClick()
-                    }
-                } else {
-                    Modifier
-                },
-            )
-            .padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        RankBadge(row.rank, AccentRed)
-        if (row.artworkUrl != null) {
-            AsyncImage(
-                model = row.artworkUrl.artworkAt(ROW_ART_PX),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(48.dp).clip(shape),
-            )
-        } else {
-            InitialTile(row.title, 48.dp, shape)
-        }
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = row.title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.W600,
-                color = textColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = listOfNotNull(row.subtitle, formatListening(LocalContext.current, row.ms))
-                    .joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium,
-                color = textVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        if (row.plays > 0) {
-            Text(
-                text = row.plays.toString(),
-                style = MaterialTheme.typography.labelMedium,
-                color = textColor.copy(alpha = 0.45f),
-            )
-        }
-    }
-}
-
-// ── Tail ────────────────────────────────────────────────────────────────────
-
-@Composable
-private fun Habits(summary: ReplaySummary, dark: Boolean) {
-    val context = LocalContext.current
-    Column(Modifier.padding(horizontal = PAGE_GUTTER + 4.dp)) {
-        SectionTitleInline(stringResource(R.string.listening_shape), dark)
-        Spacer(Modifier.height(4.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            StatTile(stringResource(R.string.songs), summary.distinctSongs.toString(), dark, Modifier.weight(1f))
-            StatTile(stringResource(R.string.artists), summary.distinctArtists.toString(), dark, Modifier.weight(1f))
-            StatTile(stringResource(R.string.albums), summary.distinctAlbums.toString(), dark, Modifier.weight(1f))
-        }
-        summary.peakHour?.let {
-            Spacer(Modifier.height(10.dp))
-            Note(stringResource(R.string.listen_most_around, formatHour(context, it)), dark)
-        }
-        summary.busiestDay?.let {
-            Spacer(Modifier.height(6.dp))
-            Note(
-                stringResource(
-                    R.string.biggest_day_note,
-                    formatDay(context, it),
-                    formatListening(context, summary.busiestDayMs),
-                ),
-                dark,
-            )
-        }
-    }
-}
-
-@Composable
-private fun SectionTitleInline(text: String, dark: Boolean) {
-    val textColor = if (dark) Color.White else Color.Black
-    Text(
-        text = text,
-        style = MaterialTheme.typography.headlineMedium,
-        fontWeight = FontWeight.W800,
-        color = textColor,
-        modifier = Modifier.padding(top = 8.dp, bottom = 10.dp),
-    )
-}
-
-@Composable
-private fun StatTile(label: String, value: String, dark: Boolean, modifier: Modifier = Modifier) {
-    val textColor = if (dark) Color.White else Color.Black
-    Column(
-        modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(textColor.copy(alpha = 0.09f))
-            .padding(vertical = 14.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            text = value,
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.W800,
-            color = textColor,
-        )
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = textColor.copy(alpha = 0.55f),
-            letterSpacing = 1.sp,
-        )
-    }
-}
-
-@Composable
-private fun Note(text: String, dark: Boolean, modifier: Modifier = Modifier) {
-    val textColor = if (dark) Color.White else Color.Black
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyMedium,
-        color = textColor.copy(alpha = 0.6f),
-        modifier = modifier,
-    )
-}
-
-@Composable
-private fun EmptyReplay(period: ReplayPeriod, dark: Boolean) {
-    val emptyColor = if (dark) Color.White else Color.Black
-    val emptyVariant = if (dark) Color.White.copy(alpha = 0.4f) else Color.Black.copy(alpha = 0.4f)
-    Column(
-        Modifier.fillMaxWidth().padding(horizontal = 36.dp, vertical = 48.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(
-            imageVector = AurelisIcons.Clock,
-            contentDescription = null,
-            tint = emptyVariant,
-            modifier = Modifier.size(44.dp),
-        )
-        Spacer(Modifier.height(16.dp))
-        Text(
-            text = stringResource(R.string.not_enough_listening),
-            style = MaterialTheme.typography.titleLarge,
-            color = emptyColor,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(8.dp))
-        Text(
-            text = when (period) {
-                ReplayPeriod.THIS_WEEK -> stringResource(R.string.not_enough_this_week)
-                ReplayPeriod.THIS_MONTH -> stringResource(R.string.not_enough_this_month)
-                else -> stringResource(R.string.replay_empty_description)
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = emptyColor.copy(alpha = 0.6f),
-            textAlign = TextAlign.Center,
-        )
-    }
-}
-
-
-@Composable
-private fun AnnualReplayBento(
-    period: ReplayPeriod,
-    headerLabel: String,
-    durationEquivalent: String?,
-    annual: AnnualReplayHighlights,
-    distinctArtists: Int,
-    leadArtworkUrl: String?,
-    dark: Boolean,
-    onOpenStory: () -> Unit,
-    onPlayLocal: (Song) -> Unit,
-) {
-    val haptics = rememberHaptics()
-    val textColor = if (dark) Color.White else Color.Black
-
-    // Distinct Liquid Glass visual identity for each of the 3 Replay versions
-    val periodAccent = when (period) {
-        ReplayPeriod.THIS_MONTH -> Color(0xFF38BDF8) // Editorial Capsule Cyan
-        ReplayPeriod.ALL_TIME -> Color(0xFFFBBF24)   // Hall of Fame Gold
-        else -> AccentRed                             // Annual Magazine Crimson
-    }
-    val cardBrush = when (period) {
-        ReplayPeriod.THIS_MONTH -> Brush.linearGradient(
-            listOf(
-                Color(0xFF0EA5E9).copy(alpha = if (dark) 0.22f else 0.14f),
-                Color(0xFF4F46E5).copy(alpha = if (dark) 0.14f else 0.08f),
-                textColor.copy(alpha = if (dark) 0.06f else 0.04f),
-            ),
-        )
-        ReplayPeriod.ALL_TIME -> Brush.linearGradient(
-            listOf(
-                Color(0xFFD97706).copy(alpha = if (dark) 0.24f else 0.14f),
-                Color(0xFF9333EA).copy(alpha = if (dark) 0.14f else 0.08f),
-                textColor.copy(alpha = if (dark) 0.06f else 0.04f),
-            ),
-        )
-        else -> Brush.linearGradient(
-            listOf(
-                AccentRed.copy(alpha = if (dark) 0.22f else 0.12f),
-                Color(0xFF7C3AED).copy(alpha = if (dark) 0.14f else 0.08f),
-                textColor.copy(alpha = if (dark) 0.06f else 0.04f),
-            ),
-        )
-    }
-    val tileBg = textColor.copy(alpha = if (dark) 0.09f else 0.055f)
-    val borderBrush = Brush.verticalGradient(
-        listOf(periodAccent.copy(alpha = 0.42f), textColor.copy(alpha = 0.08f)),
-    )
-    val cardShape = when (period) {
-        ReplayPeriod.THIS_MONTH -> RoundedCornerShape(28.dp)
-        ReplayPeriod.ALL_TIME -> RoundedCornerShape(20.dp)
-        else -> RoundedCornerShape(24.dp)
-    }
-
-    val reveal = remember(period, headerLabel, annual.minutes) { Animatable(0f) }
-    LaunchedEffect(period, headerLabel, annual.minutes) {
-        reveal.snapTo(0f)
-        reveal.animateTo(1f, tween(680, easing = FastOutSlowInEasing))
-    }
-    val ctaInteraction = remember { MutableInteractionSource() }
-    val ctaPressed by ctaInteraction.collectIsPressedAsState()
-    val ctaScale by animateFloatAsState(
-        targetValue = if (ctaPressed) 0.96f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMedium,
-        ),
-        label = "annualCtaScale",
-    )
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 10.dp)
-            .graphicsLayer {
-                // Smooth Liquid Glass opacity crystallization with zero vertical jump
-                alpha = 0.25f + 0.75f * reveal.value
-            }
-            .clip(cardShape)
-            .background(cardBrush)
-            .border(1.dp, borderBrush, cardShape)
-            .padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = headerLabel.uppercase(),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.W800,
-                    letterSpacing = 1.2.sp,
-                    color = periodAccent,
-                )
-                Text(
-                    text = stringResource(R.string.replay_annual_unique_songs, annual.uniqueSongs),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = textColor.copy(alpha = 0.65f),
-                )
-            }
-            if (leadArtworkUrl != null) {
-                AsyncImage(
-                    model = leadArtworkUrl.artworkAt(ROW_ART_PX),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(if (period == ReplayPeriod.ALL_TIME) CircleShape else RoundedCornerShape(14.dp))
-                        .border(
-                            1.dp,
-                            periodAccent.copy(alpha = 0.45f),
-                            if (period == ReplayPeriod.ALL_TIME) CircleShape else RoundedCornerShape(14.dp),
-                        ),
-                )
-            }
-        }
-        if (period == ReplayPeriod.ALL_TIME && distinctArtists > 0) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                StatTile(stringResource(R.string.songs), annual.uniqueSongs.toString(), dark, Modifier.weight(1f))
-                StatTile(stringResource(R.string.artists), distinctArtists.toString(), dark, Modifier.weight(1f))
-            }
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            val shownMinutes = scaled(annual.minutes, reveal.value)
-            Text(
-                text = grouped(shownMinutes),
-                style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
-                fontWeight = FontWeight.W800,
-                color = textColor,
-            )
-            Text(
-                text = stringResource(R.string.minutes),
-                style = MaterialTheme.typography.bodyMedium,
-                color = textColor.copy(alpha = 0.68f),
-            )
-            if (!durationEquivalent.isNullOrBlank()) {
-                Text(
-                    text = durationEquivalent,
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.W600,
-                    color = periodAccent.copy(alpha = 0.92f),
-                )
-            }
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .graphicsLayer {
-                    scaleX = ctaScale
-                    scaleY = ctaScale
-                }
-                .clip(RoundedCornerShape(24.dp))
-                .background(if (dark) Color.White else Color.Black)
-                .clickable(
-                    interactionSource = ctaInteraction,
-                    indication = null,
-                    onClick = {
-                        haptics.play(Haptic.ChapterDrop)
-                        onOpenStory()
-                    },
-                )
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-            horizontalArrangement = Arrangement.Center,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.rewind_open_story),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.W700,
-                color = if (dark) Color.Black else Color.White,
-            )
-        }
-
-        val bentoTiles = buildList {
-            annual.topSong?.let { add(stringResource(R.string.top_song) to it) }
-            annual.topArtist?.let { add(stringResource(R.string.top_artist) to it) }
-            annual.topAlbum?.let { add(stringResource(R.string.top_album) to it) }
-            annual.topGenre?.let { add(stringResource(R.string.top_genre) to it) }
-        }
-        bentoTiles.chunked(2).forEachIndexed { rowIdx, pair ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .graphicsLayer {
-                        val t = ((reveal.value - rowIdx * 0.14f) / 0.86f).coerceIn(0f, 1f)
-                        alpha = t
-                    },
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                pair.forEach { (kicker, value) ->
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(tileBg)
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            text = kicker.uppercase(),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.W700,
-                            letterSpacing = 0.8.sp,
-                            color = textColor.copy(alpha = 0.55f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = value,
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.W700,
-                            color = textColor,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                if (pair.size == 1) {
-                    Spacer(Modifier.weight(1f))
-                }
-            }
-        }
-
-        annual.personality?.let { personality ->
-            val personalityLabel = when (personality) {
-                AnnualListeningPersonality.NIGHT_OWL -> R.string.replay_personality_night
-                AnnualListeningPersonality.EARLY_BIRD -> R.string.replay_personality_early
-                AnnualListeningPersonality.GOLDEN_HOUR -> R.string.replay_personality_evening
-                AnnualListeningPersonality.DAYTIME -> R.string.replay_personality_day
-                AnnualListeningPersonality.ALL_DAY -> R.string.replay_personality_all
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(tileBg)
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.replay_annual_personality),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = textColor.copy(alpha = 0.65f),
-                )
-                Text(
-                    text = stringResource(personalityLabel),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.W700,
-                    color = textColor,
-                )
-            }
-        }
-
-        annual.localHighlight?.let { highlight ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(periodAccent.copy(alpha = 0.18f))
-                    .clickable {
-                        haptics.play(Haptic.Resume)
-                        onPlayLocal(highlight)
-                    }
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = stringResource(R.string.replay_annual_play_local),
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.W700,
-                    color = textColor,
-                )
-            }
         }
     }
 }
