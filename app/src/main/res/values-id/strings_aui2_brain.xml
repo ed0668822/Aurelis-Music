@@ -20,4 +20,8 @@
     <string name="aui2_download_err_integrity">Verifikasi integritas berkas gagal</string>
     <string name="aui2_download_err_storage">Tidak dapat menyimpan berkas model ke perangkat</string>
     <string name="aui2_download_err_generic">Unduhan model gagal</string>
+    <string name="aui2_reverify_action">Verifikasi ulang</string>
+    <string name="aui2_verification_verified_seal">Terverifikasi · Siap offline</string>
+    <string name="aui2_verification_update_pending">Terverifikasi · Pemeriksaan pembaruan menunggu saat online</string>
+    <string name="aui2_verification_integrity_failed">Pemeriksaan integritas file model gagal</string>
 </resources>

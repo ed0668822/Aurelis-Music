@@ -20,4 +20,8 @@
     <string name="aui2_download_err_integrity">אימות התקינות של הקובץ נכשל</string>
     <string name="aui2_download_err_storage">לא ניתן לשמור את קובצי המודלים במכשיר</string>
     <string name="aui2_download_err_generic">הורדת המודלים נכשלה</string>
+    <string name="aui2_reverify_action">אמת מחדש</string>
+    <string name="aui2_verification_verified_seal">מאומת · מוכן ללא חיבור</string>
+    <string name="aui2_verification_update_pending">מאומת · בדיקת עדכון ממתינה לחיבור</string>
+    <string name="aui2_verification_integrity_failed">בדיקת תקינות קובצי המודל נכשלה</string>
 </resources>

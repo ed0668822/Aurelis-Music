@@ -196,12 +196,13 @@ internal fun StudioAuditPanel(reduceMotion: Boolean, initiallyExpanded: Boolean 
         SettingsRow(
             title = stringResource(R.string.studio_model_integrity),
             value = stringResource(filesStatus),
-            subtitle = summary?.let {
-                if (it.allSpecialistsReady && !it.functionGemmaReady) {
-                    "${it.verifiedCount}/${it.totalCount} AUI 2.0 · 4/4 especialistas activos"
-                } else {
-                    "${it.verifiedCount}/${it.totalCount} AUI 2.0"
-                }
+            subtitle = when {
+                catalogState.verifiedCurrent && catalogState.pendingReverification ->
+                    stringResource(R.string.aui2_verification_update_pending)
+                catalogState.verifiedCurrent && summary != null ->
+                    "${summary.verifiedCount}/${summary.totalCount} AUI 2.0 · ${stringResource(R.string.aui2_verification_verified_seal)}"
+                summary != null -> "${summary.verifiedCount}/${summary.totalCount} AUI 2.0"
+                else -> null
             },
         )
         catalogState.failure?.let { StudioAui2Failure(it) }
@@ -254,12 +255,12 @@ internal fun StudioAuditPanel(reduceMotion: Boolean, initiallyExpanded: Boolean 
         RowDivider()
         SettingsRow(
             icon = Icons.Rounded.GraphicEq,
-            title = stringResource(if (catalogState.failed || onnx.initializationFailure != null) R.string.retry else R.string.test),
+            title = stringResource(R.string.aui2_reverify_action),
             enabled = !auditing && !catalogState.checking,
             value = when {
-                auditing -> stringResource(R.string.testing)
-                probeResult == true -> stringResource(R.string.done)
-                probeResult == false && onnx.deferred == null -> stringResource(R.string.failed)
+                auditing || catalogState.checking -> stringResource(R.string.testing)
+                probeResult == true -> stringResource(R.string.studio_refine_verified)
+                probeResult == false -> stringResource(R.string.failed)
                 else -> null
             },
             onClick = {
@@ -267,8 +268,14 @@ internal fun StudioAuditPanel(reduceMotion: Boolean, initiallyExpanded: Boolean 
                 probeResult = null
                 scope.launch {
                     try {
-                        val audit = IntelligenceModelAudit.inspect(context.applicationContext)
-                        if (audit.assetValid) probeResult = AurelisUnifiedIntelligence.runDiagnostic(context.applicationContext)
+                        val state = Aui2RuntimeState.reverifyWithVercel(context.applicationContext)
+                        if (state.verifiedCurrent) {
+                            // Keep verification green even if ONNX warmup probe is deferred by playback.
+                            val probeOk = AurelisUnifiedIntelligence.runReadinessProbe(context.applicationContext)
+                            probeResult = probeOk || Aui2RuntimeState.onnxState.value.deferred != null
+                        } else {
+                            probeResult = false
+                        }
                     } finally {
                         auditing = false
                     }

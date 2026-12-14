@@ -20,4 +20,8 @@
     <string name="aui2_download_err_integrity">डाउनलोड की गई फ़ाइल की अखंडता जांच विफल रही</string>
     <string name="aui2_download_err_storage">डिवाइस स्टोरेज में मॉडल सहेजे नहीं जा सके</string>
     <string name="aui2_download_err_generic">मॉडल डाउनलोड विफल रहा</string>
+    <string name="aui2_reverify_action">पुनः सत्यापित करें</string>
+    <string name="aui2_verification_verified_seal">सत्यापित · ऑफ़लाइन तैयार</string>
+    <string name="aui2_verification_update_pending">सत्यापित · ऑनलाइन होने पर अपडेट जांच लंबित</string>
+    <string name="aui2_verification_integrity_failed">मॉडल फ़ाइल अखंडता जांच विफल रही</string>
 </resources>

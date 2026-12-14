@@ -20,4 +20,8 @@
     <string name="aui2_download_err_integrity">ファイルの整合性検証に失敗しました</string>
     <string name="aui2_download_err_storage">モデルファイルを保存できませんでした</string>
     <string name="aui2_download_err_generic">モデルのダウンロードに失敗しました</string>
+    <string name="aui2_reverify_action">再検証</string>
+    <string name="aui2_verification_verified_seal">検証済み · オフライン対応</string>
+    <string name="aui2_verification_update_pending">検証済み · オンライン時に更新を再検証</string>
+    <string name="aui2_verification_integrity_failed">モデルファイルの整合性チェックに失敗しました</string>
 </resources>

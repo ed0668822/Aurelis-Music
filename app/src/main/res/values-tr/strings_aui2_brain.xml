@@ -20,4 +20,8 @@
     <string name="aui2_download_err_integrity">İndirilen dosyanın bütünlük doğrulaması başarısız oldu</string>
     <string name="aui2_download_err_storage">Model dosyaları cihaza kaydedilemedi</string>
     <string name="aui2_download_err_generic">Model indirme başarısız oldu</string>
+    <string name="aui2_reverify_action">Yeniden doğrula</string>
+    <string name="aui2_verification_verified_seal">Doğrulandı · Çevrimdışı hazır</string>
+    <string name="aui2_verification_update_pending">Doğrulandı · Çevrimiçi olunca güncelleme kontrolü bekleniyor</string>
+    <string name="aui2_verification_integrity_failed">Model dosyası bütünlük doğrulaması başarısız oldu</string>
 </resources>

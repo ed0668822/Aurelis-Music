@@ -20,4 +20,8 @@
     <string name="aui2_download_err_integrity">Downloaded file failed integrity verification</string>
     <string name="aui2_download_err_storage">Could not save model files to device storage</string>
     <string name="aui2_download_err_generic">Model download failed</string>
+    <string name="aui2_reverify_action">Re-verify</string>
+    <string name="aui2_verification_verified_seal">Verified · Ready offline</string>
+    <string name="aui2_verification_update_pending">Verified · Update check pending when online</string>
+    <string name="aui2_verification_integrity_failed">Model file integrity check failed</string>
 </resources>

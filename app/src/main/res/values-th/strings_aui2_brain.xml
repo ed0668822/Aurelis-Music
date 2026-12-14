@@ -20,4 +20,8 @@
     <string name="aui2_download_err_integrity">การตรวจสอบความสมบูรณ์ของไฟล์ล้มเหลว</string>
     <string name="aui2_download_err_storage">ไม่สามารถบันทึกไฟล์โมเดลลงในอุปกรณ์ได้</string>
     <string name="aui2_download_err_generic">ดาวน์โหลดโมเดลไม่สำเร็จ</string>
+    <string name="aui2_reverify_action">ตรวจสอบอีกครั้ง</string>
+    <string name="aui2_verification_verified_seal">ยืนยันแล้ว · พร้อมใช้งานออฟไลน์</string>
+    <string name="aui2_verification_update_pending">ยืนยันแล้ว · รอตรวจสอบอัปเดตเมื่อออนไลน์</string>
+    <string name="aui2_verification_integrity_failed">การตรวจสอบความสมบูรณ์ของไฟล์โมเดลล้มเหลว</string>
 </resources>
