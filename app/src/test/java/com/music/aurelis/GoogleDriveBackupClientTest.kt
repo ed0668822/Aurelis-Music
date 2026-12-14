@@ -4,6 +4,7 @@ package com.music.aurelis
 
 import com.music.aurelis.data.stats.Backup
 import com.music.aurelis.data.stats.BackupEncryption
+import com.music.aurelis.data.stats.drive.DriveBackupMetadata
 import com.music.aurelis.data.stats.drive.DriveUnauthorizedException
 import com.music.aurelis.data.stats.drive.GoogleDriveBackupClient
 import com.music.aurelis.data.stats.drive.UnencryptedBackupRejectedException
@@ -52,21 +53,21 @@ class GoogleDriveBackupClientTest {
     }.toByteArray()
 
     @Test
-    fun multipartUploadSendsEncryptedPayloadAndAppProperties() {
+    fun multipartUploadSendsEncryptedPayloadAndOpaqueAppProperties() {
         val ciphertext = encryptedPayload()
         server.enqueue(
             MockResponse()
                 .setResponseCode(200)
                 .setBody(
-                    """{"id":"file_123","name":"aurelis-cloud-backup.aurelisbackup","modifiedTime":"2026-12-13T10:00:00Z","size":"${ciphertext.size}","appProperties":{"schemaVersion":"1","months":"3"}}""",
+                    """{"id":"file_123","name":"Aurelis-Recovery.aurelisbackup","modifiedTime":"2026-12-13T10:00:00Z","size":"${ciphertext.size}","appProperties":{"container":"aurelis_recovery","format":"AURLBAK1"}}""",
                 ),
         )
 
         val meta = client.uploadBackup(
             accessToken = "tok_abc",
-            fileName = "aurelis-cloud-backup.aurelisbackup",
+            fileName = GoogleDriveBackupClient.DEFAULT_BACKUP_FILENAME,
             encryptedBytes = ciphertext,
-            appProperties = mapOf("schemaVersion" to "1", "months" to "3"),
+            appProperties = mapOf("container" to "aurelis_recovery", "format" to "AURLBAK1"),
         )
 
         val recorded = server.takeRequest()
@@ -76,28 +77,48 @@ class GoogleDriveBackupClientTest {
         val rawBody = recorded.body.readByteArray()
         val bodyText = rawBody.decodeToString()
         assertTrue(bodyText.contains("appDataFolder"))
+        assertTrue(bodyText.contains("Aurelis-Recovery.aurelisbackup"))
         assertTrue(bodyText.contains("AURLBAK1"))
         assertEquals("file_123", meta.id)
-        assertEquals("3", meta.appProperties["months"])
+        assertEquals("aurelis_recovery", meta.appProperties["container"])
     }
 
     @Test
-    fun listBackupsParsesAppDataFolderMetadata() {
+    fun listBackupsParsesAppDataFolderMetadataAndResolvesSingleContainer() {
         server.enqueue(
             MockResponse()
                 .setResponseCode(200)
                 .setBody(
-                    """{"files":[{"id":"f_new","name":"aurelis-cloud-backup.aurelisbackup","modifiedTime":"2026-12-13T11:00:00Z","size":"512","appProperties":{"months":"12"}}]}""",
+                    """{"files":[{"id":"f_legacy","name":"aurelis-cloud-backup.aurelisbackup","modifiedTime":"2026-12-12T11:00:00Z","size":"256"},{"id":"f_new","name":"Aurelis-Recovery.aurelisbackup","modifiedTime":"2026-12-13T11:00:00Z","size":"512","appProperties":{"container":"aurelis_recovery"}}]}""",
                 ),
         )
 
         val list = client.listBackups("tok_list")
         val req = server.takeRequest()
         assertTrue(req.path!!.contains("spaces=appDataFolder"))
-        assertEquals(1, list.size)
-        assertEquals("f_new", list[0].id)
-        assertEquals(512L, list[0].sizeBytes)
-        assertEquals("12", list[0].appProperties["months"])
+        assertEquals(2, list.size)
+        val resolved = client.findRecoveryContainer(list)
+        assertEquals("f_new", resolved?.id)
+        assertEquals(512L, resolved?.sizeBytes)
+
+        // Falls back cleanly to legacy container when canonical name is not yet present.
+        val legacyOnly = listOf(
+            DriveBackupMetadata("f_legacy", GoogleDriveBackupClient.LEGACY_BACKUP_FILENAME, null, 256L),
+        )
+        assertEquals("f_legacy", client.findRecoveryContainer(legacyOnly)?.id)
+    }
+
+    @Test
+    fun deleteBackupIssuesAuthenticatedDeleteAndTreats404AsIdempotent() {
+        server.enqueue(MockResponse().setResponseCode(204))
+        client.deleteBackup("tok_del", "f_del")
+        val req = server.takeRequest()
+        assertEquals("DELETE", req.method)
+        assertTrue(req.path!!.endsWith("/files/f_del"))
+        assertEquals("Bearer tok_del", req.getHeader("Authorization"))
+
+        server.enqueue(MockResponse().setResponseCode(404))
+        client.deleteBackup("tok_del", "f_missing")
     }
 
     @Test
@@ -129,7 +150,7 @@ class GoogleDriveBackupClientTest {
         assertThrows(UnencryptedBackupRejectedException::class.java) {
             client.uploadBackup(
                 accessToken = "tok_x",
-                fileName = "aurelis-cloud-backup.aurelisbackup",
+                fileName = GoogleDriveBackupClient.DEFAULT_BACKUP_FILENAME,
                 encryptedBytes = plaintextJson,
             )
         }

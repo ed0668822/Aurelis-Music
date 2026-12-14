@@ -4,8 +4,10 @@ package com.music.aurelis
 
 import com.music.aurelis.data.stats.Backup
 import com.music.aurelis.data.stats.BackupEncryption
+import com.music.aurelis.data.stats.BackupScope
 import com.music.aurelis.data.stats.drive.GoogleDriveAuthManager
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -51,6 +53,7 @@ class GoogleDriveBackupRulesTest {
         assertNull(legacy.deviceModel)
         assertNull(legacy.localPlaylistsJson)
         assertNull(legacy.offlinePlaylistsJson)
+        assertNull(legacy.intelligenceMemoryJson)
 
         val extendedJson = """{
             "app":"aurelis",
@@ -60,15 +63,33 @@ class GoogleDriveBackupRulesTest {
             "localProfileName":"User",
             "deviceModel":"Google Pixel",
             "localPlaylistsJson":"[]",
-            "offlinePlaylistsJson":"[]"
+            "offlinePlaylistsJson":"[]",
+            "intelligenceMemoryJson":"{}"
         }"""
         val extended = Backup.parse(extendedJson)
         assertEquals("Google Pixel", extended.deviceModel)
         assertEquals("[]", extended.localPlaylistsJson)
         assertEquals("[]", extended.offlinePlaylistsJson)
+        assertEquals("{}", extended.intelligenceMemoryJson)
 
         assertThrows(BackupEncryption.AuthenticationFailed::class.java) {
             Backup.parseDocument(legacyJson.byteInputStream(), password = null, requireEncrypted = true)
         }
+    }
+
+    @Test
+    fun passphraseBoundsAndBackupScopeSelectionWorkAsExpected() {
+        assertEquals(8, Backup.MIN_PASSPHRASE_LENGTH)
+        assertEquals(128, Backup.MAX_PASSPHRASE_LENGTH)
+        assertTrue(BackupScope.ALL.hasAnySelection())
+        assertFalse(
+            BackupScope(
+                includeHistoryAndMinutes = false,
+                includePlaylistsAndAlbums = false,
+                includeLikes = false,
+                includeSettings = false,
+                includeIntelligenceProfile = false,
+            ).hasAnySelection(),
+        )
     }
 }

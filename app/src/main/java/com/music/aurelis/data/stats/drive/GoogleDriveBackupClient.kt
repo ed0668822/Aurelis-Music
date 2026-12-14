@@ -40,10 +40,12 @@ class UnencryptedBackupRejectedException(
 /**
  * Lightweight Google Drive REST v3 client targeting `appDataFolder` over OkHttp.
  *
- * Enforces end-to-end encryption at the transport boundary:
+ * Enforces end-to-end encryption and single-container hygiene at the transport boundary:
  * - Refuses to upload any byte array lacking the `AURLBAK1` magic header.
  * - Refuses to accept any downloaded payload lacking `AURLBAK1` or exceeding
  *   [MAX_DOWNLOAD_BYTES].
+ * - Always resolves and updates a single canonical recovery container
+ *   ([DEFAULT_BACKUP_FILENAME]) in-place, never creating duplicate folders or files.
  */
 class GoogleDriveBackupClient(
     private val httpClient: OkHttpClient = defaultClient(),
@@ -81,9 +83,19 @@ class GoogleDriveBackupClient(
         }
     }
 
+    /**
+     * Resolves the single Aurelis Recovery container in `appDataFolder`, preferring
+     * the canonical [DEFAULT_BACKUP_FILENAME] and falling back to [LEGACY_BACKUP_FILENAME]
+     * so existing backups are migrated in-place without creating duplicates.
+     */
+    fun findRecoveryContainer(backups: List<DriveBackupMetadata>): DriveBackupMetadata? =
+        backups.firstOrNull { it.name == DEFAULT_BACKUP_FILENAME }
+            ?: backups.firstOrNull { it.name == LEGACY_BACKUP_FILENAME }
+            ?: backups.firstOrNull()
+
     fun uploadBackup(
         accessToken: String,
-        fileName: String,
+        fileName: String = DEFAULT_BACKUP_FILENAME,
         encryptedBytes: ByteArray,
         appProperties: Map<String, String> = emptyMap(),
         existingFileId: String? = null,
@@ -175,6 +187,21 @@ class GoogleDriveBackupClient(
         }
     }
 
+    /** Permanently deletes the encrypted recovery container from `appDataFolder`. */
+    fun deleteBackup(accessToken: String, fileId: String) {
+        val url = "${apiBaseUrl.trimEnd('/')}/files/$fileId".toHttpUrl()
+        val request = Request.Builder()
+            .url(url)
+            .header("Authorization", "Bearer $accessToken")
+            .delete()
+            .build()
+        httpClient.newCall(request).execute().use { response ->
+            if (response.code == 401) throw DriveUnauthorizedException()
+            if (response.code == 404) return
+            if (!response.isSuccessful) throw IOException("Drive delete failed (${response.code})")
+        }
+    }
+
     private fun buildMultipartBody(boundary: String, metadataJson: String, binaryPayload: ByteArray): ByteArray {
         val out = ByteArrayOutputStream()
         fun writeAscii(text: String) = out.write(text.toByteArray(Charsets.UTF_8))
@@ -210,7 +237,8 @@ class GoogleDriveBackupClient(
     companion object {
         const val DEFAULT_API_BASE_URL = "https://www.googleapis.com/drive/v3"
         const val DEFAULT_UPLOAD_BASE_URL = "https://www.googleapis.com/upload/drive/v3"
-        const val DEFAULT_BACKUP_FILENAME = "aurelis-cloud-backup.aurelisbackup"
+        const val DEFAULT_BACKUP_FILENAME = "Aurelis-Recovery.aurelisbackup"
+        const val LEGACY_BACKUP_FILENAME = "aurelis-cloud-backup.aurelisbackup"
         const val MAX_DOWNLOAD_BYTES = 18 * 1024 * 1024
 
         private val json = Json { ignoreUnknownKeys = true }
