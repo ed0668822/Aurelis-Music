@@ -15,8 +15,8 @@ import java.util.concurrent.TimeUnit
 
 /**
  * Periodic background worker that creates a fresh E2E-encrypted `AURLBAK1`
- * backup using the Keystore-protected passphrase and uploads it to Google Drive
- * `appDataFolder` on unmetered Wi-Fi when battery is not low.
+ * Aurelis Recovery container using the Keystore-protected passphrase and updates
+ * the single container in Google Drive `appDataFolder` when battery is not low.
  */
 class GoogleDriveBackupWorker(
     appContext: Context,
@@ -25,10 +25,14 @@ class GoogleDriveBackupWorker(
 
     override suspend fun doWork(): Result {
         if (!GoogleDriveAuthManager.isConfigured()) return Result.failure()
+        val state = GoogleDriveAuthManager.state.value
+        if (state.syncCadence == DriveSyncCadence.OFF) return Result.success()
         val passphrase = GoogleDriveAuthManager.readAutoSyncPassphrase(applicationContext)
             ?: return Result.failure()
         return try {
-            GoogleDriveBackupRepository.syncNow(applicationContext, passphrase).fold(
+            val scope = GoogleDriveAuthManager.readBackupScope(applicationContext)
+            if (!scope.hasAnySelection()) return Result.success()
+            GoogleDriveBackupRepository.syncNow(applicationContext, passphrase, scope).fold(
                 onSuccess = { Result.success() },
                 onFailure = { err ->
                     when (err) {
@@ -45,18 +49,33 @@ class GoogleDriveBackupWorker(
 
     companion object {
         private const val PERIODIC_WORK_NAME = "aurelis_gdrive_backup_periodic"
-        private const val PERIOD_HOURS = 24L
-        private const val FLEX_HOURS = 4L
 
-        fun schedulePeriodic(context: Context) {
+        fun schedulePeriodic(
+            context: Context,
+            cadence: DriveSyncCadence = GoogleDriveAuthManager.state.value.syncCadence
+                .takeUnless { it == DriveSyncCadence.OFF } ?: DriveSyncCadence.DAILY,
+            allowMeteredNetwork: Boolean = GoogleDriveAuthManager.state.value.syncOverMobileData,
+        ) {
+            if (cadence == DriveSyncCadence.OFF) {
+                cancel(context)
+                return
+            }
+            val (periodHours, flexHours) = when (cadence) {
+                DriveSyncCadence.DAILY -> 24L to 4L
+                DriveSyncCadence.WEEKLY -> 168L to 12L
+                DriveSyncCadence.MONTHLY -> 720L to 24L
+                DriveSyncCadence.OFF -> return
+            }
             val constraints = Constraints.Builder()
-                .setRequiredNetworkType(NetworkType.UNMETERED)
+                .setRequiredNetworkType(
+                    if (allowMeteredNetwork) NetworkType.CONNECTED else NetworkType.UNMETERED,
+                )
                 .setRequiresBatteryNotLow(true)
                 .build()
             val request = PeriodicWorkRequestBuilder<GoogleDriveBackupWorker>(
-                PERIOD_HOURS,
+                periodHours,
                 TimeUnit.HOURS,
-                FLEX_HOURS,
+                flexHours,
                 TimeUnit.HOURS,
             ).setConstraints(constraints).build()
             WorkManager.getInstance(context.applicationContext).enqueueUniquePeriodicWork(

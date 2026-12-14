@@ -9,6 +9,8 @@ import android.os.Bundle
 import com.music.aurelis.BuildConfig
 import com.music.aurelis.R
 import com.music.aurelis.auth.EncryptedPrefs
+import com.music.aurelis.data.stats.Backup
+import com.music.aurelis.data.stats.BackupScope
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -26,11 +28,31 @@ import java.security.SecureRandom
 import java.util.Base64
 import java.util.concurrent.TimeUnit
 
+enum class DriveSyncCadence(val storageValue: String) {
+    OFF("off"),
+    DAILY("daily"),
+    WEEKLY("weekly"),
+    MONTHLY("monthly");
+
+    companion object {
+        fun fromStorage(raw: String?): DriveSyncCadence =
+            entries.firstOrNull { it.storageValue == raw } ?: DAILY
+    }
+}
+
 data class GoogleDriveAuthState(
     val configured: Boolean = false,
     val connected: Boolean = false,
     val busy: Boolean = false,
+    val hasPassphrase: Boolean = false,
     val autoSyncEnabled: Boolean = false,
+    val syncCadence: DriveSyncCadence = DriveSyncCadence.DAILY,
+    val syncOverMobileData: Boolean = false,
+    val biometricUnlockEnabled: Boolean = false,
+    val backupScope: BackupScope = BackupScope.ALL,
+    val remoteContainerDetected: Boolean = false,
+    val remoteModifiedTime: String? = null,
+    val remoteSizeBytes: Long = 0L,
     val lastSyncAt: String? = null,
     val lastSyncMonths: Int? = null,
     val error: String? = null,
@@ -38,10 +60,10 @@ data class GoogleDriveAuthState(
 
 /**
  * Dedicated OAuth 2.0 Authorization Code + PKCE S256 manager for Google Drive
- * encrypted backups, scoped strictly to `drive.appdata`.
+ * encrypted backups ("Aurelis Recovery"), scoped strictly to `drive.appdata`.
  *
  * Completely independent of YouTube Music WebView cookies. Tokens and the
- * optional Auto-Sync passphrase live exclusively in Android Keystore-backed
+ * optional vault passphrase live exclusively in Android Keystore-backed
  * [EncryptedPrefs.openStrict] (`aurelis_gdrive_oauth_secure`), excluded from
  * Android Auto Backup and device transfer, and wiped completely on disconnect.
  */
@@ -65,9 +87,19 @@ object GoogleDriveAuthManager {
     private const val KEY_PENDING_TIME = "pending_time"
     private const val KEY_AUTO_SYNC_ENABLED = "auto_sync_enabled"
     private const val KEY_AUTO_SYNC_PASSPHRASE = "auto_sync_passphrase"
+    private const val KEY_SYNC_CADENCE = "sync_cadence"
+    private const val KEY_SYNC_MOBILE_DATA = "sync_mobile_data"
+    private const val KEY_BIOMETRIC_UNLOCK = "biometric_unlock"
+    private const val KEY_SCOPE_HISTORY = "scope_history"
+    private const val KEY_SCOPE_PLAYLISTS = "scope_playlists"
+    private const val KEY_SCOPE_LIKES = "scope_likes"
+    private const val KEY_SCOPE_SETTINGS = "scope_settings"
+    private const val KEY_SCOPE_INTELLIGENCE = "scope_intelligence"
     private const val KEY_LAST_SYNC_AT = "last_sync_at"
     private const val KEY_LAST_SYNC_MONTHS = "last_sync_months"
     private const val KEY_LAST_SYNC_FILE_ID = "last_sync_file_id"
+    private const val KEY_REMOTE_MODIFIED_TIME = "remote_modified_time"
+    private const val KEY_REMOTE_SIZE_BYTES = "remote_size_bytes"
 
     private val _state = MutableStateFlow(
         GoogleDriveAuthState(configured = isConfigured()),
@@ -208,6 +240,8 @@ object GoogleDriveAuthManager {
                 EncryptedPrefs.openStrict(context.applicationContext, SECURE_PREFS_NAME)?.let {
                     publishFromPrefs(isConfigured(), it)
                 }
+                // Immediately auto-detect an existing Aurelis Recovery container on connect.
+                GoogleDriveBackupRepository.probeRemoteContainer(context.applicationContext)
             }.onFailure {
                 _state.value = _state.value.copy(
                     busy = false,
@@ -237,16 +271,19 @@ object GoogleDriveAuthManager {
         }
 
     /**
-     * Stores the user's E2E backup passphrase encrypted in Android Keystore
+     * Stores the user's E2E vault passphrase (8..128 chars) encrypted in Android Keystore
      * (`EncryptedPrefs.openStrict`) so WorkManager can generate a fresh PBKDF2
      * salt and `AURLBAK1` archive on each periodic backup without prompts.
      */
     fun saveAutoSyncPassphrase(context: Context, passphrase: CharArray): Boolean {
-        if (passphrase.size !in 12..128) return false
+        if (passphrase.size !in Backup.MIN_PASSPHRASE_LENGTH..Backup.MAX_PASSPHRASE_LENGTH) return false
         val prefs = EncryptedPrefs.openStrict(context, SECURE_PREFS_NAME) ?: return false
+        val currentCadence = DriveSyncCadence.fromStorage(prefs.getString(KEY_SYNC_CADENCE, null))
+        val targetCadence = if (currentCadence == DriveSyncCadence.OFF) DriveSyncCadence.DAILY else currentCadence
         val ok = prefs.edit()
             .putString(KEY_AUTO_SYNC_PASSPHRASE, String(passphrase))
             .putBoolean(KEY_AUTO_SYNC_ENABLED, true)
+            .putString(KEY_SYNC_CADENCE, targetCadence.storageValue)
             .commit()
         if (ok) publishFromPrefs(isConfigured(), prefs)
         return ok
@@ -255,9 +292,8 @@ object GoogleDriveAuthManager {
     /** Reads the Keystore-encrypted passphrase as a fresh CharArray (caller must wipe it). */
     fun readAutoSyncPassphrase(context: Context): CharArray? {
         val prefs = EncryptedPrefs.openStrict(context, SECURE_PREFS_NAME) ?: return null
-        if (!prefs.getBoolean(KEY_AUTO_SYNC_ENABLED, false)) return null
         val stored = prefs.getString(KEY_AUTO_SYNC_PASSPHRASE, null) ?: return null
-        return stored.takeIf { it.length in 12..128 }?.toCharArray()
+        return stored.takeIf { it.length in Backup.MIN_PASSPHRASE_LENGTH..Backup.MAX_PASSPHRASE_LENGTH }?.toCharArray()
     }
 
     /** Clears the stored passphrase and disables Auto-Sync. */
@@ -266,17 +302,100 @@ object GoogleDriveAuthManager {
         prefs.edit()
             .remove(KEY_AUTO_SYNC_PASSPHRASE)
             .putBoolean(KEY_AUTO_SYNC_ENABLED, false)
+            .putBoolean(KEY_BIOMETRIC_UNLOCK, false)
+            .putString(KEY_SYNC_CADENCE, DriveSyncCadence.OFF.storageValue)
             .commit()
         publishFromPrefs(isConfigured(), prefs)
     }
 
-    fun recordSyncMetadata(context: Context, exportedAt: String, months: Int, fileId: String?) {
+    fun setSyncCadence(context: Context, cadence: DriveSyncCadence) {
+        val prefs = EncryptedPrefs.openStrict(context, SECURE_PREFS_NAME) ?: return
+        val hasPassphrase = !prefs.getString(KEY_AUTO_SYNC_PASSPHRASE, null).isNullOrBlank()
+        prefs.edit()
+            .putString(KEY_SYNC_CADENCE, cadence.storageValue)
+            .putBoolean(KEY_AUTO_SYNC_ENABLED, cadence != DriveSyncCadence.OFF && hasPassphrase)
+            .commit()
+        publishFromPrefs(isConfigured(), prefs)
+    }
+
+    fun setSyncOverMobileData(context: Context, allow: Boolean) {
+        val prefs = EncryptedPrefs.openStrict(context, SECURE_PREFS_NAME) ?: return
+        prefs.edit().putBoolean(KEY_SYNC_MOBILE_DATA, allow).commit()
+        publishFromPrefs(isConfigured(), prefs)
+    }
+
+    fun setBiometricUnlockEnabled(context: Context, enabled: Boolean) {
+        val prefs = EncryptedPrefs.openStrict(context, SECURE_PREFS_NAME) ?: return
+        prefs.edit().putBoolean(KEY_BIOMETRIC_UNLOCK, enabled).commit()
+        publishFromPrefs(isConfigured(), prefs)
+    }
+
+    fun updateBackupScope(context: Context, scopeConfig: BackupScope) {
+        val prefs = EncryptedPrefs.openStrict(context, SECURE_PREFS_NAME) ?: return
+        prefs.edit()
+            .putBoolean(KEY_SCOPE_HISTORY, scopeConfig.includeHistoryAndMinutes)
+            .putBoolean(KEY_SCOPE_PLAYLISTS, scopeConfig.includePlaylistsAndAlbums)
+            .putBoolean(KEY_SCOPE_LIKES, scopeConfig.includeLikes)
+            .putBoolean(KEY_SCOPE_SETTINGS, scopeConfig.includeSettings)
+            .putBoolean(KEY_SCOPE_INTELLIGENCE, scopeConfig.includeIntelligenceProfile)
+            .commit()
+        publishFromPrefs(isConfigured(), prefs)
+    }
+
+    fun readBackupScope(context: Context): BackupScope {
+        val prefs = EncryptedPrefs.openStrict(context, SECURE_PREFS_NAME) ?: return BackupScope.ALL
+        return BackupScope(
+            includeHistoryAndMinutes = prefs.getBoolean(KEY_SCOPE_HISTORY, true),
+            includePlaylistsAndAlbums = prefs.getBoolean(KEY_SCOPE_PLAYLISTS, true),
+            includeLikes = prefs.getBoolean(KEY_SCOPE_LIKES, true),
+            includeSettings = prefs.getBoolean(KEY_SCOPE_SETTINGS, true),
+            includeIntelligenceProfile = prefs.getBoolean(KEY_SCOPE_INTELLIGENCE, true),
+        )
+    }
+
+    fun recordRemoteContainer(context: Context, metadata: DriveBackupMetadata?) {
+        val prefs = EncryptedPrefs.openStrict(context, SECURE_PREFS_NAME) ?: return
+        prefs.edit().apply {
+            if (metadata == null) {
+                remove(KEY_LAST_SYNC_FILE_ID)
+                remove(KEY_REMOTE_MODIFIED_TIME)
+                remove(KEY_REMOTE_SIZE_BYTES)
+            } else {
+                putString(KEY_LAST_SYNC_FILE_ID, metadata.id)
+                if (metadata.modifiedTime != null) putString(KEY_REMOTE_MODIFIED_TIME, metadata.modifiedTime)
+                putLong(KEY_REMOTE_SIZE_BYTES, metadata.sizeBytes)
+            }
+        }.commit()
+        publishFromPrefs(isConfigured(), prefs)
+    }
+
+    fun recordSyncMetadata(
+        context: Context,
+        exportedAt: String,
+        months: Int,
+        fileId: String?,
+        sizeBytes: Long = 0L,
+    ) {
         val prefs = EncryptedPrefs.openStrict(context, SECURE_PREFS_NAME) ?: return
         prefs.edit().apply {
             putString(KEY_LAST_SYNC_AT, exportedAt)
             putInt(KEY_LAST_SYNC_MONTHS, months)
             if (!fileId.isNullOrBlank()) putString(KEY_LAST_SYNC_FILE_ID, fileId)
+            putString(KEY_REMOTE_MODIFIED_TIME, exportedAt)
+            if (sizeBytes > 0L) putLong(KEY_REMOTE_SIZE_BYTES, sizeBytes)
         }.commit()
+        publishFromPrefs(isConfigured(), prefs)
+    }
+
+    fun clearSyncMetadata(context: Context) {
+        val prefs = EncryptedPrefs.openStrict(context, SECURE_PREFS_NAME) ?: return
+        prefs.edit()
+            .remove(KEY_LAST_SYNC_AT)
+            .remove(KEY_LAST_SYNC_MONTHS)
+            .remove(KEY_LAST_SYNC_FILE_ID)
+            .remove(KEY_REMOTE_MODIFIED_TIME)
+            .remove(KEY_REMOTE_SIZE_BYTES)
+            .commit()
         publishFromPrefs(isConfigured(), prefs)
     }
 
@@ -365,13 +484,31 @@ object GoogleDriveAuthManager {
         val connected = !prefs.getString(KEY_ACCESS_TOKEN, null).isNullOrBlank() ||
             !prefs.getString(KEY_REFRESH_TOKEN, null).isNullOrBlank()
         val hasPassphrase = !prefs.getString(KEY_AUTO_SYNC_PASSPHRASE, null).isNullOrBlank()
-        val autoSync = connected && prefs.getBoolean(KEY_AUTO_SYNC_ENABLED, false) && hasPassphrase
+        val cadence = DriveSyncCadence.fromStorage(prefs.getString(KEY_SYNC_CADENCE, null))
+        val autoSync = connected && prefs.getBoolean(KEY_AUTO_SYNC_ENABLED, false) &&
+            hasPassphrase && cadence != DriveSyncCadence.OFF
         val months = if (prefs.contains(KEY_LAST_SYNC_MONTHS)) prefs.getInt(KEY_LAST_SYNC_MONTHS, 0) else null
+        val remoteFileId = prefs.getString(KEY_LAST_SYNC_FILE_ID, null)?.takeIf { it.isNotBlank() }
+        val scopeConfig = BackupScope(
+            includeHistoryAndMinutes = prefs.getBoolean(KEY_SCOPE_HISTORY, true),
+            includePlaylistsAndAlbums = prefs.getBoolean(KEY_SCOPE_PLAYLISTS, true),
+            includeLikes = prefs.getBoolean(KEY_SCOPE_LIKES, true),
+            includeSettings = prefs.getBoolean(KEY_SCOPE_SETTINGS, true),
+            includeIntelligenceProfile = prefs.getBoolean(KEY_SCOPE_INTELLIGENCE, true),
+        )
         _state.value = GoogleDriveAuthState(
             configured = configured,
             connected = connected,
             busy = false,
+            hasPassphrase = hasPassphrase,
             autoSyncEnabled = autoSync,
+            syncCadence = cadence,
+            syncOverMobileData = prefs.getBoolean(KEY_SYNC_MOBILE_DATA, false),
+            biometricUnlockEnabled = hasPassphrase && prefs.getBoolean(KEY_BIOMETRIC_UNLOCK, false),
+            backupScope = scopeConfig,
+            remoteContainerDetected = remoteFileId != null,
+            remoteModifiedTime = prefs.getString(KEY_REMOTE_MODIFIED_TIME, null),
+            remoteSizeBytes = prefs.getLong(KEY_REMOTE_SIZE_BYTES, 0L),
             lastSyncAt = prefs.getString(KEY_LAST_SYNC_AT, null),
             lastSyncMonths = months,
             error = null,
