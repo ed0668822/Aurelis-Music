@@ -292,4 +292,5 @@
     <string name="queue_selected_count">%1$d seçildi</string>
     <string name="queue_undo">Geri al</string>
     <string name="daily_favorites_mix">Favoriler miksi</string>
+    <string name="top_result">En iyi sonuç</string>
 </resources>

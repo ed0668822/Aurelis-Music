@@ -291,4 +291,5 @@
     <string name="queue_selected_count">%1$d éléments sélectionnés</string>
     <string name="queue_undo">Annuler</string>
     <string name="daily_favorites_mix">Mix des favoris</string>
+    <string name="top_result">Meilleur résultat</string>
 </resources>

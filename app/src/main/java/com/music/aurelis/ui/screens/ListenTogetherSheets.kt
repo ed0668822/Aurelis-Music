@@ -59,6 +59,7 @@ import com.music.aurelis.data.listentogether.PartyPreview
 import com.music.aurelis.ui.components.PillTextField
 import com.music.aurelis.ui.components.QrCode
 import com.music.aurelis.ui.theme.AccentRed
+import com.music.aurelis.ui.components.rememberReducedMotion
 
 /**
  * Which of the party sheets is up, if any.
@@ -107,28 +108,36 @@ internal fun GlowingAvatar(
     size: Dp = 104.dp,
     glow: Color = MaterialTheme.colorScheme.primary,
 ) {
-    val breathe = rememberInfiniteTransition(label = "partyGlow")
-    val spread by breathe.animateFloat(
-        initialValue = 0.92f,
-        targetValue = 1.14f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2_600, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "partyGlowSpread",
-    )
-    val intensity by breathe.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 0.6f,
-        animationSpec = infiniteRepeatable(
-            // Deliberately not the spread's period: equal periods make the
-            // brightest frame always the widest one, which reads as one object
-            // throbbing instead of light moving.
-            animation = tween(3_400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse,
-        ),
-        label = "partyGlowIntensity",
-    )
+    val reducedMotion = rememberReducedMotion()
+    val spread: Float
+    val intensity: Float
+    if (reducedMotion) {
+        spread = 1f
+        intensity = 0.45f
+    } else {
+        val breathe = rememberInfiniteTransition(label = "partyGlow")
+        spread = breathe.animateFloat(
+            initialValue = 0.92f,
+            targetValue = 1.14f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(2_600, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "partyGlowSpread",
+        ).value
+        intensity = breathe.animateFloat(
+            initialValue = 0.35f,
+            targetValue = 0.6f,
+            animationSpec = infiniteRepeatable(
+                // Deliberately not the spread's period: equal periods make the
+                // brightest frame always the widest one, which reads as one object
+                // throbbing instead of light moving.
+                animation = tween(3_400, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "partyGlowIntensity",
+        ).value
+    }
 
     Box(
         modifier = modifier.size(size * 2.1f),

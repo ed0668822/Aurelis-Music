@@ -430,6 +430,8 @@ import dev.chrisbanes.haze.materials.HazeMaterials
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import java.util.Locale
+import com.music.aurelis.ui.components.LocalReducedMotion
+import com.music.aurelis.ui.components.rememberReducedMotion
 
 /** A full first screen of a native YouTube Music radio before AutoPlay tops it up. */
 /** How much of an artist page's header scrolls away before the top fade begins. */
@@ -499,10 +501,12 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 val appBackdrop = rememberLayerBackdrop(onDraw = paintBackdrop)
+                val reducedMotion = rememberReducedMotion()
                 CompositionLocalProvider(
                     LocalOverscrollFactory provides iosOverscrollFactory,
                     LocalLiquidGlassEnabled provides liquidGlassEnabled,
                     LocalAppBackdrop provides appBackdrop,
+                    LocalReducedMotion provides reducedMotion,
                 ) {
                 // The window's width, measured rather than asked for.
                 //
@@ -3391,6 +3395,11 @@ private fun AurelisApp(
                                 },
                                 onOpenAlbum = { id, title, artist, art ->
                                     openByName(id, title, artist, BrowseType.ALBUM, art)
+                                },
+                                onSearchGenre = { genre ->
+                                    navigator.clear()
+                                    selectedTab = TAB_SEARCH
+                                    viewModel.searchFor(genre)
                                 },
                                 onShare = {
                                     replaySharePage = null

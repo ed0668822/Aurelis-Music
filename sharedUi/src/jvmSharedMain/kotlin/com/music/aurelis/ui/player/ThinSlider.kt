@@ -52,6 +52,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.cos
+import com.music.aurelis.ui.components.LocalReducedMotion
 
 /**
  * Apple Music's scrubber: a hairline capsule with no thumb knob, which
@@ -464,6 +465,20 @@ private const val LOADING_MIN_MS = 600L
  */
 @Composable
 private fun MixSheen(height: Dp, color: Color) {
+    if (LocalReducedMotion.current) {
+        Canvas(
+            Modifier
+                .fillMaxWidth()
+                .height(height),
+        ) {
+            drawRoundRect(
+                color = color.copy(alpha = color.alpha * 0.35f),
+                size = Size(size.width, size.height),
+                cornerRadius = CornerRadius(size.height / 2f, size.height / 2f),
+            )
+        }
+        return
+    }
     val transition = rememberInfiniteTransition(label = "mixSheen")
     val phase by transition.animateFloat(
         initialValue = -SHEEN_BAND_FRACTION,

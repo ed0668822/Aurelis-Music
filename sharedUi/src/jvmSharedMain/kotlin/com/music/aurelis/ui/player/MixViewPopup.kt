@@ -104,6 +104,7 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.math.sin
+import com.music.aurelis.ui.components.LocalReducedMotion
 
 private val PopupShape = RoundedCornerShape(24.dp)
 private val ScrimColor = Color.Black.copy(alpha = 0.6f)
@@ -279,7 +280,7 @@ internal fun MixViewContent(view: MixTransitionView, progress: State<Float>, liv
 /** The skeletons' sweep, 0..1, running only while something on the card is still coming. */
 @Composable
 private fun rememberSkeletonSweep(active: Boolean): State<Float> {
-    if (!active) return remember { mutableFloatStateOf(0f) }
+    if (!active || LocalReducedMotion.current) return remember { mutableFloatStateOf(0f) }
     return rememberInfiniteTransition(label = "mixSkeleton").animateFloat(
         initialValue = 0f,
         targetValue = 1f,

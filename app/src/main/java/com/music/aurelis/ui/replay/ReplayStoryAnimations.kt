@@ -226,6 +226,24 @@ internal fun Equalizer(
     bpm: Double = 118.0,
     audioPositionMs: Long = -1L,
 ) {
+    val page = LocalStoryPage.current
+    if (!page.showing || !page.motion) {
+        val restingLevels = listOf(0.42f, 0.82f, 0.62f, 0.36f)
+        Canvas(modifier) {
+            val barWidth = size.width / (bars * 2f - 1f)
+            for (index in 0 until bars) {
+                val level = restingLevels[index % restingLevels.size]
+                val height = size.height * level
+                drawRoundRect(
+                    color = color,
+                    topLeft = Offset(index * 2f * barWidth, size.height - height),
+                    size = Size(barWidth, height),
+                    cornerRadius = CornerRadius(barWidth / 2f),
+                )
+            }
+        }
+        return
+    }
     val beatPeriodMs = 60_000.0 / bpm.coerceIn(60.0, 200.0)
     if (audioPositionMs >= 0L) {
         val phase = (audioPositionMs.toDouble() / beatPeriodMs) * kotlin.math.PI

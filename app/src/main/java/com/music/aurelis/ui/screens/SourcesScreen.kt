@@ -803,7 +803,7 @@ internal fun SourceEditorAlert(
     val isOpenSubsonic = config.kind == SourceKind.OPENSUBSONIC
     val isJellyfin = config.kind == SourceKind.JELLYFIN
     val isSelfHosted = isOpenSubsonic || isJellyfin
-    var baseUrl by remember { mutableStateOf(config.baseUrl) }
+    var baseUrl by remember(config.id) { mutableStateOf(config.baseUrl) }
     var busy by remember { mutableStateOf(false) }
     var status by remember { mutableStateOf<String?>(null) }
     var statusIsGood by remember { mutableStateOf(false) }
