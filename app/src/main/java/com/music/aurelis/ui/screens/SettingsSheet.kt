@@ -1941,14 +1941,10 @@ fun SettingsScreen(
                 )
             }
             val googleDriveTitle = stringResource(R.string.gdrive_backup_title)
+            val lastSync = driveState.lastSyncAt?.takeIf { it.isNotBlank() }
             val googleDriveSubtitle = when {
-                driveState.connected && driveState.lastSyncAt > 0L -> stringResource(
-                    R.string.gdrive_backup_last_sync,
-                    java.text.DateFormat.getDateTimeInstance(
-                        java.text.DateFormat.SHORT,
-                        java.text.DateFormat.SHORT,
-                    ).format(java.util.Date(driveState.lastSyncAt)),
-                )
+                driveState.connected && lastSync != null ->
+                    stringResource(R.string.gdrive_backup_last_sync, lastSync)
                 driveState.connected -> stringResource(R.string.gdrive_connected_account)
                 !driveState.configured -> stringResource(R.string.gdrive_backup_not_configured)
                 else -> stringResource(R.string.gdrive_backup_subtitle)
