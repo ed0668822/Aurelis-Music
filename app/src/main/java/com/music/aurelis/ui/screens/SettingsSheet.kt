@@ -194,6 +194,7 @@ import com.music.aurelis.data.settings.AppFont
 import com.music.aurelis.data.settings.PlayerTheme
 import com.music.aurelis.data.stats.Backup
 import com.music.aurelis.data.stats.BackupEncryption
+import com.music.aurelis.data.stats.drive.GoogleDriveAuthManager
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -421,6 +422,11 @@ fun SettingsScreen(
     val backupScope = rememberCoroutineScope()
     var backupBusy by remember { mutableStateOf(false) }
     var requestBackupPassword by remember { mutableStateOf(false) }
+    var showGoogleDriveRecovery by rememberSaveable { mutableStateOf(false) }
+    val driveState by GoogleDriveAuthManager.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) {
+        GoogleDriveAuthManager.initialize(context.applicationContext)
+    }
     var pendingExportPassword by remember { mutableStateOf<CharArray?>(null) }
     var encryptedImport by remember { mutableStateOf<Uri?>(null) }
     val exportPassword = pendingExportPassword
@@ -1934,6 +1940,46 @@ fun SettingsScreen(
                     onClick = { AppSettings.setShareUsageData(!shareUsageData) },
                 )
             }
+            val googleDriveTitle = stringResource(R.string.gdrive_backup_title)
+            val googleDriveSubtitle = when {
+                driveState.connected && driveState.lastSyncAt > 0L -> stringResource(
+                    R.string.gdrive_backup_last_sync,
+                    java.text.DateFormat.getDateTimeInstance(
+                        java.text.DateFormat.SHORT,
+                        java.text.DateFormat.SHORT,
+                    ).format(java.util.Date(driveState.lastSyncAt)),
+                )
+                driveState.connected -> stringResource(R.string.gdrive_connected_account)
+                !driveState.configured -> stringResource(R.string.gdrive_backup_not_configured)
+                else -> stringResource(R.string.gdrive_backup_subtitle)
+            }
+            row(
+                googleDriveTitle,
+                stringResource(R.string.gdrive_recovery_title),
+                "google drive",
+                "drive",
+                "cloud",
+                "backup",
+                "recovery",
+                "sync",
+                "restore",
+                "e2ee",
+            ) {
+                SettingsRow(
+                    icon = if (driveState.connected) SfIcons.CloudDone else SfIcons.Cloud,
+                    title = googleDriveTitle,
+                    subtitle = googleDriveSubtitle,
+                    trailing = {
+                        Icon(
+                            SfIcons.ChevronRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                            modifier = Modifier.size(20.dp),
+                        )
+                    },
+                    onClick = { showGoogleDriveRecovery = true },
+                )
+            }
             val exportDataTitle = stringResource(R.string.export_data)
             row(exportDataTitle, "backup", "drive", "google") {
                 SettingsRow(
@@ -2256,6 +2302,20 @@ fun SettingsScreen(
                 TextButton(onClick = { confirmClearSongCache = false }) {
                     Text(stringResource(R.string.cancel))
                 }
+            },
+        )
+    }
+
+    if (showGoogleDriveRecovery) {
+        GoogleDriveRecoverySheet(
+            onDismiss = { showGoogleDriveRecovery = false },
+            onRequestLocalExport = {
+                showGoogleDriveRecovery = false
+                requestBackupPassword = true
+            },
+            onPendingRestore = { backupFile ->
+                showGoogleDriveRecovery = false
+                pendingImport = backupFile
             },
         )
     }

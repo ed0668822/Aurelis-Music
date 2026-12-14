@@ -214,6 +214,7 @@ import com.music.aurelis.ui.screens.AccountAndScrobblingScreen
 import com.music.aurelis.ui.screens.DiscordScreen
 import com.music.aurelis.data.discord.DiscordSocialPresence
 import com.music.aurelis.data.discord.DiscordOAuth
+import com.music.aurelis.data.stats.drive.GoogleDriveAuthManager
 import com.music.aurelis.data.presence.AndroidPresence
 import com.music.aurelis.ui.screens.CompactExploreScreen
 import com.music.aurelis.ui.screens.CompactHomeScreen
@@ -459,6 +460,8 @@ class MainActivity : AppCompatActivity() {
         DiscordSocialPresence.registerEngineActivity(this)
         DiscordOAuth.initialize(this)
         DiscordOAuth.handleRedirect(this, intent)
+        GoogleDriveAuthManager.initialize(this)
+        GoogleDriveAuthManager.handleRedirect(this, intent)
         enableEdgeToEdge()
         // Before the composition, so a cold launch from a widget's artwork has
         // the request already standing by the time AurelisApp first reads it.
@@ -588,6 +591,7 @@ class MainActivity : AppCompatActivity() {
             homeLaunchRequests.trySend(Unit)
         }
         DiscordOAuth.handleRedirect(this, intent)
+        GoogleDriveAuthManager.handleRedirect(this, intent)
         PlayerDeepLink.consume(intent)
         JamInviteLink.consume(intent)
         MusicLink.consume(intent)
