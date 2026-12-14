@@ -11,6 +11,7 @@ import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.data.settings.LocalProfile
 import com.music.aurelis.data.settings.SearchHistory
 import com.music.aurelis.data.spotify.LocalPlaylistStore
+import com.music.aurelis.intelligence.IntelligenceMemory
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -34,6 +35,32 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
 /**
+ * Selective categories included inside an encrypted `AURLBAK1` recovery container.
+ *
+ * Replay is not a separate toggle because monthly, annual, and all-time Replay
+ * summaries derive deterministically from listening history and minutes.
+ */
+@Serializable
+data class BackupScope(
+    val includeHistoryAndMinutes: Boolean = true,
+    val includePlaylistsAndAlbums: Boolean = true,
+    val includeLikes: Boolean = true,
+    val includeSettings: Boolean = true,
+    val includeIntelligenceProfile: Boolean = true,
+) {
+    fun hasAnySelection(): Boolean =
+        includeHistoryAndMinutes ||
+            includePlaylistsAndAlbums ||
+            includeLikes ||
+            includeSettings ||
+            includeIntelligenceProfile
+
+    companion object {
+        val ALL = BackupScope()
+    }
+}
+
+/**
  * Your portable settings and listening history, in a file you own.
  *
  * Two errands, and they are the same errand: moving to a new phone, and being
@@ -44,10 +71,9 @@ import java.time.format.DateTimeFormatter
  * ## What is in it
  *
  * Every preference except credentials (see [AppSettings.exportPrefs]), every
- * month of listening, the local profile name, and optionally local/offline
- * playlists. Not the audio cache, the downloads or the artwork: those are
- * megabytes that re-fetch themselves, and a backup that is mostly cache is one
- * nobody keeps.
+ * month of listening, the local profile name, local/offline playlists & likes,
+ * and optionally the compact Aurelis Intelligence taste profile (never ONNX
+ * model binaries, audio cache, downloads, or artwork).
  *
  * ## Typed values rather than a JSON object
  *
@@ -60,6 +86,9 @@ import java.time.format.DateTimeFormatter
  */
 object Backup {
 
+    const val MIN_PASSPHRASE_LENGTH = 8
+    const val MAX_PASSPHRASE_LENGTH = 128
+
     private val json = Json {
         ignoreUnknownKeys = true
         encodeDefaults = true
@@ -68,9 +97,9 @@ object Backup {
 
     private val compactJson = Json(json) { prettyPrint = false }
 
-    /** A suggested filename for an encrypted backup. */
+    /** A suggested filename for a local encrypted recovery export. */
     fun suggestedName(): String =
-        "aurelis-backup-${DateTimeFormatter.ofPattern("yyyy-MM-dd").format(
+        "Aurelis-Recovery-${DateTimeFormatter.ofPattern("yyyy-MM-dd").format(
             Instant.now().atZone(ZoneId.systemDefault()),
         )}.aurelisbackup"
 
@@ -83,23 +112,37 @@ object Backup {
         val sha256Hex: String,
     )
 
-    private suspend fun buildBackupFile(): BackupFile {
-        val buckets = ListeningStats.exportAll()
+    private suspend fun buildBackupFile(scope: BackupScope = BackupScope.ALL): BackupFile {
+        val buckets = if (scope.includeHistoryAndMinutes) ListeningStats.exportAll() else emptyList()
         val device = listOfNotNull(
             Build.MANUFACTURER?.takeIf { it.isNotBlank() },
             Build.MODEL?.takeIf { it.isNotBlank() },
         ).joinToString(" ").takeIf { it.isNotBlank() }
+        val exportedSettings = if (scope.includeSettings) {
+            AppSettings.exportPrefs().mapNotNull { (key, value) ->
+                PrefValue.of(value)?.let { key to it }
+            }.toMap()
+        } else {
+            emptyMap()
+        }
         return BackupFile(
             versionName = BuildConfig.VERSION_NAME,
             exportedAt = Instant.now().toString(),
-            settings = AppSettings.exportPrefs().mapNotNull { (key, value) ->
-                PrefValue.of(value)?.let { key to it }
-            }.toMap(),
+            settings = exportedSettings,
             listening = buckets,
-            localProfileName = LocalProfile.exportDisplayName(),
+            localProfileName = if (scope.includeSettings) LocalProfile.exportDisplayName() else null,
             deviceModel = device,
-            localPlaylistsJson = LocalPlaylistStore.exportRawJson(),
-            offlinePlaylistsJson = OfflinePlaylists.exportRawJson(),
+            localPlaylistsJson = if (scope.includePlaylistsAndAlbums) LocalPlaylistStore.exportRawJson() else null,
+            offlinePlaylistsJson = if (scope.includePlaylistsAndAlbums || scope.includeLikes) {
+                OfflinePlaylists.exportRawJson()
+            } else {
+                null
+            },
+            intelligenceMemoryJson = if (scope.includeIntelligenceProfile) {
+                IntelligenceMemory.exportRawJson()
+            } else {
+                null
+            },
         )
     }
 
@@ -108,12 +151,17 @@ object Backup {
      * salt and AES-256-GCM nonce on every invocation.
      */
     @OptIn(ExperimentalSerializationApi::class)
-    suspend fun exportEncryptedBytes(password: CharArray): Result<EncryptedBackupPayload> =
+    suspend fun exportEncryptedBytes(
+        password: CharArray,
+        scope: BackupScope = BackupScope.ALL,
+    ): Result<EncryptedBackupPayload> =
         withContext(Dispatchers.IO) {
             runCatching {
                 restoreLock.withLock {
-                    require(password.size in 12..128) { "Invalid backup passphrase length" }
-                    val file = buildBackupFile()
+                    require(password.size in MIN_PASSPHRASE_LENGTH..MAX_PASSPHRASE_LENGTH) {
+                        "Invalid backup passphrase length"
+                    }
+                    val file = buildBackupFile(scope)
                     val buffer = ByteArrayOutputStream()
                     BackupEncryption.encrypt(buffer, password, MAX_ENCRYPTED_PLAINTEXT_BYTES) { plaintext ->
                         compactJson.encodeToStream(BackupFile.serializer(), file, plaintext)
@@ -141,11 +189,18 @@ object Backup {
      * document and nothing else, which is the correct amount.
      */
     @OptIn(ExperimentalSerializationApi::class)
-    suspend fun exportTo(context: Context, target: Uri, password: CharArray): Result<Int> = withContext(Dispatchers.IO) {
+    suspend fun exportTo(
+        context: Context,
+        target: Uri,
+        password: CharArray,
+        scope: BackupScope = BackupScope.ALL,
+    ): Result<Int> = withContext(Dispatchers.IO) {
         runCatching {
             restoreLock.withLock {
-                val file = buildBackupFile()
-                require(password.size in 12..128) { "Invalid backup passphrase length" }
+                val file = buildBackupFile(scope)
+                require(password.size in MIN_PASSPHRASE_LENGTH..MAX_PASSPHRASE_LENGTH) {
+                    "Invalid backup passphrase length"
+                }
                 context.contentResolver.openOutputStream(target, "wt")
                     ?.buffered()?.use { out ->
                         BackupEncryption.encrypt(out, password, MAX_ENCRYPTED_PLAINTEXT_BYTES) { plaintext ->
@@ -250,10 +305,13 @@ object Backup {
     }
 
     private fun applySettings(context: Context, file: BackupFile) {
-        AppSettings.importPrefs(context, file.settings.mapValues { requireNotNull(it.value.decoded()) })
+        if (file.settings.isNotEmpty()) {
+            AppSettings.importPrefs(context, file.settings.mapValues { requireNotNull(it.value.decoded()) })
+        }
         file.localProfileName?.let { LocalProfile.importDisplayName(context, it) }
         file.localPlaylistsJson?.let { LocalPlaylistStore.importRawJson(context, it) }
         file.offlinePlaylistsJson?.let { OfflinePlaylists.importRawJson(context, it) }
+        file.intelligenceMemoryJson?.let { IntelligenceMemory.importRawJson(context, it) }
         AppSettings.reload()
         LocalProfile.reload()
         SearchHistory.reload()
@@ -281,6 +339,7 @@ object Backup {
                         localProfileName = LocalProfile.exportDisplayName(),
                         localPlaylistsJson = LocalPlaylistStore.exportRawJson(),
                         offlinePlaylistsJson = OfflinePlaylists.exportRawJson(),
+                        intelligenceMemoryJson = IntelligenceMemory.exportRawJson(),
                     )
                     transaction.replace(json.encodeToString(BackupFile.serializer(), before),
                         { applySettings(context, file) },
@@ -308,8 +367,8 @@ object Backup {
     /**
      * Bump when the shape below stops being readable by an older build. A file
      * from a *newer* schema is refused rather than partially read; one from a
-     * version-one backup may omit optional fields such as the profile name or
-     * local playlists.
+     * version-one backup may omit optional fields such as the profile name,
+     * local playlists, or Aurelis Intelligence memory.
      */
     private const val SCHEMA_VERSION = 1
 
@@ -330,6 +389,8 @@ object Backup {
         val deviceModel: String? = null,
         val localPlaylistsJson: String? = null,
         val offlinePlaylistsJson: String? = null,
+        // Compact Aurelis Intelligence taste weights (never ONNX model binaries).
+        val intelligenceMemoryJson: String? = null,
     )
 
     /** One preference, with the type it has to be restored as. */
