@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -77,6 +78,7 @@ internal fun GoogleDriveRecoverySheet(
     onPendingRestore: (Backup.BackupFile) -> Unit,
 ) {
     val context = LocalContext.current
+    val uiResources = LocalResources.current
     val scope = rememberCoroutineScope()
     val state by GoogleDriveAuthManager.state.collectAsStateWithLifecycle()
 
@@ -113,15 +115,15 @@ internal fun GoogleDriveRecoverySheet(
                 }
                 GoogleDriveBackupRepository.syncNow(context, passphrase, state.backupScope).fold(
                     onSuccess = { res ->
-                        statusMessage = context.getString(
+                        statusMessage = uiResources.getString(
                             R.string.gdrive_backup_sync_succeeded,
                             formatShortTimestamp(res.exportedAt),
                         )
                     },
                     onFailure = { err ->
-                        errorMessage = context.getString(
+                        errorMessage = uiResources.getString(
                             R.string.gdrive_backup_sync_failed,
-                            err.message ?: context.getString(R.string.unknown_error),
+                            err.message ?: uiResources.getString(R.string.unknown_error),
                         )
                     },
                 )
@@ -145,12 +147,12 @@ internal fun GoogleDriveRecoverySheet(
                     },
                     onFailure = { err ->
                         if (err is BackupEncryption.AuthenticationFailed) {
-                            restoreUnlockError = context.getString(R.string.backup_unlock_failed)
+                            restoreUnlockError = uiResources.getString(R.string.backup_unlock_failed)
                             showRestorePassphraseDialog = true
                         } else {
-                            errorMessage = context.getString(
+                            errorMessage = uiResources.getString(
                                 R.string.gdrive_backup_sync_failed,
-                                err.message ?: context.getString(R.string.unknown_error),
+                                err.message ?: uiResources.getString(R.string.unknown_error),
                             )
                         }
                     },
@@ -460,9 +462,9 @@ internal fun GoogleDriveRecoverySheet(
                                 if (stored != null && state.biometricUnlockEnabled && biometricAvailable) {
                                     DriveBiometricUnlock.authenticate(
                                         context = context,
-                                        title = context.getString(R.string.gdrive_biometric_prompt_title),
-                                        subtitle = context.getString(R.string.gdrive_biometric_prompt_subtitle),
-                                        cancelLabel = context.getString(R.string.cancel),
+                                        title = uiResources.getString(R.string.gdrive_biometric_prompt_title),
+                                        subtitle = uiResources.getString(R.string.gdrive_biometric_prompt_subtitle),
+                                        cancelLabel = uiResources.getString(R.string.cancel),
                                         onSuccess = { runRestoreWithPassphrase(stored) },
                                         onFailure = {
                                             stored.fill('\u0000')
@@ -520,9 +522,9 @@ internal fun GoogleDriveRecoverySheet(
                                         if (enable) {
                                             DriveBiometricUnlock.authenticate(
                                                 context = context,
-                                                title = context.getString(R.string.gdrive_biometric_prompt_title),
-                                                subtitle = context.getString(R.string.gdrive_biometric_prompt_subtitle),
-                                                cancelLabel = context.getString(R.string.cancel),
+                                                title = uiResources.getString(R.string.gdrive_biometric_prompt_title),
+                                                subtitle = uiResources.getString(R.string.gdrive_biometric_prompt_subtitle),
+                                                cancelLabel = uiResources.getString(R.string.cancel),
                                                 onSuccess = {
                                                     GoogleDriveAuthManager.setBiometricUnlockEnabled(context, true)
                                                 },
@@ -539,9 +541,9 @@ internal fun GoogleDriveRecoverySheet(
                                 if (next) {
                                     DriveBiometricUnlock.authenticate(
                                         context = context,
-                                        title = context.getString(R.string.gdrive_biometric_prompt_title),
-                                        subtitle = context.getString(R.string.gdrive_biometric_prompt_subtitle),
-                                        cancelLabel = context.getString(R.string.cancel),
+                                        title = uiResources.getString(R.string.gdrive_biometric_prompt_title),
+                                        subtitle = uiResources.getString(R.string.gdrive_biometric_prompt_subtitle),
+                                        cancelLabel = uiResources.getString(R.string.cancel),
                                         onSuccess = {
                                             GoogleDriveAuthManager.setBiometricUnlockEnabled(context, true)
                                         },
@@ -712,9 +714,9 @@ internal fun GoogleDriveRecoverySheet(
                     val saved = GoogleDriveBackupRepository.enableAutoSync(context, passphrase).isSuccess
                     passphrase.fill('\u0000')
                     if (saved) {
-                        statusMessage = context.getString(R.string.gdrive_backup_auto_sync_enabled)
+                        statusMessage = uiResources.getString(R.string.gdrive_backup_auto_sync_enabled)
                     } else {
-                        errorMessage = context.getString(R.string.gdrive_backup_storage_error)
+                        errorMessage = uiResources.getString(R.string.gdrive_backup_storage_error)
                     }
                 }
             },
@@ -749,12 +751,12 @@ internal fun GoogleDriveRecoverySheet(
                         scope.launch {
                             GoogleDriveBackupRepository.deleteRemoteBackup(context).fold(
                                 onSuccess = {
-                                    statusMessage = context.getString(R.string.gdrive_delete_cloud_done)
+                                    statusMessage = uiResources.getString(R.string.gdrive_delete_cloud_done)
                                 },
                                 onFailure = { err ->
-                                    errorMessage = context.getString(
+                                    errorMessage = uiResources.getString(
                                         R.string.gdrive_backup_sync_failed,
-                                        err.message ?: context.getString(R.string.unknown_error),
+                                        err.message ?: uiResources.getString(R.string.unknown_error),
                                     )
                                 },
                             )
@@ -786,7 +788,7 @@ internal fun GoogleDriveRecoverySheet(
                     onClick = {
                         showDisconnectConfirm = false
                         GoogleDriveAuthManager.disconnect(context)
-                        statusMessage = context.getString(R.string.gdrive_backup_disconnected)
+                        statusMessage = uiResources.getString(R.string.gdrive_backup_disconnected)
                     },
                 ) {
                     Text(stringResource(R.string.gdrive_backup_disconnect))
