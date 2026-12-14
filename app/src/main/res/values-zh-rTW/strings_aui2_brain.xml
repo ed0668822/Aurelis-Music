@@ -20,4 +20,8 @@
     <string name="aui2_download_err_integrity">下載的檔案未通過完整性驗證</string>
     <string name="aui2_download_err_storage">無法將模型儲存至裝置空間</string>
     <string name="aui2_download_err_generic">模型下載失敗</string>
+    <string name="aui2_reverify_action">重新驗證</string>
+    <string name="aui2_verification_verified_seal">已驗證 · 離線可用</string>
+    <string name="aui2_verification_update_pending">已驗證 · 連線後待檢查更新</string>
+    <string name="aui2_verification_integrity_failed">模型檔案完整性驗證失敗</string>
 </resources>

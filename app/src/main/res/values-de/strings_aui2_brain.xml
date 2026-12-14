@@ -20,4 +20,8 @@
     <string name="aui2_download_err_integrity">Integritätsprüfung der heruntergeladenen Datei fehlgeschlagen</string>
     <string name="aui2_download_err_storage">Modelldateien konnten nicht gespeichert werden</string>
     <string name="aui2_download_err_generic">Modell-Download fehlgeschlagen</string>
+    <string name="aui2_reverify_action">Erneut prüfen</string>
+    <string name="aui2_verification_verified_seal">Verifiziert · Offline bereit</string>
+    <string name="aui2_verification_update_pending">Verifiziert · Update-Prüfung ausstehend (offline)</string>
+    <string name="aui2_verification_integrity_failed">Integritätsprüfung der Modelldateien fehlgeschlagen</string>
 </resources>

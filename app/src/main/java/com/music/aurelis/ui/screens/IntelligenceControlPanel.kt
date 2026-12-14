@@ -218,7 +218,7 @@ private fun rememberHealthReport(enabled: Boolean, storageError: Boolean): Healt
                 mixTimestamps = mixes.map { it.timestamp },
                 storageError = storageError || diagnostics.storageError,
                 modelFailed = failed,
-                modelUnverified = !failed && !checking && !(installation.verifiedCurrent && runtime.sessionReady),
+                modelUnverified = !failed && !checking && !installation.verifiedCurrent,
                 providers = routes.value.entries
                     .filter { (key, _) -> !key.startsWith("lyrics_") }
                     .map { (key, stats) ->
@@ -379,14 +379,12 @@ internal fun IntelligenceOverview(
     val context = LocalContext.current
     val meteredConnection by AppSettings.meteredConnection.collectAsStateWithLifecycle()
     val downloadProgress by Aui2RemoteModelDownloader.progress.collectAsStateWithLifecycle()
-    val catalogSummary by produceState<Aui2CatalogSummary?>(
-        initialValue = null,
-        context,
-        downloadProgress.stage,
-        downloadProgress.completedFiles,
-    ) {
-        value = withContext(Dispatchers.IO) {
-            Aui2ModelCatalog.summarizeOffline(context.applicationContext)
+    val catalogSummary = installation.summary
+    LaunchedEffect(enabled, installation.summary, installation.checking, downloadProgress.stage) {
+        if (enabled && installation.summary == null && !installation.checking) {
+            withContext(Dispatchers.IO) {
+                Aui2RuntimeState.refresh(context.applicationContext)
+            }
         }
     }
     var mobilePromptHandled by remember(enabled) { mutableStateOf(false) }
@@ -428,13 +426,15 @@ internal fun IntelligenceOverview(
         processing -> R.string.studio_refine_processing
         learning -> R.string.studio_v2_learning
         failed -> R.string.failed
-        !installation.verifiedCurrent || !runtime.sessionReady -> R.string.song_info_unavailable
+        !installation.verifiedCurrent -> R.string.song_info_unavailable
         else -> R.string.studio_refine_ready
     }
     val latestTimestamp = remember(report, diagnostics) {
         maxOf(report.events.firstOrNull()?.timestamp ?: 0L, diagnostics.lastRun)
     }
-    val unifiedSnapshot = AurelisUnifiedIntelligence.snapshot()
+    val unifiedSnapshot = remember(enabled, installation, runtime) {
+        AurelisUnifiedIntelligence.snapshot()
+    }
     val engine = when (unifiedSnapshot.activePath) {
         UnifiedExecutionPath.UNIFIED_NEURAL, UnifiedExecutionPath.APPROVED_FALLBACK -> R.string.ai_panel_engine_model
         UnifiedExecutionPath.ASI_WRAPPED, UnifiedExecutionPath.DETERMINISTIC_RULES -> R.string.ai_panel_engine_rules

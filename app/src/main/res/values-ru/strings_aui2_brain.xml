@@ -20,4 +20,8 @@
     <string name="aui2_download_err_integrity">Ошибка проверки целостности файла</string>
     <string name="aui2_download_err_storage">Не удалось сохранить файлы моделей</string>
     <string name="aui2_download_err_generic">Не удалось загрузить модели</string>
+    <string name="aui2_reverify_action">Проверить снова</string>
+    <string name="aui2_verification_verified_seal">Проверено · Готово офлайн</string>
+    <string name="aui2_verification_update_pending">Проверено · Ожидается проверка обновления при подключении</string>
+    <string name="aui2_verification_integrity_failed">Ошибка проверки целостности файлов модели</string>
 </resources>

@@ -20,4 +20,8 @@
     <string name="aui2_download_err_integrity">Verifica di integrità del file non riuscita</string>
     <string name="aui2_download_err_storage">Impossibile salvare i modelli sul dispositivo</string>
     <string name="aui2_download_err_generic">Download dei modelli non riuscito</string>
+    <string name="aui2_reverify_action">Riverifica</string>
+    <string name="aui2_verification_verified_seal">Verificata · Pronta offline</string>
+    <string name="aui2_verification_update_pending">Verificata · Controllo aggiornamento in attesa online</string>
+    <string name="aui2_verification_integrity_failed">Verifica di integrità dei file del modello non riuscita</string>
 </resources>

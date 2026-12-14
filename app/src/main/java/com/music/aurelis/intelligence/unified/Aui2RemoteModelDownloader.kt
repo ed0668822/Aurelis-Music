@@ -133,7 +133,8 @@ internal object Aui2RemoteModelDownloader {
 
     /** Deletes all downloaded AUI 2.0 models from app-private storage, returning freed bytes. */
     fun clearDownloadedModels(context: Context): Long {
-        val dir = Aui2ModelCatalog.localStorageDir(context.applicationContext)
+        val app = context.applicationContext
+        val dir = Aui2ModelCatalog.localStorageDir(app)
         if (!dir.isDirectory) return 0L
         var freed = 0L
         dir.listFiles()?.forEach { file ->
@@ -142,6 +143,10 @@ internal object Aui2RemoteModelDownloader {
                 if (file.delete()) freed += len
             }
         }
+        Aui2VerificationSealStore.clear(app)
+        cachedManifest = null
+        cachedManifestAtMs = 0L
+        Aui2RuntimeState.clearVerificationCache()
         _progress.value = Aui2DownloadProgress(stage = Aui2DownloadStage.IDLE)
         return freed
     }
@@ -158,8 +163,9 @@ internal object Aui2RemoteModelDownloader {
         val dir = Aui2ModelCatalog.localStorageDir(context.applicationContext)
         if (!dir.isDirectory) return 0L
         val activeFileNames = Aui2ModelCatalog.specs.mapTo(mutableSetOf()) { it.fileName }.apply {
-            add("smollm2_135m_tokenizer.json")
+            add(Aui2VerificationSealStore.TOKENIZER_FILE_NAME)
             add(MANIFEST_CACHE_FILE)
+            add(Aui2VerificationSealStore.SEAL_FILE_NAME)
         }
         val retired = buildSet {
             addAll(DEFAULT_RETIRED_FILES)
@@ -277,6 +283,9 @@ internal object Aui2RemoteModelDownloader {
                 !localReady && !bundledReady
             }
             if (missing.isEmpty()) {
+                if (includeBrainModel) {
+                    runCatching { Aui2RuntimeState.refresh(app, verifyAgain = true) }
+                }
                 return@withLock Aui2DownloadProgress(
                     stage = Aui2DownloadStage.READY,
                     completedFiles = targets.size,
@@ -355,6 +364,9 @@ internal object Aui2RemoteModelDownloader {
                 }
             }
 
+            if (includeBrainModel) {
+                runCatching { Aui2RuntimeState.refresh(app, verifyAgain = true) }
+            }
             Aui2DownloadProgress(
                 stage = Aui2DownloadStage.READY,
                 completedFiles = completedFiles,

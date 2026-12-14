@@ -20,4 +20,8 @@
     <string name="aui2_download_err_integrity">Échec de la vérification d\'intégrité du fichier</string>
     <string name="aui2_download_err_storage">Impossible d\'enregistrer les modèles sur l\'appareil</string>
     <string name="aui2_download_err_generic">Échec du téléchargement des modèles</string>
+    <string name="aui2_reverify_action">Revérifier</string>
+    <string name="aui2_verification_verified_seal">Vérifiée · Prête hors ligne</string>
+    <string name="aui2_verification_update_pending">Vérifiée · Mise à jour à vérifier une fois en ligne</string>
+    <string name="aui2_verification_integrity_failed">Échec de la vérification d\'intégrité des fichiers du modèle</string>
 </resources>

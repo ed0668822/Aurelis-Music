@@ -20,4 +20,8 @@
     <string name="aui2_download_err_integrity">下载的文件未通过完整性校验</string>
     <string name="aui2_download_err_storage">无法将模型保存到设备存储</string>
     <string name="aui2_download_err_generic">模型下载失败</string>
+    <string name="aui2_reverify_action">重新验证</string>
+    <string name="aui2_verification_verified_seal">已验证 · 离线可用</string>
+    <string name="aui2_verification_update_pending">已验证 · 联网后待检查更新</string>
+    <string name="aui2_verification_integrity_failed">模型文件完整性校验失败</string>
 </resources>

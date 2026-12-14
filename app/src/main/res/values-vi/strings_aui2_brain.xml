@@ -20,4 +20,8 @@
     <string name="aui2_download_err_integrity">Xác minh tính toàn vẹn tệp thất bại</string>
     <string name="aui2_download_err_storage">Không thể lưu tệp mô hình vào bộ nhớ</string>
     <string name="aui2_download_err_generic">Tải mô hình thất bại</string>
+    <string name="aui2_reverify_action">Xác minh lại</string>
+    <string name="aui2_verification_verified_seal">Đã xác minh · Sẵn sàng ngoại tuyến</string>
+    <string name="aui2_verification_update_pending">Đã xác minh · Chờ kiểm tra cập nhật khi trực tuyến</string>
+    <string name="aui2_verification_integrity_failed">Kiểm tra tính toàn vẹn tệp mô hình thất bại</string>
 </resources>

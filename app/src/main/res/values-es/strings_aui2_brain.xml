@@ -20,4 +20,8 @@
     <string name="aui2_download_err_integrity">El archivo descargado no superó la verificación de integridad</string>
     <string name="aui2_download_err_storage">No se pudieron guardar los modelos en el almacenamiento</string>
     <string name="aui2_download_err_generic">Error al descargar los modelos</string>
+    <string name="aui2_reverify_action">Re-verificar</string>
+    <string name="aui2_verification_verified_seal">Verificada · Lista sin conexión</string>
+    <string name="aui2_verification_update_pending">Verificada · Re-verificación pendiente al reconectar</string>
+    <string name="aui2_verification_integrity_failed">Error de integridad en los archivos del modelo</string>
 </resources>

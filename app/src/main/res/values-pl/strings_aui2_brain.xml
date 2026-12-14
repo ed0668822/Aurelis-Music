@@ -20,4 +20,8 @@
     <string name="aui2_download_err_integrity">Weryfikacja integralności pliku nie powiodła się</string>
     <string name="aui2_download_err_storage">Nie udało się zapisać plików modeli na urządzeniu</string>
     <string name="aui2_download_err_generic">Pobieranie modeli nie powiodło się</string>
+    <string name="aui2_reverify_action">Zweryfikuj ponownie</string>
+    <string name="aui2_verification_verified_seal">Zweryfikowano · Gotowe offline</string>
+    <string name="aui2_verification_update_pending">Zweryfikowano · Oczekuje na sprawdzenie aktualizacji online</string>
+    <string name="aui2_verification_integrity_failed">Sprawdzanie integralności plików modelu nie powiodło się</string>
 </resources>

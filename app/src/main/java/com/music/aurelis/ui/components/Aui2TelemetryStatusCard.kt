@@ -36,9 +36,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -55,10 +58,8 @@ import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.IntelligenceComputeBudget
 import com.music.aurelis.intelligence.unified.Aui2BrainExecutionState
 import com.music.aurelis.intelligence.unified.Aui2BrainRuntimeTelemetry
-import com.music.aurelis.intelligence.unified.Aui2CatalogSummary
 import com.music.aurelis.intelligence.unified.Aui2DownloadErrorKind
 import com.music.aurelis.intelligence.unified.Aui2DownloadStage
-import com.music.aurelis.intelligence.unified.Aui2ModelCatalog
 import com.music.aurelis.intelligence.unified.Aui2RemoteModelDownloader
 import com.music.aurelis.intelligence.unified.Aui2RuntimeState
 import com.music.aurelis.intelligence.unified.Aui2TelemetryCollector
@@ -70,8 +71,8 @@ import kotlinx.coroutines.withContext
 
 /**
  * Native Settings-aligned AUI 2.0 status and model download card for Intelligence settings.
- * Surfaces autonomous brain readiness (5/5 ONNX including SmolLM2-135M), live download
- * progress bar with byte totals, actionable error banners, and compact runtime telemetry.
+ * Surfaces autonomous brain readiness (5/5 ONNX including SmolLM2-135M), persistent Vercel
+ * verification status, live download progress, actionable error banners, and manual re-verify.
  */
 @Composable
 internal fun Aui2TelemetryStatusCard(
@@ -156,32 +157,39 @@ internal fun Aui2TelemetryStatusCard(
     val threadBudget by IntelligenceComputeBudget.snapshot.collectAsStateWithLifecycle()
     val brainStatus by Aui2BrainRuntimeTelemetry.status.collectAsStateWithLifecycle()
     val downloadProgress by Aui2RemoteModelDownloader.progress.collectAsStateWithLifecycle()
+    val catalogState by Aui2RuntimeState.catalogState.collectAsStateWithLifecycle()
+    var reverifying by remember { mutableStateOf(false) }
     val telemetry = Aui2TelemetryCollector.captureFrom(
         scheduler = schedulerState,
         router = AurelisUnifiedIntelligence.routerMetrics(),
         adaptiveEqPreset = AurelisUnifiedIntelligence.adaptiveEqPreset,
     )
-    val catalogSummary by produceState<Aui2CatalogSummary?>(
-        initialValue = null,
-        context,
-        downloadProgress.stage,
-        downloadProgress.completedFiles,
-    ) {
-        value = withContext(Dispatchers.IO) {
-            Aui2ModelCatalog.summarizeOffline(context.applicationContext)
+    LaunchedEffect(intelligenceEnabled, catalogState.summary, catalogState.checking) {
+        if (intelligenceEnabled && catalogState.summary == null && !catalogState.checking) {
+            withContext(Dispatchers.IO) {
+                Aui2RuntimeState.refresh(context.applicationContext)
+            }
         }
     }
+    val catalogSummary = catalogState.summary
 
     val isDownloading = downloadProgress.stage == Aui2DownloadStage.DOWNLOADING
     val isCheckingOrVerifying =
         downloadProgress.stage == Aui2DownloadStage.CHECKING_MANIFEST ||
-            downloadProgress.stage == Aui2DownloadStage.VERIFYING
+            downloadProgress.stage == Aui2DownloadStage.VERIFYING ||
+            catalogState.checking ||
+            reverifying
     val isActiveTransfer = isDownloading || isCheckingOrVerifying
-    val isError =
+    val isDownloadError =
         downloadProgress.stage == Aui2DownloadStage.FAILED ||
             downloadProgress.stage == Aui2DownloadStage.UNCONFIGURED
-    val missingModels = (catalogSummary?.missingModelIds?.size ?: 0) > 0
-    val allReady = catalogSummary != null && !missingModels && !isActiveTransfer && !isError
+    val isIntegrityError = catalogState.failed && catalogState.failure != null
+    val isError = isDownloadError || isIntegrityError
+    val missingModels = intelligenceEnabled &&
+        !catalogState.verifiedCurrent &&
+        !isIntegrityError &&
+        (catalogSummary == null || catalogSummary.missingModelIds.isNotEmpty())
+    val allReady = catalogState.verifiedCurrent && !isActiveTransfer && !isError
 
     val colors = MaterialTheme.colorScheme
     val animatedFraction by animateFloatAsState(
@@ -202,15 +210,19 @@ internal fun Aui2TelemetryStatusCard(
         allReady -> colors.onPrimaryContainer
         else -> colors.onSurfaceVariant
     }
-    val badgeLabel = when (downloadProgress.stage) {
-        Aui2DownloadStage.DOWNLOADING ->
+    val badgeLabel = when {
+        downloadProgress.stage == Aui2DownloadStage.DOWNLOADING ->
             stringResource(R.string.aui2_download_badge_pct, (downloadProgress.fraction * 100f).roundToInt())
-        Aui2DownloadStage.CHECKING_MANIFEST ->
+        downloadProgress.stage == Aui2DownloadStage.CHECKING_MANIFEST ->
             stringResource(R.string.aui2_download_checking)
-        Aui2DownloadStage.VERIFYING ->
+        downloadProgress.stage == Aui2DownloadStage.VERIFYING || catalogState.checking || reverifying ->
             stringResource(R.string.aui2_download_verifying)
-        Aui2DownloadStage.FAILED, Aui2DownloadStage.UNCONFIGURED ->
+        isError ->
             stringResource(R.string.aui2_download_badge_error)
+        catalogState.verifiedCurrent ->
+            stringResource(R.string.studio_refine_verified)
+        !intelligenceEnabled ->
+            stringResource(R.string.studio_panel_paused)
         else -> catalogSummary?.let {
             if (it.missingModelIds.isEmpty()) {
                 stringResource(R.string.aui2_download_badge_ready)
@@ -223,6 +235,18 @@ internal fun Aui2TelemetryStatusCard(
     val startDownload: () -> Unit = {
         scope.launch {
             Aui2RemoteModelDownloader.downloadMissing(context.applicationContext)
+        }
+    }
+    val startReverify: () -> Unit = {
+        if (!reverifying && !catalogState.checking && !isDownloading) {
+            reverifying = true
+            scope.launch {
+                try {
+                    Aui2RuntimeState.reverifyWithVercel(context.applicationContext)
+                } finally {
+                    reverifying = false
+                }
+            }
         }
     }
 
@@ -393,12 +417,13 @@ internal fun Aui2TelemetryStatusCard(
                             modifier = Modifier.padding(12.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            val headlineRes = when (downloadProgress.errorKind) {
-                                Aui2DownloadErrorKind.UNCONFIGURED -> R.string.aui2_download_err_unconfigured
-                                Aui2DownloadErrorKind.NETWORK -> R.string.aui2_download_err_network
-                                Aui2DownloadErrorKind.HTTP -> R.string.aui2_download_err_server
-                                Aui2DownloadErrorKind.INTEGRITY -> R.string.aui2_download_err_integrity
-                                Aui2DownloadErrorKind.STORAGE -> R.string.aui2_download_err_storage
+                            val headlineRes = when {
+                                isIntegrityError -> R.string.aui2_verification_integrity_failed
+                                downloadProgress.errorKind == Aui2DownloadErrorKind.UNCONFIGURED -> R.string.aui2_download_err_unconfigured
+                                downloadProgress.errorKind == Aui2DownloadErrorKind.NETWORK -> R.string.aui2_download_err_network
+                                downloadProgress.errorKind == Aui2DownloadErrorKind.HTTP -> R.string.aui2_download_err_server
+                                downloadProgress.errorKind == Aui2DownloadErrorKind.INTEGRITY -> R.string.aui2_download_err_integrity
+                                downloadProgress.errorKind == Aui2DownloadErrorKind.STORAGE -> R.string.aui2_download_err_storage
                                 else -> R.string.aui2_download_err_generic
                             }
                             Text(
@@ -407,17 +432,22 @@ internal fun Aui2TelemetryStatusCard(
                                 fontWeight = FontWeight.SemiBold,
                                 color = colors.onErrorContainer,
                             )
-                            downloadProgress.error?.takeIf { it.isNotBlank() }?.let { detail ->
+                            val errorDetail = if (isIntegrityError) {
+                                catalogState.failure?.let { "${it.type}: ${it.detail}" }
+                            } else {
+                                downloadProgress.error
+                            }
+                            errorDetail?.takeIf { it.isNotBlank() }?.let { detail ->
                                 Text(
                                     text = detail,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = colors.onErrorContainer.copy(alpha = 0.85f),
-                                    maxLines = 2,
+                                    maxLines = 3,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
                             FilledTonalButton(
-                                onClick = startDownload,
+                                onClick = if (isIntegrityError) startReverify else startDownload,
                                 colors = ButtonDefaults.filledTonalButtonColors(
                                     containerColor = colors.error,
                                     contentColor = colors.onError,
@@ -430,7 +460,11 @@ internal fun Aui2TelemetryStatusCard(
                                     modifier = Modifier.size(18.dp),
                                 )
                                 Spacer(Modifier.width(8.dp))
-                                Text(text = stringResource(R.string.aui2_download_retry))
+                                Text(
+                                    text = stringResource(
+                                        if (isIntegrityError) R.string.aui2_reverify_action else R.string.aui2_download_retry,
+                                    ),
+                                )
                             }
                         }
                     }
@@ -462,6 +496,51 @@ internal fun Aui2TelemetryStatusCard(
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(text = stringResource(R.string.aui2_download_action))
+                        }
+                    }
+                }
+
+                AnimatedVisibility(
+                    visible = intelligenceEnabled && catalogState.verifiedCurrent && !isActiveTransfer && !isError,
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically(),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        val sealNote = stringResource(
+                            if (catalogState.pendingReverification) {
+                                R.string.aui2_verification_update_pending
+                            } else {
+                                R.string.aui2_verification_verified_seal
+                            },
+                        )
+                        Text(
+                            text = sealNote,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        FilledTonalButton(
+                            onClick = startReverify,
+                            enabled = !reverifying && !catalogState.checking,
+                            colors = ButtonDefaults.filledTonalButtonColors(
+                                containerColor = colors.surfaceContainerHighest,
+                                contentColor = colors.onSurface,
+                            ),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Refresh,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(text = stringResource(R.string.aui2_reverify_action))
                         }
                     }
                 }

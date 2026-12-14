@@ -149,9 +149,17 @@ internal object ApprovedRankingStore {
             try {
                 val catalogState = Aui2RuntimeState.refresh(context)
                 log("aui2_verification", "result=${if (catalogState.verifiedCurrent) "verified" else "unavailable"}")
-                installed.value = runCatching { valid(file(context)) }.getOrDefault(false)
+                installed.value = if (catalogState.verifiedCurrent) {
+                    true
+                } else {
+                    runCatching { valid(file(context)) }.getOrDefault(false)
+                }
                 val missingModels = catalogState.summary?.missingModelIds.orEmpty()
-                val missingTokenizer = !Aui2RemoteModelDownloader.isBrainTokenizerReady(context.applicationContext)
+                val missingTokenizer = if (catalogState.verifiedCurrent) {
+                    false
+                } else {
+                    !Aui2RemoteModelDownloader.isBrainTokenizerReady(context.applicationContext)
+                }
                 if (!catalogState.verifiedCurrent) {
                     startup.transition(generation, IntelligenceStartupState.Stage.NOT_INSTALLED)
                     ModelDownloadWorker.enqueue(context.applicationContext)
