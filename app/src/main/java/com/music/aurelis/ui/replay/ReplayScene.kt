@@ -210,25 +210,19 @@ internal class ReplayScene(
             (0.5 - 0.5 * cos(2.0 * PI * time / beatPeriodMs)).toFloat() * BEAT_PULSE_GAIN * beatRamp
         } else 0f
 
-        // Uniform 1:1 logical scaling (360 x 640) so circles, covers, and type never distort
+        // Uniform 1:1 logical scaling (360 x 640) anchored toward the upper safe zone so
+        // Top artworks never drop downward into the bottom Now Playing bar on tall 20:9 screens.
         val scale = minOf(width / 360f, height / 640f)
         val offsetX = (width - 360f * scale) / 2f
-        val offsetY = (height - 640f * scale) / 2f
+        val offsetY = ((height - 640f * scale) * 0.24f).coerceAtLeast(0f)
         val saved = canvas.save()
         canvas.translate(offsetX, offsetY)
         canvas.scale(scale, scale)
 
-        // Draw chapter-specific bold editorial background geometry + lightweight milestone particles
+        // Draw chapter-specific bold editorial background geometry + Liquid Glass light wave
         drawChapterGeometry(canvas, page, time, motion, beatWave, summaryTheme)
-        if (motion && page in setOf(
-                ReplayStoryPage.MINUTES,
-                ReplayStoryPage.SONGS,
-                ReplayStoryPage.AI_PERSONALITY,
-                ReplayStoryPage.DISCOVERIES,
-                ReplayStoryPage.SUMMARY,
-            )
-        ) {
-            drawMilestoneParticles(canvas, time, accent, beatWave)
+        if (motion) {
+            drawLiquidGlassLightWave(canvas, time, accent)
         }
 
         val body = canvas.save()
@@ -265,7 +259,7 @@ internal class ReplayScene(
     ) {
         val scale = minOf(width / 360f, height / 640f)
         val offsetX = (width - 360f * scale) / 2f
-        val offsetY = (height - 640f * scale) / 2f
+        val offsetY = ((height - 640f * scale) * 0.24f).coerceAtLeast(0f)
         val saved = canvas.save()
         canvas.translate(offsetX, offsetY)
         canvas.scale(scale, scale)
@@ -533,11 +527,11 @@ internal class ReplayScene(
             text(layer, lead.title, 22f, 142f, 36f, pureWhite, true, 316f)
         }
 
-        // BPM-reactive tilted portrait with hard shadow + overlapping Acid Lime % badge
+        // Anchored Top Artist portrait with Liquid Glass sheen + overlapping Acid Lime % badge
         val artPulse = 1f
         val ps = c.save()
         c.scale(artPulse, artPulse, 180f, 270f)
-        animatedPosterCover(c, lead.artworkUrl, lead.title, 86f, 174f, 188f, -3.5f, time, 110)
+        animatedPosterCover(c, lead.artworkUrl, lead.title, 86f, 156f, 188f, 0f, time, 110)
         c.restoreToCount(ps)
 
         val sharePct = if (summary.totalMs > 0L) {
@@ -554,8 +548,8 @@ internal class ReplayScene(
                 val shareTxt = context.getString(shareRes, sharePct)
                 val sw = (type.heading(13f, pitchBlack).measureText(shareTxt) + 24f).coerceIn(98f, 220f)
                 val sx = (292f - sw).coerceAtLeast(140f)
-                posterRect(layer, sx, 344f, sx + sw, 378f, 12f, acidLime, pitchBlack, shadowOffset = 4f)
-                text(layer, shareTxt, sx + 12f, 366f, 13f, pitchBlack, true, sw - 24f)
+                posterRect(layer, sx, 326f, sx + sw, 360f, 12f, acidLime, pitchBlack, shadowOffset = 4f)
+                text(layer, shareTxt, sx + 12f, 348f, 13f, pitchBlack, true, sw - 24f)
             }
         }
 
@@ -563,13 +557,13 @@ internal class ReplayScene(
             val listenTxt = formatListening(context, lead.ms)
             val lw = (type.heading(12f, pitchBlack).measureText(listenTxt) + 26f).coerceIn(100f, 260f)
             val lx = (360f - lw) / 2f
-            posterRect(layer, lx, 398f, lx + lw, 428f, 15f, pureWhite, pitchBlack, shadowOffset = 3f)
-            text(layer, listenTxt, lx + 13f, 417.5f, 12f, pitchBlack, true, lw - 26f)
+            posterRect(layer, lx, 380f, lx + lw, 410f, 15f, pureWhite, pitchBlack, shadowOffset = 3f)
+            text(layer, listenTxt, lx + 13f, 399.5f, 12f, pitchBlack, true, lw - 26f)
         }
 
         // #2 to #4 black runner-up pills
         var x = 22f
-        var y = 450f
+        var y = 432f
         artists.drop(1).take(3).forEachIndexed { i, row ->
             val chipText = "#${i + 2}  ${row.title}"
             val w = (type.body(11.5f, pureWhite, true).measureText(chipText) + 24f).coerceIn(64f, 160f)
@@ -599,8 +593,8 @@ internal class ReplayScene(
         songs.forEachIndexed { i, row ->
             enterSlide(c, time, 120 + i * 78) { layer ->
                 val isFirst = i == 0
-                val y = if (isFirst) 172f else 256f + (i - 1) * 70f
-                val cardH = if (isFirst) 74f else 62f
+                val y = if (isFirst) 156f else 238f + (i - 1) * 68f
+                val cardH = if (isFirst) 74f else 60f
                 val fill = if (isFirst) acidLime else withAlpha(pitchBlack, 0xE8)
                 val titleCol = if (isFirst) pitchBlack else pureWhite
                 val subCol = if (isFirst) withAlpha(pitchBlack, 0xBC) else withAlpha(pureWhite, 0xB8)
@@ -666,8 +660,8 @@ internal class ReplayScene(
             val vinylReveal = easeOutCubic(time, 120, 540)
             withLayerAlpha(vinylReveal) {
                 val vinylCx = 216f
-                val vinylCy = 304f
-                val vinylR = 76f + 3f * beatWave
+                val vinylCy = 284f
+                val vinylR = 76f
                 c.save()
                 val spin = if (motion) (time / 24f) % 360f else 30f
                 c.rotate(spin, vinylCx, vinylCy)
@@ -687,7 +681,7 @@ internal class ReplayScene(
                 c.restore()
             }
 
-            animatedPosterCover(c, lead.artworkUrl, lead.title, 46f, 214f, 176f, -2f, time, 120)
+            animatedPosterCover(c, lead.artworkUrl, lead.title, 46f, 194f, 176f, 0f, time, 120)
 
             // Dual high-contrast bottom cards
             enter(c, time, 260, rise = 20f) { layer ->
@@ -901,9 +895,8 @@ internal class ReplayScene(
             posterRect(layer, bx, 72f, bx + w, 98f, 13f, pitchBlack, withAlpha(acidLime, 0x88), shadowOffset = 3f)
             val bp = type.label(9.5f, acidLime, 0.10f).apply { textAlign = Paint.Align.CENTER }
             layer.drawText(badgeText, 180f, 88.5f, bp)
-            // Live AI pulse indicator dot
-            val dotAlpha = if (motion) (140 + 115 * abs(sin(time / 240.0))).toInt().coerceIn(80, 255) else 255
-            layer.drawCircle(bx + w - 13f, 85f, 3.2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = faded(withAlpha(acidLime, dotAlpha)) })
+            // Steady Liquid Glass AI indicator dot (no blinking)
+            layer.drawCircle(bx + w - 13f, 85f, 3.2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = faded(withAlpha(acidLime, 0xE6)) })
         }
 
         // Bold Aura Sonora 3-ring concentric graphic arcs
@@ -942,21 +935,20 @@ internal class ReplayScene(
             c.drawCircle(cx, cy, coreR, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = faded(pureWhite) })
         }
 
-        // Live AI typewriter for archetype title (220ms -> 860ms)
+        // Smooth AI typewriter for archetype title (220ms -> 860ms)
         val titleP = if (motion) ((time - 220L).toFloat() / 640f).coerceIn(0f, 1f) else 1f
         val fullTitle = insights.archetypeTitle
         val shownTitle = if (titleP >= 1f) fullTitle else fullTitle.take((fullTitle.length * titleP).toInt().coerceAtLeast(1))
         val narrativeFull = insights.archetypeNarrative
         val narrP = if (motion) ((time - 1_020L).toFloat() / 3_600f).coerceIn(0f, 1f) else 1f
         val isWriting = motion && narrP < 1f
-        val cursorOn = !motion || ((time / 340L) % 2L == 0L)
 
         enterPop(c, time, 140) { layer ->
             val kickerText = if (isWriting) tr(R.string.replay_ai_writing_kicker) else tr(R.string.replay_ai_archetype_kicker)
             val kp = type.label(9.5f, withAlpha(pureWhite, 0xD2), 0.14f).apply { textAlign = Paint.Align.CENTER }
             layer.drawText(kickerText.uppercase(), 180f, 294f, kp)
             val tp = type.heading(28f, pureWhite).apply { textAlign = Paint.Align.CENTER }
-            val titleDisplay = if (motion && titleP < 1f && cursorOn) "$shownTitle▌" else shownTitle
+            val titleDisplay = shownTitle
             layer.drawText(ellipsised(titleDisplay, tp, 316f), 180f, 329f, tp)
         }
 
@@ -983,7 +975,7 @@ internal class ReplayScene(
             }
         }
 
-        // High-contrast AI Live Synthesis card: streams narrative token-by-token with blinking cursor + neural scanline
+        // High-contrast AI Live Synthesis card: smooth streaming narrative + subtle Liquid Glass wave
         enter(c, time, 320, rise = 18f) { layer ->
             posterRect(layer, 22f, 390f, 338f, 548f, 18f, withAlpha(pitchBlack, 0xF2), pitchBlack, shadowOffset = 5f)
 
@@ -1012,9 +1004,9 @@ internal class ReplayScene(
                 strokeWidth = 1f
             })
 
-            // Streamed AI narrative text with blinking Acid Lime cursor
+            // Streamed AI narrative text without blinking cursor
             val shownChars = if (narrP >= 1f) narrativeFull.length else (narrativeFull.length * narrP).toInt()
-            val typedText = narrativeFull.take(shownChars) + if (isWriting && cursorOn) "▌" else ""
+            val typedText = narrativeFull.take(shownChars)
             if (typedText.isNotEmpty()) {
                 wrapped(layer, typedText, 36f, 442f, 12.2f, pureWhite, false, 288f, 5)
             }
@@ -1180,20 +1172,30 @@ internal class ReplayScene(
         }
     }
 
-    private fun drawMilestoneParticles(c: Canvas, time: Long, accent: Int, beatWave: Float) {
-        val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        for (i in 0 until 14) {
-            val seed = (i * 73 + 19) % 100
-            val x = 18f + (seed / 100f) * 324f + sin(time / 950.0 + i * 1.1).toFloat() * 8f
-            val travel = ((time * (0.018f + (i % 4) * 0.006f) + i * 47f) % 580f)
-            val y = 600f - travel
-            val r = 1.6f + (i % 3) * 0.9f + beatWave * 0.8f
-            // Fade near both ends of the loop so a particle never pops from top to bottom.
-            val edge = minOf(travel, 580f - travel).coerceIn(0f, 60f) / 60f
-            val alpha = ((60 + ((sin(time / 520.0 + i) + 1.0) * 55).toInt()).coerceIn(30, 175) * edge).toInt()
-            p.color = withAlpha(if (i % 2 == 0) accent else pureWhite, alpha)
-            c.drawCircle(x, y, r, p)
+    /**
+     * Smooth diagonal Liquid Glass light wave gliding continuously across the stage.
+     * Replaces flickering particles and blinking effects with a calm specular sheen.
+     */
+    private fun drawLiquidGlassLightWave(c: Canvas, time: Long, accent: Int) {
+        val phase = ((time % 4_800L).toFloat() / 4_800f)
+        val sweepX = -220f + phase * 800f
+        val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            shader = LinearGradient(
+                sweepX - 140f,
+                0f,
+                sweepX + 140f,
+                640f,
+                intArrayOf(
+                    0x00FFFFFF,
+                    withAlpha(pureWhite, 0x16),
+                    withAlpha(accent, 0x18),
+                    0x00FFFFFF,
+                ),
+                floatArrayOf(0f, 0.42f, 0.58f, 1f),
+                Shader.TileMode.CLAMP,
+            )
         }
+        c.drawRect(0f, 0f, 360f, 640f, wavePaint)
     }
 
     private fun drawBrand(canvas: Canvas, page: ReplayStoryPage, time: Long, motion: Boolean) {
@@ -1251,8 +1253,6 @@ internal class ReplayScene(
     ) {
         val enterP = easeOutCubic(time, 0, 380)
         withLayerAlpha(enterP) {
-            val saved = c.save()
-            c.translate(0f, (1f - enterP) * 10f)
             posterRect(c, 16f, 572f, 344f, 624f, 18f, withAlpha(pitchBlack, 0xE6), withAlpha(pureWhite, 0x2E), shadowOffset = 0f)
             cover(c, track.song.thumbnailUrl, track.song.title, 24f, 580f, 36f)
             text(c, track.song.title, 70f, 594f, 12f, pureWhite, true, 218f)
@@ -1265,7 +1265,6 @@ internal class ReplayScene(
                 } else 5f
                 rect(c, 300f + i * 6.5f, 598f - h / 2f, 303.5f + i * 6.5f, 598f + h / 2f, 2f, eqColor)
             }
-            c.restoreToCount(saved)
         }
     }
 
@@ -1325,37 +1324,25 @@ internal class ReplayScene(
     }
     private val reusableRect = RectF()
 
-    /** Editorial Drift-Fade: smooth opacity reveal with a subtle upward settle. */
-    private inline fun enter(c: Canvas, time: Long, delay: Int, rise: Float = 24f, block: (Canvas) -> Unit) {
-        val p = easeOutCubic(time, delay, 560)
+    /** Liquid Glass Crystallize Reveal: smooth opacity reveal with zero vertical jump. */
+    private inline fun enter(c: Canvas, time: Long, delay: Int, @Suppress("UNUSED_PARAMETER") rise: Float = 24f, block: (Canvas) -> Unit) {
+        val p = easeOutCubic(time, delay, 620)
         if (p <= 0.001f) return
-        val saved = c.save()
-        c.translate(0f, (1f - p) * rise * 0.42f)
         withLayerAlpha(p) { block(c) }
-        c.restoreToCount(saved)
     }
 
-    /**
-     * Editorial Float-Fade: replaces the old center-pivot (180, 280) scale pop that
-     * pulled off-center badges toward the middle of the screen.
-     */
+    /** Liquid Glass Soft Focus Reveal: smooth opacity focus with zero bounce or jump. */
     private inline fun enterPop(c: Canvas, time: Long, delay: Int, block: (Canvas) -> Unit) {
-        val p = easeOutCubic(time, delay, 520)
+        val p = easeOutCubic(time, delay, 580)
         if (p <= 0.001f) return
-        val saved = c.save()
-        c.translate(0f, (1f - p) * 10f)
         withLayerAlpha(p) { block(c) }
-        c.restoreToCount(saved)
     }
 
-    /** Editorial Glide-Fade: gentle horizontal settle paired with an opacity fade. */
+    /** Liquid Glass Calm Fade: smooth row reveal with zero horizontal or vertical jump. */
     private inline fun enterSlide(c: Canvas, time: Long, delay: Int, block: (Canvas) -> Unit) {
-        val p = easeOutCubic(time, delay, 480)
+        val p = easeOutCubic(time, delay, 540)
         if (p <= 0.001f) return
-        val saved = c.save()
-        c.translate((1f - p) * -18f, 0f)
         withLayerAlpha(p) { block(c) }
-        c.restoreToCount(saved)
     }
 
     private fun eyebrow(c: Canvas, value: String, x: Float, y: Float, color: Int) {
@@ -1476,25 +1463,37 @@ internal class ReplayScene(
         rotation: Float,
         time: Long,
         delay: Int,
-        borderColor: Int = pitchBlack,
+        borderColor: Int = withAlpha(pureWhite, 0x55),
     ) {
-        val e = easeOutCubic(time, delay, 540)
+        val e = easeOutCubic(time, delay, 620)
         if (e <= 0.001f) return
-        // Sway fades in with the entrance so it never kicks in abruptly.
-        val sway = sin((time - delay).coerceAtLeast(0L) / 1_100.0).toFloat() * e
         withLayerAlpha(e) {
             val saved = c.save()
-            c.translate(0f, (1f - e) * 10f + sway * 2f)
-            c.rotate(rotation + (1f - e) * -2.5f + sway * 0.8f, x + size / 2f, y + size / 2f)
-            val scale = 0.95f + 0.05f * e
-            c.scale(scale, scale, x + size / 2f, y + size / 2f)
-            val radius = size * 0.11f
-            // Neo-poster hard shadow + crisp border
-            reusableRect.set(x + 5f, y + 5f, x + size + 5f, y + size + 5f)
-            reusableShadowPaint.color = faded(withAlpha(pitchBlack, 0xD8))
+            if (rotation != 0f) {
+                c.rotate(rotation, x + size / 2f, y + size / 2f)
+            }
+            val radius = size * 0.12f
+            // Soft elevated Liquid Glass shadow (anchored strictly at x, y — zero downward drop)
+            reusableRect.set(x + 2f, y + 4f, x + size + 2f, y + size + 4f)
+            reusableShadowPaint.color = faded(withAlpha(pitchBlack, 0x8A))
             c.drawRoundRect(reusableRect, radius, radius, reusableShadowPaint)
             cover(c, url, fallback, x, y, size)
+            // Liquid Glass specular light wave gliding across the artwork surface
+            val sheenPhase = ((time - delay).coerceAtLeast(0L) % 3_600L).toFloat() / 3_600f
+            val sheenX = x - size + sheenPhase * (size * 3f)
+            val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                shader = LinearGradient(
+                    sheenX,
+                    y,
+                    sheenX + size * 0.65f,
+                    y + size,
+                    intArrayOf(0x00FFFFFF, faded(withAlpha(pureWhite, 0x36)), 0x00FFFFFF),
+                    floatArrayOf(0f, 0.5f, 1f),
+                    Shader.TileMode.CLAMP,
+                )
+            }
             reusableRect.set(x, y, x + size, y + size)
+            c.drawRoundRect(reusableRect, radius, radius, sheenPaint)
             reusableCoverBorderPaint.color = faded(borderColor)
             c.drawRoundRect(reusableRect, radius, radius, reusableCoverBorderPaint)
             c.restoreToCount(saved)
