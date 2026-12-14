@@ -99,10 +99,9 @@ object ListeningRecorder {
 
         val length = durationMs.takeIf { it > 0 } ?: song.durationMillis()
         val threshold = if (length > 0) {
-            val floor = min((length * 3L) / 4L, PLAY_FLOOR_MS).coerceAtLeast(10_000L)
-            min(length / 2, PLAY_CEILING_MS).coerceAtLeast(floor)
+            min((length * 3L) / 4L, PLAY_TARGET_MS).coerceAtLeast(PLAY_FLOOR_MS)
         } else {
-            PLAY_FLOOR_MS
+            PLAY_TARGET_MS
         }
         val counts = !playCounted && playedThisTrack >= threshold
         if (counts) playCounted = true
@@ -144,7 +143,9 @@ object ListeningRecorder {
 
         ListeningStats.record(enriched(song), step, counts)
 
-        if (++samplesSinceFlush >= FLUSH_EVERY) {
+        // Persist immediately when a play crosses the 15-25s threshold so offline
+        // listening is never lost even if the process exits right after.
+        if (counts || ++samplesSinceFlush >= FLUSH_EVERY) {
             samplesSinceFlush = 0
             ListeningStats.flush()
         }
@@ -260,11 +261,11 @@ object ListeningRecorder {
      */
     private const val MAX_STEP_MS = 8_000L
 
-    /** Under half a minute is not a listen, however it ended. */
-    private const val PLAY_FLOOR_MS = 30_000L
+    /** Minimum real listening floor for short tracks (15 seconds). */
+    private const val PLAY_FLOOR_MS = 15_000L
 
-    /** Past four minutes, half a track is more listening than anyone disputes. */
-    private const val PLAY_CEILING_MS = 4 * 60 * 1000L
+    /** Standard real-play threshold (25 seconds, within the 15-30s Replay window). */
+    private const val PLAY_TARGET_MS = 25_000L
 
     /** Six ticks — about half a minute of listening between disk writes. */
     private const val FLUSH_EVERY = 6
