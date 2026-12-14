@@ -291,4 +291,5 @@
     <string name="queue_selected_count">%1$d dipilih</string>
     <string name="queue_undo">Urungkan</string>
     <string name="daily_favorites_mix">Mix favorit</string>
+    <string name="top_result">Hasil teratas</string>
 </resources>
