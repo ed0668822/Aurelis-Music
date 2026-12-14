@@ -583,14 +583,39 @@ class SettingsNavigationInstrumentedTest {
     private fun clickSwitchScrolling(label: String, expected: Boolean) {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         searchStudioContent(label, "switch with checked=$expected") { container ->
-            val node = findClickable(container, label)
+            val initialNode = findClickable(container, label)
+            if (initialNode != null && initialNode.isCheckable && initialNode.isChecked != expected) {
+                return@searchStudioContent true
+            }
+            if (!isComfortablyVisible(container, initialNode) || initialNode == null || !initialNode.isCheckable || initialNode.isChecked != expected) {
+                return@searchStudioContent false
+            }
+            // Wait briefly if AnimatedVisibility or scroll settling is still shifting the row.
+            val initialBounds = Rect().also { initialNode.getBoundsInScreen(it) }
+            SystemClock.sleep(100L)
+            val settledContainer = findTagged(automation.rootInActiveWindow, "aurelis_studio_scroll") ?: container
+            val node = findClickable(settledContainer, label)
             if (node != null && node.isCheckable && node.isChecked != expected) {
                 return@searchStudioContent true
             }
-            if (!isComfortablyVisible(container, node) || node == null || !node.isCheckable || node.isChecked != expected) {
+            if (node == null || !node.isCheckable || !isComfortablyVisible(settledContainer, node)) {
                 return@searchStudioContent false
             }
-            node.performAction(AccessibilityNodeInfo.ACTION_CLICK)
+            val settledBounds = Rect().also { node.getBoundsInScreen(it) }
+            if (kotlin.math.abs(settledBounds.top - initialBounds.top) > 6) {
+                SystemClock.sleep(160L)
+            }
+            val clickNode = findClickable(
+                findTagged(automation.rootInActiveWindow, "aurelis_studio_scroll"),
+                label,
+            ) ?: return@searchStudioContent false
+            if (clickNode.isCheckable && clickNode.isChecked != expected) {
+                return@searchStudioContent true
+            }
+            if (!clickNode.isCheckable || !isComfortablyVisible(findTagged(automation.rootInActiveWindow, "aurelis_studio_scroll"), clickNode)) {
+                return@searchStudioContent false
+            }
+            clickNode.performAction(AccessibilityNodeInfo.ACTION_CLICK)
             val a11yWait = SystemClock.uptimeMillis() + 350L
             while (SystemClock.uptimeMillis() < a11yWait) {
                 val refreshed = findClickable(automation.rootInActiveWindow, label)
@@ -634,18 +659,59 @@ class SettingsNavigationInstrumentedTest {
         searchStudioContent(label, "text") { root -> hasText(root, label) }
     }
 
-    // Use the actual accessibility scroll action on the intended container.
+    // Use controlled viewport scrolling on the intended container.
     // Global Compose/Espresso idleness is not a prerequisite: animated glass
     // and live resource telemetry may keep the recomposer active.
     private fun searchStudioContent(
         label: String, kind: String, match: (AccessibilityNodeInfo?) -> Boolean,
     ) = searchContent("aurelis_studio_scroll", label, kind, match)
 
+    private fun scrollFingerprint(node: AccessibilityNodeInfo?): List<String> {
+        if (node == null || !node.isVisibleToUser) return emptyList()
+        val out = ArrayList<String>(40)
+        val rect = Rect()
+        fun visit(current: AccessibilityNodeInfo?) {
+            if (current == null || !current.isVisibleToUser || out.size >= 40) return
+            val text = current.text?.toString() ?: current.contentDescription?.toString()
+            if (!text.isNullOrBlank()) {
+                current.getBoundsInScreen(rect)
+                if (!rect.isEmpty) {
+                    out += "$text@${rect.top / 16}"
+                }
+            }
+            for (index in 0 until current.childCount) {
+                if (out.size >= 40) return
+                visit(current.getChild(index))
+            }
+        }
+        visit(node)
+        return out
+    }
+
+    private fun directionTowardTarget(
+        container: AccessibilityNodeInfo?,
+        label: String,
+    ): Boolean? {
+        if (container == null) return null
+        val target = findClickable(container, label) ?: findTextNode(container, label) ?: return null
+        val containerBounds = Rect()
+        val targetBounds = Rect()
+        container.getBoundsInScreen(containerBounds)
+        target.getBoundsInScreen(targetBounds)
+        if (containerBounds.isEmpty || targetBounds.isEmpty) return null
+        val margin = minOf(18f, containerBounds.height() * 0.1f)
+        return when {
+            targetBounds.exactCenterY() > containerBounds.bottom - margin -> true
+            targetBounds.exactCenterY() < containerBounds.top + margin -> false
+            else -> null
+        }
+    }
+
     private fun searchContent(
         tag: String, label: String, kind: String, match: (AccessibilityNodeInfo?) -> Boolean,
     ) {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val deadline = SystemClock.uptimeMillis() + 25_000L
+        val deadline = SystemClock.uptimeMillis() + 30_000L
         var forward = true
         var unchangedSteps = 0
         var settledInitial = false
@@ -659,32 +725,38 @@ class SettingsNavigationInstrumentedTest {
                     SystemClock.sleep(180L)
                     if (match(findTagged(automation.rootInActiveWindow, tag))) return
                 }
-                val beforeLabels = screenLabels(container)
+                // If the target is already in the Compose accessibility tree near an edge,
+                // steer directly toward it instead of oscillating past the page boundary.
+                directionTowardTarget(container, label)?.let { desired ->
+                    if (desired != forward) {
+                        forward = desired
+                        unchangedSteps = 0
+                    }
+                }
+                val beforeFingerprint = scrollFingerprint(container)
+                // Prefer incremental viewport swipes (~40% height) over full-page
+                // ACTION_SCROLL_FORWARD jumps so rows near page seams are never overshot.
+                val movedByGesture = swipeScroll(container, forward)
+                SystemClock.sleep(220L)
+                val afterGesture = findTagged(automation.rootInActiveWindow, tag)
+                if (match(afterGesture)) return
+                if (scrollFingerprint(afterGesture) != beforeFingerprint) {
+                    unchangedSteps = 0
+                    continue
+                }
                 val action = if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
-                val scroller = findScrollContainer(container, action)
+                val scroller = findScrollContainer(afterGesture ?: container, action)
                 val movedByAccessibility = scroller?.performAction(action) == true
                 if (movedByAccessibility) {
-                    SystemClock.sleep(200L)
+                    SystemClock.sleep(220L)
                     val afterA11y = findTagged(automation.rootInActiveWindow, tag)
                     if (match(afterA11y)) return
-                    if (screenLabels(afterA11y) != beforeLabels) {
+                    if (scrollFingerprint(afterA11y) != beforeFingerprint) {
                         unchangedSteps = 0
                         continue
                     }
                 }
-                // Supplement the semantic action with a directional viewport swipe:
-                // some Compose versions report the action as handled without
-                // moving the scroll position.
-                // Swipe the tagged viewport itself. A nested accessibility scroll
-                // node can report a handled action without moving the Compose scroll state.
-                val movedByGesture = swipeScroll(container, forward)
-                SystemClock.sleep(250L)
-                val afterGesture = findTagged(automation.rootInActiveWindow, tag)
-                if (match(afterGesture)) return
-                val changed = screenLabels(afterGesture) != beforeLabels
-                if (changed) {
-                    unchangedSteps = 0
-                } else if ((!movedByAccessibility && !movedByGesture) || ++unchangedSteps >= 2) {
+                if ((!movedByGesture && !movedByAccessibility) || ++unchangedSteps >= 2) {
                     unchangedSteps = 0
                     if (!forward) {
                         forward = true
