@@ -14,10 +14,12 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -500,11 +502,8 @@ internal fun Aui2TelemetryStatusCard(
                     }
                 }
 
-                AnimatedVisibility(
-                    visible = intelligenceEnabled && catalogState.verifiedCurrent && !isActiveTransfer && !isError,
-                    enter = fadeIn() + expandVertically(),
-                    exit = fadeOut() + shrinkVertically(),
-                ) {
+                val showVerifiedSealRow = intelligenceEnabled && catalogState.verifiedCurrent && !isActiveTransfer && !isError
+                val verifiedSealRow: @Composable () -> Unit = {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -525,23 +524,39 @@ internal fun Aui2TelemetryStatusCard(
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
-                        Spacer(Modifier.width(10.dp))
+                        Spacer(Modifier.width(8.dp))
                         FilledTonalButton(
                             onClick = startReverify,
                             enabled = !reverifying && !catalogState.checking,
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                             colors = ButtonDefaults.filledTonalButtonColors(
                                 containerColor = colors.surfaceContainerHighest,
                                 contentColor = colors.onSurface,
                             ),
+                            modifier = Modifier.heightIn(min = 32.dp),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Refresh,
                                 contentDescription = null,
-                                modifier = Modifier.size(16.dp),
+                                modifier = Modifier.size(15.dp),
                             )
-                            Spacer(Modifier.width(6.dp))
-                            Text(text = stringResource(R.string.aui2_reverify_action))
+                            Spacer(Modifier.width(5.dp))
+                            Text(
+                                text = stringResource(R.string.aui2_reverify_action),
+                                style = MaterialTheme.typography.labelMedium,
+                            )
                         }
+                    }
+                }
+                if (reduceMotion) {
+                    if (showVerifiedSealRow) verifiedSealRow()
+                } else {
+                    AnimatedVisibility(
+                        visible = showVerifiedSealRow,
+                        enter = fadeIn() + expandVertically(),
+                        exit = fadeOut() + shrinkVertically(),
+                    ) {
+                        verifiedSealRow()
                     }
                 }
 
