@@ -105,6 +105,7 @@ import com.music.aurelis.ui.theme.AurelisSuccessGreen
 import com.music.aurelis.ui.theme.AurelisWarningAmber
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.music.aurelis.ui.components.LocalReducedMotion
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -609,16 +610,21 @@ private fun CodeCell(
         } else if (active) {
             // A caret, and only in the empty cell being typed into — once there
             // is a character to show, the character already answers "where am I".
-            val blink = rememberInfiniteTransition(label = "party code caret")
-            val alpha by blink.animateFloat(
-                initialValue = 1f,
-                targetValue = 0f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(durationMillis = 600, easing = LinearEasing),
-                    repeatMode = RepeatMode.Reverse,
-                ),
-                label = "party code caret alpha",
-            )
+            val reducedMotion = LocalReducedMotion.current
+            val alpha = if (reducedMotion) {
+                1f
+            } else {
+                val blink = rememberInfiniteTransition(label = "party code caret")
+                blink.animateFloat(
+                    initialValue = 1f,
+                    targetValue = 0f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(durationMillis = 600, easing = LinearEasing),
+                        repeatMode = RepeatMode.Reverse,
+                    ),
+                    label = "party code caret alpha",
+                ).value
+            }
             Box(
                 Modifier
                     .size(width = 2.dp, height = 22.dp)
