@@ -121,7 +121,8 @@ fun ReplayScreen(
         state.period == ReplayPeriod.ALL_TIME
     val scope = rememberCoroutineScope()
     val leadArtwork = summary?.songs?.firstOrNull()?.song?.thumbnailUrl
-    val palette = rememberArtworkColors(leadArtwork)
+    var activeArtworkUrl by remember(state.period, leadArtwork) { mutableStateOf(leadArtwork) }
+    val palette = rememberArtworkColors(activeArtworkUrl ?: leadArtwork)
     val topSongs = stringResource(R.string.top_songs)
     val topArtists = stringResource(R.string.top_artists)
     val topAlbums = stringResource(R.string.top_albums)
@@ -140,7 +141,7 @@ fun ReplayScreen(
     }
 
     Box(modifier.fillMaxSize()) {
-        MeshGradientBackground(palette = palette, trackKey = leadArtwork, animated = true)
+        MeshGradientBackground(palette = palette, trackKey = activeArtworkUrl ?: leadArtwork, animated = true)
         val dark = isDarkMode()
         Box(
             Modifier
@@ -197,9 +198,12 @@ fun ReplayScreen(
                             val annual = summary.periodHighlights(periodLabel = periodHeader)
                             val durationEquivalent = formatDurationEquivalent(context, summary.totalMs)
                             AnnualReplayBento(
+                                period = state.period,
                                 headerLabel = periodHeader,
                                 durationEquivalent = durationEquivalent,
                                 annual = annual,
+                                distinctArtists = summary.distinctArtists,
+                                leadArtworkUrl = leadArtwork,
                                 dark = dark,
                                 onOpenStory = { onOpenStory(ReplayStoryPage.INTRO) },
                                 onPlayLocal = onPlaySong,
@@ -212,7 +216,10 @@ fun ReplayScreen(
                         rows = summary.songRows(CHART_LENGTH),
                         dark = dark,
                         onClick = { index ->
-                            summary.songs.getOrNull(index)?.let { onPlaySong(it.song) }
+                            summary.songs.getOrNull(index)?.let { entry ->
+                                activeArtworkUrl = entry.song.thumbnailUrl ?: activeArtworkUrl
+                                onPlaySong(entry.song)
+                            }
                         },
                     )
                     chart(
@@ -223,6 +230,7 @@ fun ReplayScreen(
                         circular = true,
                         onClick = { index ->
                             val artist = summary.artists.getOrNull(index) ?: return@chart
+                            activeArtworkUrl = artist.artworkUrl ?: activeArtworkUrl
                             onOpenArtist(artist.browseId, artist.title)
                         },
                     )
@@ -233,6 +241,7 @@ fun ReplayScreen(
                         dark = dark,
                         onClick = { index ->
                             val album = summary.albums.getOrNull(index) ?: return@chart
+                            activeArtworkUrl = album.artworkUrl ?: activeArtworkUrl
                             onOpenAlbum(album.browseId, album.title, album.subtitle, album.artworkUrl)
                         },
                     )
@@ -407,20 +416,34 @@ private fun YearSelectorRow(
     }
 }
 
+private val CORE_REPLAY_PERIODS = listOf(
+    ReplayPeriod.THIS_MONTH,
+    ReplayPeriod.THIS_YEAR,
+    ReplayPeriod.ALL_TIME,
+)
+
 @Composable
 private fun PeriodPicker(selected: ReplayPeriod, onSelect: (ReplayPeriod) -> Unit, dark: Boolean) {
     val context = LocalContext.current
     val haptics = rememberHaptics()
     val textColor = if (dark) Color.White else Color.Black
+    val pickerShape = RoundedCornerShape(999.dp)
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(textColor.copy(alpha = 0.10f))
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+            .clip(pickerShape)
+            .background(textColor.copy(alpha = if (dark) 0.11f else 0.08f))
+            .border(
+                width = 1.dp,
+                brush = Brush.verticalGradient(
+                    listOf(textColor.copy(alpha = 0.24f), textColor.copy(alpha = 0.06f)),
+                ),
+                shape = pickerShape,
+            )
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        ReplayPeriod.entries.forEach { period ->
+        CORE_REPLAY_PERIODS.forEach { period ->
             val active = period == selected
             val background by animateColorAsState(
                 if (active) textColor.copy(alpha = 0.92f) else Color.Transparent,
@@ -437,7 +460,7 @@ private fun PeriodPicker(selected: ReplayPeriod, onSelect: (ReplayPeriod) -> Uni
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(RoundedCornerShape(999.dp))
                     .background(background)
                     .clickable {
                         if (!active) haptics.play(Haptic.SnapDetent)
@@ -776,31 +799,69 @@ private fun EmptyReplay(period: ReplayPeriod, dark: Boolean) {
 
 @Composable
 private fun AnnualReplayBento(
+    period: ReplayPeriod,
     headerLabel: String,
     durationEquivalent: String?,
     annual: AnnualReplayHighlights,
+    distinctArtists: Int,
+    leadArtworkUrl: String?,
     dark: Boolean,
     onOpenStory: () -> Unit,
     onPlayLocal: (Song) -> Unit,
 ) {
     val haptics = rememberHaptics()
     val textColor = if (dark) Color.White else Color.Black
-    val cardBg = textColor.copy(alpha = if (dark) 0.085f else 0.06f)
-    val tileBg = textColor.copy(alpha = if (dark) 0.08f else 0.055f)
+
+    // Distinct Liquid Glass visual identity for each of the 3 Replay versions
+    val periodAccent = when (period) {
+        ReplayPeriod.THIS_MONTH -> Color(0xFF38BDF8) // Editorial Capsule Cyan
+        ReplayPeriod.ALL_TIME -> Color(0xFFFBBF24)   // Hall of Fame Gold
+        else -> AccentRed                             // Annual Magazine Crimson
+    }
+    val cardBrush = when (period) {
+        ReplayPeriod.THIS_MONTH -> Brush.linearGradient(
+            listOf(
+                Color(0xFF0EA5E9).copy(alpha = if (dark) 0.22f else 0.14f),
+                Color(0xFF4F46E5).copy(alpha = if (dark) 0.14f else 0.08f),
+                textColor.copy(alpha = if (dark) 0.06f else 0.04f),
+            ),
+        )
+        ReplayPeriod.ALL_TIME -> Brush.linearGradient(
+            listOf(
+                Color(0xFFD97706).copy(alpha = if (dark) 0.24f else 0.14f),
+                Color(0xFF9333EA).copy(alpha = if (dark) 0.14f else 0.08f),
+                textColor.copy(alpha = if (dark) 0.06f else 0.04f),
+            ),
+        )
+        else -> Brush.linearGradient(
+            listOf(
+                AccentRed.copy(alpha = if (dark) 0.22f else 0.12f),
+                Color(0xFF7C3AED).copy(alpha = if (dark) 0.14f else 0.08f),
+                textColor.copy(alpha = if (dark) 0.06f else 0.04f),
+            ),
+        )
+    }
+    val tileBg = textColor.copy(alpha = if (dark) 0.09f else 0.055f)
     val borderBrush = Brush.verticalGradient(
-        listOf(textColor.copy(alpha = 0.22f), textColor.copy(alpha = 0.05f)),
+        listOf(periodAccent.copy(alpha = 0.42f), textColor.copy(alpha = 0.08f)),
     )
-    val reveal = remember(headerLabel, annual.minutes) { Animatable(0f) }
-    LaunchedEffect(headerLabel, annual.minutes) {
+    val cardShape = when (period) {
+        ReplayPeriod.THIS_MONTH -> RoundedCornerShape(28.dp)
+        ReplayPeriod.ALL_TIME -> RoundedCornerShape(20.dp)
+        else -> RoundedCornerShape(24.dp)
+    }
+
+    val reveal = remember(period, headerLabel, annual.minutes) { Animatable(0f) }
+    LaunchedEffect(period, headerLabel, annual.minutes) {
         reveal.snapTo(0f)
-        reveal.animateTo(1f, tween(780, easing = FastOutSlowInEasing))
+        reveal.animateTo(1f, tween(680, easing = FastOutSlowInEasing))
     }
     val ctaInteraction = remember { MutableInteractionSource() }
     val ctaPressed by ctaInteraction.collectIsPressedAsState()
     val ctaScale by animateFloatAsState(
         targetValue = if (ctaPressed) 0.96f else 1f,
         animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
+            dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMedium,
         ),
         label = "annualCtaScale",
@@ -811,13 +872,12 @@ private fun AnnualReplayBento(
             .fillMaxWidth()
             .padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 10.dp)
             .graphicsLayer {
-                val t = reveal.value
-                alpha = 0.35f + 0.65f * t
-                translationY = (1f - t) * 24f
+                // Smooth Liquid Glass opacity crystallization with zero vertical jump
+                alpha = 0.25f + 0.75f * reveal.value
             }
-            .clip(RoundedCornerShape(22.dp))
-            .background(cardBg)
-            .border(1.dp, borderBrush, RoundedCornerShape(22.dp))
+            .clip(cardShape)
+            .background(cardBrush)
+            .border(1.dp, borderBrush, cardShape)
             .padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -826,18 +886,44 @@ private fun AnnualReplayBento(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = headerLabel.uppercase(),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.W800,
-                letterSpacing = 1.2.sp,
-                color = AccentRed,
-            )
-            Text(
-                text = stringResource(R.string.replay_annual_unique_songs, annual.uniqueSongs),
-                style = MaterialTheme.typography.labelSmall,
-                color = textColor.copy(alpha = 0.65f),
-            )
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = headerLabel.uppercase(),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.W800,
+                    letterSpacing = 1.2.sp,
+                    color = periodAccent,
+                )
+                Text(
+                    text = stringResource(R.string.replay_annual_unique_songs, annual.uniqueSongs),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = textColor.copy(alpha = 0.65f),
+                )
+            }
+            if (leadArtworkUrl != null) {
+                AsyncImage(
+                    model = leadArtworkUrl.artworkAt(ROW_ART_PX),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(48.dp)
+                        .clip(if (period == ReplayPeriod.ALL_TIME) CircleShape else RoundedCornerShape(14.dp))
+                        .border(
+                            1.dp,
+                            periodAccent.copy(alpha = 0.45f),
+                            if (period == ReplayPeriod.ALL_TIME) CircleShape else RoundedCornerShape(14.dp),
+                        ),
+                )
+            }
+        }
+        if (period == ReplayPeriod.ALL_TIME && distinctArtists > 0) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                StatTile(stringResource(R.string.songs), annual.uniqueSongs.toString(), dark, Modifier.weight(1f))
+                StatTile(stringResource(R.string.artists), distinctArtists.toString(), dark, Modifier.weight(1f))
+            }
         }
 
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -858,7 +944,7 @@ private fun AnnualReplayBento(
                     text = durationEquivalent,
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.W600,
-                    color = AccentRed.copy(alpha = 0.92f),
+                    color = periodAccent.copy(alpha = 0.92f),
                 )
             }
         }
@@ -905,7 +991,6 @@ private fun AnnualReplayBento(
                     .graphicsLayer {
                         val t = ((reveal.value - rowIdx * 0.14f) / 0.86f).coerceIn(0f, 1f)
                         alpha = t
-                        translationY = (1f - t) * 14f
                     },
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -979,7 +1064,7 @@ private fun AnnualReplayBento(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(AccentRed.copy(alpha = 0.18f))
+                    .background(periodAccent.copy(alpha = 0.18f))
                     .clickable {
                         haptics.play(Haptic.Resume)
                         onPlayLocal(highlight)
