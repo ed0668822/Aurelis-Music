@@ -82,6 +82,7 @@ import com.music.aurelis.ui.components.thumbnailBorder
 import com.music.aurelis.ui.icons.AurelisIcons
 import java.util.Locale
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.interaction.MutableInteractionSource
 
 /**
  * Where a track goes: one of the account's playlists, or a new one.
@@ -493,17 +494,26 @@ private fun NewPlaylistForm(
             if (name.isNotEmpty()) {
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
-                        .clip(CircleShape)
-                        .clickable { name = "" },
+                        .size(44.dp)
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) { name = "" },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        Icons.Rounded.Close,
-                        contentDescription = stringResource(R.string.clear_name),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(18.dp),
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(28.dp)
+                            .clip(CircleShape),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Rounded.Close,
+                            contentDescription = stringResource(R.string.clear_name),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
                 }
             }
         }
@@ -544,7 +554,7 @@ internal fun RenamePlaylistForm(
     onRename: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var name by remember { mutableStateOf(playlist.title) }
+    var name by remember(playlist.playlistId) { mutableStateOf(playlist.title) }
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
 
