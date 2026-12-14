@@ -277,22 +277,26 @@ internal fun ExecutiveStatusPill(
     reduceMotion: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val ringScale = if (pulse && !reduceMotion) {
-        rememberInfiniteTransition(label = "exec status pulse").animateFloat(
+    val ringScale: Float
+    val ringAlpha: Float
+    if (pulse && !reduceMotion) {
+        val statusTransition = rememberInfiniteTransition(label = "exec status pulse")
+        ringScale = statusTransition.animateFloat(
             initialValue = 1f,
             targetValue = 2.1f,
             animationSpec = infiniteRepeatable(tween(1400, easing = FastOutSlowInEasing), RepeatMode.Restart),
             label = "ring scale",
         ).value
-    } else 1f
-    val ringAlpha = if (pulse && !reduceMotion) {
-        rememberInfiniteTransition(label = "exec status alpha").animateFloat(
+        ringAlpha = statusTransition.animateFloat(
             initialValue = 0.55f,
             targetValue = 0f,
             animationSpec = infiniteRepeatable(tween(1400, easing = LinearEasing), RepeatMode.Restart),
             label = "ring alpha",
         ).value
-    } else 0f
+    } else {
+        ringScale = 1f
+        ringAlpha = 0f
+    }
 
     Row(
         modifier
@@ -451,8 +455,11 @@ internal fun ExecutiveHowItWorksFlow(
     val colors = MaterialTheme.colorScheme
     val animateFlow = enabled && !reduceMotion
 
-    val flowPhase = if (animateFlow) {
-        rememberInfiniteTransition(label = "how it works rail").animateFloat(
+    val flowPhase: Float
+    val eqPhase: Float
+    if (animateFlow) {
+        val flowTransition = rememberInfiniteTransition(label = "how it works flow")
+        flowPhase = flowTransition.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
@@ -461,10 +468,7 @@ internal fun ExecutiveHowItWorksFlow(
             ),
             label = "rail pulse phase",
         ).value
-    } else 0f
-
-    val eqPhase = if (animateFlow) {
-        rememberInfiniteTransition(label = "how it works eq").animateFloat(
+        eqPhase = flowTransition.animateFloat(
             initialValue = 0f,
             targetValue = (2.0 * PI).toFloat(),
             animationSpec = infiniteRepeatable(
@@ -473,7 +477,10 @@ internal fun ExecutiveHowItWorksFlow(
             ),
             label = "audio eq phase",
         ).value
-    } else 0f
+    } else {
+        flowPhase = 0f
+        eqPhase = 0f
+    }
 
     val nodeColors = listOf(exec.accent, exec.violet, exec.secondary, exec.ok)
     val nodeIcons = listOf(null, Icons.Rounded.AutoAwesome, Icons.Rounded.Tune, Icons.Rounded.PlaylistPlay)
