@@ -573,4 +573,39 @@ internal object IntelligenceMemory {
         mutableDiagnostics.value = IntelligenceDiagnostics(storageError = !ok)
         return ok
     }
+
+    /**
+     * Portable JSON snapshot of learned taste weights for encrypted backups.
+     * Contains only compact per-track affinity signals (never ONNX model files).
+     */
+    @Synchronized
+    fun exportRawJson(): String? {
+        val tracks = mutableSnapshot.value.tracks
+        if (tracks.isEmpty()) return null
+        return runCatching { json.encodeToString(tracks) }.getOrNull()
+    }
+
+    /** Restores learned taste weights from a validated encrypted backup snapshot. */
+    @Synchronized
+    fun importRawJson(context: Context, rawJson: String?) {
+        if (rawJson.isNullOrBlank()) return
+        val decoded = runCatching {
+            json.decodeFromString<Map<String, LearnedTrack>>(rawJson)
+        }.getOrNull() ?: return
+        val bounded = decoded.entries
+            .sortedByDescending { it.value.last }
+            .take(MAX_TRACKS)
+            .associate { it.toPair() }
+        val store = prefs ?: context.applicationContext
+            .getSharedPreferences("aurelis_intelligence_memory_v1", Context.MODE_PRIVATE)
+            .also { prefs = it }
+        val editor = store.edit().clear()
+        bounded.forEach { (key, track) -> editor.putString(key, json.encodeToString(track)) }
+        val saved = editor.commit()
+        clearedForAccountKey = null
+        mutablePreparedProfile.value = null
+        val old = mutableSnapshot.value
+        mutableSnapshot.value = IntelligenceSnapshot(bounded, old.revision + 1, old.resetEpoch + 1)
+        mutableDiagnostics.value = IntelligenceDiagnostics(storageError = !saved)
+    }
 }
