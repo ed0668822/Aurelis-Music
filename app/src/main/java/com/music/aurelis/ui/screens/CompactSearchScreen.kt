@@ -101,6 +101,7 @@ import com.music.aurelis.ui.components.CompactSkeletonRow
 import com.music.aurelis.ui.components.CompactSpacing
 import com.music.aurelis.ui.components.CompactTrackRow
 import com.music.aurelis.ui.theme.AccentRed
+import androidx.compose.foundation.interaction.MutableInteractionSource
 
 private data class FallbackCategorySpec(
     val labelRes: Int,
@@ -325,19 +326,28 @@ fun CompactSearchScreen(
                     if (query.isNotEmpty()) {
                         Box(
                             modifier = Modifier
-                                .size(28.dp)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f))
-                                .clickable { onQueryChange("") }
+                                .size(44.dp)
+                                .clickable(
+                                    interactionSource = remember { MutableInteractionSource() },
+                                    indication = null,
+                                ) { onQueryChange("") }
                                 .testTag("compact_search_clear_button"),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Close,
-                                contentDescription = stringResource(R.string.clear_search),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp),
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Close,
+                                    contentDescription = stringResource(R.string.clear_search),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
                         }
                     }
                 }
@@ -511,14 +521,20 @@ fun CompactSearchScreen(
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
-                                    Icon(
-                                        imageVector = Icons.Rounded.Close,
-                                        contentDescription = stringResource(R.string.recent_search_remove, term),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    Box(
                                         modifier = Modifier
-                                            .size(16.dp)
+                                            .size(36.dp)
+                                            .clip(CircleShape)
                                             .clickable { SearchHistory.removeLocalQuery(term) },
-                                    )
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Close,
+                                            contentDescription = stringResource(R.string.recent_search_remove, term),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -668,14 +684,20 @@ fun CompactSearchScreen(
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
-                                    Icon(
-                                        imageVector = Icons.Rounded.Close,
-                                        contentDescription = stringResource(R.string.recent_search_remove, entity.title),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    Box(
                                         modifier = Modifier
-                                            .size(16.dp)
+                                            .size(36.dp)
+                                            .clip(CircleShape)
                                             .clickable { onHistoryRemove(entity) },
-                                    )
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Close,
+                                            contentDescription = stringResource(R.string.recent_search_remove, entity.title),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    }
                                 }
                             }
                         }
