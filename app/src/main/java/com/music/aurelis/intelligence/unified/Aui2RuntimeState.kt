@@ -61,6 +61,9 @@ internal object Aui2RuntimeState {
         val encoderFile: File? = null,
         val failure: Failure? = null,
         val syncedWithVercel: Boolean = false,
+        val verifiedAtMs: Long? = null,
+        val verifiedReleaseTag: String? = null,
+        val pendingReverification: Boolean = false,
     )
 
     data class OnnxState(
@@ -95,7 +98,14 @@ internal object Aui2RuntimeState {
     private var readinessJob: Job? = null
 
     @Volatile
+    private var pendingReverifyJob: Job? = null
+
+    @Volatile
     private var appContext: Context? = null
+
+    fun clearVerificationCache() {
+        _catalogState.value = CatalogState()
+    }
 
     fun onPlaybackChanged(urgent: Boolean, context: Context? = null) {
         context?.applicationContext?.let { appContext = it }
@@ -160,76 +170,150 @@ internal object Aui2RuntimeState {
                 failure = Failure("Arm32Unsupported", "Aurelis Intelligence requires 64-bit (arm64-v8a)"),
             ).also { _catalogState.value = it }
         }
-        val current = _catalogState.value
-        if (!verifyAgain && current.verifiedCurrent && current.summary != null && current.summary.verifiedCount > 0) {
-            return current
-        }
         val app = context.applicationContext
         appContext = app
+        val current = _catalogState.value
+
+        // Zero remote verification when Aurelis Intelligence is disabled; AutoMix operates
+        // directly on its two bundled ONNX assets without contacting Vercel.
+        if (!verifyAgain && !AppSettings.intelligenceEnabled.value) {
+            return current.copy(checking = false, failed = false, failure = null).also {
+                _catalogState.value = it
+            }
+        }
+
+        if (!verifyAgain && current.verifiedCurrent && current.summary != null &&
+            current.summary.verifiedCount == Aui2ModelCatalog.specs.size
+        ) {
+            if (current.pendingReverification) {
+                schedulePendingUpdateReverify(app)
+            }
+            return current
+        }
+
+        // Fast-path: trust the non-expiring persistent verification seal without network I/O
+        // or re-hashing ~180 MB of local ONNX files, keeping AI verified offline and during playback.
+        if (!verifyAgain) {
+            when (val eval = Aui2VerificationSealStore.evaluate(app)) {
+                is Aui2SealEvaluation.Valid -> {
+                    return applySealedState(app, eval.seal, pendingUpdate = false)
+                }
+                is Aui2SealEvaluation.ValidUpdatePending -> {
+                    val state = applySealedState(app, eval.seal, pendingUpdate = true)
+                    schedulePendingUpdateReverify(app)
+                    return state
+                }
+                Aui2SealEvaluation.MissingOrStale -> Unit
+            }
+        }
+
+        val previousSeal = Aui2VerificationSealStore.read(app)
         _catalogState.value = current.copy(checking = true, failed = false, failure = null)
         return try {
             val manifest = Aui2RemoteModelDownloader.syncManifestBestEffort(app, forceNetwork = verifyAgain)
             Aui2RemoteModelDownloader.pruneRetiredModels(app, manifest?.retiredFiles.orEmpty())
             val statuses = Aui2ModelCatalog.verifyAllOffline(app, manifest?.entriesByFile.orEmpty())
             val summary = Aui2ModelCatalog.summarize(statuses)
-            val rankerFile = Aui2ModelCatalog.ensureLocalFile(app, Aui2ModelId.BALANCED_MUSIC_RANKER)
-                ?: Aui2ModelCatalog.localFile(app, Aui2ModelId.BALANCED_MUSIC_RANKER).takeIf {
-                    statuses[Aui2ModelId.BALANCED_MUSIC_RANKER]?.isReady == true && it.isFile
-                }
-            val encoderFile = Aui2ModelCatalog.ensureLocalFile(app, Aui2ModelId.CED_TINY)
-                ?: Aui2ModelCatalog.localFile(app, Aui2ModelId.CED_TINY).takeIf {
-                    statuses[Aui2ModelId.CED_TINY]?.isReady == true && it.isFile
-                }
+            val rankerFile = Aui2ModelCatalog.localFile(app, Aui2ModelId.BALANCED_MUSIC_RANKER).takeIf {
+                statuses[Aui2ModelId.BALANCED_MUSIC_RANKER]?.isReady == true && it.isFile
+            } ?: Aui2ModelCatalog.ensureLocalFile(app, Aui2ModelId.BALANCED_MUSIC_RANKER)
+            val encoderFile = Aui2ModelCatalog.localFile(app, Aui2ModelId.CED_TINY).takeIf {
+                statuses[Aui2ModelId.CED_TINY]?.isReady == true && it.isFile
+            } ?: Aui2ModelCatalog.ensureLocalFile(app, Aui2ModelId.CED_TINY)
+            val tokenizerReady = Aui2RemoteModelDownloader.isBrainTokenizerReady(app)
             val corrupted = statuses.values.filter {
                 it.state == Aui2ArtifactState.CHECKSUM_MISMATCH || it.state == Aui2ArtifactState.IO_ERROR
             }
-            val automixReady = statuses[Aui2ModelId.BEAT_THIS_AUTOMIX]?.isReady == true &&
-                statuses[Aui2ModelId.VOCALS_UMXHQ_AUTOMIX]?.isReady == true
-            val localModelsHealthy = corrupted.isEmpty() &&
-                summary.verifiedCount > 0 &&
-                (summary.allSpecialistsReady || rankerFile != null || automixReady)
-            val failure = when {
-                corrupted.isNotEmpty() -> Failure(
-                    type = "Aui2ChecksumMismatch",
-                    detail = corrupted.joinToString(",") { it.spec.fileName },
-                )
-                !localModelsHealthy -> Failure(
-                    type = "Aui2CatalogIncomplete",
-                    detail = "missing=${summary.missingModelIds.joinToString(",")}",
-                )
-                else -> null
-            }
-            CatalogState(
-                checking = false,
-                verifiedCurrent = localModelsHealthy,
-                failed = !localModelsHealthy,
-                summary = summary,
-                rankerFile = rankerFile,
-                encoderFile = encoderFile,
-                failure = failure,
-                syncedWithVercel = manifest?.fromNetwork == true,
-            ).also { updated ->
-                _catalogState.value = updated
-                val brainReady = summary.brainModelReady && Aui2RemoteModelDownloader.isBrainTokenizerReady(app)
-                Aui2BrainRuntimeTelemetry.update { currentBrain ->
-                    when {
-                        brainReady && currentBrain.state == Aui2BrainExecutionState.NOT_DOWNLOADED ->
-                            currentBrain.copy(
-                                state = Aui2BrainExecutionState.READY_IDLE,
-                                detail = "downloaded_standby",
-                            )
-                        !brainReady && !currentBrain.modelLoaded &&
-                            currentBrain.state == Aui2BrainExecutionState.READY_IDLE ->
-                            currentBrain.copy(
-                                state = Aui2BrainExecutionState.NOT_DOWNLOADED,
-                                detail = if (summary.brainModelReady) "tokenizer_missing" else "model_missing",
-                            )
-                        else -> currentBrain
-                    }
+            val allFiveAndTokenizerReady = corrupted.isEmpty() &&
+                summary.verifiedCount == Aui2ModelCatalog.specs.size &&
+                summary.missingModelIds.isEmpty() &&
+                summary.brainModelReady &&
+                summary.allSpecialistsReady &&
+                tokenizerReady
+
+            val updated = when {
+                corrupted.isNotEmpty() -> {
+                    Aui2VerificationSealStore.clear(app)
+                    CatalogState(
+                        checking = false,
+                        verifiedCurrent = false,
+                        failed = true,
+                        summary = summary,
+                        rankerFile = rankerFile,
+                        encoderFile = encoderFile,
+                        failure = Failure(
+                            type = "Aui2ChecksumMismatch",
+                            detail = corrupted.joinToString(",") { it.spec.fileName },
+                        ),
+                        syncedWithVercel = manifest?.fromNetwork == true,
+                    )
                 }
-                // Catalog verification is metadata/file I/O only. Never initialize ONNX here:
-                // model execution must start only after an explicit feature/readiness request.
+                allFiveAndTokenizerReady -> {
+                    val syncedNow = manifest?.fromNetwork == true
+                    val previouslyVerifiedWithVercel = previousSeal?.verifiedWithVercel == true
+                    val releaseTag = manifest?.releaseTag ?: previousSeal?.releaseTag ?: "v2.0.0"
+                    val versionChanged = previousSeal != null && (
+                        previousSeal.appVersionCode != BuildConfig.VERSION_CODE ||
+                            previousSeal.catalogVersion != Aui2ModelCatalog.CATALOG_VERSION
+                        )
+                    val pendingUpdate = !syncedNow && (!previouslyVerifiedWithVercel || versionChanged)
+                    val verifiedAtMs = if (syncedNow || previousSeal == null) {
+                        System.currentTimeMillis()
+                    } else {
+                        previousSeal.verifiedAtMs
+                    }
+                    val sealedFiles = buildSealedFiles(app, statuses)
+                    val seal = Aui2VerificationSeal(
+                        appVersionCode = if (syncedNow) BuildConfig.VERSION_CODE else (previousSeal?.appVersionCode ?: BuildConfig.VERSION_CODE),
+                        catalogVersion = if (syncedNow) Aui2ModelCatalog.CATALOG_VERSION else (previousSeal?.catalogVersion ?: Aui2ModelCatalog.CATALOG_VERSION),
+                        releaseTag = releaseTag,
+                        verifiedAtMs = verifiedAtMs,
+                        verifiedWithVercel = syncedNow || previouslyVerifiedWithVercel,
+                        pendingReverification = pendingUpdate,
+                        verifiedModelCount = summary.verifiedCount,
+                        totalModelCount = summary.totalCount,
+                        verifiedBytes = summary.verifiedBytes,
+                        files = sealedFiles,
+                    )
+                    Aui2VerificationSealStore.write(app, seal)
+                    CatalogState(
+                        checking = false,
+                        verifiedCurrent = true,
+                        failed = false,
+                        summary = summary,
+                        rankerFile = rankerFile,
+                        encoderFile = encoderFile,
+                        failure = null,
+                        syncedWithVercel = seal.verifiedWithVercel,
+                        verifiedAtMs = seal.verifiedAtMs,
+                        verifiedReleaseTag = seal.releaseTag,
+                        pendingReverification = seal.pendingReverification,
+                    )
+                }
+                else -> {
+                    Aui2VerificationSealStore.clear(app)
+                    val missingParts = buildList {
+                        summary.missingModelIds.forEach { add(it.name) }
+                        if (!tokenizerReady) add(Aui2VerificationSealStore.TOKENIZER_FILE_NAME)
+                    }
+                    CatalogState(
+                        checking = false,
+                        verifiedCurrent = false,
+                        failed = false,
+                        summary = summary,
+                        rankerFile = rankerFile,
+                        encoderFile = encoderFile,
+                        failure = Failure(
+                            type = "Aui2CatalogIncomplete",
+                            detail = "missing=${missingParts.joinToString(",")}",
+                        ),
+                        syncedWithVercel = manifest?.fromNetwork == true,
+                    )
+                }
             }
+            _catalogState.value = updated
+            updateBrainStandbyTelemetry(app, summary)
+            updated
         } catch (error: Exception) {
             CatalogState(
                 checking = false,
@@ -237,6 +321,114 @@ internal object Aui2RuntimeState {
                 failed = true,
                 failure = Failure(error.javaClass.simpleName, error.message ?: "Catalog verification failed"),
             ).also { _catalogState.value = it }
+        }
+    }
+
+    suspend fun reverifyWithVercel(context: Context): CatalogState {
+        val app = context.applicationContext
+        val state = kotlinx.coroutines.withContext(Dispatchers.IO) {
+            refresh(app, verifyAgain = true)
+        }
+        if (state.verifiedCurrent) {
+            checkOnnx()
+        }
+        return state
+    }
+
+    private fun applySealedState(
+        app: Context,
+        seal: Aui2VerificationSeal,
+        pendingUpdate: Boolean,
+    ): CatalogState {
+        val summary = Aui2VerificationSealStore.buildSummaryFromSeal(seal)
+        val rankerFile = Aui2ModelCatalog.localFile(app, Aui2ModelId.BALANCED_MUSIC_RANKER).takeIf { it.isFile }
+        val encoderFile = Aui2ModelCatalog.localFile(app, Aui2ModelId.CED_TINY).takeIf { it.isFile }
+        val updated = CatalogState(
+            checking = false,
+            verifiedCurrent = true,
+            failed = false,
+            summary = summary,
+            rankerFile = rankerFile,
+            encoderFile = encoderFile,
+            failure = null,
+            syncedWithVercel = seal.verifiedWithVercel,
+            verifiedAtMs = seal.verifiedAtMs,
+            verifiedReleaseTag = seal.releaseTag,
+            pendingReverification = pendingUpdate,
+        )
+        _catalogState.value = updated
+        updateBrainStandbyTelemetry(app, summary, tokenizerVerified = true)
+        return updated
+    }
+
+    private fun schedulePendingUpdateReverify(app: Context) {
+        if (!AppSettings.intelligenceEnabled.value) return
+        if (pendingReverifyJob?.isActive == true) return
+        pendingReverifyJob = scope.launch {
+            try {
+                // Only attempt network re-verification when online; never degrade if offline.
+                val manifest = Aui2RemoteModelDownloader.syncManifestBestEffort(app, forceNetwork = true)
+                if (manifest?.fromNetwork == true) {
+                    refresh(app, verifyAgain = true)
+                }
+            } finally {
+                pendingReverifyJob = null
+            }
+        }
+    }
+
+    private fun buildSealedFiles(
+        app: Context,
+        statuses: Map<Aui2ModelId, Aui2ModelStatus>,
+    ): List<Aui2SealedFile> {
+        val dir = Aui2ModelCatalog.localStorageDir(app)
+        val list = mutableListOf<Aui2SealedFile>()
+        for (spec in Aui2ModelCatalog.specs) {
+            val status = statuses[spec.id] ?: continue
+            val isAsset = status.resolvedPath?.startsWith("asset://") == true
+            val localFile = File(dir, spec.fileName)
+            list += Aui2SealedFile(
+                fileName = spec.fileName,
+                bytes = status.actualBytes ?: spec.exactBytes ?: localFile.length(),
+                lastModifiedMs = if (isAsset) 0L else localFile.lastModified(),
+                sha256 = status.actualSha256 ?: spec.pinnedSha256.orEmpty(),
+                isBundledAsset = isAsset,
+            )
+        }
+        val localTokenizer = File(dir, Aui2VerificationSealStore.TOKENIZER_FILE_NAME)
+        val tokenizerIsLocal = localTokenizer.isFile && localTokenizer.length() == Aui2ModelCatalog.SMOLLM2_TOKENIZER_BYTES
+        list += Aui2SealedFile(
+            fileName = Aui2VerificationSealStore.TOKENIZER_FILE_NAME,
+            bytes = if (tokenizerIsLocal) localTokenizer.length() else Aui2ModelCatalog.SMOLLM2_TOKENIZER_BYTES,
+            lastModifiedMs = if (tokenizerIsLocal) localTokenizer.lastModified() else 0L,
+            sha256 = Aui2ModelCatalog.SMOLLM2_TOKENIZER_SHA256,
+            isBundledAsset = !tokenizerIsLocal,
+        )
+        return list
+    }
+
+    private fun updateBrainStandbyTelemetry(
+        app: Context,
+        summary: Aui2CatalogSummary,
+        tokenizerVerified: Boolean? = null,
+    ) {
+        val brainReady = summary.brainModelReady &&
+            (tokenizerVerified ?: Aui2RemoteModelDownloader.isBrainTokenizerReady(app))
+        Aui2BrainRuntimeTelemetry.update { currentBrain ->
+            when {
+                brainReady && currentBrain.state == Aui2BrainExecutionState.NOT_DOWNLOADED ->
+                    currentBrain.copy(
+                        state = Aui2BrainExecutionState.READY_IDLE,
+                        detail = "downloaded_standby",
+                    )
+                !brainReady && !currentBrain.modelLoaded &&
+                    currentBrain.state == Aui2BrainExecutionState.READY_IDLE ->
+                    currentBrain.copy(
+                        state = Aui2BrainExecutionState.NOT_DOWNLOADED,
+                        detail = if (summary.brainModelReady) "tokenizer_missing" else "model_missing",
+                    )
+                else -> currentBrain
+            }
         }
     }
 

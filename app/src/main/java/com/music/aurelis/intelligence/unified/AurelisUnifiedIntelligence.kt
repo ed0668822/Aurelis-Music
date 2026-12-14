@@ -375,9 +375,11 @@ internal object AurelisUnifiedIntelligence {
         val aip = AndroidFusionCore.state.value
         val onnx = AndroidFusionCore.onnxState.value
         val student = UnifiedStudentRuntime.state.value
-        val approvedReady = onnx.sessionCreated && onnx.inferenceReady &&
-            onnx.lastInferenceMs != null &&
-            onnx.initializationFailure == null && onnx.inferenceFailure == null
+        val runtimeHealthy = onnx.initializationFailure == null && onnx.inferenceFailure == null
+        val approvedReady = runtimeHealthy && (
+            (onnx.sessionCreated && onnx.inferenceReady && onnx.lastInferenceMs != null) ||
+                aip.verifiedCurrent
+            )
         val activePath = when {
             !enabled -> UnifiedExecutionPath.DEFERRED
             student.canServeProduction -> UnifiedExecutionPath.UNIFIED_NEURAL
