@@ -108,6 +108,7 @@ fun ReplayScreen(
     onPlaySong: (Song) -> Unit,
     onOpenArtist: (String?, String) -> Unit,
     onOpenAlbum: (String?, String, String?, String?) -> Unit,
+    onSearchGenre: (String) -> Unit = {},
     onShare: () -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
@@ -242,7 +243,10 @@ fun ReplayScreen(
                             title = topGenres,
                             rows = summary.genreRows(CHART_LENGTH),
                             dark = dark,
-                            onClick = {},
+                            onClick = { index ->
+                                val genre = summary.genres.getOrNull(index) ?: return@chart
+                                onSearchGenre(genre.title)
+                            },
                         )
                     } else if (ArtistFacts.genresAvailable) {
                         item("genres-pending") {
@@ -575,13 +579,14 @@ private fun LazyListScope.chart(
     title: String,
     rows: List<ReplayRow>,
     dark: Boolean,
-    onClick: (Int) -> Unit,
+    onClick: ((Int) -> Unit)? = null,
     circular: Boolean = false,
 ) {
     if (rows.isEmpty()) return
     item("$key-title") { SectionTitle(title, dark) }
     items(rows, key = { "$key-${it.key}" }) { row ->
-        ReplayChartRow(row, circular, dark) { onClick(row.rank - 1) }
+        val rowClick = onClick?.let { handler -> { handler(row.rank - 1) } }
+        ReplayChartRow(row, circular, dark, rowClick)
     }
     item("$key-gap") { Spacer(Modifier.height(20.dp)) }
 }
@@ -604,7 +609,7 @@ private fun SectionTitle(text: String, dark: Boolean) {
 }
 
 @Composable
-private fun ReplayChartRow(row: ReplayRow, circular: Boolean, dark: Boolean, onClick: () -> Unit) {
+private fun ReplayChartRow(row: ReplayRow, circular: Boolean, dark: Boolean, onClick: (() -> Unit)?) {
     val haptics = rememberHaptics()
     val textColor = if (dark) Color.White else Color.Black
     val textVariant = if (dark) Color.White.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.55f)
@@ -612,10 +617,16 @@ private fun ReplayChartRow(row: ReplayRow, circular: Boolean, dark: Boolean, onC
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable {
-                haptics.play(Haptic.Tap)
-                onClick()
-            }
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable {
+                        haptics.play(Haptic.Tap)
+                        onClick()
+                    }
+                } else {
+                    Modifier
+                },
+            )
             .padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 7.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
