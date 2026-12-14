@@ -309,7 +309,6 @@ private fun LiquidGlassHeader(
     onPeriodChange: (ReplayPeriod) -> Unit,
     onShare: () -> Unit,
 ) {
-    val context = LocalContext.current
     val haptics = rememberHaptics()
     Column(
         modifier = Modifier
@@ -1071,7 +1070,21 @@ private fun MilestonesSection(
 ) {
     val context = LocalContext.current
     val haptics = rememberHaptics()
-    val milestones = remember(summary, periodAccent) {
+    val streak = summary.annual?.longestStreak ?: 0
+    val minutesTitle = stringResource(R.string.minutes_listened)
+    val playsTitle = stringResource(R.string.replay_stat_plays)
+    val streakTitle = stringResource(R.string.replay_active_streak)
+    val streakSubtitle = stringResource(R.string.rewind_days, grouped(streak.toLong()))
+    val artistsTitle = stringResource(R.string.artists)
+    val milestones = remember(
+        summary,
+        periodAccent,
+        minutesTitle,
+        playsTitle,
+        streakTitle,
+        streakSubtitle,
+        artistsTitle,
+    ) {
         buildList {
             val minTarget = when {
                 summary.minutes >= 10_000L -> 25_000L
@@ -1082,7 +1095,7 @@ private fun MilestonesSection(
                 ReplayMilestoneUi(
                     id = "minutes",
                     badge = "${grouped(summary.minutes)}M",
-                    title = stringResourceSafe(context, R.string.minutes_listened),
+                    title = minutesTitle,
                     subtitle = formatListening(context, summary.totalMs),
                     progress = (summary.minutes.toFloat() / minTarget.toFloat()).coerceIn(0.18f, 1f),
                     color = periodAccent,
@@ -1092,20 +1105,19 @@ private fun MilestonesSection(
                 ReplayMilestoneUi(
                     id = "plays",
                     badge = grouped(summary.totalPlays.toLong()),
-                    title = stringResourceSafe(context, R.string.replay_stat_plays),
+                    title = playsTitle,
                     subtitle = context.replayCount(summary.distinctSongs, R.plurals.replay_song_count),
                     progress = (summary.totalPlays / 100f).coerceIn(0.22f, 1f),
                     color = CyanGlass,
                 ),
             )
-            val streak = summary.annual?.longestStreak ?: 0
             if (streak > 1) {
                 add(
                     ReplayMilestoneUi(
                         id = "streak",
                         badge = "${streak}D",
-                        title = stringResourceSafe(context, R.string.replay_active_streak),
-                        subtitle = context.getString(R.string.rewind_days, grouped(streak.toLong())),
+                        title = streakTitle,
+                        subtitle = streakSubtitle,
                         progress = (streak / 30f).coerceIn(0.25f, 1f),
                         color = EmeraldGlass,
                     ),
@@ -1115,7 +1127,7 @@ private fun MilestonesSection(
                 ReplayMilestoneUi(
                     id = "artists",
                     badge = grouped(summary.distinctArtists.toLong()),
-                    title = stringResourceSafe(context, R.string.artists),
+                    title = artistsTitle,
                     subtitle = context.replayCount(summary.distinctArtists, R.plurals.replay_artist_count),
                     progress = (summary.distinctArtists / 50f).coerceIn(0.24f, 1f),
                     color = GoldGlass,
@@ -1206,9 +1218,6 @@ private fun MilestonesSection(
         }
     }
 }
-
-private fun stringResourceSafe(context: android.content.Context, resId: Int): String =
-    context.getString(resId)
 
 // ── Tabbed Favorites + Hall of Fame Podium ──────────────────────────────────
 
@@ -1563,7 +1572,7 @@ private fun SoundProfileBento(
                 )
                 Text(
                     text = if (streakDays > 1) {
-                        context.getString(R.string.rewind_days, grouped(streakDays.toLong()))
+                        stringResource(R.string.rewind_days, grouped(streakDays.toLong()))
                     } else {
                         grouped(summary.totalPlays.toLong())
                     },
