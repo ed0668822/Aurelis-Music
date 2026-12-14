@@ -848,12 +848,7 @@ internal fun CircleGlyph(
     val chrome = LocalPlayerChrome.current
     Box(
         modifier = modifier
-            .graphicsLayer {
-                scaleX = popScale.value
-                scaleY = popScale.value
-            }
-            .size(34.dp)
-            .clip(CircleShape)
+            .size(44.dp)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -863,28 +858,39 @@ internal fun CircleGlyph(
             },
         contentAlignment = Alignment.Center,
     ) {
-        // The disc carries the blend, dodged as the bottom row's glyphs are, and
-        // the glyph sits on it in plain white. The ink is mixed in at a few times
-        // the plain disc's strength: a dodge laid on this thinly is next to nothing.
         Box(
-            Modifier
-                .matchParentSize()
-                .vibrantChrome(chrome)
-.background(discFill(chrome, discAlpha)),
-        )
-        // Original BitChord gradient rim; shares material with Best Part.
-        Box(Modifier.matchParentSize().glassRim(CircleShape))
-        Crossfade(
-            targetState = icon,
-            animationSpec = tween(durationMillis = 180),
-            label = "playerMenuGlyph",
-        ) { glyph ->
-            Icon(
-                imageVector = glyph,
-                contentDescription = contentDescription,
-                tint = Color.White,
-                modifier = Modifier.size(19.dp),
+            modifier = Modifier
+                .graphicsLayer {
+                    scaleX = popScale.value
+                    scaleY = popScale.value
+                }
+                .size(34.dp)
+                .clip(CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            // The disc carries the blend, dodged as the bottom row's glyphs are, and
+            // the glyph sits on it in plain white. The ink is mixed in at a few times
+            // the plain disc's strength: a dodge laid on this thinly is next to nothing.
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .vibrantChrome(chrome)
+                    .background(discFill(chrome, discAlpha)),
             )
+            // Original BitChord gradient rim; shares material with Best Part.
+            Box(Modifier.matchParentSize().glassRim(CircleShape))
+            Crossfade(
+                targetState = icon,
+                animationSpec = tween(durationMillis = 180),
+                label = "playerMenuGlyph",
+            ) { glyph ->
+                Icon(
+                    imageVector = glyph,
+                    contentDescription = contentDescription,
+                    tint = Color.White,
+                    modifier = Modifier.size(19.dp),
+                )
+            }
         }
     }
 }
