@@ -71,4 +71,8 @@
     <string name="gdrive_delete_cloud_subtitle">Elimina el contenedor Aurelis Recovery de Drive; conserva tus datos locales</string>
     <string name="gdrive_delete_cloud_confirm">¿Eliminar tu contenedor cifrado Aurelis Recovery de Google Drive? Tu historial, playlists y ajustes locales no se verán afectados.</string>
     <string name="gdrive_delete_cloud_done">Copia eliminada de Google Drive</string>
+    <string name="backup_recovery_title">Copia y recuperación</string>
+    <string name="backup_recovery_subtitle">Exporta a un archivo o sincroniza con Google Drive, siempre cifrado</string>
+    <string name="gdrive_section_drive_backup">GOOGLE DRIVE</string>
+    <string name="gdrive_section_local_file">ARCHIVO LOCAL</string>
 </resources>

@@ -437,6 +437,7 @@ fun SettingsScreen(
     fun readBackup(source: Uri, password: CharArray? = null) {
         backupBusy = true
         importStatus = null
+        exportStatus = null
         backupScope.launch {
             try {
                 Backup.preview(context, source, password).fold(
@@ -522,6 +523,16 @@ fun SettingsScreen(
     ) { source ->
         backupBusy = false
         if (source != null) readBackup(source)
+    }
+    fun launchImportPicker() {
+        backupBusy = true
+        try {
+            importPicker.launch(arrayOf("*/*"))
+        } catch (_: android.content.ActivityNotFoundException) {
+            backupBusy = false
+            exportStatus = null
+            importStatus = uiResources.getString(R.string.backup_picker_missing)
+        }
     }
     var showListenBrainzTokenDialog by remember { mutableStateOf(false) }
     var showLastfmLoginDialog by remember { mutableStateOf(false) }
@@ -1940,22 +1951,33 @@ fun SettingsScreen(
                     onClick = { AppSettings.setShareUsageData(!shareUsageData) },
                 )
             }
-            val googleDriveTitle = stringResource(R.string.gdrive_backup_title)
+            // One entry point for every backup path. The outcome of the last local
+            // export/import is shown here (it is the one action whose result nobody can
+            // check by looking at the app afterwards); otherwise the Drive state.
+            val backupTitle = stringResource(R.string.backup_recovery_title)
             val lastSync = driveState.lastSyncAt?.takeIf { it.isNotBlank() }
-            val googleDriveSubtitle = when {
+            val backupSubtitle = when {
+                importStatus != null -> importStatus
+                exportStatus != null -> exportStatus
                 driveState.connected && lastSync != null ->
                     stringResource(R.string.gdrive_backup_last_sync, lastSync)
                 driveState.connected -> stringResource(R.string.gdrive_connected_account)
-                !driveState.configured -> stringResource(R.string.gdrive_backup_not_configured)
-                else -> stringResource(R.string.gdrive_backup_subtitle)
+                else -> stringResource(R.string.backup_recovery_subtitle)
             }
             row(
-                googleDriveTitle,
+                backupTitle,
                 stringResource(R.string.gdrive_recovery_title),
+                stringResource(R.string.gdrive_backup_title),
+                stringResource(R.string.export_data),
+                stringResource(R.string.import_data),
                 "google drive",
                 "drive",
                 "cloud",
                 "backup",
+                "export",
+                "import",
+                "local",
+                "file",
                 "recovery",
                 "sync",
                 "restore",
@@ -1963,8 +1985,8 @@ fun SettingsScreen(
             ) {
                 SettingsRow(
                     icon = if (driveState.connected) SfIcons.CloudDone else SfIcons.Cloud,
-                    title = googleDriveTitle,
-                    subtitle = googleDriveSubtitle,
+                    title = backupTitle,
+                    subtitle = backupSubtitle,
                     trailing = {
                         Icon(
                             SfIcons.ChevronRight,
@@ -1974,34 +1996,6 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { showGoogleDriveRecovery = true },
-                )
-            }
-            val exportDataTitle = stringResource(R.string.export_data)
-            row(exportDataTitle, "backup", "drive", "google") {
-                SettingsRow(
-                    icon = SfIcons.FileUpload,
-                    title = exportDataTitle,
-                    subtitle = exportStatus ?: stringResource(R.string.backup_encrypted_subtitle),
-                    enabled = !backupBusy,
-                    onClick = { requestBackupPassword = true },
-                )
-            }
-            val importDataTitle = stringResource(R.string.import_data)
-            row(importDataTitle, "backup", "restore") {
-                SettingsRow(
-                    icon = SfIcons.FileDownload,
-                    title = importDataTitle,
-                    subtitle = importStatus ?: stringResource(R.string.backup_restore_subtitle),
-                    enabled = !backupBusy,
-                    onClick = {
-                        backupBusy = true
-                        try {
-                            importPicker.launch(arrayOf("*/*"))
-                        } catch (_: android.content.ActivityNotFoundException) {
-                            backupBusy = false
-                            importStatus = uiResources.getString(R.string.backup_picker_missing)
-                        }
-                    },
                 )
             }
         }
@@ -2305,9 +2299,14 @@ fun SettingsScreen(
     if (showGoogleDriveRecovery) {
         GoogleDriveRecoverySheet(
             onDismiss = { showGoogleDriveRecovery = false },
+            localBackupBusy = backupBusy,
             onRequestLocalExport = {
                 showGoogleDriveRecovery = false
                 requestBackupPassword = true
+            },
+            onRequestLocalImport = {
+                showGoogleDriveRecovery = false
+                launchImportPicker()
             },
             onPendingRestore = { backupFile ->
                 showGoogleDriveRecovery = false
@@ -2324,6 +2323,7 @@ fun SettingsScreen(
                 requestBackupPassword = false
                 backupBusy = true
                 exportStatus = null
+                importStatus = null
                 pendingExportPassword = passphrase
                 try {
                     exportPicker.launch(Backup.suggestedName())

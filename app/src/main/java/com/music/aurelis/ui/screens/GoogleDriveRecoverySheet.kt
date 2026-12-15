@@ -74,7 +74,9 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun GoogleDriveRecoverySheet(
     onDismiss: () -> Unit,
+    localBackupBusy: Boolean,
     onRequestLocalExport: () -> Unit,
+    onRequestLocalImport: () -> Unit,
     onPendingRestore: (Backup.BackupFile) -> Unit,
 ) {
     val context = LocalContext.current
@@ -443,9 +445,9 @@ internal fun GoogleDriveRecoverySheet(
                         )
                     }
 
-                    // RESTORE & LOCAL EXPORT
+                    // GOOGLE DRIVE: restore the cloud container (backing up is the Sync button).
                     SettingsGroup(
-                        header = stringResource(R.string.gdrive_section_restore),
+                        header = stringResource(R.string.gdrive_section_drive_backup),
                         footer = stringResource(R.string.gdrive_privacy_footer),
                     ) {
                         SettingsRow(
@@ -478,15 +480,30 @@ internal fun GoogleDriveRecoverySheet(
                                 }
                             },
                         )
-                        RowDivider()
+                    }
+
+                    // LOCAL FILE: encrypted export/import through the system file picker.
+                    // Works without a Google account, so it is always available.
+                    SettingsGroup(header = stringResource(R.string.gdrive_section_local_file)) {
                         SettingsRow(
                             icon = SfIcons.FileUpload,
-                            title = stringResource(R.string.gdrive_local_export_title),
-                            subtitle = stringResource(R.string.gdrive_local_export_subtitle),
-                            enabled = !busy,
+                            title = stringResource(R.string.export_data),
+                            subtitle = stringResource(R.string.backup_encrypted_subtitle),
+                            enabled = !busy && !localBackupBusy,
                             onClick = {
                                 onDismiss()
                                 onRequestLocalExport()
+                            },
+                        )
+                        RowDivider()
+                        SettingsRow(
+                            icon = SfIcons.FileDownload,
+                            title = stringResource(R.string.import_data),
+                            subtitle = stringResource(R.string.backup_restore_subtitle),
+                            enabled = !busy && !localBackupBusy,
+                            onClick = {
+                                onDismiss()
+                                onRequestLocalImport()
                             },
                         )
                     }
