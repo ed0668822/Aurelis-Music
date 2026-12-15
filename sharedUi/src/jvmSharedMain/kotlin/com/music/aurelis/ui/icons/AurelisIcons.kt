@@ -157,8 +157,31 @@ object AurelisIcons {
     }
 
     // Navigation uses the same 24 dp outlines as the corresponding in-page actions.
-    val TabExplore: ImageVector get() = GridView
-    val TabLibrary: ImageVector get() = Library
+    /** Editorial compass glyph for the Explore tab in both Liquid Glass and fallback bars. */
+    val TabExplore: ImageVector get() = Explore
+
+    /** Slanted stacked-albums glyph for the Library tab. */
+    val TabLibrary: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "bc_tab_library",
+            defaultWidth = 24.dp, defaultHeight = 24.dp,
+            viewportWidth = 24f, viewportHeight = 24f,
+        ).apply {
+            path(
+                stroke = stroke,
+                strokeLineWidth = STROKE,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                // Two vertical spines
+                moveTo(5f, 5.2f); lineTo(5f, 18.8f)
+                moveTo(9.8f, 5.2f); lineTo(9.8f, 18.8f)
+                // Slanted leaning album spine
+                moveTo(14.6f, 5.4f); lineTo(19f, 18.6f)
+            }
+        }.build()
+    }
+
     val TabSearch: ImageVector get() = Search
 
     val Search: ImageVector by lazy {
