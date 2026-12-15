@@ -5,6 +5,7 @@ package com.music.aurelis.ui.screens
 import com.music.aurelis.sharedui.resources.*
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -163,6 +164,7 @@ private fun MoodGenreCard(
         modifier = modifier
             .aspectRatio(MOOD_CARD_ASPECT)
             .clip(MOOD_CARD_SHAPE)
+            .border(0.75.dp, Color.White.copy(alpha = 0.14f), MOOD_CARD_SHAPE)
             .clickable(onClick = onClick),
     )
 }
@@ -260,14 +262,14 @@ private fun duotone(shadow: Color, highlight: Color): ColorFilter {
 
 /** For a button that came without YouTube's colour: muted, never neon. */
 private fun fallbackMoodColor(title: String): Color = when ((title.hashCode() and Int.MAX_VALUE) % 8) {
-    0 -> Color(0xFFCC6A55)
-    1 -> Color(0xFFC07A92)
-    2 -> Color(0xFF9C8AC0)
-    3 -> Color(0xFF8090C8)
-    4 -> Color(0xFFD0A060)
-    5 -> Color(0xFF6A88B0)
-    6 -> Color(0xFF7AAED0)
-    else -> Color(0xFF86B890)
+    0 -> Color(0xFFD41E45)
+    1 -> Color(0xFF9C163B)
+    2 -> Color(0xFFC85A3F)
+    3 -> Color(0xFFC7862B)
+    4 -> Color(0xFF1F7A63)
+    5 -> Color(0xFF475569)
+    6 -> Color(0xFF9A5B36)
+    else -> Color(0xFFB83256)
 }
 
 /** Gap between mood cards, in both directions. */

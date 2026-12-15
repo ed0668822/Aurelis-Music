@@ -4,6 +4,7 @@ package com.music.aurelis.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -229,6 +230,7 @@ private fun StationTile(
             .aspectRatio(1f)
             .clip(shape)
             .thumbnailBorder(shape)
+            .border(0.75.dp, Color.White.copy(alpha = 0.14f), shape)
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
             .contextClick(onLongPress),
@@ -330,6 +332,7 @@ private fun FeatureCard(
         modifier = modifier
             .clip(shape)
             .thumbnailBorder(shape)
+            .border(0.75.dp, Color.White.copy(alpha = 0.14f), shape)
             .background(palette.wash)
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
             .contextClick(onLongPress),
@@ -481,7 +484,7 @@ private val MOOD_SUPERMIX = Regex("""^(.+?)\s+supermix$""", RegexOption.IGNORE_C
 private val NUMBERED_MIX = Regex("""^(.+?)\s+mix\s*(\d+)$""", RegexOption.IGNORE_CASE)
 
 private val TILE_SPACING = 12.dp
-private val TILE_CORNER = 12.dp
+private val TILE_CORNER = 14.dp
 private val WIDE_GRID_WIDTH = 600.dp
 
 /** Small enough that stretching it to a tile leaves only colour. */
@@ -500,4 +503,4 @@ private const val LOGO_ASPECT = 730f / 484f
 
 /** One fixed width on every screen; about one and a half Home cards. */
 private val FEATURE_CARD_WIDTH = 240.dp
-private val FEATURE_CORNER = 14.dp
+private val FEATURE_CORNER = 16.dp
