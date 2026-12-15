@@ -107,7 +107,17 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val showQueueHistory get() = AppSettings.showQueueHistory
         override val hideVolumeBar get() = AppSettings.hideVolumeBar
         override val showTotalDuration get() = AppSettings.showTotalDuration
-        override val hideStatusBar get() = AppSettings.hideStatusBarInPlayer
+        private val effectiveHideStatusBar = combine(
+            AppSettings.hideStatusBar,
+            AppSettings.hideStatusBarInPlayer,
+        ) { globalHide, playerHide -> globalHide || playerHide }
+            .stateIn(
+                scope,
+                SharingStarted.Eagerly,
+                AppSettings.hideStatusBar.value || AppSettings.hideStatusBarInPlayer.value,
+            )
+
+        override val hideStatusBar get() = effectiveHideStatusBar
         override val lastPlayerScreen get() = AppSettings.lastPlayerScreen
         override val playerTheme get() = AppSettings.playerTheme
         override val lyricsBlur get() = AppSettings.lyricsBlur
