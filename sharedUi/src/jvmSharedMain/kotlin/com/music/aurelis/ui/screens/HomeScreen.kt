@@ -984,7 +984,7 @@ internal fun ShelfCard(
     ) {
         when (item.browseId) {
             "local:downloads" -> {
-                val palette = remember { MeshPalette(listOf(Color(0xFF1E3C72), Color(0xFF2A5298))) }
+                val palette = remember { MeshPalette(listOf(Color(0xFF9B122C), Color(0xFFFA2D48))) }
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -1012,12 +1012,12 @@ internal fun ShelfCard(
                 icon = Icons.Rounded.LibraryMusic,
             )
             "local:cache" -> ServiceCard(
-                colors = listOf(Color(0xFF42275A), Color(0xFF734B6D)),
+                colors = listOf(Color(0xFF2C1A22), Color(0xFF6B2438)),
                 trackKey = "local:cache",
                 icon = Icons.Rounded.Cached,
             )
             "local:webdav" -> ServiceCard(
-                colors = listOf(Color(0xFF3A1C71), Color(0xFFD76D77)),
+                colors = listOf(Color(0xFF361A24), Color(0xFFC83A52)),
                 trackKey = "local:webdav",
                 icon = Icons.Rounded.Folder,
             )
