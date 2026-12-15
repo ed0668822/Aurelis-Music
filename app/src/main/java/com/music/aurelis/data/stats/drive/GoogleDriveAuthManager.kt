@@ -55,8 +55,24 @@ data class GoogleDriveAuthState(
     val remoteSizeBytes: Long = 0L,
     val lastSyncAt: String? = null,
     val lastSyncMonths: Int? = null,
+    val accountEmail: String? = null,
+    val accountDisplayName: String? = null,
+    val driveQuotaLimitBytes: Long? = null,
+    val driveQuotaUsageBytes: Long? = null,
+    val lastLocalExportAt: String? = null,
+    val lastLocalExportSizeBytes: Long = 0L,
+    val lastLocalExportMonths: Int? = null,
+    val reuseVaultForLocal: Boolean = true,
     val error: String? = null,
-)
+) {
+    /** Overall Drive storage utilization percentage in [0, 100], or null if unavailable/unlimited. */
+    val driveQuotaPercent: Int?
+        get() {
+            val limit = driveQuotaLimitBytes?.takeIf { it > 0L } ?: return null
+            val usage = driveQuotaUsageBytes?.coerceAtLeast(0L) ?: return null
+            return ((usage * 100L) / limit).toInt().coerceIn(0, 100)
+        }
+}
 
 /**
  * Dedicated OAuth 2.0 Authorization Code + PKCE S256 manager for Google Drive
@@ -100,6 +116,14 @@ object GoogleDriveAuthManager {
     private const val KEY_LAST_SYNC_FILE_ID = "last_sync_file_id"
     private const val KEY_REMOTE_MODIFIED_TIME = "remote_modified_time"
     private const val KEY_REMOTE_SIZE_BYTES = "remote_size_bytes"
+    private const val KEY_ACCOUNT_EMAIL = "account_email"
+    private const val KEY_ACCOUNT_DISPLAY_NAME = "account_display_name"
+    private const val KEY_QUOTA_LIMIT_BYTES = "quota_limit_bytes"
+    private const val KEY_QUOTA_USAGE_BYTES = "quota_usage_bytes"
+    private const val KEY_LAST_LOCAL_EXPORT_AT = "last_local_export_at"
+    private const val KEY_LAST_LOCAL_EXPORT_SIZE = "last_local_export_size"
+    private const val KEY_LAST_LOCAL_EXPORT_MONTHS = "last_local_export_months"
+    private const val KEY_REUSE_VAULT_FOR_LOCAL = "reuse_vault_for_local"
 
     private val _state = MutableStateFlow(
         GoogleDriveAuthState(configured = isConfigured()),
@@ -240,7 +264,7 @@ object GoogleDriveAuthManager {
                 EncryptedPrefs.openStrict(context.applicationContext, SECURE_PREFS_NAME)?.let {
                     publishFromPrefs(isConfigured(), it)
                 }
-                // Immediately auto-detect an existing Aurelis Recovery container on connect.
+                // Immediately auto-detect an existing Aurelis Recovery container and storage quota.
                 GoogleDriveBackupRepository.probeRemoteContainer(context.applicationContext)
             }.onFailure {
                 _state.value = _state.value.copy(
@@ -330,6 +354,12 @@ object GoogleDriveAuthManager {
         publishFromPrefs(isConfigured(), prefs)
     }
 
+    fun setReuseVaultForLocal(context: Context, reuse: Boolean) {
+        val prefs = EncryptedPrefs.openStrict(context, SECURE_PREFS_NAME) ?: return
+        prefs.edit().putBoolean(KEY_REUSE_VAULT_FOR_LOCAL, reuse).commit()
+        publishFromPrefs(isConfigured(), prefs)
+    }
+
     fun updateBackupScope(context: Context, scopeConfig: BackupScope) {
         val prefs = EncryptedPrefs.openStrict(context, SECURE_PREFS_NAME) ?: return
         prefs.edit()
@@ -351,6 +381,40 @@ object GoogleDriveAuthManager {
             includeSettings = prefs.getBoolean(KEY_SCOPE_SETTINGS, true),
             includeIntelligenceProfile = prefs.getBoolean(KEY_SCOPE_INTELLIGENCE, true),
         )
+    }
+
+    fun recordDriveStorageQuota(context: Context, quota: DriveStorageQuota) {
+        val prefs = EncryptedPrefs.openStrict(context, SECURE_PREFS_NAME) ?: return
+        prefs.edit().apply {
+            if (quota.limitBytes != null && quota.limitBytes > 0L) {
+                putLong(KEY_QUOTA_LIMIT_BYTES, quota.limitBytes)
+            } else {
+                remove(KEY_QUOTA_LIMIT_BYTES)
+            }
+            putLong(KEY_QUOTA_USAGE_BYTES, quota.usageBytes.coerceAtLeast(0L))
+            if (!quota.userEmail.isNullOrBlank()) {
+                putString(KEY_ACCOUNT_EMAIL, quota.userEmail)
+            }
+            if (!quota.userDisplayName.isNullOrBlank()) {
+                putString(KEY_ACCOUNT_DISPLAY_NAME, quota.userDisplayName)
+            }
+        }.commit()
+        publishFromPrefs(isConfigured(), prefs)
+    }
+
+    fun recordLocalExportMetadata(
+        context: Context,
+        exportedAt: String,
+        months: Int,
+        sizeBytes: Long,
+    ) {
+        val prefs = EncryptedPrefs.openStrict(context, SECURE_PREFS_NAME) ?: return
+        prefs.edit()
+            .putString(KEY_LAST_LOCAL_EXPORT_AT, exportedAt)
+            .putInt(KEY_LAST_LOCAL_EXPORT_MONTHS, months)
+            .putLong(KEY_LAST_LOCAL_EXPORT_SIZE, sizeBytes.coerceAtLeast(0L))
+            .commit()
+        publishFromPrefs(isConfigured(), prefs)
     }
 
     fun recordRemoteContainer(context: Context, metadata: DriveBackupMetadata?) {
@@ -406,15 +470,41 @@ object GoogleDriveAuthManager {
 
     /**
      * Disconnects Google Drive: cancels periodic sync, revokes token best-effort,
-     * and wipes all OAuth tokens and the stored Auto-Sync passphrase.
+     * and wipes all OAuth tokens, Drive quota/account metadata, and the stored
+     * Auto-Sync passphrase while keeping local backup history and scope intact.
      */
     fun disconnect(context: Context) {
         GoogleDriveBackupWorker.cancel(context)
         val prefs = EncryptedPrefs.openStrict(context, SECURE_PREFS_NAME)
         val tokenToRevoke = prefs?.getString(KEY_REFRESH_TOKEN, null)
             ?: prefs?.getString(KEY_ACCESS_TOKEN, null)
-        prefs?.edit()?.clear()?.commit()
-        _state.value = GoogleDriveAuthState(configured = isConfigured())
+        if (prefs != null) {
+            prefs.edit()
+                .remove(KEY_ACCESS_TOKEN)
+                .remove(KEY_REFRESH_TOKEN)
+                .remove(KEY_EXPIRES_AT)
+                .remove(KEY_PENDING_STATE)
+                .remove(KEY_PENDING_VERIFIER)
+                .remove(KEY_PENDING_TIME)
+                .remove(KEY_AUTO_SYNC_ENABLED)
+                .remove(KEY_AUTO_SYNC_PASSPHRASE)
+                .remove(KEY_SYNC_CADENCE)
+                .remove(KEY_SYNC_MOBILE_DATA)
+                .remove(KEY_BIOMETRIC_UNLOCK)
+                .remove(KEY_LAST_SYNC_AT)
+                .remove(KEY_LAST_SYNC_MONTHS)
+                .remove(KEY_LAST_SYNC_FILE_ID)
+                .remove(KEY_REMOTE_MODIFIED_TIME)
+                .remove(KEY_REMOTE_SIZE_BYTES)
+                .remove(KEY_ACCOUNT_EMAIL)
+                .remove(KEY_ACCOUNT_DISPLAY_NAME)
+                .remove(KEY_QUOTA_LIMIT_BYTES)
+                .remove(KEY_QUOTA_USAGE_BYTES)
+                .commit()
+            publishFromPrefs(isConfigured(), prefs)
+        } else {
+            _state.value = GoogleDriveAuthState(configured = isConfigured())
+        }
         if (!tokenToRevoke.isNullOrBlank()) {
             scope.launch {
                 runCatching {
@@ -489,6 +579,21 @@ object GoogleDriveAuthManager {
             hasPassphrase && cadence != DriveSyncCadence.OFF
         val months = if (prefs.contains(KEY_LAST_SYNC_MONTHS)) prefs.getInt(KEY_LAST_SYNC_MONTHS, 0) else null
         val remoteFileId = prefs.getString(KEY_LAST_SYNC_FILE_ID, null)?.takeIf { it.isNotBlank() }
+        val quotaLimit = if (prefs.contains(KEY_QUOTA_LIMIT_BYTES)) {
+            prefs.getLong(KEY_QUOTA_LIMIT_BYTES, 0L).takeIf { it > 0L }
+        } else {
+            null
+        }
+        val quotaUsage = if (prefs.contains(KEY_QUOTA_USAGE_BYTES)) {
+            prefs.getLong(KEY_QUOTA_USAGE_BYTES, 0L).coerceAtLeast(0L)
+        } else {
+            null
+        }
+        val localMonths = if (prefs.contains(KEY_LAST_LOCAL_EXPORT_MONTHS)) {
+            prefs.getInt(KEY_LAST_LOCAL_EXPORT_MONTHS, 0)
+        } else {
+            null
+        }
         val scopeConfig = BackupScope(
             includeHistoryAndMinutes = prefs.getBoolean(KEY_SCOPE_HISTORY, true),
             includePlaylistsAndAlbums = prefs.getBoolean(KEY_SCOPE_PLAYLISTS, true),
@@ -511,6 +616,14 @@ object GoogleDriveAuthManager {
             remoteSizeBytes = prefs.getLong(KEY_REMOTE_SIZE_BYTES, 0L),
             lastSyncAt = prefs.getString(KEY_LAST_SYNC_AT, null),
             lastSyncMonths = months,
+            accountEmail = prefs.getString(KEY_ACCOUNT_EMAIL, null)?.takeIf { it.isNotBlank() },
+            accountDisplayName = prefs.getString(KEY_ACCOUNT_DISPLAY_NAME, null)?.takeIf { it.isNotBlank() },
+            driveQuotaLimitBytes = quotaLimit,
+            driveQuotaUsageBytes = quotaUsage,
+            lastLocalExportAt = prefs.getString(KEY_LAST_LOCAL_EXPORT_AT, null)?.takeIf { it.isNotBlank() },
+            lastLocalExportSizeBytes = prefs.getLong(KEY_LAST_LOCAL_EXPORT_SIZE, 0L),
+            lastLocalExportMonths = localMonths,
+            reuseVaultForLocal = prefs.getBoolean(KEY_REUSE_VAULT_FOR_LOCAL, true),
             error = null,
         )
     }

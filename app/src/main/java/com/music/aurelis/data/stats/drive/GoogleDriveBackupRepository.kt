@@ -25,22 +25,44 @@ data class DriveRestorePreview(
 
 /**
  * Coordinates E2E encrypted "Aurelis Recovery" container creation, single-file
- * Google Drive `appDataFolder` auto-detection & in-place updates, zero-metadata
- * uploads, token refresh retry, and periodic WorkManager sync.
+ * Google Drive `appDataFolder` auto-detection & in-place updates, Drive storage
+ * quota inspection, zero-metadata uploads, token refresh retry, and periodic
+ * WorkManager sync.
  */
 object GoogleDriveBackupRepository {
 
     private val client = GoogleDriveBackupClient()
 
     /**
+     * Fetches the authenticated user's Google Drive storage quota and account
+     * identity via `/about`, updating [GoogleDriveAuthManager.state].
+     */
+    suspend fun refreshStorageQuota(context: Context): Result<DriveStorageQuota> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val quota = withAuthorizedRetry(context) { token ->
+                    client.fetchStorageQuota(token)
+                }
+                GoogleDriveAuthManager.recordDriveStorageQuota(context, quota)
+                quota
+            }.onFailure { if (it is CancellationException) throw it }
+        }
+
+    /**
      * Checks Google Drive `appDataFolder` for an existing Aurelis Recovery
-     * container without decrypting it, updating [GoogleDriveAuthManager.state].
+     * container without decrypting it, updating [GoogleDriveAuthManager.state]
+     * and refreshing Drive storage quota best-effort.
      */
     suspend fun probeRemoteContainer(context: Context): Result<DriveBackupMetadata?> =
         withContext(Dispatchers.IO) {
             runCatching {
                 val found = withAuthorizedRetry(context) { token ->
-                    client.findRecoveryContainer(client.listBackups(token))
+                    val container = client.findRecoveryContainer(client.listBackups(token))
+                    runCatching {
+                        val quota = client.fetchStorageQuota(token)
+                        GoogleDriveAuthManager.recordDriveStorageQuota(context, quota)
+                    }
+                    container
                 }
                 GoogleDriveAuthManager.recordRemoteContainer(context, found)
                 found
@@ -64,13 +86,18 @@ object GoogleDriveBackupRepository {
                 val uploaded = withAuthorizedRetry(context) { token ->
                     val existingId = GoogleDriveAuthManager.lastKnownFileId(context)
                         ?: client.findRecoveryContainer(client.listBackups(token))?.id
-                    client.uploadBackup(
+                    val result = client.uploadBackup(
                         accessToken = token,
                         fileName = GoogleDriveBackupClient.DEFAULT_BACKUP_FILENAME,
                         encryptedBytes = payload.bytes,
                         appProperties = opaqueProps,
                         existingFileId = existingId,
                     )
+                    runCatching {
+                        val quota = client.fetchStorageQuota(token)
+                        GoogleDriveAuthManager.recordDriveStorageQuota(context, quota)
+                    }
+                    result
                 }
                 GoogleDriveAuthManager.recordSyncMetadata(
                     context = context,
@@ -120,6 +147,10 @@ object GoogleDriveBackupRepository {
                         }.forEach { add(it.id) }
                     }
                     targetIds.forEach { fileId -> client.deleteBackup(token, fileId) }
+                    runCatching {
+                        val quota = client.fetchStorageQuota(token)
+                        GoogleDriveAuthManager.recordDriveStorageQuota(context, quota)
+                    }
                 }
                 GoogleDriveAuthManager.clearSyncMetadata(context)
             }.onFailure { if (it is CancellationException) throw it }

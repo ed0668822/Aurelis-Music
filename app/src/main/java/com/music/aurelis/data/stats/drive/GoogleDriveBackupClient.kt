@@ -31,6 +31,21 @@ data class DriveBackupMetadata(
     val appProperties: Map<String, String> = emptyMap(),
 )
 
+data class DriveStorageQuota(
+    val limitBytes: Long?,
+    val usageBytes: Long,
+    val usageInDriveBytes: Long,
+    val usageInDriveTrashBytes: Long,
+    val userEmail: String? = null,
+    val userDisplayName: String? = null,
+) {
+    /** Overall Drive storage utilization percentage in [0, 100], or null for unlimited accounts. */
+    fun usagePercent(): Int? {
+        val limit = limitBytes?.takeIf { it > 0L } ?: return null
+        return ((usageBytes.coerceAtLeast(0L) * 100L) / limit).toInt().coerceIn(0, 100)
+    }
+}
+
 class DriveUnauthorizedException(message: String = "Google Drive authorization expired") : IOException(message)
 
 class UnencryptedBackupRejectedException(
@@ -52,6 +67,46 @@ class GoogleDriveBackupClient(
     private val apiBaseUrl: String = DEFAULT_API_BASE_URL,
     private val uploadBaseUrl: String = DEFAULT_UPLOAD_BASE_URL,
 ) {
+
+    /**
+     * Fetches the authenticated user's Drive storage quota and account identity
+     * via `GET /drive/v3/about?fields=storageQuota,user` (supported by `drive.appdata`).
+     */
+    fun fetchStorageQuota(accessToken: String): DriveStorageQuota {
+        val url = "${apiBaseUrl.trimEnd('/')}/about".toHttpUrl().newBuilder()
+            .addQueryParameter("fields", "storageQuota,user(emailAddress,displayName)")
+            .build()
+        val request = Request.Builder()
+            .url(url)
+            .header("Authorization", "Bearer $accessToken")
+            .header("Accept", "application/json")
+            .get()
+            .build()
+        httpClient.newCall(request).execute().use { response ->
+            if (response.code == 401) throw DriveUnauthorizedException()
+            if (!response.isSuccessful) throw IOException("Drive about failed (${response.code})")
+            val bodyText = response.body.string().ifBlank { "{}" }
+            val root = json.parseToJsonElement(bodyText).jsonObject
+            val quotaObj = root["storageQuota"] as? JsonObject
+            val userObj = root["user"] as? JsonObject
+            val limit = quotaObj?.get("limit")?.jsonPrimitive?.contentOrNull?.toLongOrNull()
+            val usage = quotaObj?.get("usage")?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
+            val usageInDrive = quotaObj?.get("usageInDrive")?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
+            val usageTrash = quotaObj?.get("usageInDriveTrash")?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
+            val email = userObj?.get("emailAddress")?.jsonPrimitive?.contentOrNull
+                ?.takeIf { it.isNotBlank() && it != "null" }
+            val displayName = userObj?.get("displayName")?.jsonPrimitive?.contentOrNull
+                ?.takeIf { it.isNotBlank() && it != "null" }
+            return DriveStorageQuota(
+                limitBytes = limit,
+                usageBytes = usage.coerceAtLeast(0L),
+                usageInDriveBytes = usageInDrive.coerceAtLeast(0L),
+                usageInDriveTrashBytes = usageTrash.coerceAtLeast(0L),
+                userEmail = email,
+                userDisplayName = displayName,
+            )
+        }
+    }
 
     fun listBackups(accessToken: String): List<DriveBackupMetadata> {
         val url = "${apiBaseUrl.trimEnd('/')}/files".toHttpUrl().newBuilder()
