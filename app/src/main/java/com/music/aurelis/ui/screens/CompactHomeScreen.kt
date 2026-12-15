@@ -419,7 +419,8 @@ fun CompactHomeScreen(
                         title = intelligenceMixTitle,
                         subtitle = updatedTodayLabel,
                         artworkUrl = mixSongs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
-                        fallbackColors = listOf(Color(0xFF183654), Color(0xFF121622)),
+                        badge = "AI",
+                        fallbackColors = listOf(Color(0xFF6B142C), Color(0xFF141117)),
                         onClick = { onPlayIntelligenceMix(mixSongs, intelligenceMixTitle) },
                     ),
                 )
@@ -433,7 +434,7 @@ fun CompactHomeScreen(
                         title = item.title,
                         subtitle = item.subtitle.ifBlank { sourceShelf.ifBlank { updatedTodayLabel } },
                         artworkUrl = item.thumbnailUrl,
-                        fallbackColors = listOf(Color(0xFF1E2D4F), Color(0xFF111520)),
+                        fallbackColors = listOf(Color(0xFF471828), Color(0xFF141417)),
                         onClick = { onItemClick(item, sourceShelf.ifBlank { item.title }) },
                     ),
                 )
@@ -447,7 +448,7 @@ fun CompactHomeScreen(
                         title = favoritesLabel,
                         subtitle = updatedTodayLabel,
                         artworkUrl = favorites.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
-                        fallbackColors = listOf(Color(0xFF5A1836), Color(0xFF191922)),
+                        fallbackColors = listOf(Color(0xFF7A1732), Color(0xFF161318)),
                         onClick = { onPlayFavorites(favorites, favoritesLabel) },
                     ),
                 )
@@ -487,7 +488,7 @@ fun CompactHomeScreen(
                         title = genre,
                         subtitle = updatedTodayLabel,
                         artworkUrl = tracks.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
-                        fallbackColors = listOf(Color(0xFF28204B), Color(0xFF14141C)),
+                        fallbackColors = listOf(Color(0xFF33262C), Color(0xFF141417)),
                         onClick = { onPlayIntelligenceMix(tracks, genre) },
                     ),
                 )
@@ -629,13 +630,13 @@ fun CompactHomeScreen(
                     item(key = "home:skeleton_recent") {
                         Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
                             CompactSectionHeader(title = stringResource(R.string.compact_recently_played))
-                            CompactSkeletonRow(cardWidth = 124.dp, cardAspectRatio = 1f)
+                            CompactSkeletonRow(cardWidth = 136.dp, cardAspectRatio = 1f)
                         }
                     }
                     item(key = "home:skeleton_shelves") {
                         Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
                             CompactSectionHeader(title = stringResource(R.string.compact_home_recommendations))
-                            CompactSkeletonRow(cardWidth = 138.dp, cardAspectRatio = 1f, count = 3)
+                            CompactSkeletonRow(cardWidth = 148.dp, cardAspectRatio = 1f, count = 3)
                         }
                     }
                 }
@@ -663,7 +664,7 @@ fun CompactHomeScreen(
                                     onActionClick = onOpenHistory,
                                 )
                                 if (recentlyPlayedLoading && recentItems.isEmpty()) {
-                                    CompactSkeletonRow(cardWidth = 124.dp, cardAspectRatio = 1f)
+                                    CompactSkeletonRow(cardWidth = 136.dp, cardAspectRatio = 1f)
                                 } else {
                                     val recentRowState = rememberLazyListState()
                                     LazyRow(
@@ -681,9 +682,10 @@ fun CompactHomeScreen(
                                                 title = item.title,
                                                 subtitle = item.subtitle,
                                                 artworkUrl = item.thumbnailUrl,
+                                                isCircular = item.browseId?.startsWith("UC") == true,
                                                 onClick = { onItemClick(item, shelfLabel) },
                                                 onLongPress = { onItemLongPress(item) },
-                                                modifier = Modifier.width(118.dp),
+                                                modifier = Modifier.width(136.dp),
                                             )
                                         }
                                     }
@@ -766,9 +768,10 @@ fun CompactHomeScreen(
                                         title = item.title,
                                         subtitle = item.subtitle,
                                         artworkUrl = item.thumbnailUrl,
+                                        isCircular = item.browseId?.startsWith("UC") == true,
                                         onClick = { onItemClick(item, shelf.title) },
                                         onLongPress = { onItemLongPress(item) },
-                                        modifier = Modifier.width(134.dp),
+                                        modifier = Modifier.width(148.dp),
                                     )
                                 }
                             }
@@ -809,9 +812,10 @@ fun CompactHomeScreen(
                                             title = item.title,
                                             subtitle = item.subtitle,
                                             artworkUrl = item.thumbnailUrl,
+                                            isCircular = item.browseId?.startsWith("UC") == true,
                                             onClick = { onItemClick(item, trendingArtistsTitle) },
                                             onLongPress = { onItemLongPress(item) },
-                                            modifier = Modifier.width(134.dp),
+                                            modifier = Modifier.width(148.dp),
                                         )
                                     }
                                 }
