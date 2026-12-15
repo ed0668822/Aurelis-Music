@@ -112,6 +112,13 @@ object Backup {
         val sha256Hex: String,
     )
 
+    /** Result metadata for a completed local encrypted export via SAF. */
+    data class LocalExportSummary(
+        val months: Int,
+        val sizeBytes: Long,
+        val exportedAt: String,
+    )
+
     private suspend fun buildBackupFile(scope: BackupScope = BackupScope.ALL): BackupFile {
         val buckets = if (scope.includeHistoryAndMinutes) ListeningStats.exportAll() else emptyList()
         val device = listOfNotNull(
@@ -188,6 +195,41 @@ object Backup {
      * has no path to and no permission for. The picker grants access to that one
      * document and nothing else, which is the correct amount.
      */
+    /**
+     * Writes an encrypted `AURLBAK1` backup to [target] using [scope] and returns
+     * its month count, exact encrypted byte size, and ISO timestamp.
+     */
+    @OptIn(ExperimentalSerializationApi::class)
+    suspend fun exportLocalEncrypted(
+        context: Context,
+        target: Uri,
+        password: CharArray,
+        scope: BackupScope = BackupScope.ALL,
+    ): Result<LocalExportSummary> = withContext(Dispatchers.IO) {
+        runCatching {
+            restoreLock.withLock {
+                require(password.size in MIN_PASSPHRASE_LENGTH..MAX_PASSPHRASE_LENGTH) {
+                    "Invalid backup passphrase length"
+                }
+                val file = buildBackupFile(scope)
+                val buffer = ByteArrayOutputStream()
+                BackupEncryption.encrypt(buffer, password, MAX_ENCRYPTED_PLAINTEXT_BYTES) { plaintext ->
+                    compactJson.encodeToStream(BackupFile.serializer(), file, plaintext)
+                }
+                val encryptedBytes = buffer.toByteArray()
+                context.contentResolver.openOutputStream(target, "wt")
+                    ?.buffered()?.use { out ->
+                        out.write(encryptedBytes)
+                    } ?: error("Couldn't open that file for writing")
+                LocalExportSummary(
+                    months = file.listening.size,
+                    sizeBytes = encryptedBytes.size.toLong(),
+                    exportedAt = file.exportedAt,
+                )
+            }
+        }.onFailure { if (it is CancellationException) throw it }
+    }
+
     @OptIn(ExperimentalSerializationApi::class)
     suspend fun exportTo(
         context: Context,
