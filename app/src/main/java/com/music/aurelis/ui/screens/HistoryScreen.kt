@@ -5,6 +5,16 @@ package com.music.aurelis.ui.screens
 import com.music.aurelis.R
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import com.music.aurelis.ui.components.CompactSpacing
+import com.music.aurelis.ui.components.pressScale
+import com.music.aurelis.ui.theme.AccentRed
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -116,12 +126,23 @@ fun HistoryScreen(
                                 placeholder = stringResource(R.string.search_hint),
                                 modifier = Modifier.weight(1f).padding(horizontal = 16.dp, vertical = 10.dp),
                             )
-                            IconButton(onClick = { asGrid = !asGrid }) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .pressScale()
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.surface)
+                                    .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                                    .clickable { asGrid = !asGrid },
+                                contentAlignment = Alignment.Center,
+                            ) {
                                 Icon(
                                     imageVector = if (asGrid) Icons.Rounded.ViewList else Icons.Rounded.GridView,
                                     contentDescription = stringResource(
                                         if (asGrid) R.string.history_show_list else R.string.history_show_grid,
                                     ),
+                                    tint = if (asGrid) AccentRed else MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
                         }
@@ -140,8 +161,8 @@ fun HistoryScreen(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(horizontal = 16.dp, vertical = 6.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                        .padding(horizontal = CompactSpacing.PageMargin, vertical = 6.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
                                 ) {
                                     rows[rowIndex].forEach { (index, song) ->
                                         CompactSquareCard(
@@ -196,4 +217,4 @@ private fun androidx.compose.foundation.lazy.LazyListScope.itemsIndexed(
     key = { "${songs[it].videoId}:$it" },
 ) { index -> row(index, songs[index]) }
 
-private const val HISTORY_COLUMNS = 3
+private const val HISTORY_COLUMNS = 2

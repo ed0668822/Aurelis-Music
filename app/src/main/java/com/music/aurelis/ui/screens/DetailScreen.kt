@@ -8,6 +8,12 @@ import com.music.aurelis.R
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.focus.onFocusChanged
+import com.music.aurelis.ui.components.compactTweenOrSnap
+import com.music.aurelis.ui.components.pressScale
+import com.music.aurelis.ui.components.rememberReducedMotion
+import com.music.aurelis.ui.theme.AccentRed
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -1053,26 +1059,28 @@ private fun ReleaseHeader(
             modifier = Modifier.padding(horizontal = HEADER_GUTTER),
         )
         if (credit.isNotBlank()) {
+            val creditArtistId = artist?.artistId
+            val creditTappable = creditArtistId != null && onArtistClick != null
             Spacer(Modifier.height(2.dp))
             Text(
                 text = credit,
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Normal,
+                    fontWeight = if (creditTappable) FontWeight.Medium else FontWeight.Normal,
                     fontSize = 19.sp,
                 ),
-                color = palette.onBackgroundVariant,
+                color = if (creditTappable) AccentRed else palette.onBackgroundVariant,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .padding(horizontal = HEADER_GUTTER)
                     .let { m ->
-                        val id = artist?.artistId
-                        if (id == null || onArtistClick == null) {
+                        if (!creditTappable) {
                             m
                         } else {
-                            m.clip(RoundedCornerShape(6.dp))
-                                .clickable { onArtistClick(id, artist.artist) }
+                            m.pressScale()
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable { onArtistClick!!(creditArtistId!!, artist.artist) }
                         }
                     },
             )
@@ -1081,7 +1089,9 @@ private fun ReleaseHeader(
             Spacer(Modifier.height(4.dp))
             Text(
                 text = meta,
-                style = MaterialTheme.typography.labelMedium,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFeatureSettings = "tnum",
+                ),
                 color = palette.onBackgroundVariant,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
@@ -1206,6 +1216,13 @@ private fun DetailSearchField(
     // the keyboard is going to get — so it comes up with the field rather than
     // making the tap land twice. Once only: see [autoFocus]'s owner.
     val focus = remember { FocusRequester() }
+    val reducedMotion = rememberReducedMotion()
+    var isFocused by remember { mutableStateOf(false) }
+    val searchBorderColor by animateColorAsState(
+        targetValue = if (isFocused) AccentRed.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.12f),
+        animationSpec = compactTweenOrSnap(180, reducedMotion),
+        label = "detailSearchBorder",
+    )
     LaunchedEffect(autoFocus) {
         if (autoFocus) {
             focus.requestFocus()
@@ -1218,11 +1235,11 @@ private fun DetailSearchField(
             .fillMaxWidth()
             .padding(horizontal = HEADER_GUTTER)
             .padding(bottom = 10.dp)
-            .height(46.dp)
+            .height(48.dp)
             .clip(PILL_SHAPE)
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.6f))
-            .border(0.5.dp, Color.White.copy(alpha = 0.10f), PILL_SHAPE)
-            .padding(horizontal = 12.dp),
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
+            .border(if (isFocused) 1.dp else 0.75.dp, searchBorderColor, PILL_SHAPE)
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -1247,10 +1264,11 @@ private fun DetailSearchField(
                 onValueChange = onQueryChange,
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = palette.onBackground),
-                cursorBrush = SolidColor(palette.accent),
+                cursorBrush = SolidColor(AccentRed),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .focusRequester(focus),
+                    .focusRequester(focus)
+                    .onFocusChanged { isFocused = it.isFocused },
             )
         }
         Box(
@@ -1617,7 +1635,7 @@ private fun ActionRow(
             onClick = onPlay,
             size = ARTIST_PLAY_BUTTON,
             iconScale = ARTIST_PLAY_ICON_SCALE,
-            containerColor = playColor ?: Color.White,
+            containerColor = playColor ?: AccentRed,
         )
 
         if (subscription != null) {
@@ -1661,14 +1679,17 @@ private fun ActionPill(
     // Resume rather than a flat tap: both start a queue, and the rising pair
     // says so.
     val haptics = rememberHaptics()
-    val content = if (filled) Color.Black else MaterialTheme.colorScheme.onSurface
+    val content = if (filled) Color.White else MaterialTheme.colorScheme.onSurface
     Row(
         modifier = modifier
             .height(size)
+            .pressScale()
             .clip(CircleShape)
             .then(
                 if (filled) {
-                    Modifier.background(Color.White)
+                    Modifier
+                        .background(AccentRed)
+                        .border(0.75.dp, Color.White.copy(alpha = 0.18f), CircleShape)
                 } else {
                     Modifier
                         .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
@@ -1716,6 +1737,7 @@ private fun PlayCircle(
     Box(
         modifier = Modifier
             .size(size)
+            .pressScale()
             .clip(CircleShape)
             .clickable {
                 haptics.play(Haptic.Resume)
@@ -1776,6 +1798,7 @@ private fun CircleIconButton(
         modifier = Modifier
             .size(size)
             .alpha(if (enabled) 1f else DISABLED_ACTION_ALPHA)
+            .then(if (enabled) Modifier.pressScale() else Modifier)
             .clip(CircleShape)
             .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
             // The glass rim the floating bars wear, with Liquid Glass on. Rim
@@ -1848,13 +1871,15 @@ private fun StatChip(icon: ImageVector, text: String, palette: ArtworkPalette) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = palette.onBackgroundVariant,
+            tint = AccentRed,
             modifier = Modifier.size(15.dp),
         )
         Spacer(Modifier.width(6.dp))
         Text(
             text = text,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontFeatureSettings = "tnum",
+            ),
             color = palette.onBackgroundVariant,
         )
     }
