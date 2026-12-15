@@ -71,4 +71,8 @@
     <string name="gdrive_delete_cloud_subtitle">Rimuove il contenitore Aurelis Recovery da Drive; mantiene i dati locali</string>
     <string name="gdrive_delete_cloud_confirm">Eliminare il contenitore cifrato Aurelis Recovery da Google Drive? I dati locali non verranno toccati.</string>
     <string name="gdrive_delete_cloud_done">Backup cloud eliminato da Google Drive</string>
+    <string name="backup_recovery_title">Backup e ripristino</string>
+    <string name="backup_recovery_subtitle">Esporta in un file o sincronizza con Google Drive, sempre cifrato</string>
+    <string name="gdrive_section_drive_backup">GOOGLE DRIVE</string>
+    <string name="gdrive_section_local_file">FILE LOCALE</string>
 </resources>

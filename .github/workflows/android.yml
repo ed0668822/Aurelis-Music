@@ -14,7 +14,9 @@ permissions:
 #
 # El firmado necesita estos secrets del repo (Settings > Secrets and variables
 # > Actions): KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD.
-# Opcionales: LASTFM_API_KEY, LASTFM_SECRET, DISCORD_SDK_READ_TOKEN (solo arm64-v8a).
+# Opcionales: LASTFM_API_KEY, LASTFM_SECRET, DISCORD_SDK_READ_TOKEN (solo arm64-v8a),
+# GOOGLE_DRIVE_CLIENT_ID (prod, com.music.aurelis) y GOOGLE_DRIVE_CLIENT_ID_DEV (dev, com.dev.aurelis):
+# clientes OAuth de tipo Android; sin ellos la sincronizacion con Google Drive queda desactivada.
 on:
   push:
     branches: [main, Aurelis-Music-Redesign]
@@ -93,9 +95,11 @@ jobs:
         env:
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+          GOOGLE_DRIVE_CLIENT_ID: ${{ secrets.GOOGLE_DRIVE_CLIENT_ID }}
+          GOOGLE_DRIVE_CLIENT_ID_DEV: ${{ secrets.GOOGLE_DRIVE_CLIENT_ID_DEV }}
         run: |
-          printf 'LASTFM_API_KEY=%s\nLASTFM_SECRET=%s\n' \
-            "$LASTFM_API_KEY" "$LASTFM_SECRET" > local.properties
+          printf 'LASTFM_API_KEY=%s\nLASTFM_SECRET=%s\nGOOGLE_DRIVE_CLIENT_ID=%s\nGOOGLE_DRIVE_CLIENT_ID_DEV=%s\n' \
+            "$LASTFM_API_KEY" "$LASTFM_SECRET" "$GOOGLE_DRIVE_CLIENT_ID" "$GOOGLE_DRIVE_CLIENT_ID_DEV" > local.properties
 
       - run: chmod +x gradlew
 
@@ -206,9 +210,11 @@ jobs:
         env:
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+          GOOGLE_DRIVE_CLIENT_ID: ${{ secrets.GOOGLE_DRIVE_CLIENT_ID }}
+          GOOGLE_DRIVE_CLIENT_ID_DEV: ${{ secrets.GOOGLE_DRIVE_CLIENT_ID_DEV }}
         run: |
-          printf 'LASTFM_API_KEY=%s\nLASTFM_SECRET=%s\n' \
-            "$LASTFM_API_KEY" "$LASTFM_SECRET" > local.properties
+          printf 'LASTFM_API_KEY=%s\nLASTFM_SECRET=%s\nGOOGLE_DRIVE_CLIENT_ID=%s\nGOOGLE_DRIVE_CLIENT_ID_DEV=%s\n' \
+            "$LASTFM_API_KEY" "$LASTFM_SECRET" "$GOOGLE_DRIVE_CLIENT_ID" "$GOOGLE_DRIVE_CLIENT_ID_DEV" > local.properties
 
       - run: chmod +x gradlew
 
@@ -330,9 +336,11 @@ jobs:
         env:
           LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
           LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
+          GOOGLE_DRIVE_CLIENT_ID: ${{ secrets.GOOGLE_DRIVE_CLIENT_ID }}
+          GOOGLE_DRIVE_CLIENT_ID_DEV: ${{ secrets.GOOGLE_DRIVE_CLIENT_ID_DEV }}
         run: |
-          printf 'LASTFM_API_KEY=%s\nLASTFM_SECRET=%s\n' \
-            "$LASTFM_API_KEY" "$LASTFM_SECRET" > local.properties
+          printf 'LASTFM_API_KEY=%s\nLASTFM_SECRET=%s\nGOOGLE_DRIVE_CLIENT_ID=%s\nGOOGLE_DRIVE_CLIENT_ID_DEV=%s\n' \
+            "$LASTFM_API_KEY" "$LASTFM_SECRET" "$GOOGLE_DRIVE_CLIENT_ID" "$GOOGLE_DRIVE_CLIENT_ID_DEV" > local.properties
           chmod +x gradlew
 
       # Run app, shared planner/LoopMix and sharedUi JVM tests, Android Lint and instrumentation compilation in one

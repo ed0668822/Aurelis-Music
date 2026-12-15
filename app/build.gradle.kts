@@ -54,9 +54,21 @@ val lastfmSecret: String = (
         ?: System.getenv("LASTFM_SECRET")
         ?: ""
     ).trim()
+/*
+ * Google Drive OAuth client IDs. The sign-in redirect is `<applicationId>:/oauth2redirect`,
+ * so each package needs its own "Android" OAuth client in Google Cloud: prod
+ * (com.music.aurelis) reads GOOGLE_DRIVE_CLIENT_ID and dev (com.dev.aurelis) reads
+ * GOOGLE_DRIVE_CLIENT_ID_DEV. There is deliberately no fallback between them: a client
+ * registered for the other package would fail at Google with a redirect mismatch.
+ */
 val googleDriveClientId: String = (
     localProps.getProperty("GOOGLE_DRIVE_CLIENT_ID")
         ?: System.getenv("GOOGLE_DRIVE_CLIENT_ID")
+        ?: ""
+    ).trim()
+val googleDriveClientIdDev: String = (
+    localProps.getProperty("GOOGLE_DRIVE_CLIENT_ID_DEV")
+        ?: System.getenv("GOOGLE_DRIVE_CLIENT_ID_DEV")
         ?: ""
     ).trim()
 
@@ -345,6 +357,8 @@ android {
             dimension = "env"
             applicationId = "com.dev.aurelis"
             resValue("string", "app_name", "Aurelis Music Dev")
+            // Overrides the defaultConfig value: this package has its own OAuth client.
+            buildConfigField("String", "GOOGLE_DRIVE_CLIENT_ID", "\"${googleDriveClientIdDev.replace("\\", "\\\\").replace("\"", "\\\"")}\"")
         }
         create("prod") {
             dimension = "env"

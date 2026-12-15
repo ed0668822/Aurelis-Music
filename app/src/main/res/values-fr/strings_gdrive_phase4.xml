@@ -71,4 +71,8 @@
     <string name="gdrive_delete_cloud_subtitle">Supprime le conteneur Aurelis Recovery de Drive ; conserve vos données locales</string>
     <string name="gdrive_delete_cloud_confirm">Supprimer votre conteneur chiffré Aurelis Recovery de Google Drive ? Vos données locales resteront intactes.</string>
     <string name="gdrive_delete_cloud_done">Sauvegarde cloud supprimée de Google Drive</string>
+    <string name="backup_recovery_title">Sauvegarde et récupération</string>
+    <string name="backup_recovery_subtitle">Exportez vers un fichier ou synchronisez avec Google Drive, toujours chiffré</string>
+    <string name="gdrive_section_drive_backup">GOOGLE DRIVE</string>
+    <string name="gdrive_section_local_file">FICHIER LOCAL</string>
 </resources>
