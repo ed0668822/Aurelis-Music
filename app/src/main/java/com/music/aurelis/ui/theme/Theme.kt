@@ -31,11 +31,11 @@ import androidx.compose.ui.unit.sp
 import com.music.aurelis.R
 import com.music.aurelis.data.settings.AppFont
 
-// Apple Music's signature red, used for active accents, Replay badges, and primary actions.
-val AccentRed = Color(0xFFFA2D48)
+// Aurelis Music's unified Crimson accent, shared with KMP `sharedUi` via [AurelisPalette].
+val AccentRed = AurelisPalette.Accent
 val AccentRedOnDark = Color(0xFF1B1B1B)
-val AurelisSuccessGreen = Color(0xFF30D158)
-val AurelisWarningAmber = Color(0xFFFF9F0A)
+val AurelisSuccessGreen = AurelisPalette.SuccessDark
+val AurelisWarningAmber = AurelisPalette.WarningDark
 
 /** Exposes whether the true pitch-black AMOLED theme is currently active. */
 val LocalAmoledTheme = staticCompositionLocalOf { false }
@@ -45,56 +45,56 @@ private val DarkColors = darkColorScheme(
     onPrimary = Color.Black,
     secondary = AccentRed,
     onSecondary = Color.White,
-    background = Color(0xFF111113),
+    background = AurelisPalette.DarkBackground,
     onBackground = Color.White,
-    surface = Color(0xFF1C1C1E),
+    surface = AurelisPalette.DarkSurface,
     onSurface = Color.White,
-    surfaceVariant = Color(0xFF2C2C2E),
-    onSurfaceVariant = Color(0xFF98989F),
-    surfaceContainer = Color(0xFF161618),
-    surfaceContainerLow = Color(0xFF131315),
-    surfaceContainerLowest = Color(0xFF0E0E10),
-    surfaceContainerHigh = Color(0xFF1F1F22),
-    surfaceContainerHighest = Color(0xFF2C2C2E),
-    outline = Color(0xFF38383A),
-    outlineVariant = Color(0xFF262629),
-    error = Color(0xFFFF453A),
+    surfaceVariant = AurelisPalette.DarkSurfaceVariant,
+    onSurfaceVariant = AurelisPalette.DarkOnSurfaceVariant,
+    surfaceContainer = AurelisPalette.DarkSurfaceContainer,
+    surfaceContainerLow = AurelisPalette.DarkSurfaceContainerLow,
+    surfaceContainerLowest = AurelisPalette.DarkSurfaceContainerLowest,
+    surfaceContainerHigh = AurelisPalette.DarkSurfaceContainerHigh,
+    surfaceContainerHighest = AurelisPalette.DarkSurfaceContainerHighest,
+    outline = AurelisPalette.DarkOutline,
+    outlineVariant = AurelisPalette.DarkOutlineVariant,
+    error = AurelisPalette.ErrorDark,
     onError = Color(0xFF242424),
 )
 
-// True pitch-black AMOLED theme keeping Aurelis Music's exact current accent & semantic palette.
+// True pitch-black AMOLED theme sharing Aurelis Music's unified Crimson accent & semantic palette.
 private val AmoledColors = DarkColors.copy(
-    background = Color.Black,
-    surface = Color.Black,
-    surfaceVariant = Color(0xFF0A0A0C),
-    surfaceContainer = Color.Black,
-    surfaceContainerLow = Color.Black,
-    surfaceContainerLowest = Color.Black,
-    surfaceContainerHigh = Color(0xFF08080A),
-    surfaceContainerHighest = Color(0xFF121215),
-    outline = Color(0xFF26262A),
-    outlineVariant = Color(0xFF18181C),
+    background = AurelisPalette.AmoledBackground,
+    surface = AurelisPalette.AmoledSurface,
+    surfaceVariant = AurelisPalette.AmoledSurfaceVariant,
+    surfaceContainer = AurelisPalette.AmoledSurfaceContainer,
+    surfaceContainerLow = AurelisPalette.AmoledSurfaceContainerLow,
+    surfaceContainerLowest = AurelisPalette.AmoledSurfaceContainerLowest,
+    surfaceContainerHigh = AurelisPalette.AmoledSurfaceContainerHigh,
+    surfaceContainerHighest = AurelisPalette.AmoledSurfaceContainerHighest,
+    outline = AurelisPalette.AmoledOutline,
+    outlineVariant = AurelisPalette.AmoledOutlineVariant,
 )
 
 private val LightColors = lightColorScheme(
     primary = Color.Black,
     onPrimary = Color.White,
-    secondary = AccentRed,
+    secondary = AurelisPalette.AccentLight,
     onSecondary = Color.White,
-    background = Color.White,
+    background = AurelisPalette.LightBackground,
     onBackground = Color.Black,
-    surface = Color(0xFFF5F5F7),
+    surface = AurelisPalette.LightSurface,
     onSurface = Color.Black,
-    surfaceVariant = Color(0xFFE6E6EC),
-    onSurfaceVariant = Color(0xFF636368),
-    surfaceContainer = Color(0xFFF2F2F7),
-    surfaceContainerLow = Color(0xFFF7F7F9),
-    surfaceContainerLowest = Color.White,
-    surfaceContainerHigh = Color(0xFFEAEAF0),
-    surfaceContainerHighest = Color(0xFFE2E2E8),
-    outline = Color(0xFFC8C8CE),
-    outlineVariant = Color(0xFFE2E2E8),
-    error = Color(0xFFFF3B30),
+    surfaceVariant = AurelisPalette.LightSurfaceVariant,
+    onSurfaceVariant = AurelisPalette.LightOnSurfaceVariant,
+    surfaceContainer = AurelisPalette.LightSurfaceContainer,
+    surfaceContainerLow = AurelisPalette.LightSurfaceContainerLow,
+    surfaceContainerLowest = AurelisPalette.LightSurfaceContainerLowest,
+    surfaceContainerHigh = AurelisPalette.LightSurfaceContainerHigh,
+    surfaceContainerHighest = AurelisPalette.LightSurfaceContainerHighest,
+    outline = AurelisPalette.LightOutline,
+    outlineVariant = AurelisPalette.LightOutlineVariant,
+    error = AurelisPalette.ErrorLight,
     onError = Color.White,
 )
 
