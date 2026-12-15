@@ -24,7 +24,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -92,12 +94,12 @@ private enum class ExploreFilterChip(val labelRes: Int) {
 }
 
 private val CategoryFallbackGradients: List<List<Color>> = listOf(
-    listOf(Color(0xFF7A1935), Color(0xFF20131D)),
-    listOf(Color(0xFF193C66), Color(0xFF111824)),
-    listOf(Color(0xFF1A4B42), Color(0xFF101D1B)),
-    listOf(Color(0xFF563218), Color(0xFF1D1510)),
-    listOf(Color(0xFF3E225D), Color(0xFF171222)),
-    listOf(Color(0xFF5A1F28), Color(0xFF1C1317)),
+    listOf(Color(0xFF8C1630), Color(0xFF1E1117)),
+    listOf(Color(0xFF164A42), Color(0xFF0E1B19)),
+    listOf(Color(0xFF6E3414), Color(0xFF1C140F)),
+    listOf(Color(0xFF2B2E36), Color(0xFF141418)),
+    listOf(Color(0xFF6B1B2E), Color(0xFF1A1216)),
+    listOf(Color(0xFF123C4A), Color(0xFF0F181D)),
 )
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -263,12 +265,12 @@ fun CompactExploreScreen(
                         val selected = chip == activeFilter
                         val reducedMotion = rememberReducedMotion()
                         val chipBg by animateColorAsState(
-                            targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surface,
+                            targetValue = if (selected) AccentRed else MaterialTheme.colorScheme.surface,
                             animationSpec = compactTweenOrSnap(180, reducedMotion),
                             label = "exploreChipBg",
                         )
                         val chipFg by animateColorAsState(
-                            targetValue = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+                            targetValue = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
                             animationSpec = compactTweenOrSnap(180, reducedMotion),
                             label = "exploreChipFg",
                         )
@@ -326,7 +328,7 @@ fun CompactExploreScreen(
                             maxLines = 1,
                         )
 
-                        val shape = CompactShapes.Large
+                        val shape = CompactShapes.ExtraLarge
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -334,10 +336,11 @@ fun CompactExploreScreen(
                                 .clip(shape)
                                 .background(
                                     Brush.linearGradient(
-                                        listOf(Color(0xFF441628), Color(0xFF18181D)),
+                                        listOf(Color(0xFF5E142A), Color(0xFF141417)),
                                     ),
                                 )
-                                .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+                                .border(0.75.dp, Color.White.copy(alpha = 0.14f), shape)
+                                .pressScale(pressedScale = 0.985f)
                                 .combinedClickable(
                                     onClick = { onItemClick(featuredItem, newReleasesLabel) },
                                     onLongClick = { onItemLongPress(featuredItem) },
@@ -357,9 +360,10 @@ fun CompactExploreScreen(
                                     .fillMaxSize()
                                     .background(
                                         Brush.verticalGradient(
-                                            0.0f to Color.Transparent,
-                                            0.45f to Color.Black.copy(alpha = 0.30f),
-                                            1.0f to Color.Black.copy(alpha = 0.90f),
+                                            0.0f to Color.Black.copy(alpha = 0.08f),
+                                            0.40f to Color.Black.copy(alpha = 0.24f),
+                                            0.72f to Color(0xFF280C16).copy(alpha = 0.62f),
+                                            1.0f to Color.Black.copy(alpha = 0.92f),
                                         ),
                                     ),
                             )
@@ -367,14 +371,14 @@ fun CompactExploreScreen(
                                 modifier = Modifier
                                     .align(Alignment.BottomStart)
                                     .fillMaxWidth()
-                                    .padding(CompactSpacing.GutterMd),
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.Bottom,
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = featuredItem.title,
-                                        style = MaterialTheme.typography.headlineSmall,
+                                        style = MaterialTheme.typography.headlineMedium,
                                         color = Color.White,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -462,7 +466,10 @@ fun CompactExploreScreen(
                             showChevron = true,
                             onActionClick = { onShowAllShelf(HomeShelf(title = newReleasesLabel, items = newReleases)) },
                         )
+                        val newReleasesRowState = rememberLazyListState()
                         LazyRow(
+                            state = newReleasesRowState,
+                            flingBehavior = rememberSnapFlingBehavior(lazyListState = newReleasesRowState),
                             contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
                             horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
                             modifier = Modifier.testTag("explore_new_releases_carousel"),
@@ -475,9 +482,10 @@ fun CompactExploreScreen(
                                     title = item.title,
                                     subtitle = item.subtitle,
                                     artworkUrl = item.thumbnailUrl,
+                                    isCircular = item.browseId?.startsWith("UC") == true,
                                     onClick = { onItemClick(item, newReleasesLabel) },
                                     onLongPress = { onItemLongPress(item) },
-                                    modifier = Modifier.width(138.dp),
+                                    modifier = Modifier.width(148.dp),
                                 )
                             }
                         }
@@ -497,7 +505,10 @@ fun CompactExploreScreen(
                             showChevron = true,
                             onActionClick = { onShowAllShelf(shelf) },
                         )
+                        val extraRowState = rememberLazyListState()
                         LazyRow(
+                            state = extraRowState,
+                            flingBehavior = rememberSnapFlingBehavior(lazyListState = extraRowState),
                             contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
                             horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
                         ) {
@@ -509,9 +520,10 @@ fun CompactExploreScreen(
                                     title = item.title,
                                     subtitle = item.subtitle,
                                     artworkUrl = item.thumbnailUrl,
+                                    isCircular = item.browseId?.startsWith("UC") == true,
                                     onClick = { onItemClick(item, shelf.title) },
                                     onLongPress = { onItemLongPress(item) },
-                                    modifier = Modifier.width(138.dp),
+                                    modifier = Modifier.width(148.dp),
                                 )
                             }
                         }
@@ -622,13 +634,14 @@ fun CompactCategoryTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val shape = CompactShapes.Medium
+    val shape = CompactShapes.Large
     Box(
         modifier = modifier
             .aspectRatio(16f / 10f)
             .clip(shape)
             .background(Brush.linearGradient(fallbackColors))
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .border(0.75.dp, Color.White.copy(alpha = 0.14f), shape)
+            .pressScale()
             .clickable(onClick = onClick),
     ) {
         if (!artworkUrl.isNullOrBlank()) {
@@ -644,21 +657,21 @@ fun CompactCategoryTile(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0.0f to Color.Transparent,
-                        0.48f to Color.Black.copy(alpha = 0.24f),
-                        1.0f to Color.Black.copy(alpha = 0.85f),
+                        0.0f to Color.Black.copy(alpha = 0.08f),
+                        0.45f to Color.Black.copy(alpha = 0.22f),
+                        1.0f to Color.Black.copy(alpha = 0.86f),
                     ),
                 ),
         )
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             color = Color.White,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .padding(horizontal = CompactSpacing.GutterMd, vertical = CompactSpacing.GutterSm),
+                .padding(horizontal = CompactSpacing.GutterMd, vertical = 10.dp),
         )
     }
 }
