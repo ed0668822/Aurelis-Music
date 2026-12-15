@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: 2026 Aurelis
+// SPDX-FileCopyrightText: © 2026 Aurelis
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 package com.music.aurelis.ui.screens
@@ -68,6 +68,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import com.music.aurelis.ui.theme.AurelisPalette
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -80,7 +81,7 @@ import kotlin.math.sin
 /**
  * Unified native Settings Executive palette for Aurelis Intelligence.
  * Matches Settings Dark (#1C1C1E/#2C2C2E), AMOLED (#000000/#0B0B0E), and Light (#F2F2F7/#FFFFFF)
- * with native accent (#0A84FF/#0071E3) and high-contrast semantic tones for enterprise charts.
+ * with Aurelis Crimson accent (#FA2D48/#E01E3A) and high-contrast semantic tones for enterprise charts.
  */
 internal data class AurelisExecutivePalette(
     val dark: Boolean,
@@ -126,12 +127,12 @@ internal fun rememberExecutivePalette(): AurelisExecutivePalette {
             val cardBottom = if (amoled) Color(0xFF07070A) else Color(0xFF242426)
             val cardInner = if (amoled) Color(0xFF141419) else Color(0xFF1C1C1E)
             val cardBorder = if (amoled) Color(0xFF222226) else Color(0xFF38383A)
-            val accent = Color(0xFF0A84FF)
-            val secondary = Color(0xFF38BDF8)
-            val ok = Color(0xFF30D158)
+            val accent = AurelisPalette.Accent
+            val secondary = AurelisPalette.AccentSoft
+            val ok = AurelisPalette.SuccessDark
             val violet = Color(0xFFBF5AF2)
-            val review = Color(0xFFFF9F0A)
-            val fail = Color(0xFFFF453A)
+            val review = AurelisPalette.WarningDark
+            val fail = AurelisPalette.ErrorDark
             AurelisExecutivePalette(
                 dark = true,
                 amoled = amoled,
@@ -140,14 +141,14 @@ internal fun rememberExecutivePalette(): AurelisExecutivePalette {
                 cardInner = cardInner,
                 cardBorder = cardBorder,
                 cardBorderAccent = accent.copy(alpha = 0.42f),
-                heroStart = if (amoled) Color(0xFF0E1624) else Color(0xFF26303D),
+                heroStart = if (amoled) AurelisPalette.HeroStartAmoled else AurelisPalette.HeroStartDark,
                 heroEnd = cardTop,
                 accent = accent,
                 accentContainer = accent.copy(alpha = 0.18f),
-                onAccentContainer = Color(0xFF8CC5FF),
+                onAccentContainer = AurelisPalette.OnAccentContainerDark,
                 secondary = secondary,
                 secondaryContainer = secondary.copy(alpha = 0.16f),
-                onSecondaryContainer = Color(0xFFBAE6FD),
+                onSecondaryContainer = AurelisPalette.OnSecondaryContainerDark,
                 violet = violet,
                 violetContainer = violet.copy(alpha = 0.18f),
                 ok = ok,
@@ -164,12 +165,12 @@ internal fun rememberExecutivePalette(): AurelisExecutivePalette {
                 chartSeries = listOf(accent, secondary, ok, violet, review),
             )
         } else {
-            val accent = Color(0xFF0071E3)
-            val secondary = Color(0xFF0284C7)
-            val ok = Color(0xFF248A3D)
+            val accent = AurelisPalette.AccentLight
+            val secondary = AurelisPalette.AccentSoftLight
+            val ok = AurelisPalette.SuccessLight
             val violet = Color(0xFF8944AB)
-            val review = Color(0xFFC93400)
-            val fail = Color(0xFFD70015)
+            val review = AurelisPalette.WarningLight
+            val fail = AurelisPalette.ErrorLight
             AurelisExecutivePalette(
                 dark = false,
                 amoled = false,
@@ -178,14 +179,14 @@ internal fun rememberExecutivePalette(): AurelisExecutivePalette {
                 cardInner = Color(0xFFF2F2F7),
                 cardBorder = Color(0xFFD1D1D6),
                 cardBorderAccent = accent.copy(alpha = 0.30f),
-                heroStart = Color(0xFFF0F7FF),
+                heroStart = AurelisPalette.HeroStartLight,
                 heroEnd = Color(0xFFFFFFFF),
                 accent = accent,
                 accentContainer = accent.copy(alpha = 0.12f),
-                onAccentContainer = Color(0xFF004C99),
+                onAccentContainer = AurelisPalette.OnAccentContainerLight,
                 secondary = secondary,
                 secondaryContainer = secondary.copy(alpha = 0.12f),
-                onSecondaryContainer = Color(0xFF0C4A6E),
+                onSecondaryContainer = AurelisPalette.OnSecondaryContainerLight,
                 violet = violet,
                 violetContainer = violet.copy(alpha = 0.12f),
                 ok = ok,
