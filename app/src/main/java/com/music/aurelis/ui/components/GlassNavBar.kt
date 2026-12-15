@@ -66,6 +66,7 @@ import com.music.aurelis.ui.components.floatingtabbar.FloatingTabBar
 import com.music.aurelis.ui.components.floatingtabbar.FloatingTabBarDefaults
 import com.music.aurelis.ui.components.floatingtabbar.FloatingTabBarScrollConnection
 import com.music.aurelis.ui.haptics.Haptic
+import com.music.aurelis.ui.theme.AurelisPalette
 import com.music.aurelis.ui.haptics.rememberHaptics
 import com.music.aurelis.playback.MusicOnlyPlayback
 import com.music.aurelis.ui.player.PlayerDock
@@ -118,7 +119,7 @@ fun GlassNavBar(
     // lambda, which the tab bar sees as a changed argument and recomposes on.
     val pillShape = remember { RoundedCornerShape(percent = 50) }
     val contentColor = glassContentColor()
-    val selectedColor = contentColor
+    val selectedColor = AurelisPalette.Accent
     val unselectedColor = contentColor.copy(alpha = 0.65f)
     val haptics = rememberHaptics()
 

@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.ui.haptics.Haptic
+import com.music.aurelis.ui.theme.AurelisPalette
 import com.music.aurelis.ui.haptics.rememberHaptics
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
@@ -362,7 +363,7 @@ fun FloatingBottomBar(
                     selected = index == selectedIndex,
                     glassSpec = glassSpec,
                     reduceMotion = reduceAnimation,
-                    selectedTint = adaptiveTint,
+                    selectedTint = AurelisPalette.Accent,
                     unselectedTint = adaptiveTint?.copy(alpha = 0.65f),
                     onClick = { onTabSelected(index) },
                     modifier = Modifier.weight(1f),
