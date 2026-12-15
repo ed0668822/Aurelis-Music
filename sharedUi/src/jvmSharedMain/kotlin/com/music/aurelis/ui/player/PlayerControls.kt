@@ -8,8 +8,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.ui.graphics.Shape
 import dev.chrisbanes.haze.HazeState
 import com.music.aurelis.ui.components.liveMenuFrost
@@ -78,8 +76,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.State
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -807,24 +803,19 @@ internal fun PlayerActionRow(
 
 /** How much more of the ink [CircleGlyph]'s disc takes than its plain white — 0.45 at rest, 0.85 lit. */
 private const val CIRCLE_DISC_DODGE_GAIN = 2.5f
+
+/** The star and ⋯ discs' fill at rest. */
 private const val CIRCLE_DISC_ALPHA = 0.18f
+
 private const val GLASS_FALLBACK_ALPHA = 0.72f
 
 /**
- * Translucent circular button used for the track menu and the like control.
+ * Circular hit target used for the track menu and the like control.
  *
- * [active] brightens the disc rather than only the glyph: this sits on album
- * artwork of any colour, and a white icon on a white-ish sleeve has no tint
- * change left to make. The filled star carries the state as a shape too —
- * see [AurelisIcons.StarFilled].
+ * [showDisc] controls the optional disc and rim without changing the hit target.
+ * Matches BitChord's player action glyphs (frameless 25.dp white icons inside
+ * 34.dp circular targets by default).
  */
-private data class GlassDiscFrostState(
-    val hazeState: HazeState?,
-    val flat: Boolean,
-)
-
-private val LocalGlassDiscFrost = staticCompositionLocalOf<GlassDiscFrostState?> { null }
-
 @Composable
 internal fun CircleGlyph(
     icon: ImageVector,
@@ -833,33 +824,19 @@ internal fun CircleGlyph(
     active: Boolean = false,
     haptic: Haptic = Haptic.Tap,
     modifier: Modifier = Modifier,
+    showDisc: Boolean = false,
+    iconSize: androidx.compose.ui.unit.Dp = 25.dp,
 ) {
     val haptics = rememberHaptics()
     val discAlpha by animateFloatAsState(
         targetValue = if (active) 0.34f else CIRCLE_DISC_ALPHA,
         label = "glyphDisc",
     )
-    val popScale = remember { Animatable(1f) }
-    var previousActive by remember { mutableStateOf(active) }
-    LaunchedEffect(active) {
-        if (active && !previousActive) {
-            popScale.snapTo(0.84f)
-            popScale.animateTo(
-                targetValue = 1f,
-                animationSpec = spring(
-                    dampingRatio = Spring.DampingRatioMediumBouncy,
-                    stiffness = Spring.StiffnessMedium,
-                ),
-            )
-        }
-        previousActive = active
-    }
     val chrome = LocalPlayerChrome.current
-    val discFrost = LocalGlassDiscFrost.current
-    val useLiveGlass = discFrost != null && !discFrost.flat && discFrost.hazeState != null
     Box(
         modifier = modifier
-            .size(44.dp)
+            .size(34.dp)
+            .clip(CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -869,75 +846,44 @@ internal fun CircleGlyph(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Box(
-            modifier = Modifier
-                .graphicsLayer {
-                    scaleX = popScale.value
-                    scaleY = popScale.value
-                }
-                .size(36.dp)
-                .clip(CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            // Liquid Glass disc: live-blurred backdrop with translucent specular sheen
-            // directly on the 36dp circle (no oversized outer dark ring).
+        if (showDisc) {
+            // The disc carries the blend, dodged as the bottom row's glyphs are, and
+            // the glyph sits on it in plain white. The ink is mixed in at a few times
+            // the plain disc's strength: a dodge laid on this thinly is next to nothing.
             Box(
                 Modifier
                     .matchParentSize()
-                    .then(
-                        if (useLiveGlass) {
-                            Modifier.liveMenuFrost(
-                                discFrost!!.hazeState!!,
-                                Color.White,
-                                alpha = if (active) 0.22f else 0.12f,
-                            )
-                        } else {
-                            Modifier
-                                .vibrantChrome(chrome)
-                                .background(discFill(chrome, discAlpha))
-                        },
-                    )
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color.White.copy(alpha = if (active) 0.24f else 0.16f),
-                            0.55f to Color.White.copy(alpha = 0.04f),
-                            1f to Color.Transparent,
-                        ),
-                    ),
+                    .vibrantChrome(chrome)
+                    .background(discFill(chrome, discAlpha)),
             )
-            // Directional Liquid Glass specular rim (bright top catchlight + soft bottom bounce).
+            // Outside the blend: the rim is light catching the edge, not ink.
             Box(Modifier.matchParentSize().glassRim(CircleShape))
-            Crossfade(
-                targetState = icon,
-                animationSpec = tween(durationMillis = 180),
-                label = "playerMenuGlyph",
-            ) { glyph ->
-                Icon(
-                    imageVector = glyph,
-                    contentDescription = contentDescription,
-                    tint = Color.White,
-                    modifier = Modifier.size(19.dp),
-                )
-            }
+        }
+        Crossfade(
+            targetState = icon,
+            animationSpec = tween(durationMillis = 180),
+            label = "playerMenuGlyph",
+        ) { glyph ->
+            Icon(
+                imageVector = glyph,
+                contentDescription = contentDescription,
+                tint = Color.White,
+                modifier = Modifier.size(iconSize),
+            )
         }
     }
 }
 
-/** The same ink as the original BitChord favourite and overflow discs. */
+/**
+ * The star and ⋯ discs' fill at [alpha]: under the blend, the ink at a few
+ * times that strength, since a dodge laid on this thinly is next to nothing.
+ */
 private fun discFill(chrome: Boolean, alpha: Float = CIRCLE_DISC_ALPHA): Color =
-    if (chrome) VibrantChromeInk.copy(alpha = (alpha * CIRCLE_DISC_DODGE_GAIN).coerceAtMost(1f))
-    else Color.White.copy(alpha = alpha)
-
-/** Thin, top-lit Liquid Glass specular edge shared by the player glass surfaces. */
-internal fun Modifier.glassRim(shape: Shape): Modifier = border(
-    width = 1.dp,
-    brush = Brush.verticalGradient(
-        0f to Color.White.copy(alpha = 0.60f),
-        0.45f to Color.White.copy(alpha = 0.14f),
-        1f to Color.White.copy(alpha = 0.26f),
-    ),
-    shape = shape,
-)
+    if (chrome) {
+        VibrantChromeInk.copy(alpha = (alpha * CIRCLE_DISC_DODGE_GAIN).coerceAtMost(1f))
+    } else {
+        Color.White.copy(alpha = alpha)
+    }
 
 @Composable
 internal fun rememberAutoMixFrostHold(): () -> Boolean {
@@ -963,36 +909,34 @@ internal fun Modifier.glassFrost(hazeState: HazeState?, flat: Boolean): Modifier
     }
 
 /**
- * One clipped frost source under the favourite and ⋯ discs.
- * Fall back to a solid slab during active AutoMix or over other dialogs
- * to avoid extra live GPU blurs during a track transition.
+ * Glass's edge: a hairline rim, brighter along the top where the light would
+ * catch it. One rim for the Best Part pill and the star and ⋯ discs, so they
+ * read as the same material.
+ */
+internal fun Modifier.glassRim(shape: Shape): Modifier = border(
+    width = 1.dp,
+    brush = Brush.verticalGradient(
+        0f to Color.White.copy(alpha = 0.42f),
+        1f to Color.White.copy(alpha = 0.14f),
+    ),
+    shape = shape,
+)
+
+/**
+ * Row container for the favourite and ⋯ glyphs (matches BitChord's plain Row).
  */
 @Composable
 internal fun GlassDiscPair(
-    hazeState: HazeState?,
-    overlayOpen: () -> Boolean,
+    @Suppress("UNUSED_PARAMETER") hazeState: HazeState?,
+    @Suppress("UNUSED_PARAMETER") overlayOpen: () -> Boolean,
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
-    val reduceBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
-    val autoMixHold = rememberAutoMixFrostHold()
-    val flat = reduceBlur || autoMixHold() || overlayOpen() || hazeState == null
-    CompositionLocalProvider(
-        LocalGlassDiscFrost provides GlassDiscFrostState(hazeState = hazeState, flat = flat),
-    ) {
-        Row(
-            modifier = modifier,
-            verticalAlignment = Alignment.CenterVertically,
-            content = content,
-        )
-    }
-}
-
-/** One oval for a guest or two ovals when favourite is also available. */
-private val DiscPairShape = GenericShape { size, _ ->
-    val d = size.height
-    addOval(Rect(0f, 0f, d, d))
-    if (size.width >= d * 1.5f) addOval(Rect(size.width - d, 0f, size.width, d))
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
 }
 
 /**

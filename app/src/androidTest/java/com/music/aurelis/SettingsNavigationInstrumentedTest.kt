@@ -29,24 +29,56 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
+import org.junit.After
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class SettingsNavigationInstrumentedTest {
+    private var priorBlur = false
+    private var priorMotion = false
+
+    /**
+     * These tests run on a software-rendered CI emulator (SwiftShader, no GPU). Every
+     * one that launches [MainActivity] used to do it with the live backdrop blur and the
+     * animations on, and that is what takes the emulator down: it freezes for a minute,
+     * adb goes offline and QEMU is gone, so the run loses every test after it ("Expected
+     * 15 tests, received 7", always at the first one to open the UI). The audio test had
+     * the same failure until it was given these two settings.
+     *
+     * None of these tests is about the blur itself, so they run without it; the
+     * Liquid Glass *setting* is still on where a test is about that.
+     */
+    @Before
+    fun lightenSoftwareRenderedEmulator() {
+        priorBlur = AppSettings.reduceDynamicBlur.value
+        priorMotion = AppSettings.reduceAnimation.value
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            AppSettings.reduceDynamicBlur.value = true
+            AppSettings.reduceAnimation.value = true
+        }
+    }
+
+    @After
+    fun restoreRenderingSettings() {
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            AppSettings.reduceDynamicBlur.value = priorBlur
+            AppSettings.reduceAnimation.value = priorMotion
+        }
+    }
+
     @Test
     fun opensAndClosesSettingsWithLiquidGlass() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val oldOnboarding = AppSettings.onboardingComplete.value
         val oldGlass = AppSettings.liquidGlass.value
-        val oldBlur = AppSettings.reduceDynamicBlur.value
-        val oldMotion = AppSettings.reduceAnimation.value
         val oldPresence = AppSettings.shareUsageData.value
         instrumentation.runOnMainSync {
             AppSettings.onboardingComplete.value = true
+            // Liquid Glass stays on: the glass chrome and its rims are what this opens
+            // Settings over. Only the live blur behind them is off, per the @Before above.
             AppSettings.liquidGlass.value = true
-            AppSettings.reduceDynamicBlur.value = false
-            AppSettings.reduceAnimation.value = false
             AppSettings.shareUsageData.value = false
         }
         try {
@@ -66,8 +98,6 @@ class SettingsNavigationInstrumentedTest {
             instrumentation.runOnMainSync {
                 AppSettings.onboardingComplete.value = oldOnboarding
                 AppSettings.liquidGlass.value = oldGlass
-                AppSettings.reduceDynamicBlur.value = oldBlur
-                AppSettings.reduceAnimation.value = oldMotion
                 AppSettings.shareUsageData.value = oldPresence
             }
         }

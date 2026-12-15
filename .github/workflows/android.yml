@@ -464,6 +464,23 @@ jobs:
           disable-animations: true
           script: bash tools/test-android-audio.sh && bash tools/test-approved-ranking-android.sh
 
+      # When the emulator dies mid-run, adb is gone with it and the script cannot read a logcat. What is
+      # left to tell an out-of-memory kill from an emulator crash is on the host, so keep it.
+      - name: Diagnóstico del anfitrión tras el emulador
+        if: always()
+        run: |
+          mkdir -p build/audio-device
+          {
+            echo "== memoria"
+            free -m
+            echo "== procesos de QEMU"
+            pgrep -a qemu || echo "no hay procesos qemu"
+            echo "== OOM del kernel"
+            sudo dmesg 2>/dev/null | grep -i -E "out of memory|oom-kill|killed process" | tail -n 20 || true
+            echo "== crashdata del emulador"
+            ls -la /tmp/android-runner 2>/dev/null || echo "sin directorio de crashdata"
+          } 2>&1 | tee build/audio-device/host-diagnostics.txt
+
       - name: Guardar resultados y diagnóstico
         if: always()
         uses: actions/upload-artifact@v6
