@@ -77,7 +77,7 @@ object CompactSpacing {
     val GutterMd = 12.dp
     val GutterLg = 16.dp
     val GutterXl = 24.dp
-    val Section = 24.dp
+    val Section = 28.dp
     val PageMargin = 16.dp
     val TrackArtSize = 64.dp
     val TrackTextGap = 14.dp
@@ -101,31 +101,50 @@ object CompactShapes {
 fun CompactPageHeader(
     title: String,
     modifier: Modifier = Modifier,
+    eyebrow: String? = null,
+    showBottomDivider: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(
-                horizontal = CompactSpacing.PageMargin,
-                vertical = CompactSpacing.GutterSm,
-            ),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineLarge,
-            color = MaterialTheme.colorScheme.onBackground,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
             modifier = Modifier
-                .weight(1f)
-                .semantics { heading() },
-        )
-        if (trailing != null) {
-            Spacer(Modifier.width(CompactSpacing.GutterMd))
-            trailing()
+                .fillMaxWidth()
+                .padding(
+                    horizontal = CompactSpacing.PageMargin,
+                    vertical = CompactSpacing.GutterSm,
+                ),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                if (!eyebrow.isNullOrBlank()) {
+                    Text(
+                        text = eyebrow.uppercase(),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = AccentRed,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Spacer(Modifier.height(2.dp))
+                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineLarge,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
+            if (trailing != null) {
+                Spacer(Modifier.width(CompactSpacing.GutterMd))
+                trailing()
+            }
+        }
+        if (showBottomDivider) {
+            CompactHairlineDivider(
+                modifier = Modifier.padding(horizontal = CompactSpacing.PageMargin),
+            )
         }
     }
 }
@@ -135,6 +154,7 @@ fun CompactPageHeader(
 fun CompactSectionHeader(
     title: String,
     modifier: Modifier = Modifier,
+    subtitle: String? = null,
     leadingIcon: ImageVector? = null,
     leadingIconTint: Color = AccentRed,
     actionLabel: String? = null,
@@ -152,14 +172,15 @@ fun CompactSectionHeader(
         Row(
             modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             if (leadingIcon != null) {
                 Box(
                     modifier = Modifier
-                        .size(28.dp)
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(leadingIconTint.copy(alpha = 0.14f)),
+                        .size(30.dp)
+                        .clip(RoundedCornerShape(9.dp))
+                        .background(leadingIconTint.copy(alpha = 0.14f))
+                        .border(0.5.dp, leadingIconTint.copy(alpha = 0.28f), RoundedCornerShape(9.dp)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -170,16 +191,25 @@ fun CompactSectionHeader(
                     )
                 }
             }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .weight(1f, fill = false)
-                    .semantics { heading() },
-            )
+            Column(modifier = Modifier.weight(1f, fill = false)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() },
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
         when {
             trailing != null -> {
@@ -280,17 +310,19 @@ fun CompactHeroPortraitCard(
     modifier: Modifier = Modifier,
     onLongPress: (() -> Unit)? = null,
     badgeText: String? = null,
-    fallbackColors: List<Color> = listOf(Color(0xFF3A1020), Color(0xFF1C1C1E)),
-    width: Dp = 184.dp,
+    fallbackColors: List<Color> = listOf(Color(0xFF5E1228), Color(0xFF141417)),
+    width: Dp = 232.dp,
+    showPlayBadge: Boolean = true,
 ) {
-    val shape = CompactShapes.Large
+    val shape = CompactShapes.ExtraLarge
+    val tintColor = fallbackColors.firstOrNull() ?: Color(0xFF5E1228)
     Box(
         modifier = modifier
             .width(width)
             .aspectRatio(4f / 5f)
             .clip(shape)
             .background(Brush.verticalGradient(fallbackColors))
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, shape)
+            .border(0.75.dp, Color.White.copy(alpha = 0.14f), shape)
             .pressScale()
             .longPressMenuClickable(
                 onClick = onClick,
@@ -305,15 +337,16 @@ fun CompactHeroPortraitCard(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        // Editorial dark scrim so typography stays legible regardless of cover brightness or light/dark theme.
+        // Editorial multi-stop scrim with subtle atmospheric tint so typography stays crisp on any cover.
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0.0f to Color.Transparent,
-                        0.48f to Color.Black.copy(alpha = 0.30f),
-                        1.0f to Color.Black.copy(alpha = 0.88f),
+                        0.0f to Color.Black.copy(alpha = 0.12f),
+                        0.42f to Color.Transparent,
+                        0.68f to tintColor.copy(alpha = 0.56f),
+                        1.0f to Color.Black.copy(alpha = 0.90f),
                     ),
                 ),
         )
@@ -321,41 +354,63 @@ fun CompactHeroPortraitCard(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(CompactSpacing.GutterSm)
+                    .padding(CompactSpacing.GutterMd)
                     .clip(CompactShapes.Pill)
-                    .background(AccentRed)
-                    .padding(horizontal = CompactSpacing.GutterSm, vertical = CompactSpacing.GutterXs),
+                    .background(AccentRed.copy(alpha = 0.92f))
+                    .border(0.5.dp, Color.White.copy(alpha = 0.24f), CompactShapes.Pill)
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
             ) {
                 Text(
-                    text = badgeText,
+                    text = badgeText.uppercase(),
                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                     color = Color.White,
                     maxLines = 1,
                 )
             }
         }
-        Column(
+        Row(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .fillMaxWidth()
-                .padding(CompactSpacing.GutterMd),
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                color = Color.White,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (subtitle.isNotBlank()) {
-                Spacer(Modifier.height(2.dp))
+            Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.78f),
-                    maxLines = 1,
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (subtitle.isNotBlank()) {
+                    Spacer(Modifier.height(3.dp))
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White.copy(alpha = 0.82f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (showPlayBadge) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.22f))
+                        .border(0.75.dp, Color.White.copy(alpha = 0.34f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
             }
         }
     }
@@ -372,6 +427,7 @@ fun CompactSquareCard(
     modifier: Modifier = Modifier,
     onLongPress: (() -> Unit)? = null,
     isCircular: Boolean = false,
+    badgeText: String? = null,
     fallbackIcon: ImageVector = Icons.Rounded.MusicNote,
 ) {
     val artShape = if (isCircular) CircleShape else CompactShapes.Medium
@@ -385,15 +441,37 @@ fun CompactSquareCard(
             )
             .padding(bottom = CompactSpacing.GutterXs),
     ) {
-        CompactArtworkBox(
-            artworkUrl = artworkUrl,
-            contentDescription = title,
-            shape = artShape,
-            fallbackIcon = fallbackIcon,
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(1f),
-        )
+        ) {
+            CompactArtworkBox(
+                artworkUrl = artworkUrl,
+                contentDescription = title,
+                shape = artShape,
+                fallbackIcon = fallbackIcon,
+                modifier = Modifier.fillMaxSize(),
+            )
+            if (!badgeText.isNullOrBlank() && !isCircular) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(6.dp)
+                        .clip(CompactShapes.Small)
+                        .background(Color.Black.copy(alpha = 0.72f))
+                        .border(0.5.dp, Color.White.copy(alpha = 0.18f), CompactShapes.Small)
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        text = badgeText.uppercase(),
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = Color.White,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
         Spacer(Modifier.height(8.dp))
         Text(
             text = title,
@@ -569,7 +647,10 @@ fun AppleMusicTopSongsList(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 68.dp)
+                    .heightIn(min = 70.dp)
+                    .then(
+                        if (active) Modifier.background(AccentRed.copy(alpha = 0.09f)) else Modifier,
+                    )
                     .pressScale(pressedScale = 0.985f)
                     .longPressMenuClickable(
                         onClick = { onSongClick(index) },
@@ -670,11 +751,12 @@ fun CompactPlayPillButton(
     Row(
         modifier = modifier
             .clip(CompactShapes.Pill)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Pill)
+            .background(AccentRed.copy(alpha = 0.14f))
+            .border(0.75.dp, AccentRed.copy(alpha = 0.34f), CompactShapes.Pill)
+            .pressScale()
             .clickable(onClick = onClick)
             .heightIn(min = 34.dp)
-            .padding(horizontal = CompactSpacing.GutterMd, vertical = 6.dp),
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -686,8 +768,8 @@ fun CompactPlayPillButton(
         )
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurface,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = AccentRed,
         )
     }
 }
@@ -732,22 +814,41 @@ fun CompactEmptyCard(
     subtitle: String? = null,
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
+    icon: ImageVector? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = CompactSpacing.PageMargin)
-            .clip(CompactShapes.Medium)
+            .clip(CompactShapes.Large)
             .background(MaterialTheme.colorScheme.surface)
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Medium)
-            .padding(CompactSpacing.GutterLg),
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Large)
+            .padding(horizontal = 20.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
     ) {
+        if (icon != null) {
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(AccentRed.copy(alpha = 0.14f))
+                    .border(0.5.dp, AccentRed.copy(alpha = 0.28f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = AccentRed,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Spacer(Modifier.height(2.dp))
+        }
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.titleLarge,
             color = MaterialTheme.colorScheme.onSurface,
         )
         if (!subtitle.isNullOrBlank()) {
@@ -824,6 +925,14 @@ fun CompactSkeletonRow(
                         .height(12.dp)
                         .clip(CompactShapes.Small)
                         .background(MaterialTheme.colorScheme.surface.copy(alpha = alpha)),
+                )
+                Spacer(Modifier.height(5.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(0.52f)
+                        .height(10.dp)
+                        .clip(CompactShapes.Small)
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = alpha * 0.72f)),
                 )
             }
         }
