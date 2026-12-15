@@ -78,6 +78,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.State
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -816,6 +818,13 @@ private const val GLASS_FALLBACK_ALPHA = 0.72f
  * change left to make. The filled star carries the state as a shape too —
  * see [AurelisIcons.StarFilled].
  */
+private data class GlassDiscFrostState(
+    val hazeState: HazeState?,
+    val flat: Boolean,
+)
+
+private val LocalGlassDiscFrost = staticCompositionLocalOf<GlassDiscFrostState?> { null }
+
 @Composable
 internal fun CircleGlyph(
     icon: ImageVector,
@@ -846,6 +855,8 @@ internal fun CircleGlyph(
         previousActive = active
     }
     val chrome = LocalPlayerChrome.current
+    val discFrost = LocalGlassDiscFrost.current
+    val useLiveGlass = discFrost != null && !discFrost.flat && discFrost.hazeState != null
     Box(
         modifier = modifier
             .size(44.dp)
@@ -864,20 +875,37 @@ internal fun CircleGlyph(
                     scaleX = popScale.value
                     scaleY = popScale.value
                 }
-                .size(34.dp)
+                .size(36.dp)
                 .clip(CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            // The disc carries the blend, dodged as the bottom row's glyphs are, and
-            // the glyph sits on it in plain white. The ink is mixed in at a few times
-            // the plain disc's strength: a dodge laid on this thinly is next to nothing.
+            // Liquid Glass disc: live-blurred backdrop with translucent specular sheen
+            // directly on the 36dp circle (no oversized outer dark ring).
             Box(
                 Modifier
                     .matchParentSize()
-                    .vibrantChrome(chrome)
-                    .background(discFill(chrome, discAlpha)),
+                    .then(
+                        if (useLiveGlass) {
+                            Modifier.liveMenuFrost(
+                                discFrost!!.hazeState!!,
+                                Color.White,
+                                alpha = if (active) 0.22f else 0.12f,
+                            )
+                        } else {
+                            Modifier
+                                .vibrantChrome(chrome)
+                                .background(discFill(chrome, discAlpha))
+                        },
+                    )
+                    .background(
+                        Brush.verticalGradient(
+                            0f to Color.White.copy(alpha = if (active) 0.24f else 0.16f),
+                            0.55f to Color.White.copy(alpha = 0.04f),
+                            1f to Color.Transparent,
+                        ),
+                    ),
             )
-            // Original BitChord gradient rim; shares material with Best Part.
+            // Directional Liquid Glass specular rim (bright top catchlight + soft bottom bounce).
             Box(Modifier.matchParentSize().glassRim(CircleShape))
             Crossfade(
                 targetState = icon,
@@ -900,12 +928,13 @@ private fun discFill(chrome: Boolean, alpha: Float = CIRCLE_DISC_ALPHA): Color =
     if (chrome) VibrantChromeInk.copy(alpha = (alpha * CIRCLE_DISC_DODGE_GAIN).coerceAtMost(1f))
     else Color.White.copy(alpha = alpha)
 
-/** Thin, top-lit edge shared by the original player glass surfaces. */
+/** Thin, top-lit Liquid Glass specular edge shared by the player glass surfaces. */
 internal fun Modifier.glassRim(shape: Shape): Modifier = border(
     width = 1.dp,
     brush = Brush.verticalGradient(
-        0f to Color.White.copy(alpha = 0.42f),
-        1f to Color.White.copy(alpha = 0.14f),
+        0f to Color.White.copy(alpha = 0.60f),
+        0.45f to Color.White.copy(alpha = 0.14f),
+        1f to Color.White.copy(alpha = 0.26f),
     ),
     shape = shape,
 )
@@ -948,14 +977,14 @@ internal fun GlassDiscPair(
     val reduceBlur by PlayerSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val autoMixHold = rememberAutoMixFrostHold()
     val flat = reduceBlur || autoMixHold() || overlayOpen() || hazeState == null
-    Box(modifier) {
-        Box(
-            Modifier
-                .matchParentSize()
-                .clip(DiscPairShape)
-                .glassFrost(hazeState, flat),
+    CompositionLocalProvider(
+        LocalGlassDiscFrost provides GlassDiscFrostState(hazeState = hazeState, flat = flat),
+    ) {
+        Row(
+            modifier = modifier,
+            verticalAlignment = Alignment.CenterVertically,
+            content = content,
         )
-        Row(verticalAlignment = Alignment.CenterVertically, content = content)
     }
 }
 
@@ -1417,7 +1446,7 @@ internal fun OutputCaption(
     val captionModifier = Modifier
         .fillMaxWidth(0.65f)
         .additiveChrome(LocalPlayerChrome.current)
-        .clickable { if (badge.inParty) onOpenMembers() else onOpenOutput() }
+        .clickable { if (badge.inParty) onOpenMembers else onOpenOutput() }
     if (!badge.inParty && (outputFormat.bitPerfect || outputFormat.dacLimited)) {
         ShimmerText(
             text = outputName,

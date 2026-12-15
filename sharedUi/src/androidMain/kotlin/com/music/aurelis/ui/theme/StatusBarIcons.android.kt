@@ -80,6 +80,9 @@ actual fun HideStatusBar(hidden: Boolean) {
             controller.hide(WindowInsetsCompat.Type.statusBars())
         }
         applyHidden()
+        view.post {
+            if (view.isAttachedToWindow) applyHidden()
+        }
         val focusListener = ViewTreeObserver.OnWindowFocusChangeListener { hasFocus ->
             if (hasFocus) applyHidden()
         }
