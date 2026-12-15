@@ -471,6 +471,10 @@ class SettingsNavigationInstrumentedTest {
         do {
             val root = automation.rootInActiveWindow
             if (arrived(root)) return
+            if (dismissSystemErrorDialog(root)) {
+                SystemClock.sleep(250L)
+                continue
+            }
             val later = findClickable(root, laterLabel)
             if (later != null) later.performAction(AccessibilityNodeInfo.ACTION_CLICK)
             else if (SystemClock.uptimeMillis() - lastTap >= 1_200L) {
@@ -747,6 +751,10 @@ class SettingsNavigationInstrumentedTest {
         var settledInitial = false
         do {
             val root = automation.rootInActiveWindow
+            if (dismissSystemErrorDialog(root)) {
+                SystemClock.sleep(250L)
+                continue
+            }
             val container = findTagged(root, tag)
             if (container != null) {
                 if (match(container)) return
@@ -810,7 +818,12 @@ class SettingsNavigationInstrumentedTest {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         val deadline = SystemClock.uptimeMillis() + 10_000L
         do {
-            if (hasHeading(automation.rootInActiveWindow, label)) return
+            val root = automation.rootInActiveWindow
+            if (hasHeading(root, label)) return
+            if (dismissSystemErrorDialog(root)) {
+                SystemClock.sleep(250L)
+                continue
+            }
             SystemClock.sleep(150)
         } while (SystemClock.uptimeMillis() < deadline)
         throw AssertionError("No screen heading labelled '$label'")
@@ -820,7 +833,12 @@ class SettingsNavigationInstrumentedTest {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         val deadline = SystemClock.uptimeMillis() + 15_000L
         do {
-            if (hasText(automation.rootInActiveWindow, label)) return
+            val root = automation.rootInActiveWindow
+            if (hasText(root, label)) return
+            if (dismissSystemErrorDialog(root)) {
+                SystemClock.sleep(250L)
+                continue
+            }
             SystemClock.sleep(150)
         } while (SystemClock.uptimeMillis() < deadline)
         throw AssertionError("No visible text labelled '$label'")
@@ -837,7 +855,12 @@ class SettingsNavigationInstrumentedTest {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         val deadline = SystemClock.uptimeMillis() + 7_000L
         do {
-            val input = findEditable(automation.rootInActiveWindow)
+            val root = automation.rootInActiveWindow
+            if (dismissSystemErrorDialog(root)) {
+                SystemClock.sleep(250L)
+                continue
+            }
+            val input = findEditable(root)
             if (input != null && input.performAction(
                     AccessibilityNodeInfo.ACTION_SET_TEXT,
                     Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, query) },
@@ -874,6 +897,10 @@ class SettingsNavigationInstrumentedTest {
         val deadline = SystemClock.uptimeMillis() + 15_000L
         do {
             val root = automation.rootInActiveWindow
+            if (dismissSystemErrorDialog(root)) {
+                SystemClock.sleep(250L)
+                continue
+            }
             // The optional update prompt can appear on a clean launch outside CI.
             if (findClickable(root, laterLabel)?.performAction(AccessibilityNodeInfo.ACTION_CLICK) != true) {
                 val target = findClickable(root, label)
@@ -888,6 +915,23 @@ class SettingsNavigationInstrumentedTest {
             SystemClock.sleep(150)
         } while (SystemClock.uptimeMillis() < deadline)
         throw AssertionError("No visible, clickable control labelled '$label'. Screen: ${screenLabels(automation.rootInActiveWindow)}")
+    }
+
+    private fun findByResourceId(node: AccessibilityNodeInfo?, resourceId: String): AccessibilityNodeInfo? {
+        if (node == null || !node.isVisibleToUser) return null
+        if (node.viewIdResourceName == resourceId && node.isEnabled) return node
+        for (index in 0 until node.childCount) {
+            findByResourceId(node.getChild(index), resourceId)?.let { return it }
+        }
+        return null
+    }
+
+    /** Dismiss Android system ANR/crash popups (e.g. googlesdksetup) that can cover the app in CI emulators. */
+    private fun dismissSystemErrorDialog(root: AccessibilityNodeInfo?): Boolean {
+        val button = findByResourceId(root, "android:id/aerr_close")
+            ?: findByResourceId(root, "android:id/aerr_wait")
+            ?: return false
+        return button.performAction(AccessibilityNodeInfo.ACTION_CLICK) || touch(button)
     }
 
     private fun findClickable(node: AccessibilityNodeInfo?, label: String): AccessibilityNodeInfo? {

@@ -23,6 +23,11 @@ capture_diagnostics() {
 trap capture_diagnostics EXIT
 
 timeout --kill-after=5s 30s adb wait-for-device
+# Suppress Android system ANR/crash popups (e.g. com.google.android.googlesdksetup)
+# so background emulator services cannot cover the app window during UI tests.
+timeout --kill-after=5s 15s adb shell settings put global hide_error_dialogs 1 || true
+timeout --kill-after=5s 15s adb shell settings put secure anr_show_background 0 || true
+timeout --kill-after=5s 15s adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
 timeout --kill-after=5s 15s adb shell rm -rf /data/local/tmp/aurelis-studio
 {
   timeout --kill-after=5s 15s adb shell getprop ro.product.model
@@ -93,6 +98,8 @@ if ! run_connected_tests; then
     exit 1
   fi
   timeout --kill-after=5s 15s adb shell rm -rf /data/local/tmp/aurelis-studio || true
+  timeout --kill-after=5s 15s adb shell settings put global hide_error_dialogs 1 || true
+  timeout --kill-after=5s 15s adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1 || true
   run_connected_tests
 fi
 
