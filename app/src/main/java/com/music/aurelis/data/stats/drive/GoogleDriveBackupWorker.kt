@@ -25,8 +25,10 @@ class GoogleDriveBackupWorker(
 
     override suspend fun doWork(): Result {
         if (!GoogleDriveAuthManager.isConfigured()) return Result.failure()
+        // Hydrate state from Keystore-backed prefs on cold background wakeups before reading cadence.
+        GoogleDriveAuthManager.initialize(applicationContext)
         val state = GoogleDriveAuthManager.state.value
-        if (state.syncCadence == DriveSyncCadence.OFF) return Result.success()
+        if (!state.connected || state.syncCadence == DriveSyncCadence.OFF) return Result.success()
         val passphrase = GoogleDriveAuthManager.readAutoSyncPassphrase(applicationContext)
             ?: return Result.failure()
         return try {

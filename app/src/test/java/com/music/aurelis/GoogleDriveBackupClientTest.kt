@@ -14,6 +14,7 @@ import okhttp3.mockwebserver.MockWebServer
 import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -158,10 +159,49 @@ class GoogleDriveBackupClientTest {
     }
 
     @Test
+    fun fetchStorageQuotaParsesUsageLimitAndAccountIdentity() {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody(
+                    """{"storageQuota":{"limit":"16106127360","usage":"11918534246","usageInDrive":"8589934592","usageInDriveTrash":"1048576"},"user":{"emailAddress":"listener@example.com","displayName":"Aurelis Listener"}}""",
+                ),
+        )
+
+        val quota = client.fetchStorageQuota("tok_about")
+        val req = server.takeRequest()
+        assertEquals("GET", req.method)
+        assertTrue(req.path!!.contains("/about"))
+        assertTrue(req.path!!.contains("storageQuota"))
+        assertEquals("Bearer tok_about", req.getHeader("Authorization"))
+        assertEquals(16106127360L, quota.limitBytes)
+        assertEquals(11918534246L, quota.usageBytes)
+        assertEquals(74, quota.usagePercent())
+        assertEquals("listener@example.com", quota.userEmail)
+        assertEquals("Aurelis Listener", quota.userDisplayName)
+
+        // Unlimited Workspace accounts omit storageQuota.limit
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody("""{"storageQuota":{"usage":"5368709120"},"user":{"emailAddress":"pro@workspace.test"}}"""),
+        )
+        val unlimited = client.fetchStorageQuota("tok_unlimited")
+        assertNull(unlimited.limitBytes)
+        assertNull(unlimited.usagePercent())
+        assertEquals(5368709120L, unlimited.usageBytes)
+        assertEquals("pro@workspace.test", unlimited.userEmail)
+    }
+
+    @Test
     fun unauthorizedResponsesThrowDriveUnauthorizedException() {
         server.enqueue(MockResponse().setResponseCode(401).setBody("{}"))
         assertThrows(DriveUnauthorizedException::class.java) {
             client.listBackups("expired_tok")
+        }
+        server.enqueue(MockResponse().setResponseCode(401).setBody("{}"))
+        assertThrows(DriveUnauthorizedException::class.java) {
+            client.fetchStorageQuota("expired_tok")
         }
     }
 }
