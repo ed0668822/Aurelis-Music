@@ -126,6 +126,10 @@ import com.music.aurelis.ui.components.CompactSkeletonRow
 import com.music.aurelis.ui.components.CompactSpacing
 import com.music.aurelis.ui.components.CompactSquareCard
 import com.music.aurelis.ui.components.CompactTrackRow
+import androidx.compose.animation.animateColorAsState
+import com.music.aurelis.ui.components.compactTweenOrSnap
+import com.music.aurelis.ui.components.pressScale
+import com.music.aurelis.ui.components.rememberReducedMotion
 import com.music.aurelis.ui.theme.AccentRed
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -608,6 +612,19 @@ fun CompactLibraryScreen(
                     onClick = onOpenReplay,
                     modifier = Modifier.testTag("library_replay_hero"),
                 )
+                Spacer(Modifier.height(CompactSpacing.GutterMd))
+                LibraryEditorialCategoryList(
+                    playlistsCount = bentoPlaylistCount,
+                    artistsCount = bentoArtistCount,
+                    albumsCount = bentoAlbumCount,
+                    songsCount = allLibrarySongs.size,
+                    downloadsCount = downloadedSongs.size,
+                    onPlaylists = { onOpenCategory(LibraryCategoryKind.PLAYLISTS) },
+                    onArtists = { onOpenCategory(LibraryCategoryKind.ARTISTS) },
+                    onAlbums = { onOpenCategory(LibraryCategoryKind.ALBUMS) },
+                    onSongs = { onOpenCategory(LibraryCategoryKind.SONGS) },
+                    onDownloads = onOpenDownloads,
+                )
                 Spacer(Modifier.height(CompactSpacing.GutterLg))
             }
 
@@ -637,10 +654,11 @@ fun CompactLibraryScreen(
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(
                                     Brush.horizontalGradient(
-                                        listOf(Color(0xFFC81D4E), Color(0xFF4A0E23)),
+                                        listOf(Color(0xFFD41E45), Color(0xFF4A0E23)),
                                     ),
                                 )
-                                .border(0.5.dp, AccentRed.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                                .border(0.75.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(16.dp))
+                                .pressScale(pressedScale = 0.985f)
                                 .clickable {
                                     if (unifiedLikedSongs.isNotEmpty()) {
                                         val c = controller
@@ -742,10 +760,11 @@ fun CompactLibraryScreen(
                             horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
                         ) {
                             pair.forEach { playlist ->
-                                CompactSquareCard(
+                                LibraryTaggedSquareCard(
                                     title = playlist.title,
                                     subtitle = playlist.subtitle,
                                     artworkUrl = playlist.thumbnailUrl,
+                                    badgeText = if (playlist.browseId?.startsWith("local:") == true) "LOCAL" else null,
                                     fallbackIcon = Icons.Rounded.QueueMusic,
                                     onClick = { onShelfItemClick(playlist) },
                                     onLongPress = { onShelfItemLongPress(playlist) },
@@ -818,12 +837,13 @@ fun CompactLibraryScreen(
                                     horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
                                 ) {
                                     pair.forEach { group ->
-                                        CompactSquareCard(
+                                        LibraryTaggedSquareCard(
                                             title = group.title,
                                             subtitle = group.subtitle.ifBlank {
                                                 stringResource(R.string.compact_library_folder_tracks_only, group.songs.size)
                                             },
                                             artworkUrl = group.thumbnailUrl,
+                                            badgeText = "OFFLINE",
                                             fallbackIcon = Icons.Rounded.Album,
                                             onClick = {
                                                 onShelfItemClick(
@@ -898,10 +918,11 @@ fun CompactLibraryScreen(
                                 ) {
                                     pair.forEach { song ->
                                         val playIdx = downloadedSongs.indexOfFirst { it.videoId == song.videoId }.coerceAtLeast(0)
-                                        CompactSquareCard(
+                                        LibraryTaggedSquareCard(
                                             title = song.title,
                                             subtitle = song.artist,
                                             artworkUrl = song.thumbnailUrl,
+                                            badgeText = "OFFLINE",
                                             fallbackIcon = Icons.Rounded.DownloadForOffline,
                                             onClick = { playSavedSongAt(playIdx) },
                                             onLongPress = {
@@ -945,12 +966,24 @@ fun CompactLibraryScreen(
                                 LocalOrganizationTab.SONGS to stringResource(R.string.compact_library_songs),
                                 LocalOrganizationTab.FOLDERS to stringResource(R.string.compact_library_folders),
                             )
+                            val reducedMotion = rememberReducedMotion()
                             orgTabs.forEach { (tab, label) ->
                                 val active = tab == localOrgTab
+                                val pillBg by animateColorAsState(
+                                    targetValue = if (active) AccentRed else MaterialTheme.colorScheme.surface,
+                                    animationSpec = compactTweenOrSnap(180, reducedMotion),
+                                    label = "libOrgBg",
+                                )
+                                val pillFg by animateColorAsState(
+                                    targetValue = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    animationSpec = compactTweenOrSnap(180, reducedMotion),
+                                    label = "libOrgFg",
+                                )
                                 Box(
                                     modifier = Modifier
+                                        .pressScale()
                                         .clip(CircleShape)
-                                        .background(if (active) AccentRed else MaterialTheme.colorScheme.surface)
+                                        .background(pillBg)
                                         .then(
                                             if (!active) {
                                                 Modifier.border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
@@ -967,7 +1000,7 @@ fun CompactLibraryScreen(
                                         text = label,
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                                        color = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = pillFg,
                                         maxLines = 1,
                                     )
                                 }
@@ -1042,10 +1075,12 @@ fun CompactLibraryScreen(
                                         horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
                                     ) {
                                         pair.forEach { group ->
-                                            CompactSquareCard(
+                                            LibraryTaggedSquareCard(
                                                 title = group.title,
                                                 subtitle = group.subtitle,
                                                 artworkUrl = group.thumbnailUrl,
+                                                badgeText = "LOCAL",
+                                                fallbackIcon = Icons.Rounded.Album,
                                                 onClick = {
                                                     onShelfItemClick(
                                                         ShelfItem(
@@ -1166,10 +1201,11 @@ fun CompactLibraryScreen(
                                     ) {
                                         row.forEachIndexed { colIndex, song ->
                                             val songIndex = rowIndex * 2 + colIndex
-                                            CompactSquareCard(
+                                            LibraryTaggedSquareCard(
                                                 title = song.title,
                                                 subtitle = song.artist,
                                                 artworkUrl = song.thumbnailUrl,
+                                                badgeText = "LOCAL",
                                                 onClick = {
                                                     val c = controller
                                                     if (c != null) {
@@ -1284,10 +1320,11 @@ fun CompactLibraryScreen(
                                         horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
                                     ) {
                                         pair.forEach { group ->
-                                            CompactSquareCard(
+                                            LibraryTaggedSquareCard(
                                                 title = group.title,
                                                 subtitle = stringResource(R.string.compact_library_folder_tracks_only, group.songs.size),
                                                 artworkUrl = group.thumbnailUrl,
+                                                badgeText = "LOCAL",
                                                 fallbackIcon = Icons.Rounded.Folder,
                                                 onClick = {
                                                     onShelfItemClick(
@@ -1337,13 +1374,25 @@ private fun LibrarySegmentedFilterBar(
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val reducedMotion = rememberReducedMotion()
         tabs.forEach { (filter, label) ->
             val active = filter == selected
+            val segBg by animateColorAsState(
+                targetValue = if (active) AccentRed else Color.Transparent,
+                animationSpec = compactTweenOrSnap(180, reducedMotion),
+                label = "libSegBg",
+            )
+            val segFg by animateColorAsState(
+                targetValue = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                animationSpec = compactTweenOrSnap(180, reducedMotion),
+                label = "libSegFg",
+            )
             Box(
                 modifier = Modifier
                     .weight(1f)
+                    .pressScale()
                     .clip(CircleShape)
-                    .background(if (active) AccentRed else Color.Transparent)
+                    .background(segBg)
                     .clickable { onSelect(filter) }
                     .padding(vertical = 8.dp, horizontal = 4.dp),
                 contentAlignment = Alignment.Center,
@@ -1352,7 +1401,7 @@ private fun LibrarySegmentedFilterBar(
                     text = label,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                    color = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = segFg,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1376,6 +1425,7 @@ private fun LibraryLocalGroupRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 76.dp)
+                .pressScale(pressedScale = 0.985f)
                 .clickable(onClick = onClick)
                 .padding(horizontal = CompactSpacing.PageMargin, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -1450,17 +1500,18 @@ private fun LibraryReplayHeroCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = CompactSpacing.PageMargin)
-            .clip(RoundedCornerShape(18.dp))
+            .clip(CompactShapes.ExtraLarge)
             .background(
                 Brush.horizontalGradient(
                     colors = listOf(
-                        Color(0xFFC81D4E).copy(alpha = 0.85f),
-                        Color(0xFF5A0F28).copy(alpha = 0.92f),
+                        Color(0xFFD41E45).copy(alpha = 0.90f),
+                        Color(0xFF4F0E24).copy(alpha = 0.94f),
                         MaterialTheme.colorScheme.surface,
                     ),
                 ),
             )
-            .border(0.5.dp, AccentRed.copy(alpha = 0.50f), RoundedCornerShape(18.dp))
+            .border(0.75.dp, Color.White.copy(alpha = 0.16f), CompactShapes.ExtraLarge)
+            .pressScale(pressedScale = 0.985f)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -2395,5 +2446,143 @@ private fun CategoryActionButton(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+    }
+}
+
+/**
+ * Apple Music–inspired editorial category index for Library:
+ * Aurelis Crimson icons, crisp title hierarchy, tabular item counts, and hairline inset dividers.
+ */
+@Composable
+private fun LibraryEditorialCategoryList(
+    playlistsCount: Int,
+    artistsCount: Int,
+    albumsCount: Int,
+    songsCount: Int,
+    downloadsCount: Int,
+    onPlaylists: () -> Unit,
+    onArtists: () -> Unit,
+    onAlbums: () -> Unit,
+    onSongs: () -> Unit,
+    onDownloads: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val rows = listOf(
+        Triple(stringResource(R.string.compact_library_playlists), Icons.Rounded.QueueMusic, playlistsCount to onPlaylists),
+        Triple(stringResource(R.string.compact_library_artists), Icons.Rounded.Mic, artistsCount to onArtists),
+        Triple(stringResource(R.string.compact_library_albums), Icons.Rounded.Album, albumsCount to onAlbums),
+        Triple(stringResource(R.string.compact_library_songs), Icons.Rounded.MusicNote, songsCount to onSongs),
+        Triple(stringResource(R.string.downloads), Icons.Rounded.DownloadForOffline, downloadsCount to onDownloads),
+    )
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = CompactSpacing.PageMargin)
+            .clip(CompactShapes.Large)
+            .background(MaterialTheme.colorScheme.surface)
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Large)
+            .testTag("library_editorial_category_list"),
+    ) {
+        rows.forEachIndexed { index, (title, icon, countAction) ->
+            val (count, onClick) = countAction
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .pressScale(pressedScale = 0.985f)
+                    .clickable(onClick = onClick)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(AccentRed.copy(alpha = 0.13f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = AccentRed,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                if (count > 0) {
+                    Text(
+                        text = count.toString(),
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontFeatureSettings = "tnum",
+                        ),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+            if (index < rows.lastIndex) {
+                CompactHairlineDivider(startInset = 56.dp)
+            }
+        }
+    }
+}
+
+/**
+ * Square library card with an optional subtle source badge ("LOCAL" / "OFFLINE")
+ * layered cleanly over the artwork bottom-start corner without altering CompactSquareCard's signature.
+ */
+@Composable
+private fun LibraryTaggedSquareCard(
+    title: String,
+    subtitle: String,
+    artworkUrl: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    onLongPress: (() -> Unit)? = null,
+    badgeText: String? = null,
+    fallbackIcon: ImageVector = Icons.Rounded.MusicNote,
+) {
+    Box(modifier = modifier) {
+        CompactSquareCard(
+            title = title,
+            subtitle = subtitle,
+            artworkUrl = artworkUrl,
+            fallbackIcon = fallbackIcon,
+            onClick = onClick,
+            onLongPress = onLongPress,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (!badgeText.isNullOrBlank()) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(6.dp)
+                    .clip(CompactShapes.Small)
+                    .background(Color.Black.copy(alpha = 0.72f))
+                    .border(0.5.dp, Color.White.copy(alpha = 0.18f), CompactShapes.Small)
+                    .padding(horizontal = 6.dp, vertical = 2.dp),
+            ) {
+                Text(
+                    text = badgeText.uppercase(),
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    color = Color.White,
+                    maxLines = 1,
+                )
+            }
+        }
     }
 }
