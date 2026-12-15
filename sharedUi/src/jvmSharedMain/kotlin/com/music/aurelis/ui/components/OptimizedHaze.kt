@@ -45,24 +45,31 @@ fun Modifier.optimizedHazeEffect(
  *
  * [fill] alone stands in where the blur can't be drawn.
  */
-fun menuFrost(fill: Color, alpha: Float = MENU_FROST_ALPHA): HazeStyle = HazeStyle(
-    backgroundColor = fill,
-    tints = listOf(HazeTint(fill.copy(alpha = alpha))),
-    blurRadius = 24.dp,
-    noiseFactor = 0f,
-    fallbackTint = HazeTint(fill),
-)
+fun menuFrost(fill: Color, alpha: Float = MENU_FROST_ALPHA): HazeStyle {
+    // Translucent glass surfaces (e.g. Liquid Glass player discs with low alpha)
+    // must keep backgroundColor transparent and preserve alpha on fallbackTint;
+    // passing opaque `fill` there paints a solid slab that hides the blur and icons.
+    val translucent = alpha < 0.5f
+    return HazeStyle(
+        backgroundColor = if (translucent) Color.Transparent else fill,
+        tints = listOf(HazeTint(fill.copy(alpha = alpha))),
+        blurRadius = if (translucent) 18.dp else 24.dp,
+        noiseFactor = 0f,
+        fallbackTint = HazeTint(if (translucent) fill.copy(alpha = alpha) else fill),
+    )
+}
 
 /**
  * [menuFrost] blurred live off [state] rather than off a still — for a panel
  * over something that keeps moving under it, the player's full-screen Spotify
- * Canvas. Sampled at a tenth: it is re-blurred on every frame of the video, and
- * under a blur this wide and a slab this opaque, more pixels than that are not
- * there to be seen.
+ * Canvas. Heavy slabs sample at a tenth; translucent glass surfaces keep
+ * [optimizedHazeEffect]'s default 0.33f scale so small controls stay crisp.
  */
 fun Modifier.liveMenuFrost(state: HazeState, fill: Color, alpha: Float = MENU_FROST_ALPHA): Modifier =
     optimizedHazeEffect(state = state, style = menuFrost(fill, alpha)) {
-        inputScale = HazeInputScale.Fixed(LIVE_FROST_INPUT_SCALE)
+        if (alpha >= 0.5f) {
+            inputScale = HazeInputScale.Fixed(LIVE_FROST_INPUT_SCALE)
+        }
     }
 
 private const val LIVE_FROST_INPUT_SCALE = 0.10f
