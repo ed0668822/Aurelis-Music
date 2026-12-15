@@ -100,6 +100,11 @@ import com.music.aurelis.ui.components.CompactShapes
 import com.music.aurelis.ui.components.CompactSkeletonRow
 import com.music.aurelis.ui.components.CompactSpacing
 import com.music.aurelis.ui.components.CompactTrackRow
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.ui.graphics.Brush
+import com.music.aurelis.ui.components.compactTweenOrSnap
+import com.music.aurelis.ui.components.pressScale
+import com.music.aurelis.ui.components.rememberReducedMotion
 import com.music.aurelis.ui.theme.AccentRed
 import androidx.compose.foundation.interaction.MutableInteractionSource
 
@@ -109,12 +114,12 @@ private data class FallbackCategorySpec(
 )
 
 private val FallbackBrowseCategories: List<FallbackCategorySpec> = listOf(
-    FallbackCategorySpec(R.string.compact_cat_spatial, listOf(Color(0xFF7D1B3B), Color(0xFF1F1420))),
-    FallbackCategorySpec(R.string.compact_cat_electronic, listOf(Color(0xFF17406B), Color(0xFF101824))),
-    FallbackCategorySpec(R.string.compact_cat_chill, listOf(Color(0xFF1A4F44), Color(0xFF101D1A))),
-    FallbackCategorySpec(R.string.compact_cat_indie, listOf(Color(0xFF5D3719), Color(0xFF1D1510))),
-    FallbackCategorySpec(R.string.compact_cat_urban, listOf(Color(0xFF472162), Color(0xFF181123))),
-    FallbackCategorySpec(R.string.compact_cat_focus, listOf(Color(0xFF2B3F52), Color(0xFF12171D))),
+    FallbackCategorySpec(R.string.compact_cat_spatial, listOf(Color(0xFF8C1630), Color(0xFF1E1117))),
+    FallbackCategorySpec(R.string.compact_cat_electronic, listOf(Color(0xFF123C4A), Color(0xFF0F181D))),
+    FallbackCategorySpec(R.string.compact_cat_chill, listOf(Color(0xFF164A42), Color(0xFF0E1B19))),
+    FallbackCategorySpec(R.string.compact_cat_indie, listOf(Color(0xFF6E3414), Color(0xFF1C140F))),
+    FallbackCategorySpec(R.string.compact_cat_urban, listOf(Color(0xFF6B1B2E), Color(0xFF1A1216))),
+    FallbackCategorySpec(R.string.compact_cat_focus, listOf(Color(0xFF2B2E36), Color(0xFF141418))),
 )
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -265,16 +270,21 @@ fun CompactSearchScreen(
             ) {
                 CompactPageHeader(title = stringResource(R.string.search))
 
-                // Rounded compact Searchbar with AccentRed focus border
-                val borderColor = if (searchFocused) AccentRed else MaterialTheme.colorScheme.outlineVariant
+                // Rounded editorial Searchbar with animated AccentRed focus ring
+                val reducedMotion = rememberReducedMotion()
+                val borderColor by animateColorAsState(
+                    targetValue = if (searchFocused) AccentRed else MaterialTheme.colorScheme.outlineVariant,
+                    animationSpec = compactTweenOrSnap(180, reducedMotion),
+                    label = "searchBorderColor",
+                )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = CompactSpacing.PageMargin)
-                        .heightIn(min = 50.dp)
-                        .clip(CompactShapes.Medium)
+                        .heightIn(min = 52.dp)
+                        .clip(CompactShapes.Large)
                         .background(MaterialTheme.colorScheme.surface)
-                        .border(if (searchFocused) 1.25.dp else 0.5.dp, borderColor, CompactShapes.Medium)
+                        .border(if (searchFocused) 1.25.dp else 0.5.dp, borderColor, CompactShapes.Large)
                         .padding(horizontal = CompactSpacing.GutterMd, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
@@ -352,17 +362,17 @@ fun CompactSearchScreen(
                     }
                 }
 
-                // Apple Music Source Segmented Control
+                // Apple Music Source Segmented Control (unified Aurelis Crimson pill)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = CompactSpacing.PageMargin)
-                        .clip(CompactShapes.Medium)
+                        .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surface)
-                        .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Medium)
-                        .padding(CompactSpacing.GutterXs)
+                        .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                        .padding(3.dp)
                         .testTag("compact_search_source_segmented"),
-                    horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterXs),
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
                     sourceOptions.forEach { source ->
                         val selected = source == searchSource
@@ -371,26 +381,23 @@ fun CompactSearchScreen(
                             SearchSource.LIBRARY -> stringResource(R.string.compact_search_your_library)
                             SearchSource.ADDONS -> stringResource(R.string.compact_search_addons)
                         }
+                        val segBg by animateColorAsState(
+                            targetValue = if (selected) AccentRed else Color.Transparent,
+                            animationSpec = compactTweenOrSnap(180, reducedMotion),
+                            label = "searchSourceBg",
+                        )
+                        val segFg by animateColorAsState(
+                            targetValue = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                            animationSpec = compactTweenOrSnap(180, reducedMotion),
+                            label = "searchSourceFg",
+                        )
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 38.dp)
-                                .clip(CompactShapes.Default)
-                                .background(
-                                    if (selected) MaterialTheme.colorScheme.surfaceVariant
-                                    else Color.Transparent,
-                                )
-                                .then(
-                                    if (selected) {
-                                        Modifier.border(
-                                            0.5.dp,
-                                            MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
-                                            CompactShapes.Default,
-                                        )
-                                    } else {
-                                        Modifier
-                                    },
-                                )
+                                .pressScale()
+                                .clip(CircleShape)
+                                .background(segBg)
                                 .clickable { onSearchSourceChange(source) }
                                 .padding(horizontal = CompactSpacing.GutterSm, vertical = 6.dp)
                                 .testTag("search_source_${source.name.lowercase()}"),
@@ -398,12 +405,10 @@ fun CompactSearchScreen(
                         ) {
                             Text(
                                 text = label,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = if (selected) {
-                                    MaterialTheme.colorScheme.onSurface
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                },
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                ),
+                                color = segFg,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -1125,13 +1130,22 @@ fun CompactSearchScreen(
                                         SearchFilter.ARTISTS -> stringResource(R.string.compact_search_filter_artists)
                                         SearchFilter.PLAYLISTS -> stringResource(R.string.compact_search_filter_playlists)
                                     }
+                                    val chipReduced = rememberReducedMotion()
+                                    val chipBg by animateColorAsState(
+                                        targetValue = if (selected) AccentRed else MaterialTheme.colorScheme.surface,
+                                        animationSpec = compactTweenOrSnap(180, chipReduced),
+                                        label = "searchFilterBg",
+                                    )
+                                    val chipFg by animateColorAsState(
+                                        targetValue = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
+                                        animationSpec = compactTweenOrSnap(180, chipReduced),
+                                        label = "searchFilterFg",
+                                    )
                                     Box(
                                         modifier = Modifier
+                                            .pressScale()
                                             .clip(CompactShapes.Pill)
-                                            .background(
-                                                if (selected) MaterialTheme.colorScheme.primary
-                                                else MaterialTheme.colorScheme.surface,
-                                            )
+                                            .background(chipBg)
                                             .then(
                                                 if (!selected) {
                                                     Modifier.border(
@@ -1151,11 +1165,7 @@ fun CompactSearchScreen(
                                         Text(
                                             text = label,
                                             style = MaterialTheme.typography.labelLarge,
-                                            color = if (selected) {
-                                                MaterialTheme.colorScheme.onPrimary
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurface
-                                            },
+                                            color = chipFg,
                                         )
                                     }
                                 }
@@ -1419,14 +1429,22 @@ private fun CompactTopResultCard(
                 end = CompactSpacing.PageMargin,
                 bottom = CompactSpacing.GutterSm,
             )
-            .clip(CompactShapes.Large)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Large)
+            .clip(CompactShapes.ExtraLarge)
+            .background(
+                Brush.horizontalGradient(
+                    colors = listOf(
+                        AccentRed.copy(alpha = 0.12f),
+                        MaterialTheme.colorScheme.surface,
+                    ),
+                ),
+            )
+            .border(0.75.dp, AccentRed.copy(alpha = 0.28f), CompactShapes.ExtraLarge)
+            .pressScale(pressedScale = 0.985f)
             .combinedClickable(
                 onClick = onPlay,
                 onLongClick = onLongPress,
             )
-            .padding(CompactSpacing.GutterMd),
+            .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
     ) {
         Text(
@@ -1508,6 +1526,7 @@ private fun CompactBrowseResultRow(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 72.dp)
+            .pressScale(pressedScale = 0.985f)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongPress,
