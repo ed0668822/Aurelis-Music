@@ -41,6 +41,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -805,19 +806,8 @@ internal fun PlayerActionRow(
     }
 }
 
-/** How much more of the ink [CircleGlyph]'s disc takes than its plain white — 0.45 at rest, 0.85 lit. */
-private const val CIRCLE_DISC_DODGE_GAIN = 2.5f
-private const val CIRCLE_DISC_ALPHA = 0.18f
 private const val GLASS_FALLBACK_ALPHA = 0.72f
 
-/**
- * Translucent circular button used for the track menu and the like control.
- *
- * [active] brightens the disc rather than only the glyph: this sits on album
- * artwork of any colour, and a white icon on a white-ish sleeve has no tint
- * change left to make. The filled star carries the state as a shape too —
- * see [AurelisIcons.StarFilled].
- */
 private data class GlassDiscFrostState(
     val hazeState: HazeState?,
     val flat: Boolean,
@@ -825,6 +815,22 @@ private data class GlassDiscFrostState(
 
 private val LocalGlassDiscFrost = staticCompositionLocalOf<GlassDiscFrostState?> { null }
 
+/** Thin frost under a disc's own glass: the blur does the work, the glass layers the rest. */
+private const val GLASS_DISC_FROST_ALPHA = 0.08f
+
+/**
+ * Liquid Glass circular button used for the track menu and the like control.
+ *
+ * The disc is [liquidGlassDisc] over a live blur when one is allowed, and over
+ * the cover as it is when one isn't (AutoMix armed, a drawer up, reduced blur) —
+ * the same glass either way, never a different, darker fallback. It squishes and
+ * brightens under a finger, and is a springy pop when it turns [active].
+ *
+ * [active] brightens the disc rather than only the glyph: this sits on album
+ * artwork of any colour, and a white icon on a white-ish sleeve has no tint
+ * change left to make. The filled star carries the state as a shape too —
+ * see [AurelisIcons.StarFilled].
+ */
 @Composable
 internal fun CircleGlyph(
     icon: ImageVector,
@@ -835,9 +841,27 @@ internal fun CircleGlyph(
     modifier: Modifier = Modifier,
 ) {
     val haptics = rememberHaptics()
-    val discAlpha by animateFloatAsState(
-        targetValue = if (active) 0.34f else CIRCLE_DISC_ALPHA,
-        label = "glyphDisc",
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    // Under a finger the disc squishes in and its glass brightens; letting go
+    // springs it back past rest, which is what makes it read as liquid.
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) 0.90f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "glyphPressScale",
+    )
+    val pressLight by animateFloatAsState(
+        targetValue = if (pressed) 1f else 0f,
+        animationSpec = tween(durationMillis = 140),
+        label = "glyphPressLight",
+    )
+    val litLight by animateFloatAsState(
+        targetValue = if (active) 1f else 0f,
+        animationSpec = tween(durationMillis = 320),
+        label = "glyphLit",
     )
     val popScale = remember { Animatable(1f) }
     var previousActive by remember { mutableStateOf(active) }
@@ -854,14 +878,13 @@ internal fun CircleGlyph(
         }
         previousActive = active
     }
-    val chrome = LocalPlayerChrome.current
     val discFrost = LocalGlassDiscFrost.current
-    val useLiveGlass = discFrost != null && !discFrost.flat && discFrost.hazeState != null
+    val liveHaze = if (discFrost != null && !discFrost.flat) discFrost.hazeState else null
     Box(
         modifier = modifier
             .size(44.dp)
             .clickable(
-                interactionSource = remember { MutableInteractionSource() },
+                interactionSource = interactionSource,
                 indication = null,
             ) {
                 haptics.play(haptic)
@@ -872,41 +895,34 @@ internal fun CircleGlyph(
         Box(
             modifier = Modifier
                 .graphicsLayer {
-                    scaleX = popScale.value
-                    scaleY = popScale.value
+                    val scale = popScale.value * pressScale
+                    scaleX = scale
+                    scaleY = scale
                 }
                 .size(36.dp)
+                // Before the clip: the contact shadow lives outside the disc.
+                .liquidGlassDiscShadow()
                 .clip(CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            // Liquid Glass disc: live-blurred backdrop with translucent specular sheen
-            // directly on the 36dp circle (no oversized outer dark ring).
+            // The glass: a live blur of the player under it when allowed, and the
+            // layered Liquid Glass (lens, sheen, catchlights, rim) over it either way.
             Box(
                 Modifier
                     .matchParentSize()
                     .then(
-                        if (useLiveGlass) {
-                            Modifier.liveMenuFrost(
-                                discFrost!!.hazeState!!,
-                                Color.White,
-                                alpha = if (active) 0.22f else 0.12f,
-                            )
+                        if (liveHaze != null) {
+                            Modifier.liveMenuFrost(liveHaze, Color.White, alpha = GLASS_DISC_FROST_ALPHA)
                         } else {
                             Modifier
-                                .vibrantChrome(chrome)
-                                .background(discFill(chrome, discAlpha))
                         },
                     )
-                    .background(
-                        Brush.verticalGradient(
-                            0f to Color.White.copy(alpha = if (active) 0.24f else 0.16f),
-                            0.55f to Color.White.copy(alpha = 0.04f),
-                            1f to Color.Transparent,
-                        ),
+                    .liquidGlassDisc(
+                        frosted = liveHaze != null,
+                        lit = { litLight },
+                        pressed = { pressLight },
                     ),
             )
-            // Directional Liquid Glass specular rim (bright top catchlight + soft bottom bounce).
-            Box(Modifier.matchParentSize().glassRim(CircleShape))
             Crossfade(
                 targetState = icon,
                 animationSpec = tween(durationMillis = 180),
@@ -922,11 +938,6 @@ internal fun CircleGlyph(
         }
     }
 }
-
-/** The same ink as the original BitChord favourite and overflow discs. */
-private fun discFill(chrome: Boolean, alpha: Float = CIRCLE_DISC_ALPHA): Color =
-    if (chrome) VibrantChromeInk.copy(alpha = (alpha * CIRCLE_DISC_DODGE_GAIN).coerceAtMost(1f))
-    else Color.White.copy(alpha = alpha)
 
 /** Thin, top-lit Liquid Glass specular edge shared by the player glass surfaces. */
 internal fun Modifier.glassRim(shape: Shape): Modifier = border(
