@@ -27,6 +27,7 @@ import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
 import java.util.concurrent.TimeUnit
+import kotlin.math.roundToInt
 
 enum class DriveSyncCadence(val storageValue: String) {
     OFF("off"),
@@ -70,7 +71,7 @@ data class GoogleDriveAuthState(
         get() {
             val limit = driveQuotaLimitBytes?.takeIf { it > 0L } ?: return null
             val usage = driveQuotaUsageBytes?.coerceAtLeast(0L) ?: return null
-            return ((usage * 100L) / limit).toInt().coerceIn(0, 100)
+            return ((usage.toDouble() / limit.toDouble()).coerceIn(0.0, 1.0) * 100.0).roundToInt()
         }
 }
 

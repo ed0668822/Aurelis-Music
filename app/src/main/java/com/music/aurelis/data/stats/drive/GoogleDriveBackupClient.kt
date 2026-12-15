@@ -22,6 +22,7 @@ import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import kotlin.math.roundToInt
 
 data class DriveBackupMetadata(
     val id: String,
@@ -42,7 +43,7 @@ data class DriveStorageQuota(
     /** Overall Drive storage utilization percentage in [0, 100], or null for unlimited accounts. */
     fun usagePercent(): Int? {
         val limit = limitBytes?.takeIf { it > 0L } ?: return null
-        return ((usageBytes.coerceAtLeast(0L) * 100L) / limit).toInt().coerceIn(0, 100)
+        return ((usageBytes.coerceAtLeast(0L).toDouble() / limit.toDouble()).coerceIn(0.0, 1.0) * 100.0).roundToInt()
     }
 }
 
