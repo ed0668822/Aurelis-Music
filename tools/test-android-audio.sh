@@ -37,8 +37,12 @@ fi
 
 classes=com.music.aurelis.LocalAutomixAudioInstrumentedTest,com.music.aurelis.NativeAutomixBindingsInstrumentedTest,com.music.aurelis.SettingsNavigationInstrumentedTest,com.music.aurelis.intelligence.UnifiedIntelligenceFacadeTest
 
+# Release any 4 GiB Gradle build daemon left over from APK assembly so the host has headroom for QEMU + SwiftShader.
+./gradlew --stop >/dev/null 2>&1 || true
+
 run_connected_tests() {
-  timeout --kill-after=15s 5m ./gradlew :app:connectedDevDebugAndroidTest --build-cache -Paurelis.abis=arm64-v8a \
+  timeout --kill-after=15s 5m ./gradlew :app:connectedDevDebugAndroidTest --no-daemon --build-cache \
+    -Dorg.gradle.jvmargs=-Xmx1536m -Paurelis.abis=arm64-v8a \
     "-Pandroid.testInstrumentationRunnerArguments.class=$classes"
 }
 
@@ -57,8 +61,21 @@ for report in results_dir.rglob("TEST-*.xml"):
         root = ET.parse(report).getroot()
     except ET.ParseError:
         continue
+    infra_markers = (
+        "device offline",
+        "not found",
+        "AdbCommandRejectedException",
+        "ShellCommandUnresponsiveException",
+        "Test run failed to complete",
+    )
     for case in root.iter("testcase"):
-        if any(case.find(tag) is not None for tag in ("failure", "error")):
+        for tag in ("failure", "error"):
+            node = case.find(tag)
+            if node is None:
+                continue
+            detail = f"{node.get('message', '')}\n{node.text or ''}"
+            if any(marker in detail for marker in infra_markers):
+                continue
             sys.exit(0)
 
 sys.exit(1)
