@@ -92,6 +92,7 @@ import com.music.aurelis.R
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.fusion.AndroidFusionCore
 import com.music.aurelis.intelligence.IntelligenceMemory
+import com.music.aurelis.ui.theme.AurelisPalette
 import com.music.aurelis.ui.theme.LocalAmoledTheme
 import kotlin.math.PI
 import kotlin.math.sin
@@ -148,7 +149,7 @@ internal fun SettingsPageLayout(
     val card = if (amoled) Color(0xFF0B0B0E) else if (dark) Color(0xFF2C2C2E) else Color.White
     val text = if (dark) Color.White else Color.Black
     val secondary = if (dark) Color(0xFF98989F) else Color(0xFF6C6C70)
-    val blue = if (dark) Color(0xFF0A84FF) else Color(0xFF0071E3)
+    val blue = if (dark) AurelisPalette.Accent else AurelisPalette.AccentLight
     val outline = if (amoled) Color(0xFF222226) else if (dark) Color(0xFF38383A) else Color(0xFFC6C6C8)
     val v3 = intelligenceV3
     // Unify Intelligence V3 strictly with the native Settings palette across Dark, AMOLED, and Light.
@@ -172,10 +173,10 @@ internal fun SettingsPageLayout(
     } else if (studioLayout) blue.copy(alpha = .16f) else base.primaryContainer
     val hubOnPrimaryContainer = if (v3) blue else base.onPrimaryContainer
     val hubSecondary = if (v3) {
-        if (dark) Color(0xFF38BDF8) else Color(0xFF0284C7)
+        if (dark) AurelisPalette.AccentSoft else AurelisPalette.AccentSoftLight
     } else base.secondary
     val hubOnSecondary = if (v3) {
-        if (dark) Color(0xFF082F49) else Color.White
+        if (dark) Color(0xFF2B080E) else Color.White
     } else base.onSecondary
     val hubSecondaryContainer = if (v3) {
         hubSecondary.copy(alpha = if (dark) 0.16f else 0.12f)
