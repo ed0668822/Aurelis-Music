@@ -2,6 +2,7 @@
 
 package com.music.aurelis
 
+import android.content.ComponentCallbacks2
 import com.music.aurelis.ui.components.buildStableKeyedItems
 import com.music.aurelis.ui.components.isReducedMotionActive
 import org.junit.Assert.assertEquals
@@ -48,5 +49,36 @@ class CompactMotionTest {
         assertTrue(components.contains(".longPressMenuClickable("))
         assertTrue(components.contains("SearchPlayingBars("))
         assertFalse(components.contains("Icons.Rounded.GraphicEq"))
+    }
+
+    @Test
+    fun trimMemoryPreservesImageCacheOnUiHiddenAndClearsUnderPressure() {
+        assertFalse(shouldClearImageMemoryCache(ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN))
+        assertFalse(shouldClearImageMemoryCache(ComponentCallbacks2.TRIM_MEMORY_BACKGROUND))
+        assertTrue(shouldClearImageMemoryCache(ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW))
+        assertTrue(shouldClearImageMemoryCache(ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL))
+        assertTrue(shouldClearImageMemoryCache(ComponentCallbacks2.TRIM_MEMORY_COMPLETE))
+    }
+
+    @Test
+    fun imageCachePercentAndImmutableArtworkHostMatchDeviceClassAndCdns() {
+        assertEquals(0.10, recommendedImageCachePercent(isLowRamDevice = true), 0.0001)
+        assertEquals(0.15, recommendedImageCachePercent(isLowRamDevice = false), 0.0001)
+
+        assertTrue(isImmutableArtworkHost("lh3.googleusercontent.com"))
+        assertTrue(isImmutableArtworkHost("yt3.ggpht.com"))
+        assertTrue(isImmutableArtworkHost("i.ytimg.com"))
+        assertTrue(isImmutableArtworkHost("is1-ssl.mzstatic.com"))
+        assertTrue(isImmutableArtworkHost("resources.tidal.com"))
+        assertFalse(isImmutableArtworkHost("example.com"))
+        assertFalse(isImmutableArtworkHost("192.168.1.10"))
+    }
+
+    @Test
+    fun compactArtworkUsesRowArtPxAndDrawPhaseShimmer() {
+        val components = resolveAppFile("src/main/java/com/music/aurelis/ui/components/CompactUiComponents.kt").readText()
+        assertTrue(components.contains("artPx = ROW_ART_PX"))
+        assertTrue(components.contains(".liquidGlassShimmer("))
+        assertTrue(components.contains("rememberArtworkRequest("))
     }
 }
