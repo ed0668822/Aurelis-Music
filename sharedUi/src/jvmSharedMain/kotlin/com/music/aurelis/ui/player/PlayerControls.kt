@@ -809,7 +809,7 @@ private const val CIRCLE_DISC_ALPHA = 0.18f
  * Circular hit target used for the track menu and the like control.
  *
  * [showDisc] controls the optional disc and rim without changing the hit target.
- * Matches BitChord main defaults: floating 25.dp glyphs without a disc.
+ * Matches BitChord's circular glass disc (34.dp disc, 19.dp glyph, vibrantChrome + glassRim).
  */
 @Composable
 internal fun CircleGlyph(
@@ -819,8 +819,8 @@ internal fun CircleGlyph(
     active: Boolean = false,
     haptic: Haptic = Haptic.Tap,
     modifier: Modifier = Modifier,
-    showDisc: Boolean = false,
-    iconSize: androidx.compose.ui.unit.Dp = 25.dp,
+    showDisc: Boolean = true,
+    iconSize: androidx.compose.ui.unit.Dp = 19.dp,
 ) {
     val haptics = rememberHaptics()
     val discAlpha by animateFloatAsState(
@@ -918,7 +918,7 @@ internal fun Modifier.glassRim(shape: Shape): Modifier = border(
 )
 
 /**
- * Layout row for the favourite and ⋯ controls (plain frameless row matching BitChord main).
+ * Layout row for the favourite and ⋯ controls.
  */
 @Suppress("UNUSED_PARAMETER")
 @Composable
