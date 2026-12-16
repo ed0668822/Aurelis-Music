@@ -65,28 +65,6 @@ fun Modifier.liveMenuFrost(state: HazeState, fill: Color, alpha: Float = MENU_FR
         inputScale = HazeInputScale.Fixed(LIVE_FROST_INPUT_SCALE)
     }
 
-/**
- * Translucent Liquid Glass frost for circular player controls (star, ⋯).
- * Uses a transparent [HazeStyle.backgroundColor] and translucent [HazeStyle.fallbackTint]
- * so the disc never turns into an opaque white or solid dark slab when Haze falls back.
- */
-fun Modifier.liveGlassDiscFrost(
-    state: HazeState,
-    tint: Color = MenuFrostDark,
-    alpha: Float = 0.30f,
-): Modifier = optimizedHazeEffect(
-    state = state,
-    style = HazeStyle(
-        backgroundColor = Color.Transparent,
-        tints = listOf(HazeTint(tint.copy(alpha = alpha))),
-        blurRadius = 18.dp,
-        noiseFactor = 0f,
-        fallbackTint = HazeTint(tint.copy(alpha = (alpha + 0.12f).coerceAtMost(0.55f))),
-    ),
-) {
-    inputScale = HazeInputScale.Fixed(LIVE_FROST_INPUT_SCALE)
-}
-
 private const val LIVE_FROST_INPUT_SCALE = 0.10f
 
 /** How much of the slab covers the frost on the player's drawers and popups. */
