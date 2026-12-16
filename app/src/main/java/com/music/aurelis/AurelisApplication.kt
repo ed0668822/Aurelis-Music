@@ -2,8 +2,10 @@
 
 package com.music.aurelis
 
+import android.app.ActivityManager
 import android.app.Application
 import android.content.ComponentCallbacks2
+import android.content.Context
 import androidx.annotation.OptIn
 import androidx.compose.ui.ComposeUiFlags
 import androidx.compose.ui.ExperimentalComposeUiApi
@@ -21,6 +23,7 @@ import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import okhttp3.OkHttpClient
 import com.music.aurelis.auth.AuthStore
 import com.music.aurelis.data.DebugLog
+import com.music.aurelis.data.Http
 import com.music.aurelis.data.jellyfin.JellyfinService
 import com.music.aurelis.data.lyrics.LyricsRepository
 import com.music.aurelis.data.lyrics.LyricsTranslation
@@ -29,7 +32,6 @@ import com.music.aurelis.ui.player.AndroidPlayerHost
 import com.music.aurelis.ui.player.PlayerPlatform
 import com.music.aurelis.data.canvas.CanvasCache
 import com.music.aurelis.data.smb.SmbCoverFetcher
-import com.music.aurelis.data.webdav.WebDavAuth
 import com.music.aurelis.data.canvas.SpotifyToken
 import com.music.aurelis.data.spotify.SpotifyImporter
 import com.music.aurelis.data.spotify.SpotifyLibrary
@@ -226,11 +228,13 @@ class AurelisApplication : Application(), SingletonImageLoader.Factory, Configur
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
+        if (shouldClearImageMemoryCache(level)) {
+            runCatching { SingletonImageLoader.get(this).memoryCache?.clear() }
+        }
         if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
             level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
             level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL
         ) {
-            runCatching { SingletonImageLoader.get(this).memoryCache?.clear() }
             AndroidStreamHooks.releaseIdleWebView()
         }
         if (level >= ComponentCallbacks2.TRIM_MEMORY_BACKGROUND ||
@@ -265,7 +269,9 @@ class AurelisApplication : Application(), SingletonImageLoader.Factory, Configur
      * identifying agent. Anything else falls through to Coil's own fetchers.
      */
     private val coilHttpClient: OkHttpClient by lazy {
-        OkHttpClient.Builder()
+        // Share Http.client's ConnectionPool and Dispatcher (maxRequestsPerHost = 16)
+        // instead of spawning a duplicate OkHttp thread/socket pool for artwork.
+        Http.client.newBuilder()
             .addInterceptor { chain ->
                 chain.proceed(
                     chain.request().newBuilder()
@@ -276,21 +282,35 @@ class AurelisApplication : Application(), SingletonImageLoader.Factory, Configur
                         .build(),
                 )
             }
-            .addNetworkInterceptor(WebDavAuth.networkInterceptor)
+            .addNetworkInterceptor { chain ->
+                val response = chain.proceed(chain.request())
+                val host = chain.request().url.host
+                val existingCc = response.header("Cache-Control").orEmpty()
+                if (response.isSuccessful && isImmutableArtworkHost(host) &&
+                    (existingCc.isBlank() || existingCc.contains("no-cache", ignoreCase = true))
+                ) {
+                    response.newBuilder()
+                        .header("Cache-Control", "public, max-age=604800")
+                        .build()
+                } else {
+                    response
+                }
+            }
             .build()
     }
 
     /**
-     * Artwork loading, which was previously left entirely on Coil's defaults.
+     * Artwork loading tuned for instant cache hits with bounded RAM usage.
      *
-     * The defaults aren't unreasonable, but the disk cache is sized at 2% of
-     * free space — which on a full phone is the 10MB floor, a few screens of
-     * covers, and covers are exactly the thing worth still having tomorrow.
-     * Naming a directory alongside it keeps that cache somewhere identifiable
-     * rather than in the process's temp dir.
+     * Shares [Http.client]'s connection pool, adapts the in-memory bitmap pool
+     * to the device's RAM class, and keeps a 150 MiB dedicated disk cache so
+     * Home/Library covers survive app switches and cold starts without
+     * re-downloading.
      */
-    override fun newImageLoader(context: PlatformContext): ImageLoader =
-        ImageLoader.Builder(context)
+    override fun newImageLoader(context: PlatformContext): ImageLoader {
+        val isLowRam = (getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)
+            ?.isLowRamDevice == true
+        return ImageLoader.Builder(context)
             .components {
                 // Covers filed on the SMB share; anything else falls
                 // through to Coil's own fetchers. See SmbCoverFetcher.
@@ -303,20 +323,21 @@ class AurelisApplication : Application(), SingletonImageLoader.Factory, Configur
             }
             .memoryCache {
                 MemoryCache.Builder()
-                    .maxSizePercent(context, 0.12)
+                    .maxSizePercent(context, recommendedImageCachePercent(isLowRam))
                     .build()
             }
             .diskCache {
                 DiskCache.Builder()
                     .directory(cacheDir.resolve("image_cache"))
-                    .maxSizeBytes(100L * 1024 * 1024)
+                    .maxSizeBytes(150L * 1024 * 1024)
                     .build()
             }
-            // Covers arriving with a hard cut read as the list flickering as
-            // it scrolls; a short fade reads as them developing.
-            .crossfade(200)
+            // Coil automatically skips crossfade on MEMORY_CACHE hits; keep the
+            // disk/network reveal snappy so covers never linger over placeholders.
+            .crossfade(160)
             .allowHardware(!emulatedGpu)
             .build()
+    }
 
     /**
      * Whether graphics here go through an emulator's GL translator rather than
@@ -380,4 +401,30 @@ class AurelisApplication : Application(), SingletonImageLoader.Factory, Configur
             )
         }
     }
+}
+
+/**
+ * Preserves Coil's in-memory cover cache across brief app switches
+ * (`TRIM_MEMORY_UI_HIDDEN`), clearing it only under genuine memory pressure.
+ */
+internal fun shouldClearImageMemoryCache(level: Int): Boolean =
+    level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW ||
+        level == ComponentCallbacks2.TRIM_MEMORY_RUNNING_CRITICAL ||
+        level >= ComponentCallbacks2.TRIM_MEMORY_COMPLETE
+
+/** Scales Coil's memory cache ceiling to the device's RAM class. */
+internal fun recommendedImageCachePercent(isLowRamDevice: Boolean): Double =
+    if (isLowRamDevice) 0.10 else 0.15
+
+/**
+ * Artwork CDNs whose content-addressed image URLs are safe to cache on disk
+ * even when an upstream proxy omits `max-age` or sends `no-cache`.
+ */
+internal fun isImmutableArtworkHost(host: String): Boolean {
+    val normalized = host.trim().lowercase()
+    return normalized == "googleusercontent.com" || normalized.endsWith(".googleusercontent.com") ||
+        normalized == "ggpht.com" || normalized.endsWith(".ggpht.com") ||
+        normalized == "ytimg.com" || normalized.endsWith(".ytimg.com") ||
+        normalized == "mzstatic.com" || normalized.endsWith(".mzstatic.com") ||
+        normalized == "resources.tidal.com"
 }

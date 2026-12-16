@@ -5,6 +5,7 @@ package com.music.aurelis.ui.components
 import android.provider.Settings
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -13,7 +14,6 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
@@ -28,6 +28,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +39,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -144,65 +151,140 @@ fun <T> buildStableKeyedItems(
     }
 }
 
+/**
+ * Shared progress provider (`0f..1f`) for draw-phase Liquid Glass shimmers.
+ * Reading the [State] inside `Modifier.drawBehind` avoids recomposing cards or
+ * skeleton rows on every animation frame while keeping every tile synchronized.
+ */
+val LocalShimmerProgress = compositionLocalOf<State<Float>?> { null }
+
+/**
+ * Provides a single shared infinite shimmer clock to all descendants so Home
+ * skeletons and loading artwork tiles animate in unison with zero per-card
+ * `rememberInfiniteTransition` overhead.
+ */
+@Composable
+fun ProvideSharedShimmerClock(
+    active: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    val reducedMotion = rememberReducedMotion()
+    val progressState: State<Float>? = if (active && !reducedMotion) {
+        val transition = rememberInfiniteTransition(label = "sharedLiquidGlassShimmer")
+        transition.animateFloat(
+            initialValue = -0.35f,
+            targetValue = 1.35f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 1250, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "sharedShimmerSweep",
+        )
+    } else {
+        null
+    }
+    CompositionLocalProvider(LocalShimmerProgress provides progressState) {
+        content()
+    }
+}
+
+/**
+ * Draw-phase diagonal Liquid Glass light-wave shimmer.
+ * Uses [LocalShimmerProgress] when available (0 recompositions per frame) and
+ * falls back cleanly to a calm static glass surface when reduced motion is on.
+ */
+fun Modifier.liquidGlassShimmer(
+    baseColor: Color,
+    highlightColor: Color,
+    enabled: Boolean = true,
+): Modifier = composed {
+    if (!enabled) return@composed this
+    val reducedMotion = rememberReducedMotion()
+    val sharedState = LocalShimmerProgress.current
+    val progressState: State<Float>? = when {
+        reducedMotion -> null
+        sharedState != null -> sharedState
+        else -> {
+            val transition = rememberInfiniteTransition(label = "localLiquidGlassShimmer")
+            transition.animateFloat(
+                initialValue = -0.35f,
+                targetValue = 1.35f,
+                animationSpec = infiniteRepeatable(
+                    animation = tween(durationMillis = 1250, easing = LinearEasing),
+                    repeatMode = RepeatMode.Restart,
+                ),
+                label = "localShimmerSweep",
+            )
+        }
+    }
+    drawBehind {
+        drawRect(color = baseColor)
+        val progress = progressState?.value ?: return@drawBehind
+        val width = size.width
+        val height = size.height
+        if (width <= 0f || height <= 0f) return@drawBehind
+        val bandWidth = (width * 0.65f).coerceAtLeast(48f)
+        val startX = (width + bandWidth * 2f) * progress - bandWidth
+        drawRect(
+            brush = Brush.linearGradient(
+                colors = listOf(Color.Transparent, highlightColor, Color.Transparent),
+                start = Offset(startX - bandWidth * 0.5f, 0f),
+                end = Offset(startX + bandWidth * 0.5f, height * 0.65f),
+            ),
+        )
+    }
+}
+
 /** Row-shaped skeleton loader for Search results (replaces square card placeholders). */
 @Composable
 fun CompactRowSkeletonList(
     count: Int = 5,
     modifier: Modifier = Modifier,
 ) {
-    val reducedMotion = rememberReducedMotion()
-    val alpha = if (reducedMotion) {
-        0.65f
-    } else {
-        val transition = rememberInfiniteTransition(label = "compactRowSkeleton")
-        val animated by transition.animateFloat(
-            initialValue = 0.45f,
-            targetValue = 0.85f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(850),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "rowSkeletonAlpha",
-        )
-        animated
-    }
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = CompactSpacing.PageMargin),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        val titleFractions = listOf(0.66f, 0.52f, 0.72f, 0.48f, 0.60f)
-        repeat(count) { idx ->
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(CompactSpacing.TrackArtSize)
-                        .clip(CompactShapes.TrackArt)
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = alpha)),
-                )
-                Spacer(Modifier.width(CompactSpacing.TrackTextGap))
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+    val baseColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f)
+    val highlightColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.11f)
+    ProvideSharedShimmerClock {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .padding(horizontal = CompactSpacing.PageMargin),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            val titleFractions = listOf(0.66f, 0.52f, 0.72f, 0.48f, 0.60f)
+            repeat(count) { idx ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
                         modifier = Modifier
-                            .fillMaxWidth(titleFractions[idx % titleFractions.size])
-                            .height(14.dp)
-                            .clip(CompactShapes.Small)
-                            .background(MaterialTheme.colorScheme.surface.copy(alpha = alpha)),
+                            .size(CompactSpacing.TrackArtSize)
+                            .clip(CompactShapes.TrackArt)
+                            .liquidGlassShimmer(baseColor = baseColor, highlightColor = highlightColor),
                     )
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth(0.36f)
-                            .height(11.dp)
-                            .clip(CompactShapes.Small)
-                            .background(MaterialTheme.colorScheme.surface.copy(alpha = alpha * 0.85f)),
-                    )
+                    Spacer(Modifier.width(CompactSpacing.TrackTextGap))
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(titleFractions[idx % titleFractions.size])
+                                .height(14.dp)
+                                .clip(CompactShapes.Small)
+                                .liquidGlassShimmer(baseColor = baseColor, highlightColor = highlightColor),
+                        )
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth(0.36f)
+                                .height(11.dp)
+                                .clip(CompactShapes.Small)
+                                .liquidGlassShimmer(
+                                    baseColor = baseColor.copy(alpha = 0.48f),
+                                    highlightColor = highlightColor,
+                                ),
+                        )
+                    }
                 }
             }
         }

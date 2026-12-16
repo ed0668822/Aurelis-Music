@@ -2,11 +2,6 @@
 
 package com.music.aurelis.ui.components
 
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,7 +10,6 @@ import androidx.compose.foundation.combinedClickable
 import com.music.aurelis.ui.components.SearchPlayingBars
 import com.music.aurelis.ui.components.longPressMenuClickable
 import com.music.aurelis.ui.components.pressScale
-import com.music.aurelis.ui.components.rememberReducedMotion
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +40,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -62,7 +59,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
+import coil3.compose.LocalPlatformContext
+import coil3.memory.MemoryCache
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
+import coil3.size.Precision
+import coil3.size.Size
 import com.music.aurelis.R
 import com.music.aurelis.data.model.CARD_ART_PX
 import com.music.aurelis.data.model.ROW_ART_PX
@@ -260,7 +265,40 @@ fun CompactHairlineDivider(
     )
 }
 
-/** Framed artwork container with crisp border and fallback gradient/icon. */
+private enum class ArtworkVisualState { Loading, Ready, Fallback }
+
+/**
+ * Builds an explicitly sized, cache-first Coil [ImageRequest] so identical
+ * covers across Home, Library, and Search share memory/disk entries and never
+ * decode oversized bitmaps.
+ */
+@Composable
+fun rememberArtworkRequest(
+    artworkUrl: String?,
+    artPx: Int,
+): ImageRequest? {
+    val platformContext = LocalPlatformContext.current
+    val sizedUrl = remember(artworkUrl, artPx) { artworkUrl.artworkAt(artPx) }
+    return remember(platformContext, sizedUrl, artPx) {
+        sizedUrl?.let { url ->
+            ImageRequest.Builder(platformContext)
+                .data(url)
+                .size(Size(artPx, artPx))
+                .precision(Precision.INEXACT)
+                .memoryCacheKey(url)
+                .diskCacheKey(url)
+                .memoryCachePolicy(CachePolicy.ENABLED)
+                .diskCachePolicy(CachePolicy.ENABLED)
+                .build()
+        }
+    }
+}
+
+/**
+ * Framed artwork container with instant memory-cache rendering, a draw-phase
+ * Liquid Glass shimmer while loading from disk/network, and a music-note
+ * fallback shown only when artwork is genuinely absent or fails to load.
+ */
 @Composable
 fun CompactArtworkBox(
     artworkUrl: String?,
@@ -271,28 +309,61 @@ fun CompactArtworkBox(
     fallbackColors: List<Color>? = null,
     artPx: Int = CARD_ART_PX,
 ) {
+    val platformContext = LocalPlatformContext.current
+    val sizedUrl = remember(artworkUrl, artPx) { artworkUrl.artworkAt(artPx) }
+    val request = rememberArtworkRequest(artworkUrl = artworkUrl, artPx = artPx)
+    var visualState by remember(sizedUrl) {
+        val initial = when {
+            sizedUrl.isNullOrBlank() -> ArtworkVisualState.Fallback
+            SingletonImageLoader.get(platformContext)
+                .memoryCache?.get(MemoryCache.Key(sizedUrl)) != null -> ArtworkVisualState.Ready
+            else -> ArtworkVisualState.Loading
+        }
+        mutableStateOf(initial)
+    }
     val bgColors = fallbackColors ?: listOf(
         MaterialTheme.colorScheme.surfaceVariant,
         MaterialTheme.colorScheme.surface,
     )
+    val shimmerBase = bgColors.firstOrNull() ?: MaterialTheme.colorScheme.surfaceVariant
+    val shimmerHighlight = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
     Box(
         modifier = modifier
             .clip(shape)
             .background(Brush.linearGradient(bgColors))
+            .liquidGlassShimmer(
+                baseColor = shimmerBase.copy(alpha = 0.82f),
+                highlightColor = shimmerHighlight,
+                enabled = visualState == ArtworkVisualState.Loading,
+            )
             .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, shape),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            imageVector = fallbackIcon,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
-            modifier = Modifier.size(26.dp),
-        )
-        if (!artworkUrl.isNullOrBlank()) {
+        if (visualState == ArtworkVisualState.Fallback) {
+            Icon(
+                imageVector = fallbackIcon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                modifier = Modifier.size(26.dp),
+            )
+        }
+        if (request != null) {
             AsyncImage(
-                model = artworkUrl.artworkAt(artPx),
+                model = request,
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
+                onState = { state ->
+                    when (state) {
+                        is AsyncImagePainter.State.Success -> visualState = ArtworkVisualState.Ready
+                        is AsyncImagePainter.State.Error -> visualState = ArtworkVisualState.Fallback
+                        is AsyncImagePainter.State.Loading -> {
+                            if (visualState != ArtworkVisualState.Ready) {
+                                visualState = ArtworkVisualState.Loading
+                            }
+                        }
+                        AsyncImagePainter.State.Empty -> visualState = ArtworkVisualState.Fallback
+                    }
+                },
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -329,11 +400,35 @@ fun CompactHeroPortraitCard(
                 onLongClick = onLongPress,
             ),
     ) {
-        if (!artworkUrl.isNullOrBlank()) {
+        val heroPlatformContext = LocalPlatformContext.current
+        val heroSizedUrl = remember(artworkUrl) { artworkUrl.artworkAt(CARD_ART_PX) }
+        val heroRequest = rememberArtworkRequest(artworkUrl = artworkUrl, artPx = CARD_ART_PX)
+        var heroLoading by remember(heroSizedUrl) {
+            val alreadyCached = !heroSizedUrl.isNullOrBlank() &&
+                SingletonImageLoader.get(heroPlatformContext)
+                    .memoryCache?.get(MemoryCache.Key(heroSizedUrl)) != null
+            mutableStateOf(!heroSizedUrl.isNullOrBlank() && !alreadyCached)
+        }
+        if (heroLoading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .liquidGlassShimmer(
+                        baseColor = tintColor.copy(alpha = 0.28f),
+                        highlightColor = Color.White.copy(alpha = 0.14f),
+                    ),
+            )
+        }
+        if (heroRequest != null) {
             AsyncImage(
-                model = artworkUrl.artworkAt(CARD_ART_PX),
+                model = heroRequest,
                 contentDescription = title,
                 contentScale = ContentScale.Crop,
+                onState = { state ->
+                    if (state is AsyncImagePainter.State.Success || state is AsyncImagePainter.State.Error) {
+                        heroLoading = false
+                    }
+                },
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -547,7 +642,7 @@ fun CompactTrackRow(
                 artworkUrl = artUrl,
                 contentDescription = song.title,
                 shape = CompactShapes.TrackArt,
-                artPx = CARD_ART_PX,
+                artPx = ROW_ART_PX,
                 modifier = Modifier.fillMaxSize(),
             )
             if (isCurrent) {
@@ -676,7 +771,7 @@ fun AppleMusicTopSongsList(
                         artworkUrl = artUrl,
                         contentDescription = song.title,
                         shape = RoundedCornerShape(9.dp),
-                        artPx = CARD_ART_PX,
+                        artPx = ROW_ART_PX,
                         modifier = Modifier.fillMaxSize(),
                     )
                     if (active) {
@@ -879,7 +974,7 @@ fun CompactEmptyCard(
     }
 }
 
-/** Subtle pulsing placeholder shelf for loading states. */
+/** Draw-phase Liquid Glass shimmer placeholder shelf for loading states. */
 @Composable
 fun CompactSkeletonRow(
     cardWidth: Dp,
@@ -887,36 +982,22 @@ fun CompactSkeletonRow(
     count: Int = 4,
     modifier: Modifier = Modifier,
 ) {
-    val reducedMotion = rememberReducedMotion()
-    val alpha = if (reducedMotion) {
-        0.65f
-    } else {
-        val transition = rememberInfiniteTransition(label = "compactSkeleton")
-        val animated by transition.animateFloat(
-            initialValue = 0.45f,
-            targetValue = 0.85f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(850),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "skeletonAlpha",
-        )
-        animated
-    }
+    val baseColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.62f)
+    val highlightColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.11f)
     LazyRow(
         modifier = modifier.fillMaxWidth(),
         contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
         horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
         userScrollEnabled = false,
     ) {
-        items(count) {
+        items(count, contentType = { "skeleton_card" }) {
             Column(modifier = Modifier.width(cardWidth)) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .aspectRatio(cardAspectRatio)
                         .clip(CompactShapes.Medium)
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = alpha)),
+                        .liquidGlassShimmer(baseColor = baseColor, highlightColor = highlightColor),
                 )
                 Spacer(Modifier.height(8.dp))
                 Box(
@@ -924,7 +1005,7 @@ fun CompactSkeletonRow(
                         .fillMaxWidth(0.78f)
                         .height(12.dp)
                         .clip(CompactShapes.Small)
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = alpha)),
+                        .liquidGlassShimmer(baseColor = baseColor, highlightColor = highlightColor),
                 )
                 Spacer(Modifier.height(5.dp))
                 Box(
@@ -932,7 +1013,10 @@ fun CompactSkeletonRow(
                         .fillMaxWidth(0.52f)
                         .height(10.dp)
                         .clip(CompactShapes.Small)
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = alpha * 0.72f)),
+                        .liquidGlassShimmer(
+                            baseColor = baseColor.copy(alpha = 0.48f),
+                            highlightColor = highlightColor,
+                        ),
                 )
             }
         }

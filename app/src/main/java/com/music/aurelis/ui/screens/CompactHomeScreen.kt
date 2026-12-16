@@ -47,9 +47,18 @@ import com.music.aurelis.R
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.aurelis.data.innertube.InnertubeParser
 import com.music.aurelis.data.settings.AppSettings
+import coil3.SingletonImageLoader
+import coil3.compose.LocalPlatformContext
+import coil3.request.CachePolicy
+import coil3.request.ImageRequest
+import coil3.size.Precision
+import coil3.size.Size
+import com.music.aurelis.data.model.CARD_ART_PX
 import com.music.aurelis.data.model.HomeShelf
+import com.music.aurelis.data.model.ROW_ART_PX
 import com.music.aurelis.data.model.ShelfItem
 import com.music.aurelis.data.model.Song
+import com.music.aurelis.data.model.artworkAt
 import com.music.aurelis.data.model.TopPickMood
 import com.music.aurelis.data.model.UiState
 import com.music.aurelis.data.model.playingRowMatcher
@@ -72,6 +81,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import com.music.aurelis.ui.components.CompactOfflineBanner
 import com.music.aurelis.ui.components.compactTweenOrSnap
+import com.music.aurelis.ui.components.ProvideSharedShimmerClock
 import com.music.aurelis.ui.components.rememberReducedMotion
 import com.music.aurelis.ui.components.CompactPageHeader
 import com.music.aurelis.ui.components.CompactPlayPillButton
@@ -529,6 +539,41 @@ fun CompactHomeScreen(
         }
     }
 
+    // Warm Coil's memory/disk cache for above-the-fold Home covers so cached
+    // artwork renders immediately with zero placeholder flash.
+    val platformContext = LocalPlatformContext.current
+    val prefetchTargets = remember(heroCards, recentItems, quickPickSongs) {
+        buildList {
+            heroCards.take(4).forEach { card ->
+                card.artworkUrl.artworkAt(CARD_ART_PX)?.let { add(it to CARD_ART_PX) }
+            }
+            recentItems.take(4).forEach { item ->
+                item.thumbnailUrl.artworkAt(CARD_ART_PX)?.let { add(it to CARD_ART_PX) }
+            }
+            quickPickSongs.take(4).forEach { song ->
+                song.thumbnailUrl.artworkAt(ROW_ART_PX)?.let { add(it to ROW_ART_PX) }
+            }
+        }.distinctBy { it.first }
+    }
+    LaunchedEffect(prefetchTargets) {
+        if (prefetchTargets.isEmpty()) return@LaunchedEffect
+        val loader = SingletonImageLoader.get(platformContext)
+        prefetchTargets.forEach { (url, px) ->
+            loader.enqueue(
+                ImageRequest.Builder(platformContext)
+                    .data(url)
+                    .size(Size(px, px))
+                    .precision(Precision.INEXACT)
+                    .memoryCacheKey(url)
+                    .diskCacheKey(url)
+                    .memoryCachePolicy(CachePolicy.ENABLED)
+                    .diskCachePolicy(CachePolicy.ENABLED)
+                    .build(),
+            )
+        }
+    }
+
+    ProvideSharedShimmerClock {
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -548,7 +593,7 @@ fun CompactHomeScreen(
                 .testTag("compact_home_list"),
         ) {
             // Compact Apple Music Header
-            item(key = "home:header") {
+            item(key = "home:header", contentType = "header") {
                 CompactPageHeader(
                     title = title,
                     trailing = if (festiveLogo) {
@@ -576,7 +621,7 @@ fun CompactHomeScreen(
                 )
             }
 
-            item(key = "home:offline") {
+            item(key = "home:offline", contentType = "banner") {
                 val reducedMotion = rememberReducedMotion()
                 AnimatedVisibility(
                     visible = !offlineBanner.isNullOrBlank(),
@@ -591,7 +636,7 @@ fun CompactHomeScreen(
 
             // Priority Section: Tus Mixes y Replay (4:5 portrait hero carousel)
             if (showDailyPicks) {
-                item(key = "home:mixes_replay") {
+                item(key = "home:mixes_replay", contentType = "hero_carousel") {
                     Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
                         CompactSectionHeader(
                             title = stringResource(R.string.compact_home_mixes_replay),
@@ -608,7 +653,7 @@ fun CompactHomeScreen(
                             horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
                             modifier = Modifier.testTag("home_mixes_carousel"),
                         ) {
-                            items(heroCards, key = { it.id }) { card ->
+                            items(heroCards, key = { it.id }, contentType = { "hero_card" }) { card ->
                                 CompactHeroPortraitCard(
                                     title = card.title,
                                     subtitle = card.subtitle,
@@ -627,13 +672,13 @@ fun CompactHomeScreen(
             // Loading / Error / Content sections
             when (state) {
                 is UiState.Loading -> {
-                    item(key = "home:skeleton_recent") {
+                    item(key = "home:skeleton_recent", contentType = "skeleton_shelf") {
                         Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
                             CompactSectionHeader(title = stringResource(R.string.compact_recently_played))
                             CompactSkeletonRow(cardWidth = 136.dp, cardAspectRatio = 1f)
                         }
                     }
-                    item(key = "home:skeleton_shelves") {
+                    item(key = "home:skeleton_shelves", contentType = "skeleton_shelf") {
                         Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
                             CompactSectionHeader(title = stringResource(R.string.compact_home_recommendations))
                             CompactSkeletonRow(cardWidth = 148.dp, cardAspectRatio = 1f, count = 3)
@@ -642,7 +687,7 @@ fun CompactHomeScreen(
                 }
 
                 is UiState.Error -> {
-                    item(key = "home:error") {
+                    item(key = "home:error", contentType = "empty_card") {
                         CompactEmptyCard(
                             title = state.message,
                             actionLabel = stringResource(R.string.try_again),
@@ -654,7 +699,7 @@ fun CompactHomeScreen(
                 is UiState.Success -> {
                     // Recently Played Compact Horizontal Shelf
                     if (recentlyPlayedLoading || recentItems.isNotEmpty()) {
-                        item(key = "home:recently_played") {
+                        item(key = "home:recently_played", contentType = "square_shelf") {
                             val shelfLabel = recentShelf?.title?.takeIf { it.isNotBlank() }
                                 ?: stringResource(R.string.compact_recently_played)
                             Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
@@ -677,6 +722,7 @@ fun CompactHomeScreen(
                                         items(
                                             items = recentItems,
                                             key = { "recent:${it.browseId ?: it.videoId ?: it.title}:${it.subtitle}" },
+                                            contentType = { "square_card" },
                                         ) { item ->
                                             CompactSquareCard(
                                                 title = item.title,
@@ -696,7 +742,7 @@ fun CompactHomeScreen(
 
                     // Recommendations (Apple Music Top Songs list with strict title+artist validation)
                     if (quickPickSongs.isNotEmpty()) {
-                        item(key = "home:quick_picks") {
+                        item(key = "home:quick_picks", contentType = "top_songs") {
                             val recommendationsTitle = stringResource(R.string.compact_home_recommendations)
                             val isCurrentRow = remember(quickPickSongs, currentSong) {
                                 playingRowMatcher(quickPickSongs, currentSong)
@@ -732,7 +778,7 @@ fun CompactHomeScreen(
 
                     // Sign-in prompt if guest with very sparse feed
                     if (!signedIn && shelves.isEmpty()) {
-                        item(key = "home:signin") {
+                        item(key = "home:signin", contentType = "empty_card") {
                             CompactEmptyCard(
                                 title = stringResource(R.string.personalized_recommendations),
                                 subtitle = stringResource(R.string.compact_library_sign_in_banner),
@@ -746,6 +792,7 @@ fun CompactHomeScreen(
                     items(
                         items = remainingShelves,
                         key = { "home:shelf:${it.title}" },
+                        contentType = { "square_shelf" },
                     ) { shelf ->
                         Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
                             CompactSectionHeader(
@@ -763,6 +810,7 @@ fun CompactHomeScreen(
                                 items(
                                     items = shelf.items,
                                     key = { "${shelf.title}:${it.browseId ?: it.videoId ?: it.title}:${it.subtitle}" },
+                                    contentType = { "square_card" },
                                 ) { item ->
                                     CompactSquareCard(
                                         title = item.title,
@@ -780,7 +828,7 @@ fun CompactHomeScreen(
 
                     // Bottom Section: Tendencias por Top Artistas
                     if (trendingTopArtistItems.isNotEmpty()) {
-                        item(key = "home:trending_top_artists") {
+                        item(key = "home:trending_top_artists", contentType = "square_shelf") {
                             val trendingArtistsTitle = stringResource(R.string.compact_home_trending_top_artists)
                             Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
                                 CompactSectionHeader(
@@ -807,6 +855,7 @@ fun CompactHomeScreen(
                                     items(
                                         items = trendingTopArtistItems,
                                         key = { "trending_artist:${it.browseId ?: it.videoId ?: it.title}:${it.subtitle}" },
+                                        contentType = { "square_card" },
                                     ) { item ->
                                         CompactSquareCard(
                                             title = item.title,
@@ -826,7 +875,7 @@ fun CompactHomeScreen(
             }
 
             if (loadingMore) {
-                item(key = "home:loading_more") {
+                item(key = "home:loading_more", contentType = "loading_more") {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -842,5 +891,6 @@ fun CompactHomeScreen(
                 }
             }
         }
+    }
     }
 }
