@@ -72,6 +72,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.aurelis.R
 import com.music.aurelis.data.LocalSearchEngine
 import com.music.aurelis.data.settings.SearchHistory
+import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.IntelligenceFeedRanker
 import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.intelligence.unified.Aui2SurfaceCoordinator
@@ -158,6 +159,7 @@ fun CompactSearchScreen(
     onHistoryClear: () -> Unit,
     onTypeaheadLongPress: (Song) -> Unit,
     libraryResults: List<Song>,
+    libraryLoading: Boolean = false,
     addonResults: UiState<List<Song>>?,
     isBlocked: (Song) -> Boolean,
     onBlockedSongClick: (Song) -> Unit,
@@ -180,25 +182,44 @@ fun CompactSearchScreen(
     } else {
         null
     }
+    val aiEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
     val publishedAiRecs by Aui2SurfaceCoordinator.searchRecommendations.collectAsStateWithLifecycle()
     val preferredArtists by Aui2SurfaceCoordinator.preferredArtists.collectAsStateWithLifecycle()
     val localHistory by SearchHistory.localRecent.collectAsStateWithLifecycle()
     val intelligenceSnapshot by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
-    val effectiveAiRecs = remember(aiRecommendedSongs, publishedAiRecs) {
-        aiRecommendedSongs.ifEmpty { publishedAiRecs }
+    val effectiveAiRecs = remember(aiEnabled, aiRecommendedSongs, publishedAiRecs, libraryResults) {
+        if (aiEnabled) {
+            aiRecommendedSongs.ifEmpty { publishedAiRecs }
+        } else {
+            // Deterministic standard algorithm: surface catalog/library picks without AI
+            aiRecommendedSongs.ifEmpty { libraryResults.distinctBy { it.videoId }.take(6) }
+        }
     }
-    val localAiRecs = remember(effectiveAiRecs, libraryResults) {
-        LocalSearchEngine.strictlyLocalSuggestions(effectiveAiRecs, libraryResults)
+    val localAiRecs = remember(aiEnabled, effectiveAiRecs, libraryResults) {
+        if (aiEnabled) {
+            LocalSearchEngine.strictlyLocalSuggestions(effectiveAiRecs, libraryResults)
+        } else {
+            libraryResults.distinctBy { it.videoId }.take(6)
+        }
     }
-    val localSectioned = remember(query, libraryResults, intelligenceSnapshot, searchSource) {
+    val localSectioned = remember(query, libraryResults, intelligenceSnapshot, searchSource, aiEnabled) {
         if (searchSource == SearchSource.LIBRARY && query.isNotBlank()) {
-            LocalSearchEngine.search(query, libraryResults, intelligenceSnapshot)
+            if (aiEnabled) {
+                LocalSearchEngine.search(query, libraryResults, intelligenceSnapshot)
+            } else {
+                LocalSearchEngine.search(query, libraryResults)
+            }
         } else {
             null
         }
     }
-    val refinedSuggestions = remember(query, suggestions, effectiveAiRecs, preferredArtists) {
-        val mergedArtists = HashSet<String>(preferredArtists)
+    val refinedSuggestions = remember(query, suggestions, effectiveAiRecs, preferredArtists, aiEnabled, libraryResults) {
+        val mergedArtists = HashSet<String>()
+        if (aiEnabled) {
+            mergedArtists.addAll(preferredArtists)
+        } else {
+            libraryResults.take(24).forEach { if (it.artist.isNotBlank()) mergedArtists += it.artist }
+        }
         effectiveAiRecs.forEach { if (it.artist.isNotBlank()) mergedArtists += it.artist }
         IntelligenceFeedRanker.refineSearchSuggestions(
             query = query,
@@ -562,14 +583,19 @@ fun CompactSearchScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.AutoAwesome,
-                                    contentDescription = null,
-                                    tint = AccentRed,
-                                    modifier = Modifier.size(18.dp),
-                                )
+                                if (aiEnabled) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = AccentRed,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
                                 Text(
-                                    text = stringResource(R.string.compact_search_local_ai_picks),
+                                    text = stringResource(
+                                        if (aiEnabled) R.string.compact_search_local_ai_picks
+                                        else R.string.auto_quick_picks,
+                                    ),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onBackground,
@@ -727,14 +753,19 @@ fun CompactSearchScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.AutoAwesome,
-                                contentDescription = null,
-                                tint = AccentRed,
-                                modifier = Modifier.size(18.dp),
-                            )
+                            if (aiEnabled) {
+                                Icon(
+                                    imageVector = Icons.Rounded.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = AccentRed,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
                             Text(
-                                text = stringResource(R.string.compact_search_ai_recommended),
+                                text = stringResource(
+                                    if (aiEnabled) R.string.compact_search_ai_recommended
+                                    else R.string.compact_home_recommendations,
+                                ),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onBackground,
@@ -812,7 +843,11 @@ fun CompactSearchScreen(
                 SearchSource.LIBRARY -> {
                     val sectioned = localSectioned
                     val displaySongs = sectioned?.songs?.ifEmpty { libraryResults } ?: libraryResults
-                    if (displaySongs.isEmpty() && (sectioned == null || sectioned.isEmpty)) {
+                    if (libraryLoading && displaySongs.isEmpty()) {
+                        item(key = "search:lib_loading") {
+                            CompactSkeletonRow()
+                        }
+                    } else if (displaySongs.isEmpty() && (sectioned == null || sectioned.isEmpty)) {
                         item(key = "search:lib_empty") {
                             CompactEmptyCard(
                                 title = stringResource(R.string.compact_search_no_results, query),

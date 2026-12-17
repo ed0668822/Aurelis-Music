@@ -68,7 +68,12 @@ import com.music.aurelis.data.model.UiState
 import com.music.aurelis.data.model.artworkAt
 import com.music.aurelis.data.model.playingRowMatcher
 import com.music.aurelis.data.stats.ListeningStats
+import android.os.SystemClock
+import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.intelligence.IntelligenceBudget
 import com.music.aurelis.intelligence.IntelligenceFeedRanker
+import com.music.aurelis.intelligence.IntelligenceMemory
+import com.music.aurelis.intelligence.LocalMusicIntelligence
 import com.music.aurelis.intelligence.unified.Aui2SurfaceCoordinator
 import com.music.aurelis.intelligence.unified.RecommendSurface
 import com.music.aurelis.ui.components.AppleMusicTopSongsList
@@ -130,21 +135,36 @@ fun CompactExploreScreen(
     modifier: Modifier = Modifier,
 ) {
     var activeFilter by rememberSaveable { mutableStateOf(ExploreFilterChip.ALL) }
+    val aiEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
+    val intelligenceSnapshot by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
     val publishedArtists by Aui2SurfaceCoordinator.preferredArtists.collectAsStateWithLifecycle()
     val publishedGenres by Aui2SurfaceCoordinator.preferredGenres.collectAsStateWithLifecycle()
     val replayGenres = remember { ListeningStats.learnedGenres() }
-    val effectiveArtists = remember(preferredArtists, publishedArtists, fallbackSongs) {
+    val exploreRanker = remember(aiEnabled, intelligenceSnapshot) {
+        if (aiEnabled && intelligenceSnapshot.tracks.isNotEmpty()) {
+            LocalMusicIntelligence.prepare(
+                snapshot = intelligenceSnapshot,
+                nowMs = SystemClock.elapsedRealtime(),
+                budget = IntelligenceBudget(48, 48),
+            )
+        } else {
+            null
+        }
+    }
+    val effectiveArtists = remember(aiEnabled, preferredArtists, publishedArtists, fallbackSongs) {
+        val aiArtists = if (aiEnabled) publishedArtists else emptySet()
         preferredArtists.ifEmpty {
-            publishedArtists.ifEmpty {
+            aiArtists.ifEmpty {
                 fallbackSongs.mapNotNull { it.artist.takeIf(String::isNotBlank) }.toSet()
             }
         }
     }
-    val effectiveGenres = remember(preferredGenres, publishedGenres, replayGenres) {
-        (preferredGenres + publishedGenres + replayGenres).distinctBy(IntelligenceFeedRanker::genreKey)
+    val effectiveGenres = remember(aiEnabled, preferredGenres, publishedGenres, replayGenres) {
+        val aiGenres = if (aiEnabled) publishedGenres else emptyList()
+        (preferredGenres + aiGenres + replayGenres).distinctBy(IntelligenceFeedRanker::genreKey)
     }
 
-    val newReleases = remember(newReleaseShelves, homeShelves, effectiveArtists, effectiveGenres) {
+    val newReleases = remember(newReleaseShelves, homeShelves, effectiveArtists, effectiveGenres, aiEnabled, exploreRanker) {
         val fromDedicated = newReleaseShelves.flatMap { it.items }
         val fromHome = homeShelves
             .filter { shelf ->
@@ -161,16 +181,18 @@ fun CompactExploreScreen(
             items = unique,
             preferredArtists = effectiveArtists,
             preferredGenres = effectiveGenres,
+            ranker = if (aiEnabled) exploreRanker else null,
         )
     }
 
-    val featuredItem = remember(newReleases, homeShelves, effectiveArtists, effectiveGenres) {
+    val featuredItem = remember(newReleases, homeShelves, effectiveArtists, effectiveGenres, aiEnabled, exploreRanker) {
         val personalizedPool = IntelligenceFeedRanker.rankExploreItems(
             items = (newReleases + homeShelves.flatMap { it.items })
                 .filter { !it.thumbnailUrl.isNullOrBlank() && (it.browseId != null || it.videoId != null) }
                 .distinctBy { it.browseId ?: it.videoId ?: it.title },
             preferredArtists = effectiveArtists,
             preferredGenres = effectiveGenres,
+            ranker = if (aiEnabled) exploreRanker else null,
         )
         personalizedPool.firstOrNull()
             ?: newReleases.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }
@@ -178,7 +200,7 @@ fun CompactExploreScreen(
             ?: homeShelves.firstOrNull()?.items?.firstOrNull()
     }
 
-    val topChartSongs = remember(homeShelves, newReleaseShelves, fallbackSongs, effectiveArtists, effectiveGenres) {
+    val topChartSongs = remember(homeShelves, newReleaseShelves, fallbackSongs, effectiveArtists, effectiveGenres, aiEnabled) {
         val chartShelf = (homeShelves + newReleaseShelves).firstOrNull { shelf ->
             val lower = shelf.title.lowercase()
             (lower.contains("chart") || lower.contains("top") ||
@@ -197,14 +219,19 @@ fun CompactExploreScreen(
             preferredArtists = effectiveArtists,
             preferredGenres = effectiveGenres,
         )
-        val ranked = Aui2SurfaceCoordinator.rankSurface(
-            surface = RecommendSurface.EXPLORE,
-            candidates = combined,
-        )
+        val ranked = if (aiEnabled) {
+            Aui2SurfaceCoordinator.rankSurface(
+                surface = RecommendSurface.EXPLORE,
+                candidates = combined,
+            )
+        } else {
+            // Deterministic standard algorithm: preserve chart + local taste order without AI
+            combined
+        }
         ranked.take(12)
     }
 
-    val extraExploreShelves = remember(homeShelves, newReleaseShelves, newReleases, topChartSongs, effectiveArtists, effectiveGenres) {
+    val extraExploreShelves = remember(homeShelves, newReleaseShelves, newReleases, topChartSongs, effectiveArtists, effectiveGenres, aiEnabled, exploreRanker) {
         val usedIds = (
             newReleases.mapNotNull { it.videoId ?: it.browseId } +
                 topChartSongs.map { it.videoId }
@@ -215,6 +242,7 @@ fun CompactExploreScreen(
                 items = shelf.items,
                 preferredArtists = effectiveArtists,
                 preferredGenres = effectiveGenres,
+                ranker = if (aiEnabled) exploreRanker else null,
             ).filter { item ->
                 val id = item.videoId ?: item.browseId ?: return@filter false
                 usedIds.add(id)
@@ -317,7 +345,7 @@ fun CompactExploreScreen(
                     ) {
                         Text(
                             text = stringResource(
-                                if (effectiveArtists.isNotEmpty() || effectiveGenres.isNotEmpty()) {
+                                if (aiEnabled && (effectiveArtists.isNotEmpty() || effectiveGenres.isNotEmpty())) {
                                     R.string.compact_explore_featured_for_you
                                 } else {
                                     R.string.compact_explore_featured_eyebrow
@@ -347,9 +375,13 @@ fun CompactExploreScreen(
                                 )
                                 .testTag("explore_featured_card"),
                         ) {
-                            if (!featuredItem.thumbnailUrl.isNullOrBlank()) {
+                            val resolvedFeaturedArt = featuredItem.thumbnailUrl
+                                ?.takeIf { it.isNotBlank() }
+                                ?: topChartSongs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl
+                                ?: newReleases.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl
+                            if (!resolvedFeaturedArt.isNullOrBlank()) {
                                 AsyncImage(
-                                    model = featuredItem.thumbnailUrl.artworkAt(HEADER_ART_PX),
+                                    model = resolvedFeaturedArt.artworkAt(HEADER_ART_PX),
                                     contentDescription = featuredItem.title,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize(),

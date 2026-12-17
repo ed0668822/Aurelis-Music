@@ -587,9 +587,9 @@ class MainActivity : AppCompatActivity() {
         // Replaces what getIntent() returns, so the extra this consumes is the
         // one that just arrived and not the one the task was started with.
         setIntent(intent)
-        if (intent.action == Intent.ACTION_MAIN && intent.hasCategory(Intent.CATEGORY_LAUNCHER)) {
-            homeLaunchRequests.trySend(Unit)
-        }
+        // Preserve the active screen (e.g. Artist, Album, Library, Search) when returning
+        // from the background via the launcher icon. Cold starts after a full close already
+        // initialize AppNavigator on TAB_HOME in onCreate().
         DiscordOAuth.handleRedirect(this, intent)
         GoogleDriveAuthManager.handleRedirect(this, intent)
         PlayerDeepLink.consume(intent)
@@ -4062,6 +4062,7 @@ private fun AurelisApp(
                                     onHistoryClear = viewModel::clearSearchHistory,
                                     onTypeaheadLongPress = openSongMenu,
                                     libraryResults = (libraryResults as? UiState.Success)?.data.orEmpty(),
+                                    libraryLoading = libraryResults is UiState.Loading,
                                     addonResults = addonResults,
                                     isBlocked = { song ->
                                         val configId = SourceRegistry.parseTrackKey(song.videoId)?.first

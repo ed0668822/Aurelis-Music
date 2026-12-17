@@ -248,14 +248,18 @@ fun CompactHomeScreen(
 
         val pickSourceShelf = if (!hasPersonalProfile && topMusicShelf != null) topMusicShelf else quickPicksShelf
         val fromShelf = pickSourceShelf?.items.orEmpty().mapNotNull(InnertubeParser::songFromShelfItem)
+        val replaySongs = replaySummary?.songs.orEmpty().map { it.song }
         val rawPool = when {
             hasPersonalProfile && aiEnabled && dailyPicksTaste.intelligenceMix.isNotEmpty() ->
                 dailyPicksTaste.intelligenceMix + fromShelf + favorites
+            !aiEnabled && (fromShelf.isNotEmpty() || favorites.isNotEmpty() || replaySongs.isNotEmpty()) ->
+                // Deterministic standard algorithm: blend shelf picks, favorites, and Replay top tracks
+                (fromShelf + favorites + replaySongs).distinctBy { it.videoId }
             fromShelf.size >= 4 -> fromShelf
             signedIn && fromShelf.isNotEmpty() -> fromShelf
             fromShelf.isNotEmpty() -> fromShelf
-            favorites.isNotEmpty() -> favorites + replaySummary?.songs.orEmpty().map { it.song }
-            else -> replaySummary?.songs.orEmpty().map { it.song }
+            favorites.isNotEmpty() -> favorites + replaySongs
+            else -> replaySongs
         }
         val uniquePool = IntelligenceFeedRanker.filterStrictRecommendations(
             candidates = rawPool,
@@ -398,10 +402,12 @@ fun CompactHomeScreen(
     val chillLabel = stringResource(R.string.compact_mix_chill)
     val energyLabel = stringResource(R.string.compact_mix_energy)
 
+    val quickPicksLabel = stringResource(R.string.auto_quick_picks)
     val heroCards = remember(
         replaySummary, favorites, dailyPicksTaste, shelves, ytMixItems,
         replayTitle, replayBadge, replaySubtitle, favoritesLabel,
         updatedTodayLabel, chillLabel, energyLabel, intelligenceMixTitle,
+        quickPicksLabel, aiEnabled, quickPickSongs,
     ) {
         buildList {
             // 1. Always lead with Replay hero card connected to AppRoute.Replay
@@ -420,8 +426,8 @@ fun CompactHomeScreen(
                 ),
             )
 
-            // 2. Aurelis Intelligence Mix
-            if (dailyPicksTaste.intelligenceMix.isNotEmpty()) {
+            // 2. Aurelis Intelligence Mix (when AI is on) or deterministic Standard Mix (when AI is off)
+            if (aiEnabled && dailyPicksTaste.intelligenceMix.isNotEmpty()) {
                 val mixSongs = dailyPicksTaste.intelligenceMix
                 add(
                     HomeHeroMixCard(
@@ -432,6 +438,18 @@ fun CompactHomeScreen(
                         badge = "AI",
                         fallbackColors = listOf(Color(0xFF6B142C), Color(0xFF141117)),
                         onClick = { onPlayIntelligenceMix(mixSongs, intelligenceMixTitle) },
+                    ),
+                )
+            } else if (!aiEnabled && quickPickSongs.isNotEmpty()) {
+                add(
+                    HomeHeroMixCard(
+                        id = "hero:standard_mix",
+                        title = quickPicksLabel,
+                        subtitle = updatedTodayLabel,
+                        artworkUrl = quickPickSongs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
+                        badge = null,
+                        fallbackColors = listOf(Color(0xFF5A1628), Color(0xFF141417)),
+                        onClick = { onPlayIntelligenceMix(quickPickSongs, quickPicksLabel) },
                     ),
                 )
             }
@@ -640,7 +658,7 @@ fun CompactHomeScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
                         CompactSectionHeader(
                             title = stringResource(R.string.compact_home_mixes_replay),
-                            leadingIcon = Icons.Rounded.AutoAwesome,
+                            leadingIcon = if (aiEnabled) Icons.Rounded.AutoAwesome else null,
                             actionLabel = stringResource(R.string.compact_see_all),
                             showChevron = true,
                             onActionClick = onMoodsShowAll,

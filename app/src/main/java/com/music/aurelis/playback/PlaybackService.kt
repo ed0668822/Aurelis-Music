@@ -4973,14 +4973,17 @@ class PlaybackService : MediaLibraryService() {
     /** Volume to bring the session player back to after a quality swap faded it out. */
     private var swapRestoreVolume: Float? = null
 
-    /** Main thread. Linear volume ramp; suspends for [ms]. */
+    /** Main thread. Smooth equal-power cosine S-curve volume ramp for seamless provider transitions; suspends for [ms]. */
     private suspend fun rampVolume(target: Player, from: Float, to: Float, ms: Long) {
-        val steps = (ms / 16L).coerceAtLeast(1L)
+        val effectiveMs = ms.coerceAtLeast(180L)
+        val steps = (effectiveMs / 16L).coerceAtLeast(1L)
         for (i in 1..steps) {
-            target.volume = from + (to - from) * i / steps
+            val t = i.toDouble() / steps.toDouble()
+            val eased = (0.5 * (1.0 - kotlin.math.cos(kotlin.math.PI * t))).toFloat()
+            target.volume = (from + (to - from) * eased).coerceIn(0f, 1f)
             delay(16L)
         }
-        target.volume = to
+        target.volume = to.coerceIn(0f, 1f)
     }
 
     /** Main thread. Fades the player back up after a swap, if one faded it out. */

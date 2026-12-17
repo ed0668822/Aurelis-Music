@@ -49,6 +49,7 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.SdCard
 import androidx.compose.material.icons.rounded.Shuffle
@@ -202,6 +203,36 @@ fun CompactLibraryScreen(
     var selectedFilter by remember { mutableStateOf(LibrarySourceFilter.LOCAL) }
     var localOrgTab by remember { mutableStateOf(LocalOrganizationTab.ALBUMS) }
     var scanTrigger by remember { mutableIntStateOf(0) }
+    val localPinsPrefs = remember(context) {
+        context.getSharedPreferences("aurelis_library_pins_local", android.content.Context.MODE_PRIVATE)
+    }
+    var pinnedKeys by remember(localPinsPrefs) {
+        val raw = localPinsPrefs.getString("pinned_keys_v1", "").orEmpty()
+        val parsed = raw.split("|").map { it.trim() }.filter { it.isNotEmpty() }.take(6)
+        mutableStateOf(parsed)
+    }
+    val toggleLocalPin: (String) -> Unit = { key ->
+        val updated = if (key in pinnedKeys) {
+            pinnedKeys.filterNot { it == key }
+        } else {
+            (listOf(key) + pinnedKeys).distinct().take(6)
+        }
+        pinnedKeys = updated
+        localPinsPrefs.edit().putString("pinned_keys_v1", updated.joinToString("|")).apply()
+    }
+    val allPinnableItems = remember(localPlaylistItems, localAlbums, deviceItems, state) {
+        val remoteItems = (state as? UiState.Success)?.data?.shelves.orEmpty().flatMap { it.items }
+        (localPlaylistItems + localAlbums + deviceItems + remoteItems)
+            .distinctBy { it.browseId ?: it.videoId ?: it.title }
+    }
+    val pinnedShelfItems = remember(pinnedKeys, allPinnableItems) {
+        if (pinnedKeys.isEmpty()) {
+            emptyList()
+        } else {
+            val byKey = allPinnableItems.associateBy { it.browseId ?: it.videoId ?: it.title }
+            pinnedKeys.mapNotNull { byKey[it] }.take(6)
+        }
+    }
     var canReadLocal by remember(context) {
         mutableStateOf(LocalMediaRepository.hasStoragePermission(context))
     }
@@ -545,6 +576,27 @@ fun CompactLibraryScreen(
                                             onNewPlaylist()
                                         },
                                     )
+                                    val firstPinnable = allPinnableItems.firstOrNull { item ->
+                                        val key = item.browseId ?: item.videoId ?: item.title
+                                        key !in pinnedKeys
+                                    }
+                                    if (firstPinnable != null && pinnedKeys.size < 6) {
+                                        DropdownMenuItem(
+                                            text = { Text("${stringResource(R.string.pin)}: ${firstPinnable.title}") },
+                                            leadingIcon = {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.PushPin,
+                                                    contentDescription = null,
+                                                    tint = AccentRed,
+                                                )
+                                            },
+                                            onClick = {
+                                                editMenuOpen = false
+                                                val key = firstPinnable.browseId ?: firstPinnable.videoId ?: firstPinnable.title
+                                                toggleLocalPin(key)
+                                            },
+                                        )
+                                    }
                                     DropdownMenuItem(
                                         text = { Text(stringResource(R.string.import_spotify)) },
                                         leadingIcon = {
@@ -612,6 +664,35 @@ fun CompactLibraryScreen(
                     onClick = onOpenReplay,
                     modifier = Modifier.testTag("library_replay_hero"),
                 )
+                if (pinnedShelfItems.isNotEmpty()) {
+                    Spacer(Modifier.height(CompactSpacing.GutterLg))
+                    CompactSectionHeader(
+                        title = stringResource(R.string.pinned),
+                        leadingIcon = Icons.Rounded.PushPin,
+                    )
+                    Spacer(Modifier.height(CompactSpacing.GutterSm))
+                    LazyRow(
+                        contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+                        horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+                        modifier = Modifier.testTag("library_pinned_row"),
+                    ) {
+                        items(
+                            items = pinnedShelfItems,
+                            key = { "pinned:${it.browseId ?: it.videoId ?: it.title}" },
+                        ) { pinnedItem ->
+                            val pinKey = pinnedItem.browseId ?: pinnedItem.videoId ?: pinnedItem.title
+                            CompactSquareCard(
+                                title = pinnedItem.title,
+                                subtitle = pinnedItem.subtitle,
+                                artworkUrl = pinnedItem.thumbnailUrl,
+                                isCircular = pinnedItem.browseId?.startsWith("UC") == true,
+                                onClick = { onShelfItemClick(pinnedItem) },
+                                onLongPress = { toggleLocalPin(pinKey) },
+                                modifier = Modifier.width(124.dp),
+                            )
+                        }
+                    }
+                }
                 Spacer(Modifier.height(CompactSpacing.GutterMd))
                 LibraryEditorialCategoryList(
                     playlistsCount = bentoPlaylistCount,
@@ -2570,16 +2651,16 @@ private fun LibraryTaggedSquareCard(
             Box(
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(6.dp)
-                    .clip(CompactShapes.Small)
-                    .background(Color.Black.copy(alpha = 0.72f))
-                    .border(0.5.dp, Color.White.copy(alpha = 0.18f), CompactShapes.Small)
-                    .padding(horizontal = 6.dp, vertical = 2.dp),
+                    .padding(8.dp)
+                    .clip(CompactShapes.Pill)
+                    .background(Color.Black.copy(alpha = 0.56f))
+                    .border(0.5.dp, Color.White.copy(alpha = 0.14f), CompactShapes.Pill)
+                    .padding(horizontal = 8.dp, vertical = 2.dp),
             ) {
                 Text(
                     text = badgeText.uppercase(),
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = Color.White.copy(alpha = 0.92f),
                     maxLines = 1,
                 )
             }
