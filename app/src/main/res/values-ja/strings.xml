@@ -1732,4 +1732,732 @@
     <string name="replay_share_video_action">動画を共有</string>
     <string name="listen_together_standby_badge">待機中 · ルームを作成して接続</string>
     <string name="listen_together_live_synced">ライブ · 同期済み</string>
+
+    <!-- From: ai_panel.xml -->
+    <string name="ai_panel_status_active">AIはオンです</string>
+    <string name="ai_panel_status_paused">AIは一時停止中です</string>
+    <string name="ai_panel_status_attention">確認が必要です</string>
+    <string name="ai_panel_sub_active">再生履歴から学習しています</string>
+    <string name="ai_panel_sub_paused">オンにすると音楽をパーソナライズします</string>
+    <string name="ai_panel_sub_attention">確認が必要な項目があります。下のカウンターをタップしてください。</string>
+    <string name="ai_panel_health_title">AIの状態</string>
+    <string name="ai_panel_health_ok">成功</string>
+    <string name="ai_panel_health_review">確認</string>
+    <string name="ai_panel_health_fail">失敗</string>
+    <string name="ai_panel_monitor_title">CPUとRAM</string>
+    <string name="ai_panel_monitor_note">Aurelisのみ。この画面を開いている間だけ計測されます。</string>
+    <string name="ai_panel_how_title">仕組み</string>
+    <string name="ai_panel_step_listen">聴く</string>
+    <string name="ai_panel_step_learn">学ぶ</string>
+    <string name="ai_panel_step_decide">判断する</string>
+    <string name="ai_panel_step_recommend">おすすめする</string>
+    <string name="ai_panel_engine_model">オンデバイスモデルを使用中</string>
+    <string name="ai_panel_engine_rules">シンプルなローカルルールを使用中</string>
+    <string name="ai_panel_engine_waiting">適切なタイミングを待機中</string>
+    <string name="ai_panel_where_title">活用される場所</string>
+    <string name="ai_panel_filter_all">すべて</string>
+    <string name="ai_panel_empty_activity">まだアクティビティがありません。音楽を聴くとAIが学習を始めます。</string>
+    <string name="ai_panel_tech_title">技術詳細</string>
+    <string name="ai_panel_group_where">パーソナライズ対象</string>
+    <string name="ai_panel_mode_row">モード</string>
+    <string name="ai_panel_paused_note">AIは一時停止中です。概要タブからオンにしてください。</string>
+    <string name="ai_panel_ev_home">ホームに%1$d曲をおすすめしました</string>
+    <string name="ai_panel_ev_autoplay">AutoPlayが%1$d曲を選びました</string>
+    <string name="ai_panel_ev_mix">AutoMixが2曲をブレンドしました</string>
+    <string name="ai_panel_ev_model_failed">AIモデルを実行できませんでした</string>
+    <string name="ai_panel_ev_model_failed_hint">この画面を開き直して再確認してください。</string>
+    <string name="ai_panel_ev_model_unverified">AIモデルはまだ検証されていません</string>
+    <string name="ai_panel_ev_model_unverified_hint">その間、Aurelisはシンプルなルールを使用します。</string>
+    <string name="ai_panel_ev_storage">学習データを保存できませんでした</string>
+    <string name="ai_panel_ev_storage_hint">繰り返し発生する場合は、設定から学習データを消去してください。</string>
+    <string name="ai_panel_ev_slow">%1$sの応答が遅いです</string>
+    <string name="ai_panel_ev_slow_hint">平均応答時間: %1$d ms</string>
+    <string name="ai_panel_ev_failing">%1$sが頻繁に失敗しています</string>
+    <string name="ai_panel_ev_failing_hint">%2$d回中%1$d回成功</string>
+    <string name="ai_panel_ev_buffering">読み込みのため再生が%1$d回一時停止しました</string>
+    <string name="ai_panel_ev_buffering_hint">接続を確認してください。</string>
+    <string name="ai_panel_ev_errors">再生エラー %1$d件</string>
+    <string name="ai_panel_ev_errors_hint">このセッション内。</string>
+    <string name="ai_panel_arm32_only_64bit_badge">64ビット専用</string>
+    <string name="ai_panel_arm32_only_64bit_title">64ビット版APKでのみ利用可能</string>
+    <string name="ai_panel_arm32_only_64bit_body">32ビット版 (armeabi-v7a) では Aurelis Intelligence のAIは無効です。AutoMix と通常の AutoPlay はAIなしで引き続き利用できます。</string>
+    <string name="ai_panel_general_autoplay_title">通常の AutoPlay</string>
+    <string name="ai_panel_general_autoplay_subtitle">キュー終了後もAIを使わずに似た曲を再生し続けます。</string>
+    <string name="ai_panel_res_section">リソース使用状況</string>
+    <string name="ai_panel_res_live">LIVE</string>
+    <string name="ai_panel_res_cpu_usage">CPU使用率</string>
+    <string name="ai_panel_res_active_cores">アクティブコア: %1$d</string>
+    <string name="ai_panel_res_ram_limit">上限: 2 GB (%1$d%%)</string>
+    <string name="ai_panel_res_active_modules">%1$d 個のアクティブモジュール</string>
+    <string name="ai_panel_res_col_module">モジュール</string>
+    <string name="ai_panel_res_col_mem">メモリ</string>
+
+    <!-- From: connection_diagnostics.xml -->
+    <string name="connection_diagnostics_title">接続診断</string>
+    <string name="connection_diagnostics_hint">手動のローカルテストです。Render のテストでサーバーが起動する場合があります。</string>
+    <string name="connection_diagnostics_primary">Cloudflare をテスト</string>
+    <string name="connection_diagnostics_backup">Render をテスト</string>
+    <string name="connection_diagnostics_checking">確認中…</string>
+    <string name="connection_diagnostics_ok">接続可能</string>
+    <string name="connection_diagnostics_http">HTTP エラー</string>
+    <string name="connection_diagnostics_invalid">予期しない応答</string>
+    <string name="connection_diagnostics_unknown">未確認</string>
+    <string name="connection_diagnostics_result">%1$s · %2$d ms · HTTP %3$s</string>
+    <string name="connection_diagnostics_offline">インターネット接続なし</string>
+    <string name="connection_diagnostics_servers_active">サーバー稼働中</string>
+    <string name="connection_diagnostics_backup_active">バックアップサーバー稼働中</string>
+    <string name="connection_diagnostics_error">接続エラー</string>
+    <string name="connection_diagnostics_offline_body">サーバーステータスを確認し、ルームを作成または参加するにはインターネットに接続してください。</string>
+    <string name="listen_together_activity_set_track">曲を変更しました</string>
+    <string name="listen_together_activity_set_queue">共有キューを更新しました</string>
+
+    <!-- From: intelligence_studio_home.xml -->
+    <string name="studio_home_first_steps">はじめのステップ</string>
+    <string name="studio_home_recent">最近更新された記憶</string>
+    <string name="studio_home_ranking_pending">技術情報の画面から音響ランキングモデルをインポートできます。ローカルのおすすめにはリスニングプロフィールを使用できます。</string>
+    <string name="studio_home_ranking_installed">音響ランキングモデルをインストール済みです。Aurelis が音声を分析すると、似た曲を探すのに役立ちます。</string>
+    <string name="studio_home_title">スタジオ</string>
+    <string name="studio_home_waiting_for_listens">リスニングアクティビティを待機中</string>
+    <string name="studio_home_profile_ready">ローカルプロフィールの準備完了</string>
+    <string name="studio_home_storage_notice">Aurelis は一部のリスニング設定を読み込めなかったか、保存できませんでした。ローカルメモリはプライバシー画面で管理できます。</string>
+    <string name="studio_home_model_status">モデルの利用状況</string>
+    <string name="studio_home_view_model">モデルを表示</string>
+    <string name="studio_home_build_profile">音楽を聴いて曲を評価すると、ローカルプロフィールの作成が始まります。</string>
+    <string name="studio_home_recent_evaluations">最近の評価</string>
+    <string name="studio_home_no_evaluations">このセッションの評価はまだありません</string>
+    <string name="studio_home_counted_tracks">この評価の曲数：%1$s</string>
+    <string name="studio_home_autoplay_state">パーソナライズ：%1$s</string>
+
+    <!-- From: smart_audio.xml -->
+    <string name="smart_audio_title">スマートオーディオ</string>
+
+    <!-- From: strings_account_hub.xml -->
+    <string name="account_hub_offline_status">オフライン</string>
+    <string name="account_hub_offline_saved_profile">オフライン · 保存済みプロフィール</string>
+    <string name="account_hub_paused_status">一時停止</string>
+    <string name="account_hub_off_status">オフ</string>
+    <string name="account_hub_now_broadcasting">配信中</string>
+    <string name="account_hub_playback_paused">再生一時停止中</string>
+    <string name="account_hub_local_only_tag">デバイスのみ</string>
+    <string name="account_hub_integrations_header">連携サービス</string>
+    <string name="account_hub_active_count">%1$d件有効</string>
+    <string name="account_hub_premium_audio_short">プレミアムオーディオ</string>
+    <string name="account_hub_coming_soon_header">一時停止・近日公開</string>
+    <string name="account_hub_advanced_timing">詳細タイミング</string>
+
+    <!-- From: strings_asi.xml -->
+    <string name="asi_inactive">無効 — 検証待ち</string>
+    <string name="asi_pending_model">ニューラルモデルは未承認・未インストールです。</string>
+    <string name="asi_no_measurements">再生やリソースの測定統計はありません。</string>
+    <string name="asi_providers_count">承認済み ASI プロバイダー: %1$d/%2$d</string>
+    <string name="asi_show_details">詳細を表示</string>
+    <string name="asi_hide_details">詳細を非表示</string>
+
+    <!-- From: strings_asi_diagnostics.xml -->
+    <string name="asi_diagnostics_mode">ローカル診断</string>
+    <string name="asi_diagnostics_off">無効</string>
+    <string name="asi_diagnostics_on">アクティブなプレーヤーを監視中</string>
+    <string name="asi_diagnostics_wait">プレーヤーを待機中</string>
+    <string name="asi_audio_events">音声進行イベント: %1$s</string>
+    <string name="asi_buffer_events">バッファリングイベント: %1$s</string>
+    <string name="asi_error_events">再生エラー: %1$s</string>
+    <string name="asi_session_only">現在のプロセスのみ。プロバイダーやモデルの指標ではありません。</string>
+    <string name="asi_reset_events">カウンターをリセット</string>
+    <string name="asi_neural_unavailable">ニューラルルーティングはモデルとプロバイダーの承認待ちです。</string>
+    <string name="asi_pilot_capture">観測パイロット</string>
+    <string name="asi_pilot_export">ローカルの下書きをエクスポート</string>
+    <string name="asi_pilot_clear">ASI の学習データと下書きを消去</string>
+    <string name="asi_pilot_confirm">この端末の ASI の経験と下書きを消去しますか？</string>
+    <string name="asi_route_stats_title">プロバイダールートのパフォーマンス</string>
+    <string name="asi_route_no_samples">完了した試行はまだありません</string>
+    <string name="asi_route_success_rate">成功した試行: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">レイテンシは指数移動平均（EWMA）であり、次回再生の確定的な予測ではありません。</string>
+
+    <!-- From: strings_asi_lab.xml -->
+    <string name="asi_lab_model">実験的 FP32 モデル — 同梱候補</string>
+    <string name="asi_lab_limit">シミュレーションで学習済み。プロバイダー選択は未承認です。</string>
+    <string name="asi_lab_test">ローカル ONNX 推論をテスト</string>
+    <string name="asi_lab_testing">テスト中…</string>
+    <string name="asi_lab_passed">整合性と推論の検証に成功</string>
+    <string name="asi_lab_failed">モデルが利用できないか、推論に失敗しました</string>
+
+    <!-- From: strings_audio_providers.xml -->
+    <string name="provider_asi_balanced_footer">Aurelis Intelligenceは音質と遅延に応じて有効なプロバイダーを動的に優先順位付けし、30秒未満のプレビューを自動的にスキップします。</string>
+    <string name="provider_jiosaavn_subtitle">320 kbps AAC · Aurelis AI自動マッチ</string>
+    <string name="provider_audius_subtitle">320 kbps MP3 · 公式Open Audio API</string>
+    <string name="provider_soundcloud_subtitle">Opus &amp; AAC · ネイティブ抽出</string>
+    <string name="provider_bandcamp_subtitle">インディーズ＆フル楽曲 · ネイティブ</string>
+    <string name="provider_archive_subtitle">16/24-bit FLAC · 公式Internet Archive</string>
+    <string name="provider_radio_browser_subtitle">ライブFLAC＆Hi-Fiラジオ · 公式ディレクトリ</string>
+    <string name="provider_opensubsonic_setup">任意 · タップしてNavidrome、Jellyfin、Gonicを接続</string>
+    <string name="provider_opensubsonic_url_description">認証情報を含むOpenSubsonicまたはSubsonicサーバーのURLを入力してください（https://user:password@server.example）。端末内に暗号化保存され、初期状態ではオフです。</string>
+    <string name="provider_jellyfin_setup">任意 · タップして Jellyfin サーバーを接続</string>
+    <string name="provider_jellyfin_url_description">認証情報（https://user:password@server.example）または API キー（https://apikey@server.example）付きの Jellyfin サーバーアドレスを入力してください。この端末に暗号化して保存され、接続するまで既定で無効です。</string>
+
+    <!-- From: strings_aui2_brain.xml -->
+    <string name="aui2_brain_card_title">AUI 2.0 ブレイン</string>
+    <string name="aui2_brain_models_subtitle">%1$d/%2$d ONNXモデル準備完了</string>
+    <string name="aui2_models_count_short">%1$d/%2$d ONNX</string>
+    <string name="aui2_download_badge_pct">%1$d%%</string>
+    <string name="aui2_download_badge_ready">準備完了</string>
+    <string name="aui2_download_badge_error">エラー</string>
+    <string name="aui2_download_checking">カタログを確認中…</string>
+    <string name="aui2_download_verifying">SHA-256を検証中…</string>
+    <string name="aui2_download_verifying_file">%1$s を検証中…</string>
+    <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
+    <string name="aui2_download_in_progress">モデルをダウンロード中…</string>
+    <string name="aui2_download_pending_note">残りのONNXモデル（SmolLM2-135Mを含む）をダウンロードして自律ブレインをローカルで実行します。</string>
+    <string name="aui2_download_action">モデルをダウンロード</string>
+    <string name="aui2_download_retry">再試行</string>
+    <string name="aui2_download_err_unconfigured">モデルサーバーが設定されていません</string>
+    <string name="aui2_download_err_network">ダウンロード中に接続エラーが発生しました</string>
+    <string name="aui2_download_err_server">モデルサーバーからエラーが返されました</string>
+    <string name="aui2_download_err_integrity">ファイルの整合性検証に失敗しました</string>
+    <string name="aui2_download_err_storage">モデルファイルを保存できませんでした</string>
+    <string name="aui2_download_err_generic">モデルのダウンロードに失敗しました</string>
+    <string name="aui2_reverify_action">再検証</string>
+    <string name="aui2_verification_verified_seal">検証済み · オフライン対応</string>
+    <string name="aui2_verification_update_pending">検証済み · オンライン時に更新を再検証</string>
+    <string name="aui2_verification_integrity_failed">モデルファイルの整合性チェックに失敗しました</string>
+
+    <!-- From: strings_aui2_download.xml -->
+    <string name="ai_model_cellular_download_title">モバイルデータ通信を使用して AI モデルをダウンロードしますか？</string>
+    <string name="ai_model_cellular_download_message">初回のダウンロードでは約 82 MB（78 MiB）を使用します。この従量制接続で不足しているモデルを今すぐダウンロードするか、従量制でない接続が利用可能になるまでお待ちください。Aurelis が自動的にダウンロードします。</string>
+    <string name="ai_model_cellular_download_confirm">今すぐダウンロード</string>
+    <string name="ai_model_cellular_download_wifi">Wi-Fi を待つ</string>
+
+    <!-- From: strings_compact_redesign.xml -->
+    <string name="compact_explore_featured_for_you">あなたの好みにおすすめ · AI</string>
+    <string name="compact_library_playlists_and_likes">プレイリストといいね</string>
+    <string name="compact_library_new_short">新規</string>
+    <string name="compact_library_unified_likes">いいねした曲</string>
+    <string name="compact_library_unified_likes_subtitle">ローカル + YT Music</string>
+    <string name="compact_library_your_local_music">ローカル音楽</string>
+    <string name="compact_library_folders">フォルダ</string>
+    <string name="compact_search_ai_recommended">Aurelis AIのおすすめ</string>
+
+    <!-- From: strings_downloads_settings.xml -->
+    <string name="download_liked_songs">高く評価した曲をダウンロード</string>
+    <string name="download_liked_songs_subtitle">高く評価した音楽と、これから高評価するすべての曲をダウンロードします</string>
+    <string name="replay_export_fps_30_fixed">30 FPS</string>
+    <string name="replay_export_background_hint">バックグラウンドで書き出しています — このウィンドウは閉じても大丈夫です</string>
+    <string name="replay_export_notification_channel">Replayビデオの書き出し</string>
+    <string name="replay_export_notification_running">Replayビデオを書き出しています (30 FPS)…</string>
+    <string name="replay_export_notification_done">Replayビデオをギャラリーに保存しました</string>
+    <string name="replay_export_notification_ready">Replayビデオを共有する準備ができました</string>
+    <string name="replay_export_notification_failed">Replayビデオを書き出せませんでした</string>
+
+    <!-- From: strings_gdrive_phase4.xml -->
+    <string name="gdrive_backup_title">Google ドライブ暗号化バックアップ</string>
+    <string name="gdrive_backup_subtitle">Google ドライブを接続して暗号化バックアップを非公開で同期します</string>
+    <string name="gdrive_backup_e2e_badge">エンドツーエンド暗号化 (AES-256-GCM) · アプリ専用フォルダ</string>
+    <string name="gdrive_backup_not_configured">このビルドでは Google ドライブ同期が設定されていません。ローカルの暗号化エクスポート/インポートを使用してください。</string>
+    <string name="gdrive_backup_sync_now">今すぐドライブに同期</string>
+    <string name="gdrive_backup_restore">ドライブから復元</string>
+    <string name="gdrive_backup_restore_subtitle">最新の暗号化バックアップをダウンロードして検証してから復元します</string>
+    <string name="gdrive_backup_auto_sync">ドライブ自動同期</string>
+    <string name="gdrive_backup_auto_sync_subtitle">Wi-Fi 接続かつバッテリー十分時に毎日暗号化バックアップ (パスフレーズは Android Keystore で保護)</string>
+    <string name="gdrive_backup_auto_sync_enabled">ドライブ自動暗号化同期を有効にしました</string>
+    <string name="gdrive_backup_auto_sync_disabled">自動同期をオフにし、保存済みパスフレーズを削除しました</string>
+    <string name="gdrive_backup_disconnect">Google ドライブの接続を解除</string>
+    <string name="gdrive_backup_disconnect_subtitle">ドライブへのアクセスを取り消し、ローカルのトークンとパスフレーズを削除します</string>
+    <string name="gdrive_backup_disconnected">Google ドライブの接続を解除しました</string>
+    <string name="gdrive_backup_last_sync">最終同期: %1$s · E2E暗号化</string>
+    <string name="gdrive_backup_sync_succeeded">暗号化バックアップをドライブに同期しました (%1$s)</string>
+    <string name="gdrive_backup_sync_failed">ドライブ同期に失敗しました: %1$s</string>
+    <string name="gdrive_backup_storage_error">このデバイスでは Android Keystore が利用できません</string>
+    <string name="gdrive_backup_browser_error">Google ドライブにサインインできるブラウザがありません</string>
+    <string name="gdrive_backup_auth_failed">Google ドライブへのサインインを完了できませんでした</string>
+    <string name="gdrive_recovery_title">Aurelis Recovery</string>
+    <string name="gdrive_tab_sync">同期</string>
+    <string name="gdrive_tab_vault">E2EE 保管庫</string>
+    <string name="gdrive_last_sync_label">最終同期</string>
+    <string name="gdrive_last_sync_never">なし</string>
+    <string name="gdrive_container_detected">Drive 上で Aurelis Recovery コンテナを検出しました</string>
+    <string name="gdrive_container_detected_size">Aurelis Recovery コンテナ · %1$s</string>
+    <string name="gdrive_container_ready">専用フォルダに単一の暗号化コンテナを準備しました</string>
+    <string name="gdrive_section_account">GOOGLE アカウント</string>
+    <string name="gdrive_connect_account">Google ドライブを接続</string>
+    <string name="gdrive_connected_account">Google ドライブ接続済み</string>
+    <string name="gdrive_section_auto_sync">自動同期</string>
+    <string name="gdrive_cadence_off">オフ</string>
+    <string name="gdrive_cadence_daily">毎日</string>
+    <string name="gdrive_cadence_weekly">毎週</string>
+    <string name="gdrive_cadence_monthly">毎月</string>
+    <string name="gdrive_auto_sync_footer">Updates your single encrypted Aurelis Recovery container in the background while battery is not low.</string>
+    <string name="gdrive_mobile_data_title">モバイルデータで同期</string>
+    <string name="gdrive_mobile_data_subtitle">オフの場合、自動同期は Wi-Fi を待機します</string>
+    <string name="gdrive_section_restore">復元とローカルエクスポート</string>
+    <string name="gdrive_connect_first_hint">Connect a Google account first</string>
+    <string name="gdrive_local_export_title">暗号化ローカルコピーをエクスポート</string>
+    <string name="gdrive_local_export_subtitle">Save an AURLBAK1 container directly on this device</string>
+    <string name="gdrive_privacy_footer">Stored in your private Drive app folder with zero readable metadata. Only your passphrase or device biometrics can decrypt it.</string>
+    <string name="gdrive_section_vault_security">ENCRYPTION &amp; ACCESS</string>
+    <string name="gdrive_vault_passphrase_title">保管庫パスフレーズ</string>
+    <string name="gdrive_vault_passphrase_set">Protected in Android Keystore (8–128 characters)</string>
+    <string name="gdrive_vault_passphrase_unset">Set an 8–128 character passphrase (supports Google &amp; Proton Pass)</string>
+    <string name="gdrive_vault_passphrase_hint">Use 8 to 128 characters. Compatible with Google Password Manager and Proton Pass autofill.</string>
+    <string name="gdrive_biometric_title">生体認証・パスキー解除</string>
+    <string name="gdrive_biometric_subtitle">Use fingerprint, face, or screen lock to unlock vault restores</string>
+    <string name="gdrive_biometric_prompt_title">Unlock Aurelis Recovery</string>
+    <string name="gdrive_biometric_prompt_subtitle">Verify your identity to access your encrypted vault</string>
+    <string name="gdrive_section_included_data">DATA INCLUDED IN VAULT</string>
+    <string name="gdrive_included_data_footer">Replay summaries rebuild automatically from listening history and minutes. On-device AI model binaries are never uploaded.</string>
+    <string name="gdrive_scope_history">再生履歴と再生時間</string>
+    <string name="gdrive_scope_history_subtitle">Complete listening timeline used to compute Replay</string>
+    <string name="gdrive_scope_playlists">プレイリストとアルバム</string>
+    <string name="gdrive_scope_playlists_subtitle">Local playlists and synced YouTube Music collections</string>
+    <string name="gdrive_scope_likes">高評価とお気に入り</string>
+    <string name="gdrive_scope_likes_subtitle">Saved favorite songs across your library</string>
+    <string name="gdrive_scope_settings">アプリ設定</string>
+    <string name="gdrive_scope_settings_subtitle">Audio, appearance, and playback preferences</string>
+    <string name="gdrive_scope_intelligence">Aurelis Intelligence プロファイル</string>
+    <string name="gdrive_scope_intelligence_subtitle">Compact taste weights only (excludes ONNX models)</string>
+    <string name="gdrive_section_cloud_manage">CLOUD CONTAINER</string>
+    <string name="gdrive_delete_cloud_title">クラウドバックアップを削除</string>
+    <string name="gdrive_delete_cloud_subtitle">Removes the Aurelis Recovery container from Drive; keeps local data intact</string>
+    <string name="gdrive_delete_cloud_confirm">Delete your encrypted Aurelis Recovery container from Google Drive? Your local listening history, playlists, and settings on this device will not be affected.</string>
+    <string name="gdrive_delete_cloud_done">Google ドライブからバックアップを削除しました</string>
+    <string name="backup_recovery_title">Backup &amp; Recovery</string>
+    <string name="backup_recovery_subtitle">Export to a file or sync to Google Drive, always encrypted</string>
+    <string name="gdrive_section_drive_backup">GOOGLE DRIVE</string>
+    <string name="gdrive_section_local_file">LOCAL FILE</string>
+    <string name="gdrive_tab_drive">Google Drive</string>
+    <string name="gdrive_tab_local">ローカル</string>
+    <string name="gdrive_recovery_subtitle">音楽データをバックアップし、どの端末でも復元できます</string>
+    <string name="gdrive_private_badge">プライベート暗号化</string>
+    <string name="gdrive_storage_usage_percent">ストレージ使用率 %1$d%%</string>
+    <string name="gdrive_storage_unlimited">Google Drive ストレージ (無制限)</string>
+    <string name="gdrive_storage_used_of">%1$s / %2$s</string>
+    <string name="gdrive_storage_used_only">%1$s 使用中</string>
+    <string name="gdrive_storage_other_files">他のファイル: %1$s</string>
+    <string name="gdrive_storage_aurelis_usage">Aurelis: %1$s</string>
+    <string name="gdrive_storage_free_space">残り %1$s</string>
+    <string name="gdrive_health_healthy">空き容量は十分 · バックアップ保護済み</string>
+    <string name="gdrive_health_low_space">Driveの空き容量が不足しています</string>
+    <string name="gdrive_onboarding_title">Google Driveと自動同期</string>
+    <string name="gdrive_onboarding_body">Googleアカウントに暗号化された専用コピーを保存します。マイドライブには表示されず、あなただけが解除できます。</string>
+    <string name="gdrive_prefer_local_title">Googleアカウントを使いたくない場合</string>
+    <string name="gdrive_prefer_local_subtitle">ローカルタブから端末に直接バックアップできます</string>
+    <string name="gdrive_disconnect_short">解除</string>
+    <string name="gdrive_restore_short">復元</string>
+    <string name="gdrive_categories_count">5項目中 %1$d項目</string>
+    <string name="gdrive_advanced_title">バックアップ対象とセキュリティ</string>
+    <string name="gdrive_advanced_summary">5項目中 %1$d項目 · %2$s</string>
+    <string name="gdrive_biometric_active">生体認証オン</string>
+    <string name="gdrive_biometric_manual">手動キー</string>
+    <string name="gdrive_local_card_title">この端末にバックアップ</string>
+    <string name="gdrive_local_card_subtitle">持ち運び可能な暗号化ファイル (.aurelisbackup)</string>
+    <string name="gdrive_local_last_export_label">前回のエクスポート</string>
+    <string name="gdrive_local_last_export_never">未作成</string>
+    <string name="gdrive_local_reuse_key_title">保存済みの復元キーを使用</string>
+    <string name="gdrive_local_reuse_key_subtitle">ローカル出力ごとのパスワード入力を省略</string>
+    <string name="gdrive_local_export_cta">コピーを出力</string>
+    <string name="gdrive_local_import_cta">ファイルから復元</string>
+    <string name="gdrive_compare_title">Google Drive と ローカルの比較</string>
+    <string name="gdrive_compare_subtitle">最適な方法を選ぶためのガイド</string>
+    <string name="gdrive_compare_col_criteria">項目</string>
+    <string name="gdrive_compare_row_freq">頻度</string>
+    <string name="gdrive_compare_row_freq_drive">自動 (Wi-Fi)</string>
+    <string name="gdrive_compare_row_freq_local">手動でいつでも</string>
+    <string name="gdrive_compare_row_lost">端末紛失時</string>
+    <string name="gdrive_compare_row_lost_drive">クラウドで安全</string>
+    <string name="gdrive_compare_row_lost_local">外部保存時のみ</string>
+    <string name="gdrive_compare_row_account">Googleアカウント</string>
+    <string name="gdrive_compare_row_account_drive">必要</string>
+    <string name="gdrive_compare_row_account_local">不要</string>
+    <string name="gdrive_compare_row_privacy">プライバシー</string>
+    <string name="gdrive_compare_row_privacy_both">プライベート暗号化</string>
+    <string name="gdrive_compare_tip">おすすめ: 日常保護にはGoogle Drive自動同期を使い、機種変更や初期化前にローカルコピーをPCやUSBに保存してください。</string>
+    <string name="gdrive_local_categories_title">バックアップに含める項目</string>
+    <string name="gdrive_local_categories_subtitle">5項目中 %1$d項目が有効 · Google Driveと共通</string>
+    <string name="gdrive_your_data_drive_badge">Drive %1$d%%</string>
+    <string name="gdrive_your_data_last_local">前回のローカルコピー: %1$s</string>
+    <string name="gdrive_scope_empty_error">バックアップする項目を1つ以上有効にしてください</string>
+
+    <!-- From: strings_intelligence_bundled.xml -->
+    <string name="intelligence_model_bundled_description">署名済みのベータ音声モデルはアプリに含まれています。ダウンロードは不要です。</string>
+    <string name="intelligence_model_bundled_candidate">この APK に同梱 · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">このモデルによる楽曲のおすすめはまだ利用できません。</string>
+    <string name="intelligence_dashboard_model_included">モデルを同梱</string>
+    <string name="intelligence_dashboard_playback">再生中の機能</string>
+    <string name="intelligence_dashboard_autoplay">再生キューを延長します。ローカルではライブラリから、オンラインでは関連する曲を追加します。</string>
+    <string name="intelligence_dashboard_automix">同梱のおすすめモデルを使わず、曲と曲を滑らかにつなぎます。</string>
+    <string name="intelligence_dashboard_mixing">ミックス中</string>
+    <string name="intelligence_dashboard_diagnostics">モデルと診断</string>
+    <string name="intelligence_dashboard_integrity">ビルド時に検証済みです。端末上の推論はまだ有効になっていません。</string>
+
+    <!-- From: strings_intelligence_executive.xml -->
+    <string name="ai_exec_health_score_label">信頼性</string>
+    <string name="ai_exec_health_optimal">最適</string>
+    <string name="ai_exec_health_good">良好</string>
+    <string name="ai_exec_health_attention">確認が必要</string>
+    <string name="ai_exec_health_paused">一時停止</string>
+    <string name="ai_exec_health_idle">アクティビティ待機中</string>
+    <string name="ai_exec_impact_light">軽量負荷</string>
+    <string name="ai_exec_impact_moderate">標準負荷</string>
+    <string name="ai_exec_impact_high">高負荷</string>
+    <string name="ai_exec_impact_measuring">計測中…</string>
+    <string name="ai_exec_impact_summary_light">端末を重くすることなくバックグラウンドでスムーズに動作しています。</string>
+    <string name="ai_exec_impact_summary_moderate">再生を滑らかに保ちながら音楽を解析しています。</string>
+    <string name="ai_exec_impact_summary_high">現在、より詳細な音響解析を実行しています。</string>
+    <string name="ai_exec_weekly_hint">曜日をタップして詳細を表示</string>
+    <string name="ai_exec_weekly_actions">%1$s 件</string>
+    <string name="ai_exec_genre_distribution">ジャンル分布</string>
+    <string name="ai_exec_taste_balance">好みプロファイルの構成</string>
+    <string name="ai_exec_taste_liked">高評価</string>
+    <string name="ai_exec_taste_played">再生済み</string>
+    <string name="ai_exec_taste_skipped">スキップ</string>
+    <string name="ai_exec_taste_total_tracks">%1$s 曲を記憶</string>
+    <string name="ai_exec_advanced_diagnostics">詳細な技術情報</string>
+    <string name="ai_exec_command_badge">AUI 2.0</string>
+    <string name="ai_exec_automix_visual_hint">前の曲と次の曲の間で滑らかに音量をクロスフェード</string>
+    <string name="ai_exec_automix_outgoing">再生終了</string>
+    <string name="ai_exec_automix_incoming">次の曲</string>
+    <string name="ai_exec_local_processing">100% デバイス内でローカル処理</string>
+    <string name="ai_exec_active_mode_on">ON</string>
+    <string name="ai_exec_active_mode_off">OFF</string>
+    <string name="ai_exec_acoustic_signature">音響シグネチャ</string>
+    <string name="ai_exec_learning_pace">学習ペース</string>
+    <string name="ai_exec_top_affinities">主な親和性</string>
+    <string name="ai_exec_profile_managed_in_accounts">アカウントで管理</string>
+    <string name="ai_exec_daily_average">日平均: %1$s</string>
+
+    <!-- From: strings_intelligence_profile.xml -->
+    <string name="intelligence_profile_title">あなたの音楽プロフィール</string>
+    <string name="intelligence_profile_summary">学習した曲：%1$d</string>
+    <string name="intelligence_profile_private">この端末にのみ保存</string>
+    <string name="intelligence_personalization">パーソナライズ</string>
+    <string name="intelligence_advanced_title">詳細設定</string>
+    <string name="intelligence_profile_ready">準備完了</string>
+    <string name="intelligence_profile_albums">好みのアルバム</string>
+    <string name="intelligence_profile_updated">最終更新</string>
+    <string name="intelligence_autoplay_title">AutoPlay</string>
+    <string name="intelligence_library_order">ライブラリのスマート並べ替え</string>
+    <string name="intelligence_library_order_description">好みに合わせて端末内の曲を表示します。再生順は変わりません。</string>
+
+    <!-- From: strings_intelligence_studio.xml -->
+    <string name="intelligence_studio_listening_profile">リスニングプロフィール</string>
+    <string name="intelligence_studio_engine">エンジンと設定</string>
+    <string name="intelligence_studio_engine_status">エンジンの状態</string>
+    <string name="intelligence_studio_learning_signals">学習に使うデータ</string>
+    <string name="intelligence_studio_listening_activity">リスニング履歴</string>
+    <string name="intelligence_studio_activity_summary">%1$d 曲 · %2$d アーティスト · 再生 %3$d 回</string>
+    <string name="intelligence_studio_engine_disabled">この端末でモデルを検証できるまで、パーソナライズは無効のままです。</string>
+    <string name="intelligence_studio_playback">再生ツール</string>
+    <string name="intelligence_model_card_title">ベータ版オーディオモデル</string>
+    <string name="intelligence_model_card_description">署名付きの音声エンコーダーをダウンロードします。自動では有効になりません。</string>
+    <string name="intelligence_model_metered_title">この接続でダウンロードしますか？</string>
+    <string name="intelligence_model_metered_body">モバイルデータを使用する場合があります。ベータ版は約 38 MB です。Wi-Fi を待つか、この接続で続けてください。</string>
+    <string name="intelligence_model_download_progress">ダウンロード中 · %1$d%%</string>
+    <string name="intelligence_model_download_queued">Wi-Fi またはインターネット接続を待機中</string>
+    <string name="intelligence_model_download_verify">モデルを検証中</string>
+    <string name="intelligence_model_failed_network">サーバーに接続できませんでした。接続を確認して再試行してください。</string>
+    <string name="intelligence_model_failed_security">カタログまたはファイルを検証できませんでした。何もインストールされていません。</string>
+    <string name="intelligence_model_failed_storage">空き容量を確保して、再度ダウンロードしてください。</string>
+    <string name="intelligence_model_failed_empty">このアプリに対応するベータ版モデルはありません。</string>
+    <string name="intelligence_model_failed_generic">ダウンロードできませんでした。再試行してください。</string>
+
+    <!-- From: strings_intelligence_studio_v2.xml -->
+    <string name="intelligence_v2_profile">プロフィール</string>
+    <string name="intelligence_v2_model">モデル</string>
+    <string name="intelligence_v2_remembered">記憶した曲</string>
+    <string name="intelligence_v2_acoustic">音響特徴のある曲</string>
+    <string name="intelligence_v2_examples">学習サンプル</string>
+    <string name="intelligence_v2_home_runs">ホームの実行回数</string>
+    <string name="intelligence_v2_autoplay_runs">AutoPlay 実行回数</string>
+    <string name="intelligence_v2_description">聴く音楽から学ぶミュージックインテリジェンス。</string>
+    <string name="intelligence_v2_coverage">音響特徴の範囲</string>
+    <string name="intelligence_v2_coverage_note">記憶した曲のうち音響特徴を保存した曲の割合。モデル精度ではありません。</string>
+
+    <!-- From: strings_intelligence_threads.xml -->
+    <string name="ai_exec_threads_section">処理スレッド</string>
+    <string name="ai_exec_threads_title">スレッド制御</string>
+    <string name="ai_exec_threads_counter_short">%1$d/%2$d スレッド</string>
+    <string name="ai_exec_threads_mode_low">低 (3)</string>
+    <string name="ai_exec_threads_mode_balanced">バランス</string>
+    <string name="ai_exec_threads_mode_max">最大 (5)</string>
+    <string name="ai_exec_threads_desc_low">Aurelis IntelligenceとAutoMixで最大3スレッドを共有します。</string>
+    <string name="ai_exec_threads_desc_balanced">端末の負荷に応じて3〜5スレッドを自動で調整します。</string>
+    <string name="ai_exec_threads_desc_max">5スレッド：AutoMix専用2（解析完了後に停止）＋Aurelis Intelligence専用3。</string>
+    <string name="ai_exec_threads_overload_note">端末の高負荷または発熱により一時的に性能を抑えています。</string>
+    <string name="ai_exec_threads_pool_ai">Aurelis AI: %1$d/%2$d</string>
+    <string name="ai_exec_threads_pool_automix_active">AutoMix: %1$d/%2$d</string>
+    <string name="ai_exec_threads_pool_automix_idle">AutoMix: 待機中 (0/%1$d)</string>
+
+    <!-- From: strings_local_home.xml -->
+    <string name="local_home_recent_additions">最近追加した曲</string>
+
+    <!-- From: strings_onboarding_enhanced.xml -->
+    <string name="onboarding_photo_optional_subtitle">任意 · この端末にのみ保存されます</string>
+    <string name="onboarding_name_clear">名前をクリア</string>
+    <string name="onboarding_connect_sync_eyebrow">YouTube Musicアカウントと連携</string>
+    <string name="onboarding_connect_sync_prefix">同期: </string>
+    <string name="onboarding_connect_sync_albums">保存したアルバム</string>
+    <string name="onboarding_connect_sync_likes">高評価した曲</string>
+    <string name="onboarding_connect_sync_playlists">YouTube Musicのプレイリスト</string>
+    <string name="onboarding_connect_sync_history">再生履歴とおすすめ</string>
+    <string name="onboarding_connect_sync_artists">アーティストと登録チャンネル</string>
+    <string name="onboarding_connect_sync_static">アルバム、高評価、プレイリスト、履歴を同期します。</string>
+    <string name="onboarding_privacy_notice_line1">AurelisはTLS暗号化されたランダムIDで技術診断と集計アクティビティを送信する場合があります。</string>
+    <string name="onboarding_privacy_notice_line2">楽曲・検索・履歴・認証情報は送信しません · 設定 › データ</string>
+
+    <!-- From: strings_performance_dialog.xml -->
+    <string name="high_performance_badge_hz">最大 %1$d Hz</string>
+    <string name="high_performance_chip_smooth">フルぼかし・モーション</string>
+    <string name="high_performance_chip_battery">バッテリー消費増</string>
+
+    <!-- From: strings_playlist_files.xml -->
+    <string name="playlist_file_import_action">M3U/M3U8をインポート</string>
+    <string name="playlist_file_export_action">M3U8をエクスポート</string>
+    <string name="playlist_file_export_dialog_title">ローカルプレイリストをエクスポート</string>
+    <string name="playlist_file_import_dialog_title">%1$sをインポートしますか？</string>
+    <string name="playlist_file_found_tracks">検出：%1$d件のローカルトラック</string>
+    <string name="playlist_file_preview_summary">不明：%1$d · 曖昧：%2$d · 重複：%3$d</string>
+    <string name="playlist_file_preview_note">見つからない曲や曖昧な曲は追加されません。ファイルは削除されません。</string>
+    <string name="playlist_file_import_confirm">%1$d曲をインポート</string>
+    <string name="playlist_file_imported_notice">%1$d曲を%2$sにインポートしました</string>
+    <string name="playlist_file_exported_notice">%1$d曲をエクスポートしました。</string>
+    <string name="playlist_file_import_error">プレイリストをインポートできません：%1$s</string>
+    <string name="playlist_file_export_error">プレイリストをエクスポートできません：%1$s</string>
+    <string name="playlist_file_invalid_file">無効なファイル</string>
+    <string name="playlist_file_write_failed">書き込みに失敗しました</string>
+    <string name="playlist_file_ok">OK</string>
+
+    <!-- From: strings_replay_phase2.xml -->
+    <string name="days_hours_short">%1$d日 %2$d時間</string>
+    <string name="days_short">%1$d日</string>
+    <string name="replay_equiv_hours_minutes">%1$d時間%2$d分に相当</string>
+    <string name="replay_equiv_hours">%1$d時間に相当</string>
+    <string name="replay_equiv_one_day_hours">1日と%1$d時間に相当</string>
+    <string name="replay_equiv_one_day">1日に相当</string>
+    <string name="replay_equiv_days_hours">%1$d日と%2$d時間に相当</string>
+    <string name="replay_equiv_days">%1$d日に相当</string>
+    <string name="replay_equiv_one_month_days">1か月と%1$d日に相当</string>
+    <string name="replay_equiv_one_month">1か月に相当</string>
+    <string name="replay_equiv_months_days">%1$dか月と%2$d日に相当</string>
+    <string name="replay_equiv_months">%1$dか月に相当</string>
+    <string name="replay_top_artist_period_kicker">1位のアーティスト</string>
+    <string name="replay_period_share_pct">再生時間の%1$d%%</string>
+    <string name="compact_replay_strip_duration">%1$s · %2$d人のアーティスト</string>
+
+    <!-- From: strings_search_phase3.xml -->
+    <string name="compact_search_local_recent">ライブラリの最近の検索</string>
+    <string name="compact_search_local_ai_picks">ローカルAIのおすすめ</string>
+    <string name="compact_search_local_moods">ローカルムード</string>
+    <string name="compact_search_local_songs">ライブラリの曲</string>
+    <string name="compact_search_local_artists">ライブラリのアーティスト</string>
+    <string name="compact_search_local_albums">ライブラリのアルバム</string>
+
+    <!-- From: strings_settings_palette.xml -->
+    <string name="smart_mix_title">AutoMix</string>
+
+    <!-- From: studio_aip.xml -->
+    <string name="studio_aip_parameters">パッケージのパラメータ</string>
+    <string name="studio_aip_experts">検証済みのコンポーネント %1$d 個</string>
+    <string name="studio_aip_bundle_integrity">同梱アーカイブの整合性</string>
+    <string name="studio_aip_extraction">アプリ専用領域への展開</string>
+    <string name="studio_aip_recovered">検証済みの以前のインストールを復元</string>
+    <string name="studio_aip_onnx_session">ONNX セッション</string>
+    <string name="studio_aip_activation">有効化</string>
+
+    <!-- From: studio_automix.xml -->
+    <string name="studio_mix_phase">位相補正</string>
+    <string name="studio_mix_vocal_overlap">ボーカルの重なり</string>
+    <string name="studio_mix_learned_fader">学習済みフェード曲線</string>
+
+    <!-- From: studio_autoplay.xml -->
+    <string name="studio_autoplay_local_discovery">ローカル音楽の発見</string>
+    <string name="studio_autoplay_familiar">なじみ重視</string>
+    <string name="studio_autoplay_balanced">バランス</string>
+    <string name="studio_autoplay_explore">探索</string>
+    <string name="studio_autoplay_same_artist">同じアーティスト</string>
+    <string name="studio_autoplay_played_before">再生履歴あり</string>
+    <string name="studio_autoplay_similarity">音響の類似度 %1$s</string>
+
+    <!-- From: studio_live_resources.xml -->
+    <string name="studio_resources">リアルタイムのリソース</string>
+    <string name="studio_reserved_slots">予約済み共有計算枠</string>
+    <string name="studio_process_cpu" formatted="false">アプリCPU（1コア = 100%）</string>
+    <string name="studio_process_ram">アプリRAM（PSS）</string>
+    <string name="studio_resource_note">CPUとRAMはAIだけでなくアプリ全体の値です。計算枠には端末内学習と音声解析が含まれます。3秒ごとに更新。</string>
+    <string name="studio_mix_idle">ミックス中ではありません</string>
+
+    <!-- From: studio_memory.xml -->
+    <string name="studio_memory_explore">記憶を確認</string>
+    <string name="studio_memory_examples">肯定 %1$d 件 · 否定 %2$d 件</string>
+    <string name="studio_memory_hours">時間帯別の再生</string>
+    <string name="studio_memory_personal">個人情報</string>
+    <string name="studio_memory_age_optional">年齢（任意）</string>
+    <string name="studio_memory_gender_optional">ジェンダー（任意）</string>
+    <string name="studio_memory_era">音楽年齢</string>
+    <string name="studio_memory_era_estimate">%1$d 年 · リリース年の中央値 %2$d 年 · データのある曲 %3$d 曲</string>
+
+    <!-- From: studio_mix_model.xml -->
+    <string name="studio_mix_live">ミックス中</string>
+    <string name="studio_mix_preview">予定のプレビュー</string>
+    <string name="studio_mix_history">直近5件の完了ミックス · このセッション</string>
+    <string name="studio_mix_standard">標準フェード</string>
+    <string name="studio_model_integrity">ファイルの整合性</string>
+    <string name="studio_model_technical">技術情報</string>
+    <string name="studio_pause_memory">ニューラル学習制限：メモリ不足。</string>
+    <string name="studio_pause_battery">ニューラル学習制限：省電力。</string>
+    <string name="studio_pause_thermal">ニューラル学習制限：高温。</string>
+    <string name="studio_model_conditions">端末はローカル学習可能です。動作は利用可能な信号によります。</string>
+    <string name="studio_model_capabilities">できること</string>
+    <string name="studio_model_capabilities_note">端末内の好みがおすすめに反映されます。同梱エンコーダーは適応学習とは別です。</string>
+
+    <!-- From: studio_model.xml -->
+    <string name="studio_model_parameters">エンコーダーのパラメーター</string>
+    <string name="studio_model_metrics">RAM、推論レイテンシー、スレッド</string>
+
+    <!-- From: studio_panel.xml -->
+    <string name="studio_panel_tastes">あなたの好み</string>
+    <string name="studio_panel_review_tastes">好みを見直す</string>
+    <string name="studio_panel_open_replay">Replay を開く</string>
+    <string name="studio_panel_empty_tastes">音楽を聴くと、ここにあなたの好みが表示されます。</string>
+    <string name="studio_panel_active">パーソナライズはオンです</string>
+    <string name="studio_panel_paused">パーソナライズは一時停止中です</string>
+    <string name="studio_panel_save_failed">好みを保存できませんでした</string>
+    <string name="studio_panel_intro">おすすめの音楽を好みに合わせたり、曲の切り替え方を選んだりできます。</string>
+    <string name="studio_panel_view_activity">アクティビティを見る</string>
+    <string name="studio_panel_preferences">設定を変更</string>
+    <string name="studio_panel_upcoming">次の曲</string>
+    <string name="studio_panel_view_upcoming">次の曲を見る</string>
+    <string name="studio_panel_no_upcoming">自動で追加された曲はまだありません。</string>
+    <string name="studio_panel_next_song">次の曲：%1$s</string>
+    <string name="studio_panel_mixes">最近のミックス</string>
+    <string name="studio_panel_view_mixes">最近のミックスを見る</string>
+    <string name="studio_panel_no_mixes">このセッションで完了したミックスはまだありません。</string>
+    <string name="studio_panel_mix_pair">%1$s から %2$s にミックスしました</string>
+    <string name="studio_panel_home">ホームをパーソナライズ</string>
+    <string name="studio_panel_library">好みに合わせて端末内の曲を並べる</string>
+    <string name="studio_panel_online">オンラインでの音楽探しをパーソナライズ</string>
+    <string name="studio_panel_online_note">あなたの好みをオンラインの音楽のおすすめや検索結果に反映します。</string>
+    <string name="studio_panel_playback">再生</string>
+    <string name="studio_panel_continue">続けて再生</string>
+    <string name="studio_panel_queue_tastes">自分の好みを反映</string>
+    <string name="studio_panel_queue_note">端末内の曲の再生時に似たアーティストやアルバムを提案します。</string>
+    <string name="studio_panel_mix">曲をミックス</string>
+    <string name="studio_panel_clear">保存した好みを消去</string>
+    <string name="studio_panel_clear_confirm">この端末で Aurelis が学習した好みを消去しますか？音楽、お気に入り、再生履歴は残ります。</string>
+    <string name="studio_panel_cleared">保存した好みを消去しました</string>
+    <string name="studio_panel_clear_failed">保存した好みを消去できませんでした</string>
+    <string name="studio_panel_session">このセッションでパーソナライズ</string>
+    <string name="studio_panel_animations">パネルのアニメーション</string>
+
+    <!-- From: studio_profile_autoplay.xml -->
+    <string name="studio_memory_skipped">スキップ済み</string>
+    <string name="studio_memory_most_played">再生回数順</string>
+    <string name="studio_memory_counts">再生: %1$d · スキップ: %2$d</string>
+    <string name="studio_forget">この記憶を消去</string>
+    <string name="studio_forget_artist">アーティストを忘れる</string>
+    <string name="studio_forget_album">アルバムを忘れる</string>
+    <string name="studio_forget_confirm">AIの記憶からのみ %1$d 曲を削除しますか？</string>
+    <string name="studio_edit_failed">編集できませんでした。記憶が変更された可能性があります。</string>
+    <string name="studio_personal_note">年齢と性別は任意で、端末内のプロフィールに保存され、好みの推測には使用されません。空欄でも構いません。</string>
+    <string name="studio_profile_period">期間</string>
+    <string name="studio_discovery_familiar_note">なじみのある曲を優先。</string>
+    <string name="studio_discovery_balanced_note">なじみやすさと多様性のバランス。</string>
+    <string name="studio_discovery_explore_note">多様性と新しい発見を優先。</string>
+    <string name="studio_more_like">似た曲を増やす</string>
+    <string name="studio_less_like">似た曲を減らす</string>
+    <string name="studio_feedback_note">評価は今後の端末内のおすすめに反映され、現在のキューは変わりません。</string>
+
+    <!-- From: studio_refinement.xml -->
+    <string name="studio_refine_overview">概要</string>
+    <string name="studio_refine_control">制御</string>
+    <string name="studio_refine_analyzed">音響分析済みの曲</string>
+    <string name="studio_refine_processing">処理中…</string>
+    <string name="studio_refine_ready">準備完了</string>
+    <string name="studio_refine_verified">検証済み</string>
+    <string name="studio_refine_mix_decisions">AutoMix の判断</string>
+    <string name="studio_refine_process_scope">アプリの起動以降</string>
+    <string name="studio_refine_recommendations">おすすめ</string>
+    <string name="studio_refine_in_use">使用中</string>
+    <string name="studio_refine_found">取得済み</string>
+    <string name="studio_refine_no_result">結果なし</string>
+    <string name="studio_refine_acoustic_ranking">音響ランキング</string>
+    <string name="studio_refine_activity_scope">この端末に記録されたモジュールの処理結果。</string>
+    <string name="studio_refine_ai_ram">AI のメモリ (RAM)</string>
+    <string name="studio_refine_fusion_duration">Fusion Core の処理時間</string>
+    <string name="studio_refine_last_inference">前回の推論</string>
+    <string name="studio_refine_local_learning">ローカル学習</string>
+    <string name="studio_refine_module_experience">モジュールの経験</string>
+    <string name="studio_refine_package_size">モデルサイズ</string>
+    <string name="studio_refine_precision">数値精度</string>
+    <string name="studio_refine_preferences">あなたの好み</string>
+    <string name="studio_refine_pretrained">事前学習済みの知識</string>
+    <string name="studio_refine_process_threads">アプリのスレッド数</string>
+    <string name="studio_refine_ranker">音響ランキングモデル</string>
+    <string name="studio_refine_ranker_latency">ランキングモデルの推論時間</string>
+    <string name="studio_refine_transition">%1$s → %2$s</string>
+    <string name="studio_refine_slots">%1$s / %2$s</string>
+    <string name="studio_refine_milliseconds">%1$s ms</string>
+    <string name="studio_refine_fallback">代替処理を使用</string>
+    <string name="studio_refine_preferences_detail">自分で曲に付けた高評価と低評価。</string>
+    <string name="studio_refine_acoustic_duration">音響分析の処理時間</string>
+    <string name="studio_refine_neural_decision">ニューラル推論</string>
+    <string name="studio_refine_conventional">従来のルール</string>
+
+    <!-- From: studio_v2.xml -->
+    <string name="studio_v2_aurelis_status">Aurelis の状態</string>
+    <string name="studio_v2_intelligence_in_action">インテリジェンスの動作</string>
+    <string name="studio_v2_recommendations">おすすめ</string>
+    <string name="studio_v2_recorded_mixes">記録されたミックス</string>
+    <string name="studio_v2_learned_songs">学習済みの曲</string>
+    <string name="studio_v2_learning_actions">学習アクション</string>
+    <string name="studio_v2_session_activity_and_saved_learning">セッションのアクティビティと保存済みの学習</string>
+    <string name="studio_v2_up_next">次の曲</string>
+    <string name="studio_v2_view_queue">キューを表示</string>
+    <string name="studio_v2_intelligent_actions_session">インテリジェントアクション · セッション</string>
+    <string name="studio_v2_recorded_recommendation_activity">記録されたおすすめのアクティビティ</string>
+    <string name="studio_v2_transition_completed">トランジション完了</string>
+    <string name="studio_v2_mix_summary">ミックスの概要</string>
+    <string name="studio_v2_learning">学習</string>
+    <string name="studio_v2_recent_activity">最近のアクティビティ</string>
+    <string name="studio_v2_lyrics_found">歌詞が見つかりました</string>
+    <string name="studio_v2_not_specified">未指定</string>
+    <string name="studio_v2_male">男性</string>
+    <string name="studio_v2_female">女性</string>
+    <string name="studio_v2_other">その他</string>
+    <string name="studio_v2_prefer_not_to_say">回答しない</string>
+    <string name="studio_v2_user">ユーザー</string>
+    <string name="studio_v2_your_personalized_music_profile">あなた専用の音楽プロフィール</string>
+    <string name="studio_v2_edit_profile">プロフィールを編集</string>
+    <string name="studio_v2_gender_optional">性別（任意）</string>
+    <string name="studio_v2_preferences">好み</string>
+    <string name="studio_v2_what_aurelis_knows_about_you">Aurelis があなたについて知っていること</string>
+    <string name="studio_v2_favorite_genre">好きなジャンル</string>
+    <string name="studio_v2_preferred_artist">好きなアーティスト</string>
+    <string name="studio_v2_usual_listening_hour">普段のリスニング時間帯</string>
+    <string name="studio_v2_listening_time">リスニング時間</string>
+    <string name="studio_v2_recorded_plays">記録された再生</string>
+    <string name="studio_v2_your_music_memories">音楽の思い出</string>
+    <string name="studio_v2_memories">思い出</string>
+    <string name="studio_v2_your_no_1_artist">あなたのトップアーティスト</string>
+    <string name="studio_v2_plays">再生</string>
+    <string name="studio_v2_view_all_artists">すべてのアーティストを表示</string>
+    <string name="studio_v2_learned_preference">学習した好み</string>
+    <string name="studio_v2_your_music_genres">あなたの音楽ジャンル</string>
+    <string name="studio_v2_personalization">パーソナライズ</string>
+    <string name="studio_v2_privacy">プライバシー</string>
+    <string name="studio_v2_your_data">あなたのデータ</string>
+    <string name="studio_v2_your_music_profile_stays_on_this_device">音楽プロフィールはこの端末に保存されます。</string>
+    <string name="studio_v2_next_in_queue">キューの次の曲</string>
+    <string name="studio_v2_plays_2">再生</string>
+    <string name="studio_v2_live_resources">リアルタイムのリソース</string>
+    <string name="studio_v2_processor">プロセッサ</string>
+    <string name="studio_v2_last_60_s">直近60秒</string>
+    <string name="studio_v2_ram">RAM</string>
+    <string name="studio_v2_aurelis_music_process_usage_exclusive_per_model_usage_is_unavaila">Aurelis Music のプロセス使用量です。モデルごとの個別計測はできません。</string>
+    <string name="studio_v2_intelligence_models">インテリジェンスモデル</string>
+    <string name="studio_v2_uses">使用回数</string>
+    <string name="studio_v2_inferences_this_session_asi_remains_experimental">このセッションの推論。ASI は実験段階です。</string>
+    <string name="studio_v2_hide_statistics">統計を非表示</string>
+    <string name="studio_v2_view_full_statistics">すべての統計を表示</string>
+    <string name="studio_v2_peak_sampled_ram">計測された最大 RAM</string>
+    <string name="studio_v2_session_actions">セッションのアクション</string>
+    <string name="studio_v2_no_model_parameters_files_or_internal_data_are_shown">モデルのパラメータ、ファイル、内部データは表示されません。</string>
+    <string name="studio_v3_play_count">再生回数：%1$s</string>
 </resources>

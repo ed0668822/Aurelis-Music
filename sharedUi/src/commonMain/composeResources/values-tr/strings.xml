@@ -293,4 +293,8 @@
     <string name="queue_undo">Geri al</string>
     <string name="daily_favorites_mix">Favoriler miksi</string>
     <string name="top_result">En iyi sonuç</string>
+
+    <!-- From: audio_quality.xml -->
+    <string name="standard_quality">Standart</string>
+    <string name="low_quality">Düşük kalite</string>
 </resources>

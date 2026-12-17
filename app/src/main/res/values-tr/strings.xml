@@ -1712,4 +1712,732 @@
     <string name="replay_share_video_action">Videoyu paylaş</string>
     <string name="listen_together_standby_badge">Beklemede · Bağlanmak için oda oluştur</string>
     <string name="listen_together_live_synced">Canlı · Senkronize</string>
+
+    <!-- From: ai_panel.xml -->
+    <string name="ai_panel_status_active">Yapay zeka açık</string>
+    <string name="ai_panel_status_paused">Yapay zeka duraklatıldı</string>
+    <string name="ai_panel_status_attention">Dikkat gerekiyor</string>
+    <string name="ai_panel_sub_active">Dinlediklerinizden öğreniyor</string>
+    <string name="ai_panel_sub_paused">Kişiselleştirilmiş müzik için açın</string>
+    <string name="ai_panel_sub_attention">Kontrol edilmesi gereken bir şey var. Aşağıdaki bir sayaca dokunun.</string>
+    <string name="ai_panel_health_title">Yapay zeka durumu</string>
+    <string name="ai_panel_health_ok">Başarılı</string>
+    <string name="ai_panel_health_review">İncele</string>
+    <string name="ai_panel_health_fail">Başarısız</string>
+    <string name="ai_panel_monitor_title">CPU ve RAM</string>
+    <string name="ai_panel_monitor_note">Yalnızca Aurelis, bu ekran açıkken ölçülür.</string>
+    <string name="ai_panel_how_title">Nasıl çalışır</string>
+    <string name="ai_panel_step_listen">Dinler</string>
+    <string name="ai_panel_step_learn">Öğrenir</string>
+    <string name="ai_panel_step_decide">Karar verir</string>
+    <string name="ai_panel_step_recommend">Önerir</string>
+    <string name="ai_panel_engine_model">Cihaz içi model kullanılıyor</string>
+    <string name="ai_panel_engine_rules">Basit yerel kurallar kullanılıyor</string>
+    <string name="ai_panel_engine_waiting">Uygun an bekleniyor</string>
+    <string name="ai_panel_where_title">Nerede yardımcı olur</string>
+    <string name="ai_panel_filter_all">Tümü</string>
+    <string name="ai_panel_empty_activity">Henüz etkinlik yok. Biraz müzik dinleyin, yapay zeka öğrenmeye başlasın.</string>
+    <string name="ai_panel_tech_title">Teknik ayrıntılar</string>
+    <string name="ai_panel_group_where">Kişiselleştirdiği alanlar</string>
+    <string name="ai_panel_mode_row">Mod</string>
+    <string name="ai_panel_paused_note">Yapay zeka duraklatıldı. Genel Bakış sekmesinden açın.</string>
+    <string name="ai_panel_ev_home">Ana sayfa için %1$d şarkı önerildi</string>
+    <string name="ai_panel_ev_autoplay">AutoPlay %1$d şarkı seçti</string>
+    <string name="ai_panel_ev_mix">AutoMix iki şarkıyı harmanladı</string>
+    <string name="ai_panel_ev_model_failed">Yapay zeka modeli çalıştırılamadı</string>
+    <string name="ai_panel_ev_model_failed_hint">Tekrar kontrol etmek için bu ekranı yeniden açın.</string>
+    <string name="ai_panel_ev_model_unverified">Yapay zeka modeli henüz doğrulanmadı</string>
+    <string name="ai_panel_ev_model_unverified_hint">Bu sırada Aurelis basit kuralları kullanır.</string>
+    <string name="ai_panel_ev_storage">Öğrenilen veriler kaydedilemedi</string>
+    <string name="ai_panel_ev_storage_hint">Devam ederse Ayarlar\'dan öğrenilen verileri temizleyin.</string>
+    <string name="ai_panel_ev_slow">%1$s yavaş</string>
+    <string name="ai_panel_ev_slow_hint">Ortalama yanıt: %1$d ms</string>
+    <string name="ai_panel_ev_failing">%1$s sık sık başarısız oluyor</string>
+    <string name="ai_panel_ev_failing_hint">%2$d denemeden %1$d tanesi başarılı oldu</string>
+    <string name="ai_panel_ev_buffering">Müzik yükleme için %1$d kez durakladı</string>
+    <string name="ai_panel_ev_buffering_hint">Bağlantınızı kontrol edin.</string>
+    <string name="ai_panel_ev_errors">%1$d oynatma hatası</string>
+    <string name="ai_panel_ev_errors_hint">Bu oturumda.</string>
+    <string name="ai_panel_arm32_only_64bit_badge">Yalnızca 64 bit</string>
+    <string name="ai_panel_arm32_only_64bit_title">Yalnızca 64 bit APK sürümünde kullanılabilir</string>
+    <string name="ai_panel_arm32_only_64bit_body">Aurelis Intelligence yapay zekası 32 bit (armeabi-v7a) sürümünde devre dışıdır. AutoMix ve genel AutoPlay yapay zeka olmadan etkin kalır.</string>
+    <string name="ai_panel_general_autoplay_title">Genel AutoPlay</string>
+    <string name="ai_panel_general_autoplay_subtitle">Sıra bittiğinde yapay zeka olmadan benzer şarkıları çalmaya devam et.</string>
+    <string name="ai_panel_res_section">Kaynak kullanımı</string>
+    <string name="ai_panel_res_live">CANLI</string>
+    <string name="ai_panel_res_cpu_usage">CPU kullanımı</string>
+    <string name="ai_panel_res_active_cores">Aktif çekirdek: %1$d</string>
+    <string name="ai_panel_res_ram_limit">Limit: 2 GB (%1$d%%)</string>
+    <string name="ai_panel_res_active_modules">%1$d aktif modül</string>
+    <string name="ai_panel_res_col_module">Modül</string>
+    <string name="ai_panel_res_col_mem">Bellek</string>
+
+    <!-- From: connection_diagnostics.xml -->
+    <string name="connection_diagnostics_title">Bağlantı tanılama</string>
+    <string name="connection_diagnostics_hint">Elle yapılan yerel testler. Render testi sunucuyu uyandırabilir.</string>
+    <string name="connection_diagnostics_primary">Cloudflare bağlantısını test et</string>
+    <string name="connection_diagnostics_backup">Render bağlantısını test et</string>
+    <string name="connection_diagnostics_checking">Kontrol ediliyor…</string>
+    <string name="connection_diagnostics_ok">Erişilebilir</string>
+    <string name="connection_diagnostics_http">HTTP hatası</string>
+    <string name="connection_diagnostics_invalid">Beklenmeyen yanıt</string>
+    <string name="connection_diagnostics_unknown">Doğrulanmadı</string>
+    <string name="connection_diagnostics_result">%1$s · %2$d ms · HTTP %3$s</string>
+    <string name="connection_diagnostics_offline">İnternet bağlantısı yok</string>
+    <string name="connection_diagnostics_servers_active">Sunucular aktif</string>
+    <string name="connection_diagnostics_backup_active">Yedek sunucu aktif</string>
+    <string name="connection_diagnostics_error">Bağlantı hatası</string>
+    <string name="connection_diagnostics_offline_body">Sunucu durumunu kontrol etmek ve bir oda oluşturmak veya katılmak için internete bağlanın.</string>
+    <string name="listen_together_activity_set_track">Parçayı değiştirdi</string>
+    <string name="listen_together_activity_set_queue">Paylaşılan kuyruğu güncelledi</string>
+
+    <!-- From: intelligence_studio_home.xml -->
+    <string name="studio_home_first_steps">İlk adımlar</string>
+    <string name="studio_home_recent">Yakın zamanda güncellenen anılar</string>
+    <string name="studio_home_ranking_pending">Akustik sıralama modelini teknik ayrıntılar ekranından içe aktarın. Yerel öneriler dinleme profilinizi kullanabilir.</string>
+    <string name="studio_home_ranking_installed">Akustik sıralama modeli yüklendi. Aurelis sesleri analiz ettikçe benzer şarkıları bulmaya yardımcı olabilir.</string>
+    <string name="studio_home_title">Stüdyo</string>
+    <string name="studio_home_waiting_for_listens">Dinleme etkinliği bekleniyor</string>
+    <string name="studio_home_profile_ready">Yerel profil hazır</string>
+    <string name="studio_home_storage_notice">Aurelis bazı dinleme tercihlerini okuyamadı veya kaydedemedi. Yerel belleği yönetmek için Gizlilik bölümünü açın.</string>
+    <string name="studio_home_model_status">Model kullanılabilirliği</string>
+    <string name="studio_home_view_model">Modeli görüntüle</string>
+    <string name="studio_home_build_profile">Yerel profilini oluşturmaya başlamak için müzik dinle ve şarkıları puanla.</string>
+    <string name="studio_home_recent_evaluations">Son değerlendirmeler</string>
+    <string name="studio_home_no_evaluations">Bu oturumda henüz değerlendirme yok</string>
+    <string name="studio_home_counted_tracks">Bu değerlendirmedeki şarkılar: %1$s</string>
+    <string name="studio_home_autoplay_state">Kişiselleştirme: %1$s</string>
+
+    <!-- From: smart_audio.xml -->
+    <string name="smart_audio_title">Akıllı ses</string>
+
+    <!-- From: strings_account_hub.xml -->
+    <string name="account_hub_offline_status">Çevrimdışı</string>
+    <string name="account_hub_offline_saved_profile">Çevrimdışı · Kayıtlı profil</string>
+    <string name="account_hub_paused_status">Duraklatıldı</string>
+    <string name="account_hub_off_status">Kapalı</string>
+    <string name="account_hub_now_broadcasting">Şimdi yayınlanıyor</string>
+    <string name="account_hub_playback_paused">Oynatma duraklatıldı</string>
+    <string name="account_hub_local_only_tag">Yalnızca cihaz</string>
+    <string name="account_hub_integrations_header">Bağlı hizmetler</string>
+    <string name="account_hub_active_count">%1$d etkin</string>
+    <string name="account_hub_premium_audio_short">Premium Ses</string>
+    <string name="account_hub_coming_soon_header">Duraklatılanlar ve yakında</string>
+    <string name="account_hub_advanced_timing">Gelişmiş zamanlama</string>
+
+    <!-- From: strings_asi.xml -->
+    <string name="asi_inactive">Etkin değil — doğrulama bekleniyor</string>
+    <string name="asi_pending_model">Sinir ağı modeli onaylanmadı veya kurulmadı.</string>
+    <string name="asi_no_measurements">Ölçülmüş oynatma veya kaynak istatistiği yok.</string>
+    <string name="asi_providers_count">Onaylı ASI sağlayıcıları: %1$d/%2$d</string>
+    <string name="asi_show_details">Ayrıntıları göster</string>
+    <string name="asi_hide_details">Ayrıntıları gizle</string>
+
+    <!-- From: strings_asi_diagnostics.xml -->
+    <string name="asi_diagnostics_mode">Yerel tanılama</string>
+    <string name="asi_diagnostics_off">Devre dışı</string>
+    <string name="asi_diagnostics_on">Etkin oynatıcı izleniyor</string>
+    <string name="asi_diagnostics_wait">Oynatıcı bekleniyor</string>
+    <string name="asi_audio_events">Ses ilerleme olayları: %1$s</string>
+    <string name="asi_buffer_events">Arabelleğe alma olayları: %1$s</string>
+    <string name="asi_error_events">Oynatma hataları: %1$s</string>
+    <string name="asi_session_only">Yalnızca mevcut süreç; sağlayıcı veya model ölçümü değildir.</string>
+    <string name="asi_reset_events">Sayaçları sıfırla</string>
+    <string name="asi_neural_unavailable">Sinir ağı yönlendirmesi model ve sağlayıcı onayını bekliyor.</string>
+    <string name="asi_pilot_capture">Gözlem pilotu</string>
+    <string name="asi_pilot_export">Yerel taslağı dışa aktar</string>
+    <string name="asi_pilot_clear">ASI öğrenimini ve taslaklarını temizle</string>
+    <string name="asi_pilot_confirm">Bu cihazda saklanan ASI deneyimleri ve taslakları silinsin mi?</string>
+    <string name="asi_route_stats_title">Sağlayıcı rota performansı</string>
+    <string name="asi_route_no_samples">Henüz tamamlanmış deneme yok</string>
+    <string name="asi_route_success_rate">Başarılı denemeler: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">Gecikme, üstel hareketli ortalamadır (EWMA); sonraki oynatma için garantili bir tahmin değildir.</string>
+
+    <!-- From: strings_asi_lab.xml -->
+    <string name="asi_lab_model">Deneysel FP32 model — yerleşik aday</string>
+    <string name="asi_lab_limit">Simülasyonlarla eğitildi. Sağlayıcı seçimi onaylanmadı.</string>
+    <string name="asi_lab_test">Yerel ONNX çıkarımını test et</string>
+    <string name="asi_lab_testing">Test ediliyor…</string>
+    <string name="asi_lab_passed">Bütünlük ve çıkarım başarılı</string>
+    <string name="asi_lab_failed">Model kullanılamıyor veya çıkarım başarısız</string>
+
+    <!-- From: strings_audio_providers.xml -->
+    <string name="provider_asi_balanced_footer">Aurelis Intelligence, etkin sağlayıcıları ses kalitesi ve gecikmeye göre dinamik olarak sıralar ve 30 saniyeden kısa önizlemeleri otomatik olarak atlar.</string>
+    <string name="provider_jiosaavn_subtitle">320 kbps AAC · Aurelis AI ile otomatik eşleştirme</string>
+    <string name="provider_audius_subtitle">320 kbps MP3 · Resmi Open Audio API</string>
+    <string name="provider_soundcloud_subtitle">Opus ve AAC · Yerleşik çıkarıcı</string>
+    <string name="provider_bandcamp_subtitle">Bağımsız sanatçılar ve tam parçalar · Yerleşik</string>
+    <string name="provider_archive_subtitle">16/24-bit FLAC · Resmi Internet Archive</string>
+    <string name="provider_radio_browser_subtitle">Canlı FLAC ve Hi-Fi radyolar · Resmi dizin</string>
+    <string name="provider_opensubsonic_setup">İsteğe bağlı · Navidrome, Jellyfin veya Gonic bağlamak için dokunun</string>
+    <string name="provider_opensubsonic_url_description">Kimlik bilgileriyle OpenSubsonic veya Subsonic sunucu adresinizi girin (https://user:password@server.example). Bu cihazda şifreli olarak saklanır ve varsayılan olarak kapalıdır.</string>
+    <string name="provider_jellyfin_setup">İsteğe bağlı · Jellyfin sunucunuzu bağlamak için dokunun</string>
+    <string name="provider_jellyfin_url_description">Jellyfin sunucu adresinizi kimlik bilgileriyle (https://user:password@server.example) veya API anahtarıyla (https://apikey@server.example) girin. Bu cihazda şifreli olarak saklanır ve bağlanana kadar varsayılan olarak kapalıdır.</string>
+
+    <!-- From: strings_aui2_brain.xml -->
+    <string name="aui2_brain_card_title">AUI 2.0 Beyin</string>
+    <string name="aui2_brain_models_subtitle">%1$d/%2$d ONNX modeli hazır</string>
+    <string name="aui2_models_count_short">%1$d/%2$d ONNX</string>
+    <string name="aui2_download_badge_pct">%1$d%%</string>
+    <string name="aui2_download_badge_ready">Hazır</string>
+    <string name="aui2_download_badge_error">Hata</string>
+    <string name="aui2_download_checking">Katalog kontrol ediliyor…</string>
+    <string name="aui2_download_verifying">SHA-256 doğrulanıyor…</string>
+    <string name="aui2_download_verifying_file">%1$s doğrulanıyor…</string>
+    <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
+    <string name="aui2_download_in_progress">Modeller indiriliyor…</string>
+    <string name="aui2_download_pending_note">Otonom beyni yerel olarak çalıştırmak için kalan ONNX modellerini (SmolLM2-135M dahil) indirin.</string>
+    <string name="aui2_download_action">Modelleri indir</string>
+    <string name="aui2_download_retry">Tekrar dene</string>
+    <string name="aui2_download_err_unconfigured">Model indirme sunucusu yapılandırılmamış</string>
+    <string name="aui2_download_err_network">Modeller indirilirken bağlantı hatası oluştu</string>
+    <string name="aui2_download_err_server">Model sunucusu bir hata döndürdü</string>
+    <string name="aui2_download_err_integrity">İndirilen dosyanın bütünlük doğrulaması başarısız oldu</string>
+    <string name="aui2_download_err_storage">Model dosyaları cihaza kaydedilemedi</string>
+    <string name="aui2_download_err_generic">Model indirme başarısız oldu</string>
+    <string name="aui2_reverify_action">Yeniden doğrula</string>
+    <string name="aui2_verification_verified_seal">Doğrulandı · Çevrimdışı hazır</string>
+    <string name="aui2_verification_update_pending">Doğrulandı · Çevrimiçi olunca güncelleme kontrolü bekleniyor</string>
+    <string name="aui2_verification_integrity_failed">Model dosyası bütünlük doğrulaması başarısız oldu</string>
+
+    <!-- From: strings_aui2_download.xml -->
+    <string name="ai_model_cellular_download_title">Yapay zekâ modelleri mobil veri kullanılarak indirilsin mi?</string>
+    <string name="ai_model_cellular_download_message">İlk indirme yaklaşık 82 MB (78 MiB) veri kullanır. Eksik modelleri şimdi bu ücretlendirilen bağlantı üzerinden indirebilir veya bekleyebilirsiniz; ücretlendirilmemiş bir bağlantı kullanılabilir olduğunda Aurelis modelleri otomatik olarak indirir.</string>
+    <string name="ai_model_cellular_download_confirm">Şimdi indir</string>
+    <string name="ai_model_cellular_download_wifi">Wi-Fi bekle</string>
+
+    <!-- From: strings_compact_redesign.xml -->
+    <string name="compact_explore_featured_for_you">Zevkine göre öne çıkan · Yapay Zeka</string>
+    <string name="compact_library_playlists_and_likes">Çalma Listeleri ve Beğenilenler</string>
+    <string name="compact_library_new_short">Yeni</string>
+    <string name="compact_library_unified_likes">Beğendiklerin</string>
+    <string name="compact_library_unified_likes_subtitle">Yerel + YT Music</string>
+    <string name="compact_library_your_local_music">Yerel müziğin</string>
+    <string name="compact_library_folders">Klasörler</string>
+    <string name="compact_search_ai_recommended">Aurelis AI Önerileri</string>
+
+    <!-- From: strings_downloads_settings.xml -->
+    <string name="download_liked_songs">Beğenilen şarkıları indir</string>
+    <string name="download_liked_songs_subtitle">Beğendiğin Müzikleri ve bundan sonra beğeneceğin her şarkıyı indirir</string>
+    <string name="replay_export_fps_30_fixed">30 FPS</string>
+    <string name="replay_export_background_hint">Arka planda dışa aktarılıyor — bu pencereyi kapatabilirsin</string>
+    <string name="replay_export_notification_channel">Replay video dışa aktarımları</string>
+    <string name="replay_export_notification_running">Replay videosu dışa aktarılıyor (30 FPS)…</string>
+    <string name="replay_export_notification_done">Replay videosu Galeriye kaydedildi</string>
+    <string name="replay_export_notification_ready">Replay videosu paylaşıma hazır</string>
+    <string name="replay_export_notification_failed">Replay videosu dışa aktarılamadı</string>
+
+    <!-- From: strings_gdrive_phase4.xml -->
+    <string name="gdrive_backup_title">Google Drive şifreli yedekleme</string>
+    <string name="gdrive_backup_subtitle">Şifreli yedeğinizi gizli şekilde eşitlemek için Google Drive\'ı bağlayın</string>
+    <string name="gdrive_backup_e2e_badge">Uçtan uca şifreli (AES-256-GCM) · Özel uygulama klasörü</string>
+    <string name="gdrive_backup_not_configured">Bu derlemede Google Drive eşitleme yapılandırılmamış. Yerel şifreli dışa/içe aktarmayı kullanın.</string>
+    <string name="gdrive_backup_sync_now">Şimdi Drive ile eşitle</string>
+    <string name="gdrive_backup_restore">Drive\'dan geri yükle</string>
+    <string name="gdrive_backup_restore_subtitle">Geri yüklemeden önce en son şifreli yedeği indirip doğrulayın</string>
+    <string name="gdrive_backup_auto_sync">Otomatik Drive eşitleme</string>
+    <string name="gdrive_backup_auto_sync_subtitle">Pil düşük değilken Wi-Fi üzerinden günlük şifreli yedekleme (parola Android Keystore\'da korunur)</string>
+    <string name="gdrive_backup_auto_sync_enabled">Otomatik şifreli Drive eşitleme etkinleştirildi</string>
+    <string name="gdrive_backup_auto_sync_disabled">Otomatik Drive eşitleme kapatıldı ve kayıtlı parola silindi</string>
+    <string name="gdrive_backup_disconnect">Google Drive bağlantısını kes</string>
+    <string name="gdrive_backup_disconnect_subtitle">Drive erişimini iptal edin ve yerel belirteçlerle parolayı silin</string>
+    <string name="gdrive_backup_disconnected">Google Drive bağlantısı kesildi</string>
+    <string name="gdrive_backup_last_sync">Son eşitleme: %1$s · Uçtan uca şifreli</string>
+    <string name="gdrive_backup_sync_succeeded">Şifreli yedek Drive ile eşitlendi (%1$s)</string>
+    <string name="gdrive_backup_sync_failed">Drive eşitleme başarısız: %1$s</string>
+    <string name="gdrive_backup_storage_error">Bu cihazda Android Keystore depolaması kullanılamıyor</string>
+    <string name="gdrive_backup_browser_error">Google Drive\'da oturum açmak için tarayıcı bulunamadı</string>
+    <string name="gdrive_backup_auth_failed">Google Drive oturum açma işlemi tamamlanamadı</string>
+    <string name="gdrive_recovery_title">Aurelis Recovery</string>
+    <string name="gdrive_tab_sync">Sync</string>
+    <string name="gdrive_tab_vault">Vault E2EE</string>
+    <string name="gdrive_last_sync_label">Last sync</string>
+    <string name="gdrive_last_sync_never">Never</string>
+    <string name="gdrive_container_detected">Aurelis Recovery container detected on Drive</string>
+    <string name="gdrive_container_detected_size">Aurelis Recovery container · %1$s</string>
+    <string name="gdrive_container_ready">Single encrypted container ready in private Drive folder</string>
+    <string name="gdrive_section_account">GOOGLE ACCOUNT</string>
+    <string name="gdrive_connect_account">Connect Google Drive</string>
+    <string name="gdrive_connected_account">Google Drive connected</string>
+    <string name="gdrive_section_auto_sync">AUTO SYNC</string>
+    <string name="gdrive_cadence_off">Off</string>
+    <string name="gdrive_cadence_daily">Daily</string>
+    <string name="gdrive_cadence_weekly">Weekly</string>
+    <string name="gdrive_cadence_monthly">Monthly</string>
+    <string name="gdrive_auto_sync_footer">Updates your single encrypted Aurelis Recovery container in the background while battery is not low.</string>
+    <string name="gdrive_mobile_data_title">Sync over mobile data</string>
+    <string name="gdrive_mobile_data_subtitle">When off, automatic syncs wait for Wi-Fi</string>
+    <string name="gdrive_section_restore">RESTORE &amp; LOCAL EXPORT</string>
+    <string name="gdrive_connect_first_hint">Connect a Google account first</string>
+    <string name="gdrive_local_export_title">Export encrypted local copy</string>
+    <string name="gdrive_local_export_subtitle">Save an AURLBAK1 container directly on this device</string>
+    <string name="gdrive_privacy_footer">Stored in your private Drive app folder with zero readable metadata. Only your passphrase or device biometrics can decrypt it.</string>
+    <string name="gdrive_section_vault_security">ENCRYPTION &amp; ACCESS</string>
+    <string name="gdrive_vault_passphrase_title">Vault passphrase</string>
+    <string name="gdrive_vault_passphrase_set">Protected in Android Keystore (8–128 characters)</string>
+    <string name="gdrive_vault_passphrase_unset">Set an 8–128 character passphrase (supports Google &amp; Proton Pass)</string>
+    <string name="gdrive_vault_passphrase_hint">Use 8 to 128 characters. Compatible with Google Password Manager and Proton Pass autofill.</string>
+    <string name="gdrive_biometric_title">Biometric &amp; passkey unlock</string>
+    <string name="gdrive_biometric_subtitle">Use fingerprint, face, or screen lock to unlock vault restores</string>
+    <string name="gdrive_biometric_prompt_title">Unlock Aurelis Recovery</string>
+    <string name="gdrive_biometric_prompt_subtitle">Verify your identity to access your encrypted vault</string>
+    <string name="gdrive_section_included_data">DATA INCLUDED IN VAULT</string>
+    <string name="gdrive_included_data_footer">Replay summaries rebuild automatically from listening history and minutes. On-device AI model binaries are never uploaded.</string>
+    <string name="gdrive_scope_history">History &amp; listening minutes</string>
+    <string name="gdrive_scope_history_subtitle">Complete listening timeline used to compute Replay</string>
+    <string name="gdrive_scope_playlists">Playlists &amp; albums</string>
+    <string name="gdrive_scope_playlists_subtitle">Local playlists and synced YouTube Music collections</string>
+    <string name="gdrive_scope_likes">Likes &amp; favorites</string>
+    <string name="gdrive_scope_likes_subtitle">Saved favorite songs across your library</string>
+    <string name="gdrive_scope_settings">App settings</string>
+    <string name="gdrive_scope_settings_subtitle">Audio, appearance, and playback preferences</string>
+    <string name="gdrive_scope_intelligence">Aurelis Intelligence profile</string>
+    <string name="gdrive_scope_intelligence_subtitle">Compact taste weights only (excludes ONNX models)</string>
+    <string name="gdrive_section_cloud_manage">CLOUD CONTAINER</string>
+    <string name="gdrive_delete_cloud_title">Delete cloud backup</string>
+    <string name="gdrive_delete_cloud_subtitle">Removes the Aurelis Recovery container from Drive; keeps local data intact</string>
+    <string name="gdrive_delete_cloud_confirm">Delete your encrypted Aurelis Recovery container from Google Drive? Your local listening history, playlists, and settings on this device will not be affected.</string>
+    <string name="gdrive_delete_cloud_done">Cloud backup deleted from Google Drive</string>
+    <string name="backup_recovery_title">Backup &amp; Recovery</string>
+    <string name="backup_recovery_subtitle">Export to a file or sync to Google Drive, always encrypted</string>
+    <string name="gdrive_section_drive_backup">GOOGLE DRIVE</string>
+    <string name="gdrive_section_local_file">LOCAL FILE</string>
+    <string name="gdrive_tab_drive">Google Drive</string>
+    <string name="gdrive_tab_local">Yerel</string>
+    <string name="gdrive_recovery_subtitle">Müziğini yedekle ve herhangi bir cihazda geri yükle</string>
+    <string name="gdrive_private_badge">Özel şifreleme</string>
+    <string name="gdrive_storage_usage_percent">Depolama %% %1$d dolu</string>
+    <string name="gdrive_storage_unlimited">Google Drive depolama (sınırsız)</string>
+    <string name="gdrive_storage_used_of">%1$s / %2$s</string>
+    <string name="gdrive_storage_used_only">%1$s kullanıldı</string>
+    <string name="gdrive_storage_other_files">Diğer dosyalar: %1$s</string>
+    <string name="gdrive_storage_aurelis_usage">Aurelis: %1$s</string>
+    <string name="gdrive_storage_free_space">%1$s boş</string>
+    <string name="gdrive_health_healthy">Alan yeterli · Yedek korumalı</string>
+    <string name="gdrive_health_low_space">Drive alanı az · Depolamayı kontrol et</string>
+    <string name="gdrive_onboarding_title">Google Drive ile otomatik eşitle</string>
+    <string name="gdrive_onboarding_body">Google hesabında özel şifreli bir kopya sakla. Drive\'ım klasöründe görünmez ve yalnızca sen açabilirsin.</string>
+    <string name="gdrive_prefer_local_title">Google hesabı kullanmak istemiyor musun?</string>
+    <string name="gdrive_prefer_local_subtitle">Yedeğini bu cihaza kaydetmek için Yerel sekmesini kullan</string>
+    <string name="gdrive_disconnect_short">Çıkış</string>
+    <string name="gdrive_restore_short">Geri yükle</string>
+    <string name="gdrive_categories_count">5 kategoriden %1$d tanesi</string>
+    <string name="gdrive_advanced_title">Yedek içeriği ve güvenlik</string>
+    <string name="gdrive_advanced_summary">5 kategoriden %1$d · %2$s</string>
+    <string name="gdrive_biometric_active">Biyometri açık</string>
+    <string name="gdrive_biometric_manual">Manuel anahtar</string>
+    <string name="gdrive_local_card_title">Bu cihazda yedekle</string>
+    <string name="gdrive_local_card_subtitle">Taşınabilir şifreli dosya (.aurelisbackup)</string>
+    <string name="gdrive_local_last_export_label">Son dışa aktarım</string>
+    <string name="gdrive_local_last_export_never">Henüz yok</string>
+    <string name="gdrive_local_reuse_key_title">Kayıtlı kurtarma anahtarını kullan</string>
+    <string name="gdrive_local_reuse_key_subtitle">Her yerel yedekte parola yazmayı atla</string>
+    <string name="gdrive_local_export_cta">Kopyayı dışa aktar</string>
+    <string name="gdrive_local_import_cta">Dosyayı geri yükle</string>
+    <string name="gdrive_compare_title">Google Drive mı Yerel dosya mı?</string>
+    <string name="gdrive_compare_subtitle">En iyi seçeneği seçmek için hızlı rehber</string>
+    <string name="gdrive_compare_col_criteria">Özellik</string>
+    <string name="gdrive_compare_row_freq">Sıklık</string>
+    <string name="gdrive_compare_row_freq_drive">Otomatik (Wi-Fi)</string>
+    <string name="gdrive_compare_row_freq_local">İstediğinde manuel</string>
+    <string name="gdrive_compare_row_lost">Telefon kaybı</string>
+    <string name="gdrive_compare_row_lost_drive">Bulutta güvende</string>
+    <string name="gdrive_compare_row_lost_local">Yalnızca taşındıysa</string>
+    <string name="gdrive_compare_row_account">Google hesabı</string>
+    <string name="gdrive_compare_row_account_drive">Gerekli</string>
+    <string name="gdrive_compare_row_account_local">Gerekmez</string>
+    <string name="gdrive_compare_row_privacy">Gizlilik</string>
+    <string name="gdrive_compare_row_privacy_both">Özel şifreleme</string>
+    <string name="gdrive_compare_tip">İpucu: Günlük otomatik koruma için Google Drive\'ı aç, sıfırlamadan önce USB veya PC\'ye yerel bir kopya kaydet.</string>
+    <string name="gdrive_local_categories_title">Yedeğe dahil kategoriler</string>
+    <string name="gdrive_local_categories_subtitle">5 kategoriden %1$d aktif · Google Drive ile ortak</string>
+    <string name="gdrive_your_data_drive_badge">Drive %% %1$d</string>
+    <string name="gdrive_your_data_last_local">Son yerel yedek: %1$s</string>
+    <string name="gdrive_scope_empty_error">Yedeklemeden önce en az bir kategori seç</string>
+
+    <!-- From: strings_intelligence_bundled.xml -->
+    <string name="intelligence_model_bundled_description">İmzalı beta ses modeli uygulamaya dahildir. İndirme gerekmez.</string>
+    <string name="intelligence_model_bundled_candidate">Bu APK\'ya dahil · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">Bu model henüz müzik önerileri sunmuyor.</string>
+    <string name="intelligence_dashboard_model_included">Model uygulamaya dahil</string>
+    <string name="intelligence_dashboard_playback">Oynatma sırasında</string>
+    <string name="intelligence_dashboard_autoplay">Kuyruğu uzatır. Yerel müzikte kitaplığınızı, çevrimiçi müzikte ilgili parçaları kullanır.</string>
+    <string name="intelligence_dashboard_automix">Dahil edilen öneri modelini kullanmadan bir parçadan diğerine geçiş yapar.</string>
+    <string name="intelligence_dashboard_mixing">Miks yapılıyor</string>
+    <string name="intelligence_dashboard_diagnostics">Model ve tanılama</string>
+    <string name="intelligence_dashboard_integrity">Derleme sırasında doğrulandı. Cihazda model çalıştırma henüz etkin değil.</string>
+
+    <!-- From: strings_intelligence_executive.xml -->
+    <string name="ai_exec_health_score_label">Güvenilirlik</string>
+    <string name="ai_exec_health_optimal">En iyi</string>
+    <string name="ai_exec_health_good">Sağlıklı</string>
+    <string name="ai_exec_health_attention">İnceleme gerekli</string>
+    <string name="ai_exec_health_paused">Duraklatıldı</string>
+    <string name="ai_exec_health_idle">Etkinlik bekleniyor</string>
+    <string name="ai_exec_impact_light">Hafif etki</string>
+    <string name="ai_exec_impact_moderate">Orta yük</string>
+    <string name="ai_exec_impact_high">Yüksek yük</string>
+    <string name="ai_exec_impact_measuring">Ölçülüyor…</string>
+    <string name="ai_exec_impact_summary_light">Telefonunuzu yavaşlatmadan arka planda sorunsuz çalışıyor.</string>
+    <string name="ai_exec_impact_summary_moderate">Oynatmayı akıcı tutarken müziği aktif olarak analiz ediyor.</string>
+    <string name="ai_exec_impact_summary_high">Şu anda daha yoğun ses analizi işleniyor.</string>
+    <string name="ai_exec_weekly_hint">Ayrıntılar için bir güne dokunun</string>
+    <string name="ai_exec_weekly_actions">%1$s işlem</string>
+    <string name="ai_exec_genre_distribution">Tür dağılımı</string>
+    <string name="ai_exec_taste_balance">Müzik profilinizin temeli</string>
+    <string name="ai_exec_taste_liked">Beğenilen</string>
+    <string name="ai_exec_taste_played">Çalınan</string>
+    <string name="ai_exec_taste_skipped">Atlanan</string>
+    <string name="ai_exec_taste_total_tracks">%1$s hatırlanan</string>
+    <string name="ai_exec_advanced_diagnostics">Gelişmiş teknik ayrıntılar</string>
+    <string name="ai_exec_command_badge">AUI 2.0</string>
+    <string name="ai_exec_automix_visual_hint">Çıkan ve giren parçalar arasında akıcı ses geçişi</string>
+    <string name="ai_exec_automix_outgoing">Çıkan</string>
+    <string name="ai_exec_automix_incoming">Giren</string>
+    <string name="ai_exec_local_processing">Cihazda tamamen yerel işleme (100%)</string>
+    <string name="ai_exec_active_mode_on">AÇIK</string>
+    <string name="ai_exec_active_mode_off">KAPALI</string>
+    <string name="ai_exec_acoustic_signature">Akustik imza</string>
+    <string name="ai_exec_learning_pace">Öğrenme hızı</string>
+    <string name="ai_exec_top_affinities">Öne çıkan eğilimler</string>
+    <string name="ai_exec_profile_managed_in_accounts">Hesaplar bölümünden yönetilir</string>
+    <string name="ai_exec_daily_average">Günlük ort.: %1$s</string>
+
+    <!-- From: strings_intelligence_profile.xml -->
+    <string name="intelligence_profile_title">Müzik profilin</string>
+    <string name="intelligence_profile_summary">Öğrenilen parçalar: %1$d</string>
+    <string name="intelligence_profile_private">Yalnızca bu cihazda saklanır</string>
+    <string name="intelligence_personalization">Kişiselleştirme</string>
+    <string name="intelligence_advanced_title">Gelişmiş ayarlar</string>
+    <string name="intelligence_profile_ready">Hazır</string>
+    <string name="intelligence_profile_albums">Tercih edilen albümler</string>
+    <string name="intelligence_profile_updated">Son güncelleme</string>
+    <string name="intelligence_autoplay_title">AutoPlay</string>
+    <string name="intelligence_library_order">Akıllı kitaplık sıralaması</string>
+    <string name="intelligence_library_order_description">Yerel parçaları zevkine göre gösterir. Çalma sırası değişmez.</string>
+
+    <!-- From: strings_intelligence_studio.xml -->
+    <string name="intelligence_studio_listening_profile">Dinleme profili</string>
+    <string name="intelligence_studio_engine">Motor ve ayarlar</string>
+    <string name="intelligence_studio_engine_status">Motor durumu</string>
+    <string name="intelligence_studio_learning_signals">Öğrenme sinyalleri</string>
+    <string name="intelligence_studio_listening_activity">Dinleme etkinliği</string>
+    <string name="intelligence_studio_activity_summary">%1$d parça · %2$d sanatçı · %3$d oynatma</string>
+    <string name="intelligence_studio_engine_disabled">Model cihazınızda doğrulanana kadar kişiselleştirme kapalı kalır.</string>
+    <string name="intelligence_studio_playback">Oynatma araçları</string>
+    <string name="intelligence_model_card_title">Beta ses modeli</string>
+    <string name="intelligence_model_card_description">İmzalı ses kodlayıcısını indirir. Otomatik olarak etkinleştirilmez.</string>
+    <string name="intelligence_model_metered_title">Bu bağlantıyla indirilsin mi?</string>
+    <string name="intelligence_model_metered_body">Bu bağlantı mobil veri kullanabilir. Beta model yaklaşık 38 MB boyutunda. Wi-Fi bekleyin veya bu bağlantıyla devam edin.</string>
+    <string name="intelligence_model_download_progress">İndiriliyor · %1$d%%</string>
+    <string name="intelligence_model_download_queued">Wi-Fi veya internet bağlantısı bekleniyor</string>
+    <string name="intelligence_model_download_verify">Model doğrulanıyor</string>
+    <string name="intelligence_model_failed_network">Sunucuya ulaşılamadı. Bağlantıyı kontrol edip tekrar deneyin.</string>
+    <string name="intelligence_model_failed_security">Katalog veya dosya doğrulanamadı. Hiçbir şey yüklenmedi.</string>
+    <string name="intelligence_model_failed_storage">Yer açın ve indirmeyi yeniden deneyin.</string>
+    <string name="intelligence_model_failed_empty">Bu uygulamayla uyumlu bir beta model yok.</string>
+    <string name="intelligence_model_failed_generic">İndirme başarısız. Tekrar deneyin.</string>
+
+    <!-- From: strings_intelligence_studio_v2.xml -->
+    <string name="intelligence_v2_profile">Profil</string>
+    <string name="intelligence_v2_model">Model</string>
+    <string name="intelligence_v2_remembered">Hatırlanan parçalar</string>
+    <string name="intelligence_v2_acoustic">Akustik özellikli parçalar</string>
+    <string name="intelligence_v2_examples">Eğitim örnekleri</string>
+    <string name="intelligence_v2_home_runs">Ana sayfa çalıştırmaları</string>
+    <string name="intelligence_v2_autoplay_runs">AutoPlay çalıştırmaları</string>
+    <string name="intelligence_v2_description">Dinleme alışkanlıklarından öğrenen müzik zekâsı.</string>
+    <string name="intelligence_v2_coverage">Akustik kapsam</string>
+    <string name="intelligence_v2_coverage_note">Akustik özellikleri kaydedilen hatırlanmış parçaların oranı; model doğruluğu değildir.</string>
+
+    <!-- From: strings_intelligence_threads.xml -->
+    <string name="ai_exec_threads_section">İşlem iş parçacıkları</string>
+    <string name="ai_exec_threads_title">İş parçacığı kontrolü</string>
+    <string name="ai_exec_threads_counter_short">%1$d/%2$d iş parçacığı</string>
+    <string name="ai_exec_threads_mode_low">Düşük (3)</string>
+    <string name="ai_exec_threads_mode_balanced">Dengeli</string>
+    <string name="ai_exec_threads_mode_max">Maks (5)</string>
+    <string name="ai_exec_threads_desc_low">Aurelis Intelligence ve AutoMix arasında paylaşılan en fazla 3 iş parçacığı.</string>
+    <string name="ai_exec_threads_desc_balanced">Telefonun yüküne göre 3 ile 5 iş parçacığı arasında otomatik ayarlar.</string>
+    <string name="ai_exec_threads_desc_max">5 iş parçacığı: 2 AutoMix\'e ayrılmış (analiz bitince kapanır) ve 3 Aurelis Intelligence için.</string>
+    <string name="ai_exec_threads_overload_note">Yüksek cihaz yükü veya ısınma nedeniyle geçici olarak hafifçe düşürüldü.</string>
+    <string name="ai_exec_threads_pool_ai">Aurelis AI: %1$d/%2$d</string>
+    <string name="ai_exec_threads_pool_automix_active">AutoMix: %1$d/%2$d</string>
+    <string name="ai_exec_threads_pool_automix_idle">AutoMix: boşta (0/%1$d)</string>
+
+    <!-- From: strings_local_home.xml -->
+    <string name="local_home_recent_additions">Son eklenenler</string>
+
+    <!-- From: strings_onboarding_enhanced.xml -->
+    <string name="onboarding_photo_optional_subtitle">İsteğe bağlı · Yalnızca bu cihazda saklanır</string>
+    <string name="onboarding_name_clear">Adı temizle</string>
+    <string name="onboarding_connect_sync_eyebrow">YouTube Music hesabınızla</string>
+    <string name="onboarding_connect_sync_prefix">Eşitle: </string>
+    <string name="onboarding_connect_sync_albums">kayıtlı albümleriniz</string>
+    <string name="onboarding_connect_sync_likes">beğendiğiniz şarkılar</string>
+    <string name="onboarding_connect_sync_playlists">YouTube Music çalma listeleriniz</string>
+    <string name="onboarding_connect_sync_history">geçmişiniz ve önerileriniz</string>
+    <string name="onboarding_connect_sync_artists">sanatçılarınız ve abonelikleriniz</string>
+    <string name="onboarding_connect_sync_static">Albümlerinizi, beğenilerinizi, çalma listelerinizi ve geçmişinizi eşitleyin.</string>
+    <string name="onboarding_privacy_notice_line1">Aurelis, TLS şifreli rastgele kimliklerle teknik tanılama ve toplu kullanım verisi gönderebilir.</string>
+    <string name="onboarding_privacy_notice_line2">Şarkı, arama, geçmiş veya kimlik bilgisi asla gönderilmez · Ayarlar › Verileriniz</string>
+
+    <!-- From: strings_performance_dialog.xml -->
+    <string name="high_performance_badge_hz">%1$d Hz\'e kadar</string>
+    <string name="high_performance_chip_smooth">Tam bulanıklık ve akıcılık</string>
+    <string name="high_performance_chip_battery">Daha fazla pil kullanımı</string>
+
+    <!-- From: strings_playlist_files.xml -->
+    <string name="playlist_file_import_action">M3U/M3U8 içe aktar</string>
+    <string name="playlist_file_export_action">M3U8 dışa aktar</string>
+    <string name="playlist_file_export_dialog_title">Yerel çalma listesini dışa aktar</string>
+    <string name="playlist_file_import_dialog_title">%1$s içe aktarılsın mı?</string>
+    <string name="playlist_file_found_tracks">Bulunan: %1$d yerel parça</string>
+    <string name="playlist_file_preview_summary">Eksik: %1$d · Belirsiz: %2$d · Yinelenen: %3$d</string>
+    <string name="playlist_file_preview_note">Eksik veya belirsiz parçalar eklenmez. Hiçbir dosya silinmez.</string>
+    <string name="playlist_file_import_confirm">%1$d parçayı içe aktar</string>
+    <string name="playlist_file_imported_notice">%2$s listesine %1$d parça içe aktarıldı</string>
+    <string name="playlist_file_exported_notice">%1$d parça dışa aktarıldı.</string>
+    <string name="playlist_file_import_error">Çalma listesi içe aktarılamadı: %1$s</string>
+    <string name="playlist_file_export_error">Çalma listesi dışa aktarılamadı: %1$s</string>
+    <string name="playlist_file_invalid_file">geçersiz dosya</string>
+    <string name="playlist_file_write_failed">yazma başarısız</string>
+    <string name="playlist_file_ok">Tamam</string>
+
+    <!-- From: strings_replay_phase2.xml -->
+    <string name="days_hours_short">%1$dg %2$ds</string>
+    <string name="days_short">%1$dg</string>
+    <string name="replay_equiv_hours_minutes">%1$d sa %2$d dk eşdeğer</string>
+    <string name="replay_equiv_hours">%1$d sa eşdeğer</string>
+    <string name="replay_equiv_one_day_hours">1 gün ve %1$d sa eşdeğer</string>
+    <string name="replay_equiv_one_day">1 güne eşdeğer</string>
+    <string name="replay_equiv_days_hours">%1$d gün ve %2$d sa eşdeğer</string>
+    <string name="replay_equiv_days">%1$d güne eşdeğer</string>
+    <string name="replay_equiv_one_month_days">1 ay ve %1$d güne eşdeğer</string>
+    <string name="replay_equiv_one_month">1 aya eşdeğer</string>
+    <string name="replay_equiv_months_days">%1$d ay ve %2$d güne eşdeğer</string>
+    <string name="replay_equiv_months">%1$d aya eşdeğer</string>
+    <string name="replay_top_artist_period_kicker">1 Numaralı Sanatçı</string>
+    <string name="replay_period_share_pct">Dinlemenizin %%%1$d\'i</string>
+    <string name="compact_replay_strip_duration">%1$s · %2$d sanatçı</string>
+
+    <!-- From: strings_search_phase3.xml -->
+    <string name="compact_search_local_recent">Kitaplığındaki son aramalar</string>
+    <string name="compact_search_local_ai_picks">Yerel YZ önerileri</string>
+    <string name="compact_search_local_moods">Yerel ruh halleri</string>
+    <string name="compact_search_local_songs">Kitaplıktaki şarkılar</string>
+    <string name="compact_search_local_artists">Kitaplıktaki sanatçılar</string>
+    <string name="compact_search_local_albums">Kitaplıktaki albümler</string>
+
+    <!-- From: strings_settings_palette.xml -->
+    <string name="smart_mix_title">AutoMix</string>
+
+    <!-- From: studio_aip.xml -->
+    <string name="studio_aip_parameters">Paket parametreleri</string>
+    <string name="studio_aip_experts">%1$d doğrulanmış bileşen</string>
+    <string name="studio_aip_bundle_integrity">Birlikte gelen arşivin bütünlüğü</string>
+    <string name="studio_aip_extraction">Özel depolama alanına çıkarma</string>
+    <string name="studio_aip_recovered">Önceki doğrulanmış kurulum geri yüklendi</string>
+    <string name="studio_aip_onnx_session">ONNX oturumu</string>
+    <string name="studio_aip_activation">Etkinleştirme</string>
+
+    <!-- From: studio_automix.xml -->
+    <string name="studio_mix_phase">Faz düzeltme</string>
+    <string name="studio_mix_vocal_overlap">Vokal örtüşmesi</string>
+    <string name="studio_mix_learned_fader">Öğrenilmiş geçiş eğrisi</string>
+
+    <!-- From: studio_autoplay.xml -->
+    <string name="studio_autoplay_local_discovery">Yerel müzik keşfi</string>
+    <string name="studio_autoplay_familiar">Tanıdık</string>
+    <string name="studio_autoplay_balanced">Dengeli</string>
+    <string name="studio_autoplay_explore">Keşfet</string>
+    <string name="studio_autoplay_same_artist">Aynı sanatçı</string>
+    <string name="studio_autoplay_played_before">Daha önce çalındı</string>
+    <string name="studio_autoplay_similarity">Akustik benzerlik %1$s</string>
+
+    <!-- From: studio_live_resources.xml -->
+    <string name="studio_resources">Canlı kaynaklar</string>
+    <string name="studio_reserved_slots">Ayrılmış ortak hesaplama yuvaları</string>
+    <string name="studio_process_cpu" formatted="false">Uygulama CPU (bir çekirdek = %100)</string>
+    <string name="studio_process_ram">Uygulama RAM (PSS)</string>
+    <string name="studio_resource_note">CPU ve RAM yalnızca yapay zekânın değil tüm uygulamanın değeridir. Yuvalar yerel öğrenme ve ses analizini içerir. 3 saniyede bir güncellenir.</string>
+    <string name="studio_mix_idle">Etkin miks yok</string>
+
+    <!-- From: studio_memory.xml -->
+    <string name="studio_memory_explore">Anıları keşfet</string>
+    <string name="studio_memory_examples">Olumlu %1$d · Olumsuz %2$d</string>
+    <string name="studio_memory_hours">Saate göre dinleme</string>
+    <string name="studio_memory_personal">Kişisel bilgiler</string>
+    <string name="studio_memory_age_optional">Yaş (isteğe bağlı)</string>
+    <string name="studio_memory_gender_optional">Cinsiyet (isteğe bağlı)</string>
+    <string name="studio_memory_era">Müzikal yaş</string>
+    <string name="studio_memory_era_estimate">%1$d yıl · Ortanca çıkış yılı %2$d · Verisi olan %3$d parça</string>
+
+    <!-- From: studio_mix_model.xml -->
+    <string name="studio_mix_live">Canlı miks</string>
+    <string name="studio_mix_preview">Planlanan önizleme</string>
+    <string name="studio_mix_history">Son beş tamamlanmış miks · bu oturum</string>
+    <string name="studio_mix_standard">Standart geçiş</string>
+    <string name="studio_model_integrity">Dosya bütünlüğü</string>
+    <string name="studio_model_technical">Teknik ayrıntılar</string>
+    <string name="studio_pause_memory">Sinir ağı öğrenmesi sınırlı: düşük bellek.</string>
+    <string name="studio_pause_battery">Sinir ağı öğrenmesi sınırlı: pil tasarrufu.</string>
+    <string name="studio_pause_thermal">Sinir ağı öğrenmesi sınırlı: yüksek sıcaklık.</string>
+    <string name="studio_model_conditions">Cihaz yerel öğrenmeye izin verir; etkinlik mevcut sinyallere bağlıdır.</string>
+    <string name="studio_model_capabilities">Yetenekler</string>
+    <string name="studio_model_capabilities_note">Yerel tercihler önerileri yönlendirir. Dahil edilen kodlayıcı uyarlanabilir öğrenmeden ayrıdır.</string>
+
+    <!-- From: studio_model.xml -->
+    <string name="studio_model_parameters">Kodlayıcı parametreleri</string>
+    <string name="studio_model_metrics">RAM, çıkarım gecikmesi ve iş parçacıkları</string>
+
+    <!-- From: studio_panel.xml -->
+    <string name="studio_panel_tastes">Müzik zevkin</string>
+    <string name="studio_panel_review_tastes">Müzik zevkini gözden geçir</string>
+    <string name="studio_panel_open_replay">Replay’i aç</string>
+    <string name="studio_panel_empty_tastes">Müzik dinledikçe zevklerin burada görünecek.</string>
+    <string name="studio_panel_active">Kişiselleştirme açık</string>
+    <string name="studio_panel_paused">Kişiselleştirme duraklatıldı</string>
+    <string name="studio_panel_save_failed">Müzik zevkin kaydedilemedi</string>
+    <string name="studio_panel_intro">Müzik önerilerini kişiselleştir ve şarkılar arasında ne olacağını seç.</string>
+    <string name="studio_panel_view_activity">Etkinliği görüntüle</string>
+    <string name="studio_panel_preferences">Tercihleri değiştir</string>
+    <string name="studio_panel_upcoming">Sıradaki şarkılar</string>
+    <string name="studio_panel_view_upcoming">Sıradaki şarkıları gör</string>
+    <string name="studio_panel_no_upcoming">Henüz otomatik olarak şarkı eklenmedi.</string>
+    <string name="studio_panel_next_song">Sırada: %1$s</string>
+    <string name="studio_panel_mixes">Son miksler</string>
+    <string name="studio_panel_view_mixes">Son miksleri gör</string>
+    <string name="studio_panel_no_mixes">Bu oturumda henüz tamamlanan miks yok.</string>
+    <string name="studio_panel_mix_pair">%1$s ile %2$s mikslenerek birleştirildi</string>
+    <string name="studio_panel_home">Ana sayfayı kişiselleştir</string>
+    <string name="studio_panel_library">Yerel şarkıları zevkine göre sırala</string>
+    <string name="studio_panel_online">Çevrimiçi keşfi kişiselleştir</string>
+    <string name="studio_panel_online_note">Çevrimiçi müzik önerileri ve arama sonuçları için zevklerini kullan.</string>
+    <string name="studio_panel_playback">Oynatma</string>
+    <string name="studio_panel_continue">Oynatmaya devam et</string>
+    <string name="studio_panel_queue_tastes">Zevklerimi kullan</string>
+    <string name="studio_panel_queue_note">Yerel müzik çalarken benzer sanatçılar ve albümler önerir.</string>
+    <string name="studio_panel_mix">Şarkıları miksle</string>
+    <string name="studio_panel_clear">Kaydedilen zevkleri sil</string>
+    <string name="studio_panel_clear_confirm">Aurelis’in bu cihazda öğrendiği müzik zevkleri silinsin mi? Müziklerin, favorilerin ve dinleme geçmişin korunacak.</string>
+    <string name="studio_panel_cleared">Kaydedilen zevkler silindi</string>
+    <string name="studio_panel_clear_failed">Kaydedilen zevklerin silinemedi</string>
+    <string name="studio_panel_session">Bu oturumda kişiselleştirildi</string>
+    <string name="studio_panel_animations">Panel animasyonları</string>
+
+    <!-- From: studio_profile_autoplay.xml -->
+    <string name="studio_memory_skipped">Atlananlar</string>
+    <string name="studio_memory_most_played">En çok dinlenenler</string>
+    <string name="studio_memory_counts">Dinleme: %1$d · Atlama: %2$d</string>
+    <string name="studio_forget">Bunu unut</string>
+    <string name="studio_forget_artist">Sanatçıyı unut</string>
+    <string name="studio_forget_album">Albümü unut</string>
+    <string name="studio_forget_confirm">%1$d şarkı yalnızca yapay zekâ belleğinden silinsin mi?</string>
+    <string name="studio_edit_failed">Düzenleme tamamlanamadı. Bellek değişmiş olabilir.</string>
+    <string name="studio_personal_note">Yaş ve cinsiyet isteğe bağlıdır, yerel profilde saklanır ve zevkleri çıkarmak için kullanılmaz. Boş bırakabilirsin.</string>
+    <string name="studio_profile_period">Dönem</string>
+    <string name="studio_discovery_familiar_note">Tanıdık şarkıları önceliklendirir.</string>
+    <string name="studio_discovery_balanced_note">Tanıdıklık ve çeşitliliği dengeler.</string>
+    <string name="studio_discovery_explore_note">Çeşitliliği ve keşfi önceliklendirir.</string>
+    <string name="studio_more_like">Bunun gibi daha fazla</string>
+    <string name="studio_less_like">Bunun gibi daha az</string>
+    <string name="studio_feedback_note">Geri bildirim gelecekteki yerel önerileri etkiler, mevcut sırayı değil.</string>
+
+    <!-- From: studio_refinement.xml -->
+    <string name="studio_refine_overview">Özet</string>
+    <string name="studio_refine_control">Kontrol</string>
+    <string name="studio_refine_analyzed">Akustik analizi olan parçalar</string>
+    <string name="studio_refine_processing">İşleniyor…</string>
+    <string name="studio_refine_ready">Hazır</string>
+    <string name="studio_refine_verified">Doğrulandı</string>
+    <string name="studio_refine_mix_decisions">AutoMix kararları</string>
+    <string name="studio_refine_process_scope">Uygulama açıldığından beri</string>
+    <string name="studio_refine_recommendations">Öneriler</string>
+    <string name="studio_refine_in_use">Kullanımda</string>
+    <string name="studio_refine_found">Bulundu</string>
+    <string name="studio_refine_no_result">Sonuç yok</string>
+    <string name="studio_refine_acoustic_ranking">Akustik sıralama</string>
+    <string name="studio_refine_activity_scope">Bu cihazda kaydedilen modül sonuçları.</string>
+    <string name="studio_refine_ai_ram">YZ belleği (RAM)</string>
+    <string name="studio_refine_fusion_duration">Fusion Core işlem süresi</string>
+    <string name="studio_refine_last_inference">Son çıkarım</string>
+    <string name="studio_refine_local_learning">Yerel öğrenme</string>
+    <string name="studio_refine_module_experience">Modül deneyimi</string>
+    <string name="studio_refine_package_size">Model boyutu</string>
+    <string name="studio_refine_precision">Sayısal hassasiyet</string>
+    <string name="studio_refine_preferences">Tercihlerin</string>
+    <string name="studio_refine_pretrained">Önceden eğitilmiş bilgi</string>
+    <string name="studio_refine_process_threads">Uygulama iş parçacıkları</string>
+    <string name="studio_refine_ranker">Akustik sıralama modeli</string>
+    <string name="studio_refine_ranker_latency">Sıralama modelinin çıkarım gecikmesi</string>
+    <string name="studio_refine_transition">%1$s → %2$s</string>
+    <string name="studio_refine_slots">%1$s / %2$s</string>
+    <string name="studio_refine_milliseconds">%1$s ms</string>
+    <string name="studio_refine_fallback">Yedek yöntem kullanıldı</string>
+    <string name="studio_refine_preferences_detail">Parçalar için açıkça belirttiğin beğeni ve beğenmeme işaretleri.</string>
+    <string name="studio_refine_acoustic_duration">Akustik analiz süresi</string>
+    <string name="studio_refine_neural_decision">Sinir ağı çıkarımı</string>
+    <string name="studio_refine_conventional">Geleneksel kurallar</string>
+
+    <!-- From: studio_v2.xml -->
+    <string name="studio_v2_aurelis_status">Aurelis durumu</string>
+    <string name="studio_v2_intelligence_in_action">Zekâ iş başında</string>
+    <string name="studio_v2_recommendations">Öneriler</string>
+    <string name="studio_v2_recorded_mixes">Kaydedilen miksler</string>
+    <string name="studio_v2_learned_songs">Öğrenilen şarkılar</string>
+    <string name="studio_v2_learning_actions">Öğrenme işlemleri</string>
+    <string name="studio_v2_session_activity_and_saved_learning">Oturum etkinliği ve kaydedilen öğrenme</string>
+    <string name="studio_v2_up_next">Sıradaki</string>
+    <string name="studio_v2_view_queue">Kuyruğu görüntüle</string>
+    <string name="studio_v2_intelligent_actions_session">Akıllı işlemler · oturum</string>
+    <string name="studio_v2_recorded_recommendation_activity">Kaydedilen öneri etkinliği</string>
+    <string name="studio_v2_transition_completed">Geçiş tamamlandı</string>
+    <string name="studio_v2_mix_summary">Miks özeti</string>
+    <string name="studio_v2_learning">Öğrenme</string>
+    <string name="studio_v2_recent_activity">Son etkinlik</string>
+    <string name="studio_v2_lyrics_found">Şarkı sözleri bulundu</string>
+    <string name="studio_v2_not_specified">Belirtilmedi</string>
+    <string name="studio_v2_male">Erkek</string>
+    <string name="studio_v2_female">Kadın</string>
+    <string name="studio_v2_other">Diğer</string>
+    <string name="studio_v2_prefer_not_to_say">Belirtmek istemiyorum</string>
+    <string name="studio_v2_user">Kullanıcı</string>
+    <string name="studio_v2_your_personalized_music_profile">Kişiselleştirilmiş müzik profilin</string>
+    <string name="studio_v2_edit_profile">Profili düzenle</string>
+    <string name="studio_v2_gender_optional">Cinsiyet (isteğe bağlı)</string>
+    <string name="studio_v2_preferences">Tercihler</string>
+    <string name="studio_v2_what_aurelis_knows_about_you">Aurelis senin hakkında neler biliyor</string>
+    <string name="studio_v2_favorite_genre">Favori müzik türü</string>
+    <string name="studio_v2_preferred_artist">Tercih edilen sanatçı</string>
+    <string name="studio_v2_usual_listening_hour">Alışılmış dinleme saati</string>
+    <string name="studio_v2_listening_time">Dinleme süresi</string>
+    <string name="studio_v2_recorded_plays">Kaydedilen dinlemeler</string>
+    <string name="studio_v2_your_music_memories">Müzik anıların</string>
+    <string name="studio_v2_memories">Anılar</string>
+    <string name="studio_v2_your_no_1_artist">1 NUMARALI SANATÇIN</string>
+    <string name="studio_v2_plays">dinleme</string>
+    <string name="studio_v2_view_all_artists">Tüm sanatçıları gör</string>
+    <string name="studio_v2_learned_preference">Öğrenilen tercih</string>
+    <string name="studio_v2_your_music_genres">Müzik türlerin</string>
+    <string name="studio_v2_personalization">Kişiselleştirme</string>
+    <string name="studio_v2_privacy">Gizlilik</string>
+    <string name="studio_v2_your_data">Verilerin</string>
+    <string name="studio_v2_your_music_profile_stays_on_this_device">Müzik profilin bu cihazda kalır.</string>
+    <string name="studio_v2_next_in_queue">KUYRUKTA SIRADAKİ</string>
+    <string name="studio_v2_plays_2">dinleme</string>
+    <string name="studio_v2_live_resources">Canlı kaynaklar</string>
+    <string name="studio_v2_processor">İşlemci</string>
+    <string name="studio_v2_last_60_s">Son 60 sn</string>
+    <string name="studio_v2_ram">RAM</string>
+    <string name="studio_v2_aurelis_music_process_usage_exclusive_per_model_usage_is_unavaila">Aurelis Music işlem kaynakları; modele özel ölçüm mevcut değil.</string>
+    <string name="studio_v2_intelligence_models">Zekâ modelleri</string>
+    <string name="studio_v2_uses">kullanım</string>
+    <string name="studio_v2_inferences_this_session_asi_remains_experimental">Bu oturumdaki çıkarımlar. ASI hâlâ deneysel.</string>
+    <string name="studio_v2_hide_statistics">İstatistikleri gizle</string>
+    <string name="studio_v2_view_full_statistics">Tüm istatistikleri gör</string>
+    <string name="studio_v2_peak_sampled_ram">Ölçülen en yüksek RAM</string>
+    <string name="studio_v2_session_actions">Oturum işlemleri</string>
+    <string name="studio_v2_no_model_parameters_files_or_internal_data_are_shown">Model parametreleri, dosyalar veya dahili veriler gösterilmez.</string>
+    <string name="studio_v3_play_count">Çalma sayısı: %1$s</string>
 </resources>

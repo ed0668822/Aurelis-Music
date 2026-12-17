@@ -1783,4 +1783,732 @@
     <string name="replay_share_video_action">שיתוף וידאו</string>
     <string name="listen_together_standby_badge">בהמתנה · צרו חדר כדי להתחבר</string>
     <string name="listen_together_live_synced">שידור חי · מסונכרן</string>
+
+    <!-- From: ai_panel.xml -->
+    <string name="ai_panel_status_active">ה-AI פעיל</string>
+    <string name="ai_panel_status_paused">ה-AI מושהה</string>
+    <string name="ai_panel_status_attention">נדרשת תשומת לב</string>
+    <string name="ai_panel_sub_active">לומד ממה שאתה מאזין לו</string>
+    <string name="ai_panel_sub_paused">הפעל כדי לקבל מוזיקה מותאמת אישית</string>
+    <string name="ai_panel_sub_attention">משהו דורש בדיקה. הקש על מונה למטה.</string>
+    <string name="ai_panel_health_title">מצב ה-AI</string>
+    <string name="ai_panel_health_ok">הצליח</string>
+    <string name="ai_panel_health_review">לבדיקה</string>
+    <string name="ai_panel_health_fail">נכשל</string>
+    <string name="ai_panel_monitor_title">מעבד וזיכרון RAM</string>
+    <string name="ai_panel_monitor_note">Aurelis בלבד, נמדד בזמן שמסך זה פתוח.</string>
+    <string name="ai_panel_how_title">איך זה עובד</string>
+    <string name="ai_panel_step_listen">מאזין</string>
+    <string name="ai_panel_step_learn">לומד</string>
+    <string name="ai_panel_step_decide">מחליט</string>
+    <string name="ai_panel_step_recommend">ממליץ</string>
+    <string name="ai_panel_engine_model">משתמש במודל במכשיר</string>
+    <string name="ai_panel_engine_rules">משתמש בכללים מקומיים פשוטים</string>
+    <string name="ai_panel_engine_waiting">ממתין לרגע מתאים</string>
+    <string name="ai_panel_where_title">איפה זה עוזר</string>
+    <string name="ai_panel_filter_all">הכול</string>
+    <string name="ai_panel_empty_activity">אין עדיין פעילות. האזן למוזיקה וה-AI יתחיל ללמוד.</string>
+    <string name="ai_panel_tech_title">פרטים טכניים</string>
+    <string name="ai_panel_group_where">איפה מתבצעת התאמה אישית</string>
+    <string name="ai_panel_mode_row">מצב</string>
+    <string name="ai_panel_paused_note">ה-AI מושהה. הפעל אותו מלשונית הסקירה.</string>
+    <string name="ai_panel_ev_home">הומלצו %1$d שירים למסך הבית</string>
+    <string name="ai_panel_ev_autoplay">AutoPlay בחר %1$d שירים</string>
+    <string name="ai_panel_ev_mix">AutoMix מיזג שני שירים</string>
+    <string name="ai_panel_ev_model_failed">מודל ה-AI לא הצליח לפעול</string>
+    <string name="ai_panel_ev_model_failed_hint">פתח שוב את המסך הזה כדי לבדוק מחדש.</string>
+    <string name="ai_panel_ev_model_unverified">מודל ה-AI עדיין לא מאומת</string>
+    <string name="ai_panel_ev_model_unverified_hint">בינתיים Aurelis משתמש בכללים פשוטים.</string>
+    <string name="ai_panel_ev_storage">לא ניתן היה לשמור את הנתונים שנלמדו</string>
+    <string name="ai_panel_ev_storage_hint">אם זה ממשיך לקרות, נקה את הנתונים שנלמדו בהגדרות.</string>
+    <string name="ai_panel_ev_slow">%1$s איטי</string>
+    <string name="ai_panel_ev_slow_hint">זמן תגובה ממוצע: %1$d ms</string>
+    <string name="ai_panel_ev_failing">%1$s נכשל לעיתים קרובות</string>
+    <string name="ai_panel_ev_failing_hint">%1$d מתוך %2$d ניסיונות הצליחו</string>
+    <string name="ai_panel_ev_buffering">המוזיקה נעצרה לטעינה %1$d פעמים</string>
+    <string name="ai_panel_ev_buffering_hint">בדוק את החיבור שלך.</string>
+    <string name="ai_panel_ev_errors">%1$d שגיאות ניגון</string>
+    <string name="ai_panel_ev_errors_hint">בהפעלה זו.</string>
+    <string name="ai_panel_arm32_only_64bit_badge">64-ביט בלבד</string>
+    <string name="ai_panel_arm32_only_64bit_title">זמין בגרסת 64-ביט בלבד</string>
+    <string name="ai_panel_arm32_only_64bit_body">הבינה המלאכותית של Aurelis Intelligence מושבתת בגרסת 32-ביט (armeabi-v7a). AutoMix ו-AutoPlay כללי נשארים פעילים ללא בינה מלאכותית.</string>
+    <string name="ai_panel_general_autoplay_title">AutoPlay כללי</string>
+    <string name="ai_panel_general_autoplay_subtitle">המשך להשמיע שירים דומים כשהתור מסתיים, ללא בינה מלאכותית.</string>
+    <string name="ai_panel_res_section">שימוש במשאבים</string>
+    <string name="ai_panel_res_live">LIVE</string>
+    <string name="ai_panel_res_cpu_usage">שימוש ב-CPU</string>
+    <string name="ai_panel_res_active_cores">ליבות פעילות: %1$d</string>
+    <string name="ai_panel_res_ram_limit">מגבלה: 2 GB (%1$d%%)</string>
+    <string name="ai_panel_res_active_modules">%1$d מודולים פעילים</string>
+    <string name="ai_panel_res_col_module">מודול</string>
+    <string name="ai_panel_res_col_mem">זיכרון</string>
+
+    <!-- From: connection_diagnostics.xml -->
+    <string name="connection_diagnostics_title">אבחון חיבורים</string>
+    <string name="connection_diagnostics_hint">בדיקות ידניות ומקומיות. בדיקת Render עשויה להעיר את השרת.</string>
+    <string name="connection_diagnostics_primary">בדיקת Cloudflare</string>
+    <string name="connection_diagnostics_backup">בדיקת Render</string>
+    <string name="connection_diagnostics_checking">בודק…</string>
+    <string name="connection_diagnostics_ok">נגיש</string>
+    <string name="connection_diagnostics_http">שגיאת HTTP</string>
+    <string name="connection_diagnostics_invalid">תגובה לא צפויה</string>
+    <string name="connection_diagnostics_unknown">לא אומת</string>
+    <string name="connection_diagnostics_result">%1$s · %2$d ms · HTTP %3$s</string>
+    <string name="connection_diagnostics_offline">אין חיבור לאינטרנט</string>
+    <string name="connection_diagnostics_servers_active">שרתים פעילים</string>
+    <string name="connection_diagnostics_backup_active">שרת גיבוי פעיל</string>
+    <string name="connection_diagnostics_error">שגיאת חיבור</string>
+    <string name="connection_diagnostics_offline_body">התחבר לאינטרנט כדי לבדוק את מצב השרתים וליצור חדר או להצטרף אליו.</string>
+    <string name="listen_together_activity_set_track">החליף שיר</string>
+    <string name="listen_together_activity_set_queue">עדכן את התור המשותף</string>
+
+    <!-- From: intelligence_studio_home.xml -->
+    <string name="studio_home_first_steps">צעדים ראשונים</string>
+    <string name="studio_home_recent">זיכרונות שעודכנו לאחרונה</string>
+    <string name="studio_home_ranking_pending">אפשר לייבא את מודל הדירוג האקוסטי ממסך הפרטים הטכניים. הצעות מקומיות יכולות להסתמך על פרופיל ההאזנה שלכם.</string>
+    <string name="studio_home_ranking_installed">מודל הדירוג האקוסטי מותקן. הוא יכול לעזור למצוא שירים דומים ככל ש-Aurelis מנתחת את השמע שלהם.</string>
+    <string name="studio_home_title">סטודיו</string>
+    <string name="studio_home_waiting_for_listens">ממתין לפעילות האזנה</string>
+    <string name="studio_home_profile_ready">הפרופיל המקומי מוכן</string>
+    <string name="studio_home_storage_notice">Aurelis לא הצליחה לקרוא או לשמור חלק מהעדפות ההאזנה. אפשר לנהל את הזיכרון המקומי במסך הפרטיות.</string>
+    <string name="studio_home_model_status">זמינות המודל</string>
+    <string name="studio_home_view_model">הצגת המודל</string>
+    <string name="studio_home_build_profile">האזינו למוזיקה ודרגו שירים כדי להתחיל לבנות את הפרופיל המקומי שלכם.</string>
+    <string name="studio_home_recent_evaluations">הערכות אחרונות</string>
+    <string name="studio_home_no_evaluations">אין הערכות בהפעלה הנוכחית</string>
+    <string name="studio_home_counted_tracks">שירים בהערכה הזו: %1$s</string>
+    <string name="studio_home_autoplay_state">התאמה אישית: %1$s</string>
+
+    <!-- From: smart_audio.xml -->
+    <string name="smart_audio_title">שמע חכם</string>
+
+    <!-- From: strings_account_hub.xml -->
+    <string name="account_hub_offline_status">לא מקוון</string>
+    <string name="account_hub_offline_saved_profile">לא מקוון · פרופיל שמור</string>
+    <string name="account_hub_paused_status">מושהה</string>
+    <string name="account_hub_off_status">כבוי</string>
+    <string name="account_hub_now_broadcasting">משדר כעת</string>
+    <string name="account_hub_playback_paused">הניגון מושהה</string>
+    <string name="account_hub_local_only_tag">מכשיר בלבד</string>
+    <string name="account_hub_integrations_header">שירותים מחוברים</string>
+    <string name="account_hub_active_count">%1$d פעילים</string>
+    <string name="account_hub_premium_audio_short">שמע פרימיום</string>
+    <string name="account_hub_coming_soon_header">מושהים ובקרוב</string>
+    <string name="account_hub_advanced_timing">תזמון מתקדם</string>
+
+    <!-- From: strings_asi.xml -->
+    <string name="asi_inactive">לא פעיל — ממתין לאימות</string>
+    <string name="asi_pending_model">המודל העצבי לא אושר או הותקן.</string>
+    <string name="asi_no_measurements">אין נתוני השמעה או משאבים שנמדדו.</string>
+    <string name="asi_providers_count">ספקי ASI שאושרו: %1$d/%2$d</string>
+    <string name="asi_show_details">הצגת פרטים</string>
+    <string name="asi_hide_details">הסתרת פרטים</string>
+
+    <!-- From: strings_asi_diagnostics.xml -->
+    <string name="asi_diagnostics_mode">אבחון מקומי</string>
+    <string name="asi_diagnostics_off">מושבת</string>
+    <string name="asi_diagnostics_on">מעקב אחר הנגן הפעיל</string>
+    <string name="asi_diagnostics_wait">ממתין לנגן</string>
+    <string name="asi_audio_events">אירועי התקדמות שמע: %1$s</string>
+    <string name="asi_buffer_events">אירועי אגירה: %1$s</string>
+    <string name="asi_error_events">שגיאות השמעה: %1$s</string>
+    <string name="asi_session_only">התהליך הנוכחי בלבד; ללא מדדי ספקים או מודל.</string>
+    <string name="asi_reset_events">איפוס מונים</string>
+    <string name="asi_neural_unavailable">ניתוב עצבי ממתין לאישור המודל והספקים.</string>
+    <string name="asi_pilot_capture">פיילוט תצפיות</string>
+    <string name="asi_pilot_export">ייצוא טיוטה מקומית</string>
+    <string name="asi_pilot_clear">מחיקת למידה וטיוטות של ASI</string>
+    <string name="asi_pilot_confirm">למחוק את החוויות והטיוטות של ASI שנשמרו במכשיר הזה?</string>
+    <string name="asi_route_stats_title">ביצועי מסלולי הספקים</string>
+    <string name="asi_route_no_samples">עדיין אין ניסיונות שהושלמו</string>
+    <string name="asi_route_success_rate">ניסיונות מוצלחים: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">ההשהיה היא ממוצע נע מעריכי (EWMA), ולא תחזית מובטחת להפעלה הבאה.</string>
+
+    <!-- From: strings_asi_lab.xml -->
+    <string name="asi_lab_model">מודל FP32 ניסיוני — מועמד מובנה</string>
+    <string name="asi_lab_limit">אומן בסימולציות. בחירת ספקים לא אושרה.</string>
+    <string name="asi_lab_test">בדיקת היסק ONNX מקומי</string>
+    <string name="asi_lab_testing">מתבצעת בדיקה…</string>
+    <string name="asi_lab_passed">בדיקות השלמות וההיסק הצליחו</string>
+    <string name="asi_lab_failed">המודל אינו זמין או שההיסק נכשל</string>
+
+    <!-- From: strings_audio_providers.xml -->
+    <string name="provider_asi_balanced_footer">Aurelis Intelligence מדרג דינמית ספקים פעילים לפי איכות שמע והשהיה, ומדלג אוטומטית על תצוגות מקדימות קצרות מ-30 שניות.</string>
+    <string name="provider_jiosaavn_subtitle">320 kbps AAC · התאמה אוטומטית של Aurelis AI</string>
+    <string name="provider_audius_subtitle">320 kbps MP3 · ממשק Open Audio רשמי</string>
+    <string name="provider_soundcloud_subtitle">Opus ו-AAC · מחלץ מובנה</string>
+    <string name="provider_bandcamp_subtitle">אמנים עצמאיים ורצועות מלאות · מובנה</string>
+    <string name="provider_archive_subtitle">FLAC 16/24-bit · ארכיון Internet Archive רשמי</string>
+    <string name="provider_radio_browser_subtitle">תחנות FLAC ו-Hi-Fi בשידור חי · מדריך רשמי</string>
+    <string name="provider_opensubsonic_setup">אופציונלי · הקש לחיבור Navidrome, Jellyfin או Gonic</string>
+    <string name="provider_opensubsonic_url_description">הזן את כתובת שרת ה-OpenSubsonic או Subsonic עם פרטי התחברות (https://user:password@server.example). נשמר מוצפן במכשיר זה וכבוי כברירת מחדל.</string>
+    <string name="provider_jellyfin_setup">אופציונלי · הקש כדי לחבר את שרת ה-Jellyfin שלך</string>
+    <string name="provider_jellyfin_url_description">הזן את כתובת שרת ה-Jellyfin שלך עם פרטי התחברות (https://user:password@server.example) או מפתח API (https://apikey@server.example). נשמר מוצפן במכשיר זה ומושבת כברירת מחדל עד לחיבור.</string>
+
+    <!-- From: strings_aui2_brain.xml -->
+    <string name="aui2_brain_card_title">מוח AUI 2.0</string>
+    <string name="aui2_brain_models_subtitle">%1$d/%2$d מודלי ONNX מוכנים</string>
+    <string name="aui2_models_count_short">%1$d/%2$d ONNX</string>
+    <string name="aui2_download_badge_pct">%1$d%%</string>
+    <string name="aui2_download_badge_ready">מוכן</string>
+    <string name="aui2_download_badge_error">שגיאה</string>
+    <string name="aui2_download_checking">בודק קטלוג…</string>
+    <string name="aui2_download_verifying">מאמת SHA-256…</string>
+    <string name="aui2_download_verifying_file">מאמת %1$s…</string>
+    <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
+    <string name="aui2_download_in_progress">מוריד מודלים…</string>
+    <string name="aui2_download_pending_note">הורד את מודלי ה-ONNX הנותרים (כולל SmolLM2-135M) להרצת המוח האוטונומי מקומית.</string>
+    <string name="aui2_download_action">הורד מודלים</string>
+    <string name="aui2_download_retry">נסה שוב</string>
+    <string name="aui2_download_err_unconfigured">שרת הורדת המודלים אינו מוגדר</string>
+    <string name="aui2_download_err_network">שגיאת חיבור בעת הורדת המודלים</string>
+    <string name="aui2_download_err_server">שרת המודלים החזיר שגיאה</string>
+    <string name="aui2_download_err_integrity">אימות התקינות של הקובץ נכשל</string>
+    <string name="aui2_download_err_storage">לא ניתן לשמור את קובצי המודלים במכשיר</string>
+    <string name="aui2_download_err_generic">הורדת המודלים נכשלה</string>
+    <string name="aui2_reverify_action">אמת מחדש</string>
+    <string name="aui2_verification_verified_seal">מאומת · מוכן ללא חיבור</string>
+    <string name="aui2_verification_update_pending">מאומת · בדיקת עדכון ממתינה לחיבור</string>
+    <string name="aui2_verification_integrity_failed">בדיקת תקינות קובצי המודל נכשלה</string>
+
+    <!-- From: strings_aui2_download.xml -->
+    <string name="ai_model_cellular_download_title">להוריד מודלים של בינה מלאכותית באמצעות נתונים סלולריים?</string>
+    <string name="ai_model_cellular_download_message">ההורדה הראשונה משתמשת בכ־82 MB (78 MiB). אפשר להוריד עכשיו את המודלים החסרים דרך חיבור זה, המחויב לפי שימוש, או להמתין; Aurelis יוריד אותם אוטומטית כשתהיה זמינה רשת ללא חיוב לפי שימוש.</string>
+    <string name="ai_model_cellular_download_confirm">הורד עכשיו</string>
+    <string name="ai_model_cellular_download_wifi">המתן ל-Wi-Fi</string>
+
+    <!-- From: strings_compact_redesign.xml -->
+    <string name="compact_explore_featured_for_you">מומלץ לטעם שלך · בינה מלאכותית</string>
+    <string name="compact_library_playlists_and_likes">פלייליסטים ולייקים</string>
+    <string name="compact_library_new_short">חדש</string>
+    <string name="compact_library_unified_likes">הלייקים שלך</string>
+    <string name="compact_library_unified_likes_subtitle">מקומי + YT Music</string>
+    <string name="compact_library_your_local_music">המוזיקה המקומית שלך</string>
+    <string name="compact_library_folders">תיקיות</string>
+    <string name="compact_search_ai_recommended">מומלץ על ידי Aurelis AI</string>
+
+    <!-- From: strings_downloads_settings.xml -->
+    <string name="download_liked_songs">הורדת שירים שאהבת</string>
+    <string name="download_liked_songs_subtitle">מוריד את המוזיקה שאהבת וכל שיר שתסמן בלייק מעכשיו</string>
+    <string name="replay_export_fps_30_fixed">30 FPS</string>
+    <string name="replay_export_background_hint">הייצוא מתבצע ברקע — אפשר לסגור את החלון</string>
+    <string name="replay_export_notification_channel">ייצוא סרטוני Replay</string>
+    <string name="replay_export_notification_running">מייצא סרטון Replay ‏(30 FPS)…</string>
+    <string name="replay_export_notification_done">סרטון Replay נשמר בגלריה</string>
+    <string name="replay_export_notification_ready">סרטון Replay מוכן לשיתוף</string>
+    <string name="replay_export_notification_failed">לא ניתן היה לייצא את סרטון Replay</string>
+
+    <!-- From: strings_gdrive_phase4.xml -->
+    <string name="gdrive_backup_title">גיבוי מוצפן ב-Google Drive</string>
+    <string name="gdrive_backup_subtitle">חבר את Google Drive כדי לסנכרן את הגיבוי המוצפן שלך באופן פרטי</string>
+    <string name="gdrive_backup_e2e_badge">הצפנה מקצה לקצה (AES-256-GCM) · תיקיית אפליקציה פרטית</string>
+    <string name="gdrive_backup_not_configured">סנכרון Google Drive אינו מוגדר בגרסה זו. השתמש בייצוא/ייבוא מקומי מוצפן.</string>
+    <string name="gdrive_backup_sync_now">סנכרן ל-Drive עכשיו</string>
+    <string name="gdrive_backup_restore">שחזר מ-Drive</string>
+    <string name="gdrive_backup_restore_subtitle">הורד ואמת את הגיבוי המוצפן האחרון לפני השחזור</string>
+    <string name="gdrive_backup_auto_sync">סנכרון Drive אוטומטי</string>
+    <string name="gdrive_backup_auto_sync_subtitle">גיבוי מוצפן יומי ב-Wi-Fi כשהסוללה אינה חלשה (ביטוי סיסמה מוגן ב-Android Keystore)</string>
+    <string name="gdrive_backup_auto_sync_enabled">סנכרון Drive מוצפן אוטומטי הופעל</string>
+    <string name="gdrive_backup_auto_sync_disabled">סנכרון אוטומטי כובה וביטוי הסיסמה השמור נמחק</string>
+    <string name="gdrive_backup_disconnect">נתק את Google Drive</string>
+    <string name="gdrive_backup_disconnect_subtitle">בטל גישה ל-Drive ומחק אסימונים מקומיים וביטוי סיסמה</string>
+    <string name="gdrive_backup_disconnected">Google Drive נותק</string>
+    <string name="gdrive_backup_last_sync">סונכרן לאחרונה: %1$s · הצפנה מקצה לקצה</string>
+    <string name="gdrive_backup_sync_succeeded">הגיבוי המוצפן סונכרן ל-Drive (%1$s)</string>
+    <string name="gdrive_backup_sync_failed">סנכרון Drive נכשל: %1$s</string>
+    <string name="gdrive_backup_storage_error">אחסון Android Keystore אינו זמין במכשיר זה</string>
+    <string name="gdrive_backup_browser_error">אין דפדפן זמין להתחברות ל-Google Drive</string>
+    <string name="gdrive_backup_auth_failed">לא ניתן להשלים את ההתחברות ל-Google Drive</string>
+    <string name="gdrive_recovery_title">Aurelis Recovery</string>
+    <string name="gdrive_tab_sync">Sync</string>
+    <string name="gdrive_tab_vault">Vault E2EE</string>
+    <string name="gdrive_last_sync_label">Last sync</string>
+    <string name="gdrive_last_sync_never">Never</string>
+    <string name="gdrive_container_detected">Aurelis Recovery container detected on Drive</string>
+    <string name="gdrive_container_detected_size">Aurelis Recovery container · %1$s</string>
+    <string name="gdrive_container_ready">Single encrypted container ready in private Drive folder</string>
+    <string name="gdrive_section_account">GOOGLE ACCOUNT</string>
+    <string name="gdrive_connect_account">Connect Google Drive</string>
+    <string name="gdrive_connected_account">Google Drive connected</string>
+    <string name="gdrive_section_auto_sync">AUTO SYNC</string>
+    <string name="gdrive_cadence_off">Off</string>
+    <string name="gdrive_cadence_daily">Daily</string>
+    <string name="gdrive_cadence_weekly">Weekly</string>
+    <string name="gdrive_cadence_monthly">Monthly</string>
+    <string name="gdrive_auto_sync_footer">Updates your single encrypted Aurelis Recovery container in the background while battery is not low.</string>
+    <string name="gdrive_mobile_data_title">Sync over mobile data</string>
+    <string name="gdrive_mobile_data_subtitle">When off, automatic syncs wait for Wi-Fi</string>
+    <string name="gdrive_section_restore">RESTORE &amp; LOCAL EXPORT</string>
+    <string name="gdrive_connect_first_hint">Connect a Google account first</string>
+    <string name="gdrive_local_export_title">Export encrypted local copy</string>
+    <string name="gdrive_local_export_subtitle">Save an AURLBAK1 container directly on this device</string>
+    <string name="gdrive_privacy_footer">Stored in your private Drive app folder with zero readable metadata. Only your passphrase or device biometrics can decrypt it.</string>
+    <string name="gdrive_section_vault_security">ENCRYPTION &amp; ACCESS</string>
+    <string name="gdrive_vault_passphrase_title">Vault passphrase</string>
+    <string name="gdrive_vault_passphrase_set">Protected in Android Keystore (8–128 characters)</string>
+    <string name="gdrive_vault_passphrase_unset">Set an 8–128 character passphrase (supports Google &amp; Proton Pass)</string>
+    <string name="gdrive_vault_passphrase_hint">Use 8 to 128 characters. Compatible with Google Password Manager and Proton Pass autofill.</string>
+    <string name="gdrive_biometric_title">Biometric &amp; passkey unlock</string>
+    <string name="gdrive_biometric_subtitle">Use fingerprint, face, or screen lock to unlock vault restores</string>
+    <string name="gdrive_biometric_prompt_title">Unlock Aurelis Recovery</string>
+    <string name="gdrive_biometric_prompt_subtitle">Verify your identity to access your encrypted vault</string>
+    <string name="gdrive_section_included_data">DATA INCLUDED IN VAULT</string>
+    <string name="gdrive_included_data_footer">Replay summaries rebuild automatically from listening history and minutes. On-device AI model binaries are never uploaded.</string>
+    <string name="gdrive_scope_history">History &amp; listening minutes</string>
+    <string name="gdrive_scope_history_subtitle">Complete listening timeline used to compute Replay</string>
+    <string name="gdrive_scope_playlists">Playlists &amp; albums</string>
+    <string name="gdrive_scope_playlists_subtitle">Local playlists and synced YouTube Music collections</string>
+    <string name="gdrive_scope_likes">Likes &amp; favorites</string>
+    <string name="gdrive_scope_likes_subtitle">Saved favorite songs across your library</string>
+    <string name="gdrive_scope_settings">App settings</string>
+    <string name="gdrive_scope_settings_subtitle">Audio, appearance, and playback preferences</string>
+    <string name="gdrive_scope_intelligence">Aurelis Intelligence profile</string>
+    <string name="gdrive_scope_intelligence_subtitle">Compact taste weights only (excludes ONNX models)</string>
+    <string name="gdrive_section_cloud_manage">CLOUD CONTAINER</string>
+    <string name="gdrive_delete_cloud_title">Delete cloud backup</string>
+    <string name="gdrive_delete_cloud_subtitle">Removes the Aurelis Recovery container from Drive; keeps local data intact</string>
+    <string name="gdrive_delete_cloud_confirm">Delete your encrypted Aurelis Recovery container from Google Drive? Your local listening history, playlists, and settings on this device will not be affected.</string>
+    <string name="gdrive_delete_cloud_done">Cloud backup deleted from Google Drive</string>
+    <string name="backup_recovery_title">Backup &amp; Recovery</string>
+    <string name="backup_recovery_subtitle">Export to a file or sync to Google Drive, always encrypted</string>
+    <string name="gdrive_section_drive_backup">GOOGLE DRIVE</string>
+    <string name="gdrive_section_local_file">LOCAL FILE</string>
+    <string name="gdrive_tab_drive">Google Drive</string>
+    <string name="gdrive_tab_local">מקומי</string>
+    <string name="gdrive_recovery_subtitle">גבה את המוזיקה שלך ושחזר אותה בכל מכשיר</string>
+    <string name="gdrive_private_badge">הצפנה פרטית</string>
+    <string name="gdrive_storage_usage_percent">אחסון בשימוש %1$d%%</string>
+    <string name="gdrive_storage_unlimited">אחסון Google Drive (ללא הגבלה)</string>
+    <string name="gdrive_storage_used_of">%1$s / %2$s</string>
+    <string name="gdrive_storage_used_only">%1$s בשימוש</string>
+    <string name="gdrive_storage_other_files">קבצים אחרים: %1$s</string>
+    <string name="gdrive_storage_aurelis_usage">Aurelis: %1$s</string>
+    <string name="gdrive_storage_free_space">%1$s פנויים</string>
+    <string name="gdrive_health_healthy">אחסון תקין · הגיבוי מוגן</string>
+    <string name="gdrive_health_low_space">אחסון Drive כמעט מלא · בדוק את המקום</string>
+    <string name="gdrive_onboarding_title">סנכרון אוטומטי עם Google Drive</string>
+    <string name="gdrive_onboarding_body">שמור עותק מוצפן ופרטי בחשבון Google שלך. הוא מוסתר מהאחסון שלי ורק אתה יכול לפתוח אותו.</string>
+    <string name="gdrive_prefer_local_title">מעדיף לא להשתמש בחשבון Google?</string>
+    <string name="gdrive_prefer_local_subtitle">השתמש בלשונית מקומי לשמירת גיבוי במכשיר</string>
+    <string name="gdrive_disconnect_short">התנתק</string>
+    <string name="gdrive_restore_short">שחזר</string>
+    <string name="gdrive_categories_count">%1$d מתוך 5 קטגוריות</string>
+    <string name="gdrive_advanced_title">מה לגבות ואבטחה</string>
+    <string name="gdrive_advanced_summary">%1$d מתוך 5 קטגוריות · %2$s</string>
+    <string name="gdrive_biometric_active">ביומטריה פעילה</string>
+    <string name="gdrive_biometric_manual">מפתח ידני</string>
+    <string name="gdrive_local_card_title">גיבוי במכשיר זה</string>
+    <string name="gdrive_local_card_subtitle">קובץ מוצפן נייד (.aurelisbackup)</string>
+    <string name="gdrive_local_last_export_label">ייצוא אחרון</string>
+    <string name="gdrive_local_last_export_never">אין עדיין</string>
+    <string name="gdrive_local_reuse_key_title">השתמש במפתח השחזור השמור</string>
+    <string name="gdrive_local_reuse_key_subtitle">דלג על הקלדת סיסמה בכל ייצוא מקומי</string>
+    <string name="gdrive_local_export_cta">ייצא עותק</string>
+    <string name="gdrive_local_import_cta">שחזר קובץ</string>
+    <string name="gdrive_compare_title">Google Drive או קובץ מקומי?</string>
+    <string name="gdrive_compare_subtitle">מדריך מהיר לבחירת האפשרות המתאימה</string>
+    <string name="gdrive_compare_col_criteria">קריטריון</string>
+    <string name="gdrive_compare_row_freq">תדירות</string>
+    <string name="gdrive_compare_row_freq_drive">אוטומטי (Wi-Fi)</string>
+    <string name="gdrive_compare_row_freq_local">ידני בכל עת</string>
+    <string name="gdrive_compare_row_lost">אובדן טלפון</string>
+    <string name="gdrive_compare_row_lost_drive">מוגן בענן</string>
+    <string name="gdrive_compare_row_lost_local">רק אם הועתק החוצה</string>
+    <string name="gdrive_compare_row_account">חשבון Google</string>
+    <string name="gdrive_compare_row_account_drive">נדרש</string>
+    <string name="gdrive_compare_row_account_local">לא נדרש</string>
+    <string name="gdrive_compare_row_privacy">פרטיות</string>
+    <string name="gdrive_compare_row_privacy_both">הצפנה פרטית</string>
+    <string name="gdrive_compare_tip">טיפ: הפעל את Google Drive להגנה יומית אוטומטית ושמור עותק מקומי ב-USB או במחשב לפני איפוס.</string>
+    <string name="gdrive_local_categories_title">קטגוריות הכלולות בגיבוי</string>
+    <string name="gdrive_local_categories_subtitle">%1$d מתוך 5 פעילות · משותף עם Google Drive</string>
+    <string name="gdrive_your_data_drive_badge">Drive %1$d%%</string>
+    <string name="gdrive_your_data_last_local">גיבוי מקומי אחרון: %1$s</string>
+    <string name="gdrive_scope_empty_error">בחר לפחות קטגוריה אחת לפני הגיבוי</string>
+
+    <!-- From: strings_intelligence_bundled.xml -->
+    <string name="intelligence_model_bundled_description">מודל השמע החתום בגרסת בטא כלול באפליקציה. אין צורך להוריד אותו.</string>
+    <string name="intelligence_model_bundled_candidate">כלול ב־APK זה · גרסה %1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">המלצות מוזיקה מהמודל הזה עדיין לא זמינות.</string>
+    <string name="intelligence_dashboard_model_included">המודל כלול</string>
+    <string name="intelligence_dashboard_playback">במהלך ההשמעה</string>
+    <string name="intelligence_dashboard_autoplay">מאריך את התור מהספרייה בהשמעה מקומית, ומשירים קשורים בהשמעה מקוונת.</string>
+    <string name="intelligence_dashboard_automix">משלב בין השיר הנוכחי לבא אחריו בלי להשתמש במודל ההמלצות הכלול.</string>
+    <string name="intelligence_dashboard_mixing">מיקס מתבצע כעת</string>
+    <string name="intelligence_dashboard_diagnostics">מודל ואבחון</string>
+    <string name="intelligence_dashboard_integrity">נבדק בזמן הבנייה. הפעלת המודל במכשיר עדיין אינה זמינה.</string>
+
+    <!-- From: strings_intelligence_executive.xml -->
+    <string name="ai_exec_health_score_label">אמינות</string>
+    <string name="ai_exec_health_optimal">מיטבי</string>
+    <string name="ai_exec_health_good">תקין</string>
+    <string name="ai_exec_health_attention">דורש בדיקה</string>
+    <string name="ai_exec_health_paused">מושהה</string>
+    <string name="ai_exec_health_idle">ממתין לפעילות</string>
+    <string name="ai_exec_impact_light">עומס קל</string>
+    <string name="ai_exec_impact_moderate">עומס בינוני</string>
+    <string name="ai_exec_impact_high">עומס גבוה</string>
+    <string name="ai_exec_impact_measuring">מודד…</string>
+    <string name="ai_exec_impact_summary_light">פועל ברקע בצורה חלקה בלי להאט את הטלפון.</string>
+    <string name="ai_exec_impact_summary_moderate">מנתח מוזיקה באופן פעיל תוך שמירה על ניגון חלק.</string>
+    <string name="ai_exec_impact_summary_high">מבצע כעת ניתוח שמע מעמיק יותר.</string>
+    <string name="ai_exec_weekly_hint">הקש על יום כדי לראות פירוט</string>
+    <string name="ai_exec_weekly_actions">%1$s פעולות</string>
+    <string name="ai_exec_genre_distribution">התפלגות ז׳אנרים</string>
+    <string name="ai_exec_taste_balance">על מה מבוסס פרופיל הטעם שלך</string>
+    <string name="ai_exec_taste_liked">אהובים</string>
+    <string name="ai_exec_taste_played">הושמעו</string>
+    <string name="ai_exec_taste_skipped">דולגו</string>
+    <string name="ai_exec_taste_total_tracks">%1$s נשמרו</string>
+    <string name="ai_exec_advanced_diagnostics">פרטים טכניים מתקדמים</string>
+    <string name="ai_exec_command_badge">AUI 2.0</string>
+    <string name="ai_exec_automix_visual_hint">מעבר עוצמה חלק בין השיר היוצא לשיר הנכנס</string>
+    <string name="ai_exec_automix_outgoing">יוצא</string>
+    <string name="ai_exec_automix_incoming">נכנס</string>
+    <string name="ai_exec_local_processing">עיבוד 100% מקומי במכשיר</string>
+    <string name="ai_exec_active_mode_on">פעיל</string>
+    <string name="ai_exec_active_mode_off">כבוי</string>
+    <string name="ai_exec_acoustic_signature">חתימה אקוסטית</string>
+    <string name="ai_exec_learning_pace">קצב הלמידה</string>
+    <string name="ai_exec_top_affinities">התאמות מובילות</string>
+    <string name="ai_exec_profile_managed_in_accounts">מנוהל בחשבונות</string>
+    <string name="ai_exec_daily_average">ממוצע יומי: %1$s</string>
+
+    <!-- From: strings_intelligence_profile.xml -->
+    <string name="intelligence_profile_title">פרופיל המוזיקה שלך</string>
+    <string name="intelligence_profile_summary">שירים שנלמדו: %1$d</string>
+    <string name="intelligence_profile_private">נשמר רק במכשיר הזה</string>
+    <string name="intelligence_personalization">התאמה אישית</string>
+    <string name="intelligence_advanced_title">הגדרות מתקדמות</string>
+    <string name="intelligence_profile_ready">מוכן</string>
+    <string name="intelligence_profile_albums">אלבומים מועדפים</string>
+    <string name="intelligence_profile_updated">עדכון אחרון</string>
+    <string name="intelligence_autoplay_title">הפעלה אוטומטית</string>
+    <string name="intelligence_library_order">מיון חכם של הספרייה</string>
+    <string name="intelligence_library_order_description">הצגת שירים מקומיים לפי הטעם שלך. סדר ההשמעה לא משתנה.</string>
+
+    <!-- From: strings_intelligence_studio.xml -->
+    <string name="intelligence_studio_listening_profile">פרופיל האזנה</string>
+    <string name="intelligence_studio_engine">מנוע והגדרות</string>
+    <string name="intelligence_studio_engine_status">מצב המנוע</string>
+    <string name="intelligence_studio_learning_signals">אותות למידה</string>
+    <string name="intelligence_studio_listening_activity">פעילות האזנה</string>
+    <string name="intelligence_studio_activity_summary">%1$d שירים · %2$d אמנים · %3$d השמעות</string>
+    <string name="intelligence_studio_engine_disabled">ההתאמה האישית תישאר כבויה עד שיהיה אפשר לאמת את המודל במכשיר.</string>
+    <string name="intelligence_studio_playback">כלי ניגון</string>
+    <string name="intelligence_model_card_title">מודל שמע בטא</string>
+    <string name="intelligence_model_card_description">הורדת מקודד שמע חתום. הוא לא יופעל אוטומטית.</string>
+    <string name="intelligence_model_metered_title">להוריד בחיבור הנוכחי?</string>
+    <string name="intelligence_model_metered_body">חיבור זה עשוי להשתמש בנתונים סלולריים. מודל הבטא שוקל כ־38 MB. אפשר להמתין ל-Wi-Fi או להמשיך בחיבור זה.</string>
+    <string name="intelligence_model_download_progress">מתבצעת הורדה · %1$d%%</string>
+    <string name="intelligence_model_download_queued">בהמתנה ל-Wi-Fi או לאינטרנט</string>
+    <string name="intelligence_model_download_verify">המודל נבדק</string>
+    <string name="intelligence_model_failed_network">לא ניתן להתחבר לשרת. יש לבדוק את החיבור ולנסות שוב.</string>
+    <string name="intelligence_model_failed_security">לא ניתן לאמת את הקטלוג או את הקובץ. לא הותקן דבר.</string>
+    <string name="intelligence_model_failed_storage">יש לפנות מקום ולנסות להוריד שוב.</string>
+    <string name="intelligence_model_failed_empty">אין מודל בטא תואם לאפליקציה זו.</string>
+    <string name="intelligence_model_failed_generic">ההורדה נכשלה. אפשר לנסות שוב.</string>
+
+    <!-- From: strings_intelligence_studio_v2.xml -->
+    <string name="intelligence_v2_profile">פרופיל</string>
+    <string name="intelligence_v2_model">מודל</string>
+    <string name="intelligence_v2_remembered">שירים שנזכרו</string>
+    <string name="intelligence_v2_acoustic">שירים עם מאפיינים אקוסטיים</string>
+    <string name="intelligence_v2_examples">דוגמאות אימון</string>
+    <string name="intelligence_v2_home_runs">הרצות מסך הבית</string>
+    <string name="intelligence_v2_autoplay_runs">הרצות AutoPlay</string>
+    <string name="intelligence_v2_description">בינה מוזיקלית שלומדת מההאזנה שלך.</string>
+    <string name="intelligence_v2_coverage">כיסוי אקוסטי</string>
+    <string name="intelligence_v2_coverage_note">שיעור השירים שנשמרו עם מאפיינים אקוסטיים; לא דיוק המודל.</string>
+
+    <!-- From: strings_intelligence_threads.xml -->
+    <string name="ai_exec_threads_section">תהליכוני עיבוד</string>
+    <string name="ai_exec_threads_title">בקרת תהליכונים</string>
+    <string name="ai_exec_threads_counter_short">%1$d/%2$d תהליכונים</string>
+    <string name="ai_exec_threads_mode_low">נמוך (3)</string>
+    <string name="ai_exec_threads_mode_balanced">מאוזן</string>
+    <string name="ai_exec_threads_mode_max">מקסימום (5)</string>
+    <string name="ai_exec_threads_desc_low">עד 3 תהליכונים משותפים ל-Aurelis Intelligence ול-AutoMix.</string>
+    <string name="ai_exec_threads_desc_balanced">בוחר אוטומטית בין 3 ל-5 תהליכונים לפי עומס הטלפון.</string>
+    <string name="ai_exec_threads_desc_max">5 תהליכונים: 2 ייעודיים ל-AutoMix (נכבים בסיום הניתוח) ו-3 ל-Aurelis Intelligence.</string>
+    <string name="ai_exec_threads_overload_note">הביצועים הופחתו מעט עקב עומס גבוה או התחממות המכשיר.</string>
+    <string name="ai_exec_threads_pool_ai">Aurelis AI: %1$d/%2$d</string>
+    <string name="ai_exec_threads_pool_automix_active">AutoMix: %1$d/%2$d</string>
+    <string name="ai_exec_threads_pool_automix_idle">AutoMix: מושהה (0/%1$d)</string>
+
+    <!-- From: strings_local_home.xml -->
+    <string name="local_home_recent_additions">נוספו לאחרונה</string>
+
+    <!-- From: strings_onboarding_enhanced.xml -->
+    <string name="onboarding_photo_optional_subtitle">אופציונלי · נשמר במכשיר זה בלבד</string>
+    <string name="onboarding_name_clear">נקה שם</string>
+    <string name="onboarding_connect_sync_eyebrow">עם חשבון YouTube Music שלך</string>
+    <string name="onboarding_connect_sync_prefix">סנכרן </string>
+    <string name="onboarding_connect_sync_albums">את האלבומים השמורים שלך</string>
+    <string name="onboarding_connect_sync_likes">את השירים שאהבת</string>
+    <string name="onboarding_connect_sync_playlists">את הפלייליסטים שלך ב-YouTube Music</string>
+    <string name="onboarding_connect_sync_history">את ההיסטוריה וההמלצות שלך</string>
+    <string name="onboarding_connect_sync_artists">את האמנים והמנויים שלך</string>
+    <string name="onboarding_connect_sync_static">סנכרן את האלבומים, הלייקים, הפלייליסטים וההיסטוריה שלך.</string>
+    <string name="onboarding_privacy_notice_line1">Aurelis עשויה לשלוח אבחון טכני ופעילות מצרפית באמצעות מזהים אקראיים מוצפני TLS.</string>
+    <string name="onboarding_privacy_notice_line2">לעולם לא שירים, חיפושים, היסטוריה או פרטי התחברות · הגדרות › הנתונים שלך</string>
+
+    <!-- From: strings_performance_dialog.xml -->
+    <string name="high_performance_badge_hz">עד %1$d Hz</string>
+    <string name="high_performance_chip_smooth">טשטוש ואנימציות מלאות</string>
+    <string name="high_performance_chip_battery">צריכת סוללה גבוהה</string>
+
+    <!-- From: strings_playlist_files.xml -->
+    <string name="playlist_file_import_action">ייבוא M3U/M3U8</string>
+    <string name="playlist_file_export_action">ייצוא M3U8</string>
+    <string name="playlist_file_export_dialog_title">ייצוא פלייליסט מקומי</string>
+    <string name="playlist_file_import_dialog_title">לייבא את %1$s?</string>
+    <string name="playlist_file_found_tracks">נמצאו: %1$d רצועות מקומיות</string>
+    <string name="playlist_file_preview_summary">חסרות: %1$d · לא ברורות: %2$d · כפולות: %3$d</string>
+    <string name="playlist_file_preview_note">רצועות חסרות או לא ברורות אינן מתווספות. לא יימחקו קבצים.</string>
+    <string name="playlist_file_import_confirm">ייבוא %1$d רצועות</string>
+    <string name="playlist_file_imported_notice">יובאו %1$d רצועות אל %2$s</string>
+    <string name="playlist_file_exported_notice">יוצאו %1$d רצועות.</string>
+    <string name="playlist_file_import_error">לא ניתן לייבא את הפלייליסט: %1$s</string>
+    <string name="playlist_file_export_error">לא ניתן לייצא את הפלייליסט: %1$s</string>
+    <string name="playlist_file_invalid_file">קובץ לא תקין</string>
+    <string name="playlist_file_write_failed">הכתיבה נכשלה</string>
+    <string name="playlist_file_ok">אישור</string>
+
+    <!-- From: strings_replay_phase2.xml -->
+    <string name="days_hours_short">%1$d ימים %2$d ש׳</string>
+    <string name="days_short">%1$d ימים</string>
+    <string name="replay_equiv_hours_minutes">שווה ערך ל-%1$d שעות ו-%2$d דקות</string>
+    <string name="replay_equiv_hours">שווה ערך ל-%1$d שעות</string>
+    <string name="replay_equiv_one_day_hours">שווה ערך ליום אחד ו-%1$d שעות</string>
+    <string name="replay_equiv_one_day">שווה ערך ליום אחד</string>
+    <string name="replay_equiv_days_hours">שווה ערך ל-%1$d ימים ו-%2$d שעות</string>
+    <string name="replay_equiv_days">שווה ערך ל-%1$d ימים</string>
+    <string name="replay_equiv_one_month_days">שווה ערך לחודש אחד ו-%1$d ימים</string>
+    <string name="replay_equiv_one_month">שווה ערך לחודש אחד</string>
+    <string name="replay_equiv_months_days">שווה ערך ל-%1$d חודשים ו-%2$d ימים</string>
+    <string name="replay_equiv_months">שווה ערך ל-%1$d חודשים</string>
+    <string name="replay_top_artist_period_kicker">אמן מס׳ 1</string>
+    <string name="replay_period_share_pct">%1$d%% מההאזנה שלך</string>
+    <string name="compact_replay_strip_duration">%1$s · %2$d אמנים</string>
+
+    <!-- From: strings_search_phase3.xml -->
+    <string name="compact_search_local_recent">אחרונים בספרייה שלך</string>
+    <string name="compact_search_local_ai_picks">המלצות AI מקומיות</string>
+    <string name="compact_search_local_moods">אווירות מקומיות</string>
+    <string name="compact_search_local_songs">שירים בספרייה</string>
+    <string name="compact_search_local_artists">אמנים בספרייה</string>
+    <string name="compact_search_local_albums">אלבומים בספרייה</string>
+
+    <!-- From: strings_settings_palette.xml -->
+    <string name="smart_mix_title">AutoMix</string>
+
+    <!-- From: studio_aip.xml -->
+    <string name="studio_aip_parameters">פרמטרים בחבילה</string>
+    <string name="studio_aip_experts">%1$d רכיבים מאומתים</string>
+    <string name="studio_aip_bundle_integrity">שלמות הארכיון המובנה</string>
+    <string name="studio_aip_extraction">חילוץ לאחסון הפרטי</string>
+    <string name="studio_aip_recovered">ההתקנה המאומתת הקודמת שוחזרה</string>
+    <string name="studio_aip_onnx_session">הפעלת ONNX</string>
+    <string name="studio_aip_activation">הפעלה</string>
+
+    <!-- From: studio_automix.xml -->
+    <string name="studio_mix_phase">תיקון מופע</string>
+    <string name="studio_mix_vocal_overlap">חפיפה קולית</string>
+    <string name="studio_mix_learned_fader">עקומת מעבר נלמדת</string>
+
+    <!-- From: studio_autoplay.xml -->
+    <string name="studio_autoplay_local_discovery">גילוי מוזיקה מקומית</string>
+    <string name="studio_autoplay_familiar">מוכר</string>
+    <string name="studio_autoplay_balanced">מאוזן</string>
+    <string name="studio_autoplay_explore">גילוי</string>
+    <string name="studio_autoplay_same_artist">אותו אמן</string>
+    <string name="studio_autoplay_played_before">נוגן בעבר</string>
+    <string name="studio_autoplay_similarity">דמיון אקוסטי %1$s</string>
+
+    <!-- From: studio_live_resources.xml -->
+    <string name="studio_resources">משאבים בזמן אמת</string>
+    <string name="studio_reserved_slots">משבצות חישוב משותפות שמורות</string>
+    <string name="studio_process_cpu" formatted="false">מעבד האפליקציה (ליבה אחת = 100%)</string>
+    <string name="studio_process_ram">זיכרון האפליקציה (PSS)</string>
+    <string name="studio_resource_note">המעבד והזיכרון נמדדים לכל האפליקציה ולא רק לבינה. המשבצות כוללות למידה מקומית וניתוח שמע. עדכון כל 3 שניות.</string>
+    <string name="studio_mix_idle">אין מיקס פעיל</string>
+
+    <!-- From: studio_memory.xml -->
+    <string name="studio_memory_explore">עיון בזיכרונות</string>
+    <string name="studio_memory_examples">חיוביים %1$d · שליליים %2$d</string>
+    <string name="studio_memory_hours">זמני האזנה לפי שעה</string>
+    <string name="studio_memory_personal">פרטים אישיים</string>
+    <string name="studio_memory_age_optional">גיל (אופציונלי)</string>
+    <string name="studio_memory_gender_optional">מגדר (אופציונלי)</string>
+    <string name="studio_memory_era">גיל מוזיקלי</string>
+    <string name="studio_memory_era_estimate">%1$d שנים · שנת יציאה חציונית %2$d · %3$d שירים עם נתונים</string>
+
+    <!-- From: studio_mix_model.xml -->
+    <string name="studio_mix_live">מיקס פעיל</string>
+    <string name="studio_mix_preview">תצוגה מקדימה מתוכננת</string>
+    <string name="studio_mix_history">חמשת המיקסים האחרונים שהושלמו · הפעלה זו</string>
+    <string name="studio_mix_standard">מעבר רגיל</string>
+    <string name="studio_model_integrity">תקינות הקובץ</string>
+    <string name="studio_model_technical">פרטים טכניים</string>
+    <string name="studio_pause_memory">למידה עצבית מוגבלת: זיכרון נמוך.</string>
+    <string name="studio_pause_battery">למידה עצבית מוגבלת: חיסכון בסוללה.</string>
+    <string name="studio_pause_thermal">למידה עצבית מוגבלת: טמפרטורה גבוהה.</string>
+    <string name="studio_model_conditions">המכשיר מאפשר למידה מקומית בהתאם לנתונים הזמינים.</string>
+    <string name="studio_model_capabilities">יכולות</string>
+    <string name="studio_model_capabilities_note">העדפות מקומיות מנחות המלצות. המקודד המצורף נפרד מלמידה מסתגלת.</string>
+
+    <!-- From: studio_model.xml -->
+    <string name="studio_model_parameters">פרמטרים של המקודד</string>
+    <string name="studio_model_metrics">זיכרון RAM, השהיית הסקה ותהליכונים</string>
+
+    <!-- From: studio_panel.xml -->
+    <string name="studio_panel_tastes">הטעם המוזיקלי שלך</string>
+    <string name="studio_panel_review_tastes">עיון בטעם המוזיקלי שלך</string>
+    <string name="studio_panel_open_replay">פתיחת Replay</string>
+    <string name="studio_panel_empty_tastes">הטעם המוזיקלי שלך יופיע כאן ככל שיצטברו האזנות.</string>
+    <string name="studio_panel_active">ההתאמה האישית פעילה</string>
+    <string name="studio_panel_paused">ההתאמה האישית מושהית</string>
+    <string name="studio_panel_save_failed">לא ניתן היה לשמור את הטעם המוזיקלי שלך</string>
+    <string name="studio_panel_intro">כאן אפשר להתאים את המלצות המוזיקה ולבחור מה יקרה בין השירים.</string>
+    <string name="studio_panel_view_activity">הצגת פעילות</string>
+    <string name="studio_panel_preferences">שינוי העדפות</string>
+    <string name="studio_panel_upcoming">השירים הבאים</string>
+    <string name="studio_panel_view_upcoming">הצגת השירים הבאים</string>
+    <string name="studio_panel_no_upcoming">עדיין לא נוספו שירים אוטומטית.</string>
+    <string name="studio_panel_next_song">השיר הבא: %1$s</string>
+    <string name="studio_panel_mixes">מיקסים אחרונים</string>
+    <string name="studio_panel_view_mixes">הצגת המיקסים האחרונים</string>
+    <string name="studio_panel_no_mixes">עדיין לא הושלמו מיקסים בהפעלה זו.</string>
+    <string name="studio_panel_mix_pair">מיקס של %1$s עם %2$s</string>
+    <string name="studio_panel_home">התאמה אישית של מסך הבית</string>
+    <string name="studio_panel_library">מיון שירים מקומיים לפי הטעם שלך</string>
+    <string name="studio_panel_online">התאמה אישית של גילוי מוזיקה ברשת</string>
+    <string name="studio_panel_online_note">התאמת המלצות המוזיקה ותוצאות החיפוש ברשת לטעם שלך.</string>
+    <string name="studio_panel_playback">השמעה</string>
+    <string name="studio_panel_continue">המשך השמעה</string>
+    <string name="studio_panel_queue_tastes">שימוש בטעם המוזיקלי שלי</string>
+    <string name="studio_panel_queue_note">הצעת אמנים ואלבומים דומים בעת השמעת מוזיקה מקומית.</string>
+    <string name="studio_panel_mix">מיקס בין שירים</string>
+    <string name="studio_panel_clear">מחיקת הטעם השמור</string>
+    <string name="studio_panel_clear_confirm">למחוק את העדפות ההאזנה ש-Aurelis למד במכשיר זה? המוזיקה, המועדפים והיסטוריית ההאזנה שלך יישמרו.</string>
+    <string name="studio_panel_cleared">הטעם השמור נמחק</string>
+    <string name="studio_panel_clear_failed">לא ניתן היה למחוק את הטעם השמור</string>
+    <string name="studio_panel_session">הותאם אישית בהפעלה זו</string>
+    <string name="studio_panel_animations">אנימציות בלוח</string>
+
+    <!-- From: studio_profile_autoplay.xml -->
+    <string name="studio_memory_skipped">דולגו</string>
+    <string name="studio_memory_most_played">המושמעים ביותר</string>
+    <string name="studio_memory_counts">השמעות: %1$d · דילוגים: %2$d</string>
+    <string name="studio_forget">שכח פריט זה</string>
+    <string name="studio_forget_artist">שכח אמן</string>
+    <string name="studio_forget_album">שכח אלבום</string>
+    <string name="studio_forget_confirm">להסיר %1$d שירים מזיכרון הבינה בלבד?</string>
+    <string name="studio_edit_failed">לא ניתן להשלים את העריכה. ייתכן שהזיכרון השתנה.</string>
+    <string name="studio_personal_note">גיל ומגדר הם אופציונליים ונשמרים בפרופיל המקומי בלבד, ללא הסקת העדפות. אפשר להשאיר ריק.</string>
+    <string name="studio_profile_period">תקופה</string>
+    <string name="studio_discovery_familiar_note">מעדיף שירים מוכרים.</string>
+    <string name="studio_discovery_balanced_note">מאזן בין מוכרות לגיוון.</string>
+    <string name="studio_discovery_explore_note">מעדיף גיוון וגילוי.</string>
+    <string name="studio_more_like">עוד כאלה</string>
+    <string name="studio_less_like">פחות כאלה</string>
+    <string name="studio_feedback_note">המשוב משפיע על המלצות מקומיות עתידיות, לא על התור הנוכחי.</string>
+
+    <!-- From: studio_refinement.xml -->
+    <string name="studio_refine_overview">סקירה</string>
+    <string name="studio_refine_control">בקרה</string>
+    <string name="studio_refine_analyzed">שירים שעברו ניתוח אקוסטי</string>
+    <string name="studio_refine_processing">מתבצע עיבוד…</string>
+    <string name="studio_refine_ready">מוכן</string>
+    <string name="studio_refine_verified">מאומת</string>
+    <string name="studio_refine_mix_decisions">החלטות AutoMix</string>
+    <string name="studio_refine_process_scope">מאז הפעלת האפליקציה</string>
+    <string name="studio_refine_recommendations">המלצות</string>
+    <string name="studio_refine_in_use">בשימוש</string>
+    <string name="studio_refine_found">נמצא</string>
+    <string name="studio_refine_no_result">אין תוצאה</string>
+    <string name="studio_refine_acoustic_ranking">דירוג אקוסטי</string>
+    <string name="studio_refine_activity_scope">תוצאות המודולים שנרשמו במכשיר זה.</string>
+    <string name="studio_refine_ai_ram">זיכרון AI ‏(RAM)</string>
+    <string name="studio_refine_fusion_duration">משך הפעולה של Fusion Core</string>
+    <string name="studio_refine_last_inference">ההסקה האחרונה</string>
+    <string name="studio_refine_local_learning">למידה מקומית</string>
+    <string name="studio_refine_module_experience">ניסיון המודולים</string>
+    <string name="studio_refine_package_size">גודל המודל</string>
+    <string name="studio_refine_precision">דיוק מספרי</string>
+    <string name="studio_refine_preferences">ההעדפות שלך</string>
+    <string name="studio_refine_pretrained">ידע מאימון מוקדם</string>
+    <string name="studio_refine_process_threads">תהליכונים של האפליקציה</string>
+    <string name="studio_refine_ranker">מודל דירוג אקוסטי</string>
+    <string name="studio_refine_ranker_latency">זמן הסקה של מודל הדירוג</string>
+    <string name="studio_refine_transition">⁨%1$s⁩ ← ⁨%2$s⁩</string>
+    <string name="studio_refine_slots">%1$s / %2$s</string>
+    <string name="studio_refine_milliseconds">%1$s ms</string>
+    <string name="studio_refine_fallback">נעשה שימוש בחלופה</string>
+    <string name="studio_refine_preferences_detail">סימוני אהבתי ולא אהבתי שבחרת לשירים.</string>
+    <string name="studio_refine_acoustic_duration">משך הניתוח האקוסטי</string>
+    <string name="studio_refine_neural_decision">הסקה עצבית</string>
+    <string name="studio_refine_conventional">כללים רגילים</string>
+
+    <!-- From: studio_v2.xml -->
+    <string name="studio_v2_aurelis_status">מצב Aurelis</string>
+    <string name="studio_v2_intelligence_in_action">הבינה בפעולה</string>
+    <string name="studio_v2_recommendations">המלצות</string>
+    <string name="studio_v2_recorded_mixes">מיקסים שנרשמו</string>
+    <string name="studio_v2_learned_songs">שירים שנלמדו</string>
+    <string name="studio_v2_learning_actions">פעולות למידה</string>
+    <string name="studio_v2_session_activity_and_saved_learning">פעילות בהפעלה ולמידה שמורה</string>
+    <string name="studio_v2_up_next">הבא בתור</string>
+    <string name="studio_v2_view_queue">הצגת התור</string>
+    <string name="studio_v2_intelligent_actions_session">פעולות חכמות · הפעלה</string>
+    <string name="studio_v2_recorded_recommendation_activity">פעילות המלצות שנרשמה</string>
+    <string name="studio_v2_transition_completed">המעבר הושלם</string>
+    <string name="studio_v2_mix_summary">סיכום המיקס</string>
+    <string name="studio_v2_learning">למידה</string>
+    <string name="studio_v2_recent_activity">פעילות אחרונה</string>
+    <string name="studio_v2_lyrics_found">נמצאו מילות שירים</string>
+    <string name="studio_v2_not_specified">לא צוין</string>
+    <string name="studio_v2_male">זכר</string>
+    <string name="studio_v2_female">נקבה</string>
+    <string name="studio_v2_other">אחר</string>
+    <string name="studio_v2_prefer_not_to_say">מעדיף לא לציין</string>
+    <string name="studio_v2_user">משתמש</string>
+    <string name="studio_v2_your_personalized_music_profile">פרופיל המוזיקה המותאם שלך</string>
+    <string name="studio_v2_edit_profile">עריכת פרופיל</string>
+    <string name="studio_v2_gender_optional">מגדר (רשות)</string>
+    <string name="studio_v2_preferences">העדפות</string>
+    <string name="studio_v2_what_aurelis_knows_about_you">מה Aurelis יודע עליך</string>
+    <string name="studio_v2_favorite_genre">ז׳אנר מועדף</string>
+    <string name="studio_v2_preferred_artist">אמן מועדף</string>
+    <string name="studio_v2_usual_listening_hour">שעת האזנה רגילה</string>
+    <string name="studio_v2_listening_time">זמן האזנה</string>
+    <string name="studio_v2_recorded_plays">השמעות שנרשמו</string>
+    <string name="studio_v2_your_music_memories">הזיכרונות המוזיקליים שלך</string>
+    <string name="studio_v2_memories">זיכרונות</string>
+    <string name="studio_v2_your_no_1_artist">האמן המוביל שלך</string>
+    <string name="studio_v2_plays">השמעות</string>
+    <string name="studio_v2_view_all_artists">הצגת כל האמנים</string>
+    <string name="studio_v2_learned_preference">העדפה שנלמדה</string>
+    <string name="studio_v2_your_music_genres">הז׳אנרים המוזיקליים שלך</string>
+    <string name="studio_v2_personalization">התאמה אישית</string>
+    <string name="studio_v2_privacy">פרטיות</string>
+    <string name="studio_v2_your_data">הנתונים שלך</string>
+    <string name="studio_v2_your_music_profile_stays_on_this_device">פרופיל המוזיקה שלך נשאר במכשיר זה.</string>
+    <string name="studio_v2_next_in_queue">הבא בתור ההשמעה</string>
+    <string name="studio_v2_plays_2">השמעות</string>
+    <string name="studio_v2_live_resources">משאבים בזמן אמת</string>
+    <string name="studio_v2_processor">מעבד</string>
+    <string name="studio_v2_last_60_s">60 השניות האחרונות</string>
+    <string name="studio_v2_ram">זיכרון RAM</string>
+    <string name="studio_v2_aurelis_music_process_usage_exclusive_per_model_usage_is_unavaila">שימוש במשאבי Aurelis Music; אין מדידה נפרדת לכל מודל.</string>
+    <string name="studio_v2_intelligence_models">מודלי בינה</string>
+    <string name="studio_v2_uses">שימושים</string>
+    <string name="studio_v2_inferences_this_session_asi_remains_experimental">הסקות בהפעלה זו. ASI עדיין ניסיוני.</string>
+    <string name="studio_v2_hide_statistics">הסתרת סטטיסטיקה</string>
+    <string name="studio_v2_view_full_statistics">הצגת כל הסטטיסטיקה</string>
+    <string name="studio_v2_peak_sampled_ram">שיא RAM שנמדד</string>
+    <string name="studio_v2_session_actions">פעולות בהפעלה</string>
+    <string name="studio_v2_no_model_parameters_files_or_internal_data_are_shown">לא מוצגים פרמטרים של מודלים, קבצים או נתונים פנימיים.</string>
+    <string name="studio_v3_play_count">השמעות: %1$s</string>
 </resources>

@@ -292,4 +292,8 @@
     <string name="queue_undo">Annuler</string>
     <string name="daily_favorites_mix">Mix des favoris</string>
     <string name="top_result">Meilleur résultat</string>
+
+    <!-- From: audio_quality.xml -->
+    <string name="standard_quality">Standard</string>
+    <string name="low_quality">Qualité faible</string>
 </resources>

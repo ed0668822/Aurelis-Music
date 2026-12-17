@@ -292,4 +292,8 @@
     <string name="queue_undo">Cofnij</string>
     <string name="daily_favorites_mix">Miks ulubionych</string>
     <string name="top_result">Najlepszy wynik</string>
+
+    <!-- From: audio_quality.xml -->
+    <string name="standard_quality">Standardowa</string>
+    <string name="low_quality">Niska jakość</string>
 </resources>

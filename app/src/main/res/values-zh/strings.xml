@@ -1731,4 +1731,732 @@
     <string name="replay_share_video_action">分享视频</string>
     <string name="listen_together_standby_badge">待机中 · 创建房间以连接</string>
     <string name="listen_together_live_synced">实时 · 已同步</string>
+
+    <!-- From: ai_panel.xml -->
+    <string name="ai_panel_status_active">AI 已开启</string>
+    <string name="ai_panel_status_paused">AI 已暂停</string>
+    <string name="ai_panel_status_attention">需要注意</string>
+    <string name="ai_panel_sub_active">正在从你听的音乐中学习</string>
+    <string name="ai_panel_sub_paused">开启以获得个性化音乐推荐</string>
+    <string name="ai_panel_sub_attention">有项目需要检查。请点击下方的计数器。</string>
+    <string name="ai_panel_health_title">AI 状态</string>
+    <string name="ai_panel_health_ok">正常</string>
+    <string name="ai_panel_health_review">待检查</string>
+    <string name="ai_panel_health_fail">失败</string>
+    <string name="ai_panel_monitor_title">CPU 与内存</string>
+    <string name="ai_panel_monitor_note">仅统计 Aurelis，且仅在打开此界面时测量。</string>
+    <string name="ai_panel_how_title">工作原理</string>
+    <string name="ai_panel_step_listen">倾听</string>
+    <string name="ai_panel_step_learn">学习</string>
+    <string name="ai_panel_step_decide">决策</string>
+    <string name="ai_panel_step_recommend">推荐</string>
+    <string name="ai_panel_engine_model">正在使用端侧模型</string>
+    <string name="ai_panel_engine_rules">正在使用简单本地规则</string>
+    <string name="ai_panel_engine_waiting">正在等待合适时机</string>
+    <string name="ai_panel_where_title">适用场景</string>
+    <string name="ai_panel_filter_all">全部</string>
+    <string name="ai_panel_empty_activity">暂无活动。听一些音乐后，AI 就会开始学习。</string>
+    <string name="ai_panel_tech_title">技术详情</string>
+    <string name="ai_panel_group_where">个性化范围</string>
+    <string name="ai_panel_mode_row">模式</string>
+    <string name="ai_panel_paused_note">AI 已暂停。请在“概览”标签页中开启。</string>
+    <string name="ai_panel_ev_home">已为首页推荐 %1$d 首歌曲</string>
+    <string name="ai_panel_ev_autoplay">AutoPlay 已选择 %1$d 首歌曲</string>
+    <string name="ai_panel_ev_mix">AutoMix 已混合两首歌曲</string>
+    <string name="ai_panel_ev_model_failed">无法运行 AI 模型</string>
+    <string name="ai_panel_ev_model_failed_hint">重新打开此界面以再次检查。</string>
+    <string name="ai_panel_ev_model_unverified">AI 模型尚未通过验证</string>
+    <string name="ai_panel_ev_model_unverified_hint">在此期间，Aurelis 将使用简单规则。</string>
+    <string name="ai_panel_ev_storage">无法保存已学习的数据</string>
+    <string name="ai_panel_ev_storage_hint">如果持续出现，请在设置中清除已学习的数据。</string>
+    <string name="ai_panel_ev_slow">%1$s 响应较慢</string>
+    <string name="ai_panel_ev_slow_hint">平均响应：%1$d ms</string>
+    <string name="ai_panel_ev_failing">%1$s 经常失败</string>
+    <string name="ai_panel_ev_failing_hint">%2$d 次尝试中有 %1$d 次成功</string>
+    <string name="ai_panel_ev_buffering">音乐因加载暂停了 %1$d 次</string>
+    <string name="ai_panel_ev_buffering_hint">请检查你的网络连接。</string>
+    <string name="ai_panel_ev_errors">%1$d 次播放错误</string>
+    <string name="ai_panel_ev_errors_hint">本次会话。</string>
+    <string name="ai_panel_arm32_only_64bit_badge">仅限 64 位</string>
+    <string name="ai_panel_arm32_only_64bit_title">仅在 64 位 APK 中可用</string>
+    <string name="ai_panel_arm32_only_64bit_body">32 位 (armeabi-v7a) 版本已禁用 Aurelis Intelligence AI。AutoMix 和常规自动播放仍可在无 AI 的情况下正常使用。</string>
+    <string name="ai_panel_general_autoplay_title">常规自动播放</string>
+    <string name="ai_panel_general_autoplay_subtitle">队列播放完毕后继续播放相似歌曲（不使用 AI）。</string>
+    <string name="ai_panel_res_section">资源使用情况</string>
+    <string name="ai_panel_res_live">实时</string>
+    <string name="ai_panel_res_cpu_usage">CPU 使用率</string>
+    <string name="ai_panel_res_active_cores">活动核心: %1$d</string>
+    <string name="ai_panel_res_ram_limit">上限: 2 GB (%1$d%%)</string>
+    <string name="ai_panel_res_active_modules">%1$d 个活动模块</string>
+    <string name="ai_panel_res_col_module">模块</string>
+    <string name="ai_panel_res_col_mem">内存</string>
+
+    <!-- From: connection_diagnostics.xml -->
+    <string name="connection_diagnostics_title">连接诊断</string>
+    <string name="connection_diagnostics_hint">手动本地测试。测试 Render 可能会唤醒服务器。</string>
+    <string name="connection_diagnostics_primary">测试 Cloudflare</string>
+    <string name="connection_diagnostics_backup">测试 Render</string>
+    <string name="connection_diagnostics_checking">正在检查…</string>
+    <string name="connection_diagnostics_ok">可访问</string>
+    <string name="connection_diagnostics_http">HTTP 错误</string>
+    <string name="connection_diagnostics_invalid">意外响应</string>
+    <string name="connection_diagnostics_unknown">尚未确认</string>
+    <string name="connection_diagnostics_result">%1$s · %2$d 毫秒 · HTTP %3$s</string>
+    <string name="connection_diagnostics_offline">无网络连接</string>
+    <string name="connection_diagnostics_servers_active">服务器在线</string>
+    <string name="connection_diagnostics_backup_active">备用服务器在线</string>
+    <string name="connection_diagnostics_error">连接错误</string>
+    <string name="connection_diagnostics_offline_body">请连接网络以检查服务器状态并创建或加入房间。</string>
+    <string name="listen_together_activity_set_track">切换了歌曲</string>
+    <string name="listen_together_activity_set_queue">更新了共享队列</string>
+
+    <!-- From: intelligence_studio_home.xml -->
+    <string name="studio_home_first_steps">开始使用</string>
+    <string name="studio_home_recent">最近更新的记忆</string>
+    <string name="studio_home_ranking_pending">请从技术详情页面导入声学排序模型。本地推荐可使用你的收听档案。</string>
+    <string name="studio_home_ranking_installed">声学排序模型已安装。Aurelis 分析歌曲音频后，该模型可以帮助查找相似歌曲。</string>
+    <string name="studio_home_title">工作室</string>
+    <string name="studio_home_waiting_for_listens">正在等待收听活动</string>
+    <string name="studio_home_profile_ready">本地档案已就绪</string>
+    <string name="studio_home_storage_notice">Aurelis 无法读取或保存部分收听偏好。请打开隐私页面管理本地记忆。</string>
+    <string name="studio_home_model_status">模型可用性</string>
+    <string name="studio_home_view_model">查看模型</string>
+    <string name="studio_home_build_profile">收听音乐并为歌曲评分，即可开始建立本地档案。</string>
+    <string name="studio_home_recent_evaluations">近期评估</string>
+    <string name="studio_home_no_evaluations">本次会话暂无评估</string>
+    <string name="studio_home_counted_tracks">本次评估的歌曲数：%1$s</string>
+    <string name="studio_home_autoplay_state">个性化：%1$s</string>
+
+    <!-- From: smart_audio.xml -->
+    <string name="smart_audio_title">智能音频</string>
+
+    <!-- From: strings_account_hub.xml -->
+    <string name="account_hub_offline_status">离线</string>
+    <string name="account_hub_offline_saved_profile">离线 · 已保存的个人资料</string>
+    <string name="account_hub_paused_status">已暂停</string>
+    <string name="account_hub_off_status">关闭</string>
+    <string name="account_hub_now_broadcasting">正在同步播放</string>
+    <string name="account_hub_playback_paused">播放已暂停</string>
+    <string name="account_hub_local_only_tag">仅限本机</string>
+    <string name="account_hub_integrations_header">已连接的服务</string>
+    <string name="account_hub_active_count">%1$d 个已启用</string>
+    <string name="account_hub_premium_audio_short">高品音质</string>
+    <string name="account_hub_coming_soon_header">已暂停与即将推出</string>
+    <string name="account_hub_advanced_timing">高级计时</string>
+
+    <!-- From: strings_asi.xml -->
+    <string name="asi_inactive">未启用 — 等待验证</string>
+    <string name="asi_pending_model">神经网络模型尚未批准或安装。</string>
+    <string name="asi_no_measurements">暂无实测播放或资源统计。</string>
+    <string name="asi_providers_count">已批准的 ASI 提供方：%1$d/%2$d</string>
+    <string name="asi_show_details">显示详情</string>
+    <string name="asi_hide_details">隐藏详情</string>
+
+    <!-- From: strings_asi_diagnostics.xml -->
+    <string name="asi_diagnostics_mode">本地诊断</string>
+    <string name="asi_diagnostics_off">已禁用</string>
+    <string name="asi_diagnostics_on">正在观察当前播放器</string>
+    <string name="asi_diagnostics_wait">等待播放器</string>
+    <string name="asi_audio_events">音频推进事件：%1$s</string>
+    <string name="asi_buffer_events">缓冲事件：%1$s</string>
+    <string name="asi_error_events">播放错误：%1$s</string>
+    <string name="asi_session_only">仅当前进程；不是提供方或神经模型指标。</string>
+    <string name="asi_reset_events">重置计数器</string>
+    <string name="asi_neural_unavailable">神经路由正在等待模型及提供方批准。</string>
+    <string name="asi_pilot_capture">观测试点</string>
+    <string name="asi_pilot_export">导出本地草稿</string>
+    <string name="asi_pilot_clear">清除 ASI 学习数据和草稿</string>
+    <string name="asi_pilot_confirm">要清除保存在此设备上的 ASI 经验和草稿吗？</string>
+    <string name="asi_route_stats_title">提供商路由性能</string>
+    <string name="asi_route_no_samples">尚无已完成的尝试</string>
+    <string name="asi_route_success_rate">成功尝试次数：%1$s / %2$s</string>
+    <string name="asi_route_ewma_note">延迟是指数加权移动平均值（EWMA），并非对下一次播放的保证预测。</string>
+
+    <!-- From: strings_asi_lab.xml -->
+    <string name="asi_lab_model">实验性 FP32 模型 — 内置候选</string>
+    <string name="asi_lab_limit">通过模拟数据训练。提供方选择尚未批准。</string>
+    <string name="asi_lab_test">测试本地 ONNX 推理</string>
+    <string name="asi_lab_testing">正在测试…</string>
+    <string name="asi_lab_passed">完整性和推理检查通过</string>
+    <string name="asi_lab_failed">模型不可用或推理失败</string>
+
+    <!-- From: strings_audio_providers.xml -->
+    <string name="provider_asi_balanced_footer">Aurelis Intelligence 会按音质与延迟动态排序已启用的音频源，并自动跳过不足 30 秒的试听片段。</string>
+    <string name="provider_jiosaavn_subtitle">320 kbps AAC · Aurelis AI 自动匹配</string>
+    <string name="provider_audius_subtitle">320 kbps MP3 · 官方 Open Audio API</string>
+    <string name="provider_soundcloud_subtitle">Opus 与 AAC · 原生解析器</string>
+    <string name="provider_bandcamp_subtitle">独立音乐人与完整曲目 · 原生支持</string>
+    <string name="provider_archive_subtitle">16/24-bit FLAC · 官方 Internet Archive</string>
+    <string name="provider_radio_browser_subtitle">实时 FLAC 与 Hi-Fi 电台 · 官方目录</string>
+    <string name="provider_opensubsonic_setup">可选 · 点击连接 Navidrome、Jellyfin 或 Gonic</string>
+    <string name="provider_opensubsonic_url_description">输入包含凭据的 OpenSubsonic 或 Subsonic 服务器地址（https://user:password@server.example）。将加密保存在本机并默认关闭。</string>
+    <string name="provider_jellyfin_setup">可选 · 点按以连接你的 Jellyfin 服务器</string>
+    <string name="provider_jellyfin_url_description">输入包含凭据（https://user:password@server.example）或 API 密钥（https://apikey@server.example）的 Jellyfin 服务器地址。将加密保存在此设备上，在连接前默认保持关闭。</string>
+
+    <!-- From: strings_aui2_brain.xml -->
+    <string name="aui2_brain_card_title">AUI 2.0 大脑</string>
+    <string name="aui2_brain_models_subtitle">已就绪 %1$d/%2$d 个 ONNX 模型</string>
+    <string name="aui2_models_count_short">%1$d/%2$d ONNX</string>
+    <string name="aui2_download_badge_pct">%1$d%%</string>
+    <string name="aui2_download_badge_ready">就绪</string>
+    <string name="aui2_download_badge_error">错误</string>
+    <string name="aui2_download_checking">正在检查目录…</string>
+    <string name="aui2_download_verifying">正在校验 SHA-256…</string>
+    <string name="aui2_download_verifying_file">正在校验 %1$s…</string>
+    <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
+    <string name="aui2_download_in_progress">正在下载模型…</string>
+    <string name="aui2_download_pending_note">下载剩余的 ONNX 模型（含 SmolLM2-135M）以在本地运行自主大脑。</string>
+    <string name="aui2_download_action">下载模型</string>
+    <string name="aui2_download_retry">重试下载</string>
+    <string name="aui2_download_err_unconfigured">未配置模型下载服务器</string>
+    <string name="aui2_download_err_network">下载模型时网络连接失败</string>
+    <string name="aui2_download_err_server">模型服务器返回错误</string>
+    <string name="aui2_download_err_integrity">下载的文件未通过完整性校验</string>
+    <string name="aui2_download_err_storage">无法将模型保存到设备存储</string>
+    <string name="aui2_download_err_generic">模型下载失败</string>
+    <string name="aui2_reverify_action">重新验证</string>
+    <string name="aui2_verification_verified_seal">已验证 · 离线可用</string>
+    <string name="aui2_verification_update_pending">已验证 · 联网后待检查更新</string>
+    <string name="aui2_verification_integrity_failed">模型文件完整性校验失败</string>
+
+    <!-- From: strings_aui2_download.xml -->
+    <string name="ai_model_cellular_download_title">使用移动数据下载 AI 模型？</string>
+    <string name="ai_model_cellular_download_message">首次下载约使用 82 MB（78 MiB）。你可以立即通过此按流量计费的网络下载缺少的模型，也可以等待；有不限流量的网络连接时，Aurelis 会自动下载。</string>
+    <string name="ai_model_cellular_download_confirm">立即下载</string>
+    <string name="ai_model_cellular_download_wifi">等待 Wi-Fi</string>
+
+    <!-- From: strings_compact_redesign.xml -->
+    <string name="compact_explore_featured_for_you">为你精选 · AI</string>
+    <string name="compact_library_playlists_and_likes">歌单与喜欢</string>
+    <string name="compact_library_new_short">新建</string>
+    <string name="compact_library_unified_likes">我喜欢的音乐</string>
+    <string name="compact_library_unified_likes_subtitle">本地 + YT Music</string>
+    <string name="compact_library_your_local_music">本地音乐</string>
+    <string name="compact_library_folders">文件夹</string>
+    <string name="compact_search_ai_recommended">Aurelis AI 推荐</string>
+
+    <!-- From: strings_downloads_settings.xml -->
+    <string name="download_liked_songs">下载喜欢的歌曲</string>
+    <string name="download_liked_songs_subtitle">下载你喜欢的音乐以及今后点赞的每一首歌曲</string>
+    <string name="replay_export_fps_30_fixed">30 FPS</string>
+    <string name="replay_export_background_hint">正在后台导出 — 你可以关闭此窗口</string>
+    <string name="replay_export_notification_channel">Replay 视频导出</string>
+    <string name="replay_export_notification_running">正在导出 Replay 视频 (30 FPS)…</string>
+    <string name="replay_export_notification_done">Replay 视频已保存到相册</string>
+    <string name="replay_export_notification_ready">Replay 视频已准备好分享</string>
+    <string name="replay_export_notification_failed">无法导出 Replay 视频</string>
+
+    <!-- From: strings_gdrive_phase4.xml -->
+    <string name="gdrive_backup_title">Google 云端硬盘加密备份</string>
+    <string name="gdrive_backup_subtitle">连接 Google 云端硬盘以私密同步您的加密备份</string>
+    <string name="gdrive_backup_e2e_badge">端到端加密 (AES-256-GCM) · 应用私密文件夹</string>
+    <string name="gdrive_backup_not_configured">此版本未配置 Google 云端硬盘同步，请使用本地加密导出/导入。</string>
+    <string name="gdrive_backup_sync_now">立即同步到云端硬盘</string>
+    <string name="gdrive_backup_restore">从云端硬盘恢复</string>
+    <string name="gdrive_backup_restore_subtitle">恢复前下载并校验最新加密备份</string>
+    <string name="gdrive_backup_auto_sync">自动同步到云端硬盘</string>
+    <string name="gdrive_backup_auto_sync_subtitle">电量充足时每日通过 Wi-Fi 自动加密备份（密码短语受 Android Keystore 保护）</string>
+    <string name="gdrive_backup_auto_sync_enabled">已开启云端硬盘自动加密同步</string>
+    <string name="gdrive_backup_auto_sync_disabled">已关闭自动同步并清除已保存的密码短语</string>
+    <string name="gdrive_backup_disconnect">断开 Google 云端硬盘</string>
+    <string name="gdrive_backup_disconnect_subtitle">撤销云端硬盘访问权限并清除本地令牌和自动同步密码短语</string>
+    <string name="gdrive_backup_disconnected">已断开 Google 云端硬盘</string>
+    <string name="gdrive_backup_last_sync">上次同步：%1$s · 端到端加密</string>
+    <string name="gdrive_backup_sync_succeeded">加密备份已同步到云端硬盘 (%1$s)</string>
+    <string name="gdrive_backup_sync_failed">云端硬盘同步失败：%1$s</string>
+    <string name="gdrive_backup_storage_error">此设备不支持 Android Keystore 安全存储</string>
+    <string name="gdrive_backup_browser_error">没有可用于登录 Google 云端硬盘的浏览器</string>
+    <string name="gdrive_backup_auth_failed">无法完成 Google 云端硬盘登录</string>
+    <string name="gdrive_recovery_title">Aurelis Recovery</string>
+    <string name="gdrive_tab_sync">同步</string>
+    <string name="gdrive_tab_vault">E2EE 保险库</string>
+    <string name="gdrive_last_sync_label">上次同步</string>
+    <string name="gdrive_last_sync_never">从未</string>
+    <string name="gdrive_container_detected">已在云端硬盘检测到 Aurelis Recovery 容器</string>
+    <string name="gdrive_container_detected_size">Aurelis Recovery 容器 · %1$s</string>
+    <string name="gdrive_container_ready">Single encrypted container ready in private Drive folder</string>
+    <string name="gdrive_section_account">GOOGLE 账号</string>
+    <string name="gdrive_connect_account">连接 Google 云端硬盘</string>
+    <string name="gdrive_connected_account">已连接 Google 云端硬盘</string>
+    <string name="gdrive_section_auto_sync">自动同步</string>
+    <string name="gdrive_cadence_off">关闭</string>
+    <string name="gdrive_cadence_daily">每日</string>
+    <string name="gdrive_cadence_weekly">每周</string>
+    <string name="gdrive_cadence_monthly">每月</string>
+    <string name="gdrive_auto_sync_footer">Updates your single encrypted Aurelis Recovery container in the background while battery is not low.</string>
+    <string name="gdrive_mobile_data_title">使用移动数据同步</string>
+    <string name="gdrive_mobile_data_subtitle">When off, automatic syncs wait for Wi-Fi</string>
+    <string name="gdrive_section_restore">RESTORE &amp; LOCAL EXPORT</string>
+    <string name="gdrive_connect_first_hint">Connect a Google account first</string>
+    <string name="gdrive_local_export_title">Export encrypted local copy</string>
+    <string name="gdrive_local_export_subtitle">Save an AURLBAK1 container directly on this device</string>
+    <string name="gdrive_privacy_footer">Stored in your private Drive app folder with zero readable metadata. Only your passphrase or device biometrics can decrypt it.</string>
+    <string name="gdrive_section_vault_security">ENCRYPTION &amp; ACCESS</string>
+    <string name="gdrive_vault_passphrase_title">保险库密码</string>
+    <string name="gdrive_vault_passphrase_set">Protected in Android Keystore (8–128 characters)</string>
+    <string name="gdrive_vault_passphrase_unset">Set an 8–128 character passphrase (supports Google &amp; Proton Pass)</string>
+    <string name="gdrive_vault_passphrase_hint">Use 8 to 128 characters. Compatible with Google Password Manager and Proton Pass autofill.</string>
+    <string name="gdrive_biometric_title">生物识别与通行密钥解锁</string>
+    <string name="gdrive_biometric_subtitle">Use fingerprint, face, or screen lock to unlock vault restores</string>
+    <string name="gdrive_biometric_prompt_title">Unlock Aurelis Recovery</string>
+    <string name="gdrive_biometric_prompt_subtitle">Verify your identity to access your encrypted vault</string>
+    <string name="gdrive_section_included_data">DATA INCLUDED IN VAULT</string>
+    <string name="gdrive_included_data_footer">Replay summaries rebuild automatically from listening history and minutes. On-device AI model binaries are never uploaded.</string>
+    <string name="gdrive_scope_history">播放历史与收听时长</string>
+    <string name="gdrive_scope_history_subtitle">Complete listening timeline used to compute Replay</string>
+    <string name="gdrive_scope_playlists">播放列表与专辑</string>
+    <string name="gdrive_scope_playlists_subtitle">Local playlists and synced YouTube Music collections</string>
+    <string name="gdrive_scope_likes">喜欢与收藏</string>
+    <string name="gdrive_scope_likes_subtitle">Saved favorite songs across your library</string>
+    <string name="gdrive_scope_settings">应用设置</string>
+    <string name="gdrive_scope_settings_subtitle">Audio, appearance, and playback preferences</string>
+    <string name="gdrive_scope_intelligence">Aurelis Intelligence 偏好档案</string>
+    <string name="gdrive_scope_intelligence_subtitle">Compact taste weights only (excludes ONNX models)</string>
+    <string name="gdrive_section_cloud_manage">CLOUD CONTAINER</string>
+    <string name="gdrive_delete_cloud_title">删除云端备份</string>
+    <string name="gdrive_delete_cloud_subtitle">Removes the Aurelis Recovery container from Drive; keeps local data intact</string>
+    <string name="gdrive_delete_cloud_confirm">Delete your encrypted Aurelis Recovery container from Google Drive? Your local listening history, playlists, and settings on this device will not be affected.</string>
+    <string name="gdrive_delete_cloud_done">已从 Google 云端硬盘删除备份</string>
+    <string name="backup_recovery_title">Backup &amp; Recovery</string>
+    <string name="backup_recovery_subtitle">Export to a file or sync to Google Drive, always encrypted</string>
+    <string name="gdrive_section_drive_backup">GOOGLE DRIVE</string>
+    <string name="gdrive_section_local_file">LOCAL FILE</string>
+    <string name="gdrive_tab_drive">Google Drive</string>
+    <string name="gdrive_tab_local">本地</string>
+    <string name="gdrive_recovery_subtitle">备份你的音乐数据并在任意设备上恢复</string>
+    <string name="gdrive_private_badge">隐私加密</string>
+    <string name="gdrive_storage_usage_percent">存储空间已用 %1$d%%</string>
+    <string name="gdrive_storage_unlimited">Google Drive 存储空间（无限制）</string>
+    <string name="gdrive_storage_used_of">%1$s / %2$s</string>
+    <string name="gdrive_storage_used_only">已用 %1$s</string>
+    <string name="gdrive_storage_other_files">其他文件：%1$s</string>
+    <string name="gdrive_storage_aurelis_usage">Aurelis：%1$s</string>
+    <string name="gdrive_storage_free_space">剩余 %1$s</string>
+    <string name="gdrive_health_healthy">空间充足 · 备份受保护</string>
+    <string name="gdrive_health_low_space">Drive 空间不足 · 请检查存储空间</string>
+    <string name="gdrive_onboarding_title">与 Google Drive 自动同步</string>
+    <string name="gdrive_onboarding_body">在你的 Google 账号中保存私密加密副本，不会出现在云端硬盘文件列表中，仅你可解锁。</string>
+    <string name="gdrive_prefer_local_title">不想使用 Google 账号？</string>
+    <string name="gdrive_prefer_local_subtitle">切换到“本地”标签页将备份保存在本机</string>
+    <string name="gdrive_disconnect_short">退出</string>
+    <string name="gdrive_restore_short">恢复</string>
+    <string name="gdrive_categories_count">已选 %1$d/5 项</string>
+    <string name="gdrive_advanced_title">备份内容与安全</string>
+    <string name="gdrive_advanced_summary">已选 %1$d/5 项 · %2$s</string>
+    <string name="gdrive_biometric_active">已启用生物识别</string>
+    <string name="gdrive_biometric_manual">手动密码</string>
+    <string name="gdrive_local_card_title">本机备份</string>
+    <string name="gdrive_local_card_subtitle">便携式加密文件 (.aurelisbackup)</string>
+    <string name="gdrive_local_last_export_label">上次导出</string>
+    <string name="gdrive_local_last_export_never">尚无记录</string>
+    <string name="gdrive_local_reuse_key_title">使用已保存的恢复密钥</string>
+    <string name="gdrive_local_reuse_key_subtitle">每次本地导出无需重复输入密码</string>
+    <string name="gdrive_local_export_cta">导出副本</string>
+    <string name="gdrive_local_import_cta">恢复文件</string>
+    <string name="gdrive_compare_title">Google Drive 还是本地文件？</string>
+    <string name="gdrive_compare_subtitle">快速了解两者的区别</string>
+    <string name="gdrive_compare_col_criteria">对比项</string>
+    <string name="gdrive_compare_row_freq">频率</string>
+    <string name="gdrive_compare_row_freq_drive">自动（Wi-Fi）</string>
+    <string name="gdrive_compare_row_freq_local">随时手动</string>
+    <string name="gdrive_compare_row_lost">手机丢失</string>
+    <string name="gdrive_compare_row_lost_drive">云端安全保留</string>
+    <string name="gdrive_compare_row_lost_local">仅在已转移时保留</string>
+    <string name="gdrive_compare_row_account">Google 账号</string>
+    <string name="gdrive_compare_row_account_drive">需要</string>
+    <string name="gdrive_compare_row_account_local">不需要</string>
+    <string name="gdrive_compare_row_privacy">隐私安全</string>
+    <string name="gdrive_compare_row_privacy_both">隐私加密</string>
+    <string name="gdrive_compare_tip">建议：开启 Google Drive 每日自动保护，重置手机前再保存一份本地副本到 U 盘或电脑。</string>
+    <string name="gdrive_local_categories_title">备份包含的类别</string>
+    <string name="gdrive_local_categories_subtitle">已选 %1$d/5 项 · 与 Google Drive 同步</string>
+    <string name="gdrive_your_data_drive_badge">Drive %1$d%%</string>
+    <string name="gdrive_your_data_last_local">上次本地备份：%1$s</string>
+    <string name="gdrive_scope_empty_error">请至少启用一个备份类别</string>
+
+    <!-- From: strings_intelligence_bundled.xml -->
+    <string name="intelligence_model_bundled_description">应用内已包含经过签名的 Beta 音频模型，无需下载。</string>
+    <string name="intelligence_model_bundled_candidate">已包含在此 APK · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">此模型暂不提供音乐推荐。</string>
+    <string name="intelligence_dashboard_model_included">已内置模型</string>
+    <string name="intelligence_dashboard_playback">播放期间</string>
+    <string name="intelligence_dashboard_autoplay">延长播放队列。本地播放时使用你的音乐库，在线播放时使用相关歌曲。</string>
+    <string name="intelligence_dashboard_automix">在不使用内置推荐模型的情况下混合相邻曲目。</string>
+    <string name="intelligence_dashboard_mixing">正在混音</string>
+    <string name="intelligence_dashboard_diagnostics">模型与诊断</string>
+    <string name="intelligence_dashboard_integrity">已在构建时验证，尚未启用设备端推理。</string>
+
+    <!-- From: strings_intelligence_executive.xml -->
+    <string name="ai_exec_health_score_label">可靠性</string>
+    <string name="ai_exec_health_optimal">最佳</string>
+    <string name="ai_exec_health_good">良好</string>
+    <string name="ai_exec_health_attention">需要检查</string>
+    <string name="ai_exec_health_paused">已暂停</string>
+    <string name="ai_exec_health_idle">等待活动</string>
+    <string name="ai_exec_impact_light">轻度占用</string>
+    <string name="ai_exec_impact_moderate">中等负载</string>
+    <string name="ai_exec_impact_high">较高负载</string>
+    <string name="ai_exec_impact_measuring">测量中…</string>
+    <string name="ai_exec_impact_summary_light">在后台平稳运行，不会拖慢手机速度。</string>
+    <string name="ai_exec_impact_summary_moderate">在保持流畅播放的同时积极分析音乐。</string>
+    <string name="ai_exec_impact_summary_high">当前正在进行更深入的音频分析。</string>
+    <string name="ai_exec_weekly_hint">轻触某一天以查看详情</string>
+    <string name="ai_exec_weekly_actions">%1$s 次操作</string>
+    <string name="ai_exec_genre_distribution">流派分布</string>
+    <string name="ai_exec_taste_balance">品味画像的数据构成</string>
+    <string name="ai_exec_taste_liked">喜欢</string>
+    <string name="ai_exec_taste_played">已播放</string>
+    <string name="ai_exec_taste_skipped">已跳过</string>
+    <string name="ai_exec_taste_total_tracks">已记住 %1$s 首</string>
+    <string name="ai_exec_advanced_diagnostics">高级技术详情</string>
+    <string name="ai_exec_command_badge">AUI 2.0</string>
+    <string name="ai_exec_automix_visual_hint">前后曲目之间平滑音量淡入淡出</string>
+    <string name="ai_exec_automix_outgoing">当前曲目</string>
+    <string name="ai_exec_automix_incoming">下一首</string>
+    <string name="ai_exec_local_processing">100% 本地设备端处理</string>
+    <string name="ai_exec_active_mode_on">ON</string>
+    <string name="ai_exec_active_mode_off">OFF</string>
+    <string name="ai_exec_acoustic_signature">声学特征</string>
+    <string name="ai_exec_learning_pace">学习节奏</string>
+    <string name="ai_exec_top_affinities">核心偏好</string>
+    <string name="ai_exec_profile_managed_in_accounts">在账号中管理</string>
+    <string name="ai_exec_daily_average">日均：%1$s</string>
+
+    <!-- From: strings_intelligence_profile.xml -->
+    <string name="intelligence_profile_title">你的音乐档案</string>
+    <string name="intelligence_profile_summary">已学习的歌曲：%1$d</string>
+    <string name="intelligence_profile_private">仅保存在此设备上</string>
+    <string name="intelligence_personalization">个性化</string>
+    <string name="intelligence_advanced_title">高级设置</string>
+    <string name="intelligence_profile_ready">就绪</string>
+    <string name="intelligence_profile_albums">偏好的专辑</string>
+    <string name="intelligence_profile_updated">最后更新</string>
+    <string name="intelligence_autoplay_title">自动播放</string>
+    <string name="intelligence_library_order">智能曲库排序</string>
+    <string name="intelligence_library_order_description">按你的喜好显示本地歌曲，不改变播放顺序。</string>
+
+    <!-- From: strings_intelligence_studio.xml -->
+    <string name="intelligence_studio_listening_profile">听歌档案</string>
+    <string name="intelligence_studio_engine">引擎与设置</string>
+    <string name="intelligence_studio_engine_status">引擎状态</string>
+    <string name="intelligence_studio_learning_signals">学习信号</string>
+    <string name="intelligence_studio_listening_activity">听歌活动</string>
+    <string name="intelligence_studio_activity_summary">%1$d 首歌曲 · %2$d 位艺人 · %3$d 次播放</string>
+    <string name="intelligence_studio_engine_disabled">在此设备上验证模型之前，个性化功能将保持关闭。</string>
+    <string name="intelligence_studio_playback">播放工具</string>
+    <string name="intelligence_model_card_title">音频模型测试版</string>
+    <string name="intelligence_model_card_description">下载已签名的音频编码器。不会自动启用。</string>
+    <string name="intelligence_model_metered_title">使用当前连接下载？</string>
+    <string name="intelligence_model_metered_body">此连接可能消耗移动数据。测试版模型约 38 MB。请等待 Wi-Fi，或使用当前连接继续。</string>
+    <string name="intelligence_model_download_progress">正在下载 · %1$d%%</string>
+    <string name="intelligence_model_download_queued">正在等待 Wi-Fi 或网络连接</string>
+    <string name="intelligence_model_download_verify">正在验证模型</string>
+    <string name="intelligence_model_failed_network">无法连接服务器。请检查网络后重试。</string>
+    <string name="intelligence_model_failed_security">无法验证目录或文件。未安装任何内容。</string>
+    <string name="intelligence_model_failed_storage">请释放存储空间后重新下载。</string>
+    <string name="intelligence_model_failed_empty">没有与此应用兼容的测试版模型。</string>
+    <string name="intelligence_model_failed_generic">下载失败。请重试。</string>
+
+    <!-- From: strings_intelligence_studio_v2.xml -->
+    <string name="intelligence_v2_profile">个人资料</string>
+    <string name="intelligence_v2_model">模型</string>
+    <string name="intelligence_v2_remembered">已记忆歌曲</string>
+    <string name="intelligence_v2_acoustic">有声学特征的歌曲</string>
+    <string name="intelligence_v2_examples">训练样本</string>
+    <string name="intelligence_v2_home_runs">首页运行次数</string>
+    <string name="intelligence_v2_autoplay_runs">AutoPlay 运行次数</string>
+    <string name="intelligence_v2_description">从你的聆听中学习的音乐智能。</string>
+    <string name="intelligence_v2_coverage">声学覆盖率</string>
+    <string name="intelligence_v2_coverage_note">已记忆歌曲中保存声学特征的比例，并非模型准确率。</string>
+
+    <!-- From: strings_intelligence_threads.xml -->
+    <string name="ai_exec_threads_section">处理线程</string>
+    <string name="ai_exec_threads_title">线程控制</string>
+    <string name="ai_exec_threads_counter_short">%1$d/%2$d 线程</string>
+    <string name="ai_exec_threads_mode_low">低 (3)</string>
+    <string name="ai_exec_threads_mode_balanced">均衡</string>
+    <string name="ai_exec_threads_mode_max">最大 (5)</string>
+    <string name="ai_exec_threads_desc_low">Aurelis Intelligence 与 AutoMix 共享最多 3 个线程。</string>
+    <string name="ai_exec_threads_desc_balanced">根据手机负载在 3 到 5 个线程之间自动调节。</string>
+    <string name="ai_exec_threads_desc_max">5 个线程：2 个专用于 AutoMix（分析完成后关闭），3 个专用于 Aurelis Intelligence。</string>
+    <string name="ai_exec_threads_overload_note">因设备负载或温度较高，已略微降低性能。</string>
+    <string name="ai_exec_threads_pool_ai">Aurelis AI: %1$d/%2$d</string>
+    <string name="ai_exec_threads_pool_automix_active">AutoMix: %1$d/%2$d</string>
+    <string name="ai_exec_threads_pool_automix_idle">AutoMix: 空闲 (0/%1$d)</string>
+
+    <!-- From: strings_local_home.xml -->
+    <string name="local_home_recent_additions">最近添加</string>
+
+    <!-- From: strings_onboarding_enhanced.xml -->
+    <string name="onboarding_photo_optional_subtitle">可选 · 仅保存在此设备上</string>
+    <string name="onboarding_name_clear">清除名称</string>
+    <string name="onboarding_connect_sync_eyebrow">使用你的 YouTube Music 账号</string>
+    <string name="onboarding_connect_sync_prefix">同步</string>
+    <string name="onboarding_connect_sync_albums">你收藏的专辑</string>
+    <string name="onboarding_connect_sync_likes">你喜欢的歌曲</string>
+    <string name="onboarding_connect_sync_playlists">你的 YouTube Music 播放列表</string>
+    <string name="onboarding_connect_sync_history">你的收听历史与推荐</string>
+    <string name="onboarding_connect_sync_artists">你关注的艺人及订阅</string>
+    <string name="onboarding_connect_sync_static">同步你的专辑、喜欢的歌曲、播放列表与历史记录。</string>
+    <string name="onboarding_privacy_notice_line1">Aurelis 可能通过 TLS 加密的随机 ID 发送技术诊断和汇总活动数据。</string>
+    <string name="onboarding_privacy_notice_line2">绝不收集歌曲、搜索、历史或凭据 · 可在 设置 › 你的数据 中管理</string>
+
+    <!-- From: strings_performance_dialog.xml -->
+    <string name="high_performance_badge_hz">最高 %1$d Hz</string>
+    <string name="high_performance_chip_smooth">完整模糊与动效</string>
+    <string name="high_performance_chip_battery">耗电量增加</string>
+
+    <!-- From: strings_playlist_files.xml -->
+    <string name="playlist_file_import_action">导入 M3U/M3U8</string>
+    <string name="playlist_file_export_action">导出 M3U8</string>
+    <string name="playlist_file_export_dialog_title">导出本地播放列表</string>
+    <string name="playlist_file_import_dialog_title">要导入 %1$s 吗？</string>
+    <string name="playlist_file_found_tracks">已找到：%1$d 首本地曲目</string>
+    <string name="playlist_file_preview_summary">缺失：%1$d · 不明确：%2$d · 重复：%3$d</string>
+    <string name="playlist_file_preview_note">缺失或不明确的曲目不会被添加，且不会删除任何文件。</string>
+    <string name="playlist_file_import_confirm">导入 %1$d 首曲目</string>
+    <string name="playlist_file_imported_notice">已将 %1$d 首曲目导入 %2$s</string>
+    <string name="playlist_file_exported_notice">已导出 %1$d 首曲目。</string>
+    <string name="playlist_file_import_error">无法导入播放列表：%1$s</string>
+    <string name="playlist_file_export_error">无法导出播放列表：%1$s</string>
+    <string name="playlist_file_invalid_file">无效文件</string>
+    <string name="playlist_file_write_failed">写入失败</string>
+    <string name="playlist_file_ok">确定</string>
+
+    <!-- From: strings_replay_phase2.xml -->
+    <string name="days_hours_short">%1$d天%2$d小时</string>
+    <string name="days_short">%1$d天</string>
+    <string name="replay_equiv_hours_minutes">相当于 %1$d 小时 %2$d 分钟</string>
+    <string name="replay_equiv_hours">相当于 %1$d 小时</string>
+    <string name="replay_equiv_one_day_hours">相当于 1 天 %1$d 小时</string>
+    <string name="replay_equiv_one_day">相当于 1 天</string>
+    <string name="replay_equiv_days_hours">相当于 %1$d 天 %2$d 小时</string>
+    <string name="replay_equiv_days">相当于 %1$d 天</string>
+    <string name="replay_equiv_one_month_days">相当于 1 个月 %1$d 天</string>
+    <string name="replay_equiv_one_month">相当于 1 个月</string>
+    <string name="replay_equiv_months_days">相当于 %1$d 个月 %2$d 天</string>
+    <string name="replay_equiv_months">相当于 %1$d 个月</string>
+    <string name="replay_top_artist_period_kicker">第 1 名艺人</string>
+    <string name="replay_period_share_pct">占你收听时长的 %1$d%%</string>
+    <string name="compact_replay_strip_duration">%1$s · %2$d 位艺人</string>
+
+    <!-- From: strings_search_phase3.xml -->
+    <string name="compact_search_local_recent">媒体库最近搜索</string>
+    <string name="compact_search_local_ai_picks">本地 AI 推荐</string>
+    <string name="compact_search_local_moods">本地氛围</string>
+    <string name="compact_search_local_songs">媒体库歌曲</string>
+    <string name="compact_search_local_artists">媒体库艺人</string>
+    <string name="compact_search_local_albums">媒体库专辑</string>
+
+    <!-- From: strings_settings_palette.xml -->
+    <string name="smart_mix_title">AutoMix</string>
+
+    <!-- From: studio_aip.xml -->
+    <string name="studio_aip_parameters">软件包参数</string>
+    <string name="studio_aip_experts">%1$d 个已验证组件</string>
+    <string name="studio_aip_bundle_integrity">内置归档完整性</string>
+    <string name="studio_aip_extraction">解压到应用专用存储</string>
+    <string name="studio_aip_recovered">已恢复已验证的旧安装</string>
+    <string name="studio_aip_onnx_session">ONNX 会话</string>
+    <string name="studio_aip_activation">激活</string>
+
+    <!-- From: studio_automix.xml -->
+    <string name="studio_mix_phase">相位校正</string>
+    <string name="studio_mix_vocal_overlap">人声重叠</string>
+    <string name="studio_mix_learned_fader">已学习的淡入淡出曲线</string>
+
+    <!-- From: studio_autoplay.xml -->
+    <string name="studio_autoplay_local_discovery">本地音乐探索</string>
+    <string name="studio_autoplay_familiar">熟悉</string>
+    <string name="studio_autoplay_balanced">均衡</string>
+    <string name="studio_autoplay_explore">探索</string>
+    <string name="studio_autoplay_same_artist">同一歌手</string>
+    <string name="studio_autoplay_played_before">曾播放</string>
+    <string name="studio_autoplay_similarity">声学相似度 %1$s</string>
+
+    <!-- From: studio_live_resources.xml -->
+    <string name="studio_resources">实时资源</string>
+    <string name="studio_reserved_slots">已预留共享计算槽位</string>
+    <string name="studio_process_cpu" formatted="false">应用 CPU（单核 = 100%）</string>
+    <string name="studio_process_ram">应用 RAM（PSS）</string>
+    <string name="studio_resource_note">CPU 和 RAM 为整个应用的用量，并非仅 AI。槽位包括本地学习与音频分析。每 3 秒更新。</string>
+    <string name="studio_mix_idle">没有正在进行的混音</string>
+
+    <!-- From: studio_memory.xml -->
+    <string name="studio_memory_explore">查看记忆</string>
+    <string name="studio_memory_examples">正样本 %1$d · 负样本 %2$d</string>
+    <string name="studio_memory_hours">按小时统计收听</string>
+    <string name="studio_memory_personal">个人资料</string>
+    <string name="studio_memory_age_optional">年龄（选填）</string>
+    <string name="studio_memory_gender_optional">性别（选填）</string>
+    <string name="studio_memory_era">音乐年龄</string>
+    <string name="studio_memory_era_estimate">%1$d 年 · 发行年份中位数 %2$d · %3$d 首有数据的歌曲</string>
+
+    <!-- From: studio_mix_model.xml -->
+    <string name="studio_mix_live">实时混音</string>
+    <string name="studio_mix_preview">计划预览</string>
+    <string name="studio_mix_history">最近五次已完成混音 · 本次会话</string>
+    <string name="studio_mix_standard">标准淡入淡出</string>
+    <string name="studio_model_integrity">文件完整性</string>
+    <string name="studio_model_technical">技术详情</string>
+    <string name="studio_pause_memory">神经学习受限：内存不足。</string>
+    <string name="studio_pause_battery">神经学习受限：省电模式。</string>
+    <string name="studio_pause_thermal">神经学习受限：温度过高。</string>
+    <string name="studio_model_conditions">设备允许本地学习，活动取决于可用信号。</string>
+    <string name="studio_model_capabilities">功能</string>
+    <string name="studio_model_capabilities_note">本地偏好指导推荐。内置编码器与自适应学习相互独立。</string>
+
+    <!-- From: studio_model.xml -->
+    <string name="studio_model_parameters">编码器参数</string>
+    <string name="studio_model_metrics">RAM、推理延迟和线程</string>
+
+    <!-- From: studio_panel.xml -->
+    <string name="studio_panel_tastes">你的音乐偏好</string>
+    <string name="studio_panel_review_tastes">查看音乐偏好</string>
+    <string name="studio_panel_open_replay">打开 Replay</string>
+    <string name="studio_panel_empty_tastes">随着你收听音乐，这里会显示你的偏好。</string>
+    <string name="studio_panel_active">个性化已开启</string>
+    <string name="studio_panel_paused">个性化已暂停</string>
+    <string name="studio_panel_save_failed">无法保存你的偏好</string>
+    <string name="studio_panel_intro">自定义音乐推荐，并选择歌曲之间如何衔接。</string>
+    <string name="studio_panel_view_activity">查看活动</string>
+    <string name="studio_panel_preferences">更改偏好设置</string>
+    <string name="studio_panel_upcoming">接下来播放</string>
+    <string name="studio_panel_view_upcoming">查看接下来播放的歌曲</string>
+    <string name="studio_panel_no_upcoming">还没有自动添加任何歌曲。</string>
+    <string name="studio_panel_next_song">下一首：%1$s</string>
+    <string name="studio_panel_mixes">最近的混音</string>
+    <string name="studio_panel_view_mixes">查看最近的混音</string>
+    <string name="studio_panel_no_mixes">本次使用期间还没有完成混音。</string>
+    <string name="studio_panel_mix_pair">已将 %1$s 混入 %2$s</string>
+    <string name="studio_panel_home">个性化首页</string>
+    <string name="studio_panel_library">按偏好排列本地歌曲</string>
+    <string name="studio_panel_online">个性化在线音乐探索</string>
+    <string name="studio_panel_online_note">在线音乐推荐和搜索结果会参考你的偏好。</string>
+    <string name="studio_panel_playback">播放</string>
+    <string name="studio_panel_continue">继续播放</string>
+    <string name="studio_panel_queue_tastes">使用我的偏好</string>
+    <string name="studio_panel_queue_note">播放本地音乐时推荐相似的艺人和专辑。</string>
+    <string name="studio_panel_mix">混合歌曲</string>
+    <string name="studio_panel_clear">清除已保存的偏好</string>
+    <string name="studio_panel_clear_confirm">要清除 Aurelis 在此设备上了解的偏好吗？你的音乐、收藏和收听记录将保留。</string>
+    <string name="studio_panel_cleared">已清除保存的偏好</string>
+    <string name="studio_panel_clear_failed">无法清除已保存的偏好</string>
+    <string name="studio_panel_session">本次使用期间已个性化</string>
+    <string name="studio_panel_animations">面板动画</string>
+
+    <!-- From: studio_profile_autoplay.xml -->
+    <string name="studio_memory_skipped">已跳过</string>
+    <string name="studio_memory_most_played">播放最多</string>
+    <string name="studio_memory_counts">播放：%1$d · 跳过：%2$d</string>
+    <string name="studio_forget">忘记此项</string>
+    <string name="studio_forget_artist">忘记艺人</string>
+    <string name="studio_forget_album">忘记专辑</string>
+    <string name="studio_forget_confirm">仅从 AI 记忆中移除 %1$d 首歌曲？</string>
+    <string name="studio_edit_failed">无法完成编辑。记忆可能已更改。</string>
+    <string name="studio_personal_note">年龄和性别为选填，仅保存在本地资料中，不用于推断偏好。可以留空。</string>
+    <string name="studio_profile_period">时间范围</string>
+    <string name="studio_discovery_familiar_note">优先熟悉的歌曲。</string>
+    <string name="studio_discovery_balanced_note">平衡熟悉度和多样性。</string>
+    <string name="studio_discovery_explore_note">优先多样性与探索。</string>
+    <string name="studio_more_like">多推荐类似歌曲</string>
+    <string name="studio_less_like">少推荐类似歌曲</string>
+    <string name="studio_feedback_note">反馈影响今后的本地推荐，不改变当前队列。</string>
+
+    <!-- From: studio_refinement.xml -->
+    <string name="studio_refine_overview">概览</string>
+    <string name="studio_refine_control">控制</string>
+    <string name="studio_refine_analyzed">已有声学分析的歌曲</string>
+    <string name="studio_refine_processing">正在处理…</string>
+    <string name="studio_refine_ready">就绪</string>
+    <string name="studio_refine_verified">已验证</string>
+    <string name="studio_refine_mix_decisions">AutoMix 决策</string>
+    <string name="studio_refine_process_scope">自应用启动以来</string>
+    <string name="studio_refine_recommendations">推荐</string>
+    <string name="studio_refine_in_use">使用中</string>
+    <string name="studio_refine_found">已找到</string>
+    <string name="studio_refine_no_result">无结果</string>
+    <string name="studio_refine_acoustic_ranking">声学排序</string>
+    <string name="studio_refine_activity_scope">此设备上记录的模块运行结果。</string>
+    <string name="studio_refine_ai_ram">AI 内存 (RAM)</string>
+    <string name="studio_refine_fusion_duration">Fusion Core 操作耗时</string>
+    <string name="studio_refine_last_inference">上次推理</string>
+    <string name="studio_refine_local_learning">本地学习</string>
+    <string name="studio_refine_module_experience">模块经验</string>
+    <string name="studio_refine_package_size">模型大小</string>
+    <string name="studio_refine_precision">数值精度</string>
+    <string name="studio_refine_preferences">你的偏好</string>
+    <string name="studio_refine_pretrained">预训练知识</string>
+    <string name="studio_refine_process_threads">应用线程数</string>
+    <string name="studio_refine_ranker">声学排序模型</string>
+    <string name="studio_refine_ranker_latency">排序模型推理延迟</string>
+    <string name="studio_refine_transition">%1$s → %2$s</string>
+    <string name="studio_refine_slots">%1$s / %2$s</string>
+    <string name="studio_refine_milliseconds">%1$s 毫秒</string>
+    <string name="studio_refine_fallback">已使用备用方案</string>
+    <string name="studio_refine_preferences_detail">你主动为歌曲标记的喜欢和不喜欢。</string>
+    <string name="studio_refine_acoustic_duration">声学分析耗时</string>
+    <string name="studio_refine_neural_decision">神经网络推理</string>
+    <string name="studio_refine_conventional">常规规则</string>
+
+    <!-- From: studio_v2.xml -->
+    <string name="studio_v2_aurelis_status">Aurelis 状态</string>
+    <string name="studio_v2_intelligence_in_action">智能运行</string>
+    <string name="studio_v2_recommendations">推荐</string>
+    <string name="studio_v2_recorded_mixes">已记录的混音</string>
+    <string name="studio_v2_learned_songs">已学习的歌曲</string>
+    <string name="studio_v2_learning_actions">学习操作</string>
+    <string name="studio_v2_session_activity_and_saved_learning">会话活动及已保存的学习记录</string>
+    <string name="studio_v2_up_next">接下来播放</string>
+    <string name="studio_v2_view_queue">查看队列</string>
+    <string name="studio_v2_intelligent_actions_session">智能操作 · 会话</string>
+    <string name="studio_v2_recorded_recommendation_activity">已记录的推荐活动</string>
+    <string name="studio_v2_transition_completed">过渡已完成</string>
+    <string name="studio_v2_mix_summary">混音摘要</string>
+    <string name="studio_v2_learning">学习</string>
+    <string name="studio_v2_recent_activity">最近活动</string>
+    <string name="studio_v2_lyrics_found">已找到歌词</string>
+    <string name="studio_v2_not_specified">未指定</string>
+    <string name="studio_v2_male">男性</string>
+    <string name="studio_v2_female">女性</string>
+    <string name="studio_v2_other">其他</string>
+    <string name="studio_v2_prefer_not_to_say">不愿透露</string>
+    <string name="studio_v2_user">用户</string>
+    <string name="studio_v2_your_personalized_music_profile">你的个性化音乐资料</string>
+    <string name="studio_v2_edit_profile">编辑个人资料</string>
+    <string name="studio_v2_gender_optional">性别（可选）</string>
+    <string name="studio_v2_preferences">偏好</string>
+    <string name="studio_v2_what_aurelis_knows_about_you">Aurelis 对你的了解</string>
+    <string name="studio_v2_favorite_genre">最喜欢的音乐类型</string>
+    <string name="studio_v2_preferred_artist">偏爱的艺人</string>
+    <string name="studio_v2_usual_listening_hour">常听音乐的时段</string>
+    <string name="studio_v2_listening_time">聆听时长</string>
+    <string name="studio_v2_recorded_plays">已记录的播放次数</string>
+    <string name="studio_v2_your_music_memories">你的音乐回忆</string>
+    <string name="studio_v2_memories">回忆</string>
+    <string name="studio_v2_your_no_1_artist">你的第一名艺人</string>
+    <string name="studio_v2_plays">次播放</string>
+    <string name="studio_v2_view_all_artists">查看所有艺人</string>
+    <string name="studio_v2_learned_preference">已学习的偏好</string>
+    <string name="studio_v2_your_music_genres">你的音乐类型</string>
+    <string name="studio_v2_personalization">个性化</string>
+    <string name="studio_v2_privacy">隐私</string>
+    <string name="studio_v2_your_data">你的数据</string>
+    <string name="studio_v2_your_music_profile_stays_on_this_device">你的音乐资料保留在此设备上。</string>
+    <string name="studio_v2_next_in_queue">队列中的下一首</string>
+    <string name="studio_v2_plays_2">次聆听</string>
+    <string name="studio_v2_live_resources">实时资源</string>
+    <string name="studio_v2_processor">处理器</string>
+    <string name="studio_v2_last_60_s">最近 60 秒</string>
+    <string name="studio_v2_ram">内存</string>
+    <string name="studio_v2_aurelis_music_process_usage_exclusive_per_model_usage_is_unavaila">Aurelis Music 进程资源使用量；无法单独测量每个模型。</string>
+    <string name="studio_v2_intelligence_models">智能模型</string>
+    <string name="studio_v2_uses">次使用</string>
+    <string name="studio_v2_inferences_this_session_asi_remains_experimental">本次会话的推理。ASI 仍处于实验阶段。</string>
+    <string name="studio_v2_hide_statistics">隐藏统计</string>
+    <string name="studio_v2_view_full_statistics">查看完整统计</string>
+    <string name="studio_v2_peak_sampled_ram">测得的内存峰值</string>
+    <string name="studio_v2_session_actions">会话操作</string>
+    <string name="studio_v2_no_model_parameters_files_or_internal_data_are_shown">不显示模型参数、文件或内部数据。</string>
+    <string name="studio_v3_play_count">播放次数：%1$s</string>
 </resources>

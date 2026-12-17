@@ -368,7 +368,7 @@ class BalancedProvidersTest {
     }
 
     @Test
-    fun `strings_audio_providers xml covers all 20 locale folders with complete keys`() {
+    fun `strings_audio_providers keys cover all 20 locale folders with complete keys`() {
         val projectRoot = File(".").canonicalFile
         val resDir = if (File(projectRoot, "app/src/main/res").exists()) {
             File(projectRoot, "app/src/main/res")
@@ -386,10 +386,23 @@ class BalancedProvidersTest {
                 }
             }
         }
-        val baseFile = File(resDir, "values/strings_audio_providers.xml")
-        assertTrue("values/strings_audio_providers.xml must exist", baseFile.exists())
-        val baseKeys = keysIn(baseFile)
-        assertEquals(11, baseKeys.size)
+        val expectedProviderKeys = setOf(
+            "provider_asi_balanced_footer",
+            "provider_jiosaavn_subtitle",
+            "provider_audius_subtitle",
+            "provider_soundcloud_subtitle",
+            "provider_bandcamp_subtitle",
+            "provider_archive_subtitle",
+            "provider_radio_browser_subtitle",
+            "provider_opensubsonic_setup",
+            "provider_opensubsonic_url_description",
+            "provider_jellyfin_setup",
+            "provider_jellyfin_url_description",
+        )
+        val baseFile = File(resDir, "values/strings.xml")
+        assertTrue("values/strings.xml must exist", baseFile.exists())
+        val baseMissing = expectedProviderKeys - keysIn(baseFile)
+        assertTrue("values/strings.xml missing audio provider keys: $baseMissing", baseMissing.isEmpty())
 
         val locales = listOf(
             "values-b+zh+Hant", "values-de", "values-es", "values-fr", "values-he",
@@ -398,10 +411,10 @@ class BalancedProvidersTest {
             "values-vi", "values-zh", "values-zh-rHK", "values-zh-rTW",
         )
         for (dir in locales) {
-            val file = File(resDir, "$dir/strings_audio_providers.xml")
-            assertTrue("$dir/strings_audio_providers.xml must exist", file.exists())
-            val missing = baseKeys - keysIn(file)
-            assertTrue("$dir/strings_audio_providers.xml missing keys: $missing", missing.isEmpty())
+            val file = File(resDir, "$dir/strings.xml")
+            assertTrue("$dir/strings.xml must exist", file.exists())
+            val missing = expectedProviderKeys - keysIn(file)
+            assertTrue("$dir/strings.xml missing audio provider keys: $missing", missing.isEmpty())
         }
     }
 }

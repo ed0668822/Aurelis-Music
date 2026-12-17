@@ -293,4 +293,8 @@
     <string name="queue_undo">元に戻す</string>
     <string name="daily_favorites_mix">お気に入りミックス</string>
     <string name="top_result">トップヒット</string>
+
+    <!-- From: audio_quality.xml -->
+    <string name="standard_quality">標準</string>
+    <string name="low_quality">低音質</string>
 </resources>

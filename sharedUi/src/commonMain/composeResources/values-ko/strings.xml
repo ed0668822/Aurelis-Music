@@ -294,4 +294,8 @@
     <string name="queue_undo">실행 취소</string>
     <string name="daily_favorites_mix">즐겨찾기 믹스</string>
     <string name="top_result">상위 결과</string>
+
+    <!-- From: audio_quality.xml -->
+    <string name="standard_quality">표준</string>
+    <string name="low_quality">저음질</string>
 </resources>
