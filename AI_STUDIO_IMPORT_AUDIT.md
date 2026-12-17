@@ -75,3 +75,7 @@ This was a source/tree/configuration audit through GitHub. It does not claim tha
 ## Next safe step
 
 Review the three exclusion candidates, then make only evidence-backed exclusions on `ai-studio-import`. Keep the complete originals on `main`; compare the branch tree against the recorded source commit and run the Android GitHub Actions gates before calling the import ready.
+
+## Integrity finding corrected on the import branch
+
+The audit found one documentation checksum typo in `app/model-notices/aui2/NOTICES.txt`: the SmolLM2 model SHA-256 differed from the identical pinned value in `Aui2ModelCatalog.kt`, `app/model-notices/aui2/manifest.json`, and `tools/check-aui2-apk.py`. The notice file was corrected on `ai-studio-import` to match those three independent project references. No model binary was altered, and the remote model bytes were not independently downloaded or re-hashed in this audit.
