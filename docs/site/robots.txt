@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-
-Sitemap: https://ed0668822.github.io/Aurelis-Music/sitemap.xml
