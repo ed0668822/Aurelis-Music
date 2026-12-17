@@ -21,7 +21,7 @@ import kotlin.math.roundToInt
 internal object LocalMusicIntelligence {
     fun prepare(
         snapshot: IntelligenceSnapshot,
-        enabled: Boolean,
+        enabled: Boolean = true,
         nowMs: Long,
         budget: IntelligenceBudget,
     ): PreparedMusicRanker {
