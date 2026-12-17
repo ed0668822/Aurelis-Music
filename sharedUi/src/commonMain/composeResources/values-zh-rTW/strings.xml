@@ -293,4 +293,8 @@
     <string name="queue_undo">復原</string>
     <string name="daily_favorites_mix">最愛歌曲混音</string>
     <string name="top_result">最佳結果</string>
+
+    <!-- From: audio_quality.xml -->
+    <string name="standard_quality">標準</string>
+    <string name="low_quality">低音質</string>
 </resources>

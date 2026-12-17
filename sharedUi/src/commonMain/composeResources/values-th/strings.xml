@@ -293,4 +293,8 @@
     <string name="queue_undo">เลิกทำ</string>
     <string name="daily_favorites_mix">มิกซ์เพลงโปรด</string>
     <string name="top_result">ผลลัพธ์ยอดนิยม</string>
+
+    <!-- From: audio_quality.xml -->
+    <string name="standard_quality">มาตรฐาน</string>
+    <string name="low_quality">คุณภาพต่ำ</string>
 </resources>

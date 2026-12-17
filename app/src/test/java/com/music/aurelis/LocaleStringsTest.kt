@@ -33,6 +33,22 @@ class LocaleStringsTest(private val tag: String) {
             }
         }
 
+        /**
+         * Partial-translation sections merged into `values/strings.xml` whose entries
+         * intentionally fall back to English in locales that have not been translated yet.
+         * Keeping this list explicit ensures every other key in `values/strings.xml` still
+         * requires 100% translation coverage across all 20 Android locale folders.
+         */
+        private val ENGLISH_AND_SPANISH_ONLY_SECTIONS = setOf(
+            "replay_redesign_strings.xml",
+            "strings_compact_ui.xml",
+            "strings_aui2_command.xml",
+        )
+        private val MISSING_IN_TRADITIONAL_CHINESE_SECTIONS = setOf(
+            "strings_aui2_download.xml",
+        )
+        private val FROM_SECTION_COMMENT = Regex("""From:\s*(\S+\.xml)""")
+
         private fun parse(file: File): Document =
             DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file)
 
@@ -51,8 +67,56 @@ class LocaleStringsTest(private val tag: String) {
             return keys
         }
 
-        private val baseKeys: Set<String> by lazy {
-            translatableKeys(parse(File(resDir, "values/strings.xml")))
+        /** Translatable keys in `doc` grouped by `<!-- From: <source>.xml -->` origin section. */
+        private fun translatableKeysBySection(doc: Document): Map<String, Set<String>> {
+            val sections = linkedMapOf<String, MutableSet<String>>()
+            var currentSection = "strings.xml"
+            val children = doc.documentElement.childNodes
+            for (i in 0 until children.length) {
+                val node = children.item(i)
+                when (node.nodeType) {
+                    org.w3c.dom.Node.COMMENT_NODE -> {
+                        val match = FROM_SECTION_COMMENT.find(node.nodeValue.orEmpty())
+                        if (match != null) {
+                            currentSection = match.groupValues[1]
+                        }
+                    }
+                    org.w3c.dom.Node.ELEMENT_NODE -> {
+                        val element = node as Element
+                        if (element.tagName in listOf("string", "plurals", "string-array") &&
+                            element.getAttribute("translatable") != "false"
+                        ) {
+                            val name = element.getAttribute("name")
+                            if (name.isNotEmpty()) {
+                                sections.getOrPut(currentSection) { linkedSetOf() }.add(name)
+                            }
+                        }
+                    }
+                }
+            }
+            return sections
+        }
+
+        private val baseDoc: Document by lazy {
+            parse(File(resDir, "values/strings.xml"))
+        }
+
+        private val baseSections: Map<String, Set<String>> by lazy {
+            translatableKeysBySection(baseDoc)
+        }
+
+        private fun expectedBaseKeysFor(qualifier: String): Set<String> {
+            val excludedSections = when (qualifier) {
+                "es" -> emptySet()
+                "zh-rTW", "zh-rHK", "b+zh+Hant" ->
+                    ENGLISH_AND_SPANISH_ONLY_SECTIONS + MISSING_IN_TRADITIONAL_CHINESE_SECTIONS
+                else -> ENGLISH_AND_SPANISH_ONLY_SECTIONS
+            }
+            return baseSections
+                .filterKeys { it !in excludedSections }
+                .values
+                .flatten()
+                .toSet()
         }
 
         /**
@@ -93,9 +157,17 @@ class LocaleStringsTest(private val tag: String) {
 
     @Test
     fun intelligenceStudio_isTranslatedWithMatchingFormats() {
-        val files = listOf("strings_intelligence_studio.xml", "strings_intelligence_studio_v2.xml",
-            "strings_intelligence_bundled.xml", "studio_memory.xml", "studio_model.xml",
-            "studio_mix_model.xml", "studio_live_resources.xml", "studio_refinement.xml", "connection_diagnostics.xml")
+        val studioSections = listOf(
+            "strings_intelligence_studio.xml",
+            "strings_intelligence_studio_v2.xml",
+            "strings_intelligence_bundled.xml",
+            "studio_memory.xml",
+            "studio_model.xml",
+            "studio_mix_model.xml",
+            "studio_live_resources.xml",
+            "studio_refinement.xml",
+            "connection_diagnostics.xml",
+        )
         val qualifier = tagToQualifier(tag)
         val qualifiers = setOf(qualifier) +
             if (qualifier == "zh-rTW") setOf("zh-rHK", "b+zh+Hant") else emptySet()
@@ -108,17 +180,23 @@ class LocaleStringsTest(private val tag: String) {
                     element.getAttribute("name") to placeholders.findAll(element.textContent).map { it.value }.toSet()
                 }
         }
-        for (file in files) {
-            val base = parse(File(resDir, "values/$file"))
-            val keys = translatableKeys(base)
+        val localizedDocs = qualifiers.associateWith { locale ->
+            val localeFile = File(resDir, "values-$locale/strings.xml")
+            assertTrue("Missing Intelligence translations for $locale/strings.xml", localeFile.isFile)
+            parse(localeFile)
+        }
+        val localizedKeys = localizedDocs.mapValues { (_, doc) -> translatableKeys(doc) }
+        for (section in studioSections) {
+            val keys = baseSections[section].orEmpty()
+            assertTrue("values/strings.xml must contain Intelligence section $section", keys.isNotEmpty())
+            val baseFormats = formats(baseDoc, keys)
             for (locale in qualifiers) {
-                val localeFile = File(resDir, "values-$locale/$file")
-                assertTrue("Missing Intelligence translations for $locale/$file", localeFile.isFile)
-                val localized = parse(localeFile)
-                val missing = keys - translatableKeys(localized)
-                assertTrue("Intelligence keys missing for $locale/$file: $missing", missing.isEmpty())
-                assertTrue("Intelligence placeholders differ for $locale/$file",
-                    formats(base, keys) == formats(localized, keys))
+                val missing = keys - localizedKeys.getValue(locale)
+                assertTrue("Intelligence keys missing for $locale ($section): $missing", missing.isEmpty())
+                assertTrue(
+                    "Intelligence placeholders differ for $locale ($section)",
+                    baseFormats == formats(localizedDocs.getValue(locale), keys),
+                )
             }
         }
     }
@@ -148,13 +226,17 @@ class LocaleStringsTest(private val tag: String) {
     @Test
     fun strings_containsAllBaseKeys() {
         val qualifier = tagToQualifier(tag)
-        val localeFile = File(resDir, "values-$qualifier/strings.xml")
-        assertTrue("values-$qualifier/strings.xml must exist (for language tag $tag)", localeFile.exists())
+        val qualifiers = setOf(qualifier) +
+            if (qualifier == "zh-rTW") setOf("zh-rHK", "b+zh+Hant") else emptySet()
+        for (targetQualifier in qualifiers) {
+            val localeFile = File(resDir, "values-$targetQualifier/strings.xml")
+            assertTrue("values-$targetQualifier/strings.xml must exist (for language tag $tag)", localeFile.exists())
 
-        val missingKeys = baseKeys - translatableKeys(parse(localeFile))
-        assertTrue(
-            "values-$qualifier/strings.xml (language $tag) is missing ${missingKeys.size} keys from values/strings.xml: $missingKeys",
-            missingKeys.isEmpty(),
-        )
+            val missingKeys = expectedBaseKeysFor(targetQualifier) - translatableKeys(parse(localeFile))
+            assertTrue(
+                "values-$targetQualifier/strings.xml (language $tag) is missing ${missingKeys.size} keys from values/strings.xml: $missingKeys",
+                missingKeys.isEmpty(),
+            )
+        }
     }
 }

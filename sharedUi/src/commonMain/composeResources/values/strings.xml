@@ -292,4 +292,8 @@
     <string name="mixes_yours">Your Mixes</string>
     <string name="daily_favorites_mix">Favorites Mix</string>
     <string name="top_result">Top result</string>
+
+    <!-- From: audio_quality.xml -->
+    <string name="standard_quality">Standard</string>
+    <string name="low_quality">Low quality</string>
 </resources>

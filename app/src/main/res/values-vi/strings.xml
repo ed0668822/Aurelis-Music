@@ -1671,4 +1671,732 @@
     <string name="replay_share_video_action">Chia sẻ video</string>
     <string name="listen_together_standby_badge">Đang chờ · Tạo phòng để kết nối</string>
     <string name="listen_together_live_synced">Trực tiếp · Đã đồng bộ</string>
+
+    <!-- From: ai_panel.xml -->
+    <string name="ai_panel_status_active">AI đang bật</string>
+    <string name="ai_panel_status_paused">AI đang tạm dừng</string>
+    <string name="ai_panel_status_attention">Cần chú ý</string>
+    <string name="ai_panel_sub_active">Đang học từ những gì bạn nghe</string>
+    <string name="ai_panel_sub_paused">Bật lên để nhận nhạc được cá nhân hóa</string>
+    <string name="ai_panel_sub_attention">Có mục cần kiểm tra. Chạm vào bộ đếm bên dưới.</string>
+    <string name="ai_panel_health_title">Tình trạng AI</string>
+    <string name="ai_panel_health_ok">Thành công</string>
+    <string name="ai_panel_health_review">Xem lại</string>
+    <string name="ai_panel_health_fail">Thất bại</string>
+    <string name="ai_panel_monitor_title">CPU và RAM</string>
+    <string name="ai_panel_monitor_note">Chỉ tính Aurelis, được đo khi màn hình này đang mở.</string>
+    <string name="ai_panel_how_title">Cách hoạt động</string>
+    <string name="ai_panel_step_listen">Lắng nghe</string>
+    <string name="ai_panel_step_learn">Học hỏi</string>
+    <string name="ai_panel_step_decide">Quyết định</string>
+    <string name="ai_panel_step_recommend">Đề xuất</string>
+    <string name="ai_panel_engine_model">Đang dùng mô hình trên thiết bị</string>
+    <string name="ai_panel_engine_rules">Đang dùng quy tắc cục bộ đơn giản</string>
+    <string name="ai_panel_engine_waiting">Đang chờ thời điểm phù hợp</string>
+    <string name="ai_panel_where_title">Nơi AI hỗ trợ</string>
+    <string name="ai_panel_filter_all">Tất cả</string>
+    <string name="ai_panel_empty_activity">Chưa có hoạt động nào. Hãy nghe một chút nhạc để AI bắt đầu học.</string>
+    <string name="ai_panel_tech_title">Chi tiết kỹ thuật</string>
+    <string name="ai_panel_group_where">Nơi cá nhân hóa</string>
+    <string name="ai_panel_mode_row">Chế độ</string>
+    <string name="ai_panel_paused_note">AI đang tạm dừng. Hãy bật lại trong thẻ Tổng quan.</string>
+    <string name="ai_panel_ev_home">Đã đề xuất %1$d bài hát cho Trang chủ</string>
+    <string name="ai_panel_ev_autoplay">AutoPlay đã chọn %1$d bài hát</string>
+    <string name="ai_panel_ev_mix">AutoMix đã trộn hai bài hát</string>
+    <string name="ai_panel_ev_model_failed">Không thể chạy mô hình AI</string>
+    <string name="ai_panel_ev_model_failed_hint">Mở lại màn hình này để kiểm tra lại.</string>
+    <string name="ai_panel_ev_model_unverified">Mô hình AI chưa được xác minh</string>
+    <string name="ai_panel_ev_model_unverified_hint">Trong lúc đó Aurelis dùng các quy tắc đơn giản.</string>
+    <string name="ai_panel_ev_storage">Không thể lưu dữ liệu đã học</string>
+    <string name="ai_panel_ev_storage_hint">Nếu tiếp tục xảy ra, hãy xóa dữ liệu đã học trong Cài đặt.</string>
+    <string name="ai_panel_ev_slow">%1$s phản hồi chậm</string>
+    <string name="ai_panel_ev_slow_hint">Phản hồi trung bình: %1$d ms</string>
+    <string name="ai_panel_ev_failing">%1$s thường xuyên lỗi</string>
+    <string name="ai_panel_ev_failing_hint">%1$d trong số %2$d lần thử thành công</string>
+    <string name="ai_panel_ev_buffering">Nhạc đã tạm dừng để tải %1$d lần</string>
+    <string name="ai_panel_ev_buffering_hint">Hãy kiểm tra kết nối của bạn.</string>
+    <string name="ai_panel_ev_errors">%1$d lỗi phát nhạc</string>
+    <string name="ai_panel_ev_errors_hint">Trong phiên này.</string>
+    <string name="ai_panel_arm32_only_64bit_badge">Chỉ 64-bit</string>
+    <string name="ai_panel_arm32_only_64bit_title">Chỉ khả dụng trên APK 64-bit</string>
+    <string name="ai_panel_arm32_only_64bit_body">AI của Aurelis Intelligence bị tắt trên phiên bản 32-bit (armeabi-v7a). AutoMix và AutoPlay chung vẫn hoạt động mà không cần AI.</string>
+    <string name="ai_panel_general_autoplay_title">AutoPlay chung</string>
+    <string name="ai_panel_general_autoplay_subtitle">Tiếp tục phát các bài hát tương tự khi hết hàng đợi, không dùng AI.</string>
+    <string name="ai_panel_res_section">Mức sử dụng tài nguyên</string>
+    <string name="ai_panel_res_live">LIVE</string>
+    <string name="ai_panel_res_cpu_usage">Mức dùng CPU</string>
+    <string name="ai_panel_res_active_cores">Nhân hoạt động: %1$d</string>
+    <string name="ai_panel_res_ram_limit">Giới hạn: 2 GB (%1$d%%)</string>
+    <string name="ai_panel_res_active_modules">%1$d mô-đun hoạt động</string>
+    <string name="ai_panel_res_col_module">Mô-đun</string>
+    <string name="ai_panel_res_col_mem">Bộ nhớ</string>
+
+    <!-- From: connection_diagnostics.xml -->
+    <string name="connection_diagnostics_title">Chẩn đoán kết nối</string>
+    <string name="connection_diagnostics_hint">Kiểm tra thủ công trên thiết bị. Kiểm tra Render có thể đánh thức máy chủ.</string>
+    <string name="connection_diagnostics_primary">Kiểm tra Cloudflare</string>
+    <string name="connection_diagnostics_backup">Kiểm tra Render</string>
+    <string name="connection_diagnostics_checking">Đang kiểm tra…</string>
+    <string name="connection_diagnostics_ok">Có thể truy cập</string>
+    <string name="connection_diagnostics_http">Lỗi HTTP</string>
+    <string name="connection_diagnostics_invalid">Phản hồi không mong đợi</string>
+    <string name="connection_diagnostics_unknown">Chưa xác nhận</string>
+    <string name="connection_diagnostics_result">%1$s · %2$d ms · HTTP %3$s</string>
+    <string name="connection_diagnostics_offline">Không có kết nối internet</string>
+    <string name="connection_diagnostics_servers_active">Máy chủ đang hoạt động</string>
+    <string name="connection_diagnostics_backup_active">Máy chủ dự phòng đang hoạt động</string>
+    <string name="connection_diagnostics_error">Lỗi kết nối</string>
+    <string name="connection_diagnostics_offline_body">Kết nối internet để kiểm tra trạng thái máy chủ và tạo hoặc tham gia phòng.</string>
+    <string name="listen_together_activity_set_track">Đã đổi bài hát</string>
+    <string name="listen_together_activity_set_queue">Đã cập nhật hàng đợi chung</string>
+
+    <!-- From: intelligence_studio_home.xml -->
+    <string name="studio_home_first_steps">Bắt đầu</string>
+    <string name="studio_home_recent">Ký ức mới cập nhật</string>
+    <string name="studio_home_ranking_pending">Nhập mô hình xếp hạng âm học từ màn hình chi tiết kỹ thuật. Đề xuất cục bộ có thể dùng hồ sơ nghe nhạc của bạn.</string>
+    <string name="studio_home_ranking_installed">Đã cài đặt mô hình xếp hạng âm học. Mô hình có thể giúp tìm bài hát tương tự khi Aurelis phân tích âm thanh.</string>
+    <string name="studio_home_title">Studio</string>
+    <string name="studio_home_waiting_for_listens">Đang chờ hoạt động nghe nhạc</string>
+    <string name="studio_home_profile_ready">Hồ sơ cục bộ đã sẵn sàng</string>
+    <string name="studio_home_storage_notice">Aurelis không thể đọc hoặc lưu một số tùy chọn nghe nhạc. Mở Quyền riêng tư để quản lý bộ nhớ cục bộ.</string>
+    <string name="studio_home_model_status">Khả năng sử dụng mô hình</string>
+    <string name="studio_home_view_model">Xem mô hình</string>
+    <string name="studio_home_build_profile">Nghe nhạc và đánh giá bài hát để bắt đầu xây dựng hồ sơ cục bộ.</string>
+    <string name="studio_home_recent_evaluations">Đánh giá gần đây</string>
+    <string name="studio_home_no_evaluations">Chưa có đánh giá trong phiên này</string>
+    <string name="studio_home_counted_tracks">Bài hát trong lần đánh giá này: %1$s</string>
+    <string name="studio_home_autoplay_state">Cá nhân hóa: %1$s</string>
+
+    <!-- From: smart_audio.xml -->
+    <string name="smart_audio_title">Âm thanh thông minh</string>
+
+    <!-- From: strings_account_hub.xml -->
+    <string name="account_hub_offline_status">Ngoại tuyến</string>
+    <string name="account_hub_offline_saved_profile">Ngoại tuyến · Hồ sơ đã lưu</string>
+    <string name="account_hub_paused_status">Tạm dừng</string>
+    <string name="account_hub_off_status">Tắt</string>
+    <string name="account_hub_now_broadcasting">Đang phát trực tiếp</string>
+    <string name="account_hub_playback_paused">Đã tạm dừng phát</string>
+    <string name="account_hub_local_only_tag">Chỉ trên thiết bị</string>
+    <string name="account_hub_integrations_header">Dịch vụ đã kết nối</string>
+    <string name="account_hub_active_count">%1$d đang hoạt động</string>
+    <string name="account_hub_premium_audio_short">Âm thanh Premium</string>
+    <string name="account_hub_coming_soon_header">Tạm dừng &amp; sắp ra mắt</string>
+    <string name="account_hub_advanced_timing">Thời gian nâng cao</string>
+
+    <!-- From: strings_asi.xml -->
+    <string name="asi_inactive">Không hoạt động — đang chờ xác thực</string>
+    <string name="asi_pending_model">Mô hình mạng nơ-ron chưa được phê duyệt hoặc cài đặt.</string>
+    <string name="asi_no_measurements">Chưa có thống kê phát nhạc hoặc tài nguyên được đo.</string>
+    <string name="asi_providers_count">Nhà cung cấp ASI được duyệt: %1$d/%2$d</string>
+    <string name="asi_show_details">Hiện chi tiết</string>
+    <string name="asi_hide_details">Ẩn chi tiết</string>
+
+    <!-- From: strings_asi_diagnostics.xml -->
+    <string name="asi_diagnostics_mode">Chẩn đoán cục bộ</string>
+    <string name="asi_diagnostics_off">Đã tắt</string>
+    <string name="asi_diagnostics_on">Đang theo dõi trình phát hoạt động</string>
+    <string name="asi_diagnostics_wait">Đang chờ trình phát</string>
+    <string name="asi_audio_events">Sự kiện tiến triển âm thanh: %1$s</string>
+    <string name="asi_buffer_events">Sự kiện bộ đệm: %1$s</string>
+    <string name="asi_error_events">Lỗi phát: %1$s</string>
+    <string name="asi_session_only">Chỉ tiến trình hiện tại; không phải chỉ số mô hình hoặc nhà cung cấp.</string>
+    <string name="asi_reset_events">Đặt lại bộ đếm</string>
+    <string name="asi_neural_unavailable">Định tuyến nơ-ron đang chờ phê duyệt mô hình và nhà cung cấp.</string>
+    <string name="asi_pilot_capture">Thí điểm thu thập quan sát</string>
+    <string name="asi_pilot_export">Xuất bản nháp cục bộ</string>
+    <string name="asi_pilot_clear">Xóa dữ liệu học và bản nháp ASI</string>
+    <string name="asi_pilot_confirm">Xóa trải nghiệm và bản nháp ASI được lưu trên thiết bị này?</string>
+    <string name="asi_route_stats_title">Hiệu suất tuyến nhà cung cấp</string>
+    <string name="asi_route_no_samples">Chưa có lần thử nào hoàn tất</string>
+    <string name="asi_route_success_rate">Số lần thử thành công: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">Độ trễ là trung bình trượt hàm mũ (EWMA), không phải dự đoán được đảm bảo cho lần phát tiếp theo.</string>
+
+    <!-- From: strings_asi_lab.xml -->
+    <string name="asi_lab_model">Mô hình FP32 thử nghiệm — ứng viên tích hợp</string>
+    <string name="asi_lab_limit">Được huấn luyện bằng mô phỏng. Chưa phê duyệt lựa chọn nhà cung cấp.</string>
+    <string name="asi_lab_test">Kiểm tra suy luận ONNX cục bộ</string>
+    <string name="asi_lab_testing">Đang kiểm tra…</string>
+    <string name="asi_lab_passed">Kiểm tra toàn vẹn và suy luận thành công</string>
+    <string name="asi_lab_failed">Mô hình không khả dụng hoặc suy luận thất bại</string>
+
+    <!-- From: strings_audio_providers.xml -->
+    <string name="provider_asi_balanced_footer">Aurelis Intelligence tự động xếp hạng các nguồn đang bật theo chất lượng âm thanh và độ trễ, đồng thời bỏ qua các đoạn nghe thử dưới 30 giây.</string>
+    <string name="provider_jiosaavn_subtitle">320 kbps AAC · Aurelis AI tự động khớp</string>
+    <string name="provider_audius_subtitle">320 kbps MP3 · API Open Audio chính thức</string>
+    <string name="provider_soundcloud_subtitle">Opus &amp; AAC · Trình trích xuất gốc</string>
+    <string name="provider_bandcamp_subtitle">Nghệ sĩ độc lập &amp; bài hát đầy đủ · Gốc</string>
+    <string name="provider_archive_subtitle">FLAC 16/24-bit · Internet Archive chính thức</string>
+    <string name="provider_radio_browser_subtitle">Đài FLAC &amp; Hi-Fi trực tiếp · Thư mục chính thức</string>
+    <string name="provider_opensubsonic_setup">Tùy chọn · Chạm để kết nối Navidrome, Jellyfin hoặc Gonic</string>
+    <string name="provider_opensubsonic_url_description">Nhập địa chỉ máy chủ OpenSubsonic hoặc Subsonic kèm thông tin đăng nhập (https://user:password@server.example). Được mã hóa trên thiết bị này và tắt theo mặc định.</string>
+    <string name="provider_jellyfin_setup">Tùy chọn · Chạm để kết nối máy chủ Jellyfin của bạn</string>
+    <string name="provider_jellyfin_url_description">Nhập địa chỉ máy chủ Jellyfin kèm thông tin đăng nhập (https://user:password@server.example) hoặc khóa API (https://apikey@server.example). Được lưu mã hóa trên thiết bị này và mặc định tắt cho đến khi kết nối.</string>
+
+    <!-- From: strings_aui2_brain.xml -->
+    <string name="aui2_brain_card_title">Bộ não AUI 2.0</string>
+    <string name="aui2_brain_models_subtitle">%1$d/%2$d mô hình ONNX sẵn sàng</string>
+    <string name="aui2_models_count_short">%1$d/%2$d ONNX</string>
+    <string name="aui2_download_badge_pct">%1$d%%</string>
+    <string name="aui2_download_badge_ready">Sẵn sàng</string>
+    <string name="aui2_download_badge_error">Lỗi</string>
+    <string name="aui2_download_checking">Đang kiểm tra danh mục…</string>
+    <string name="aui2_download_verifying">Đang xác minh SHA-256…</string>
+    <string name="aui2_download_verifying_file">Đang xác minh %1$s…</string>
+    <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
+    <string name="aui2_download_in_progress">Đang tải mô hình…</string>
+    <string name="aui2_download_pending_note">Tải các mô hình ONNX còn lại (bao gồm SmolLM2-135M) để chạy bộ não tự động cục bộ.</string>
+    <string name="aui2_download_action">Tải mô hình</string>
+    <string name="aui2_download_retry">Thử lại</string>
+    <string name="aui2_download_err_unconfigured">Chưa cấu hình máy chủ tải mô hình</string>
+    <string name="aui2_download_err_network">Lỗi kết nối khi tải mô hình</string>
+    <string name="aui2_download_err_server">Máy chủ mô hình trả về lỗi</string>
+    <string name="aui2_download_err_integrity">Xác minh tính toàn vẹn tệp thất bại</string>
+    <string name="aui2_download_err_storage">Không thể lưu tệp mô hình vào bộ nhớ</string>
+    <string name="aui2_download_err_generic">Tải mô hình thất bại</string>
+    <string name="aui2_reverify_action">Xác minh lại</string>
+    <string name="aui2_verification_verified_seal">Đã xác minh · Sẵn sàng ngoại tuyến</string>
+    <string name="aui2_verification_update_pending">Đã xác minh · Chờ kiểm tra cập nhật khi trực tuyến</string>
+    <string name="aui2_verification_integrity_failed">Kiểm tra tính toàn vẹn tệp mô hình thất bại</string>
+
+    <!-- From: strings_aui2_download.xml -->
+    <string name="ai_model_cellular_download_title">Tải mô hình AI bằng dữ liệu di động?</string>
+    <string name="ai_model_cellular_download_message">Lần tải đầu tiên sử dụng khoảng 82 MB (78 MiB). Bạn có thể tải các mô hình còn thiếu ngay bằng kết nối tính phí dữ liệu này hoặc chờ; Aurelis sẽ tự động tải khi có kết nối không tính phí dữ liệu.</string>
+    <string name="ai_model_cellular_download_confirm">Tải xuống ngay</string>
+    <string name="ai_model_cellular_download_wifi">Chờ Wi-Fi</string>
+
+    <!-- From: strings_compact_redesign.xml -->
+    <string name="compact_explore_featured_for_you">Nổi bật theo gu của bạn · AI</string>
+    <string name="compact_library_playlists_and_likes">Playlist &amp; Đã thích</string>
+    <string name="compact_library_new_short">Mới</string>
+    <string name="compact_library_unified_likes">Bài hát đã thích</string>
+    <string name="compact_library_unified_likes_subtitle">Nội bộ + YT Music</string>
+    <string name="compact_library_your_local_music">Nhạc trên thiết bị</string>
+    <string name="compact_library_folders">Thư mục</string>
+    <string name="compact_search_ai_recommended">Đề xuất bởi Aurelis AI</string>
+
+    <!-- From: strings_downloads_settings.xml -->
+    <string name="download_liked_songs">Tải xuống bài hát đã thích</string>
+    <string name="download_liked_songs_subtitle">Tải xuống Nhạc đã thích và mọi bài hát bạn thích kể từ bây giờ</string>
+    <string name="replay_export_fps_30_fixed">30 FPS</string>
+    <string name="replay_export_background_hint">Đang xuất ở chế độ nền — bạn có thể đóng cửa sổ này</string>
+    <string name="replay_export_notification_channel">Xuất video Replay</string>
+    <string name="replay_export_notification_running">Đang xuất video Replay (30 FPS)…</string>
+    <string name="replay_export_notification_done">Đã lưu video Replay vào Thư viện</string>
+    <string name="replay_export_notification_ready">Video Replay đã sẵn sàng để chia sẻ</string>
+    <string name="replay_export_notification_failed">Không thể xuất video Replay</string>
+
+    <!-- From: strings_gdrive_phase4.xml -->
+    <string name="gdrive_backup_title">Sao lưu mã hóa trên Google Drive</string>
+    <string name="gdrive_backup_subtitle">Kết nối Google Drive để đồng bộ bản sao lưu mã hóa riêng tư</string>
+    <string name="gdrive_backup_e2e_badge">Mã hóa đầu cuối (AES-256-GCM) · Thư mục ứng dụng riêng tư</string>
+    <string name="gdrive_backup_not_configured">Đồng bộ Google Drive chưa được cấu hình trong bản dựng này. Hãy dùng xuất/nhập mã hóa cục bộ.</string>
+    <string name="gdrive_backup_sync_now">Đồng bộ lên Drive ngay</string>
+    <string name="gdrive_backup_restore">Khôi phục từ Drive</string>
+    <string name="gdrive_backup_restore_subtitle">Tải xuống và xác minh bản sao lưu mã hóa mới nhất trước khi khôi phục</string>
+    <string name="gdrive_backup_auto_sync">Tự động đồng bộ Drive</string>
+    <string name="gdrive_backup_auto_sync_subtitle">Sao lưu mã hóa hằng ngày qua Wi-Fi khi pin đủ (cụm mật khẩu được bảo vệ trong Android Keystore)</string>
+    <string name="gdrive_backup_auto_sync_enabled">Đã bật tự động đồng bộ mã hóa lên Drive</string>
+    <string name="gdrive_backup_auto_sync_disabled">Đã tắt tự động đồng bộ và xóa cụm mật khẩu đã lưu</string>
+    <string name="gdrive_backup_disconnect">Ngắt kết nối Google Drive</string>
+    <string name="gdrive_backup_disconnect_subtitle">Thu hồi quyền truy cập Drive và xóa mã thông báo cùng cụm mật khẩu</string>
+    <string name="gdrive_backup_disconnected">Đã ngắt kết nối Google Drive</string>
+    <string name="gdrive_backup_last_sync">Đồng bộ gần nhất: %1$s · Mã hóa đầu cuối</string>
+    <string name="gdrive_backup_sync_succeeded">Đã đồng bộ bản sao lưu mã hóa lên Drive (%1$s)</string>
+    <string name="gdrive_backup_sync_failed">Đồng bộ Drive thất bại: %1$s</string>
+    <string name="gdrive_backup_storage_error">Bộ nhớ Android Keystore không khả dụng trên thiết bị này</string>
+    <string name="gdrive_backup_browser_error">Không có trình duyệt khả dụng để đăng nhập Google Drive</string>
+    <string name="gdrive_backup_auth_failed">Không thể hoàn tất đăng nhập Google Drive</string>
+    <string name="gdrive_recovery_title">Aurelis Recovery</string>
+    <string name="gdrive_tab_sync">Sync</string>
+    <string name="gdrive_tab_vault">Vault E2EE</string>
+    <string name="gdrive_last_sync_label">Last sync</string>
+    <string name="gdrive_last_sync_never">Never</string>
+    <string name="gdrive_container_detected">Aurelis Recovery container detected on Drive</string>
+    <string name="gdrive_container_detected_size">Aurelis Recovery container · %1$s</string>
+    <string name="gdrive_container_ready">Single encrypted container ready in private Drive folder</string>
+    <string name="gdrive_section_account">GOOGLE ACCOUNT</string>
+    <string name="gdrive_connect_account">Connect Google Drive</string>
+    <string name="gdrive_connected_account">Google Drive connected</string>
+    <string name="gdrive_section_auto_sync">AUTO SYNC</string>
+    <string name="gdrive_cadence_off">Off</string>
+    <string name="gdrive_cadence_daily">Daily</string>
+    <string name="gdrive_cadence_weekly">Weekly</string>
+    <string name="gdrive_cadence_monthly">Monthly</string>
+    <string name="gdrive_auto_sync_footer">Updates your single encrypted Aurelis Recovery container in the background while battery is not low.</string>
+    <string name="gdrive_mobile_data_title">Sync over mobile data</string>
+    <string name="gdrive_mobile_data_subtitle">When off, automatic syncs wait for Wi-Fi</string>
+    <string name="gdrive_section_restore">RESTORE &amp; LOCAL EXPORT</string>
+    <string name="gdrive_connect_first_hint">Connect a Google account first</string>
+    <string name="gdrive_local_export_title">Export encrypted local copy</string>
+    <string name="gdrive_local_export_subtitle">Save an AURLBAK1 container directly on this device</string>
+    <string name="gdrive_privacy_footer">Stored in your private Drive app folder with zero readable metadata. Only your passphrase or device biometrics can decrypt it.</string>
+    <string name="gdrive_section_vault_security">ENCRYPTION &amp; ACCESS</string>
+    <string name="gdrive_vault_passphrase_title">Vault passphrase</string>
+    <string name="gdrive_vault_passphrase_set">Protected in Android Keystore (8–128 characters)</string>
+    <string name="gdrive_vault_passphrase_unset">Set an 8–128 character passphrase (supports Google &amp; Proton Pass)</string>
+    <string name="gdrive_vault_passphrase_hint">Use 8 to 128 characters. Compatible with Google Password Manager and Proton Pass autofill.</string>
+    <string name="gdrive_biometric_title">Biometric &amp; passkey unlock</string>
+    <string name="gdrive_biometric_subtitle">Use fingerprint, face, or screen lock to unlock vault restores</string>
+    <string name="gdrive_biometric_prompt_title">Unlock Aurelis Recovery</string>
+    <string name="gdrive_biometric_prompt_subtitle">Verify your identity to access your encrypted vault</string>
+    <string name="gdrive_section_included_data">DATA INCLUDED IN VAULT</string>
+    <string name="gdrive_included_data_footer">Replay summaries rebuild automatically from listening history and minutes. On-device AI model binaries are never uploaded.</string>
+    <string name="gdrive_scope_history">History &amp; listening minutes</string>
+    <string name="gdrive_scope_history_subtitle">Complete listening timeline used to compute Replay</string>
+    <string name="gdrive_scope_playlists">Playlists &amp; albums</string>
+    <string name="gdrive_scope_playlists_subtitle">Local playlists and synced YouTube Music collections</string>
+    <string name="gdrive_scope_likes">Likes &amp; favorites</string>
+    <string name="gdrive_scope_likes_subtitle">Saved favorite songs across your library</string>
+    <string name="gdrive_scope_settings">App settings</string>
+    <string name="gdrive_scope_settings_subtitle">Audio, appearance, and playback preferences</string>
+    <string name="gdrive_scope_intelligence">Aurelis Intelligence profile</string>
+    <string name="gdrive_scope_intelligence_subtitle">Compact taste weights only (excludes ONNX models)</string>
+    <string name="gdrive_section_cloud_manage">CLOUD CONTAINER</string>
+    <string name="gdrive_delete_cloud_title">Delete cloud backup</string>
+    <string name="gdrive_delete_cloud_subtitle">Removes the Aurelis Recovery container from Drive; keeps local data intact</string>
+    <string name="gdrive_delete_cloud_confirm">Delete your encrypted Aurelis Recovery container from Google Drive? Your local listening history, playlists, and settings on this device will not be affected.</string>
+    <string name="gdrive_delete_cloud_done">Cloud backup deleted from Google Drive</string>
+    <string name="backup_recovery_title">Backup &amp; Recovery</string>
+    <string name="backup_recovery_subtitle">Export to a file or sync to Google Drive, always encrypted</string>
+    <string name="gdrive_section_drive_backup">GOOGLE DRIVE</string>
+    <string name="gdrive_section_local_file">LOCAL FILE</string>
+    <string name="gdrive_tab_drive">Google Drive</string>
+    <string name="gdrive_tab_local">Cục bộ</string>
+    <string name="gdrive_recovery_subtitle">Sao lưu nhạc của bạn và khôi phục trên mọi thiết bị</string>
+    <string name="gdrive_private_badge">Mã hóa riêng tư</string>
+    <string name="gdrive_storage_usage_percent">Bộ nhớ đã dùng %1$d%%</string>
+    <string name="gdrive_storage_unlimited">Bộ nhớ Google Drive (không giới hạn)</string>
+    <string name="gdrive_storage_used_of">%1$s / %2$s</string>
+    <string name="gdrive_storage_used_only">Đã dùng %1$s</string>
+    <string name="gdrive_storage_other_files">Tệp khác: %1$s</string>
+    <string name="gdrive_storage_aurelis_usage">Aurelis: %1$s</string>
+    <string name="gdrive_storage_free_space">Còn %1$s</string>
+    <string name="gdrive_health_healthy">Dung lượng ổn định · Bản sao an toàn</string>
+    <string name="gdrive_health_low_space">Drive sắp đầy · Hãy kiểm tra bộ nhớ</string>
+    <string name="gdrive_onboarding_title">Tự động đồng bộ với Google Drive</string>
+    <string name="gdrive_onboarding_body">Lưu bản sao mã hóa riêng tư trong tài khoản Google. Ẩn khỏi Drive của tôi và chỉ bạn mới mở được.</string>
+    <string name="gdrive_prefer_local_title">Không muốn dùng tài khoản Google?</string>
+    <string name="gdrive_prefer_local_subtitle">Dùng thẻ Cục bộ để lưu bản sao trên thiết bị này</string>
+    <string name="gdrive_disconnect_short">Đăng xuất</string>
+    <string name="gdrive_restore_short">Khôi phục</string>
+    <string name="gdrive_categories_count">%1$d / 5 danh mục</string>
+    <string name="gdrive_advanced_title">Nội dung sao lưu &amp; bảo mật</string>
+    <string name="gdrive_advanced_summary">%1$d / 5 danh mục · %2$s</string>
+    <string name="gdrive_biometric_active">Sinh trắc học bật</string>
+    <string name="gdrive_biometric_manual">Khóa thủ công</string>
+    <string name="gdrive_local_card_title">Sao lưu trên thiết bị này</string>
+    <string name="gdrive_local_card_subtitle">Tệp mã hóa di động (.aurelisbackup)</string>
+    <string name="gdrive_local_last_export_label">Lần xuất gần nhất</string>
+    <string name="gdrive_local_last_export_never">Chưa có</string>
+    <string name="gdrive_local_reuse_key_title">Dùng khóa khôi phục đã lưu</string>
+    <string name="gdrive_local_reuse_key_subtitle">Không cần nhập lại mật khẩu mỗi lần xuất cục bộ</string>
+    <string name="gdrive_local_export_cta">Xuất bản sao</string>
+    <string name="gdrive_local_import_cta">Khôi phục tệp</string>
+    <string name="gdrive_compare_title">Google Drive hay tệp Cục bộ?</string>
+    <string name="gdrive_compare_subtitle">Hướng dẫn nhanh chọn phương án phù hợp</string>
+    <string name="gdrive_compare_col_criteria">Tiêu chí</string>
+    <string name="gdrive_compare_row_freq">Tần suất</string>
+    <string name="gdrive_compare_row_freq_drive">Tự động (Wi-Fi)</string>
+    <string name="gdrive_compare_row_freq_local">Thủ công bất cứ lúc nào</string>
+    <string name="gdrive_compare_row_lost">Khi mất điện thoại</string>
+    <string name="gdrive_compare_row_lost_drive">An toàn trên đám mây</string>
+    <string name="gdrive_compare_row_lost_local">Chỉ khi đã chép ra ngoài</string>
+    <string name="gdrive_compare_row_account">Tài khoản Google</string>
+    <string name="gdrive_compare_row_account_drive">Cần có</string>
+    <string name="gdrive_compare_row_account_local">Không cần</string>
+    <string name="gdrive_compare_row_privacy">Quyền riêng tư</string>
+    <string name="gdrive_compare_row_privacy_both">Mã hóa riêng tư</string>
+    <string name="gdrive_compare_tip">Mẹo: Bật Google Drive để bảo vệ tự động hằng ngày và lưu thêm bản Cục bộ vào USB hoặc PC trước khi đặt lại máy.</string>
+    <string name="gdrive_local_categories_title">Danh mục trong bản sao lưu</string>
+    <string name="gdrive_local_categories_subtitle">%1$d / 5 đang bật · Dùng chung với Google Drive</string>
+    <string name="gdrive_your_data_drive_badge">Drive %1$d%%</string>
+    <string name="gdrive_your_data_last_local">Sao lưu cục bộ gần nhất: %1$s</string>
+    <string name="gdrive_scope_empty_error">Hãy bật ít nhất một danh mục trước khi sao lưu</string>
+
+    <!-- From: strings_intelligence_bundled.xml -->
+    <string name="intelligence_model_bundled_description">Mô hình âm thanh Beta đã ký được tích hợp trong ứng dụng. Không cần tải xuống.</string>
+    <string name="intelligence_model_bundled_candidate">Có sẵn trong APK này · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">Mô hình này chưa đề xuất được nhạc.</string>
+    <string name="intelligence_dashboard_model_included">Đã tích hợp mô hình</string>
+    <string name="intelligence_dashboard_playback">Trong khi phát</string>
+    <string name="intelligence_dashboard_autoplay">Nối dài hàng đợi bằng thư viện khi phát nhạc trên thiết bị và bằng bài hát liên quan khi phát trực tuyến.</string>
+    <string name="intelligence_dashboard_automix">Trộn hai bài hát liền nhau mà không dùng mô hình đề xuất tích hợp.</string>
+    <string name="intelligence_dashboard_mixing">Đang trộn</string>
+    <string name="intelligence_dashboard_diagnostics">Mô hình và chẩn đoán</string>
+    <string name="intelligence_dashboard_integrity">Đã xác minh khi biên dịch. Chưa bật tính năng chạy mô hình trên thiết bị.</string>
+
+    <!-- From: strings_intelligence_executive.xml -->
+    <string name="ai_exec_health_score_label">Độ tin cậy</string>
+    <string name="ai_exec_health_optimal">Tối ưu</string>
+    <string name="ai_exec_health_good">Ổn định</string>
+    <string name="ai_exec_health_attention">Cần kiểm tra</string>
+    <string name="ai_exec_health_paused">Tạm dừng</string>
+    <string name="ai_exec_health_idle">Đang chờ hoạt động</string>
+    <string name="ai_exec_impact_light">Tác động nhẹ</string>
+    <string name="ai_exec_impact_moderate">Tải trung bình</string>
+    <string name="ai_exec_impact_high">Tải cao</string>
+    <string name="ai_exec_impact_measuring">Đang đo…</string>
+    <string name="ai_exec_impact_summary_light">Chạy mượt mà ở chế độ nền mà không làm chậm điện thoại.</string>
+    <string name="ai_exec_impact_summary_moderate">Đang phân tích nhạc trong khi vẫn giữ phát lại mượt mà.</string>
+    <string name="ai_exec_impact_summary_high">Đang xử lý phân tích âm thanh chuyên sâu.</string>
+    <string name="ai_exec_weekly_hint">Chạm vào một ngày để xem chi tiết</string>
+    <string name="ai_exec_weekly_actions">%1$s tác vụ</string>
+    <string name="ai_exec_genre_distribution">Phân bố thể loại</string>
+    <string name="ai_exec_taste_balance">Cơ sở hồ sơ gu âm nhạc của bạn</string>
+    <string name="ai_exec_taste_liked">Đã thích</string>
+    <string name="ai_exec_taste_played">Đã phát</string>
+    <string name="ai_exec_taste_skipped">Đã bỏ qua</string>
+    <string name="ai_exec_taste_total_tracks">Đã nhớ %1$s bài</string>
+    <string name="ai_exec_advanced_diagnostics">Chi tiết kỹ thuật nâng cao</string>
+    <string name="ai_exec_command_badge">AUI 2.0</string>
+    <string name="ai_exec_automix_visual_hint">Chuyển âm lượng mượt mà giữa bài hát kết thúc và bài tiếp theo</string>
+    <string name="ai_exec_automix_outgoing">Đang kết thúc</string>
+    <string name="ai_exec_automix_incoming">Tiếp theo</string>
+    <string name="ai_exec_local_processing" formatted="false">Xử lý 100% cục bộ trên thiết bị</string>
+    <string name="ai_exec_active_mode_on">BẬT</string>
+    <string name="ai_exec_active_mode_off">TẮT</string>
+    <string name="ai_exec_acoustic_signature">Dấu ấn âm học</string>
+    <string name="ai_exec_learning_pace">Nhịp độ học</string>
+    <string name="ai_exec_top_affinities">Độ phù hợp hàng đầu</string>
+    <string name="ai_exec_profile_managed_in_accounts">Quản lý trong Tài khoản</string>
+    <string name="ai_exec_daily_average">TB mỗi ngày: %1$s</string>
+
+    <!-- From: strings_intelligence_profile.xml -->
+    <string name="intelligence_profile_title">Hồ sơ âm nhạc của bạn</string>
+    <string name="intelligence_profile_summary">Bài hát đã học: %1$d</string>
+    <string name="intelligence_profile_private">Chỉ lưu trên thiết bị này</string>
+    <string name="intelligence_personalization">Cá nhân hoá</string>
+    <string name="intelligence_advanced_title">Cài đặt nâng cao</string>
+    <string name="intelligence_profile_ready">Sẵn sàng</string>
+    <string name="intelligence_profile_albums">Album ưa thích</string>
+    <string name="intelligence_profile_updated">Cập nhật lần cuối</string>
+    <string name="intelligence_autoplay_title">Tự động phát (AutoPlay)</string>
+    <string name="intelligence_library_order">Sắp xếp thư viện thông minh</string>
+    <string name="intelligence_library_order_description">Hiển thị bài hát trên thiết bị theo sở thích. Thứ tự phát không thay đổi.</string>
+
+    <!-- From: strings_intelligence_studio.xml -->
+    <string name="intelligence_studio_listening_profile">Hồ sơ nghe nhạc</string>
+    <string name="intelligence_studio_engine">Bộ máy và cài đặt</string>
+    <string name="intelligence_studio_engine_status">Trạng thái bộ máy</string>
+    <string name="intelligence_studio_learning_signals">Tín hiệu học</string>
+    <string name="intelligence_studio_listening_activity">Hoạt động nghe nhạc</string>
+    <string name="intelligence_studio_activity_summary">%1$d bài · %2$d nghệ sĩ · %3$d lượt phát</string>
+    <string name="intelligence_studio_engine_disabled">Tính năng cá nhân hóa vẫn tắt cho đến khi có thể xác thực mô hình trên thiết bị.</string>
+    <string name="intelligence_studio_playback">Công cụ phát nhạc</string>
+    <string name="intelligence_model_card_title">Mô hình âm thanh beta</string>
+    <string name="intelligence_model_card_description">Tải bộ mã hóa âm thanh đã ký. Mô hình không tự kích hoạt.</string>
+    <string name="intelligence_model_metered_title">Tải xuống qua kết nối này?</string>
+    <string name="intelligence_model_metered_body">Kết nối này có thể dùng dữ liệu di động. Bản beta khoảng 38 MB. Hãy chờ Wi-Fi hoặc tiếp tục qua kết nối này.</string>
+    <string name="intelligence_model_download_progress">Đang tải · %1$d%%</string>
+    <string name="intelligence_model_download_queued">Đang chờ Wi-Fi hoặc kết nối Internet</string>
+    <string name="intelligence_model_download_verify">Đang xác minh mô hình</string>
+    <string name="intelligence_model_failed_network">Không kết nối được với máy chủ. Kiểm tra kết nối rồi thử lại.</string>
+    <string name="intelligence_model_failed_security">Không thể xác minh danh mục hoặc tệp. Chưa cài đặt gì.</string>
+    <string name="intelligence_model_failed_storage">Giải phóng dung lượng rồi tải lại.</string>
+    <string name="intelligence_model_failed_empty">Không có mô hình beta tương thích với ứng dụng này.</string>
+    <string name="intelligence_model_failed_generic">Tải xuống thất bại. Hãy thử lại.</string>
+
+    <!-- From: strings_intelligence_studio_v2.xml -->
+    <string name="intelligence_v2_profile">Hồ sơ</string>
+    <string name="intelligence_v2_model">Mô hình</string>
+    <string name="intelligence_v2_remembered">Bài hát đã ghi nhớ</string>
+    <string name="intelligence_v2_acoustic">Bài hát có đặc trưng âm học</string>
+    <string name="intelligence_v2_examples">Mẫu huấn luyện</string>
+    <string name="intelligence_v2_home_runs">Lượt chạy Trang chủ</string>
+    <string name="intelligence_v2_autoplay_runs">Lượt chạy AutoPlay</string>
+    <string name="intelligence_v2_description">Trí tuệ âm nhạc học từ thói quen nghe của bạn.</string>
+    <string name="intelligence_v2_coverage">Độ phủ âm học</string>
+    <string name="intelligence_v2_coverage_note">Tỷ lệ bài hát đã ghi nhớ có đặc trưng âm học được lưu; không phải độ chính xác của mô hình.</string>
+
+    <!-- From: strings_intelligence_threads.xml -->
+    <string name="ai_exec_threads_section">Luồng xử lý</string>
+    <string name="ai_exec_threads_title">Kiểm soát luồng</string>
+    <string name="ai_exec_threads_counter_short">%1$d/%2$d luồng</string>
+    <string name="ai_exec_threads_mode_low">Thấp (3)</string>
+    <string name="ai_exec_threads_mode_balanced">Cân bằng</string>
+    <string name="ai_exec_threads_mode_max">Tối đa (5)</string>
+    <string name="ai_exec_threads_desc_low">Tối đa 3 luồng dùng chung cho Aurelis Intelligence và AutoMix.</string>
+    <string name="ai_exec_threads_desc_balanced">Tự động điều chỉnh từ 3 đến 5 luồng theo tải của điện thoại.</string>
+    <string name="ai_exec_threads_desc_max">5 luồng: 2 luồng riêng cho AutoMix (tắt khi phân tích xong) và 3 cho Aurelis Intelligence.</string>
+    <string name="ai_exec_threads_overload_note">Tạm giảm nhẹ hiệu năng do thiết bị đang tải cao hoặc nóng.</string>
+    <string name="ai_exec_threads_pool_ai">Aurelis AI: %1$d/%2$d</string>
+    <string name="ai_exec_threads_pool_automix_active">AutoMix: %1$d/%2$d</string>
+    <string name="ai_exec_threads_pool_automix_idle">AutoMix: nghỉ (0/%1$d)</string>
+
+    <!-- From: strings_local_home.xml -->
+    <string name="local_home_recent_additions">Mới thêm gần đây</string>
+
+    <!-- From: strings_onboarding_enhanced.xml -->
+    <string name="onboarding_photo_optional_subtitle">Tùy chọn · Chỉ lưu trên thiết bị này</string>
+    <string name="onboarding_name_clear">Xóa tên</string>
+    <string name="onboarding_connect_sync_eyebrow">Với tài khoản YouTube Music của bạn</string>
+    <string name="onboarding_connect_sync_prefix">Đồng bộ </string>
+    <string name="onboarding_connect_sync_albums">album đã lưu của bạn</string>
+    <string name="onboarding_connect_sync_likes">bài hát bạn đã thích</string>
+    <string name="onboarding_connect_sync_playlists">danh sách phát YouTube Music</string>
+    <string name="onboarding_connect_sync_history">lịch sử nghe và đề xuất</string>
+    <string name="onboarding_connect_sync_artists">nghệ sĩ và kênh đã đăng ký</string>
+    <string name="onboarding_connect_sync_static">Đồng bộ album, bài hát đã thích, danh sách phát và lịch sử.</string>
+    <string name="onboarding_privacy_notice_line1">Aurelis có thể gửi chẩn đoán kỹ thuật và hoạt động tổng hợp qua ID ngẫu nhiên mã hóa TLS.</string>
+    <string name="onboarding_privacy_notice_line2">Không bao giờ gửi bài hát, tìm kiếm, lịch sử hay thông tin đăng nhập · Cài đặt › Dữ liệu của bạn</string>
+
+    <!-- From: strings_performance_dialog.xml -->
+    <string name="high_performance_badge_hz">Tối đa %1$d Hz</string>
+    <string name="high_performance_chip_smooth">Làm mờ &amp; chuyển động</string>
+    <string name="high_performance_chip_battery">Tiêu tốn pin hơn</string>
+
+    <!-- From: strings_playlist_files.xml -->
+    <string name="playlist_file_import_action">Nhập M3U/M3U8</string>
+    <string name="playlist_file_export_action">Xuất M3U8</string>
+    <string name="playlist_file_export_dialog_title">Xuất danh sách phát cục bộ</string>
+    <string name="playlist_file_import_dialog_title">Nhập %1$s?</string>
+    <string name="playlist_file_found_tracks">Tìm thấy: %1$d bài hát cục bộ</string>
+    <string name="playlist_file_preview_summary">Thiếu: %1$d · Không rõ: %2$d · Trùng lặp: %3$d</string>
+    <string name="playlist_file_preview_note">Các bài hát bị thiếu hoặc không rõ sẽ không được thêm. Sẽ không có tệp nào bị xóa.</string>
+    <string name="playlist_file_import_confirm">Nhập %1$d bài hát</string>
+    <string name="playlist_file_imported_notice">Đã nhập %1$d bài hát vào %2$s</string>
+    <string name="playlist_file_exported_notice">Đã xuất %1$d bài hát.</string>
+    <string name="playlist_file_import_error">Không thể nhập danh sách phát: %1$s</string>
+    <string name="playlist_file_export_error">Không thể xuất danh sách phát: %1$s</string>
+    <string name="playlist_file_invalid_file">tệp không hợp lệ</string>
+    <string name="playlist_file_write_failed">ghi tệp thất bại</string>
+    <string name="playlist_file_ok">OK</string>
+
+    <!-- From: strings_replay_phase2.xml -->
+    <string name="days_hours_short">%1$d ngày %2$d giờ</string>
+    <string name="days_short">%1$d ngày</string>
+    <string name="replay_equiv_hours_minutes">Tương đương %1$d giờ %2$d phút</string>
+    <string name="replay_equiv_hours">Tương đương %1$d giờ</string>
+    <string name="replay_equiv_one_day_hours">Tương đương 1 ngày và %1$d giờ</string>
+    <string name="replay_equiv_one_day">Tương đương 1 ngày</string>
+    <string name="replay_equiv_days_hours">Tương đương %1$d ngày và %2$d giờ</string>
+    <string name="replay_equiv_days">Tương đương %1$d ngày</string>
+    <string name="replay_equiv_one_month_days">Tương đương 1 tháng và %1$d ngày</string>
+    <string name="replay_equiv_one_month">Tương đương 1 tháng</string>
+    <string name="replay_equiv_months_days">Tương đương %1$d tháng và %2$d ngày</string>
+    <string name="replay_equiv_months">Tương đương %1$d tháng</string>
+    <string name="replay_top_artist_period_kicker">Nghệ sĩ số 1</string>
+    <string name="replay_period_share_pct">%1$d%% thời gian nghe của bạn</string>
+    <string name="compact_replay_strip_duration">%1$s · %2$d nghệ sĩ</string>
+
+    <!-- From: strings_search_phase3.xml -->
+    <string name="compact_search_local_recent">Gần đây trong thư viện</string>
+    <string name="compact_search_local_ai_picks">Gợi ý AI cục bộ</string>
+    <string name="compact_search_local_moods">Tâm trạng cục bộ</string>
+    <string name="compact_search_local_songs">Bài hát trong thư viện</string>
+    <string name="compact_search_local_artists">Nghệ sĩ trong thư viện</string>
+    <string name="compact_search_local_albums">Album trong thư viện</string>
+
+    <!-- From: strings_settings_palette.xml -->
+    <string name="smart_mix_title">AutoMix</string>
+
+    <!-- From: studio_aip.xml -->
+    <string name="studio_aip_parameters">Tham số của gói</string>
+    <string name="studio_aip_experts">%1$d thành phần đã xác minh</string>
+    <string name="studio_aip_bundle_integrity">Tính toàn vẹn của kho lưu trữ đi kèm</string>
+    <string name="studio_aip_extraction">Giải nén vào bộ nhớ riêng</string>
+    <string name="studio_aip_recovered">Đã khôi phục bản cài đặt đã xác minh trước đó</string>
+    <string name="studio_aip_onnx_session">Phiên ONNX</string>
+    <string name="studio_aip_activation">Kích hoạt</string>
+
+    <!-- From: studio_automix.xml -->
+    <string name="studio_mix_phase">Hiệu chỉnh pha</string>
+    <string name="studio_mix_vocal_overlap">Giọng hát chồng lấp</string>
+    <string name="studio_mix_learned_fader">Đường cong chuyển tiếp đã học</string>
+
+    <!-- From: studio_autoplay.xml -->
+    <string name="studio_autoplay_local_discovery">Khám phá nhạc trên thiết bị</string>
+    <string name="studio_autoplay_familiar">Quen thuộc</string>
+    <string name="studio_autoplay_balanced">Cân bằng</string>
+    <string name="studio_autoplay_explore">Khám phá</string>
+    <string name="studio_autoplay_same_artist">Cùng nghệ sĩ</string>
+    <string name="studio_autoplay_played_before">Đã phát trước đây</string>
+    <string name="studio_autoplay_similarity">Độ tương đồng âm học %1$s</string>
+
+    <!-- From: studio_live_resources.xml -->
+    <string name="studio_resources">Tài nguyên trực tiếp</string>
+    <string name="studio_reserved_slots">Khe tính toán chung đã giữ chỗ</string>
+    <string name="studio_process_cpu" formatted="false">CPU ứng dụng (một lõi = 100%)</string>
+    <string name="studio_process_ram">RAM ứng dụng (PSS)</string>
+    <string name="studio_resource_note">CPU và RAM của toàn ứng dụng, không chỉ AI. Khe gồm học cục bộ và phân tích âm thanh. Cập nhật mỗi 3 giây.</string>
+    <string name="studio_mix_idle">Không có bản trộn đang chạy</string>
+
+    <!-- From: studio_memory.xml -->
+    <string name="studio_memory_explore">Khám phá ký ức</string>
+    <string name="studio_memory_examples">Tích cực %1$d · Tiêu cực %2$d</string>
+    <string name="studio_memory_hours">Nghe theo giờ</string>
+    <string name="studio_memory_personal">Thông tin cá nhân</string>
+    <string name="studio_memory_age_optional">Tuổi (không bắt buộc)</string>
+    <string name="studio_memory_gender_optional">Giới tính (không bắt buộc)</string>
+    <string name="studio_memory_era">Tuổi âm nhạc</string>
+    <string name="studio_memory_era_estimate">%1$d năm · Năm phát hành trung vị %2$d · %3$d bài có dữ liệu</string>
+
+    <!-- From: studio_mix_model.xml -->
+    <string name="studio_mix_live">Trộn trực tiếp</string>
+    <string name="studio_mix_preview">Xem trước dự kiến</string>
+    <string name="studio_mix_history">Năm bản trộn đã hoàn thành · phiên này</string>
+    <string name="studio_mix_standard">Chuyển âm tiêu chuẩn</string>
+    <string name="studio_model_integrity">Tính toàn vẹn tệp</string>
+    <string name="studio_model_technical">Chi tiết kỹ thuật</string>
+    <string name="studio_pause_memory">Giới hạn học mạng nơ-ron: thiếu bộ nhớ.</string>
+    <string name="studio_pause_battery">Giới hạn học mạng nơ-ron: tiết kiệm pin.</string>
+    <string name="studio_pause_thermal">Giới hạn học mạng nơ-ron: nhiệt độ cao.</string>
+    <string name="studio_model_conditions">Thiết bị cho phép học cục bộ tùy vào tín hiệu có sẵn.</string>
+    <string name="studio_model_capabilities">Khả năng</string>
+    <string name="studio_model_capabilities_note">Sở thích cục bộ định hướng đề xuất. Bộ mã hóa đi kèm tách biệt với học thích ứng.</string>
+
+    <!-- From: studio_model.xml -->
+    <string name="studio_model_parameters">Tham số bộ mã hóa</string>
+    <string name="studio_model_metrics">RAM, độ trễ suy luận và luồng</string>
+
+    <!-- From: studio_panel.xml -->
+    <string name="studio_panel_tastes">Gu âm nhạc của bạn</string>
+    <string name="studio_panel_review_tastes">Xem lại gu âm nhạc</string>
+    <string name="studio_panel_open_replay">Mở Replay</string>
+    <string name="studio_panel_empty_tastes">Gu âm nhạc của bạn sẽ xuất hiện tại đây khi bạn nghe nhạc.</string>
+    <string name="studio_panel_active">Đang bật cá nhân hóa</string>
+    <string name="studio_panel_paused">Đã tạm dừng cá nhân hóa</string>
+    <string name="studio_panel_save_failed">Không thể lưu gu âm nhạc của bạn</string>
+    <string name="studio_panel_intro">Cá nhân hóa gợi ý nhạc và chọn cách chuyển giữa các bài.</string>
+    <string name="studio_panel_view_activity">Xem hoạt động</string>
+    <string name="studio_panel_preferences">Đổi tùy chọn</string>
+    <string name="studio_panel_upcoming">Bài hát tiếp theo</string>
+    <string name="studio_panel_view_upcoming">Xem bài hát tiếp theo</string>
+    <string name="studio_panel_no_upcoming">Chưa có bài hát nào được thêm tự động.</string>
+    <string name="studio_panel_next_song">Tiếp theo: %1$s</string>
+    <string name="studio_panel_mixes">Bản phối gần đây</string>
+    <string name="studio_panel_view_mixes">Xem bản phối gần đây</string>
+    <string name="studio_panel_no_mixes">Chưa có bản phối nào hoàn tất trong phiên này.</string>
+    <string name="studio_panel_mix_pair">Đã phối %1$s với %2$s</string>
+    <string name="studio_panel_home">Cá nhân hóa Trang chủ</string>
+    <string name="studio_panel_library">Sắp xếp nhạc trên máy theo gu</string>
+    <string name="studio_panel_online">Cá nhân hóa khám phá trực tuyến</string>
+    <string name="studio_panel_online_note">Dùng gu âm nhạc của bạn để điều chỉnh gợi ý nhạc và kết quả tìm kiếm trực tuyến.</string>
+    <string name="studio_panel_playback">Phát nhạc</string>
+    <string name="studio_panel_continue">Tiếp tục phát</string>
+    <string name="studio_panel_queue_tastes">Dùng gu của tôi</string>
+    <string name="studio_panel_queue_note">Gợi ý nghệ sĩ và album tương tự khi phát nhạc trên máy.</string>
+    <string name="studio_panel_mix">Phối nhạc</string>
+    <string name="studio_panel_clear">Xóa gu âm nhạc đã lưu</string>
+    <string name="studio_panel_clear_confirm">Xóa gu âm nhạc Aurelis đã học trên thiết bị này? Nhạc, mục yêu thích và lịch sử nghe của bạn sẽ được giữ lại.</string>
+    <string name="studio_panel_cleared">Đã xóa gu âm nhạc đã lưu</string>
+    <string name="studio_panel_clear_failed">Không thể xóa gu âm nhạc đã lưu</string>
+    <string name="studio_panel_session">Đã cá nhân hóa trong phiên này</string>
+    <string name="studio_panel_animations">Hiệu ứng chuyển động của bảng điều khiển</string>
+
+    <!-- From: studio_profile_autoplay.xml -->
+    <string name="studio_memory_skipped">Đã bỏ qua</string>
+    <string name="studio_memory_most_played">Phát nhiều nhất</string>
+    <string name="studio_memory_counts">Lượt phát: %1$d · Bỏ qua: %2$d</string>
+    <string name="studio_forget">Quên mục này</string>
+    <string name="studio_forget_artist">Quên nghệ sĩ</string>
+    <string name="studio_forget_album">Quên album</string>
+    <string name="studio_forget_confirm">Xóa %1$d bài hát chỉ khỏi bộ nhớ AI?</string>
+    <string name="studio_edit_failed">Không thể chỉnh sửa. Bộ nhớ có thể đã thay đổi.</string>
+    <string name="studio_personal_note">Tuổi và giới tính là tùy chọn, lưu trong hồ sơ cục bộ và không dùng để suy luận sở thích. Có thể để trống.</string>
+    <string name="studio_profile_period">Khoảng thời gian</string>
+    <string name="studio_discovery_familiar_note">Ưu tiên bài hát quen thuộc.</string>
+    <string name="studio_discovery_balanced_note">Cân bằng sự quen thuộc và đa dạng.</string>
+    <string name="studio_discovery_explore_note">Ưu tiên đa dạng và khám phá.</string>
+    <string name="studio_more_like">Thêm bài tương tự</string>
+    <string name="studio_less_like">Bớt bài tương tự</string>
+    <string name="studio_feedback_note">Phản hồi ảnh hưởng đề xuất cục bộ trong tương lai, không thay đổi hàng đợi hiện tại.</string>
+
+    <!-- From: studio_refinement.xml -->
+    <string name="studio_refine_overview">Tổng quan</string>
+    <string name="studio_refine_control">Điều khiển</string>
+    <string name="studio_refine_analyzed">Bài hát có phân tích âm thanh</string>
+    <string name="studio_refine_processing">Đang xử lý…</string>
+    <string name="studio_refine_ready">Sẵn sàng</string>
+    <string name="studio_refine_verified">Đã xác minh</string>
+    <string name="studio_refine_mix_decisions">Quyết định của AutoMix</string>
+    <string name="studio_refine_process_scope">Từ khi mở ứng dụng</string>
+    <string name="studio_refine_recommendations">Đề xuất</string>
+    <string name="studio_refine_in_use">Đang dùng</string>
+    <string name="studio_refine_found">Đã tìm thấy</string>
+    <string name="studio_refine_no_result">Không có kết quả</string>
+    <string name="studio_refine_acoustic_ranking">Xếp hạng theo âm thanh</string>
+    <string name="studio_refine_activity_scope">Kết quả của các mô-đun được ghi trên thiết bị này.</string>
+    <string name="studio_refine_ai_ram">Bộ nhớ AI (RAM)</string>
+    <string name="studio_refine_fusion_duration">Thời gian xử lý của Fusion Core</string>
+    <string name="studio_refine_last_inference">Lần suy luận gần nhất</string>
+    <string name="studio_refine_local_learning">Học cục bộ</string>
+    <string name="studio_refine_module_experience">Kinh nghiệm của mô-đun</string>
+    <string name="studio_refine_package_size">Kích thước mô hình</string>
+    <string name="studio_refine_precision">Độ chính xác số</string>
+    <string name="studio_refine_preferences">Sở thích của bạn</string>
+    <string name="studio_refine_pretrained">Kiến thức huấn luyện trước</string>
+    <string name="studio_refine_process_threads">Luồng của ứng dụng</string>
+    <string name="studio_refine_ranker">Mô hình xếp hạng âm thanh</string>
+    <string name="studio_refine_ranker_latency">Độ trễ suy luận của mô hình xếp hạng</string>
+    <string name="studio_refine_transition">%1$s → %2$s</string>
+    <string name="studio_refine_slots">%1$s / %2$s</string>
+    <string name="studio_refine_milliseconds">%1$s ms</string>
+    <string name="studio_refine_fallback">Đã dùng phương án dự phòng</string>
+    <string name="studio_refine_preferences_detail">Lượt thích và không thích mà bạn trực tiếp đánh dấu cho bài hát.</string>
+    <string name="studio_refine_acoustic_duration">Thời gian phân tích âm thanh</string>
+    <string name="studio_refine_neural_decision">Suy luận thần kinh</string>
+    <string name="studio_refine_conventional">Quy tắc thông thường</string>
+
+    <!-- From: studio_v2.xml -->
+    <string name="studio_v2_aurelis_status">Trạng thái Aurelis</string>
+    <string name="studio_v2_intelligence_in_action">Trí tuệ đang hoạt động</string>
+    <string name="studio_v2_recommendations">Đề xuất</string>
+    <string name="studio_v2_recorded_mixes">Bản phối đã ghi nhận</string>
+    <string name="studio_v2_learned_songs">Bài hát đã học</string>
+    <string name="studio_v2_learning_actions">Thao tác học hỏi</string>
+    <string name="studio_v2_session_activity_and_saved_learning">Hoạt động phiên và nội dung học đã lưu</string>
+    <string name="studio_v2_up_next">Tiếp theo</string>
+    <string name="studio_v2_view_queue">Xem hàng đợi</string>
+    <string name="studio_v2_intelligent_actions_session">Thao tác thông minh · phiên</string>
+    <string name="studio_v2_recorded_recommendation_activity">Hoạt động đề xuất đã ghi nhận</string>
+    <string name="studio_v2_transition_completed">Đã hoàn tất chuyển tiếp</string>
+    <string name="studio_v2_mix_summary">Tóm tắt bản phối</string>
+    <string name="studio_v2_learning">Học hỏi</string>
+    <string name="studio_v2_recent_activity">Hoạt động gần đây</string>
+    <string name="studio_v2_lyrics_found">Đã tìm thấy lời bài hát</string>
+    <string name="studio_v2_not_specified">Chưa xác định</string>
+    <string name="studio_v2_male">Nam</string>
+    <string name="studio_v2_female">Nữ</string>
+    <string name="studio_v2_other">Khác</string>
+    <string name="studio_v2_prefer_not_to_say">Không muốn trả lời</string>
+    <string name="studio_v2_user">Người dùng</string>
+    <string name="studio_v2_your_personalized_music_profile">Hồ sơ âm nhạc cá nhân hóa của bạn</string>
+    <string name="studio_v2_edit_profile">Chỉnh sửa hồ sơ</string>
+    <string name="studio_v2_gender_optional">Giới tính (không bắt buộc)</string>
+    <string name="studio_v2_preferences">Sở thích</string>
+    <string name="studio_v2_what_aurelis_knows_about_you">Những gì Aurelis biết về bạn</string>
+    <string name="studio_v2_favorite_genre">Thể loại yêu thích</string>
+    <string name="studio_v2_preferred_artist">Nghệ sĩ ưa thích</string>
+    <string name="studio_v2_usual_listening_hour">Giờ nghe nhạc thường lệ</string>
+    <string name="studio_v2_listening_time">Thời gian nghe</string>
+    <string name="studio_v2_recorded_plays">Lượt phát đã ghi nhận</string>
+    <string name="studio_v2_your_music_memories">Kỷ niệm âm nhạc của bạn</string>
+    <string name="studio_v2_memories">Kỷ niệm</string>
+    <string name="studio_v2_your_no_1_artist">NGHỆ SĨ SỐ 1 CỦA BẠN</string>
+    <string name="studio_v2_plays">lượt phát</string>
+    <string name="studio_v2_view_all_artists">Xem tất cả nghệ sĩ</string>
+    <string name="studio_v2_learned_preference">Sở thích đã học</string>
+    <string name="studio_v2_your_music_genres">Thể loại nhạc của bạn</string>
+    <string name="studio_v2_personalization">Cá nhân hóa</string>
+    <string name="studio_v2_privacy">Quyền riêng tư</string>
+    <string name="studio_v2_your_data">Dữ liệu của bạn</string>
+    <string name="studio_v2_your_music_profile_stays_on_this_device">Hồ sơ âm nhạc của bạn được lưu trên thiết bị này.</string>
+    <string name="studio_v2_next_in_queue">TIẾP THEO TRONG HÀNG ĐỢI</string>
+    <string name="studio_v2_plays_2">lượt nghe</string>
+    <string name="studio_v2_live_resources">Tài nguyên trực tiếp</string>
+    <string name="studio_v2_processor">Bộ xử lý</string>
+    <string name="studio_v2_last_60_s">60 giây gần nhất</string>
+    <string name="studio_v2_ram">RAM</string>
+    <string name="studio_v2_aurelis_music_process_usage_exclusive_per_model_usage_is_unavaila">Mức sử dụng tài nguyên của Aurelis Music; không có phép đo riêng cho từng mô hình.</string>
+    <string name="studio_v2_intelligence_models">Mô hình trí tuệ</string>
+    <string name="studio_v2_uses">lượt sử dụng</string>
+    <string name="studio_v2_inferences_this_session_asi_remains_experimental">Suy luận trong phiên này. ASI vẫn đang thử nghiệm.</string>
+    <string name="studio_v2_hide_statistics">Ẩn thống kê</string>
+    <string name="studio_v2_view_full_statistics">Xem toàn bộ thống kê</string>
+    <string name="studio_v2_peak_sampled_ram">RAM cao nhất đo được</string>
+    <string name="studio_v2_session_actions">Thao tác trong phiên</string>
+    <string name="studio_v2_no_model_parameters_files_or_internal_data_are_shown">Không hiển thị tham số mô hình, tệp hay dữ liệu nội bộ.</string>
+    <string name="studio_v3_play_count">Lượt phát: %1$s</string>
 </resources>

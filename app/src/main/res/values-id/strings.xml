@@ -1731,4 +1731,732 @@
     <string name="replay_share_video_action">Bagikan video</string>
     <string name="listen_together_standby_badge">Siaga · Buat ruang untuk terhubung</string>
     <string name="listen_together_live_synced">Langsung · Tersinkron</string>
+
+    <!-- From: ai_panel.xml -->
+    <string name="ai_panel_status_active">AI aktif</string>
+    <string name="ai_panel_status_paused">AI dijeda</string>
+    <string name="ai_panel_status_attention">Perlu perhatian</string>
+    <string name="ai_panel_sub_active">Belajar dari apa yang kamu dengarkan</string>
+    <string name="ai_panel_sub_paused">Aktifkan untuk mendapatkan musik yang dipersonalisasi</string>
+    <string name="ai_panel_sub_attention">Ada yang perlu diperiksa. Ketuk penghitung di bawah.</string>
+    <string name="ai_panel_health_title">Kesehatan AI</string>
+    <string name="ai_panel_health_ok">Berhasil</string>
+    <string name="ai_panel_health_review">Tinjau</string>
+    <string name="ai_panel_health_fail">Gagal</string>
+    <string name="ai_panel_monitor_title">CPU dan RAM</string>
+    <string name="ai_panel_monitor_note">Hanya Aurelis, diukur saat layar ini terbuka.</string>
+    <string name="ai_panel_how_title">Cara kerjanya</string>
+    <string name="ai_panel_step_listen">Mendengarkan</string>
+    <string name="ai_panel_step_learn">Belajar</string>
+    <string name="ai_panel_step_decide">Memutuskan</string>
+    <string name="ai_panel_step_recommend">Merekomendasikan</string>
+    <string name="ai_panel_engine_model">Menggunakan model di perangkat</string>
+    <string name="ai_panel_engine_rules">Menggunakan aturan lokal sederhana</string>
+    <string name="ai_panel_engine_waiting">Menunggu momen yang tepat</string>
+    <string name="ai_panel_where_title">Tempat AI membantu</string>
+    <string name="ai_panel_filter_all">Semua</string>
+    <string name="ai_panel_empty_activity">Belum ada aktivitas. Dengarkan musik dan AI akan mulai belajar.</string>
+    <string name="ai_panel_tech_title">Detail teknis</string>
+    <string name="ai_panel_group_where">Tempat personalisasi</string>
+    <string name="ai_panel_mode_row">Mode</string>
+    <string name="ai_panel_paused_note">AI dijeda. Aktifkan dari tab Ringkasan.</string>
+    <string name="ai_panel_ev_home">Merekomendasikan %1$d lagu untuk Beranda</string>
+    <string name="ai_panel_ev_autoplay">AutoPlay memilih %1$d lagu</string>
+    <string name="ai_panel_ev_mix">AutoMix memadukan dua lagu</string>
+    <string name="ai_panel_ev_model_failed">Model AI tidak dapat dijalankan</string>
+    <string name="ai_panel_ev_model_failed_hint">Buka kembali layar ini untuk memeriksa lagi.</string>
+    <string name="ai_panel_ev_model_unverified">Model AI belum diverifikasi</string>
+    <string name="ai_panel_ev_model_unverified_hint">Sementara itu Aurelis menggunakan aturan sederhana.</string>
+    <string name="ai_panel_ev_storage">Data yang dipelajari tidak dapat disimpan</string>
+    <string name="ai_panel_ev_storage_hint">Jika terus terjadi, hapus data yang dipelajari di Setelan.</string>
+    <string name="ai_panel_ev_slow">%1$s lambat</string>
+    <string name="ai_panel_ev_slow_hint">Respons rata-rata: %1$d ms</string>
+    <string name="ai_panel_ev_failing">%1$s sering gagal</string>
+    <string name="ai_panel_ev_failing_hint">%1$d dari %2$d percobaan berhasil</string>
+    <string name="ai_panel_ev_buffering">Musik dijeda untuk memuat %1$d kali</string>
+    <string name="ai_panel_ev_buffering_hint">Periksa koneksi kamu.</string>
+    <string name="ai_panel_ev_errors">%1$d kesalahan pemutaran</string>
+    <string name="ai_panel_ev_errors_hint">Sesi ini.</string>
+    <string name="ai_panel_arm32_only_64bit_badge">Khusus 64-bit</string>
+    <string name="ai_panel_arm32_only_64bit_title">Hanya tersedia di APK 64-bit</string>
+    <string name="ai_panel_arm32_only_64bit_body">AI Aurelis Intelligence dinonaktifkan pada versi 32-bit (armeabi-v7a). AutoMix dan AutoPlay umum tetap aktif tanpa AI.</string>
+    <string name="ai_panel_general_autoplay_title">AutoPlay umum</string>
+    <string name="ai_panel_general_autoplay_subtitle">Terus putar lagu serupa saat antrean berakhir, tanpa AI.</string>
+    <string name="ai_panel_res_section">Penggunaan sumber daya</string>
+    <string name="ai_panel_res_live">LIVE</string>
+    <string name="ai_panel_res_cpu_usage">Penggunaan CPU</string>
+    <string name="ai_panel_res_active_cores">Core aktif: %1$d</string>
+    <string name="ai_panel_res_ram_limit">Batas: 2 GB (%1$d%%)</string>
+    <string name="ai_panel_res_active_modules">%1$d modul aktif</string>
+    <string name="ai_panel_res_col_module">Modul</string>
+    <string name="ai_panel_res_col_mem">Mem</string>
+
+    <!-- From: connection_diagnostics.xml -->
+    <string name="connection_diagnostics_title">Diagnostik koneksi</string>
+    <string name="connection_diagnostics_hint">Pengujian manual dan lokal. Menguji Render dapat mengaktifkan servernya.</string>
+    <string name="connection_diagnostics_primary">Uji Cloudflare</string>
+    <string name="connection_diagnostics_backup">Uji Render</string>
+    <string name="connection_diagnostics_checking">Memeriksa…</string>
+    <string name="connection_diagnostics_ok">Dapat diakses</string>
+    <string name="connection_diagnostics_http">Kesalahan HTTP</string>
+    <string name="connection_diagnostics_invalid">Respons tidak terduga</string>
+    <string name="connection_diagnostics_unknown">Belum dikonfirmasi</string>
+    <string name="connection_diagnostics_result">%1$s · %2$d ms · HTTP %3$s</string>
+    <string name="connection_diagnostics_offline">Tidak ada koneksi internet</string>
+    <string name="connection_diagnostics_servers_active">Server aktif</string>
+    <string name="connection_diagnostics_backup_active">Server cadangan aktif</string>
+    <string name="connection_diagnostics_error">Kesalahan koneksi</string>
+    <string name="connection_diagnostics_offline_body">Hubungkan ke internet untuk memeriksa status server dan membuat atau bergabung ke ruang.</string>
+    <string name="listen_together_activity_set_track">Mengganti lagu</string>
+    <string name="listen_together_activity_set_queue">Memperbarui antrean bersama</string>
+
+    <!-- From: intelligence_studio_home.xml -->
+    <string name="studio_home_first_steps">Langkah awal</string>
+    <string name="studio_home_recent">Memori yang baru diperbarui</string>
+    <string name="studio_home_ranking_pending">Impor model pemeringkatan akustik dari layar detail teknis. Saran lokal dapat menggunakan profil mendengarkan Anda.</string>
+    <string name="studio_home_ranking_installed">Model pemeringkatan akustik terpasang. Model ini dapat membantu menemukan lagu serupa saat Aurelis menganalisis audionya.</string>
+    <string name="studio_home_title">Studio</string>
+    <string name="studio_home_waiting_for_listens">Menunggu aktivitas mendengarkan</string>
+    <string name="studio_home_profile_ready">Profil lokal siap</string>
+    <string name="studio_home_storage_notice">Aurelis tidak dapat membaca atau menyimpan beberapa preferensi mendengarkan. Buka Privasi untuk mengelola memori lokal.</string>
+    <string name="studio_home_model_status">Ketersediaan model</string>
+    <string name="studio_home_view_model">Lihat model</string>
+    <string name="studio_home_build_profile">Dengarkan musik dan beri penilaian pada lagu untuk mulai membangun profil lokal.</string>
+    <string name="studio_home_recent_evaluations">Evaluasi terbaru</string>
+    <string name="studio_home_no_evaluations">Belum ada evaluasi dalam sesi ini</string>
+    <string name="studio_home_counted_tracks">Lagu dalam evaluasi ini: %1$s</string>
+    <string name="studio_home_autoplay_state">Personalisasi: %1$s</string>
+
+    <!-- From: smart_audio.xml -->
+    <string name="smart_audio_title">Audio cerdas</string>
+
+    <!-- From: strings_account_hub.xml -->
+    <string name="account_hub_offline_status">Offline</string>
+    <string name="account_hub_offline_saved_profile">Offline · Profil tersimpan</string>
+    <string name="account_hub_paused_status">Dijeda</string>
+    <string name="account_hub_off_status">Mati</string>
+    <string name="account_hub_now_broadcasting">Sedang menyiarkan</string>
+    <string name="account_hub_playback_paused">Pemutaran dijeda</string>
+    <string name="account_hub_local_only_tag">Hanya perangkat</string>
+    <string name="account_hub_integrations_header">Layanan terhubung</string>
+    <string name="account_hub_active_count">%1$d aktif</string>
+    <string name="account_hub_premium_audio_short">Audio Premium</string>
+    <string name="account_hub_coming_soon_header">Dijeda &amp; segera hadir</string>
+    <string name="account_hub_advanced_timing">Pengaturan waktu lanjutan</string>
+
+    <!-- From: strings_asi.xml -->
+    <string name="asi_inactive">Nonaktif — menunggu validasi</string>
+    <string name="asi_pending_model">Model neural belum disetujui atau dipasang.</string>
+    <string name="asi_no_measurements">Belum ada statistik pemutaran atau sumber daya terukur.</string>
+    <string name="asi_providers_count">Penyedia ASI disetujui: %1$d/%2$d</string>
+    <string name="asi_show_details">Tampilkan detail</string>
+    <string name="asi_hide_details">Sembunyikan detail</string>
+
+    <!-- From: strings_asi_diagnostics.xml -->
+    <string name="asi_diagnostics_mode">Diagnostik lokal</string>
+    <string name="asi_diagnostics_off">Nonaktif</string>
+    <string name="asi_diagnostics_on">Mengamati pemutar aktif</string>
+    <string name="asi_diagnostics_wait">Menunggu pemutar</string>
+    <string name="asi_audio_events">Peristiwa kemajuan audio: %1$s</string>
+    <string name="asi_buffer_events">Peristiwa buffering: %1$s</string>
+    <string name="asi_error_events">Kesalahan pemutaran: %1$s</string>
+    <string name="asi_session_only">Hanya proses saat ini; bukan metrik penyedia atau neural.</string>
+    <string name="asi_reset_events">Reset penghitung</string>
+    <string name="asi_neural_unavailable">Perutean neural menunggu persetujuan model dan penyedia.</string>
+    <string name="asi_pilot_capture">Uji coba observasi</string>
+    <string name="asi_pilot_export">Ekspor draf lokal</string>
+    <string name="asi_pilot_clear">Hapus pembelajaran dan draf ASI</string>
+    <string name="asi_pilot_confirm">Hapus pengalaman dan draf ASI di perangkat ini?</string>
+    <string name="asi_route_stats_title">Performa rute penyedia</string>
+    <string name="asi_route_no_samples">Belum ada percobaan yang selesai</string>
+    <string name="asi_route_success_rate">Percobaan berhasil: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">Latensi adalah rata-rata bergerak eksponensial (EWMA), bukan perkiraan pemutaran berikutnya yang dijamin.</string>
+
+    <!-- From: strings_asi_lab.xml -->
+    <string name="asi_lab_model">Model FP32 eksperimental — kandidat terbundel</string>
+    <string name="asi_lab_limit">Dilatih dengan simulasi. Pemilihan penyedia belum disetujui.</string>
+    <string name="asi_lab_test">Uji inferensi ONNX lokal</string>
+    <string name="asi_lab_testing">Menguji…</string>
+    <string name="asi_lab_passed">Integritas dan inferensi lulus</string>
+    <string name="asi_lab_failed">Model tidak tersedia atau inferensi gagal</string>
+
+    <!-- From: strings_audio_providers.xml -->
+    <string name="provider_asi_balanced_footer">Aurelis Intelligence secara dinamis mengurutkan penyedia aktif berdasarkan kualitas audio dan latensi, serta otomatis melewati pratinjau di bawah 30 detik.</string>
+    <string name="provider_jiosaavn_subtitle">320 kbps AAC · Dicocokkan otomatis oleh Aurelis AI</string>
+    <string name="provider_audius_subtitle">320 kbps MP3 · API Resmi Open Audio</string>
+    <string name="provider_soundcloud_subtitle">Opus &amp; AAC · Ekstraktor bawaan</string>
+    <string name="provider_bandcamp_subtitle">Artis independen &amp; lagu penuh · Bawaan</string>
+    <string name="provider_archive_subtitle">FLAC 16/24-bit · Internet Archive Resmi</string>
+    <string name="provider_radio_browser_subtitle">Stasiun FLAC &amp; Hi-Fi langsung · Direktori resmi</string>
+    <string name="provider_opensubsonic_setup">Opsional · Ketuk untuk menghubungkan Navidrome, Jellyfin, atau Gonic</string>
+    <string name="provider_opensubsonic_url_description">Masukkan alamat server OpenSubsonic atau Subsonic beserta kredensial (https://user:password@server.example). Disimpan terenkripsi di perangkat ini dan nonaktif secara default.</string>
+    <string name="provider_jellyfin_setup">Opsional · Ketuk untuk menghubungkan server Jellyfin Anda</string>
+    <string name="provider_jellyfin_url_description">Masukkan alamat server Jellyfin Anda beserta kredensial (https://user:password@server.example) atau kunci API (https://apikey@server.example). Disimpan terenkripsi di perangkat ini dan dinonaktifkan secara default hingga terhubung.</string>
+
+    <!-- From: strings_aui2_brain.xml -->
+    <string name="aui2_brain_card_title">Otak AUI 2.0</string>
+    <string name="aui2_brain_models_subtitle">%1$d/%2$d model ONNX siap</string>
+    <string name="aui2_models_count_short">%1$d/%2$d ONNX</string>
+    <string name="aui2_download_badge_pct">%1$d%%</string>
+    <string name="aui2_download_badge_ready">Siap</string>
+    <string name="aui2_download_badge_error">Galat</string>
+    <string name="aui2_download_checking">Memeriksa katalog…</string>
+    <string name="aui2_download_verifying">Memverifikasi SHA-256…</string>
+    <string name="aui2_download_verifying_file">Memverifikasi %1$s…</string>
+    <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
+    <string name="aui2_download_in_progress">Mengunduh model…</string>
+    <string name="aui2_download_pending_note">Unduh model ONNX yang tersisa (termasuk SmolLM2-135M) untuk menjalankan otak otonom secara lokal.</string>
+    <string name="aui2_download_action">Unduh model</string>
+    <string name="aui2_download_retry">Coba lagi</string>
+    <string name="aui2_download_err_unconfigured">Server unduhan model belum dikonfigurasi</string>
+    <string name="aui2_download_err_network">Koneksi gagal saat mengunduh model</string>
+    <string name="aui2_download_err_server">Server model mengembalikan galat</string>
+    <string name="aui2_download_err_integrity">Verifikasi integritas berkas gagal</string>
+    <string name="aui2_download_err_storage">Tidak dapat menyimpan berkas model ke perangkat</string>
+    <string name="aui2_download_err_generic">Unduhan model gagal</string>
+    <string name="aui2_reverify_action">Verifikasi ulang</string>
+    <string name="aui2_verification_verified_seal">Terverifikasi · Siap offline</string>
+    <string name="aui2_verification_update_pending">Terverifikasi · Pemeriksaan pembaruan menunggu saat online</string>
+    <string name="aui2_verification_integrity_failed">Pemeriksaan integritas file model gagal</string>
+
+    <!-- From: strings_aui2_download.xml -->
+    <string name="ai_model_cellular_download_title">Unduh model AI menggunakan data seluler?</string>
+    <string name="ai_model_cellular_download_message">Unduhan pertama menggunakan sekitar 82 MB (78 MiB). Anda dapat mengunduh model yang belum tersedia sekarang melalui koneksi berkuota ini atau menunggu; Aurelis akan mengunduhnya secara otomatis saat koneksi tanpa batas kuota tersedia.</string>
+    <string name="ai_model_cellular_download_confirm">Unduh sekarang</string>
+    <string name="ai_model_cellular_download_wifi">Tunggu Wi-Fi</string>
+
+    <!-- From: strings_compact_redesign.xml -->
+    <string name="compact_explore_featured_for_you">Pilihan sesuai seleramu · AI</string>
+    <string name="compact_library_playlists_and_likes">Playlist &amp; Disukai</string>
+    <string name="compact_library_new_short">Baru</string>
+    <string name="compact_library_unified_likes">Lagu Disukai</string>
+    <string name="compact_library_unified_likes_subtitle">Lokal + YT Music</string>
+    <string name="compact_library_your_local_music">Musik lokalmu</string>
+    <string name="compact_library_folders">Folder</string>
+    <string name="compact_search_ai_recommended">Direkomendasikan Aurelis AI</string>
+
+    <!-- From: strings_downloads_settings.xml -->
+    <string name="download_liked_songs">Unduh lagu yang disukai</string>
+    <string name="download_liked_songs_subtitle">Mengunduh Musik yang Disukai dan setiap lagu yang kamu sukai mulai sekarang</string>
+    <string name="replay_export_fps_30_fixed">30 FPS</string>
+    <string name="replay_export_background_hint">Mengekspor di latar belakang — kamu dapat menutup jendela ini</string>
+    <string name="replay_export_notification_channel">Ekspor video Replay</string>
+    <string name="replay_export_notification_running">Mengekspor video Replay (30 FPS)…</string>
+    <string name="replay_export_notification_done">Video Replay disimpan ke Galeri</string>
+    <string name="replay_export_notification_ready">Video Replay siap dibagikan</string>
+    <string name="replay_export_notification_failed">Tidak dapat mengekspor video Replay</string>
+
+    <!-- From: strings_gdrive_phase4.xml -->
+    <string name="gdrive_backup_title">Cadangan terenkripsi Google Drive</string>
+    <string name="gdrive_backup_subtitle">Hubungkan Google Drive untuk menyinkronkan cadangan terenkripsi secara privat</string>
+    <string name="gdrive_backup_e2e_badge">Terenkripsi ujung-ke-ujung (AES-256-GCM) · Folder aplikasi privat</string>
+    <string name="gdrive_backup_not_configured">Sinkronisasi Google Drive belum dikonfigurasi di build ini. Gunakan ekspor/impor lokal terenkripsi.</string>
+    <string name="gdrive_backup_sync_now">Sinkronkan ke Drive sekarang</string>
+    <string name="gdrive_backup_restore">Pulihkan dari Drive</string>
+    <string name="gdrive_backup_restore_subtitle">Unduh dan verifikasi cadangan terenkripsi terbaru sebelum memulihkan</string>
+    <string name="gdrive_backup_auto_sync">Sinkronisasi Drive otomatis</string>
+    <string name="gdrive_backup_auto_sync_subtitle">Cadangan terenkripsi harian lewat Wi-Fi saat baterai cukup (frasa sandi dilindungi Android Keystore)</string>
+    <string name="gdrive_backup_auto_sync_enabled">Sinkronisasi Drive terenkripsi otomatis diaktifkan</string>
+    <string name="gdrive_backup_auto_sync_disabled">Sinkronisasi otomatis dimatikan dan frasa sandi dihapus</string>
+    <string name="gdrive_backup_disconnect">Putuskan Google Drive</string>
+    <string name="gdrive_backup_disconnect_subtitle">Cabut akses Drive dan hapus token lokal serta frasa sandi</string>
+    <string name="gdrive_backup_disconnected">Google Drive terputus</string>
+    <string name="gdrive_backup_last_sync">Sinkronisasi terakhir: %1$s · Terenkripsi E2E</string>
+    <string name="gdrive_backup_sync_succeeded">Cadangan terenkripsi disinkronkan ke Drive (%1$s)</string>
+    <string name="gdrive_backup_sync_failed">Sinkronisasi Drive gagal: %1$s</string>
+    <string name="gdrive_backup_storage_error">Penyimpanan Android Keystore tidak tersedia di perangkat ini</string>
+    <string name="gdrive_backup_browser_error">Tidak ada browser yang tersedia untuk masuk ke Google Drive</string>
+    <string name="gdrive_backup_auth_failed">Proses masuk Google Drive tidak dapat diselesaikan</string>
+    <string name="gdrive_recovery_title">Aurelis Recovery</string>
+    <string name="gdrive_tab_sync">Sync</string>
+    <string name="gdrive_tab_vault">Vault E2EE</string>
+    <string name="gdrive_last_sync_label">Last sync</string>
+    <string name="gdrive_last_sync_never">Never</string>
+    <string name="gdrive_container_detected">Aurelis Recovery container detected on Drive</string>
+    <string name="gdrive_container_detected_size">Aurelis Recovery container · %1$s</string>
+    <string name="gdrive_container_ready">Single encrypted container ready in private Drive folder</string>
+    <string name="gdrive_section_account">GOOGLE ACCOUNT</string>
+    <string name="gdrive_connect_account">Connect Google Drive</string>
+    <string name="gdrive_connected_account">Google Drive connected</string>
+    <string name="gdrive_section_auto_sync">AUTO SYNC</string>
+    <string name="gdrive_cadence_off">Off</string>
+    <string name="gdrive_cadence_daily">Daily</string>
+    <string name="gdrive_cadence_weekly">Weekly</string>
+    <string name="gdrive_cadence_monthly">Monthly</string>
+    <string name="gdrive_auto_sync_footer">Updates your single encrypted Aurelis Recovery container in the background while battery is not low.</string>
+    <string name="gdrive_mobile_data_title">Sync over mobile data</string>
+    <string name="gdrive_mobile_data_subtitle">When off, automatic syncs wait for Wi-Fi</string>
+    <string name="gdrive_section_restore">RESTORE &amp; LOCAL EXPORT</string>
+    <string name="gdrive_connect_first_hint">Connect a Google account first</string>
+    <string name="gdrive_local_export_title">Export encrypted local copy</string>
+    <string name="gdrive_local_export_subtitle">Save an AURLBAK1 container directly on this device</string>
+    <string name="gdrive_privacy_footer">Stored in your private Drive app folder with zero readable metadata. Only your passphrase or device biometrics can decrypt it.</string>
+    <string name="gdrive_section_vault_security">ENCRYPTION &amp; ACCESS</string>
+    <string name="gdrive_vault_passphrase_title">Vault passphrase</string>
+    <string name="gdrive_vault_passphrase_set">Protected in Android Keystore (8–128 characters)</string>
+    <string name="gdrive_vault_passphrase_unset">Set an 8–128 character passphrase (supports Google &amp; Proton Pass)</string>
+    <string name="gdrive_vault_passphrase_hint">Use 8 to 128 characters. Compatible with Google Password Manager and Proton Pass autofill.</string>
+    <string name="gdrive_biometric_title">Biometric &amp; passkey unlock</string>
+    <string name="gdrive_biometric_subtitle">Use fingerprint, face, or screen lock to unlock vault restores</string>
+    <string name="gdrive_biometric_prompt_title">Unlock Aurelis Recovery</string>
+    <string name="gdrive_biometric_prompt_subtitle">Verify your identity to access your encrypted vault</string>
+    <string name="gdrive_section_included_data">DATA INCLUDED IN VAULT</string>
+    <string name="gdrive_included_data_footer">Replay summaries rebuild automatically from listening history and minutes. On-device AI model binaries are never uploaded.</string>
+    <string name="gdrive_scope_history">History &amp; listening minutes</string>
+    <string name="gdrive_scope_history_subtitle">Complete listening timeline used to compute Replay</string>
+    <string name="gdrive_scope_playlists">Playlists &amp; albums</string>
+    <string name="gdrive_scope_playlists_subtitle">Local playlists and synced YouTube Music collections</string>
+    <string name="gdrive_scope_likes">Likes &amp; favorites</string>
+    <string name="gdrive_scope_likes_subtitle">Saved favorite songs across your library</string>
+    <string name="gdrive_scope_settings">App settings</string>
+    <string name="gdrive_scope_settings_subtitle">Audio, appearance, and playback preferences</string>
+    <string name="gdrive_scope_intelligence">Aurelis Intelligence profile</string>
+    <string name="gdrive_scope_intelligence_subtitle">Compact taste weights only (excludes ONNX models)</string>
+    <string name="gdrive_section_cloud_manage">CLOUD CONTAINER</string>
+    <string name="gdrive_delete_cloud_title">Delete cloud backup</string>
+    <string name="gdrive_delete_cloud_subtitle">Removes the Aurelis Recovery container from Drive; keeps local data intact</string>
+    <string name="gdrive_delete_cloud_confirm">Delete your encrypted Aurelis Recovery container from Google Drive? Your local listening history, playlists, and settings on this device will not be affected.</string>
+    <string name="gdrive_delete_cloud_done">Cloud backup deleted from Google Drive</string>
+    <string name="backup_recovery_title">Backup &amp; Recovery</string>
+    <string name="backup_recovery_subtitle">Export to a file or sync to Google Drive, always encrypted</string>
+    <string name="gdrive_section_drive_backup">GOOGLE DRIVE</string>
+    <string name="gdrive_section_local_file">LOCAL FILE</string>
+    <string name="gdrive_tab_drive">Google Drive</string>
+    <string name="gdrive_tab_local">Lokal</string>
+    <string name="gdrive_recovery_subtitle">Cadangkan musikmu dan pulihkan di perangkat mana pun</string>
+    <string name="gdrive_private_badge">Enkripsi pribadi</string>
+    <string name="gdrive_storage_usage_percent">Penyimpanan terpakai %1$d%%</string>
+    <string name="gdrive_storage_unlimited">Penyimpanan Google Drive (tanpa batas)</string>
+    <string name="gdrive_storage_used_of">%1$s / %2$s</string>
+    <string name="gdrive_storage_used_only">%1$s terpakai</string>
+    <string name="gdrive_storage_other_files">File lain: %1$s</string>
+    <string name="gdrive_storage_aurelis_usage">Aurelis: %1$s</string>
+    <string name="gdrive_storage_free_space">%1$s tersisa</string>
+    <string name="gdrive_health_healthy">Ruang aman · Cadangan terlindungi</string>
+    <string name="gdrive_health_low_space">Ruang Drive hampir penuh · Periksa penyimpanan</string>
+    <string name="gdrive_onboarding_title">Sinkronkan otomatis dengan Google Drive</string>
+    <string name="gdrive_onboarding_body">Simpan salinan terenkripsi pribadi di akun Google-mu. Tersembunyi dari Drive Saya dan hanya kamu yang bisa membukanya.</string>
+    <string name="gdrive_prefer_local_title">Tidak ingin memakai akun Google?</string>
+    <string name="gdrive_prefer_local_subtitle">Gunakan tab Lokal untuk menyimpan cadangan di perangkat ini</string>
+    <string name="gdrive_disconnect_short">Keluar</string>
+    <string name="gdrive_restore_short">Pulihkan</string>
+    <string name="gdrive_categories_count">%1$d dari 5 kategori</string>
+    <string name="gdrive_advanced_title">Isi cadangan &amp; keamanan</string>
+    <string name="gdrive_advanced_summary">%1$d dari 5 kategori · %2$s</string>
+    <string name="gdrive_biometric_active">Biometrik aktif</string>
+    <string name="gdrive_biometric_manual">Kunci manual</string>
+    <string name="gdrive_local_card_title">Cadangan di perangkat ini</string>
+    <string name="gdrive_local_card_subtitle">File terenkripsi portabel (.aurelisbackup)</string>
+    <string name="gdrive_local_last_export_label">Ekspor terakhir</string>
+    <string name="gdrive_local_last_export_never">Belum ada</string>
+    <string name="gdrive_local_reuse_key_title">Gunakan kunci pemulihan tersimpan</string>
+    <string name="gdrive_local_reuse_key_subtitle">Lewati mengetik sandi di setiap ekspor lokal</string>
+    <string name="gdrive_local_export_cta">Ekspor salinan</string>
+    <string name="gdrive_local_import_cta">Pulihkan file</string>
+    <string name="gdrive_compare_title">Google Drive atau file Lokal?</string>
+    <string name="gdrive_compare_subtitle">Panduan singkat memilih opsi terbaik</string>
+    <string name="gdrive_compare_col_criteria">Fitur</string>
+    <string name="gdrive_compare_row_freq">Frekuensi</string>
+    <string name="gdrive_compare_row_freq_drive">Otomatis (Wi-Fi)</string>
+    <string name="gdrive_compare_row_freq_local">Manual kapan saja</string>
+    <string name="gdrive_compare_row_lost">Ponsel hilang</string>
+    <string name="gdrive_compare_row_lost_drive">Aman di cloud</string>
+    <string name="gdrive_compare_row_lost_local">Hanya jika dipindahkan</string>
+    <string name="gdrive_compare_row_account">Akun Google</string>
+    <string name="gdrive_compare_row_account_drive">Diperlukan</string>
+    <string name="gdrive_compare_row_account_local">Tidak perlu</string>
+    <string name="gdrive_compare_row_privacy">Privasi</string>
+    <string name="gdrive_compare_row_privacy_both">Enkripsi pribadi</string>
+    <string name="gdrive_compare_tip">Tips: Aktifkan Google Drive untuk perlindungan harian otomatis, dan simpan salinan Lokal ke USB atau PC sebelum reset ponsel.</string>
+    <string name="gdrive_local_categories_title">Kategori dalam cadangan</string>
+    <string name="gdrive_local_categories_subtitle">%1$d dari 5 aktif · Sama dengan Google Drive</string>
+    <string name="gdrive_your_data_drive_badge">Drive %1$d%%</string>
+    <string name="gdrive_your_data_last_local">Cadangan lokal terakhir: %1$s</string>
+    <string name="gdrive_scope_empty_error">Aktifkan minimal satu kategori sebelum mencadangkan</string>
+
+    <!-- From: strings_intelligence_bundled.xml -->
+    <string name="intelligence_model_bundled_description">Model audio Beta yang ditandatangani sudah disertakan dalam aplikasi. Tidak perlu mengunduh.</string>
+    <string name="intelligence_model_bundled_candidate">Disertakan dalam APK ini · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">Rekomendasi musik dari model ini belum tersedia.</string>
+    <string name="intelligence_dashboard_model_included">Model disertakan</string>
+    <string name="intelligence_dashboard_playback">Selama pemutaran</string>
+    <string name="intelligence_dashboard_autoplay">Memperpanjang antrean dari pustaka untuk lagu lokal dan lagu terkait saat memutar secara online.</string>
+    <string name="intelligence_dashboard_automix">Memadukan dua lagu tanpa memakai model rekomendasi yang disertakan.</string>
+    <string name="intelligence_dashboard_mixing">Sedang mencampur</string>
+    <string name="intelligence_dashboard_diagnostics">Model dan diagnostik</string>
+    <string name="intelligence_dashboard_integrity">Terverifikasi saat aplikasi dibangun. Pemrosesan model di perangkat belum diaktifkan.</string>
+
+    <!-- From: strings_intelligence_executive.xml -->
+    <string name="ai_exec_health_score_label">Keandalan</string>
+    <string name="ai_exec_health_optimal">Optimal</string>
+    <string name="ai_exec_health_good">Sehat</string>
+    <string name="ai_exec_health_attention">Perlu ditinjau</string>
+    <string name="ai_exec_health_paused">Dijeda</string>
+    <string name="ai_exec_health_idle">Menunggu aktivitas</string>
+    <string name="ai_exec_impact_light">Dampak ringan</string>
+    <string name="ai_exec_impact_moderate">Beban sedang</string>
+    <string name="ai_exec_impact_high">Beban tinggi</string>
+    <string name="ai_exec_impact_measuring">Mengukur…</string>
+    <string name="ai_exec_impact_summary_light">Berjalan lancar di latar belakang tanpa memperlambat ponsel Anda.</string>
+    <string name="ai_exec_impact_summary_moderate">Menganalisis musik secara aktif sambil menjaga pemutaran tetap lancar.</string>
+    <string name="ai_exec_impact_summary_high">Sedang memproses analisis audio yang lebih berat.</string>
+    <string name="ai_exec_weekly_hint">Ketuk hari untuk melihat aktivitas</string>
+    <string name="ai_exec_weekly_actions">%1$s tindakan</string>
+    <string name="ai_exec_genre_distribution">Distribusi genre</string>
+    <string name="ai_exec_taste_balance">Dasar profil selera musik Anda</string>
+    <string name="ai_exec_taste_liked">Disukai</string>
+    <string name="ai_exec_taste_played">Diputar</string>
+    <string name="ai_exec_taste_skipped">Dilewati</string>
+    <string name="ai_exec_taste_total_tracks">%1$s diingat</string>
+    <string name="ai_exec_advanced_diagnostics">Detail teknis lanjutan</string>
+    <string name="ai_exec_command_badge">AUI 2.0</string>
+    <string name="ai_exec_automix_visual_hint">Transisi volume halus antara lagu keluar dan lagu masuk</string>
+    <string name="ai_exec_automix_outgoing">Keluar</string>
+    <string name="ai_exec_automix_incoming">Masuk</string>
+    <string name="ai_exec_local_processing">Pemrosesan 100% lokal di perangkat</string>
+    <string name="ai_exec_active_mode_on">ON</string>
+    <string name="ai_exec_active_mode_off">OFF</string>
+    <string name="ai_exec_acoustic_signature">Karakter akustik</string>
+    <string name="ai_exec_learning_pace">Ritme pembelajaran</string>
+    <string name="ai_exec_top_affinities">Afinitas utama</string>
+    <string name="ai_exec_profile_managed_in_accounts">Dikelola di Akun</string>
+    <string name="ai_exec_daily_average">Rata-rata harian: %1$s</string>
+
+    <!-- From: strings_intelligence_profile.xml -->
+    <string name="intelligence_profile_title">Profil musik Anda</string>
+    <string name="intelligence_profile_summary">Lagu yang dipelajari: %1$d</string>
+    <string name="intelligence_profile_private">Disimpan hanya di perangkat ini</string>
+    <string name="intelligence_personalization">Personalisasi</string>
+    <string name="intelligence_advanced_title">Setelan lanjutan</string>
+    <string name="intelligence_profile_ready">Siap</string>
+    <string name="intelligence_profile_albums">Album pilihan</string>
+    <string name="intelligence_profile_updated">Terakhir diperbarui</string>
+    <string name="intelligence_autoplay_title">Putar otomatis</string>
+    <string name="intelligence_library_order">Urutan pustaka cerdas</string>
+    <string name="intelligence_library_order_description">Tampilkan lagu lokal sesuai selera Anda. Urutan pemutaran tetap sama.</string>
+
+    <!-- From: strings_intelligence_studio.xml -->
+    <string name="intelligence_studio_listening_profile">Profil mendengarkan</string>
+    <string name="intelligence_studio_engine">Mesin dan pengaturan</string>
+    <string name="intelligence_studio_engine_status">Status mesin</string>
+    <string name="intelligence_studio_learning_signals">Sinyal pembelajaran</string>
+    <string name="intelligence_studio_listening_activity">Aktivitas mendengarkan</string>
+    <string name="intelligence_studio_activity_summary">%1$d lagu · %2$d artis · %3$d pemutaran</string>
+    <string name="intelligence_studio_engine_disabled">Personalisasi tetap nonaktif hingga model dapat divalidasi di perangkatmu.</string>
+    <string name="intelligence_studio_playback">Alat pemutaran</string>
+    <string name="intelligence_model_card_title">Model audio Beta</string>
+    <string name="intelligence_model_card_description">Mengunduh enkoder audio bertanda tangan. Model tidak aktif secara otomatis.</string>
+    <string name="intelligence_model_metered_title">Unduh dengan koneksi ini?</string>
+    <string name="intelligence_model_metered_body">Koneksi ini mungkin memakai data seluler. Ukuran model Beta sekitar 38 MB. Tunggu Wi-Fi atau lanjutkan dengan koneksi ini.</string>
+    <string name="intelligence_model_download_progress">Mengunduh · %1$d%%</string>
+    <string name="intelligence_model_download_queued">Menunggu Wi-Fi atau internet</string>
+    <string name="intelligence_model_download_verify">Memverifikasi model</string>
+    <string name="intelligence_model_failed_network">Server tidak dapat dihubungi. Periksa koneksi lalu coba lagi.</string>
+    <string name="intelligence_model_failed_security">Katalog atau berkas tidak dapat diverifikasi. Tidak ada yang dipasang.</string>
+    <string name="intelligence_model_failed_storage">Kosongkan ruang lalu coba unduh lagi.</string>
+    <string name="intelligence_model_failed_empty">Tidak ada model Beta yang kompatibel dengan aplikasi ini.</string>
+    <string name="intelligence_model_failed_generic">Unduhan gagal. Coba lagi.</string>
+
+    <!-- From: strings_intelligence_studio_v2.xml -->
+    <string name="intelligence_v2_profile">Profil</string>
+    <string name="intelligence_v2_model">Model</string>
+    <string name="intelligence_v2_remembered">Lagu diingat</string>
+    <string name="intelligence_v2_acoustic">Lagu berfitur akustik</string>
+    <string name="intelligence_v2_examples">Contoh pelatihan</string>
+    <string name="intelligence_v2_home_runs">Eksekusi Beranda</string>
+    <string name="intelligence_v2_autoplay_runs">Eksekusi AutoPlay</string>
+    <string name="intelligence_v2_description">Kecerdasan musik yang belajar dari kebiasaan mendengarkanmu.</string>
+    <string name="intelligence_v2_coverage">Cakupan akustik</string>
+    <string name="intelligence_v2_coverage_note">Bagian lagu yang diingat dengan fitur akustik tersimpan; bukan akurasi model.</string>
+
+    <!-- From: strings_intelligence_threads.xml -->
+    <string name="ai_exec_threads_section">Thread pemrosesan</string>
+    <string name="ai_exec_threads_title">Batas thread</string>
+    <string name="ai_exec_threads_counter_short">%1$d/%2$d thread</string>
+    <string name="ai_exec_threads_mode_low">Rendah (3)</string>
+    <string name="ai_exec_threads_mode_balanced">Seimbang</string>
+    <string name="ai_exec_threads_mode_max">Maks (5)</string>
+    <string name="ai_exec_threads_desc_low">Maksimal 3 thread bersama untuk Aurelis Intelligence dan AutoMix.</string>
+    <string name="ai_exec_threads_desc_balanced">Otomatis menyesuaikan antara 3 hingga 5 thread sesuai beban ponsel.</string>
+    <string name="ai_exec_threads_desc_max">5 thread: 2 khusus AutoMix (mati setelah analisis selesai) dan 3 untuk Aurelis Intelligence.</string>
+    <string name="ai_exec_threads_overload_note">Sedikit diturunkan sementara karena beban atau suhu perangkat tinggi.</string>
+    <string name="ai_exec_threads_pool_ai">Aurelis AI: %1$d/%2$d</string>
+    <string name="ai_exec_threads_pool_automix_active">AutoMix: %1$d/%2$d</string>
+    <string name="ai_exec_threads_pool_automix_idle">AutoMix: siaga (0/%1$d)</string>
+
+    <!-- From: strings_local_home.xml -->
+    <string name="local_home_recent_additions">Baru ditambahkan</string>
+
+    <!-- From: strings_onboarding_enhanced.xml -->
+    <string name="onboarding_photo_optional_subtitle">Opsional · Hanya disimpan di perangkat ini</string>
+    <string name="onboarding_name_clear">Hapus nama</string>
+    <string name="onboarding_connect_sync_eyebrow">Dengan akun YouTube Music Anda</string>
+    <string name="onboarding_connect_sync_prefix">Sinkronkan </string>
+    <string name="onboarding_connect_sync_albums">album tersimpan Anda</string>
+    <string name="onboarding_connect_sync_likes">lagu yang Anda sukai</string>
+    <string name="onboarding_connect_sync_playlists">playlist YouTube Music Anda</string>
+    <string name="onboarding_connect_sync_history">riwayat dan rekomendasi Anda</string>
+    <string name="onboarding_connect_sync_artists">artis dan langganan Anda</string>
+    <string name="onboarding_connect_sync_static">Sinkronkan album, lagu disukai, playlist, dan riwayat Anda.</string>
+    <string name="onboarding_privacy_notice_line1">Aurelis dapat mengirim diagnostik teknis dan aktivitas agregat melalui ID acak terenkripsi TLS.</string>
+    <string name="onboarding_privacy_notice_line2">Tidak pernah lagu, pencarian, riwayat, atau kredensial · Pengaturan › Data Anda</string>
+
+    <!-- From: strings_performance_dialog.xml -->
+    <string name="high_performance_badge_hz">Hingga %1$d Hz</string>
+    <string name="high_performance_chip_smooth">Blur &amp; animasi penuh</string>
+    <string name="high_performance_chip_battery">Baterai lebih boros</string>
+
+    <!-- From: strings_playlist_files.xml -->
+    <string name="playlist_file_import_action">Impor M3U/M3U8</string>
+    <string name="playlist_file_export_action">Ekspor M3U8</string>
+    <string name="playlist_file_export_dialog_title">Ekspor playlist lokal</string>
+    <string name="playlist_file_import_dialog_title">Impor %1$s?</string>
+    <string name="playlist_file_found_tracks">Ditemukan: %1$d lagu lokal</string>
+    <string name="playlist_file_preview_summary">Hilang: %1$d · Ambigu: %2$d · Duplikat: %3$d</string>
+    <string name="playlist_file_preview_note">Lagu yang hilang atau ambigu tidak ditambahkan. Tidak ada file yang akan dihapus.</string>
+    <string name="playlist_file_import_confirm">Impor %1$d lagu</string>
+    <string name="playlist_file_imported_notice">Berhasil mengimpor %1$d lagu ke %2$s</string>
+    <string name="playlist_file_exported_notice">Berhasil mengekspor %1$d lagu.</string>
+    <string name="playlist_file_import_error">Tidak dapat mengimpor playlist: %1$s</string>
+    <string name="playlist_file_export_error">Tidak dapat mengekspor playlist: %1$s</string>
+    <string name="playlist_file_invalid_file">file tidak valid</string>
+    <string name="playlist_file_write_failed">gagal menulis</string>
+    <string name="playlist_file_ok">OK</string>
+
+    <!-- From: strings_replay_phase2.xml -->
+    <string name="days_hours_short">%1$dh %2$dj</string>
+    <string name="days_short">%1$dh</string>
+    <string name="replay_equiv_hours_minutes">Setara dengan %1$d jam %2$d mnt</string>
+    <string name="replay_equiv_hours">Setara dengan %1$d jam</string>
+    <string name="replay_equiv_one_day_hours">Setara dengan 1 hari dan %1$d jam</string>
+    <string name="replay_equiv_one_day">Setara dengan 1 hari</string>
+    <string name="replay_equiv_days_hours">Setara dengan %1$d hari dan %2$d jam</string>
+    <string name="replay_equiv_days">Setara dengan %1$d hari</string>
+    <string name="replay_equiv_one_month_days">Setara dengan 1 bulan dan %1$d hari</string>
+    <string name="replay_equiv_one_month">Setara dengan 1 bulan</string>
+    <string name="replay_equiv_months_days">Setara dengan %1$d bulan dan %2$d hari</string>
+    <string name="replay_equiv_months">Setara dengan %1$d bulan</string>
+    <string name="replay_top_artist_period_kicker">Artis #1</string>
+    <string name="replay_period_share_pct">%1$d%% dari waktu dengar Anda</string>
+    <string name="compact_replay_strip_duration">%1$s · %2$d artis</string>
+
+    <!-- From: strings_search_phase3.xml -->
+    <string name="compact_search_local_recent">Terbaru di perpustakaanmu</string>
+    <string name="compact_search_local_ai_picks">Pilihan AI lokal</string>
+    <string name="compact_search_local_moods">Suasana lokal</string>
+    <string name="compact_search_local_songs">Lagu di perpustakaan</string>
+    <string name="compact_search_local_artists">Artis di perpustakaan</string>
+    <string name="compact_search_local_albums">Album di perpustakaan</string>
+
+    <!-- From: strings_settings_palette.xml -->
+    <string name="smart_mix_title">AutoMix</string>
+
+    <!-- From: studio_aip.xml -->
+    <string name="studio_aip_parameters">Parameter paket</string>
+    <string name="studio_aip_experts">%1$d komponen terverifikasi</string>
+    <string name="studio_aip_bundle_integrity">Integritas arsip bawaan</string>
+    <string name="studio_aip_extraction">Ekstraksi ke penyimpanan pribadi</string>
+    <string name="studio_aip_recovered">Instalasi terverifikasi sebelumnya dipulihkan</string>
+    <string name="studio_aip_onnx_session">Sesi ONNX</string>
+    <string name="studio_aip_activation">Aktivasi</string>
+
+    <!-- From: studio_automix.xml -->
+    <string name="studio_mix_phase">Koreksi fase</string>
+    <string name="studio_mix_vocal_overlap">Tumpang tindih vokal</string>
+    <string name="studio_mix_learned_fader">Kurva transisi terpelajar</string>
+
+    <!-- From: studio_autoplay.xml -->
+    <string name="studio_autoplay_local_discovery">Penemuan musik lokal</string>
+    <string name="studio_autoplay_familiar">Familier</string>
+    <string name="studio_autoplay_balanced">Seimbang</string>
+    <string name="studio_autoplay_explore">Jelajahi</string>
+    <string name="studio_autoplay_same_artist">Artis yang sama</string>
+    <string name="studio_autoplay_played_before">Pernah diputar</string>
+    <string name="studio_autoplay_similarity">Kemiripan akustik %1$s</string>
+
+    <!-- From: studio_live_resources.xml -->
+    <string name="studio_resources">Sumber daya langsung</string>
+    <string name="studio_reserved_slots">Slot komputasi bersama yang dipesan</string>
+    <string name="studio_process_cpu" formatted="false">CPU aplikasi (satu inti = 100%)</string>
+    <string name="studio_process_ram">RAM aplikasi (PSS)</string>
+    <string name="studio_resource_note">CPU dan RAM untuk seluruh aplikasi, bukan AI saja. Slot mencakup pembelajaran lokal dan analisis audio. Diperbarui setiap 3 detik.</string>
+    <string name="studio_mix_idle">Tidak ada mix aktif</string>
+
+    <!-- From: studio_memory.xml -->
+    <string name="studio_memory_explore">Jelajahi memori</string>
+    <string name="studio_memory_examples">Positif %1$d · Negatif %2$d</string>
+    <string name="studio_memory_hours">Waktu mendengarkan per jam</string>
+    <string name="studio_memory_personal">Detail pribadi</string>
+    <string name="studio_memory_age_optional">Usia (opsional)</string>
+    <string name="studio_memory_gender_optional">Gender (opsional)</string>
+    <string name="studio_memory_era">Usia musik</string>
+    <string name="studio_memory_era_estimate">%1$d tahun · Tahun rilis median %2$d · %3$d lagu dengan data</string>
+
+    <!-- From: studio_mix_model.xml -->
+    <string name="studio_mix_live">Mix langsung</string>
+    <string name="studio_mix_preview">Pratinjau rencana</string>
+    <string name="studio_mix_history">Lima mix terakhir selesai · sesi ini</string>
+    <string name="studio_mix_standard">Fade standar</string>
+    <string name="studio_model_integrity">Integritas berkas</string>
+    <string name="studio_model_technical">Detail teknis</string>
+    <string name="studio_pause_memory">Pembelajaran neural terbatas: memori rendah.</string>
+    <string name="studio_pause_battery">Pembelajaran neural terbatas: hemat baterai.</string>
+    <string name="studio_pause_thermal">Pembelajaran neural terbatas: suhu tinggi.</string>
+    <string name="studio_model_conditions">Perangkat memungkinkan pembelajaran lokal; aktivitas bergantung pada sinyal yang tersedia.</string>
+    <string name="studio_model_capabilities">Kemampuan</string>
+    <string name="studio_model_capabilities_note">Preferensi lokal memandu rekomendasi. Encoder bawaan terpisah dari pembelajaran adaptif.</string>
+
+    <!-- From: studio_model.xml -->
+    <string name="studio_model_parameters">Parameter enkoder</string>
+    <string name="studio_model_metrics">RAM, latensi inferensi, dan utas</string>
+
+    <!-- From: studio_panel.xml -->
+    <string name="studio_panel_tastes">Selera Anda</string>
+    <string name="studio_panel_review_tastes">Tinjau selera Anda</string>
+    <string name="studio_panel_open_replay">Buka Replay</string>
+    <string name="studio_panel_empty_tastes">Selera Anda akan muncul di sini saat Anda mendengarkan musik.</string>
+    <string name="studio_panel_active">Personalisasi aktif</string>
+    <string name="studio_panel_paused">Personalisasi dijeda</string>
+    <string name="studio_panel_save_failed">Selera Anda tidak dapat disimpan</string>
+    <string name="studio_panel_intro">Sesuaikan saran musik dan tentukan apa yang terjadi di antara lagu.</string>
+    <string name="studio_panel_view_activity">Lihat aktivitas</string>
+    <string name="studio_panel_preferences">Ubah preferensi</string>
+    <string name="studio_panel_upcoming">Lagu berikutnya</string>
+    <string name="studio_panel_view_upcoming">Lihat lagu berikutnya</string>
+    <string name="studio_panel_no_upcoming">Belum ada lagu yang ditambahkan secara otomatis.</string>
+    <string name="studio_panel_next_song">Berikutnya: %1$s</string>
+    <string name="studio_panel_mixes">Mix terbaru</string>
+    <string name="studio_panel_view_mixes">Lihat mix terbaru</string>
+    <string name="studio_panel_no_mixes">Belum ada mix yang selesai dalam sesi ini.</string>
+    <string name="studio_panel_mix_pair">Memadukan %1$s dengan %2$s</string>
+    <string name="studio_panel_home">Personalisasi Beranda</string>
+    <string name="studio_panel_library">Urutkan lagu lokal sesuai selera</string>
+    <string name="studio_panel_online">Personalisasi penemuan online</string>
+    <string name="studio_panel_online_note">Gunakan selera Anda untuk saran musik dan hasil pencarian online.</string>
+    <string name="studio_panel_playback">Pemutaran</string>
+    <string name="studio_panel_continue">Lanjutkan pemutaran</string>
+    <string name="studio_panel_queue_tastes">Gunakan selera saya</string>
+    <string name="studio_panel_queue_note">Menyarankan artis dan album serupa saat memutar musik lokal.</string>
+    <string name="studio_panel_mix">Padukan lagu</string>
+    <string name="studio_panel_clear">Hapus selera yang disimpan</string>
+    <string name="studio_panel_clear_confirm">Hapus selera yang dipelajari Aurelis di perangkat ini? Musik, favorit, dan riwayat dengar Anda akan tetap tersimpan.</string>
+    <string name="studio_panel_cleared">Selera yang disimpan telah dihapus</string>
+    <string name="studio_panel_clear_failed">Selera yang disimpan tidak dapat dihapus</string>
+    <string name="studio_panel_session">Dipersonalisasi dalam sesi ini</string>
+    <string name="studio_panel_animations">Animasi panel</string>
+
+    <!-- From: studio_profile_autoplay.xml -->
+    <string name="studio_memory_skipped">Dilewati</string>
+    <string name="studio_memory_most_played">Paling sering diputar</string>
+    <string name="studio_memory_counts">Putar: %1$d · Lewati: %2$d</string>
+    <string name="studio_forget">Lupakan ini</string>
+    <string name="studio_forget_artist">Lupakan artis</string>
+    <string name="studio_forget_album">Lupakan album</string>
+    <string name="studio_forget_confirm">Hapus %1$d lagu hanya dari memori AI?</string>
+    <string name="studio_edit_failed">Edit gagal. Memori mungkin berubah.</string>
+    <string name="studio_personal_note">Usia dan gender opsional, disimpan di profil lokal dan tidak digunakan untuk menyimpulkan preferensi. Biarkan kosong jika diinginkan.</string>
+    <string name="studio_profile_period">Periode</string>
+    <string name="studio_discovery_familiar_note">Mengutamakan lagu yang dikenal.</string>
+    <string name="studio_discovery_balanced_note">Menyeimbangkan keakraban dan variasi.</string>
+    <string name="studio_discovery_explore_note">Mengutamakan variasi dan penemuan.</string>
+    <string name="studio_more_like">Lebih seperti ini</string>
+    <string name="studio_less_like">Kurangi seperti ini</string>
+    <string name="studio_feedback_note">Umpan balik memengaruhi rekomendasi lokal mendatang, bukan antrean saat ini.</string>
+
+    <!-- From: studio_refinement.xml -->
+    <string name="studio_refine_overview">Ringkasan</string>
+    <string name="studio_refine_control">Kontrol</string>
+    <string name="studio_refine_analyzed">Lagu dengan analisis akustik</string>
+    <string name="studio_refine_processing">Memproses…</string>
+    <string name="studio_refine_ready">Siap</string>
+    <string name="studio_refine_verified">Terverifikasi</string>
+    <string name="studio_refine_mix_decisions">Keputusan AutoMix</string>
+    <string name="studio_refine_process_scope">Sejak aplikasi dibuka</string>
+    <string name="studio_refine_recommendations">Rekomendasi</string>
+    <string name="studio_refine_in_use">Sedang digunakan</string>
+    <string name="studio_refine_found">Ditemukan</string>
+    <string name="studio_refine_no_result">Tidak ada hasil</string>
+    <string name="studio_refine_acoustic_ranking">Pemeringkatan akustik</string>
+    <string name="studio_refine_activity_scope">Hasil modul yang dicatat di perangkat ini.</string>
+    <string name="studio_refine_ai_ram">Memori AI (RAM)</string>
+    <string name="studio_refine_fusion_duration">Durasi operasi Fusion Core</string>
+    <string name="studio_refine_last_inference">Inferensi terakhir</string>
+    <string name="studio_refine_local_learning">Pembelajaran lokal</string>
+    <string name="studio_refine_module_experience">Pengalaman modul</string>
+    <string name="studio_refine_package_size">Ukuran model</string>
+    <string name="studio_refine_precision">Presisi numerik</string>
+    <string name="studio_refine_preferences">Preferensi Anda</string>
+    <string name="studio_refine_pretrained">Pengetahuan pralatih</string>
+    <string name="studio_refine_process_threads">Utas aplikasi</string>
+    <string name="studio_refine_ranker">Model pemeringkat akustik</string>
+    <string name="studio_refine_ranker_latency">Latensi inferensi pemeringkat</string>
+    <string name="studio_refine_transition">%1$s → %2$s</string>
+    <string name="studio_refine_slots">%1$s / %2$s</string>
+    <string name="studio_refine_milliseconds">%1$s ms</string>
+    <string name="studio_refine_fallback">Cadangan digunakan</string>
+    <string name="studio_refine_preferences_detail">Tanda suka dan tidak suka yang Anda pilih untuk lagu.</string>
+    <string name="studio_refine_acoustic_duration">Durasi analisis akustik</string>
+    <string name="studio_refine_neural_decision">Inferensi neural</string>
+    <string name="studio_refine_conventional">Aturan konvensional</string>
+
+    <!-- From: studio_v2.xml -->
+    <string name="studio_v2_aurelis_status">Status Aurelis</string>
+    <string name="studio_v2_intelligence_in_action">Kecerdasan beraksi</string>
+    <string name="studio_v2_recommendations">Rekomendasi</string>
+    <string name="studio_v2_recorded_mixes">Mix tercatat</string>
+    <string name="studio_v2_learned_songs">Lagu yang dipelajari</string>
+    <string name="studio_v2_learning_actions">Tindakan pembelajaran</string>
+    <string name="studio_v2_session_activity_and_saved_learning">Aktivitas sesi dan pembelajaran tersimpan</string>
+    <string name="studio_v2_up_next">Berikutnya</string>
+    <string name="studio_v2_view_queue">Lihat antrean</string>
+    <string name="studio_v2_intelligent_actions_session">Tindakan cerdas · sesi</string>
+    <string name="studio_v2_recorded_recommendation_activity">Aktivitas rekomendasi tercatat</string>
+    <string name="studio_v2_transition_completed">Transisi selesai</string>
+    <string name="studio_v2_mix_summary">Ringkasan mix</string>
+    <string name="studio_v2_learning">Pembelajaran</string>
+    <string name="studio_v2_recent_activity">Aktivitas terkini</string>
+    <string name="studio_v2_lyrics_found">Lirik ditemukan</string>
+    <string name="studio_v2_not_specified">Tidak ditentukan</string>
+    <string name="studio_v2_male">Laki-laki</string>
+    <string name="studio_v2_female">Perempuan</string>
+    <string name="studio_v2_other">Lainnya</string>
+    <string name="studio_v2_prefer_not_to_say">Memilih untuk tidak menjawab</string>
+    <string name="studio_v2_user">Pengguna</string>
+    <string name="studio_v2_your_personalized_music_profile">Profil musik pribadimu</string>
+    <string name="studio_v2_edit_profile">Edit profil</string>
+    <string name="studio_v2_gender_optional">Gender (opsional)</string>
+    <string name="studio_v2_preferences">Preferensi</string>
+    <string name="studio_v2_what_aurelis_knows_about_you">Yang diketahui Aurelis tentangmu</string>
+    <string name="studio_v2_favorite_genre">Genre favorit</string>
+    <string name="studio_v2_preferred_artist">Artis pilihan</string>
+    <string name="studio_v2_usual_listening_hour">Waktu mendengarkan biasanya</string>
+    <string name="studio_v2_listening_time">Durasi mendengarkan</string>
+    <string name="studio_v2_recorded_plays">Pemutaran tercatat</string>
+    <string name="studio_v2_your_music_memories">Kenangan musikmu</string>
+    <string name="studio_v2_memories">Kenangan</string>
+    <string name="studio_v2_your_no_1_artist">ARTIS NOMOR 1 KAMU</string>
+    <string name="studio_v2_plays">pemutaran</string>
+    <string name="studio_v2_view_all_artists">Lihat semua artis</string>
+    <string name="studio_v2_learned_preference">Preferensi yang dipelajari</string>
+    <string name="studio_v2_your_music_genres">Genre musikmu</string>
+    <string name="studio_v2_personalization">Personalisasi</string>
+    <string name="studio_v2_privacy">Privasi</string>
+    <string name="studio_v2_your_data">Datamu</string>
+    <string name="studio_v2_your_music_profile_stays_on_this_device">Profil musikmu tetap berada di perangkat ini.</string>
+    <string name="studio_v2_next_in_queue">BERIKUTNYA DALAM ANTREAN</string>
+    <string name="studio_v2_plays_2">pemutaran</string>
+    <string name="studio_v2_live_resources">Sumber daya langsung</string>
+    <string name="studio_v2_processor">Prosesor</string>
+    <string name="studio_v2_last_60_s">60 detik terakhir</string>
+    <string name="studio_v2_ram">RAM</string>
+    <string name="studio_v2_aurelis_music_process_usage_exclusive_per_model_usage_is_unavaila">Penggunaan sumber daya Aurelis Music; pengukuran khusus per model tidak tersedia.</string>
+    <string name="studio_v2_intelligence_models">Model kecerdasan</string>
+    <string name="studio_v2_uses">penggunaan</string>
+    <string name="studio_v2_inferences_this_session_asi_remains_experimental">Inferensi sesi ini. ASI masih eksperimental.</string>
+    <string name="studio_v2_hide_statistics">Sembunyikan statistik</string>
+    <string name="studio_v2_view_full_statistics">Lihat statistik lengkap</string>
+    <string name="studio_v2_peak_sampled_ram">RAM maksimum terukur</string>
+    <string name="studio_v2_session_actions">Tindakan sesi</string>
+    <string name="studio_v2_no_model_parameters_files_or_internal_data_are_shown">Parameter model, berkas, atau data internal tidak ditampilkan.</string>
+    <string name="studio_v3_play_count">Pemutaran: %1$s</string>
 </resources>

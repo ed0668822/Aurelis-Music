@@ -1694,4 +1694,732 @@
     <string name="replay_share_video_action">Condividi video</string>
     <string name="listen_together_standby_badge">In attesa · Crea una stanza per connetterti</string>
     <string name="listen_together_live_synced">Dal vivo · Sincronizzato</string>
+
+    <!-- From: ai_panel.xml -->
+    <string name="ai_panel_status_active">L\'IA è attiva</string>
+    <string name="ai_panel_status_paused">L\'IA è in pausa</string>
+    <string name="ai_panel_status_attention">Richiede attenzione</string>
+    <string name="ai_panel_sub_active">Impara da ciò che ascolti</string>
+    <string name="ai_panel_sub_paused">Attivala per ricevere musica personalizzata</string>
+    <string name="ai_panel_sub_attention">Qualcosa va controllato. Tocca un contatore qui sotto.</string>
+    <string name="ai_panel_health_title">Stato dell\'IA</string>
+    <string name="ai_panel_health_ok">Riusciti</string>
+    <string name="ai_panel_health_review">Da rivedere</string>
+    <string name="ai_panel_health_fail">Falliti</string>
+    <string name="ai_panel_monitor_title">CPU e RAM</string>
+    <string name="ai_panel_monitor_note">Solo Aurelis, misurato mentre questa schermata è aperta.</string>
+    <string name="ai_panel_how_title">Come funziona</string>
+    <string name="ai_panel_step_listen">Ascolta</string>
+    <string name="ai_panel_step_learn">Impara</string>
+    <string name="ai_panel_step_decide">Decide</string>
+    <string name="ai_panel_step_recommend">Consiglia</string>
+    <string name="ai_panel_engine_model">Usa il modello sul dispositivo</string>
+    <string name="ai_panel_engine_rules">Usa regole locali semplici</string>
+    <string name="ai_panel_engine_waiting">In attesa del momento giusto</string>
+    <string name="ai_panel_where_title">Dove aiuta</string>
+    <string name="ai_panel_filter_all">Tutto</string>
+    <string name="ai_panel_empty_activity">Nessuna attività ancora. Ascolta un po\' di musica e l\'IA inizierà a imparare.</string>
+    <string name="ai_panel_tech_title">Dettagli tecnici</string>
+    <string name="ai_panel_group_where">Dove personalizza</string>
+    <string name="ai_panel_mode_row">Modalità</string>
+    <string name="ai_panel_paused_note">L\'IA è in pausa. Attivala dalla scheda Panoramica.</string>
+    <string name="ai_panel_ev_home">Consigliati %1$d brani per la Home</string>
+    <string name="ai_panel_ev_autoplay">AutoPlay ha scelto %1$d brani</string>
+    <string name="ai_panel_ev_mix">AutoMix ha mixato due brani</string>
+    <string name="ai_panel_ev_model_failed">Impossibile eseguire il modello IA</string>
+    <string name="ai_panel_ev_model_failed_hint">Riapri questa schermata per controllare di nuovo.</string>
+    <string name="ai_panel_ev_model_unverified">Il modello IA non è ancora verificato</string>
+    <string name="ai_panel_ev_model_unverified_hint">Nel frattempo Aurelis usa regole semplici.</string>
+    <string name="ai_panel_ev_storage">Impossibile salvare i dati appresi</string>
+    <string name="ai_panel_ev_storage_hint">Se continua a succedere, cancella i dati appresi nelle Impostazioni.</string>
+    <string name="ai_panel_ev_slow">%1$s è lento</string>
+    <string name="ai_panel_ev_slow_hint">Risposta media: %1$d ms</string>
+    <string name="ai_panel_ev_failing">%1$s fallisce spesso</string>
+    <string name="ai_panel_ev_failing_hint">%1$d tentativi su %2$d sono riusciti</string>
+    <string name="ai_panel_ev_buffering">La musica si è fermata per caricare %1$d volte</string>
+    <string name="ai_panel_ev_buffering_hint">Controlla la connessione.</string>
+    <string name="ai_panel_ev_errors">%1$d errori di riproduzione</string>
+    <string name="ai_panel_ev_errors_hint">In questa sessione.</string>
+    <string name="ai_panel_arm32_only_64bit_badge">Solo 64 bit</string>
+    <string name="ai_panel_arm32_only_64bit_title">Disponibile solo nell\'APK a 64 bit</string>
+    <string name="ai_panel_arm32_only_64bit_body">L\'IA di Aurelis Intelligence è disattivata nella versione a 32 bit (armeabi-v7a). AutoMix e AutoPlay generale restano attivi senza IA.</string>
+    <string name="ai_panel_general_autoplay_title">AutoPlay generale</string>
+    <string name="ai_panel_general_autoplay_subtitle">Continua a riprodurre brani simili al termine della coda, senza IA.</string>
+    <string name="ai_panel_res_section">Utilizzo risorse</string>
+    <string name="ai_panel_res_live">LIVE</string>
+    <string name="ai_panel_res_cpu_usage">Uso CPU</string>
+    <string name="ai_panel_res_active_cores">Core attivi: %1$d</string>
+    <string name="ai_panel_res_ram_limit">Limite: 2 GB (%1$d%%)</string>
+    <string name="ai_panel_res_active_modules">%1$d moduli attivi</string>
+    <string name="ai_panel_res_col_module">Modulo</string>
+    <string name="ai_panel_res_col_mem">Mem</string>
+
+    <!-- From: connection_diagnostics.xml -->
+    <string name="connection_diagnostics_title">Diagnostica delle connessioni</string>
+    <string name="connection_diagnostics_hint">Test manuali e locali. Testare Render può riattivare il server.</string>
+    <string name="connection_diagnostics_primary">Testa Cloudflare</string>
+    <string name="connection_diagnostics_backup">Testa Render</string>
+    <string name="connection_diagnostics_checking">Verifica in corso…</string>
+    <string name="connection_diagnostics_ok">Raggiungibile</string>
+    <string name="connection_diagnostics_http">Errore HTTP</string>
+    <string name="connection_diagnostics_invalid">Risposta imprevista</string>
+    <string name="connection_diagnostics_unknown">Non confermato</string>
+    <string name="connection_diagnostics_result">%1$s · %2$d ms · HTTP %3$s</string>
+    <string name="connection_diagnostics_offline">Nessuna connessione Internet</string>
+    <string name="connection_diagnostics_servers_active">Server attivi</string>
+    <string name="connection_diagnostics_backup_active">Server di backup attivo</string>
+    <string name="connection_diagnostics_error">Errore di connessione</string>
+    <string name="connection_diagnostics_offline_body">Connettiti a Internet per verificare lo stato dei server e creare o unirti a una stanza.</string>
+    <string name="listen_together_activity_set_track">Ha cambiato brano</string>
+    <string name="listen_together_activity_set_queue">Ha aggiornato la coda condivisa</string>
+
+    <!-- From: intelligence_studio_home.xml -->
+    <string name="studio_home_first_steps">Primi passi</string>
+    <string name="studio_home_recent">Ricordi aggiornati di recente</string>
+    <string name="studio_home_ranking_pending">Importa il modello di classificazione acustica dai dettagli tecnici. I suggerimenti locali possono usare il tuo profilo di ascolto.</string>
+    <string name="studio_home_ranking_installed">Modello di classificazione acustica installato. Può aiutare a trovare brani simili mentre Aurelis ne analizza l’audio.</string>
+    <string name="studio_home_title">Studio</string>
+    <string name="studio_home_waiting_for_listens">In attesa di attività di ascolto</string>
+    <string name="studio_home_profile_ready">Profilo locale pronto</string>
+    <string name="studio_home_storage_notice">Aurelis non è riuscita a leggere o salvare alcune preferenze di ascolto. Apri Privacy per gestire la memoria locale.</string>
+    <string name="studio_home_model_status">Disponibilità del modello</string>
+    <string name="studio_home_view_model">Vedi modello</string>
+    <string name="studio_home_build_profile">Ascolta musica e valuta i brani per iniziare a creare il tuo profilo locale.</string>
+    <string name="studio_home_recent_evaluations">Valutazioni recenti</string>
+    <string name="studio_home_no_evaluations">Nessuna valutazione in questa sessione</string>
+    <string name="studio_home_counted_tracks">Brani in questa valutazione: %1$s</string>
+    <string name="studio_home_autoplay_state">Personalizzazione: %1$s</string>
+
+    <!-- From: smart_audio.xml -->
+    <string name="smart_audio_title">Audio intelligente</string>
+
+    <!-- From: strings_account_hub.xml -->
+    <string name="account_hub_offline_status">Offline</string>
+    <string name="account_hub_offline_saved_profile">Offline · Profilo salvato</string>
+    <string name="account_hub_paused_status">In pausa</string>
+    <string name="account_hub_off_status">Disattivo</string>
+    <string name="account_hub_now_broadcasting">In trasmissione</string>
+    <string name="account_hub_playback_paused">Riproduzione in pausa</string>
+    <string name="account_hub_local_only_tag">Solo dispositivo</string>
+    <string name="account_hub_integrations_header">Servizi connessi</string>
+    <string name="account_hub_active_count">%1$d attivi</string>
+    <string name="account_hub_premium_audio_short">Audio Premium</string>
+    <string name="account_hub_coming_soon_header">In pausa e in arrivo</string>
+    <string name="account_hub_advanced_timing">Tempistiche avanzate</string>
+
+    <!-- From: strings_asi.xml -->
+    <string name="asi_inactive">Inattivo — convalida in sospeso</string>
+    <string name="asi_pending_model">Modello neurale non approvato né installato.</string>
+    <string name="asi_no_measurements">Nessuna statistica misurata di riproduzione o risorse.</string>
+    <string name="asi_providers_count">Provider ASI approvati: %1$d/%2$d</string>
+    <string name="asi_show_details">Mostra dettagli</string>
+    <string name="asi_hide_details">Nascondi dettagli</string>
+
+    <!-- From: strings_asi_diagnostics.xml -->
+    <string name="asi_diagnostics_mode">Diagnostica locale</string>
+    <string name="asi_diagnostics_off">Disattivata</string>
+    <string name="asi_diagnostics_on">Monitoraggio del lettore attivo</string>
+    <string name="asi_diagnostics_wait">In attesa del lettore</string>
+    <string name="asi_audio_events">Eventi di avanzamento audio: %1$s</string>
+    <string name="asi_buffer_events">Eventi di buffering: %1$s</string>
+    <string name="asi_error_events">Errori di riproduzione: %1$s</string>
+    <string name="asi_session_only">Solo processo corrente; non sono metriche neurali o dei provider.</string>
+    <string name="asi_reset_events">Azzera contatori</string>
+    <string name="asi_neural_unavailable">La selezione neurale attende l’approvazione del modello e dei provider.</string>
+    <string name="asi_pilot_capture">Pilota di osservazione</string>
+    <string name="asi_pilot_export">Esporta la bozza locale</string>
+    <string name="asi_pilot_clear">Cancella apprendimento e bozze ASI</string>
+    <string name="asi_pilot_confirm">Cancellare le esperienze e le bozze ASI archiviate su questo dispositivo?</string>
+    <string name="asi_route_stats_title">Prestazioni dei percorsi dei provider</string>
+    <string name="asi_route_no_samples">Nessun tentativo completato</string>
+    <string name="asi_route_success_rate">Tentativi riusciti: %1$s / %2$s</string>
+    <string name="asi_route_ewma_note">La latenza è una media mobile esponenziale (EWMA), non una stima garantita della prossima riproduzione.</string>
+
+    <!-- From: strings_asi_lab.xml -->
+    <string name="asi_lab_model">Modello FP32 sperimentale — candidato incluso</string>
+    <string name="asi_lab_limit">Addestrato con simulazioni. Selezione dei provider non approvata.</string>
+    <string name="asi_lab_test">Prova inferenza ONNX locale</string>
+    <string name="asi_lab_testing">Test in corso…</string>
+    <string name="asi_lab_passed">Integrità e inferenza verificate</string>
+    <string name="asi_lab_failed">Modello non disponibile o inferenza non riuscita</string>
+
+    <!-- From: strings_audio_providers.xml -->
+    <string name="provider_asi_balanced_footer">Aurelis Intelligence classifica dinamicamente i provider attivi per qualità audio e latenza, saltando automaticamente le anteprime sotto i 30 secondi.</string>
+    <string name="provider_jiosaavn_subtitle">320 kbps AAC · Abbinamento automatico Aurelis IA</string>
+    <string name="provider_audius_subtitle">320 kbps MP3 · API ufficiale Open Audio</string>
+    <string name="provider_soundcloud_subtitle">Opus e AAC · Estrattore nativo</string>
+    <string name="provider_bandcamp_subtitle">Artisti indipendenti e brani completi · Nativo</string>
+    <string name="provider_archive_subtitle">FLAC 16/24 bit · Internet Archive ufficiale</string>
+    <string name="provider_radio_browser_subtitle">Stazioni FLAC e Hi-Fi live · Directory ufficiale</string>
+    <string name="provider_opensubsonic_setup">Opzionale · Tocca per connettere Navidrome, Jellyfin o Gonic</string>
+    <string name="provider_opensubsonic_url_description">Inserisci l’indirizzo del tuo server OpenSubsonic o Subsonic con credenziali (https://user:password@server.example). Salvato crittografato su questo dispositivo e disattivato per impostazione predefinita.</string>
+    <string name="provider_jellyfin_setup">Opzionale · Tocca per connettere il tuo server Jellyfin</string>
+    <string name="provider_jellyfin_url_description">Inserisci l\'indirizzo del tuo server Jellyfin con credenziali (https://utente:password@server.example) o chiave API (https://apikey@server.example). Salvato in forma cifrata su questo dispositivo e disattivato per impostazione predefinita fino alla connessione.</string>
+
+    <!-- From: strings_aui2_brain.xml -->
+    <string name="aui2_brain_card_title">Cervello AUI 2.0</string>
+    <string name="aui2_brain_models_subtitle">%1$d/%2$d modelli ONNX pronti</string>
+    <string name="aui2_models_count_short">%1$d/%2$d ONNX</string>
+    <string name="aui2_download_badge_pct">%1$d%%</string>
+    <string name="aui2_download_badge_ready">Pronto</string>
+    <string name="aui2_download_badge_error">Errore</string>
+    <string name="aui2_download_checking">Controllo catalogo…</string>
+    <string name="aui2_download_verifying">Verifica SHA-256…</string>
+    <string name="aui2_download_verifying_file">Verifica di %1$s…</string>
+    <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
+    <string name="aui2_download_in_progress">Download dei modelli…</string>
+    <string name="aui2_download_pending_note">Scarica i modelli ONNX mancanti (incluso SmolLM2-135M) per eseguire il cervello autonomo in locale.</string>
+    <string name="aui2_download_action">Scarica modelli</string>
+    <string name="aui2_download_retry">Riprova</string>
+    <string name="aui2_download_err_unconfigured">Server di download non configurato</string>
+    <string name="aui2_download_err_network">Errore di connessione durante il download</string>
+    <string name="aui2_download_err_server">Il server dei modelli ha restituito un errore</string>
+    <string name="aui2_download_err_integrity">Verifica di integrità del file non riuscita</string>
+    <string name="aui2_download_err_storage">Impossibile salvare i modelli sul dispositivo</string>
+    <string name="aui2_download_err_generic">Download dei modelli non riuscito</string>
+    <string name="aui2_reverify_action">Riverifica</string>
+    <string name="aui2_verification_verified_seal">Verificata · Pronta offline</string>
+    <string name="aui2_verification_update_pending">Verificata · Controllo aggiornamento in attesa online</string>
+    <string name="aui2_verification_integrity_failed">Verifica di integrità dei file del modello non riuscita</string>
+
+    <!-- From: strings_aui2_download.xml -->
+    <string name="ai_model_cellular_download_title">Scaricare i modelli IA usando i dati mobili?</string>
+    <string name="ai_model_cellular_download_message">Il primo download utilizza circa 82 MB (78 MiB). Puoi scaricare ora i modelli mancanti tramite questa connessione a consumo oppure attendere: Aurelis li scaricherà automaticamente quando sarà disponibile una connessione senza limiti di consumo.</string>
+    <string name="ai_model_cellular_download_confirm">Scarica ora</string>
+    <string name="ai_model_cellular_download_wifi">Attendi il Wi-Fi</string>
+
+    <!-- From: strings_compact_redesign.xml -->
+    <string name="compact_explore_featured_for_you">In evidenza per i tuoi gusti · IA</string>
+    <string name="compact_library_playlists_and_likes">Playlist e Mi piace</string>
+    <string name="compact_library_new_short">Nuova</string>
+    <string name="compact_library_unified_likes">I tuoi Mi piace</string>
+    <string name="compact_library_unified_likes_subtitle">Locale + YT Music</string>
+    <string name="compact_library_your_local_music">La tua musica locale</string>
+    <string name="compact_library_folders">Cartelle</string>
+    <string name="compact_search_ai_recommended">Consigliato da Aurelis IA</string>
+
+    <!-- From: strings_downloads_settings.xml -->
+    <string name="download_liked_songs">Scarica i brani preferiti</string>
+    <string name="download_liked_songs_subtitle">Scarica la tua Musica che ti piace e ogni brano a cui metti Mi piace d\'ora in poi</string>
+    <string name="replay_export_fps_30_fixed">30 FPS</string>
+    <string name="replay_export_background_hint">Esportazione in background — puoi chiudere questa finestra</string>
+    <string name="replay_export_notification_channel">Esportazioni video Replay</string>
+    <string name="replay_export_notification_running">Esportazione video Replay (30 FPS)…</string>
+    <string name="replay_export_notification_done">Video Replay salvato nella Galleria</string>
+    <string name="replay_export_notification_ready">Video Replay pronto per la condivisione</string>
+    <string name="replay_export_notification_failed">Impossibile esportare il video Replay</string>
+
+    <!-- From: strings_gdrive_phase4.xml -->
+    <string name="gdrive_backup_title">Backup cifrato su Google Drive</string>
+    <string name="gdrive_backup_subtitle">Collega Google Drive per sincronizzare privatamente il backup cifrato</string>
+    <string name="gdrive_backup_e2e_badge">Crittografia end-to-end (AES-256-GCM) · Cartella privata dell\'app</string>
+    <string name="gdrive_backup_not_configured">La sincronizzazione Google Drive non è configurata in questa build. Usa esportazione/importazione locale cifrata.</string>
+    <string name="gdrive_backup_sync_now">Sincronizza ora con Drive</string>
+    <string name="gdrive_backup_restore">Ripristina da Drive</string>
+    <string name="gdrive_backup_restore_subtitle">Scarica e verifica l\'ultimo backup cifrato prima di ripristinare</string>
+    <string name="gdrive_backup_auto_sync">Sincronizzazione automatica Drive</string>
+    <string name="gdrive_backup_auto_sync_subtitle">Backup cifrato giornaliero su Wi-Fi con batteria sufficiente (passphrase protetta in Android Keystore)</string>
+    <string name="gdrive_backup_auto_sync_enabled">Sincronizzazione automatica cifrata su Drive attivata</string>
+    <string name="gdrive_backup_auto_sync_disabled">Sincronizzazione automatica disattivata e passphrase rimossa</string>
+    <string name="gdrive_backup_disconnect">Disconnetti Google Drive</string>
+    <string name="gdrive_backup_disconnect_subtitle">Revoca l\'accesso a Drive ed elimina token e passphrase salvata</string>
+    <string name="gdrive_backup_disconnected">Google Drive disconnesso</string>
+    <string name="gdrive_backup_last_sync">Ultima sincronizzazione: %1$s · Crittografia E2E</string>
+    <string name="gdrive_backup_sync_succeeded">Backup cifrato sincronizzato su Drive (%1$s)</string>
+    <string name="gdrive_backup_sync_failed">Sincronizzazione Drive non riuscita: %1$s</string>
+    <string name="gdrive_backup_storage_error">Archiviazione Android Keystore non disponibile su questo dispositivo</string>
+    <string name="gdrive_backup_browser_error">Nessun browser disponibile per accedere a Google Drive</string>
+    <string name="gdrive_backup_auth_failed">Impossibile completare l\'accesso a Google Drive</string>
+    <string name="gdrive_recovery_title">Aurelis Recovery</string>
+    <string name="gdrive_tab_sync">Sincronizzazione</string>
+    <string name="gdrive_tab_vault">Cassaforte E2EE</string>
+    <string name="gdrive_last_sync_label">Ultima sincronizzazione</string>
+    <string name="gdrive_last_sync_never">Mai</string>
+    <string name="gdrive_container_detected">Contenitore Aurelis Recovery rilevato su Drive</string>
+    <string name="gdrive_container_detected_size">Contenitore Aurelis Recovery · %1$s</string>
+    <string name="gdrive_container_ready">Contenitore cifrato unico pronto nella cartella privata di Drive</string>
+    <string name="gdrive_section_account">ACCOUNT GOOGLE</string>
+    <string name="gdrive_connect_account">Collega Google Drive</string>
+    <string name="gdrive_connected_account">Google Drive collegato</string>
+    <string name="gdrive_section_auto_sync">SINCRONIZZAZIONE AUTOMATICA</string>
+    <string name="gdrive_cadence_off">Disattiva</string>
+    <string name="gdrive_cadence_daily">Giornaliera</string>
+    <string name="gdrive_cadence_weekly">Settimanale</string>
+    <string name="gdrive_cadence_monthly">Mensile</string>
+    <string name="gdrive_auto_sync_footer">Aggiorna il contenitore cifrato Aurelis Recovery in background quando la batteria non è scarica.</string>
+    <string name="gdrive_mobile_data_title">Sincronizza su rete mobile</string>
+    <string name="gdrive_mobile_data_subtitle">Se disattivato, attende il Wi-Fi</string>
+    <string name="gdrive_section_restore">RIPRISTINO ED ESPORTAZIONE LOCALE</string>
+    <string name="gdrive_connect_first_hint">Collega prima un account Google</string>
+    <string name="gdrive_local_export_title">Esporta copia locale cifrata</string>
+    <string name="gdrive_local_export_subtitle">Salva un contenitore AURLBAK1 direttamente su questo dispositivo</string>
+    <string name="gdrive_privacy_footer">Salvato nella cartella privata di Drive senza metadati leggibili. Solo la tua passphrase o biometria può decifrarlo.</string>
+    <string name="gdrive_section_vault_security">CRITTOGRAFIA E ACCESSO</string>
+    <string name="gdrive_vault_passphrase_title">Passphrase cassaforte</string>
+    <string name="gdrive_vault_passphrase_set">Protetta in Android Keystore (8–128 caratteri)</string>
+    <string name="gdrive_vault_passphrase_unset">Imposta 8–128 caratteri (compatibile con Google e Proton Pass)</string>
+    <string name="gdrive_vault_passphrase_hint">Usa da 8 a 128 caratteri. Compatibile con Google Password Manager e Proton Pass.</string>
+    <string name="gdrive_biometric_title">Sblocco biometrico e passkey</string>
+    <string name="gdrive_biometric_subtitle">Usa impronta, volto o blocco schermo per sbloccare i ripristini</string>
+    <string name="gdrive_biometric_prompt_title">Sblocca Aurelis Recovery</string>
+    <string name="gdrive_biometric_prompt_subtitle">Verifica la tua identità per accedere alla cassaforte cifrata</string>
+    <string name="gdrive_section_included_data">DATI INCLUSI NELLA CASSAFORTE</string>
+    <string name="gdrive_included_data_footer">Replay viene ricalcolato automaticamente da cronologia e minuti. I modelli IA ONNX non vengono mai caricati.</string>
+    <string name="gdrive_scope_history">Cronologia e minuti ascoltati</string>
+    <string name="gdrive_scope_history_subtitle">Cronologia completa usata per calcolare Replay</string>
+    <string name="gdrive_scope_playlists">Playlist e album</string>
+    <string name="gdrive_scope_playlists_subtitle">Playlist locali e raccolte sincronizzate di YouTube Music</string>
+    <string name="gdrive_scope_likes">Mi piace e preferiti</string>
+    <string name="gdrive_scope_likes_subtitle">Brani preferiti salvati nella libreria</string>
+    <string name="gdrive_scope_settings">Impostazioni app</string>
+    <string name="gdrive_scope_settings_subtitle">Preferenze audio, aspetto e riproduzione</string>
+    <string name="gdrive_scope_intelligence">Profilo Aurelis Intelligence</string>
+    <string name="gdrive_scope_intelligence_subtitle">Solo pesi compatti dei gusti (esclude modelli ONNX)</string>
+    <string name="gdrive_section_cloud_manage">CONTENITORE CLOUD</string>
+    <string name="gdrive_delete_cloud_title">Elimina backup cloud</string>
+    <string name="gdrive_delete_cloud_subtitle">Rimuove il contenitore Aurelis Recovery da Drive; mantiene i dati locali</string>
+    <string name="gdrive_delete_cloud_confirm">Eliminare il contenitore cifrato Aurelis Recovery da Google Drive? I dati locali non verranno toccati.</string>
+    <string name="gdrive_delete_cloud_done">Backup cloud eliminato da Google Drive</string>
+    <string name="backup_recovery_title">Backup e ripristino</string>
+    <string name="backup_recovery_subtitle">Esporta in un file o sincronizza con Google Drive, sempre cifrato</string>
+    <string name="gdrive_section_drive_backup">GOOGLE DRIVE</string>
+    <string name="gdrive_section_local_file">FILE LOCALE</string>
+    <string name="gdrive_tab_drive">Google Drive</string>
+    <string name="gdrive_tab_local">Locale</string>
+    <string name="gdrive_recovery_subtitle">Esegui il backup della tua musica e ripristinala ovunque</string>
+    <string name="gdrive_private_badge">Crittografia privata</string>
+    <string name="gdrive_storage_usage_percent">Spazio al %1$d%%</string>
+    <string name="gdrive_storage_unlimited">Spazio Google Drive (illimitato)</string>
+    <string name="gdrive_storage_used_of">%1$s / %2$s</string>
+    <string name="gdrive_storage_used_only">%1$s usati</string>
+    <string name="gdrive_storage_other_files">Altri file: %1$s</string>
+    <string name="gdrive_storage_aurelis_usage">Aurelis: %1$s</string>
+    <string name="gdrive_storage_free_space">%1$s liberi</string>
+    <string name="gdrive_health_healthy">Spazio ok · Backup protetto</string>
+    <string name="gdrive_health_low_space">Spazio Drive quasi pieno · Controlla lo spazio</string>
+    <string name="gdrive_onboarding_title">Sincronizza automaticamente con Google Drive</string>
+    <string name="gdrive_onboarding_body">Conserva una copia privata crittografata nel tuo account Google. Resta nascosta da Il mio Drive e solo tu puoi aprirla.</string>
+    <string name="gdrive_prefer_local_title">Preferisci non usare un account Google?</string>
+    <string name="gdrive_prefer_local_subtitle">Usa la scheda Locale per salvare il backup su questo dispositivo</string>
+    <string name="gdrive_disconnect_short">Esci</string>
+    <string name="gdrive_restore_short">Ripristina</string>
+    <string name="gdrive_categories_count">%1$d di 5 categorie</string>
+    <string name="gdrive_advanced_title">Cosa salvare e sicurezza</string>
+    <string name="gdrive_advanced_summary">%1$d di 5 categorie · %2$s</string>
+    <string name="gdrive_biometric_active">Biometria attiva</string>
+    <string name="gdrive_biometric_manual">Chiave manuale</string>
+    <string name="gdrive_local_card_title">Backup su questo dispositivo</string>
+    <string name="gdrive_local_card_subtitle">File crittografato portatile (.aurelisbackup)</string>
+    <string name="gdrive_local_last_export_label">Ultimo export</string>
+    <string name="gdrive_local_last_export_never">Nessuno</string>
+    <string name="gdrive_local_reuse_key_title">Usa chiave salvata</string>
+    <string name="gdrive_local_reuse_key_subtitle">Evita di digitare la password a ogni export locale</string>
+    <string name="gdrive_local_export_cta">Esporta copia</string>
+    <string name="gdrive_local_import_cta">Ripristina file</string>
+    <string name="gdrive_compare_title">Google Drive o file Locale?</string>
+    <string name="gdrive_compare_subtitle">Guida rapida per scegliere l\'opzione migliore</string>
+    <string name="gdrive_compare_col_criteria">Criterio</string>
+    <string name="gdrive_compare_row_freq">Frequenza</string>
+    <string name="gdrive_compare_row_freq_drive">Automatica (Wi-Fi)</string>
+    <string name="gdrive_compare_row_freq_local">Manuale</string>
+    <string name="gdrive_compare_row_lost">Telefono perso</string>
+    <string name="gdrive_compare_row_lost_drive">Al sicuro nel cloud</string>
+    <string name="gdrive_compare_row_lost_local">Solo se copiato altrove</string>
+    <string name="gdrive_compare_row_account">Account Google</string>
+    <string name="gdrive_compare_row_account_drive">Richiesto</string>
+    <string name="gdrive_compare_row_account_local">Non richiesto</string>
+    <string name="gdrive_compare_row_privacy">Privacy</string>
+    <string name="gdrive_compare_row_privacy_both">Crittografia privata</string>
+    <string name="gdrive_compare_tip">Consiglio: Attiva Google Drive per backup giornalieri automatici e salva una copia Locale su USB o PC prima di formattare.</string>
+    <string name="gdrive_local_categories_title">Categorie incluse nel backup</string>
+    <string name="gdrive_local_categories_subtitle">%1$d di 5 attive · Condiviso con Google Drive</string>
+    <string name="gdrive_your_data_drive_badge">Drive %1$d%%</string>
+    <string name="gdrive_your_data_last_local">Ultimo backup locale: %1$s</string>
+    <string name="gdrive_scope_empty_error">Attiva almeno una categoria prima del backup</string>
+
+    <!-- From: strings_intelligence_bundled.xml -->
+    <string name="intelligence_model_bundled_description">Il modello audio beta firmato è incluso nell’app. Non occorre scaricarlo.</string>
+    <string name="intelligence_model_bundled_candidate">Incluso in questo APK · v%1$d · %2$s</string>
+    <string name="intelligence_model_bundled_inactive">Questo modello non offre ancora consigli musicali.</string>
+    <string name="intelligence_dashboard_model_included">Modello incluso</string>
+    <string name="intelligence_dashboard_playback">Durante la riproduzione</string>
+    <string name="intelligence_dashboard_autoplay">Estende la coda con brani della libreria in locale e brani simili online.</string>
+    <string name="intelligence_dashboard_automix">Mixa due brani senza usare il modello di raccomandazione incluso.</string>
+    <string name="intelligence_dashboard_mixing">Mix in corso</string>
+    <string name="intelligence_dashboard_diagnostics">Modello e diagnostica</string>
+    <string name="intelligence_dashboard_integrity">Verificato in fase di compilazione. Il modello non è ancora eseguibile sul dispositivo.</string>
+
+    <!-- From: strings_intelligence_executive.xml -->
+    <string name="ai_exec_health_score_label">Affidabilità</string>
+    <string name="ai_exec_health_optimal">Ottimale</string>
+    <string name="ai_exec_health_good">Stabile</string>
+    <string name="ai_exec_health_attention">Da verificare</string>
+    <string name="ai_exec_health_paused">In pausa</string>
+    <string name="ai_exec_health_idle">In attesa di attività</string>
+    <string name="ai_exec_impact_light">Impatto leggero</string>
+    <string name="ai_exec_impact_moderate">Carico moderato</string>
+    <string name="ai_exec_impact_high">Carico elevato</string>
+    <string name="ai_exec_impact_measuring">Misurazione…</string>
+    <string name="ai_exec_impact_summary_light">Funziona fluidamente in background senza rallentare il telefono.</string>
+    <string name="ai_exec_impact_summary_moderate">Analizza la musica mantenendo la riproduzione fluida.</string>
+    <string name="ai_exec_impact_summary_high">Elaborazione di un’analisi audio più intensa in corso.</string>
+    <string name="ai_exec_weekly_hint">Tocca un giorno per i dettagli</string>
+    <string name="ai_exec_weekly_actions">%1$s azioni</string>
+    <string name="ai_exec_genre_distribution">Distribuzione generi</string>
+    <string name="ai_exec_taste_balance">Su cosa si basa il tuo profilo musicale</string>
+    <string name="ai_exec_taste_liked">Piaciuti</string>
+    <string name="ai_exec_taste_played">Ascoltati</string>
+    <string name="ai_exec_taste_skipped">Saltati</string>
+    <string name="ai_exec_taste_total_tracks">%1$s ricordati</string>
+    <string name="ai_exec_advanced_diagnostics">Dettagli tecnici avanzati</string>
+    <string name="ai_exec_command_badge">AUI 2.0</string>
+    <string name="ai_exec_automix_visual_hint">Dissolvenza fluida del volume tra brano uscente ed entrante</string>
+    <string name="ai_exec_automix_outgoing">Uscente</string>
+    <string name="ai_exec_automix_incoming">Entrante</string>
+    <string name="ai_exec_local_processing">Elaborazione 100% locale sul dispositivo</string>
+    <string name="ai_exec_active_mode_on">ON</string>
+    <string name="ai_exec_active_mode_off">OFF</string>
+    <string name="ai_exec_acoustic_signature">Firma acustica</string>
+    <string name="ai_exec_learning_pace">Ritmo di apprendimento</string>
+    <string name="ai_exec_top_affinities">Affinità principali</string>
+    <string name="ai_exec_profile_managed_in_accounts">Gestito in Account</string>
+    <string name="ai_exec_daily_average">Media giornaliera: %1$s</string>
+
+    <!-- From: strings_intelligence_profile.xml -->
+    <string name="intelligence_profile_title">Il tuo profilo musicale</string>
+    <string name="intelligence_profile_summary">Brani appresi: %1$d</string>
+    <string name="intelligence_profile_private">Salvato solo su questo dispositivo</string>
+    <string name="intelligence_personalization">Personalizzazione</string>
+    <string name="intelligence_advanced_title">Impostazioni avanzate</string>
+    <string name="intelligence_profile_ready">Pronta</string>
+    <string name="intelligence_profile_albums">Album preferiti</string>
+    <string name="intelligence_profile_updated">Ultimo aggiornamento</string>
+    <string name="intelligence_autoplay_title">Riproduzione automatica</string>
+    <string name="intelligence_library_order">Ordinamento intelligente della libreria</string>
+    <string name="intelligence_library_order_description">Mostra i brani locali secondo i tuoi gusti. L’ordine di riproduzione non cambia.</string>
+
+    <!-- From: strings_intelligence_studio.xml -->
+    <string name="intelligence_studio_listening_profile">Profilo di ascolto</string>
+    <string name="intelligence_studio_engine">Motore e impostazioni</string>
+    <string name="intelligence_studio_engine_status">Stato del motore</string>
+    <string name="intelligence_studio_learning_signals">Segnali di apprendimento</string>
+    <string name="intelligence_studio_listening_activity">Attività di ascolto</string>
+    <string name="intelligence_studio_activity_summary">%1$d brani · %2$d artisti · %3$d riproduzioni</string>
+    <string name="intelligence_studio_engine_disabled">La personalizzazione resta disattivata finché il modello non può essere convalidato sul dispositivo.</string>
+    <string name="intelligence_studio_playback">Strumenti di riproduzione</string>
+    <string name="intelligence_model_card_title">Modello audio beta</string>
+    <string name="intelligence_model_card_description">Scarica il codificatore audio firmato. Non viene attivato automaticamente.</string>
+    <string name="intelligence_model_metered_title">Scaricare con questa connessione?</string>
+    <string name="intelligence_model_metered_body">Questa connessione può usare i dati mobili. Il modello beta pesa circa 38 MB. Attendi il Wi-Fi o continua con questa connessione.</string>
+    <string name="intelligence_model_download_progress">Download in corso · %1$d%%</string>
+    <string name="intelligence_model_download_queued">In attesa di Wi-Fi o Internet</string>
+    <string name="intelligence_model_download_verify">Verifica del modello</string>
+    <string name="intelligence_model_failed_network">Impossibile contattare il server. Controlla la connessione e riprova.</string>
+    <string name="intelligence_model_failed_security">Non è stato possibile verificare il catalogo o il file. Non è stato installato nulla.</string>
+    <string name="intelligence_model_failed_storage">Libera spazio e riprova a scaricare.</string>
+    <string name="intelligence_model_failed_empty">Nessun modello beta compatibile con questa app è disponibile.</string>
+    <string name="intelligence_model_failed_generic">Download non riuscito. Riprova.</string>
+
+    <!-- From: strings_intelligence_studio_v2.xml -->
+    <string name="intelligence_v2_profile">Profilo</string>
+    <string name="intelligence_v2_model">Modello</string>
+    <string name="intelligence_v2_remembered">Brani memorizzati</string>
+    <string name="intelligence_v2_acoustic">Brani analizzati</string>
+    <string name="intelligence_v2_examples">Esempi di addestramento</string>
+    <string name="intelligence_v2_home_runs">Esecuzioni Home</string>
+    <string name="intelligence_v2_autoplay_runs">Esecuzioni AutoPlay</string>
+    <string name="intelligence_v2_description">Intelligenza musicale che impara dai tuoi ascolti.</string>
+    <string name="intelligence_v2_coverage">Copertura acustica</string>
+    <string name="intelligence_v2_coverage_note">Quota dei brani memorizzati con caratteristiche acustiche salvate; non è la precisione del modello.</string>
+
+    <!-- From: strings_intelligence_threads.xml -->
+    <string name="ai_exec_threads_section">Thread di elaborazione</string>
+    <string name="ai_exec_threads_title">Controllo thread</string>
+    <string name="ai_exec_threads_counter_short">%1$d/%2$d thread</string>
+    <string name="ai_exec_threads_mode_low">Basso (3)</string>
+    <string name="ai_exec_threads_mode_balanced">Bilanciato</string>
+    <string name="ai_exec_threads_mode_max">Massimo (5)</string>
+    <string name="ai_exec_threads_desc_low">Massimo 3 thread condivisi tra Aurelis Intelligence e AutoMix.</string>
+    <string name="ai_exec_threads_desc_balanced">Regola automaticamente tra 3 e 5 thread in base al carico del telefono.</string>
+    <string name="ai_exec_threads_desc_max">5 thread: 2 dedicati ad AutoMix (si spengono a fine analisi) e 3 per Aurelis Intelligence.</string>
+    <string name="ai_exec_threads_overload_note">Prestazioni leggermente ridotte per carico elevato o temperatura del dispositivo.</string>
+    <string name="ai_exec_threads_pool_ai">Aurelis IA: %1$d/%2$d</string>
+    <string name="ai_exec_threads_pool_automix_active">AutoMix: %1$d/%2$d</string>
+    <string name="ai_exec_threads_pool_automix_idle">AutoMix: inattivo (0/%1$d)</string>
+
+    <!-- From: strings_local_home.xml -->
+    <string name="local_home_recent_additions">Aggiunti di recente</string>
+
+    <!-- From: strings_onboarding_enhanced.xml -->
+    <string name="onboarding_photo_optional_subtitle">Facoltativo · Salvata solo su questo dispositivo</string>
+    <string name="onboarding_name_clear">Cancella nome</string>
+    <string name="onboarding_connect_sync_eyebrow">Con il tuo account YouTube Music</string>
+    <string name="onboarding_connect_sync_prefix">Sincronizza </string>
+    <string name="onboarding_connect_sync_albums">i tuoi album salvati</string>
+    <string name="onboarding_connect_sync_likes">i tuoi brani preferiti</string>
+    <string name="onboarding_connect_sync_playlists">le tue playlist di YouTube Music</string>
+    <string name="onboarding_connect_sync_history">la cronologia e i consigli</string>
+    <string name="onboarding_connect_sync_artists">i tuoi artisti e iscrizioni</string>
+    <string name="onboarding_connect_sync_static">Sincronizza album, preferiti, playlist e cronologia.</string>
+    <string name="onboarding_privacy_notice_line1">Aurelis può inviare diagnostica tecnica e attività aggregata tramite ID casuali cifrati TLS.</string>
+    <string name="onboarding_privacy_notice_line2">Mai brani, ricerche, cronologia o credenziali · Impostazioni › I tuoi dati</string>
+
+    <!-- From: strings_performance_dialog.xml -->
+    <string name="high_performance_badge_hz">Fino a %1$d Hz</string>
+    <string name="high_performance_chip_smooth">Sfocatura e fluidità</string>
+    <string name="high_performance_chip_battery">Consumo batteria alto</string>
+
+    <!-- From: strings_playlist_files.xml -->
+    <string name="playlist_file_import_action">Importa M3U/M3U8</string>
+    <string name="playlist_file_export_action">Esporta M3U8</string>
+    <string name="playlist_file_export_dialog_title">Esporta playlist locale</string>
+    <string name="playlist_file_import_dialog_title">Importare %1$s?</string>
+    <string name="playlist_file_found_tracks">Trovati: %1$d brani locali</string>
+    <string name="playlist_file_preview_summary">Mancanti: %1$d · Ambigui: %2$d · Ripetuti: %3$d</string>
+    <string name="playlist_file_preview_note">I brani mancanti o ambigui non vengono aggiunti. Nessun file verrà eliminato.</string>
+    <string name="playlist_file_import_confirm">Importa %1$d brani</string>
+    <string name="playlist_file_imported_notice">Importati %1$d brani in %2$s</string>
+    <string name="playlist_file_exported_notice">Esportati %1$d brani.</string>
+    <string name="playlist_file_import_error">Impossibile importare la playlist: %1$s</string>
+    <string name="playlist_file_export_error">Impossibile esportare la playlist: %1$s</string>
+    <string name="playlist_file_invalid_file">file non valido</string>
+    <string name="playlist_file_write_failed">scrittura non riuscita</string>
+    <string name="playlist_file_ok">OK</string>
+
+    <!-- From: strings_replay_phase2.xml -->
+    <string name="days_hours_short">%1$dg %2$dh</string>
+    <string name="days_short">%1$dg</string>
+    <string name="replay_equiv_hours_minutes">Equivale a %1$d h %2$d min</string>
+    <string name="replay_equiv_hours">Equivale a %1$d h</string>
+    <string name="replay_equiv_one_day_hours">Equivale a 1 giorno e %1$d h</string>
+    <string name="replay_equiv_one_day">Equivale a 1 giorno</string>
+    <string name="replay_equiv_days_hours">Equivale a %1$d giorni e %2$d h</string>
+    <string name="replay_equiv_days">Equivale a %1$d giorni</string>
+    <string name="replay_equiv_one_month_days">Equivale a 1 mese e %1$d giorni</string>
+    <string name="replay_equiv_one_month">Equivale a 1 mese</string>
+    <string name="replay_equiv_months_days">Equivale a %1$d mesi e %2$d giorni</string>
+    <string name="replay_equiv_months">Equivale a %1$d mesi</string>
+    <string name="replay_top_artist_period_kicker">Artista n. 1</string>
+    <string name="replay_period_share_pct">%1$d%% del tuo ascolto</string>
+    <string name="compact_replay_strip_duration">%1$s · %2$d artisti</string>
+
+    <!-- From: strings_search_phase3.xml -->
+    <string name="compact_search_local_recent">Recenti nella tua libreria</string>
+    <string name="compact_search_local_ai_picks">Consigli IA locali</string>
+    <string name="compact_search_local_moods">Atmosfere locali</string>
+    <string name="compact_search_local_songs">Brani nella libreria</string>
+    <string name="compact_search_local_artists">Artisti nella libreria</string>
+    <string name="compact_search_local_albums">Album nella libreria</string>
+
+    <!-- From: strings_settings_palette.xml -->
+    <string name="smart_mix_title">AutoMix</string>
+
+    <!-- From: studio_aip.xml -->
+    <string name="studio_aip_parameters">Parametri del pacchetto</string>
+    <string name="studio_aip_experts">%1$d componenti verificati</string>
+    <string name="studio_aip_bundle_integrity">Integrità dell’archivio integrato</string>
+    <string name="studio_aip_extraction">Estrazione nello spazio privato</string>
+    <string name="studio_aip_recovered">Installazione verificata precedente ripristinata</string>
+    <string name="studio_aip_onnx_session">Sessione ONNX</string>
+    <string name="studio_aip_activation">Attivazione</string>
+
+    <!-- From: studio_automix.xml -->
+    <string name="studio_mix_phase">Correzione di fase</string>
+    <string name="studio_mix_vocal_overlap">Sovrapposizione vocale</string>
+    <string name="studio_mix_learned_fader">Curva di dissolvenza appresa</string>
+
+    <!-- From: studio_autoplay.xml -->
+    <string name="studio_autoplay_local_discovery">Scoperta di musica locale</string>
+    <string name="studio_autoplay_familiar">Familiare</string>
+    <string name="studio_autoplay_balanced">Bilanciato</string>
+    <string name="studio_autoplay_explore">Esplora</string>
+    <string name="studio_autoplay_same_artist">Stesso artista</string>
+    <string name="studio_autoplay_played_before">Già ascoltato</string>
+    <string name="studio_autoplay_similarity">Somiglianza acustica %1$s</string>
+
+    <!-- From: studio_live_resources.xml -->
+    <string name="studio_resources">Risorse in tempo reale</string>
+    <string name="studio_reserved_slots">Slot di calcolo condivisi riservati</string>
+    <string name="studio_process_cpu" formatted="false">CPU app (un core = 100%)</string>
+    <string name="studio_process_ram">RAM app (PSS)</string>
+    <string name="studio_resource_note">CPU e RAM riguardano tutta l’app, non solo l’IA. Gli slot includono apprendimento locale e analisi audio. Aggiornamento ogni 3 secondi.</string>
+    <string name="studio_mix_idle">Nessun mix in corso</string>
+
+    <!-- From: studio_memory.xml -->
+    <string name="studio_memory_explore">Esplora i ricordi</string>
+    <string name="studio_memory_examples">Positivi %1$d · Negativi %2$d</string>
+    <string name="studio_memory_hours">Ascolti per ora</string>
+    <string name="studio_memory_personal">Dati personali</string>
+    <string name="studio_memory_age_optional">Età (facoltativa)</string>
+    <string name="studio_memory_gender_optional">Genere (facoltativo)</string>
+    <string name="studio_memory_era">Età musicale</string>
+    <string name="studio_memory_era_estimate">%1$d anni · Anno di uscita mediano %2$d · %3$d brani con dati</string>
+
+    <!-- From: studio_mix_model.xml -->
+    <string name="studio_mix_live">Mix dal vivo</string>
+    <string name="studio_mix_preview">Anteprima pianificata</string>
+    <string name="studio_mix_history">Ultimi cinque mix completati · questa sessione</string>
+    <string name="studio_mix_standard">Dissolvenza standard</string>
+    <string name="studio_model_integrity">Integrità del file</string>
+    <string name="studio_model_technical">Dettagli tecnici</string>
+    <string name="studio_pause_memory">Apprendimento neurale limitato: poca memoria.</string>
+    <string name="studio_pause_battery">Apprendimento neurale limitato: risparmio batteria.</string>
+    <string name="studio_pause_thermal">Apprendimento neurale limitato: temperatura elevata.</string>
+    <string name="studio_model_conditions">Il dispositivo consente apprendimento locale in base ai segnali disponibili.</string>
+    <string name="studio_model_capabilities">Funzionalità</string>
+    <string name="studio_model_capabilities_note">Le preferenze locali guidano i suggerimenti. L’encoder incluso è distinto dall’apprendimento adattivo.</string>
+
+    <!-- From: studio_model.xml -->
+    <string name="studio_model_parameters">Parametri del codificatore</string>
+    <string name="studio_model_metrics">RAM, latenza di inferenza e thread</string>
+
+    <!-- From: studio_panel.xml -->
+    <string name="studio_panel_tastes">I tuoi gusti</string>
+    <string name="studio_panel_review_tastes">Rivedi i tuoi gusti</string>
+    <string name="studio_panel_open_replay">Apri Replay</string>
+    <string name="studio_panel_empty_tastes">I tuoi gusti appariranno qui man mano che ascolti musica.</string>
+    <string name="studio_panel_active">Personalizzazione attiva</string>
+    <string name="studio_panel_paused">Personalizzazione in pausa</string>
+    <string name="studio_panel_save_failed">Impossibile salvare i tuoi gusti</string>
+    <string name="studio_panel_intro">Personalizza i suggerimenti musicali e scegli cosa succede tra un brano e l’altro.</string>
+    <string name="studio_panel_view_activity">Vedi attività</string>
+    <string name="studio_panel_preferences">Modifica preferenze</string>
+    <string name="studio_panel_upcoming">Prossimi brani</string>
+    <string name="studio_panel_view_upcoming">Vedi i prossimi brani</string>
+    <string name="studio_panel_no_upcoming">Non ci sono ancora brani aggiunti automaticamente.</string>
+    <string name="studio_panel_next_song">A seguire: %1$s</string>
+    <string name="studio_panel_mixes">Mix recenti</string>
+    <string name="studio_panel_view_mixes">Vedi i mix recenti</string>
+    <string name="studio_panel_no_mixes">Nessun mix completato in questa sessione.</string>
+    <string name="studio_panel_mix_pair">%1$s mixato con %2$s</string>
+    <string name="studio_panel_home">Personalizza la schermata Home</string>
+    <string name="studio_panel_library">Ordina la musica locale per gusti</string>
+    <string name="studio_panel_online">Personalizza la scoperta online</string>
+    <string name="studio_panel_online_note">Usa i tuoi gusti per i suggerimenti musicali e i risultati di ricerca online.</string>
+    <string name="studio_panel_playback">Riproduzione</string>
+    <string name="studio_panel_continue">Continua la riproduzione</string>
+    <string name="studio_panel_queue_tastes">Usa i miei gusti</string>
+    <string name="studio_panel_queue_note">Suggerisce artisti e album simili durante la riproduzione locale.</string>
+    <string name="studio_panel_mix">Mixa i brani</string>
+    <string name="studio_panel_clear">Cancella i gusti salvati</string>
+    <string name="studio_panel_clear_confirm">Cancellare i gusti appresi da Aurelis su questo dispositivo? Musica, preferiti e cronologia di ascolto verranno conservati.</string>
+    <string name="studio_panel_cleared">Gusti salvati cancellati</string>
+    <string name="studio_panel_clear_failed">Impossibile cancellare i gusti salvati</string>
+    <string name="studio_panel_session">Personalizzato in questa sessione</string>
+    <string name="studio_panel_animations">Animazioni del pannello</string>
+
+    <!-- From: studio_profile_autoplay.xml -->
+    <string name="studio_memory_skipped">Saltati</string>
+    <string name="studio_memory_most_played">Più ascoltati</string>
+    <string name="studio_memory_counts">Riproduzioni: %1$d · Salti: %2$d</string>
+    <string name="studio_forget">Dimentica</string>
+    <string name="studio_forget_artist">Dimentica artista</string>
+    <string name="studio_forget_album">Dimentica album</string>
+    <string name="studio_forget_confirm">Rimuovere %1$d brani solo dalla memoria IA?</string>
+    <string name="studio_edit_failed">Modifica non riuscita. La memoria potrebbe essere cambiata.</string>
+    <string name="studio_personal_note">Età e genere sono facoltativi, salvati nel profilo locale e non usati per dedurre gusti. Puoi lasciare i campi vuoti.</string>
+    <string name="studio_profile_period">Periodo</string>
+    <string name="studio_discovery_familiar_note">Favorisce brani familiari.</string>
+    <string name="studio_discovery_balanced_note">Bilancia familiarità e varietà.</string>
+    <string name="studio_discovery_explore_note">Favorisce varietà e scoperta.</string>
+    <string name="studio_more_like">Più così</string>
+    <string name="studio_less_like">Meno così</string>
+    <string name="studio_feedback_note">Il feedback influisce sui futuri suggerimenti locali, non sulla coda attuale.</string>
+
+    <!-- From: studio_refinement.xml -->
+    <string name="studio_refine_overview">Riepilogo</string>
+    <string name="studio_refine_control">Controllo</string>
+    <string name="studio_refine_analyzed">Brani con analisi acustica</string>
+    <string name="studio_refine_processing">Elaborazione…</string>
+    <string name="studio_refine_ready">Pronto</string>
+    <string name="studio_refine_verified">Verificato</string>
+    <string name="studio_refine_mix_decisions">Decisioni AutoMix</string>
+    <string name="studio_refine_process_scope">Dall’avvio dell’app</string>
+    <string name="studio_refine_recommendations">Consigli</string>
+    <string name="studio_refine_in_use">In uso</string>
+    <string name="studio_refine_found">Trovato</string>
+    <string name="studio_refine_no_result">Nessun risultato</string>
+    <string name="studio_refine_acoustic_ranking">Classificazione acustica</string>
+    <string name="studio_refine_activity_scope">Esiti dei moduli registrati su questo dispositivo.</string>
+    <string name="studio_refine_ai_ram">Memoria IA (RAM)</string>
+    <string name="studio_refine_fusion_duration">Durata dell’operazione Fusion Core</string>
+    <string name="studio_refine_last_inference">Ultima inferenza</string>
+    <string name="studio_refine_local_learning">Apprendimento locale</string>
+    <string name="studio_refine_module_experience">Esperienza dei moduli</string>
+    <string name="studio_refine_package_size">Dimensione del modello</string>
+    <string name="studio_refine_precision">Precisione numerica</string>
+    <string name="studio_refine_preferences">Le tue preferenze</string>
+    <string name="studio_refine_pretrained">Conoscenze preaddestrate</string>
+    <string name="studio_refine_process_threads">Thread dell’app</string>
+    <string name="studio_refine_ranker">Classificatore acustico</string>
+    <string name="studio_refine_ranker_latency">Latenza di inferenza del classificatore</string>
+    <string name="studio_refine_transition">%1$s → %2$s</string>
+    <string name="studio_refine_slots">%1$s / %2$s</string>
+    <string name="studio_refine_milliseconds">%1$s ms</string>
+    <string name="studio_refine_fallback">Metodo di riserva utilizzato</string>
+    <string name="studio_refine_preferences_detail">I Mi piace e Non mi piace che assegni ai brani.</string>
+    <string name="studio_refine_acoustic_duration">Durata dell’analisi acustica</string>
+    <string name="studio_refine_neural_decision">Inferenza neurale</string>
+    <string name="studio_refine_conventional">Regole convenzionali</string>
+
+    <!-- From: studio_v2.xml -->
+    <string name="studio_v2_aurelis_status">Stato di Aurelis</string>
+    <string name="studio_v2_intelligence_in_action">Intelligenza in azione</string>
+    <string name="studio_v2_recommendations">Consigli</string>
+    <string name="studio_v2_recorded_mixes">Mix registrati</string>
+    <string name="studio_v2_learned_songs">Brani appresi</string>
+    <string name="studio_v2_learning_actions">Azioni di apprendimento</string>
+    <string name="studio_v2_session_activity_and_saved_learning">Attività della sessione e apprendimento salvato</string>
+    <string name="studio_v2_up_next">Prossimo brano</string>
+    <string name="studio_v2_view_queue">Visualizza coda</string>
+    <string name="studio_v2_intelligent_actions_session">Azioni intelligenti · sessione</string>
+    <string name="studio_v2_recorded_recommendation_activity">Attività dei consigli registrata</string>
+    <string name="studio_v2_transition_completed">Transizione completata</string>
+    <string name="studio_v2_mix_summary">Riepilogo del mix</string>
+    <string name="studio_v2_learning">Apprendimento</string>
+    <string name="studio_v2_recent_activity">Attività recente</string>
+    <string name="studio_v2_lyrics_found">Testi trovati</string>
+    <string name="studio_v2_not_specified">Non specificato</string>
+    <string name="studio_v2_male">Maschile</string>
+    <string name="studio_v2_female">Femminile</string>
+    <string name="studio_v2_other">Altro</string>
+    <string name="studio_v2_prefer_not_to_say">Preferisco non rispondere</string>
+    <string name="studio_v2_user">Utente</string>
+    <string name="studio_v2_your_personalized_music_profile">Il tuo profilo musicale personalizzato</string>
+    <string name="studio_v2_edit_profile">Modifica profilo</string>
+    <string name="studio_v2_gender_optional">Genere (facoltativo)</string>
+    <string name="studio_v2_preferences">Preferenze</string>
+    <string name="studio_v2_what_aurelis_knows_about_you">Cosa sa Aurelis di te</string>
+    <string name="studio_v2_favorite_genre">Genere musicale preferito</string>
+    <string name="studio_v2_preferred_artist">Artista preferito</string>
+    <string name="studio_v2_usual_listening_hour">Orario di ascolto abituale</string>
+    <string name="studio_v2_listening_time">Tempo di ascolto</string>
+    <string name="studio_v2_recorded_plays">Riproduzioni registrate</string>
+    <string name="studio_v2_your_music_memories">I tuoi ricordi musicali</string>
+    <string name="studio_v2_memories">Ricordi</string>
+    <string name="studio_v2_your_no_1_artist">IL TUO ARTISTA N. 1</string>
+    <string name="studio_v2_plays">riproduzioni</string>
+    <string name="studio_v2_view_all_artists">Vedi tutti gli artisti</string>
+    <string name="studio_v2_learned_preference">Preferenza appresa</string>
+    <string name="studio_v2_your_music_genres">I tuoi generi musicali</string>
+    <string name="studio_v2_personalization">Personalizzazione</string>
+    <string name="studio_v2_privacy">Privacy</string>
+    <string name="studio_v2_your_data">I tuoi dati</string>
+    <string name="studio_v2_your_music_profile_stays_on_this_device">Il tuo profilo musicale rimane su questo dispositivo.</string>
+    <string name="studio_v2_next_in_queue">PROSSIMO NELLA CODA</string>
+    <string name="studio_v2_plays_2">ascolti</string>
+    <string name="studio_v2_live_resources">Risorse in tempo reale</string>
+    <string name="studio_v2_processor">Processore</string>
+    <string name="studio_v2_last_60_s">Ultimi 60 s</string>
+    <string name="studio_v2_ram">RAM</string>
+    <string name="studio_v2_aurelis_music_process_usage_exclusive_per_model_usage_is_unavaila">Utilizzo delle risorse di Aurelis Music; misurazione esclusiva per modello non disponibile.</string>
+    <string name="studio_v2_intelligence_models">Modelli di intelligenza</string>
+    <string name="studio_v2_uses">utilizzi</string>
+    <string name="studio_v2_inferences_this_session_asi_remains_experimental">Inferenze di questa sessione. ASI è ancora sperimentale.</string>
+    <string name="studio_v2_hide_statistics">Nascondi statistiche</string>
+    <string name="studio_v2_view_full_statistics">Vedi tutte le statistiche</string>
+    <string name="studio_v2_peak_sampled_ram">Picco RAM misurato</string>
+    <string name="studio_v2_session_actions">Azioni della sessione</string>
+    <string name="studio_v2_no_model_parameters_files_or_internal_data_are_shown">Non vengono mostrati parametri dei modelli, file o dati interni.</string>
+    <string name="studio_v3_play_count">Riproduzioni: %1$s</string>
 </resources>

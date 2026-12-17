@@ -293,4 +293,8 @@
     <string name="queue_undo">पहले जैसा करें</string>
     <string name="daily_favorites_mix">पसंदीदा गानों का मिक्स</string>
     <string name="top_result">शीर्ष परिणाम</string>
+
+    <!-- From: audio_quality.xml -->
+    <string name="standard_quality">स्टैंडर्ड</string>
+    <string name="low_quality">कम गुणवत्ता</string>
 </resources>
