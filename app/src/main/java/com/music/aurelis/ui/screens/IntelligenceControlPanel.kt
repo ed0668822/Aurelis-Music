@@ -717,16 +717,17 @@ internal fun IntelligenceOverview(
     ExecutiveStagger(index = 2, reduceMotion = reduceMotion) {
         V2Panel {
             val total = report.successes + report.reviews + report.failures
+            val lowSampleCalibration = total in 1..4 && report.failures <= 1
             val reliabilityRatio = if (total > 0) report.successes.toFloat() / total.toFloat() else null
             val healthStatusRes = when {
                 !enabled -> R.string.ai_exec_health_paused
-                total == 0 -> R.string.ai_exec_health_idle
+                total == 0 || lowSampleCalibration -> R.string.ai_exec_health_idle
                 report.failures > 0 || (reliabilityRatio != null && reliabilityRatio < 0.75f) -> R.string.ai_exec_health_attention
                 reliabilityRatio != null && reliabilityRatio >= 0.92f -> R.string.ai_exec_health_optimal
                 else -> R.string.ai_exec_health_good
             }
             val pillColors = when {
-                !enabled || total == 0 -> Triple(colors.outline, exec.cardInner, colors.onSurfaceVariant)
+                !enabled || total == 0 || lowSampleCalibration -> Triple(colors.outline, exec.cardInner, colors.onSurfaceVariant)
                 report.failures > 0 -> Triple(exec.fail, exec.failContainer, exec.onFailContainer)
                 report.reviews > 0 -> Triple(exec.review, exec.reviewContainer, exec.onReviewContainer)
                 else -> Triple(exec.ok, exec.okContainer, exec.onOkContainer)
@@ -760,7 +761,7 @@ internal fun IntelligenceOverview(
                     ratio = if (enabled) reliabilityRatio else 0f,
                     centerValue = if (!enabled || reliabilityRatio == null) "—" else "${(reliabilityRatio * 100f).roundToInt()}%",
                     centerLabel = stringResource(R.string.ai_exec_health_score_label),
-                    ringColor = if (report.failures > 0) exec.fail else if (report.reviews > 0) exec.review else exec.ok,
+                    ringColor = if (lowSampleCalibration) exec.accent else if (report.failures > 0) exec.fail else if (report.reviews > 0) exec.review else exec.ok,
                     secondaryColor = exec.secondary,
                     reduceMotion = reduceMotion,
                     size = 94.dp,

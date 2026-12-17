@@ -2538,17 +2538,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     fun loadLibrarySongs() {
         viewModelScope.launch {
             val context = getApplication<Application>()
-            _librarySongs.value = if (!LocalMediaRepository.hasStoragePermission(context)) {
-                UiState.Error(text(R.string.storage_required_read))
-            } else {
-                runCatching { LocalMediaRepository.getLocalMusic(context) }.fold(
-                    onSuccess = { songs ->
-                        if (songs.isEmpty()) UiState.Error(text(R.string.no_local_audio_found))
-                        else UiState.Success(songs)
-                    },
-                    onFailure = { UiState.Error(text(R.string.no_local_audio_found)) },
-                )
+            val result = withContext(Dispatchers.IO) {
+                if (!LocalMediaRepository.hasStoragePermission(context)) {
+                    UiState.Error(text(R.string.storage_required_read))
+                } else {
+                    runCatching { LocalMediaRepository.getLocalMusic(context) }.fold(
+                        onSuccess = { songs ->
+                            if (songs.isEmpty()) UiState.Error(text(R.string.no_local_audio_found))
+                            else UiState.Success(songs)
+                        },
+                        onFailure = { UiState.Error(text(R.string.no_local_audio_found)) },
+                    )
+                }
             }
+            _librarySongs.value = result
         }
     }
 
