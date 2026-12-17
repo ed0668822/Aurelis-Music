@@ -59,3 +59,44 @@ AGENTS.md
 # Web app
 web/node_modules/
 web/dist/
+
+# --- ML training residue (training runs off-repo; only ml/training/android is kept) ---
+/ml/*
+!/ml/training/
+/ml/training/*
+!/ml/training/android/
+/stream-intelligence/lab/
+/stream-intelligence/micro/
+/stream-intelligence/training/
+asi-*-result/
+asi-candidate/
+review-input/
+reviewed-output/
+unified-student-out/
+
+# --- Datasets, notebooks, checkpoints ---
+*.jsonl
+*.ipynb
+.ipynb_checkpoints/
+*.npz
+*.npy
+*.parquet
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+*.pkl
+.kaggle/
+kaggle.json
+
+# --- Google AI Studio exports ---
+/public/assets/aistudio/
+/aistudio-export/
+
+# --- Python / temp ---
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.tmp
+*.bak

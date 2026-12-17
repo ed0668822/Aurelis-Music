@@ -41,6 +41,6 @@ Aurelis-Platform/
 - La infraestructura backend vive en el repositorio privado `ed0668822/Aurelis-Platform`; no dupliques servicios aquí.
 - Los módulos Gradle nuevos se declaran en `settings.gradle.kts`.
 - Al mover rutas, actualizar también los filtros `paths:` y los pasos `run:` de `.github/workflows/`.
-- `docs/asi/` no se mueve sin actualizar CI y `stream-intelligence/tools/final_readiness.py`.
+- `docs/asi/` no se mueve sin actualizar CI (`.github/workflows/asi-phase-a.yml`).
 - `services/vercel-control-center/operations-intelligence/` es una copia autocontenida que
   usa el despliegue de Vercel; no depende de `ml/operations-intelligence/`.

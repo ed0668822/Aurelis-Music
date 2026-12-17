@@ -107,7 +107,6 @@ A diferencia de los reproductores tradicionales que envían tus hábitos a la nu
 ```
 
 - **Prioridad absoluta al audio**: todas las tareas de análisis e inferencia ceden prioridad al hilo de reproducción; si el dispositivo entra en presión térmica o de memoria, la IA reduce sus hilos automáticamente o recurre a reglas deterministas instantáneas.
-- **Destilación reproducible (`ml/unified-intelligence/`)**: incluye un pipeline en Python para entrenamiento y evaluación sin costo (`$0` CPU) con validación cruzada sin fugas de datos (*leakage-free*) por artista y álbum.
 
 ---
 
@@ -176,9 +175,8 @@ cd Aurelis-Music
 # Compilar APK de desarrollo (Debug)
 ./gradlew assembleDevDebug
 
-# Ejecutar pruebas unitarias y validación del pipeline de IA
+# Ejecutar pruebas unitarias
 ./gradlew testDevDebugUnitTest
-python3 -m unittest discover -s ml/unified-intelligence -p "test_*.py" -v
 ```
 
 ---
