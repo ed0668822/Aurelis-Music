@@ -3,7 +3,7 @@ Aurelis Unified Intelligence 2.0 (AUI 2.0 — Streamlined 5-Model Mode) — Thir
 
 1. SmolLM2-135M-Instruct INT8 (smollm2_135m_instruct_int8.onnx + smollm2_135m_tokenizer.json)
    Upstream: HuggingFaceTB/SmolLM2-135M-Instruct (commit 12fd25f77366fa6b3b4b768ec3050bf629380bac)
-   SHA-256 (model): a7c33f9ef85d06734cc9d1f943f7e2ba57c77e769df2927f4d3e217d9f672b0cc
+   SHA-256 (model): a7c33f9ef85d06734cc9d1f943f7e2ba57c77e769df727f4d3e217d9f672b0cc
    SHA-256 (tokenizer): 9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c
    License: Apache-2.0
    Runtime: ONNX Runtime
