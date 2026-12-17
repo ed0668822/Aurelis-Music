@@ -5,6 +5,8 @@ package com.music.aurelis
 import com.music.aurelis.data.stats.Backup
 import com.music.aurelis.data.stats.BackupEncryption
 import com.music.aurelis.data.stats.drive.DriveBackupMetadata
+import com.music.aurelis.data.stats.drive.DriveBackupStorageLocation
+import com.music.aurelis.data.stats.drive.DriveInsufficientScopeException
 import com.music.aurelis.data.stats.drive.DriveUnauthorizedException
 import com.music.aurelis.data.stats.drive.GoogleDriveBackupClient
 import com.music.aurelis.data.stats.drive.UnencryptedBackupRejectedException
@@ -14,8 +16,8 @@ import okhttp3.mockwebserver.MockWebServer
 import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -82,6 +84,111 @@ class GoogleDriveBackupClientTest {
         assertTrue(bodyText.contains("AURLBAK1"))
         assertEquals("file_123", meta.id)
         assertEquals("aurelis_recovery", meta.appProperties["container"])
+        assertEquals(DriveBackupStorageLocation.HIDDEN_APP_DATA, meta.storageLocation)
+    }
+
+    @Test
+    fun ensureVisibleBackupFolderReusesExistingOrCreatesAurelisBackupsFolder() {
+        // 1) Reuses existing folder
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody("""{"files":[{"id":"folder_existing","name":"Aurelis Backups"}]}"""),
+        )
+        assertEquals("folder_existing", client.ensureVisibleBackupFolder("tok_folder"))
+        val lookupReq = server.takeRequest()
+        assertTrue(lookupReq.path!!.contains("spaces=drive"))
+
+        // 2) Creates folder when absent
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"files":[]}"""))
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody("""{"id":"folder_new","name":"Aurelis Backups"}"""),
+        )
+        assertEquals("folder_new", client.ensureVisibleBackupFolder("tok_folder"))
+        server.takeRequest() // empty lookup
+        val createReq = server.takeRequest()
+        assertEquals("POST", createReq.method)
+        val createBody = createReq.body.readUtf8()
+        assertTrue(createBody.contains("Aurelis Backups"))
+        assertTrue(createBody.contains(GoogleDriveBackupClient.DRIVE_FOLDER_MIME_TYPE))
+    }
+
+    @Test
+    fun uploadBackupToVisibleFolderParsesWebViewLinkAndSha256() {
+        val ciphertext = encryptedPayload()
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody(
+                    """{"id":"vis_456","name":"Aurelis-Recovery.aurelisbackup","modifiedTime":"2026-12-17T06:00:00Z","size":"${ciphertext.size}","webViewLink":"https://drive.google.com/file/d/vis_456/view","sha256Checksum":"a8f491c2deadbeef","appProperties":{"container":"aurelis_recovery","format":"AURLBAK1"}}""",
+                ),
+        )
+
+        val meta = client.uploadBackup(
+            accessToken = "tok_vis",
+            fileName = GoogleDriveBackupClient.DEFAULT_BACKUP_FILENAME,
+            encryptedBytes = ciphertext,
+            appProperties = mapOf("container" to "aurelis_recovery", "format" to "AURLBAK1"),
+            parentFolderId = "folder_new",
+        )
+
+        val recorded = server.takeRequest()
+        assertEquals("POST", recorded.method)
+        val bodyText = recorded.body.readByteArray().decodeToString()
+        assertTrue(bodyText.contains("folder_new"))
+        assertEquals("vis_456", meta.id)
+        assertEquals("https://drive.google.com/file/d/vis_456/view", meta.webViewLink)
+        assertEquals("a8f491c2deadbeef", meta.sha256Checksum)
+        assertEquals(DriveBackupStorageLocation.VISIBLE_DRIVE_FOLDER, meta.storageLocation)
+    }
+
+    @Test
+    fun listVisibleBackupsParsesDriveSpaceMetadataAndThrowsOn403() {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody(
+                    """{"files":[{"id":"vis_1","name":"Aurelis-Recovery.aurelisbackup","modifiedTime":"2026-12-17T06:10:00Z","size":"304128","webViewLink":"https://drive.google.com/file/d/vis_1/view","sha256Checksum":"abc123"}]}""",
+                ),
+        )
+        val list = client.listVisibleBackups("tok_vis", folderId = "folder_1")
+        val req = server.takeRequest()
+        assertTrue(req.path!!.contains("spaces=drive"))
+        assertEquals(1, list.size)
+        assertEquals("vis_1", list.first().id)
+        assertEquals("abc123", list.first().sha256Checksum)
+        assertEquals(DriveBackupStorageLocation.VISIBLE_DRIVE_FOLDER, list.first().storageLocation)
+
+        server.enqueue(MockResponse().setResponseCode(403).setBody("{}"))
+        assertThrows(DriveInsufficientScopeException::class.java) {
+            client.listVisibleBackups("tok_legacy_only")
+        }
+    }
+
+    @Test
+    fun verifyRemoteBackupReturnsMetadataOrNullWhenMissingOrTrashed() {
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody(
+                    """{"id":"vis_1","name":"Aurelis-Recovery.aurelisbackup","modifiedTime":"2026-12-17T06:10:00Z","size":"304128","webViewLink":"https://drive.google.com/file/d/vis_1/view","sha256Checksum":"abc123","trashed":false}""",
+                ),
+        )
+        val ok = client.verifyRemoteBackup("tok_v", "vis_1")
+        assertEquals("vis_1", ok?.id)
+        assertEquals("abc123", ok?.sha256Checksum)
+
+        server.enqueue(
+            MockResponse()
+                .setResponseCode(200)
+                .setBody("""{"id":"vis_1","name":"Aurelis-Recovery.aurelisbackup","trashed":true}"""),
+        )
+        assertNull(client.verifyRemoteBackup("tok_v", "vis_1"))
+
+        server.enqueue(MockResponse().setResponseCode(404).setBody("{}"))
+        assertNull(client.verifyRemoteBackup("tok_v", "vis_missing"))
     }
 
     @Test
