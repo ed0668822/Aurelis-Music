@@ -9,6 +9,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
+import com.music.aurelis.BuildConfig
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.IntelligenceReports
 import com.music.aurelis.intelligence.model.ApprovedRankingStore
@@ -43,6 +44,8 @@ internal object AndroidPresence {
     private const val INSTALL_HEADER = "X-Aurelis-Installation"
     private const val ACCOUNT_HEADER = "X-Aurelis-Signed-In"
     private const val ACCOUNT_IN_HEADER = "X-Aurelis-Account-IN"
+    private const val VERSION_HEADER = "X-Aurelis-Version"
+    private const val BUILD_HEADER = "X-Aurelis-Build"
     private const val PING_INTERVAL_MS = 90_000L
     private const val PONG_TIMEOUT_MS = 20_000L
     private const val INITIAL_RETRY_MS = 5_000L
@@ -172,10 +175,14 @@ internal object AndroidPresence {
         val opened = CompletableDeferred<Unit>()
         val disconnected = CompletableDeferred<Long>()
         val pong = Channel<Unit>(Channel.CONFLATED)
+        val appVersion = BuildConfig.VERSION_NAME.trim().takeIf { it.isNotEmpty() && it.length <= 32 }
+        val appBuild = BuildConfig.VERSION_CODE.takeIf { it > 0 }?.toString()
         val socket = client.newWebSocket(
             Request.Builder().url(ENDPOINT).header(SESSION_HEADER, id).apply {
                 if (installation != null) {
                     header(INSTALL_HEADER, installation)
+                    appVersion?.let { header(VERSION_HEADER, it) }
+                    appBuild?.let { header(BUILD_HEADER, it) }
                     if (candidate.signedIn) header(ACCOUNT_HEADER, "1")
                     candidate.accountIn?.let { header(ACCOUNT_IN_HEADER, it) }
                 }
