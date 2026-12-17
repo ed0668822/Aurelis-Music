@@ -54,6 +54,10 @@ data class GoogleDriveAuthState(
     val remoteContainerDetected: Boolean = false,
     val remoteModifiedTime: String? = null,
     val remoteSizeBytes: Long = 0L,
+    val remoteWebViewLink: String? = null,
+    val remoteSha256: String? = null,
+    val remoteStorageLocation: DriveBackupStorageLocation = DriveBackupStorageLocation.VISIBLE_DRIVE_FOLDER,
+    val preferVisibleDriveFolder: Boolean = true,
     val lastSyncAt: String? = null,
     val lastSyncMonths: Int? = null,
     val accountEmail: String? = null,
@@ -77,7 +81,8 @@ data class GoogleDriveAuthState(
 
 /**
  * Dedicated OAuth 2.0 Authorization Code + PKCE S256 manager for Google Drive
- * encrypted backups ("Aurelis Recovery"), scoped strictly to `drive.appdata`.
+ * encrypted backups ("Aurelis Recovery"), scoped strictly to non-restricted
+ * `drive.file` (visible `Aurelis Backups` folder) + `drive.appdata` (legacy migration).
  *
  * Completely independent of YouTube Music WebView cookies. Tokens and the
  * optional vault passphrase live exclusively in Android Keystore-backed
@@ -87,7 +92,9 @@ data class GoogleDriveAuthState(
 object GoogleDriveAuthManager {
 
     const val SECURE_PREFS_NAME = "aurelis_gdrive_oauth_secure"
+    const val DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file"
     const val DRIVE_APPDATA_SCOPE = "https://www.googleapis.com/auth/drive.appdata"
+    const val DRIVE_COMBINED_SCOPES = "$DRIVE_FILE_SCOPE $DRIVE_APPDATA_SCOPE"
 
     private const val AUTHORIZE_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth"
     private const val TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token"
@@ -117,6 +124,11 @@ object GoogleDriveAuthManager {
     private const val KEY_LAST_SYNC_FILE_ID = "last_sync_file_id"
     private const val KEY_REMOTE_MODIFIED_TIME = "remote_modified_time"
     private const val KEY_REMOTE_SIZE_BYTES = "remote_size_bytes"
+    private const val KEY_REMOTE_WEB_VIEW_LINK = "remote_web_view_link"
+    private const val KEY_REMOTE_SHA256 = "remote_sha256"
+    private const val KEY_REMOTE_STORAGE_LOCATION = "remote_storage_location"
+    private const val KEY_VISIBLE_FOLDER_ID = "visible_folder_id"
+    private const val KEY_PREFER_VISIBLE_FOLDER = "prefer_visible_folder"
     private const val KEY_ACCOUNT_EMAIL = "account_email"
     private const val KEY_ACCOUNT_DISPLAY_NAME = "account_display_name"
     private const val KEY_QUOTA_LIMIT_BYTES = "quota_limit_bytes"
@@ -189,7 +201,7 @@ object GoogleDriveAuthManager {
             .appendQueryParameter("response_type", "code")
             .appendQueryParameter("client_id", clientId)
             .appendQueryParameter("redirect_uri", redirectUri(context))
-            .appendQueryParameter("scope", DRIVE_APPDATA_SCOPE)
+            .appendQueryParameter("scope", DRIVE_COMBINED_SCOPES)
             .appendQueryParameter("state", oauthState)
             .appendQueryParameter("code_challenge", challenge)
             .appendQueryParameter("code_challenge_method", "S256")
@@ -361,6 +373,30 @@ object GoogleDriveAuthManager {
         publishFromPrefs(isConfigured(), prefs)
     }
 
+    fun setPreferVisibleDriveFolder(context: Context, preferVisible: Boolean) {
+        val prefs = EncryptedPrefs.openStrict(context, SECURE_PREFS_NAME) ?: return
+        prefs.edit().putBoolean(KEY_PREFER_VISIBLE_FOLDER, preferVisible).commit()
+        publishFromPrefs(isConfigured(), prefs)
+    }
+
+    fun preferVisibleDriveFolder(context: Context): Boolean =
+        EncryptedPrefs.openStrict(context, SECURE_PREFS_NAME)
+            ?.getBoolean(KEY_PREFER_VISIBLE_FOLDER, true)
+            ?: true
+
+    fun lastKnownVisibleFolderId(context: Context): String? =
+        EncryptedPrefs.openStrict(context, SECURE_PREFS_NAME)
+            ?.getString(KEY_VISIBLE_FOLDER_ID, null)
+            ?.takeIf { it.isNotBlank() }
+
+    fun recordVisibleFolderId(context: Context, folderId: String?) {
+        val prefs = EncryptedPrefs.openStrict(context, SECURE_PREFS_NAME) ?: return
+        prefs.edit().apply {
+            if (folderId.isNullOrBlank()) remove(KEY_VISIBLE_FOLDER_ID)
+            else putString(KEY_VISIBLE_FOLDER_ID, folderId)
+        }.commit()
+    }
+
     fun updateBackupScope(context: Context, scopeConfig: BackupScope) {
         val prefs = EncryptedPrefs.openStrict(context, SECURE_PREFS_NAME) ?: return
         prefs.edit()
@@ -425,10 +461,22 @@ object GoogleDriveAuthManager {
                 remove(KEY_LAST_SYNC_FILE_ID)
                 remove(KEY_REMOTE_MODIFIED_TIME)
                 remove(KEY_REMOTE_SIZE_BYTES)
+                remove(KEY_REMOTE_WEB_VIEW_LINK)
+                remove(KEY_REMOTE_SHA256)
+                remove(KEY_REMOTE_STORAGE_LOCATION)
             } else {
                 putString(KEY_LAST_SYNC_FILE_ID, metadata.id)
                 if (metadata.modifiedTime != null) putString(KEY_REMOTE_MODIFIED_TIME, metadata.modifiedTime)
                 putLong(KEY_REMOTE_SIZE_BYTES, metadata.sizeBytes)
+                if (!metadata.webViewLink.isNullOrBlank()) {
+                    putString(KEY_REMOTE_WEB_VIEW_LINK, metadata.webViewLink)
+                } else {
+                    remove(KEY_REMOTE_WEB_VIEW_LINK)
+                }
+                if (!metadata.sha256Checksum.isNullOrBlank()) {
+                    putString(KEY_REMOTE_SHA256, metadata.sha256Checksum)
+                }
+                putString(KEY_REMOTE_STORAGE_LOCATION, metadata.storageLocation.storageValue)
             }
         }.commit()
         publishFromPrefs(isConfigured(), prefs)
@@ -440,6 +488,9 @@ object GoogleDriveAuthManager {
         months: Int,
         fileId: String?,
         sizeBytes: Long = 0L,
+        webViewLink: String? = null,
+        sha256Hex: String? = null,
+        storageLocation: DriveBackupStorageLocation = DriveBackupStorageLocation.VISIBLE_DRIVE_FOLDER,
     ) {
         val prefs = EncryptedPrefs.openStrict(context, SECURE_PREFS_NAME) ?: return
         prefs.edit().apply {
@@ -448,6 +499,13 @@ object GoogleDriveAuthManager {
             if (!fileId.isNullOrBlank()) putString(KEY_LAST_SYNC_FILE_ID, fileId)
             putString(KEY_REMOTE_MODIFIED_TIME, exportedAt)
             if (sizeBytes > 0L) putLong(KEY_REMOTE_SIZE_BYTES, sizeBytes)
+            if (!webViewLink.isNullOrBlank()) {
+                putString(KEY_REMOTE_WEB_VIEW_LINK, webViewLink)
+            } else if (storageLocation == DriveBackupStorageLocation.HIDDEN_APP_DATA) {
+                remove(KEY_REMOTE_WEB_VIEW_LINK)
+            }
+            if (!sha256Hex.isNullOrBlank()) putString(KEY_REMOTE_SHA256, sha256Hex)
+            putString(KEY_REMOTE_STORAGE_LOCATION, storageLocation.storageValue)
         }.commit()
         publishFromPrefs(isConfigured(), prefs)
     }
@@ -460,6 +518,9 @@ object GoogleDriveAuthManager {
             .remove(KEY_LAST_SYNC_FILE_ID)
             .remove(KEY_REMOTE_MODIFIED_TIME)
             .remove(KEY_REMOTE_SIZE_BYTES)
+            .remove(KEY_REMOTE_WEB_VIEW_LINK)
+            .remove(KEY_REMOTE_SHA256)
+            .remove(KEY_REMOTE_STORAGE_LOCATION)
             .commit()
         publishFromPrefs(isConfigured(), prefs)
     }
@@ -497,6 +558,10 @@ object GoogleDriveAuthManager {
                 .remove(KEY_LAST_SYNC_FILE_ID)
                 .remove(KEY_REMOTE_MODIFIED_TIME)
                 .remove(KEY_REMOTE_SIZE_BYTES)
+                .remove(KEY_REMOTE_WEB_VIEW_LINK)
+                .remove(KEY_REMOTE_SHA256)
+                .remove(KEY_REMOTE_STORAGE_LOCATION)
+                .remove(KEY_VISIBLE_FOLDER_ID)
                 .remove(KEY_ACCOUNT_EMAIL)
                 .remove(KEY_ACCOUNT_DISPLAY_NAME)
                 .remove(KEY_QUOTA_LIMIT_BYTES)
@@ -615,6 +680,12 @@ object GoogleDriveAuthManager {
             remoteContainerDetected = remoteFileId != null,
             remoteModifiedTime = prefs.getString(KEY_REMOTE_MODIFIED_TIME, null),
             remoteSizeBytes = prefs.getLong(KEY_REMOTE_SIZE_BYTES, 0L),
+            remoteWebViewLink = prefs.getString(KEY_REMOTE_WEB_VIEW_LINK, null)?.takeIf { it.isNotBlank() },
+            remoteSha256 = prefs.getString(KEY_REMOTE_SHA256, null)?.takeIf { it.isNotBlank() },
+            remoteStorageLocation = DriveBackupStorageLocation.fromStorage(
+                prefs.getString(KEY_REMOTE_STORAGE_LOCATION, null),
+            ),
+            preferVisibleDriveFolder = prefs.getBoolean(KEY_PREFER_VISIBLE_FOLDER, true),
             lastSyncAt = prefs.getString(KEY_LAST_SYNC_AT, null),
             lastSyncMonths = months,
             accountEmail = prefs.getString(KEY_ACCOUNT_EMAIL, null)?.takeIf { it.isNotBlank() },

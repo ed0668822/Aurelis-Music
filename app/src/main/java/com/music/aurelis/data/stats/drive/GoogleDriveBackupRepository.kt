@@ -16,6 +16,8 @@ data class DriveSyncResult(
     val exportedAt: String,
     val sha256Hex: String,
     val sizeBytes: Long = 0L,
+    val webViewLink: String? = null,
+    val storageLocation: DriveBackupStorageLocation = DriveBackupStorageLocation.VISIBLE_DRIVE_FOLDER,
 )
 
 data class DriveRestorePreview(
@@ -24,10 +26,10 @@ data class DriveRestorePreview(
 )
 
 /**
- * Coordinates E2E encrypted "Aurelis Recovery" container creation, single-file
- * Google Drive `appDataFolder` auto-detection & in-place updates, Drive storage
- * quota inspection, zero-metadata uploads, token refresh retry, and periodic
- * WorkManager sync.
+ * Coordinates E2E encrypted "Aurelis Recovery" container creation, visible
+ * `Mi unidad / Aurelis Backups` (`drive.file`) uploads with automatic fallback
+ * to legacy `appDataFolder`, live SHA-256 verification, Drive storage quota
+ * inspection, zero-metadata uploads, token refresh retry, and periodic WorkManager sync.
  */
 object GoogleDriveBackupRepository {
 
@@ -49,15 +51,15 @@ object GoogleDriveBackupRepository {
         }
 
     /**
-     * Checks Google Drive `appDataFolder` for an existing Aurelis Recovery
-     * container without decrypting it, updating [GoogleDriveAuthManager.state]
-     * and refreshing Drive storage quota best-effort.
+     * Checks Google Drive (visible `Aurelis Backups` folder first, then legacy
+     * `appDataFolder`) for an existing Aurelis Recovery container without decrypting it,
+     * updating [GoogleDriveAuthManager.state] and refreshing Drive storage quota best-effort.
      */
     suspend fun probeRemoteContainer(context: Context): Result<DriveBackupMetadata?> =
         withContext(Dispatchers.IO) {
             runCatching {
                 val found = withAuthorizedRetry(context) { token ->
-                    val container = client.findRecoveryContainer(client.listBackups(token))
+                    val container = findLatestContainerAcrossSpaces(context, token)
                     runCatching {
                         val quota = client.fetchStorageQuota(token)
                         GoogleDriveAuthManager.recordDriveStorageQuota(context, quota)
@@ -66,6 +68,31 @@ object GoogleDriveBackupRepository {
                 }
                 GoogleDriveAuthManager.recordRemoteContainer(context, found)
                 found
+            }.onFailure { if (it is CancellationException) throw it }
+        }
+
+    /**
+     * Verifies live existence, size, `webViewLink`, and `sha256Checksum` of the
+     * active remote Aurelis Recovery container in Google Drive.
+     */
+    suspend fun verifyRemoteBackup(context: Context): Result<DriveBackupMetadata?> =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val verified = withAuthorizedRetry(context) { token ->
+                    val knownId = GoogleDriveAuthManager.lastKnownFileId(context)
+                    val direct = knownId?.let { id ->
+                        runCatching {
+                            client.verifyRemoteBackup(
+                                accessToken = token,
+                                fileId = id,
+                                defaultLocation = GoogleDriveAuthManager.state.value.remoteStorageLocation,
+                            )
+                        }.getOrNull()
+                    }
+                    direct ?: findLatestContainerAcrossSpaces(context, token)
+                }
+                GoogleDriveAuthManager.recordRemoteContainer(context, verified)
+                verified
             }.onFailure { if (it is CancellationException) throw it }
         }
 
@@ -83,35 +110,43 @@ object GoogleDriveBackupRepository {
                     "container" to "aurelis_recovery",
                     "format" to "AURLBAK1",
                 )
+                val preferVisible = GoogleDriveAuthManager.preferVisibleDriveFolder(context)
                 val uploaded = withAuthorizedRetry(context) { token ->
-                    val existingId = GoogleDriveAuthManager.lastKnownFileId(context)
-                        ?: client.findRecoveryContainer(client.listBackups(token))?.id
-                    val result = client.uploadBackup(
-                        accessToken = token,
-                        fileName = GoogleDriveBackupClient.DEFAULT_BACKUP_FILENAME,
-                        encryptedBytes = payload.bytes,
-                        appProperties = opaqueProps,
-                        existingFileId = existingId,
-                    )
+                    val result = if (preferVisible) {
+                        try {
+                            uploadToVisibleFolder(context, token, payload.bytes, opaqueProps)
+                        } catch (_: DriveInsufficientScopeException) {
+                            // Seamless fallback for tokens granted before drive.file scope was added.
+                            uploadToHiddenAppData(context, token, payload.bytes, opaqueProps)
+                        }
+                    } else {
+                        uploadToHiddenAppData(context, token, payload.bytes, opaqueProps)
+                    }
                     runCatching {
                         val quota = client.fetchStorageQuota(token)
                         GoogleDriveAuthManager.recordDriveStorageQuota(context, quota)
                     }
                     result
                 }
+                val resolvedSha256 = uploaded.sha256Checksum ?: payload.sha256Hex
                 GoogleDriveAuthManager.recordSyncMetadata(
                     context = context,
                     exportedAt = payload.exportedAt,
                     months = payload.months,
                     fileId = uploaded.id,
                     sizeBytes = payload.bytes.size.toLong(),
+                    webViewLink = uploaded.webViewLink,
+                    sha256Hex = resolvedSha256,
+                    storageLocation = uploaded.storageLocation,
                 )
                 DriveSyncResult(
                     fileId = uploaded.id,
                     months = payload.months,
                     exportedAt = payload.exportedAt,
-                    sha256Hex = payload.sha256Hex,
+                    sha256Hex = resolvedSha256,
                     sizeBytes = payload.bytes.size.toLong(),
+                    webViewLink = uploaded.webViewLink,
+                    storageLocation = uploaded.storageLocation,
                 )
             }.onFailure { if (it is CancellationException) throw it }
         }
@@ -120,7 +155,7 @@ object GoogleDriveBackupRepository {
         withContext(Dispatchers.IO) {
             runCatching {
                 val (metadata, bytes) = withAuthorizedRetry(context) { token ->
-                    val latest = client.findRecoveryContainer(client.listBackups(token))
+                    val latest = findLatestContainerAcrossSpaces(context, token)
                         ?: throw IOException("No encrypted Aurelis Recovery backup found in Google Drive")
                     latest to client.downloadBackup(token, latest.id)
                 }
@@ -131,17 +166,24 @@ object GoogleDriveBackupRepository {
         }
 
     /**
-     * Deletes the encrypted Aurelis Recovery container from Google Drive while
-     * leaving all local device data intact.
+     * Deletes the encrypted Aurelis Recovery container(s) from Google Drive (both
+     * visible `Aurelis Backups` folder and legacy `appDataFolder`) while leaving
+     * all local device data intact.
      */
     suspend fun deleteRemoteBackup(context: Context): Result<Unit> =
         withContext(Dispatchers.IO) {
             runCatching {
                 withAuthorizedRetry(context) { token ->
-                    val backups = client.listBackups(token)
+                    val visibleBackups = runCatching {
+                        val folderId = GoogleDriveAuthManager.lastKnownVisibleFolderId(context)
+                        client.listVisibleBackups(token, folderId)
+                    }.getOrDefault(emptyList())
+                    val legacyBackups = runCatching {
+                        client.listBackups(token)
+                    }.getOrDefault(emptyList())
                     val targetIds = buildSet {
                         GoogleDriveAuthManager.lastKnownFileId(context)?.let(::add)
-                        backups.filter {
+                        (visibleBackups + legacyBackups).filter {
                             it.name == GoogleDriveBackupClient.DEFAULT_BACKUP_FILENAME ||
                                 it.name == GoogleDriveBackupClient.LEGACY_BACKUP_FILENAME
                         }.forEach { add(it.id) }
@@ -187,6 +229,62 @@ object GoogleDriveBackupRepository {
     fun disableAutoSync(context: Context) {
         GoogleDriveAuthManager.clearAutoSyncPassphrase(context)
         GoogleDriveBackupWorker.cancel(context)
+    }
+
+    private fun findLatestContainerAcrossSpaces(context: Context, token: String): DriveBackupMetadata? {
+        val visible = runCatching {
+            val cachedFolderId = GoogleDriveAuthManager.lastKnownVisibleFolderId(context)
+            val inFolder = if (!cachedFolderId.isNullOrBlank()) {
+                client.listVisibleBackups(token, cachedFolderId)
+            } else {
+                emptyList()
+            }
+            client.findRecoveryContainer(inFolder)
+                ?: client.findRecoveryContainer(client.listVisibleBackups(token, folderId = null))
+        }.getOrNull()
+        if (visible != null) return visible
+
+        return runCatching {
+            client.findRecoveryContainer(client.listBackups(token))
+        }.getOrNull()
+    }
+
+    private fun uploadToVisibleFolder(
+        context: Context,
+        token: String,
+        encryptedBytes: ByteArray,
+        opaqueProps: Map<String, String>,
+    ): DriveBackupMetadata {
+        val folderId = client.ensureVisibleBackupFolder(token)
+        GoogleDriveAuthManager.recordVisibleFolderId(context, folderId)
+        val existingVisibleId = client.findRecoveryContainer(client.listVisibleBackups(token, folderId))?.id
+        return client.uploadBackup(
+            accessToken = token,
+            fileName = GoogleDriveBackupClient.DEFAULT_BACKUP_FILENAME,
+            encryptedBytes = encryptedBytes,
+            appProperties = opaqueProps,
+            existingFileId = existingVisibleId,
+            parentFolderId = folderId,
+        )
+    }
+
+    private fun uploadToHiddenAppData(
+        context: Context,
+        token: String,
+        encryptedBytes: ByteArray,
+        opaqueProps: Map<String, String>,
+    ): DriveBackupMetadata {
+        val existingLegacyId = client.findRecoveryContainer(client.listBackups(token))?.id
+            ?: GoogleDriveAuthManager.lastKnownFileId(context)
+                ?.takeIf { GoogleDriveAuthManager.state.value.remoteStorageLocation == DriveBackupStorageLocation.HIDDEN_APP_DATA }
+        return client.uploadBackup(
+            accessToken = token,
+            fileName = GoogleDriveBackupClient.DEFAULT_BACKUP_FILENAME,
+            encryptedBytes = encryptedBytes,
+            appProperties = opaqueProps,
+            existingFileId = existingLegacyId,
+            parentFolderId = null,
+        )
     }
 
     private suspend fun <T> withAuthorizedRetry(context: Context, block: (String) -> T): T {
