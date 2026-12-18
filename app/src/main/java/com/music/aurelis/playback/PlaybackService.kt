@@ -5656,7 +5656,7 @@ class PlaybackService : MediaLibraryService() {
             val smoothLandedAt = trySmoothQualityCrossfade(
                 activePlayer = player,
                 mediaId = mediaId,
-                sourceUri = now.uri,
+                sourceUri = Uri.parse(now.uri),
                 upgradedItem = upgradedItem,
             )
             if (smoothLandedAt != null) {
