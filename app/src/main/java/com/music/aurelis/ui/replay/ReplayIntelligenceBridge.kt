@@ -87,14 +87,17 @@ internal object ReplayIntelligenceBridge {
         val styleBlend = styleNames.joinToString(" & ").ifBlank {
             context.getString(R.string.replay_ai_default_sound)
         }
-        val bpm = taste?.meanBpm
+        val bpm: Int? = taste?.meanBpm
         val narrative = when {
-            peakText != null && bpm != null -> context.getString(
-                R.string.replay_ai_narrative_peak_bpm,
-                peakText,
-                styleBlend,
-                bpm,
-            )
+            peakText != null && bpm != null -> {
+                val bpmInt: Int = bpm
+                context.getString(
+                    R.string.replay_ai_narrative_peak_bpm,
+                    peakText,
+                    styleBlend,
+                    bpmInt,
+                )
+            }
             peakText != null -> context.getString(
                 R.string.replay_ai_narrative_peak,
                 peakText,
@@ -105,11 +108,14 @@ internal object ReplayIntelligenceBridge {
 
         val acousticCount = taste?.acousticTracks ?: 0
         val aiStatusLine = when {
-            bpm != null && acousticCount > 0 -> context.getString(
-                R.string.replay_ai_telemetry_bpm,
-                bpm,
-                acousticCount,
-            )
+            bpm != null && acousticCount > 0 -> {
+                val bpmInt: Int = bpm
+                context.getString(
+                    R.string.replay_ai_telemetry_bpm,
+                    bpmInt,
+                    acousticCount,
+                )
+            }
             acousticCount > 0 -> context.getString(R.string.replay_ai_telemetry_tracks, acousticCount)
             brain?.enabled == true -> context.getString(R.string.replay_ai_telemetry_active)
             else -> context.getString(R.string.replay_ai_telemetry_local)
