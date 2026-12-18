@@ -128,4 +128,45 @@ class AutoMixStartProbeTest {
         assertFalse(appliedLowConf)
         assertEquals(blend, unchangedLowConf)
     }
+
+    @Test fun preRollBacksUpCueSoMutedWarmupLandsOnBeat() {
+        val preRoll = computeAutoMixPreRoll(
+            cueTimeMs = 10_000L,
+            desiredLeadOutMs = 400L,
+            mediaRatio = 1.0,
+            preserveGridAlignment = true,
+        )
+        assertEquals(9_600L, preRoll.seekPositionMs)
+        assertEquals(400L, preRoll.leadOutMs)
+
+        val stretched = computeAutoMixPreRoll(
+            cueTimeMs = 10_000L,
+            desiredLeadOutMs = 400L,
+            mediaRatio = 1.05,
+            preserveGridAlignment = true,
+        )
+        assertEquals(9_580L, stretched.seekPositionMs)
+        assertEquals(400L, stretched.leadOutMs)
+    }
+
+    @Test fun preRollCapsZeroCueLeadToStayWithinAlignmentTolerance() {
+        val zeroCue = computeAutoMixPreRoll(
+            cueTimeMs = 0L,
+            desiredLeadOutMs = 400L,
+            mediaRatio = 1.0,
+            preserveGridAlignment = true,
+            zeroCueLeadOutMs = 60L,
+        )
+        assertEquals(0L, zeroCue.seekPositionMs)
+        assertEquals(60L, zeroCue.leadOutMs)
+
+        val filterMix = computeAutoMixPreRoll(
+            cueTimeMs = 0L,
+            desiredLeadOutMs = 600L,
+            mediaRatio = 1.0,
+            preserveGridAlignment = false,
+        )
+        assertEquals(0L, filterMix.seekPositionMs)
+        assertEquals(600L, filterMix.leadOutMs)
+    }
 }
