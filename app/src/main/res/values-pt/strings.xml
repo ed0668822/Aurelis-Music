@@ -2497,7 +2497,7 @@
     <string name="customize_home_subtitle">Mostrar, ocultar e reordenar secções</string>
     <string name="haptic_feedback">Feedback tátil</string>
     <string name="haptic_feedback_subtitle">Vibra nos controles e quando a reprodução pausa, retoma ou muda de faixa, neste telefone e num relógio emparelhado.</string>
-    <string name="hide_home_chips">Hide Category Chips</string>
+    <string name="hide_home_chips">Ocultar chips de categoria</string>
     <string name="hide_player_handle">Ocultar alça do player</string>
     <string name="hide_player_handle_subtitle">Remove o traço no topo do player principal</string>
     <string name="karaoke_enable">Ativar</string>

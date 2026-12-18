@@ -2520,7 +2520,7 @@
     <string name="customize_home_subtitle">הצגה, הסתרה וסידור מחדש של מדורים</string>
     <string name="haptic_feedback">משוב הפטי</string>
     <string name="haptic_feedback_subtitle">רוטט בעת שימוש בפקדים וכאשר ההפעלה מושהית, ממשיכה או מחליפה רצועה, בטלפון הזה ובשעון מותאם.</string>
-    <string name="hide_home_chips">Hide Category Chips</string>
+    <string name="hide_home_chips">הסתרת תגיות קטגוריה</string>
     <string name="hide_player_handle">הסתרת ידית הנגן</string>
     <string name="hide_player_handle_subtitle">מסיר את הקו בראש הנגן הראשי</string>
     <string name="karaoke_enable">הפעלה</string>

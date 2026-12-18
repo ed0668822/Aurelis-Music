@@ -2492,7 +2492,7 @@
     <string name="customize_home_subtitle">सेक्शन दिखाएँ, छिपाएँ और क्रम बदलें</string>
     <string name="haptic_feedback">हैप्टिक फ़ीडबैक</string>
     <string name="haptic_feedback_subtitle">नियंत्रणों पर और प्लेबैक रुकने, फिर शुरू होने या ट्रैक बदलने पर इस फ़ोन और जुड़ी घड़ी पर कंपन होता है।</string>
-    <string name="hide_home_chips">Hide Category Chips</string>
+    <string name="hide_home_chips">श्रेणी चिप्स छिपाएँ</string>
     <string name="hide_player_handle">प्लेयर हैंडल छिपाएं</string>
     <string name="hide_player_handle_subtitle">मुख्य प्लेयर के ऊपर की पट्टी हटा देता है</string>
     <string name="karaoke_enable">चालू करें</string>

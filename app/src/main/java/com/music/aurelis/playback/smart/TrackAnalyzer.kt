@@ -1095,8 +1095,8 @@ class TrackAnalyzer internal constructor(
                             val baseCurve = currentSnapshot?.energyCurve.orEmpty()
                             val started = SystemClock.elapsedRealtimeNanos()
                             var reason = ApprovedAcousticModel.FallbackReason.SOURCE_UNAVAILABLE
-                            val decodedPair = source?.use { handle ->
-                                val out = AurelisUnifiedIntelligence.analyzeAcousticDetailed(
+                            val detailed = source?.use { handle ->
+                                AurelisUnifiedIntelligence.analyzeAcousticDetailed(
                                     context = context,
                                     openSource = handle.open,
                                     abort = ::abort,
@@ -1104,14 +1104,7 @@ class TrackAnalyzer internal constructor(
                                     durationSeconds = baseDuration,
                                     energyCurve = baseCurve,
                                 ) { cause -> reason = cause }.value
-                                val pitchWin = if (out != null && out.vector.isNotEmpty() && !abort()) {
-                                    handle.open()?.use { ds -> Aui2AudioPcmBridge.decodeForBasicPitch(ds, abort = ::abort) }
-                                        ?: FloatArray(0)
-                                } else FloatArray(0)
-                                out to pitchWin
                             }
-                            val detailed = decodedPair?.first
-                            val pitchWindow = decodedPair?.second ?: FloatArray(0)
                             val elapsedMs = (SystemClock.elapsedRealtimeNanos() - started) / 1_000_000.0
                             if (detailed != null && detailed.vector.isNotEmpty() && !abort() && matches()) {
                                 synchronized(store) {

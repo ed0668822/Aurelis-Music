@@ -2526,7 +2526,7 @@
     <string name="customize_home_subtitle">Показывать, скрывать и менять порядок разделов</string>
     <string name="haptic_feedback">Тактильная отдача</string>
     <string name="haptic_feedback_subtitle">Вибрация при использовании элементов управления и при паузе, возобновлении или смене трека — на этом телефоне и подключённых часах.</string>
-    <string name="hide_home_chips">Hide Category Chips</string>
+    <string name="hide_home_chips">Скрыть чипы категорий</string>
     <string name="hide_player_handle">Скрыть ручку плеера</string>
     <string name="hide_player_handle_subtitle">Убирает полоску вверху главного плеера</string>
     <string name="karaoke_enable">Включить</string>

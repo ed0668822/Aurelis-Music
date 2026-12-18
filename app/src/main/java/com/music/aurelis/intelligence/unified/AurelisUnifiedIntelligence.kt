@@ -787,9 +787,8 @@ internal object AurelisUnifiedIntelligence {
         )
     }
 
-    /** Releases native ONNX/LiteRT allocators across AUI 2.0, approved, and student runtimes when idle. */
+    /** Releases native ONNX allocators across approved and student runtimes when idle. */
     fun releaseIdle() {
-        scheduler.evictHeavySession(AurelisUnifiedIntelligenceScheduler.HeavySessionKind.FUNCTION_GEMMA)
         ApprovedAcousticModel.releaseIdle()
         UnifiedStudentRuntime.releaseIdle()
     }

@@ -2468,7 +2468,7 @@
     <string name="customize_home_subtitle">Tampilkan, sembunyikan, dan atur ulang bagian</string>
     <string name="haptic_feedback">Umpan balik haptik</string>
     <string name="haptic_feedback_subtitle">Bergetar pada kontrol dan saat pemutaran dijeda, dilanjutkan, atau berganti lagu, di ponsel ini dan jam tangan yang terhubung.</string>
-    <string name="hide_home_chips">Hide Category Chips</string>
+    <string name="hide_home_chips">Sembunyikan chip kategori</string>
     <string name="hide_player_handle">Sembunyikan pegangan pemutar</string>
     <string name="hide_player_handle_subtitle">Menghapus garis di bagian atas pemutar utama</string>
     <string name="karaoke_enable">Aktifkan</string>

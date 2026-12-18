@@ -2408,7 +2408,7 @@
     <string name="customize_home_subtitle">Hiện, ẩn và sắp xếp lại các mục</string>
     <string name="haptic_feedback">Phản hồi xúc giác</string>
     <string name="haptic_feedback_subtitle">Rung khi dùng các nút điều khiển và khi phát lại tạm dừng, tiếp tục hoặc chuyển bài, trên điện thoại này và đồng hồ đã ghép nối.</string>
-    <string name="hide_home_chips">Hide Category Chips</string>
+    <string name="hide_home_chips">Ẩn thẻ danh mục</string>
     <string name="hide_player_handle">Ẩn tay kéo trình phát</string>
     <string name="hide_player_handle_subtitle">Bỏ gạch ở đầu trình phát chính</string>
     <string name="karaoke_enable">Bật</string>

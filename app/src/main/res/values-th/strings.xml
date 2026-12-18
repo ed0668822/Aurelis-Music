@@ -2474,7 +2474,7 @@
     <string name="customize_home_subtitle">แสดง ซ่อน และจัดลำดับส่วนใหม่</string>
     <string name="haptic_feedback">การตอบสนองแบบสั่น</string>
     <string name="haptic_feedback_subtitle">สั่นเมื่อใช้ตัวควบคุมและเมื่อการเล่นหยุดชั่วคราว เล่นต่อ หรือเปลี่ยนเพลง บนโทรศัพท์เครื่องนี้และนาฬิกาที่เชื่อมต่อ</string>
-    <string name="hide_home_chips">Hide Category Chips</string>
+    <string name="hide_home_chips">ซ่อนชิปหมวดหมู่</string>
     <string name="hide_player_handle">ซ่อนแถบจับของเครื่องเล่น</string>
     <string name="hide_player_handle_subtitle">เอาขีดด้านบนของเครื่องเล่นหลักออก</string>
     <string name="karaoke_enable">เปิด</string>

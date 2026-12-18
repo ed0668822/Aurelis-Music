@@ -3,9 +3,11 @@
 package com.music.aurelis.ui.screens
 
 import android.os.SystemClock
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -1105,6 +1107,7 @@ private fun CompactMixesReplaySection(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CompactSpeedDialSection(
     title: String,
@@ -1141,7 +1144,10 @@ private fun CompactSpeedDialSection(
                                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                                     shape = RoundedCornerShape(12.dp),
                                 )
-                                .clickable { onItemClick(item) },
+                                .combinedClickable(
+                                    onClick = { onItemClick(item) },
+                                    onLongClick = { onItemLongPress(item) },
+                                ),
                         ) {
                             AsyncImage(
                                 model = item.thumbnailUrl?.artworkAt(CARD_ART_PX),

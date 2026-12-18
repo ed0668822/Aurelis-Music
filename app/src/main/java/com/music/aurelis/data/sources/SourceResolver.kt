@@ -1259,7 +1259,7 @@ object SourceResolver {
                 // to the first quality. This adds at most 15ms and keeps the
                 // slow-source cancellation behavior unchanged.
                 if (best != null) {
-                    val currentStream = best!!.second
+                    val currentStream = best.second
                     val currentQuality = AurelisUnifiedIntelligence.observedQualityKbps(
                         isDolbyAtmos = currentStream.format.isDolbyAtmos,
                         isLossless = currentStream.format.isLossless,
@@ -1268,20 +1268,19 @@ object SourceResolver {
                         kbps = currentStream.format.kbps,
                         codec = currentStream.format.codec,
                     )
-                    val hasBetterPotential = running.any { pending ->
-                        val candidate = sourceByDeferred[pending] ?: return@any false
-                        val routeKey = "source_" + candidate.kind.name.lowercase()
-                        (request is StreamRequest.Lossless && candidate.kind.canServeLossless) ||
-                            AurelisUnifiedIntelligence.expectedSourceQualityKbps(routeKey) > currentQuality + 32.0
-                    }
                     // Even on waitForAll upgrade searches, never stall waiting on slow
-                    // lower-tier sources (e.g. Bandcamp/SoundCloud) once an optimal stream
-                    // has arrived or no remaining source can beat what we already have.
+                    // remaining sources once an optimal stream for the request has arrived.
                     if (waitForAll) {
-                        if (isOptimalForRequest(currentStream.format, request) || !hasBetterPotential) {
+                        if (isOptimalForRequest(currentStream.format, request)) {
                             break
                         }
                     } else {
+                        val hasBetterPotential = running.any { pending ->
+                            val candidate = sourceByDeferred[pending] ?: return@any false
+                            val routeKey = "source_" + candidate.kind.name.lowercase()
+                            (request is StreamRequest.Lossless && candidate.kind.canServeLossless) ||
+                                AurelisUnifiedIntelligence.expectedSourceQualityKbps(routeKey) > currentQuality + 32.0
+                        }
                         if (running.isNotEmpty()) {
                             val graceMs = qualityGraceWindowMs(
                                 request = request,
@@ -1304,8 +1303,8 @@ object SourceResolver {
                                     val batch = listOf(nextDone) + running.filter { it !== nextDone && it.isCompleted }
                                     running -= batch.toSet()
                                     for (done in batch) consider(done)
-                                    val updated = best?.second?.format
-                                    if (updated != null && isOptimalForRequest(updated, request)) break
+                                    val updated = best.second.format
+                                    if (isOptimalForRequest(updated, request)) break
                                 }
                             }
                         }

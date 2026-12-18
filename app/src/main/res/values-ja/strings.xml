@@ -2469,7 +2469,7 @@
     <string name="customize_home_subtitle">セクションの表示・非表示・並べ替え</string>
     <string name="haptic_feedback">触覚フィードバック</string>
     <string name="haptic_feedback_subtitle">コントロールの操作時や、再生の一時停止・再開・トラック変更時に、このスマートフォンとペアリングしたウォッチで振動します。</string>
-    <string name="hide_home_chips">Hide Category Chips</string>
+    <string name="hide_home_chips">カテゴリチップを非表示</string>
     <string name="hide_player_handle">プレイヤーのハンドルを隠す</string>
     <string name="hide_player_handle_subtitle">メインプレイヤー上部のバーを削除します</string>
     <string name="karaoke_enable">オンにする</string>

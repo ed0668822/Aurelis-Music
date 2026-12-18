@@ -2546,7 +2546,7 @@
     <string name="customize_home_subtitle">Pokazuj, ukrywaj i zmieniaj kolejność sekcji</string>
     <string name="haptic_feedback">Sprzężenie haptyczne</string>
     <string name="haptic_feedback_subtitle">Wibruje podczas korzystania z elementów sterujących oraz gdy odtwarzanie zostaje wstrzymane, wznowione lub zmienia się utwór, na tym telefonie i połączonym zegarku.</string>
-    <string name="hide_home_chips">Hide Category Chips</string>
+    <string name="hide_home_chips">Ukryj chipy kategorii</string>
     <string name="hide_player_handle">Ukryj uchwyt odtwarzacza</string>
     <string name="hide_player_handle_subtitle">Usuwa kreskę u góry głównego odtwarzacza</string>
     <string name="karaoke_enable">Włącz</string>

@@ -435,8 +435,8 @@ class SettingsNavigationInstrumentedTest {
         if (bounds.width() < 40 || bounds.height() < 120) return false
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         val x = bounds.exactCenterX()
-        val fromY = bounds.top + bounds.height() * if (forward) 0.74f else 0.34f
-        val toY = bounds.top + bounds.height() * if (forward) 0.34f else 0.74f
+        val fromY = bounds.top + bounds.height() * if (forward) 0.70f else 0.38f
+        val toY = bounds.top + bounds.height() * if (forward) 0.38f else 0.70f
         val downTime = SystemClock.uptimeMillis()
         fun inject(action: Int, y: Float): Boolean {
             val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0)
@@ -700,13 +700,17 @@ class SettingsNavigationInstrumentedTest {
         if (node == null || !node.isVisibleToUser) return emptyList()
         val out = ArrayList<String>(40)
         val rect = Rect()
+        val digits = Regex("\\d+")
         fun visit(current: AccessibilityNodeInfo?) {
             if (current == null || !current.isVisibleToUser || out.size >= 40) return
             val text = current.text?.toString() ?: current.contentDescription?.toString()
             if (!text.isNullOrBlank()) {
                 current.getBoundsInScreen(rect)
                 if (!rect.isEmpty) {
-                    out += "$text@${rect.top / 16}"
+                    // Live telemetry counters (e.g. CPU % and RAM MB in V2Resources) update every
+                    // second; normalize digits so ticking stats do not masquerade as scroll motion.
+                    val stableText = digits.replace(text, "#")
+                    out += "$stableText@${rect.top / 16}"
                 }
             }
             for (index in 0 until current.childCount) {

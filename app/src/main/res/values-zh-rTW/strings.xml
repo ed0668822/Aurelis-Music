@@ -2458,7 +2458,7 @@
     <string name="customize_home_subtitle">顯示、隱藏並重新排列區段</string>
     <string name="haptic_feedback">觸覺回饋</string>
     <string name="haptic_feedback_subtitle">在使用控制項以及播放暫停、繼續或切換曲目時，在此手機和已配對的手錶上震動。</string>
-    <string name="hide_home_chips">Hide Category Chips</string>
+    <string name="hide_home_chips">隱藏分類標籤</string>
     <string name="hide_player_handle">隱藏播放器拉桿</string>
     <string name="hide_player_handle_subtitle">移除主播放器頂部的橫條</string>
     <string name="karaoke_enable">開啟</string>

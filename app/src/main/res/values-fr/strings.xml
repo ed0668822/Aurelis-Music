@@ -2493,7 +2493,7 @@
     <string name="customize_home_subtitle">Afficher, masquer et réorganiser les sections</string>
     <string name="haptic_feedback">Retour haptique</string>
     <string name="haptic_feedback_subtitle">Vibre avec les commandes et lorsque la lecture est mise en pause, reprend ou change de piste, sur ce téléphone et une montre associée.</string>
-    <string name="hide_home_chips">Hide Category Chips</string>
+    <string name="hide_home_chips">Masquer les puces de catégorie</string>
     <string name="hide_player_handle">Masquer la poignée du lecteur</string>
     <string name="hide_player_handle_subtitle">Retire le trait en haut du lecteur principal</string>
     <string name="karaoke_enable">Activer</string>

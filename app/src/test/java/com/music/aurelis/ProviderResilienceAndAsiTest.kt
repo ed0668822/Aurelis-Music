@@ -189,6 +189,16 @@ class ProviderResilienceAndAsiTest {
             450L,
             SourceResolver.qualityGraceWindowMs(
                 request = StreamRequest.Lossless,
+                currentFormat = low128,
+                currentQualityKbps = 128,
+                remainingSources = 2,
+                hasBetterPotential = true,
+            ),
+        )
+        assertEquals(
+            250L,
+            SourceResolver.qualityGraceWindowMs(
+                request = StreamRequest.Lossless,
                 currentFormat = hq320,
                 currentQualityKbps = 320,
                 remainingSources = 2,

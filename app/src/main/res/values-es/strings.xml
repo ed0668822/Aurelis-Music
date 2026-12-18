@@ -2625,7 +2625,7 @@
     <string name="customize_home_subtitle">Muestra, oculta y reordena secciones</string>
     <string name="haptic_feedback">Respuesta táctil</string>
     <string name="haptic_feedback_subtitle">Vibra al usar los controles y cuando la reproducción se pausa, se reanuda o cambia de pista, en este teléfono y en un reloj vinculado.</string>
-    <string name="hide_home_chips">Hide Category Chips</string>
+    <string name="hide_home_chips">Ocultar chips de categoría</string>
     <string name="hide_player_handle">Ocultar asa del reproductor</string>
     <string name="hide_player_handle_subtitle">Quita la barra superior del reproductor principal</string>
     <string name="karaoke_enable">Activar</string>
