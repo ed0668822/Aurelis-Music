@@ -41,7 +41,7 @@ object PlaylistSuggestions {
      */
     fun seeds(playlist: List<Song>, random: Random = Random.Default): List<Song> {
         val playable = playlist
-            .filter { it.localUri == null && !it.isPodcast && it.videoId.length == YOUTUBE_ID_LENGTH }
+            .filter { it.localUri == null && it.videoId.length == YOUTUBE_ID_LENGTH }
             .distinctBy { it.videoId }
         if (playable.isEmpty()) return emptyList()
         val newest = playable.last()
@@ -50,7 +50,7 @@ object PlaylistSuggestions {
 
     /**
      * Interleaves stations, skipping tracks already in the playlist (by ID or normalized title|artist)
-     * as well as videos and podcasts.
+     * as well as videos.
      */
     fun merge(stations: List<List<Song>>, playlist: List<Song>): List<Song> {
         val ids = playlist.mapTo(HashSet()) { it.videoId }
@@ -60,7 +60,7 @@ object PlaylistSuggestions {
         for (i in 0 until longest) {
             for (station in stations) {
                 val song = station.getOrNull(i) ?: continue
-                if (song.isVideo || song.isPodcast) continue
+                if (song.isVideo) continue
                 if (!ids.add(song.videoId) || !names.add(nameOf(song))) continue
                 out += song
                 if (out.size == MAX) return out

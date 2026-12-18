@@ -551,8 +551,8 @@ object AppSettings {
     /** Hide the YouTube Music category chips bar at the top of Home. */
     val hideHomeChips = MutableStateFlow(false)
 
-    /** Hide the Find Your Mood section on Home. */
-    val hideHomeMoods = MutableStateFlow(false)
+    /** Show the Aurelis Music brand watermark on shared lyrics cards and videos. */
+    val lyricsCardLogo = MutableStateFlow(true)
 
     /** Listener's custom order and visibility for Home's rows (standard + Aurelis IA). */
     val homeLayout = MutableStateFlow(com.music.aurelis.data.model.HomeLayout.Default)
@@ -1214,7 +1214,7 @@ object AppSettings {
         hideHomeVideos.value = prefs.getBoolean(KEY_HIDE_HOME_VIDEOS, false)
         homeSpeedDial.value = prefs.getBoolean(KEY_HOME_SPEED_DIAL, true)
         hideHomeChips.value = prefs.getBoolean(KEY_HIDE_HOME_CHIPS, false)
-        hideHomeMoods.value = prefs.getBoolean(KEY_HIDE_HOME_MOODS, false)
+        lyricsCardLogo.value = prefs.getBoolean(KEY_LYRICS_CARD_LOGO, true)
         homeLayout.value = prefs.getString(KEY_HOME_LAYOUT, null)
             ?.let { stored ->
                 runCatching {
@@ -1828,9 +1828,9 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_HIDE_HOME_CHIPS, value).apply()
     }
 
-    fun setHideHomeMoods(value: Boolean) {
-        hideHomeMoods.value = value
-        prefs.edit().putBoolean(KEY_HIDE_HOME_MOODS, value).apply()
+    fun setLyricsCardLogo(value: Boolean) {
+        lyricsCardLogo.value = value
+        prefs.edit().putBoolean(KEY_LYRICS_CARD_LOGO, value).apply()
     }
 
     fun setHomeLayout(value: com.music.aurelis.data.model.HomeLayout) {
@@ -1844,6 +1844,10 @@ object AppSettings {
             )
             prefs.edit().putString(KEY_HOME_LAYOUT, encoded).apply()
         }
+    }
+
+    fun resetHomeLayout() {
+        setHomeLayout(com.music.aurelis.data.model.HomeLayout.Default)
     }
 
     fun setIntelligenceEnabled(value: Boolean) {
@@ -2824,7 +2828,7 @@ object AppSettings {
     private const val KEY_HIDE_HOME_VIDEOS = "hide_home_videos"
     private const val KEY_HOME_SPEED_DIAL = "home_speed_dial"
     private const val KEY_HIDE_HOME_CHIPS = "hide_home_chips"
-    private const val KEY_HIDE_HOME_MOODS = "hide_home_moods"
+    private const val KEY_LYRICS_CARD_LOGO = "lyrics_card_logo"
     private const val KEY_HOME_LAYOUT = "home_layout"
     private const val KEY_INTELLIGENCE_ENABLED = "intelligence_enabled"
     private const val KEY_INTELLIGENCE_HOME = "intelligence_home"

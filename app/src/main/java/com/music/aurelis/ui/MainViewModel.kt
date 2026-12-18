@@ -1308,8 +1308,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             title = created.title,
                             subtitle = created.subtitle,
                             thumbnailUrl = created.thumbnailUrl,
+                            videoId = null,
                             browseId = created.browseId,
-                            type = BrowseType.PLAYLIST,
                         ),
                     ) + items.filterNot { it.browseId == created.browseId }
                 }

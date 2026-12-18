@@ -178,6 +178,7 @@ import com.music.aurelis.data.model.SearchFilter
 import com.music.aurelis.data.model.SearchResult
 import com.music.aurelis.data.model.ShelfItem
 import com.music.aurelis.data.model.Song
+import com.music.aurelis.data.model.openableArtists
 import com.music.aurelis.data.model.isUnresolvedSpotify
 import com.music.aurelis.data.model.UiState
 import com.music.aurelis.data.model.withoutVideos
@@ -2954,12 +2955,12 @@ private fun AurelisApp(
             },
             queueAutoMixControl = { pillModifier ->
                 val autoMix by AppSettings.smartFadeEnabled.collectAsStateWithLifecycle()
-                val bitPerfectReady by com.music.aurelis.playback.audio.usb.BitPerfectOutput.ready.collectAsStateWithLifecycle()
+                val bitPerfectReady by com.music.aurelis.playback.audio.bitperfect.BitPerfectOutput.ready.collectAsStateWithLifecycle()
                 com.music.aurelis.ui.player.QueueAutoMixPill(
                     checked = autoMix,
                     enabled = !bitPerfectReady,
                     onToggle = {
-                        if (!com.music.aurelis.playback.audio.usb.BitPerfectOutput.ready.value) {
+                        if (!com.music.aurelis.playback.audio.bitperfect.BitPerfectOutput.ready.value) {
                             AppSettings.setSmartFadeEnabled(!AppSettings.smartFadeEnabled.value)
                         }
                     },
@@ -5366,7 +5367,7 @@ private fun AurelisApp(
         artistPickerTarget?.let { target ->
             com.music.aurelis.ui.components.ArtistPickerDialog(
                 song = target,
-                artists = com.music.aurelis.data.model.run { target.openableArtists() },
+                artists = target.openableArtists(),
                 onDismiss = { artistPickerTarget = null },
                 onPick = { artist ->
                     artistPickerTarget = null

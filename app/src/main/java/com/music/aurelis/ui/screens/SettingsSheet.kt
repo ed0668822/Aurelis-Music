@@ -931,7 +931,7 @@ fun SettingsScreen(
             row(autoPlayOnBluetoothTitle, "bluetooth", "auto", "play", "headphones", "car") {
                 val autoPlayOnBt by AppSettings.autoPlayOnBluetoothConnection.collectAsStateWithLifecycle()
                 SettingsRow(
-                    icon = SfIcons.Headphones,
+                    icon = SfIcons.Bluetooth,
                     title = autoPlayOnBluetoothTitle,
                     subtitle = stringResource(R.string.auto_play_on_bluetooth_connection_subtitle),
                     trailing = {
@@ -953,7 +953,7 @@ fun SettingsScreen(
                         com.music.aurelis.playback.audio.bluetooth.CodecSettings.developerOptionsEnabled(context)
                     }
                     SettingsRow(
-                        icon = SfIcons.Headphones,
+                        icon = SfIcons.Bluetooth,
                         title = upgradeTitle,
                         subtitle = stringResource(
                             if (devOpts) R.string.bt_codec_upgrade_detail else R.string.bt_codec_upgrade_detail_enable,
@@ -3580,8 +3580,9 @@ internal fun SegmentedControl(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    disabled: Set<Int> = emptySet(),
 ) {
-    PillSegmentedControl(options, selectedIndex, onSelect, modifier, enabled)
+    PillSegmentedControl(options, selectedIndex, onSelect, modifier, enabled, disabled)
 }
 
 // ---- Pages ------------------------------------------------------------------

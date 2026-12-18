@@ -606,8 +606,8 @@ class PlaybackService : MediaLibraryService() {
         info.isSink && (
             info.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
                 info.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
-                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && info.type == AudioDeviceInfo.TYPE_BLE_HEADSET) ||
-                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && info.type == AudioDeviceInfo.TYPE_BLE_SPEAKER)
+                (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && info.type == AudioDeviceInfo.TYPE_BLE_HEADSET) ||
+                (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && info.type == AudioDeviceInfo.TYPE_BLE_SPEAKER)
             )
 
     private fun resumeAfterBluetoothAudioConnects(added: Array<out AudioDeviceInfo>) {
@@ -740,7 +740,7 @@ class PlaybackService : MediaLibraryService() {
     private fun MediaItem.karaokeItem(durationMs: Long): com.music.aurelis.playback.karaoke.KaraokeMasks.Item? {
         val uri = localConfiguration?.uri ?: return null
         val durationSec = durationMs.takeIf { it != C.TIME_UNSET && it > 0L }?.let { it / 1000.0 }
-            ?: queuedDurationMs(this).takeIf { it > 0L }?.let { it / 1000.0 }
+            ?: mediaMetadata.durationMs?.takeIf { it > 0L }?.let { it / 1000.0 }
             ?: 0.0
         return com.music.aurelis.playback.karaoke.KaraokeMasks.Item(mediaId, uri, durationSec)
     }

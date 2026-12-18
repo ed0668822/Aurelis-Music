@@ -124,6 +124,37 @@ object CanvasRepository {
         return synchronized(cache) { cache[key]?.artwork }
     }
 
+    /** Returns available canvas clips keyed by source for the lyrics video share sheet. */
+    suspend fun shareClipsFor(song: Song): Map<CanvasSource, CanvasArtwork> = kotlinx.coroutines.coroutineScope {
+        val playing = cached(song)
+        val title = song.title.cleaned()
+        val artist = song.artist.cleaned()
+        if (title.isBlank() || artist.isBlank()) {
+            return@coroutineScope playing?.let { mapOf(it.source to it) }.orEmpty()
+        }
+        val album = song.albumName ?: playing?.album
+        fun CanvasArtwork?.ok() = this?.takeIf { it.matches(title, artist, album) }
+        val apple = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) {
+            if (playing?.source == CanvasSource.APPLE) playing
+            else runCatching { AppleMusicCanvas.search(title, artist, album) }.getOrNull().ok()
+                ?.copy(source = CanvasSource.APPLE)
+        }
+        val spotify = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) {
+            if (playing?.source == CanvasSource.SPOTIFY) playing
+            else runCatching { SpotifyCanvas.search(title, artist, album) }.getOrNull().ok()
+        }
+        val community = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) {
+            if (playing?.source == CanvasSource.OTHER) playing
+            else runCatching { CommunityCanvas.search(title, artist, album) }.getOrNull().ok()
+        }
+        buildMap {
+            apple.await()?.let { put(CanvasSource.APPLE, it) }
+            spotify.await()?.let { put(CanvasSource.SPOTIFY, it) }
+            community.await()?.let { put(CanvasSource.OTHER, it) }
+            if (playing != null && playing.source !in this) put(playing.source, playing)
+        }
+    }
+
     /**
      * The canvas for a release, for the album page's header artwork.
      *

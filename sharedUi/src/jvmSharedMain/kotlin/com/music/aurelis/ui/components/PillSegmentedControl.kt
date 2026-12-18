@@ -65,6 +65,7 @@ fun PillSegmentedControl(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    disabled: Set<Int> = emptySet(),
 ) {
     if (options.isEmpty()) return
     val haptics = LocalHapticFeedback.current
@@ -163,11 +164,12 @@ fun PillSegmentedControl(
                     )
                 }
                 options.forEachIndexed { index, label ->
+                    val segEnabled = enabled && index !in disabled
                     Box(
                         modifier = Modifier
                             .atX(starts[index])
                             .width(with(density) { widths[index].toDp() })
-                            .clickable(enabled = enabled, interactionSource = null, indication = null) {
+                            .clickable(enabled = segEnabled, interactionSource = null, indication = null) {
                                 if (index != selected) {
                                     if (com.music.aurelis.ui.haptics.HapticsSettings.enabled) {
                                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -181,7 +183,7 @@ fun PillSegmentedControl(
                         Text(
                             text = label,
                             style = style,
-                            color = labelColor,
+                            color = labelColor.copy(alpha = if (segEnabled) 1f else 0.35f),
                             maxLines = 1,
                             softWrap = false,
                         )

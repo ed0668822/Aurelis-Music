@@ -1215,7 +1215,7 @@ private val SUB_COLOR = 0xD9FFFFFF.toInt()
 internal enum class LyricsImageFormat(val height: Int?) {
     CARD(null),
     SQUARE(CARD_W),
-    STORY(MAX_CARD_H),
+    STORY(MAX_CARD_H.roundToInt()),
 }
 
 internal data class RenderedLyricsCard(
@@ -1232,21 +1232,22 @@ internal suspend fun renderLyricsShareCard(
     val lines = if (includeSubText) card.lines else card.lines.map { it.copy(subText = null) }
     val filtered = card.copy(lines = lines)
     val type = Fonts(context)
+    val footerBlock = FOOTER_THUMB + FOOTER_PAD
     val targetHeight = format.height
     val maxBodyH = when (targetHeight) {
-        null -> MAX_CARD_H - HEADER_BOTTOM - GAP_ABOVE_BODY - GAP_BELOW_BODY - FOOTER_BLOCK
-        else -> targetHeight - HEADER_BOTTOM - GAP_ABOVE_BODY - GAP_BELOW_BODY - FOOTER_BLOCK
+        null -> MAX_CARD_H - HEADER_BOTTOM - GAP_ABOVE_BODY - GAP_BELOW_BODY - footerBlock
+        else -> targetHeight.toFloat() - HEADER_BOTTOM - GAP_ABOVE_BODY - GAP_BELOW_BODY - footerBlock
     }
     if (maxBodyH <= 0f) return@withContext null
-    val plan = LADDER.firstNotNullOfOrNull { size ->
-        planAt(type, filtered.lines, size, CARD_CONTENT_W).takeIf { it.height <= maxBodyH }
+    val plan = FIT_LADDER.firstNotNullOfOrNull { size ->
+        planAt(type, filtered.lines, size, CARD_CONTENT_W).takeIf { it.content <= maxBodyH }
     } ?: return@withContext null
-    val cardH = (targetHeight?.toFloat() ?: (HEADER_BOTTOM + GAP_ABOVE_BODY + plan.height + GAP_BELOW_BODY + FOOTER_BLOCK))
-        .coerceAtMost(MAX_CARD_H.toFloat())
+    val cardH = (targetHeight?.toFloat() ?: (HEADER_BOTTOM + GAP_ABOVE_BODY + plan.content + GAP_BELOW_BODY + footerBlock))
+        .coerceAtMost(MAX_CARD_H)
     val bitmap = Bitmap.createBitmap(CARD_W, cardH.roundToInt(), Bitmap.Config.ARGB_8888)
     val canvas = Canvas(bitmap)
     canvas.drawColor(0xFF101014.toInt())
-    val bodyTop = HEADER_BOTTOM + GAP_ABOVE_BODY + ((cardH - HEADER_BOTTOM - GAP_ABOVE_BODY - GAP_BELOW_BODY - FOOTER_BLOCK) - plan.height).coerceAtLeast(0f) / 2f
+    val bodyTop = HEADER_BOTTOM + GAP_ABOVE_BODY + ((cardH - HEADER_BOTTOM - GAP_ABOVE_BODY - GAP_BELOW_BODY - footerBlock) - plan.content).coerceAtLeast(0f) / 2f
     val placed = place(plan, CARD_MARGIN, bodyTop)
     val bounds = mutableMapOf<Int, android.graphics.RectF>()
     for (p in placed) {
@@ -1254,7 +1255,7 @@ internal suspend fun renderLyricsShareCard(
         val top = p.baseline + p.row.paint.ascent()
         val bottom = p.baseline + p.row.paint.descent()
         val rect = android.graphics.RectF(p.x, top, p.x + CARD_CONTENT_W, bottom)
-        bounds[p.row.lineIndex]?.union(rect) ?: bounds.put(p.row.lineIndex, rect)
+        bounds[p.row.line]?.union(rect) ?: bounds.put(p.row.line, rect)
         canvas.drawText(p.row.text, p.x, p.baseline, p.row.paint)
     }
     RenderedLyricsCard(bitmap, bounds)

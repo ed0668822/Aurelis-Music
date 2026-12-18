@@ -65,6 +65,7 @@ import com.music.aurelis.data.model.LikeStatus
 import com.music.aurelis.data.model.ROW_ART_PX
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.model.artworkAt
+import com.music.aurelis.data.model.openableArtists
 import com.music.aurelis.data.webdav.WebDavUploads
 import com.music.aurelis.download.DownloadState
 import com.music.aurelis.download.Downloads
@@ -341,7 +342,7 @@ fun SongActionsMenu(
                 description = song.albumName,
             ) { onOpenAlbum(id) }
         }
-        val creditedArtists = com.music.aurelis.data.model.run { song.openableArtists() }
+        val creditedArtists = song.openableArtists()
         if (creditedArtists.isEmpty()) {
             if (resolvingLinks) {
                 LoadingActionRow(SfIcons.Artist, stringResource(R.string.open_artist), palette)

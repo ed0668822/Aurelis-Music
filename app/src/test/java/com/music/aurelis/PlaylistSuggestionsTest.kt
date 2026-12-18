@@ -28,11 +28,11 @@ class PlaylistSuggestionsTest {
     }
 
     @Test
-    fun `device files and podcasts never seed`() {
+    fun `device files and non-YouTube tracks never seed`() {
         val playlist = listOf(
             song("a"),
             Song(videoId = "content://1", title = "file", artist = "x", thumbnailUrl = null, localUri = "content://1"),
-            song("p").copy(isPodcast = true),
+            Song(videoId = "custom_source_1234", title = "addon", artist = "y", thumbnailUrl = null),
         )
         assertEquals(listOf(id("a")), PlaylistSuggestions.seeds(playlist).map { it.videoId })
         assertTrue(PlaylistSuggestions.seeds(playlist.drop(1)).isEmpty())

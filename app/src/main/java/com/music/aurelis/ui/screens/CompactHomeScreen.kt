@@ -632,7 +632,6 @@ fun CompactHomeScreen(
                     thumbnailUrl = song.thumbnailUrl,
                     videoId = song.videoId,
                     browseId = null,
-                    playlistId = null,
                 )
             }
             (base + extra).distinctBy { it.videoId ?: it.browseId ?: it.title }.take(9)
