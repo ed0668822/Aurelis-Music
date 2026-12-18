@@ -6,6 +6,8 @@ import com.music.aurelis.data.DebugLog as Log
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.settings.AppSettings
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -125,7 +127,7 @@ object CanvasRepository {
     }
 
     /** Returns available canvas clips keyed by source for the lyrics video share sheet. */
-    suspend fun shareClipsFor(song: Song): Map<CanvasSource, CanvasArtwork> = kotlinx.coroutines.coroutineScope {
+    suspend fun shareClipsFor(song: Song): Map<CanvasSource, CanvasArtwork> = coroutineScope {
         val playing = cached(song)
         val title = song.title.cleaned()
         val artist = song.artist.cleaned()
@@ -134,16 +136,16 @@ object CanvasRepository {
         }
         val album = song.albumName ?: playing?.album
         fun CanvasArtwork?.ok() = this?.takeIf { it.matches(title, artist, album) }
-        val apple = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) {
+        val apple = async(Dispatchers.IO) {
             if (playing?.source == CanvasSource.APPLE) playing
             else runCatching { AppleMusicCanvas.search(title, artist, album) }.getOrNull().ok()
                 ?.copy(source = CanvasSource.APPLE)
         }
-        val spotify = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) {
+        val spotify = async(Dispatchers.IO) {
             if (playing?.source == CanvasSource.SPOTIFY) playing
             else runCatching { SpotifyCanvas.search(title, artist, album) }.getOrNull().ok()
         }
-        val community = kotlinx.coroutines.async(kotlinx.coroutines.Dispatchers.IO) {
+        val community = async(Dispatchers.IO) {
             if (playing?.source == CanvasSource.OTHER) playing
             else runCatching { CommunityCanvas.search(title, artist, album) }.getOrNull().ok()
         }

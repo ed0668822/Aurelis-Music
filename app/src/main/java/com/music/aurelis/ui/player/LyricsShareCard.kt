@@ -1239,9 +1239,7 @@ internal suspend fun renderLyricsShareCard(
         else -> targetHeight.toFloat() - HEADER_BOTTOM - GAP_ABOVE_BODY - GAP_BELOW_BODY - footerBlock
     }
     if (maxBodyH <= 0f) return@withContext null
-    val plan = FIT_LADDER.firstNotNullOfOrNull { size ->
-        planAt(type, filtered.lines, size, CARD_CONTENT_W).takeIf { it.content <= maxBodyH }
-    } ?: return@withContext null
+    val plan = fittestPlan(type, filtered.lines, maxBodyH, CARD_CONTENT_W)
     val cardH = (targetHeight?.toFloat() ?: (HEADER_BOTTOM + GAP_ABOVE_BODY + plan.content + GAP_BELOW_BODY + footerBlock))
         .coerceAtMost(MAX_CARD_H)
     val bitmap = Bitmap.createBitmap(CARD_W, cardH.roundToInt(), Bitmap.Config.ARGB_8888)
