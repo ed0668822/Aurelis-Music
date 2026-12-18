@@ -386,8 +386,14 @@ internal fun rememberAurelisDiscovery(
         songsForPicks,
         intelligenceSnapshot,
     ) {
-        val pool = (dailyPicksTaste.intelligenceMix + favoriteSongsForPicks + songsForPicks.take(40))
-            .filterNot { it.isUnresolvedSpotify }
+        val homeTopIds = dailyPicksTaste.intelligenceMix.take(6).mapTo(HashSet()) { it.videoId }
+        val freshPool = (songsForPicks.take(40) + favoriteSongsForPicks + dailyPicksTaste.intelligenceMix.drop(6))
+            .filterNot { it.isUnresolvedSpotify || it.videoId in homeTopIds }
+        val pool = if (freshPool.size >= 5) {
+            freshPool
+        } else {
+            (freshPool + dailyPicksTaste.intelligenceMix).filterNot { it.isUnresolvedSpotify }
+        }
         com.music.aurelis.intelligence.unified.Aui2SurfaceCoordinator.rankSearchRecommendations(
             candidates = pool,
             snapshot = intelligenceSnapshot,

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compact_search_library_hint">在你的媒體庫中搜尋</string>
+    <string name="customize_home_ai_curate">讓 Aurelis AI 自動選擇</string>
+    <string name="customize_home_ai_curate_subtitle">根據目前聆聽情境自動排列首頁分區</string>
+    <string name="compact_search_quick_results">快速結果</string>
+</resources>

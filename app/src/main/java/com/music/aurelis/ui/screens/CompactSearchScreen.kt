@@ -197,7 +197,13 @@ fun CompactSearchScreen(
     }
     val localAiRecs = remember(aiEnabled, effectiveAiRecs, libraryResults) {
         if (aiEnabled) {
-            LocalSearchEngine.strictlyLocalSuggestions(effectiveAiRecs, libraryResults)
+            val strict = LocalSearchEngine.strictlyLocalSuggestions(effectiveAiRecs, libraryResults)
+            if (strict.size >= 5) {
+                strict
+            } else {
+                val seen = strict.mapTo(HashSet()) { it.videoId }
+                (strict + libraryResults.filter { seen.add(it.videoId) }).take(6)
+            }
         } else {
             libraryResults.distinctBy { it.videoId }.take(6)
         }
@@ -271,7 +277,7 @@ fun CompactSearchScreen(
 
     val searchPlaceholder = when (searchSource) {
         SearchSource.YOUTUBE -> stringResource(R.string.search_hint)
-        SearchSource.LIBRARY -> stringResource(R.string.search_this_folder)
+        SearchSource.LIBRARY -> stringResource(R.string.compact_search_library_hint)
         SearchSource.ADDONS -> stringResource(R.string.compact_search_addons)
     }
 
@@ -803,7 +809,7 @@ fun CompactSearchScreen(
                     verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
                 ) {
                     CompactSectionHeader(title = stringResource(R.string.compact_search_browse_categories))
-                    if (browseCategories.isNotEmpty()) {
+                    if (browseCategories.size >= 4) {
                         MoodGenreTwoColumnGrid(
                             items = browseCategories,
                             onCategoryClick = onCategoryClick,
@@ -1047,64 +1053,12 @@ fun CompactSearchScreen(
 
                 SearchSource.YOUTUBE -> {
                     if (results == null) {
-                        // Live typeahead results + query suggestions
-                        if (typeaheadResults.isNotEmpty()) {
-                            val typeaheadSongs = typeaheadResults.mapNotNull {
-                                when (it) {
-                                    is SearchResult.TopTrack -> it.song
-                                    is SearchResult.Track -> it.song
-                                    is SearchResult.Browse -> null
-                                }
-                            }
-                            val isCurrentRow = playingRowMatcher(typeaheadSongs, currentSong)
-                            itemsIndexed(
-                                items = typeaheadResults,
-                                key = { index, res -> "search:ta:$index:${res.hashCode()}" },
-                            ) { index, res ->
-                                Column {
-                                    when (res) {
-                                        is SearchResult.TopTrack -> {
-                                            val songIdx = typeaheadSongs.indexOfFirst { it.videoId == res.song.videoId }
-                                            val isCurrent = isCurrentRow(res.song)
-                                            CompactTrackRow(
-                                                song = res.song,
-                                                isCurrent = isCurrent,
-                                                isPlaying = isCurrent && isPlaying,
-                                                onClick = { onSongClick(typeaheadSongs, songIdx.coerceAtLeast(0)) },
-                                                onMoreClick = { onTypeaheadLongPress(res.song) },
-                                            )
-                                        }
-                                        is SearchResult.Track -> {
-                                            val songIdx = typeaheadSongs.indexOfFirst { it.videoId == res.song.videoId }
-                                            val isCurrent = isCurrentRow(res.song)
-                                            CompactTrackRow(
-                                                song = res.song,
-                                                isCurrent = isCurrent,
-                                                isPlaying = isCurrent && isPlaying,
-                                                onClick = { onSongClick(typeaheadSongs, songIdx.coerceAtLeast(0)) },
-                                                onMoreClick = { onTypeaheadLongPress(res.song) },
-                                            )
-                                        }
-                                        is SearchResult.Browse -> {
-                                            CompactBrowseResultRow(
-                                                item = res.item,
-                                                onClick = { onBrowseClick(res.item) },
-                                                onLongPress = { onBrowseLongPress(res.item) },
-                                            )
-                                        }
-                                    }
-                                    if (index < typeaheadResults.lastIndex) {
-                                        CompactHairlineDivider(startInset = CompactSpacing.TrackDividerInset)
-                                    }
-                                }
-                            }
-                        }
-
+                        // Keep text query suggestions pinned at the top while typing (Apple Music UX)
                         if (refinedSuggestions.isNotEmpty()) {
                             item(key = "search:suggestions_header") {
                                 CompactSectionHeader(
                                     title = stringResource(R.string.compact_search_suggestions),
-                                    modifier = Modifier.padding(top = CompactSpacing.GutterMd, bottom = CompactSpacing.GutterXs),
+                                    modifier = Modifier.padding(top = CompactSpacing.GutterXs, bottom = CompactSpacing.GutterXs),
                                 )
                             }
                             itemsIndexed(
@@ -1141,6 +1095,66 @@ fun CompactSearchScreen(
                                     }
                                     if (index < refinedSuggestions.lastIndex) {
                                         CompactHairlineDivider(startInset = 50.dp)
+                                    }
+                                }
+                            }
+                        }
+
+                        // Compact quick matches appear smoothly below suggestions without displacing them
+                        if (typeaheadResults.isNotEmpty()) {
+                            val quickMatches = typeaheadResults.take(4)
+                            val typeaheadSongs = quickMatches.mapNotNull {
+                                when (it) {
+                                    is SearchResult.TopTrack -> it.song
+                                    is SearchResult.Track -> it.song
+                                    is SearchResult.Browse -> null
+                                }
+                            }
+                            val isCurrentRow = playingRowMatcher(typeaheadSongs, currentSong)
+                            item(key = "search:quick_results_header") {
+                                CompactSectionHeader(
+                                    title = stringResource(R.string.compact_search_quick_results),
+                                    modifier = Modifier.padding(top = CompactSpacing.GutterMd, bottom = CompactSpacing.GutterXs),
+                                )
+                            }
+                            itemsIndexed(
+                                items = quickMatches,
+                                key = { index, res -> "search:ta:$index:${res.hashCode()}" },
+                            ) { index, res ->
+                                Column {
+                                    when (res) {
+                                        is SearchResult.TopTrack -> {
+                                            val songIdx = typeaheadSongs.indexOfFirst { it.videoId == res.song.videoId }
+                                            val isCurrent = isCurrentRow(res.song)
+                                            CompactTrackRow(
+                                                song = res.song,
+                                                isCurrent = isCurrent,
+                                                isPlaying = isCurrent && isPlaying,
+                                                onClick = { onSongClick(typeaheadSongs, songIdx.coerceAtLeast(0)) },
+                                                onMoreClick = { onTypeaheadLongPress(res.song) },
+                                            )
+                                        }
+                                        is SearchResult.Track -> {
+                                            val songIdx = typeaheadSongs.indexOfFirst { it.videoId == res.song.videoId }
+                                            val isCurrent = isCurrentRow(res.song)
+                                            CompactTrackRow(
+                                                song = res.song,
+                                                isCurrent = isCurrent,
+                                                isPlaying = isCurrent && isPlaying,
+                                                onClick = { onSongClick(typeaheadSongs, songIdx.coerceAtLeast(0)) },
+                                                onMoreClick = { onTypeaheadLongPress(res.song) },
+                                            )
+                                        }
+                                        is SearchResult.Browse -> {
+                                            CompactBrowseResultRow(
+                                                item = res.item,
+                                                onClick = { onBrowseClick(res.item) },
+                                                onLongPress = { onBrowseLongPress(res.item) },
+                                            )
+                                        }
+                                    }
+                                    if (index < quickMatches.lastIndex) {
+                                        CompactHairlineDivider(startInset = CompactSpacing.TrackDividerInset)
                                     }
                                 }
                             }

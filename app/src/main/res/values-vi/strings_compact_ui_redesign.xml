@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compact_search_library_hint">Tìm trong thư viện của bạn</string>
+    <string name="customize_home_ai_curate">Để Aurelis AI chọn</string>
+    <string name="customize_home_ai_curate_subtitle">Sắp xếp lại các mục theo khoảnh khắc nghe hiện tại</string>
+    <string name="compact_search_quick_results">Kết quả nhanh</string>
+</resources>

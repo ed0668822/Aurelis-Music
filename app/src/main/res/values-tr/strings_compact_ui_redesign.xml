@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compact_search_library_hint">Kitaplığında ara</string>
+    <string name="customize_home_ai_curate">Aurelis AI seçsin</string>
+    <string name="customize_home_ai_curate_subtitle">Bölümleri şu anki dinleme anına göre sıralar</string>
+    <string name="compact_search_quick_results">Hızlı sonuçlar</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compact_search_library_hint">Search your library</string>
+    <string name="customize_home_ai_curate">Let Aurelis AI choose</string>
+    <string name="customize_home_ai_curate_subtitle">Reorders sections for your current listening moment</string>
+    <string name="compact_search_quick_results">Quick results</string>
+</resources>

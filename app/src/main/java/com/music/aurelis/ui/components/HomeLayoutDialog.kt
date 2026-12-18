@@ -21,6 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material3.Icon
@@ -147,6 +148,70 @@ fun HomeLayoutDialog(
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
                 )
+            }
+
+            AlertRule()
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable {
+                        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+                        val priorityKeys = when (hour) {
+                            in 5..11 -> listOf(
+                                HomeLayout.SPEED_DIAL,
+                                HomeLayout.MIXES_REPLAY,
+                                HomeLayout.QUICK_PICKS,
+                                HomeLayout.RECENTS,
+                            )
+                            in 12..17 -> listOf(
+                                HomeLayout.MIXES_REPLAY,
+                                HomeLayout.QUICK_PICKS,
+                                HomeLayout.RECENTS,
+                                HomeLayout.SPEED_DIAL,
+                            )
+                            else -> listOf(
+                                HomeLayout.RECENTS,
+                                HomeLayout.MIXES_REPLAY,
+                                HomeLayout.QUICK_PICKS,
+                                HomeLayout.SPEED_DIAL,
+                            )
+                        }
+                        val current = AppSettings.homeLayout.value.editableSections(sections)
+                        val byKey = current.associateBy { it.key }
+                        val prioritized = priorityKeys.mapNotNull { byKey[it]?.copy(visible = true) }
+                        val prioritizedKeys = prioritized.mapTo(HashSet()) { it.key }
+                        val remainder = current.filter { it.key !in prioritizedKeys }
+                        AppSettings.setHomeLayout(HomeLayout(prioritized + remainder))
+                    }
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.AutoAwesome,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = stringResource(R.string.customize_home_ai_curate),
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.W600,
+                        ),
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = stringResource(R.string.customize_home_ai_curate_subtitle),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 11.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
 
             ReorderableHomeSectionList(

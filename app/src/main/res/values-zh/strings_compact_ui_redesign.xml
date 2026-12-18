@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compact_search_library_hint">在你的资料库中搜索</string>
+    <string name="customize_home_ai_curate">让 Aurelis AI 自动选择</string>
+    <string name="customize_home_ai_curate_subtitle">根据当前聆听场景自动排列首页分区</string>
+    <string name="compact_search_quick_results">快速结果</string>
+</resources>

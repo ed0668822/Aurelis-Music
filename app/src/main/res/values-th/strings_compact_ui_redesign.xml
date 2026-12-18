@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compact_search_library_hint">ค้นหาในคลังของคุณ</string>
+    <string name="customize_home_ai_curate">ให้ Aurelis AI เลือก</string>
+    <string name="customize_home_ai_curate_subtitle">จัดเรียงหมวดหมู่ใหม่ให้เหมาะกับช่วงเวลาฟังของคุณ</string>
+    <string name="compact_search_quick_results">ผลลัพธ์ด่วน</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compact_search_library_hint">अपनी लाइब्रेरी में खोजें</string>
+    <string name="customize_home_ai_curate">Aurelis AI को चुनने दें</string>
+    <string name="customize_home_ai_curate_subtitle">आपके वर्तमान समय के अनुसार अनुभागों को व्यवस्थित करता है</string>
+    <string name="compact_search_quick_results">त्वरित परिणाम</string>
+</resources>

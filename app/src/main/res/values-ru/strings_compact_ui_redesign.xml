@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compact_search_library_hint">Поиск в медиатеке</string>
+    <string name="customize_home_ai_curate">Выбор Aurelis ИИ</string>
+    <string name="customize_home_ai_curate_subtitle">Упорядочивает разделы под текущий момент прослушивания</string>
+    <string name="compact_search_quick_results">Быстрые результаты</string>
+</resources>
