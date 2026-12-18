@@ -1845,7 +1845,7 @@
     <string name="aui2_download_verifying_file">Đang xác minh %1$s…</string>
     <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
     <string name="aui2_download_in_progress">Đang tải mô hình…</string>
-    <string name="aui2_download_pending_note">Tải các mô hình ONNX còn lại (bao gồm SmolLM2-135M) để chạy bộ não tự động cục bộ.</string>
+    <string name="aui2_download_pending_note">Tải xuống các mô hình ONNX âm thanh và xếp hạng còn lại (~10 MB) để chạy Aurelis Intelligence cục bộ.</string>
     <string name="aui2_download_action">Tải mô hình</string>
     <string name="aui2_download_retry">Thử lại</string>
     <string name="aui2_download_err_unconfigured">Chưa cấu hình máy chủ tải mô hình</string>

@@ -1929,7 +1929,7 @@
     <string name="aui2_download_verifying_file">%1$s wird geprüft…</string>
     <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
     <string name="aui2_download_in_progress">Modelle werden geladen…</string>
-    <string name="aui2_download_pending_note">Lade die fehlenden ONNX-Modelle (inkl. SmolLM2-135M), um das autonome Gehirn lokal auszuführen.</string>
+    <string name="aui2_download_pending_note">Lade die verbleibenden Audio- und Ranking-ONNX-Modelle (~10 MB) herunter, um Aurelis Intelligence lokal auszuführen.</string>
     <string name="aui2_download_action">Modelle herunterladen</string>
     <string name="aui2_download_retry">Erneut versuchen</string>
     <string name="aui2_download_err_unconfigured">Der Modellserver ist nicht konfiguriert</string>

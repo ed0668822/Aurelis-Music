@@ -11,23 +11,11 @@
     "whisper_tiny_multilingual_int8.onnx",
     "whisper_tiny_vocab.json",
     "basic_pitch_nmp.onnx",
-    "musicnn_mtt_int8.onnx"
+    "musicnn_mtt_int8.onnx",
+    "smollm2_135m_instruct_int8.onnx",
+    "smollm2_135m_tokenizer.json"
   ],
   "models": [
-    {
-      "id": "smollm2_135m_instruct",
-      "file": "smollm2_135m_instruct_int8.onnx",
-      "vocab_file": "smollm2_135m_tokenizer.json",
-      "vocab_exact_bytes": 2104556,
-      "vocab_sha256": "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c",
-      "runtime": "onnxruntime",
-      "quantization": "INT8",
-      "parameters": 134515008,
-      "approx_bytes": 137147867,
-      "exact_bytes": 137147867,
-      "sha256": "a7c33f9ef85d06734cc9d1f943f7e2ba57c77e769df727f4d3e217d9f672b0cc",
-      "license": "Apache-2.0 (HuggingFaceTB/SmolLM2-135M-Instruct)"
-    },
     {
       "id": "ced_tiny",
       "file": "ced_tiny_int8.onnx",

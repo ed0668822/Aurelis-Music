@@ -61,7 +61,7 @@ internal data class Aui2AutoMixRecommendation(
  * Phase 4: Enriches AutoMix transitions and AutoPlay queue ordering by combining
  * factory AutoMix models (`beat_this_final0_q8.onnx`, `vocals_umxhq_int8.onnx`,
  * `native/analyzer/`) with lightweight AUI 2.0 specialist metadata (`CED-Tiny`,
- * `MusiCNN`, `Basic Pitch` + `MusicalHarmony`).
+ * `CED-Tiny` acoustic embeddings/tags + `MusicalHarmony`).
  */
 internal object Aui2AutoMixAdvisor {
     private const val MAX_LOW_CONFLICT_OVERLAP = 0.20
@@ -90,7 +90,13 @@ internal object Aui2AutoMixAdvisor {
         } else 0.5
 
         val hasBothTimbre = outgoingMeta?.cedEmbedding != null && incomingMeta?.cedEmbedding != null
-        val timbreCompat = computeTimbreSimilarity(outgoingMeta?.cedEmbedding, incomingMeta?.cedEmbedding)
+        val rawTimbre = computeTimbreSimilarity(outgoingMeta?.cedEmbedding, incomingMeta?.cedEmbedding)
+        val tagAffinity = computeTagAffinity(outgoingMeta?.musicnnTags, incomingMeta?.musicnnTags)
+        val timbreCompat = if (tagAffinity != null) {
+            (rawTimbre * 0.75 + tagAffinity * 0.25).coerceIn(0.0, 1.0)
+        } else {
+            rawTimbre
+        }
         val outEnergy = tailEnergy(outgoing)
         val inEnergy = headEnergy(incoming)
         val energyDelta = abs(outEnergy - inEnergy)
@@ -177,7 +183,9 @@ internal object Aui2AutoMixAdvisor {
                     val harmony = if (outKey != null && inKey != null) {
                         MusicalHarmony.compatibilityOrNull(outKey, inKey) ?: 0.5
                     } else 0.5
-                    val timbre = computeTimbreSimilarity(currentMeta?.cedEmbedding, metaOf(candidate)?.cedEmbedding)
+                    val rawTimbre = computeTimbreSimilarity(currentMeta?.cedEmbedding, metaOf(candidate)?.cedEmbedding)
+                    val tagAffinity = computeTagAffinity(currentMeta?.musicnnTags, metaOf(candidate)?.musicnnTags)
+                    val timbre = if (tagAffinity != null) (rawTimbre * 0.75 + tagAffinity * 0.25) else rawTimbre
                     val energyFlow = 1.0 - abs(tailEnergy(currentTrack) - headEnergy(next)).coerceIn(0.0, 1.0)
                     0.40 * base + 0.25 * tempo + 0.20 * harmony + 0.10 * energyFlow + 0.05 * timbre
                 }
@@ -211,6 +219,16 @@ internal object Aui2AutoMixAdvisor {
         val denom = sqrt(na * nb)
         if (!denom.isFinite() || denom <= 1e-12) return 0.5
         return ((dot / denom + 1.0) * 0.5).coerceIn(0.0, 1.0)
+    }
+
+    private fun computeTagAffinity(a: List<String>?, b: List<String>?): Double? {
+        if (a.isNullOrEmpty() || b.isNullOrEmpty()) return null
+        val setA = a.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
+        val setB = b.map { it.trim().lowercase() }.filter { it.isNotEmpty() }.toSet()
+        if (setA.isEmpty() || setB.isEmpty()) return null
+        val intersection = setA.intersect(setB).size
+        val union = (setA + setB).size
+        return if (union > 0) intersection.toDouble() / union.toDouble() else null
     }
 
     private fun tailEnergy(analysis: TrackAnalysis): Double {

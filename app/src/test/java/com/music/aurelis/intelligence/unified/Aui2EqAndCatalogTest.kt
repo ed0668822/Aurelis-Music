@@ -53,8 +53,8 @@ class Aui2EqAndCatalogTest {
     }
 
     @Test
-    fun catalogDefinesFiveStreamlinedModelsWithZeroEqModels() {
-        assertEquals(5, Aui2ModelCatalog.specs.size)
+    fun catalogDefinesFourStreamlinedModelsWithZeroEqModels() {
+        assertEquals(4, Aui2ModelCatalog.specs.size)
         assertEquals(2, Aui2ModelCatalog.specs.count { it.reusedFromAutomix })
         assertTrue(Aui2ModelCatalog.specs.none { "eq" in it.fileName.lowercase() })
     }
@@ -179,9 +179,9 @@ class Aui2EqAndCatalogTest {
     }
 
     @Test
-    fun catalogSummaryReportsFourVerifiedSpecialistsWhenBrainModelIsNotPackaged() {
+    fun catalogSummaryReportsMissingSpecialistWhenNotPackaged() {
         val statuses = Aui2ModelCatalog.specs.associate { spec ->
-            val state = if (spec.id == Aui2ModelId.SMOLLM2_135M_INSTRUCT) {
+            val state = if (spec.id == Aui2ModelId.CED_TINY) {
                 Aui2ArtifactState.NOT_PACKAGED
             } else {
                 Aui2ArtifactState.VERIFIED
@@ -193,10 +193,9 @@ class Aui2EqAndCatalogTest {
             )
         }
         val summary = Aui2ModelCatalog.summarize(statuses)
-        assertEquals(4, summary.verifiedCount)
-        assertEquals(5, summary.totalCount)
-        assertTrue(summary.allSpecialistsReady)
-        assertEquals(false, summary.brainModelReady)
-        assertEquals(listOf(Aui2ModelId.SMOLLM2_135M_INSTRUCT), summary.missingModelIds)
+        assertEquals(3, summary.verifiedCount)
+        assertEquals(4, summary.totalCount)
+        assertEquals(false, summary.allSpecialistsReady)
+        assertEquals(listOf(Aui2ModelId.CED_TINY), summary.missingModelIds)
     }
 }

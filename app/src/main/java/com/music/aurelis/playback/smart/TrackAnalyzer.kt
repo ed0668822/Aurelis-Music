@@ -1131,7 +1131,6 @@ class TrackAnalyzer internal constructor(
                                         trackId = trackId,
                                         cedEmbedding = detailed.vector.toFloatArray(),
                                         existingTags = detailed.tagLabels,
-                                        audioWindowForBasicPitch = pitchWindow,
                                     )
                                 }
                                 AurelisUnifiedIntelligence.recordActivity(IntelligenceWorker.AUDIO)

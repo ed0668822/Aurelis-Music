@@ -1957,7 +1957,7 @@
     <string name="aui2_download_verifying_file">מאמת %1$s…</string>
     <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
     <string name="aui2_download_in_progress">מוריד מודלים…</string>
-    <string name="aui2_download_pending_note">הורד את מודלי ה-ONNX הנותרים (כולל SmolLM2-135M) להרצת המוח האוטונומי מקומית.</string>
+    <string name="aui2_download_pending_note">הורד את מודלי ה-ONNX הנותרים לשמע ודירוג (~10 MB) כדי להפעיל את Aurelis Intelligence מקומית.</string>
     <string name="aui2_download_action">הורד מודלים</string>
     <string name="aui2_download_retry">נסה שוב</string>
     <string name="aui2_download_err_unconfigured">שרת הורדת המודלים אינו מוגדר</string>
