@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compact_search_library_hint">חיפוש בספרייה שלך</string>
+    <string name="customize_home_ai_curate">תן ל-Aurelis AI לבחור</string>
+    <string name="customize_home_ai_curate_subtitle">מסדר מחדש מדורים לפי רגע ההאזנה הנוכחי שלך</string>
+    <string name="compact_search_quick_results">תוצאות מהירות</string>
+</resources>

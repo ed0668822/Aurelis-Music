@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compact_search_library_hint">라이브러리에서 검색</string>
+    <string name="customize_home_ai_curate">Aurelis AI가 선택하기</string>
+    <string name="customize_home_ai_curate_subtitle">현재 감상 순간에 맞게 섹션을 자동으로 정렬합니다</string>
+    <string name="compact_search_quick_results">빠른 결과</string>
+</resources>

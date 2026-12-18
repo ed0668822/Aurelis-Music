@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="compact_search_library_hint">Cerca nella tua libreria</string>
+    <string name="customize_home_ai_curate">Lascia scegliere ad Aurelis AI</string>
+    <string name="customize_home_ai_curate_subtitle">Riordina le sezioni in base al tuo momento di ascolto</string>
+    <string name="compact_search_quick_results">Risultati rapidi</string>
+</resources>
