@@ -18,7 +18,6 @@ internal enum class Aui2ModelId {
 }
 
 internal enum class Aui2ModelRuntime {
-    LITERT_LM,
     ONNX_RUNTIME,
 }
 

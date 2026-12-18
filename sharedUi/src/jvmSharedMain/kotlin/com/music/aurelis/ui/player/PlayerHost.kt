@@ -314,8 +314,20 @@ interface PlayerSettingsSource {
     val translationLanguage: StateFlow<String>
     val versionAlignmentInProgress: StateFlow<Boolean>
 
+    /** Karaoke turned on in Settings (beta): the lyrics view offers it only then. */
+    val karaokeFeature: StateFlow<Boolean>
+    /** Karaoke, for this session only. */
+    val karaokeEnabled: StateFlow<Boolean>
+    /** Karaoke's four levels, each 0..1, kept across launches. */
+    val karaokeMix: StateFlow<KaraokeMix>
+    val karaokeStatus: StateFlow<KaraokeStatus>
+    /** This device can't run Karaoke: too little memory, or timed too slow for it. */
+    val karaokeUnsupported: StateFlow<Boolean>
+
     fun setLastPlayerScreen(value: LastPlayerScreen)
     fun setLyricsOffsetMs(value: Int)
+    fun setKaraokeEnabled(on: Boolean)
+    fun setKaraokeLevel(stem: KaraokeStem, value: Float)
     /** Whether the mix popup is up, so the host lays out [smartMixPreview] for it. */
     fun setMixViewOpen(open: Boolean)
 }

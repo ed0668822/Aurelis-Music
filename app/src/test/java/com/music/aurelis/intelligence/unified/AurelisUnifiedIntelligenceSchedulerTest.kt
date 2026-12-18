@@ -75,7 +75,7 @@ class AurelisUnifiedIntelligenceSchedulerTest {
     }
 
     @Test
-    fun heavySessionsEnforceMutualExclusionAnd90SecondTtl() {
+    fun heavySessionsEnforceKaraokeExclusionAndBrainTtl() {
         val nowMs = AtomicLong(1_000L)
         val ramBytes = AtomicLong(512L * 1024L * 1024L) // Below 768 MB safe threshold
         val scheduler = AurelisUnifiedIntelligenceScheduler(
@@ -83,24 +83,29 @@ class AurelisUnifiedIntelligenceSchedulerTest {
             availableRamBytesProvider = { ramBytes.get() },
         )
         var gemmaEvictions = 0
-        var whisperEvictions = 0
+        var karaokeEvictions = 0
         try {
             scheduler.registerHeavySessionEvictor(AurelisUnifiedIntelligenceScheduler.HeavySessionKind.FUNCTION_GEMMA) {
                 gemmaEvictions++
             }
-            scheduler.registerHeavySessionEvictor(AurelisUnifiedIntelligenceScheduler.HeavySessionKind.WHISPER_TINY) {
-                whisperEvictions++
+            scheduler.registerHeavySessionEvictor(AurelisUnifiedIntelligenceScheduler.HeavySessionKind.KARAOKE_STEMS) {
+                karaokeEvictions++
             }
 
             assertTrue(scheduler.acquireHeavySession(AurelisUnifiedIntelligenceScheduler.HeavySessionKind.FUNCTION_GEMMA))
-            // Acquiring Whisper must evict FunctionGemma under mutual exclusion
-            assertTrue(scheduler.acquireHeavySession(AurelisUnifiedIntelligenceScheduler.HeavySessionKind.WHISPER_TINY))
+            // Acquiring Karaoke must evict FunctionGemma to preserve < 2 GB RAM budget
+            assertTrue(scheduler.acquireHeavySession(AurelisUnifiedIntelligenceScheduler.HeavySessionKind.KARAOKE_STEMS))
             assertEquals(1, gemmaEvictions)
+            assertTrue(scheduler.isKaraokeActive())
             assertFalse(AurelisUnifiedIntelligenceScheduler.HeavySessionKind.FUNCTION_GEMMA in scheduler.state.value.activeHeavySessions)
+            assertFalse(scheduler.isNeuralInferenceAllowed(AurelisUnifiedIntelligenceScheduler.Priority.P2_BACKGROUND))
+            // While Karaoke is active, secondary heavy sessions must be rejected
+            assertFalse(scheduler.acquireHeavySession(AurelisUnifiedIntelligenceScheduler.HeavySessionKind.FUNCTION_GEMMA))
 
-            // Releasing Whisper closes immediately (TTL == 0)
-            scheduler.releaseHeavySession(AurelisUnifiedIntelligenceScheduler.HeavySessionKind.WHISPER_TINY)
-            assertEquals(1, whisperEvictions)
+            // Releasing Karaoke closes immediately (TTL == 0)
+            scheduler.releaseHeavySession(AurelisUnifiedIntelligenceScheduler.HeavySessionKind.KARAOKE_STEMS)
+            assertEquals(1, karaokeEvictions)
+            assertFalse(scheduler.isKaraokeActive())
 
             // Re-acquire FunctionGemma and advance clock past TTL
             assertTrue(scheduler.acquireHeavySession(AurelisUnifiedIntelligenceScheduler.HeavySessionKind.FUNCTION_GEMMA))

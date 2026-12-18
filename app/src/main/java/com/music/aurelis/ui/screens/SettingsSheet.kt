@@ -634,6 +634,25 @@ fun SettingsScreen(
                     )
                 }
             }
+            val karaokeTitle = stringResource(R.string.karaoke_setting)
+            row(karaokeTitle, "karaoke", "sing", "stems", "vocals", "beta") {
+                val karaokeFeature by AppSettings.karaokeFeature.collectAsStateWithLifecycle()
+                val karaokeUnsupported by com.music.aurelis.playback.karaoke.KaraokeDevice.unsupported
+                    .collectAsStateWithLifecycle()
+                val setKaraoke = { on: Boolean ->
+                    if (on) KaraokeAlert.asking = true else AppSettings.setKaraokeFeature(false)
+                }
+                SettingsRow(
+                    icon = SfIcons.Artist,
+                    title = karaokeTitle,
+                    badge = stringResource(R.string.intelligence_beta),
+                    subtitle = stringResource(
+                        if (karaokeUnsupported) R.string.karaoke_setting_unsupported else R.string.karaoke_setting_subtitle,
+                    ),
+                    trailing = { IosSwitch(checked = karaokeFeature, onCheckedChange = setKaraoke) },
+                    onClick = { setKaraoke(!karaokeFeature) },
+                )
+            }
         }
     }
 

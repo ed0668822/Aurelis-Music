@@ -6342,6 +6342,8 @@ private fun AurelisApp(
             )
         }
 
+        com.music.aurelis.ui.screens.KaraokeAlertHost(hazeState)
+
         if (confirmJioSaavn) {
             ConfirmationAlert(
                 hazeState = hazeState,

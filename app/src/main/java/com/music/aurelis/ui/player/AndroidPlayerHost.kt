@@ -152,8 +152,20 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val translationLanguage get() = AppSettings.translationLanguage
         override val versionAlignmentInProgress get() = AppSettings.versionAlignmentInProgress
 
+        override val karaokeFeature get() = AppSettings.karaokeFeature
+        override val karaokeEnabled get() = AppSettings.karaokeEnabled
+        override val karaokeMix get() = AppSettings.karaokeMix
+        override val karaokeStatus get() = AppSettings.karaokeStatus
+        override val karaokeUnsupported get() = com.music.aurelis.playback.karaoke.KaraokeDevice.unsupported
+
         override fun setLastPlayerScreen(value: LastPlayerScreen) = AppSettings.setLastPlayerScreen(value)
         override fun setLyricsOffsetMs(value: Int) = AppSettings.setLyricsOffsetMs(value)
+        override fun setKaraokeEnabled(on: Boolean) {
+            AppSettings.karaokeEnabled.value = on && AppSettings.karaokeFeature.value &&
+                !com.music.aurelis.playback.karaoke.KaraokeDevice.unsupported.value
+        }
+        override fun setKaraokeLevel(stem: KaraokeStem, value: Float) =
+            AppSettings.setKaraokeLevel(stem, value)
         override fun setMixViewOpen(open: Boolean) {
             AppSettings.mixViewOpen.value = open
         }

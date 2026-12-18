@@ -655,6 +655,12 @@ class PlaybackService : MediaLibraryService() {
      */
     private val loudnessA = LoudnessProcessor().apply { gainFor = ::loudnessGainFor }
     private val loudnessB = LoudnessProcessor().apply { gainFor = ::loudnessGainFor }
+    private val karaokeA = KaraokeProcessor()
+    private val karaokeB = KaraokeProcessor()
+    private val karaokeMasks by lazy { com.music.aurelis.playback.karaoke.KaraokeMasks(this) }
+    private var karaokeTrack: com.music.aurelis.playback.karaoke.TrackMasks? = null
+    private var karaokeSilentTicks = 0
+    private var karaokeSongId: String? = null
     private var loudnessRetryJob: Job? = null
     private var replayGainScanJob: Job? = null
 
@@ -682,6 +688,62 @@ class PlaybackService : MediaLibraryService() {
 
     private fun spareLoudness(): LoudnessProcessor =
         if (activeFilter === transitionFilterA) loudnessB else loudnessA
+
+    /** Karaoke's stage on the session player, by the same role as [activeLoudness]. */
+    private fun activeKaraoke(): KaraokeProcessor =
+        if (activeFilter === transitionFilterA) karaokeA else karaokeB
+
+    private fun syncKaraoke() {
+        val exoPlayer = player ?: return
+        val on = AppSettings.karaokeEnabled.value
+        val active = activeKaraoke()
+        val spare = if (active === karaokeA) karaokeB else karaokeA
+        spare.enabled = false
+        spare.setSources(null, null)
+        active.enabled = on
+        if (!on) {
+            active.setSources(null, null)
+            karaokeTrack = null
+            karaokeSongId = null
+            karaokeMasks.stop()
+            return
+        }
+        val item = exoPlayer.currentMediaItem
+        if (karaokeSongId == null) karaokeSongId = item?.mediaId
+        active.levels = AppSettings.karaokeMix.value.stemLevels()
+        val (current, upcoming) = karaokeMasks.follow(item?.karaokeItem(exoPlayer.duration), null)
+        karaokeTrack = current
+        active.setSources(current, upcoming)
+    }
+
+    private fun com.music.aurelis.ui.player.KaraokeMix.stemLevels(): FloatArray =
+        FloatArray(com.music.aurelis.playback.karaoke.StemSeparator.STEMS).also {
+            it[com.music.aurelis.playback.karaoke.StemSeparator.DRUMS] = drums
+            it[com.music.aurelis.playback.karaoke.StemSeparator.BASS] = bass
+            it[com.music.aurelis.playback.karaoke.StemSeparator.OTHER] = other
+            it[com.music.aurelis.playback.karaoke.StemSeparator.VOCALS] = vocals
+        }
+
+    private fun MediaItem.karaokeItem(durationMs: Long): com.music.aurelis.playback.karaoke.KaraokeMasks.Item? {
+        val uri = localConfiguration?.uri ?: return null
+        val durationSec = durationMs.takeIf { it != C.TIME_UNSET && it > 0L }?.let { it / 1000.0 }
+            ?: queuedDurationMs(this).takeIf { it > 0L }?.let { it / 1000.0 }
+            ?: 0.0
+        return com.music.aurelis.playback.karaoke.KaraokeMasks.Item(mediaId, uri, durationSec)
+    }
+
+    private fun publishKaraoke() {
+        val exoPlayer = player ?: return
+        val track = karaokeTrack
+        track?.playheadAt(exoPlayer.currentPosition / 1000.0)
+        karaokeSilentTicks = if (exoPlayer.isPlaying && !activeKaraoke().running) karaokeSilentTicks + 1 else 0
+        AppSettings.karaokeStatus.value = when {
+            track?.failed == true -> com.music.aurelis.ui.player.KaraokeStatus.Failed
+            karaokeSilentTicks > 2 -> com.music.aurelis.ui.player.KaraokeStatus.NotOnThisOutput
+            track?.ready == true && !karaokeMasks.awaitingModel -> com.music.aurelis.ui.player.KaraokeStatus.Singing
+            else -> com.music.aurelis.ui.player.KaraokeStatus.Preparing
+        }
+    }
 
     /** Automix's DSP analyzer — see [com.music.aurelis.playback.smart.TrackAnalyzer]. */
     private val trackAnalyzer = TrackAnalyzer(this, AudioCache)
@@ -1188,6 +1250,7 @@ class PlaybackService : MediaLibraryService() {
             // The player this fired on, which is by definition the one the
             // session is currently pointed at.
             val exoPlayer = player ?: return
+            syncKaraoke()
             // Whether or not it is playing: a held video buffers until this answers.
             convertVideosAround(exoPlayer)
             if (exoPlayer.isPlaying) prefetchAround(exoPlayer)
@@ -1403,6 +1466,21 @@ class PlaybackService : MediaLibraryService() {
                 setForegroundServiceTimeoutMs(
                     if (onWatch) WATCH_SESSION_FOREGROUND_MS else DEFAULT_FOREGROUND_SERVICE_TIMEOUT_MS,
                 )
+            }
+        }
+        scope.launch {
+            kotlinx.coroutines.flow.combine(AppSettings.karaokeEnabled, AppSettings.karaokeMix) { _, _ -> }.collectLatest {
+                syncKaraoke()
+                while (AppSettings.karaokeEnabled.value) {
+                    publishKaraoke()
+                    delay(250L)
+                }
+                AppSettings.karaokeStatus.value = com.music.aurelis.ui.player.KaraokeStatus.Off
+            }
+        }
+        scope.launch {
+            com.music.aurelis.playback.karaoke.KaraokeDevice.unsupported.collect { unsupported ->
+                if (unsupported) AppSettings.karaokeEnabled.value = false
             }
         }
         // Signing in or out adds or removes Like everywhere at once.
@@ -1832,6 +1910,7 @@ class PlaybackService : MediaLibraryService() {
             equalizerProcessorA,
             transitionFilterA,
             loudnessA,
+            karaokeA,
             ownsSession = true,
         )
         val sparePlayer = buildPlayer(
@@ -1839,6 +1918,7 @@ class PlaybackService : MediaLibraryService() {
             equalizerProcessorB,
             transitionFilterB,
             loudnessB,
+            karaokeB,
             ownsSession = false,
         )
         player = exoPlayer
@@ -3953,9 +4033,10 @@ class PlaybackService : MediaLibraryService() {
         equalizer: EqualizerProcessor,
         filter: TransitionFilterProcessor,
         loudness: LoudnessProcessor,
+        karaoke: KaraokeProcessor,
         ownsSession: Boolean,
     ): ExoPlayer = ExoPlayer.Builder(this)
-        .setRenderersFactory(silenceSkippingRenderers(spatial, equalizer, filter, loudness))
+        .setRenderersFactory(silenceSkippingRenderers(spatial, equalizer, filter, loudness, karaoke))
         .setMediaSourceFactory(requireNotNull(mediaSourceFactory))
         .setLoadControl(farBufferingLoadControl())
         .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ ownsSession)
@@ -4135,6 +4216,10 @@ class PlaybackService : MediaLibraryService() {
         alreadyAudible: Boolean = false,
     ) {
         val exoPlayer = player ?: return
+        if (AppSettings.karaokeEnabled.value && karaokeSongId != null && mediaItem?.mediaId != karaokeSongId) {
+            AppSettings.karaokeEnabled.value = false
+        }
+        syncKaraoke()
         syncBoundedContextCursor(exoPlayer, mediaItem)
         if (boundedContextWindow != null && !ListenTogether.state.value.inParty) {
             saveBoundedContextSnapshot(exoPlayer)
@@ -7543,6 +7628,7 @@ class PlaybackService : MediaLibraryService() {
         equalizer: EqualizerProcessor,
         transition: TransitionFilterProcessor,
         loudness: LoudnessProcessor,
+        karaoke: KaraokeProcessor,
     ) = object : FfmpegFallbackRenderersFactory(this) {
         init {
             // Do not force PCM_FLOAT onto an OEM speaker mixer merely because
@@ -7623,7 +7709,7 @@ class PlaybackService : MediaLibraryService() {
             // them for the same reason: it belongs to the listener and
             // the whole session, while the transition filter belongs to
             // one handoff and has to have the last word on it.
-            val dspChain = DspChain(spatial, equalizer, transition, loudness)
+            val dspChain = DspChain(spatial, equalizer, transition, loudness, karaoke)
             val precision = PrecisionAudioSink(
                 delegate = defaultSink,
                 dspChain = dspChain,
@@ -7873,6 +7959,7 @@ class PlaybackService : MediaLibraryService() {
             equalizerProcessorA,
             transitionFilterA,
             loudnessA,
+            karaokeA,
             ownsSession = true,
         )
         val newSpare = buildPlayer(
@@ -7880,6 +7967,7 @@ class PlaybackService : MediaLibraryService() {
             equalizerProcessorB,
             transitionFilterB,
             loudnessB,
+            karaokeB,
             ownsSession = false,
         )
         player = newActive
@@ -8576,6 +8664,8 @@ class PlaybackService : MediaLibraryService() {
 
 
     override fun onDestroy() {
+        AppSettings.karaokeEnabled.value = false
+        karaokeMasks.stop()
         Aui2HostBindingsController.clearPlaybackBindings()
         AndroidPresence.setPlaybackActive(false)
         WearBridge.attachStreams(null)

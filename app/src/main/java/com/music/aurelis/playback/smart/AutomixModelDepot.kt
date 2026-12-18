@@ -30,7 +30,12 @@ import java.util.concurrent.ConcurrentHashMap
  * Change the revision and hashes together when publishing new weights.
  */
 internal class AutomixModelDepot(private val context: Context) {
-    private data class Model(val name: String, val size: Long, val sha256: String)
+    private data class Model(
+        val name: String,
+        val size: Long,
+        val sha256: String,
+        val allowRemoteRecovery: Boolean = true,
+    )
 
     private val known = mapOf(
         BeatTracker.MODEL_ASSET to Model(
@@ -40,6 +45,11 @@ internal class AutomixModelDepot(private val context: Context) {
         VocalTracker.MODEL_ASSET to Model(
             VocalTracker.MODEL_ASSET, 9_054_206L,
             "a2be987b55a29bc149d3a6ae99b08175d81f85ee292a8ea21f96c3a473bc94cb",
+        ),
+        STEMS_MODEL_ASSET to Model(
+            STEMS_MODEL_ASSET, STEMS_MODEL_BYTES,
+            STEMS_MODEL_SHA256,
+            allowRemoteRecovery = false,
         ),
     )
     private val locks = ConcurrentHashMap<String, Any>()
@@ -62,8 +72,19 @@ internal class AutomixModelDepot(private val context: Context) {
             }
             if (isVerified(target, model)) return target.absolutePath
         }
-        downloadIfMissing(model)
-        throw FileNotFoundException("AutoMix ONNX model $name is not ready; using fallback mix")
+        if (model.allowRemoteRecovery) {
+            downloadIfMissing(model)
+        }
+        throw FileNotFoundException("ONNX model $name is not ready; using fallback")
+    }
+
+    /** Removes an unpacked copy from app storage (e.g. when a device is timed too slow for Karaoke). */
+    fun delete(name: String) {
+        synchronized(locks.computeIfAbsent(name) { Any() }) {
+            verified.remove(name)
+            File(context.filesDir, name).delete()
+            File(context.filesDir, "$name.part").delete()
+        }
     }
 
     private fun isVerified(file: File, model: Model): Boolean {
@@ -143,10 +164,13 @@ internal class AutomixModelDepot(private val context: Context) {
         }
     }
 
-    private companion object {
-        const val TAG = "AutomixModelDepot"
-        const val RETRY_MS = 2 * 60_000L
-        const val PINNED_RAW_URL =
+    companion object {
+        const val STEMS_MODEL_ASSET = "stems_scnet_q8.onnx"
+        const val STEMS_MODEL_BYTES = 26_844_182L
+        const val STEMS_MODEL_SHA256 = "2b7ea1b451dc18a4c51d25ffbd4e4b3d4570bd9a1798425ba421f05b29abede5"
+        private const val TAG = "AutomixModelDepot"
+        private const val RETRY_MS = 2 * 60_000L
+        private const val PINNED_RAW_URL =
             "https://raw.githubusercontent.com/ed0668822/Aurelis-Music/8b6c36872510a973d332123acffc93ff57c4f300/app/src/main/assets"
     }
 }
