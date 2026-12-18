@@ -828,7 +828,7 @@ fun CompactLibraryScreen(
                         )
                     }
                 } else {
-                    val playlistRows = sortedPlaylists.chunked(2)
+                    val playlistRows = sortedPlaylists.chunked(3)
                     itemsIndexed(
                         items = playlistRows,
                         key = { index, pair -> "library:pl_grid:$index:${pair.first().browseId ?: pair.first().title}" },
@@ -852,7 +852,7 @@ fun CompactLibraryScreen(
                                     modifier = Modifier.weight(1f),
                                 )
                             }
-                            if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            repeat(3 - pair.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
@@ -905,7 +905,7 @@ fun CompactLibraryScreen(
                                 )
                             }
                         } else {
-                            val dlAlbumRows = dlAlbums.chunked(2)
+                            val dlAlbumRows = dlAlbums.chunked(3)
                             itemsIndexed(
                                 items = dlAlbumRows,
                                 key = { index, pair -> "library:dl_album_grid:$index:${pair.first().browseId}" },
@@ -941,7 +941,7 @@ fun CompactLibraryScreen(
                                             modifier = Modifier.weight(1f),
                                         )
                                     }
-                                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                                    repeat(3 - pair.size) { Spacer(Modifier.weight(1f)) }
                                 }
                             }
                         }
@@ -985,7 +985,7 @@ fun CompactLibraryScreen(
                                 }
                             }
                         } else {
-                            val singleRows = dlStandalone.take(80).chunked(2)
+                            val singleRows = dlStandalone.take(80).chunked(3)
                             itemsIndexed(
                                 items = singleRows,
                                 key = { index, pair -> "library:dl_song_grid:$index:${pair.first().videoId}" },
@@ -1020,7 +1020,7 @@ fun CompactLibraryScreen(
                                             modifier = Modifier.weight(1f),
                                         )
                                     }
-                                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                                    repeat(3 - pair.size) { Spacer(Modifier.weight(1f)) }
                                 }
                             }
                         }
@@ -1143,7 +1143,7 @@ fun CompactLibraryScreen(
                                     )
                                 }
                             } else {
-                                val rows = sortedAlbums.chunked(2)
+                                val rows = sortedAlbums.chunked(3)
                                 itemsIndexed(
                                     items = rows,
                                     key = { index, pair -> "library:album_grid:$index:${pair.first().browseId}" },
@@ -1177,7 +1177,7 @@ fun CompactLibraryScreen(
                                                 modifier = Modifier.weight(1f),
                                             )
                                         }
-                                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                                        repeat(3 - pair.size) { Spacer(Modifier.weight(1f)) }
                                     }
                                 }
                             }
@@ -1218,7 +1218,7 @@ fun CompactLibraryScreen(
                                     )
                                 }
                             } else {
-                                val artistRows = sortedArtists.chunked(2)
+                                val artistRows = sortedArtists.chunked(3)
                                 itemsIndexed(
                                     items = artistRows,
                                     key = { index, pair -> "library:artist_grid:$index:${pair.first().browseId}" },
@@ -1255,7 +1255,7 @@ fun CompactLibraryScreen(
                                                 modifier = Modifier.weight(1f),
                                             )
                                         }
-                                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                                        repeat(3 - pair.size) { Spacer(Modifier.weight(1f)) }
                                     }
                                 }
                             }
@@ -1268,7 +1268,7 @@ fun CompactLibraryScreen(
                                 LibrarySort.DEFAULT -> deviceSongs
                             }
                             if (!recentItemsAsList) {
-                                val songRows = sortedSongs.take(120).chunked(2)
+                                val songRows = sortedSongs.take(120).chunked(3)
                                 itemsIndexed(
                                     items = songRows,
                                     key = { rowIndex, row -> "library:local_song_grid:$rowIndex:${row.firstOrNull()?.videoId}" },
@@ -1281,7 +1281,7 @@ fun CompactLibraryScreen(
                                         horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
                                     ) {
                                         row.forEachIndexed { colIndex, song ->
-                                            val songIndex = rowIndex * 2 + colIndex
+                                            val songIndex = rowIndex * 3 + colIndex
                                             LibraryTaggedSquareCard(
                                                 title = song.title,
                                                 subtitle = song.artist,
@@ -1313,7 +1313,7 @@ fun CompactLibraryScreen(
                                                 modifier = Modifier.weight(1f),
                                             )
                                         }
-                                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                                        repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                                     }
                                 }
                             } else {
@@ -1388,7 +1388,7 @@ fun CompactLibraryScreen(
                                     )
                                 }
                             } else {
-                                val folderRows = sortedFolders.chunked(2)
+                                val folderRows = sortedFolders.chunked(3)
                                 itemsIndexed(
                                     items = folderRows,
                                     key = { index, pair -> "library:folder_grid:$index:${pair.first().browseId}" },
@@ -1422,7 +1422,7 @@ fun CompactLibraryScreen(
                                                 modifier = Modifier.weight(1f),
                                             )
                                         }
-                                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                                        repeat(3 - pair.size) { Spacer(Modifier.weight(1f)) }
                                     }
                                 }
                             }
@@ -2452,7 +2452,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.categoryGridContent(
             }
         }
         else -> {
-            val rows = items.chunked(2)
+            val rows = items.chunked(3)
             itemsIndexed(
                 items = rows,
                 key = { index, pair -> "cat:row:$index:${pair.first().browseId ?: pair.first().title}" },
@@ -2475,7 +2475,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.categoryGridContent(
                             modifier = Modifier.weight(1f),
                         )
                     }
-                    if (pair.size == 1) {
+                    repeat(3 - pair.size) {
                         Spacer(Modifier.weight(1f))
                     }
                 }
