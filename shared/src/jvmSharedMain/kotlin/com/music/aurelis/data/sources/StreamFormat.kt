@@ -56,6 +56,6 @@ data class StreamFormat(
 
     private companion object {
         val LOSSLESS_CODECS = setOf("flac", "alac", "wav", "aiff", "ape", "wv", "dsf", "dff")
-        val DOLBY_ATMOS_CODECS = setOf("eac3-joc", "ec3-joc", "dolby-atmos")
+        val DOLBY_ATMOS_CODECS = setOf("eac3-joc", "ec3-joc", "ac4", "ac-4", "dolby-atmos")
     }
 }

@@ -79,10 +79,14 @@ object DeviceCodecs {
      * than taken from Media3's `MimeTypes`, so that everything outside
      * [media3Decoders] stays clear of the unstable API surface.
      */
-    private val DOLBY_MIMES = listOf("audio/eac3-joc", "audio/eac3")
+    private val DOLBY_MIMES = listOf("audio/eac3-joc", "audio/eac3", "audio/ac4")
+    private val AC4_MIMES = listOf("audio/ac4")
 
     @Volatile
     private var probed: Boolean? = null
+
+    @Volatile
+    private var probedAc4: Boolean? = null
 
     /**
      * Test seam, and the field override of last resort. The decision that
@@ -94,14 +98,14 @@ object DeviceCodecs {
     internal var forced: Boolean? = null
 
     /**
-     * Whether an E-AC-3 (JOC) stream would find a decoder on this device.
-     *
-     * Answered once per process and cached: the codec list cannot change while
-     * the app is running, and the query is not free — a `MediaCodecList` walk
-     * costs tens of milliseconds, on a path that is otherwise holding up audio.
+     * Whether an E-AC-3 (JOC) or AC-4 stream would find a native decoder on this device.
      */
     val playsDolbyAtmos: Boolean
         get() = forced ?: probed ?: probe().also { probed = it }
+
+    /** Whether a native Android AC-4 Dolby decoder is available on this device. */
+    val playsAc4: Boolean
+        get() = forced ?: probedAc4 ?: probeMimes(AC4_MIMES, fallback = false).also { probedAc4 = it }
 
     /**
      * Whether sources should be asked for Dolby Atmos at all: this phone can
@@ -131,38 +135,33 @@ object DeviceCodecs {
      * restores the behaviour that shipped before any of this existed. So the
      * uncertain case keeps the old behaviour.
      */
-    private fun probe(): Boolean {
-        val viaMedia3 = media3Decoders()
+    private fun probe(): Boolean = probeMimes(DOLBY_MIMES, fallback = true)
+
+    private fun probeMimes(mimes: List<String>, fallback: Boolean): Boolean {
+        val viaMedia3 = media3Decoders(mimes)
         if (viaMedia3 != null) {
-            TrackLog.d(TAG, "Dolby Atmos decoders (Media3): ${viaMedia3.ifEmpty { "none" }}")
+            TrackLog.d(TAG, "Dolby decoders for $mimes (Media3): ${viaMedia3.ifEmpty { "none" }}")
             return viaMedia3.isNotEmpty()
         }
         return runCatching {
             MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { info ->
                 !info.isEncoder && info.supportedTypes.any {
-                    it.lowercase(Locale.ROOT) in DOLBY_MIMES
+                    it.lowercase(Locale.ROOT) in mimes
                 }
             }.map { it.name }
         }.onSuccess {
-            TrackLog.d(TAG, "Dolby Atmos decoders (platform): ${it.ifEmpty { "none" }}")
+            TrackLog.d(TAG, "Dolby decoders for $mimes (platform): ${it.ifEmpty { "none" }}")
         }.map {
             it.isNotEmpty()
         }.getOrElse {
-            TrackLog.w(TAG, "could not read the codec list; assuming Dolby Atmos plays — ${it.message}")
-            true
+            TrackLog.w(TAG, "could not read the codec list for $mimes — ${it.message}")
+            fallback
         }
     }
 
-    /**
-     * The decoders Media3 itself would offer the renderer for an Atmos stream,
-     * by name, or null if the query failed and the caller should fall back to
-     * the platform's own list.
-     *
-     * Isolated so the unstable-API surface is one function wide.
-     */
     @UnstableApi
-    private fun media3Decoders(): List<String>? = runCatching {
-        DOLBY_MIMES.flatMap { MediaCodecUtil.getDecoderInfos(it, false, false) }
+    private fun media3Decoders(mimes: List<String>): List<String>? = runCatching {
+        mimes.flatMap { MediaCodecUtil.getDecoderInfos(it, false, false) }
             .map { it.name }
             .distinct()
     }.getOrElse {
