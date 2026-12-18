@@ -13,6 +13,7 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
+import com.music.aurelis.data.TrackLog
 import com.music.aurelis.data.listentogether.ListenTogether
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.data.settings.MixBlend
@@ -72,6 +73,33 @@ import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 import kotlin.math.sin
 import java.util.Locale
+
+internal data class AutoMixPreRoll(val seekPositionMs: Long, val leadOutMs: Long)
+
+/**
+ * Computes how far ahead of the beat cue to seek the standby deck so that
+ * silent warmup lands on [cueTimeMs] when the outgoing deck reaches the fade
+ * start instead of overshooting [START_ALIGNMENT_TOLERANCE_MS].
+ */
+internal fun computeAutoMixPreRoll(
+    cueTimeMs: Long,
+    desiredLeadOutMs: Long,
+    mediaRatio: Double,
+    preserveGridAlignment: Boolean,
+    zeroCueLeadOutMs: Long = 60L,
+): AutoMixPreRoll {
+    val safeCue = cueTimeMs.coerceAtLeast(0L)
+    val safeLead = desiredLeadOutMs.coerceAtLeast(0L)
+    if (!preserveGridAlignment) return AutoMixPreRoll(safeCue, safeLead)
+    val ratio = mediaRatio.takeIf { it.isFinite() && it > 0.0 } ?: 1.0
+    val maxPreRollOutMs = (safeCue / ratio).roundToLong().coerceAtLeast(0L)
+    val preRollOutMs = minOf(safeLead, maxPreRollOutMs)
+    if (preRollOutMs > 0L) {
+        val seekMs = (safeCue - (preRollOutMs * ratio).roundToLong()).coerceAtLeast(0L)
+        return AutoMixPreRoll(seekMs, preRollOutMs)
+    }
+    return AutoMixPreRoll(safeCue, minOf(safeLead, zeroCueLeadOutMs.coerceAtLeast(0L)))
+}
 
 internal class AutoMixStartProbe(
     private val positionMs: Long,
@@ -456,6 +484,7 @@ class CrossfadeController(
      * to an analyzed mix-in point instead.
      */
     private var incomingCueTimeMs: Long = 0L
+    private var incomingPreRollLeadMs: Long = 0L
 
     /**
      * The tempo-stretch ratio applied to the incoming track for the
@@ -1794,8 +1823,23 @@ class CrossfadeController(
         // fight each other. Undone in [finish].
         into.setPlaybackSpeed((AppSettings.playbackSpeed.value * incomingPlaybackRate).toFloat())
         into.volume = 0f
+        val needsAdvance = smart && render.style != TransitionStyle.GAPLESS
+        val verifyAlignment = needsAdvance && render.style == TransitionStyle.DJ_BLEND
+        val desiredLeadMs = when {
+            verifyAlignment -> SMART_MUTED_LEAD_MS
+            needsAdvance -> SMART_FILTER_MUTED_LEAD_MS
+            else -> 0L
+        }
+        val preRoll = computeAutoMixPreRoll(
+            cueTimeMs = incomingCueTimeMs,
+            desiredLeadOutMs = desiredLeadMs,
+            mediaRatio = mediaRatio,
+            preserveGridAlignment = verifyAlignment,
+            zeroCueLeadOutMs = SMART_ZERO_CUE_LEAD_MS,
+        )
+        incomingPreRollLeadMs = preRoll.leadOutMs
         val setNanos0 = SystemClock.elapsedRealtimeNanos()
-        val reused = StandbyQueueTransfer.prepare(out, into, nextIndex, incomingCueTimeMs)
+        val reused = StandbyQueueTransfer.prepare(out, into, nextIndex, preRoll.seekPositionMs)
         val setDurationUs = (SystemClock.elapsedRealtimeNanos() - setNanos0) / 1000L
         Log.d(TAG, "standby queue: $queuedItemCount tracks in ${setDurationUs}µs, reused=$reused")
         // Before `prepare`, so the standby's per-player audio state is right
@@ -1933,6 +1977,7 @@ class CrossfadeController(
         val next = into.currentMediaItem
         if (current != null && next != null) failedSmartStart = current to next
         Log.d(TAG, "AutoMix kept ordinary playback: $reason")
+        TrackLog.d(TAG, "AutoMix kept ordinary playback: $reason", about = current?.mediaId)
         AppSettings.smartTransitionWindow.value = null
         plannedTransition = null
         bail()
@@ -1971,6 +2016,7 @@ class CrossfadeController(
         val remaining = fadeEndMs - out.currentPosition
         val verifyAlignment = needsAdvance && render.style == TransitionStyle.DJ_BLEND
         val baseMutedLeadMs = when {
+            needsAdvance && incomingPreRollLeadMs > 0L -> incomingPreRollLeadMs
             verifyAlignment -> SMART_MUTED_LEAD_MS
             needsAdvance -> SMART_FILTER_MUTED_LEAD_MS
             else -> 0L
@@ -2041,6 +2087,7 @@ class CrossfadeController(
     /** Keeps both decks running, but drops beat-dependent processing before the standby is audible. */
     private fun useUnstretchedFade(out: ExoPlayer, into: ExoPlayer) {
         Log.d(TAG, "AutoMix could not verify startup alignment; using an unstretched crossfade")
+        TrackLog.d(TAG, "AutoMix startup alignment missed; falling back to unstretched fade", about = out.currentMediaItem?.mediaId)
         val listenerSpeed = AppSettings.playbackSpeed.value
         if (outgoingPlaybackRate != 1.0) out.setPlaybackSpeed(listenerSpeed)
         if (incomingPlaybackRate != 1.0) into.setPlaybackSpeed(listenerSpeed)
@@ -3572,6 +3619,7 @@ class CrossfadeController(
         queuedItemCount = 0
         armedQueue = null
         incomingCueTimeMs = 0L
+        incomingPreRollLeadMs = 0L
         armRetried = false
         incomingStartProbe = null
         incomingStallSinceMs = 0L
@@ -4437,10 +4485,12 @@ class CrossfadeController(
         const val SMART_MIN_OVERLAP_MS = 1_500L
 
         /** Gives the muted incoming decoder a head start before the first beat of the fade. */
-        const val SMART_MUTED_LEAD_MS = 120L
+        const val SMART_MUTED_LEAD_MS = 400L
+
+        const val SMART_ZERO_CUE_LEAD_MS = 60L
 
         /** Pre-roll for muted filter/equal-power AutoMix startups so audio is advancing at the mix line. */
-        const val SMART_FILTER_MUTED_LEAD_MS = 350L
+        const val SMART_FILTER_MUTED_LEAD_MS = 600L
 
         /** Maximum wait for a muted AutoMix standby deck to confirm advancing audio frames. */
         const val SMART_START_PROBE_TIMEOUT_MS = 2_500L
