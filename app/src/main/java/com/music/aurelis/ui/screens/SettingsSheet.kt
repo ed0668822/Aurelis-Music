@@ -922,6 +922,43 @@ fun SettingsScreen(
             }
             // Spatial processing is an audio-quality option, alongside Dolby.
             // It remains controlled by the same preference and bypass rules.
+            val autoPlayOnBluetoothTitle = stringResource(R.string.auto_play_on_bluetooth_connection)
+            row(autoPlayOnBluetoothTitle, "bluetooth", "auto", "play", "headphones", "car") {
+                val autoPlayOnBt by AppSettings.autoPlayOnBluetoothConnection.collectAsStateWithLifecycle()
+                SettingsRow(
+                    icon = SfIcons.Headphones,
+                    title = autoPlayOnBluetoothTitle,
+                    subtitle = stringResource(R.string.auto_play_on_bluetooth_connection_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = autoPlayOnBt,
+                            onCheckedChange = AppSettings::setAutoPlayOnBluetoothConnection,
+                        )
+                    },
+                    onClick = { AppSettings.setAutoPlayOnBluetoothConnection(!autoPlayOnBt) },
+                )
+            }
+            val losslessBt by com.music.aurelis.playback.audio.LosslessOutput.state.collectAsStateWithLifecycle()
+            val betterBtCodec = losslessBt.betterBluetoothCodec
+            val currentBtCodec = losslessBt.bluetoothCodec
+            if (betterBtCodec != null && currentBtCodec != null) {
+                val upgradeTitle = stringResource(R.string.bt_codec_upgrade_title, betterBtCodec)
+                row(upgradeTitle, "bluetooth", "ldac", "lhdc", "codec", "aac") {
+                    val devOpts = remember {
+                        com.music.aurelis.playback.audio.bluetooth.CodecSettings.developerOptionsEnabled(context)
+                    }
+                    SettingsRow(
+                        icon = SfIcons.Headphones,
+                        title = upgradeTitle,
+                        subtitle = stringResource(
+                            if (devOpts) R.string.bt_codec_upgrade_detail else R.string.bt_codec_upgrade_detail_enable,
+                            betterBtCodec,
+                            currentBtCodec,
+                        ),
+                        onClick = { com.music.aurelis.playback.audio.bluetooth.CodecSettings.open(context) },
+                    )
+                }
+            }
             val spatialAudioTitle = stringResource(R.string.spatial_audio)
             row(spatialAudioTitle, "surround", "3d") {
                 BypassedByBitPerfect(bitPerfectReady) {

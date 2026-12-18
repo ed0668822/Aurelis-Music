@@ -556,6 +556,14 @@ fun AudioPipelineDialog(
                         bt.sampleRateHz?.let { PipelineRow("Codec Sample Rate", rateText(it)) }
                         PipelineRow("Codec Bitrate", bt.bitrateLabel)
                         bt.mode?.let { PipelineRow("Codec Mode", it) }
+                        val betterCodec = LosslessOutput.betterBluetoothCodec(
+                            bt.codecName,
+                            bt.sampleRateHz,
+                            bt.selectableCodecs,
+                        )
+                        if (betterCodec != null && bt.hasNamedCodec) {
+                            CodecUpgradeNote(current = bt.codecName, better = betterCodec)
+                        }
                     } else {
                         PipelineRow("Codec", "System Managed")
                     }
@@ -970,6 +978,42 @@ private fun PipelineNote(text: String) {
             .fillMaxWidth()
             .padding(top = 1.dp, bottom = 4.dp),
     )
+}
+
+@Composable
+private fun CodecUpgradeNote(current: String, better: String) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val developerOptions = remember {
+        com.music.aurelis.playback.audio.bluetooth.CodecSettings.developerOptionsEnabled(context)
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp, bottom = 4.dp)
+            .clickable { com.music.aurelis.playback.audio.bluetooth.CodecSettings.open(context) },
+    ) {
+        Text(
+            text = stringResource(R.string.bt_codec_upgrade_title, better),
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.W600,
+                color = MaterialTheme.colorScheme.primary,
+            ),
+        )
+        Text(
+            text = stringResource(
+                if (developerOptions) R.string.bt_codec_upgrade_detail else R.string.bt_codec_upgrade_detail_enable,
+                better,
+                current,
+            ),
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
+                color = Color.White.copy(alpha = 0.72f),
+            ),
+            modifier = Modifier.padding(top = 2.dp),
+        )
+    }
 }
 
 /** 44100 -> "44.1 kHz", 2822400 -> "2.8224 MHz". */
