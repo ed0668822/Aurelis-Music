@@ -47,14 +47,13 @@ internal data class Aui2ExecutionResult(
     val autoMixRecommendation: Aui2AutoMixRecommendation? = null,
     val rankedSongs: List<Song>? = null,
     val preferredProviderId: String? = null,
-    val transcriptResult: WhisperTranscriptResult? = null,
 )
 
 /**
  * Executes every validated [Aui2ToolCall] from the closed 9-tool catalog against real Aurelis
  * subsystems: PlaybackService, AutoPlay, Aui2AutoMixAdvisor, ProviderIntelligenceManager,
  * MainViewModel search, MusicPreferenceEngine, Aui2EqEngine -> EqualizerProcessor,
- * WhisperOfflineLyricsSpecialist, and AppSettings.
+ * the retired offline-lyrics fallback, and AppSettings.
  */
 internal object Aui2ToolExecutor {
     @Volatile
@@ -220,22 +219,11 @@ internal object Aui2ToolExecutor {
             }
 
             is Aui2ToolCall.LyricsTranscribeOffline -> {
-                val ctx = execContext.context
-                val transcript = if (ctx != null) {
-                    Aui2Specialists.transcribeOfflineLyrics(
-                        context = ctx,
-                        trackId = call.trackId,
-                        languageHint = call.languageHint,
-                        pcm16k = execContext.pcm16kForLyrics,
-                    )
-                } else null
-                AurelisUnifiedIntelligence.recordDecision(IntelligenceWorker.LYRICS, mode)
-                if (transcript?.fromOnnx == true) AurelisUnifiedIntelligence.recordActivity(IntelligenceWorker.LYRICS)
+                AurelisUnifiedIntelligence.recordDecision(IntelligenceWorker.LYRICS, DecisionMode.FALLBACK)
                 Aui2ExecutionResult(
                     decision = decision,
-                    executed = transcript != null,
-                    detail = "lyrics_offline_${call.languageHint ?: "auto"}",
-                    transcriptResult = transcript,
+                    executed = false,
+                    detail = "lyrics_offline_retired",
                 )
             }
 

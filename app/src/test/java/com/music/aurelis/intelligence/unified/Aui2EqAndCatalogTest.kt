@@ -121,17 +121,6 @@ class Aui2EqAndCatalogTest {
     }
 
     @Test
-    fun whisperLogMelAndBpeDecoderProduceFiniteFeaturesAndUtf8Text() {
-        val pcm = FloatArray(16_000) { i -> kotlin.math.sin(2.0 * Math.PI * 440.0 * i / 16_000.0).toFloat() * 0.25f }
-        val mel = Aui2Specialists.computeWhisperLogMel(pcm)
-        assertEquals(80 * 3_000, mel.size)
-        assertTrue(mel.all { it.isFinite() })
-
-        val vocab = arrayOf("Hola", "Ġmundo", "!")
-        assertEquals("Hola mundo!", Aui2Specialists.decodeWhisperTokens(listOf(0, 1, 2), vocab))
-    }
-
-    @Test
     fun toolExecutorDispatchesPlaybackControlAndAutoPlayRefreshBindings() {
         val seenActions = mutableListOf<PlaybackAction>()
         var autoPlayRefreshed = false
