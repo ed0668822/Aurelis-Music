@@ -53,8 +53,8 @@ class Aui2EqAndCatalogTest {
     }
 
     @Test
-    fun catalogDefinesFiveStreamlinedModelsWithZeroEqModels() {
-        assertEquals(5, Aui2ModelCatalog.specs.size)
+    fun catalogDefinesFourStreamlinedModelsWithZeroEqModels() {
+        assertEquals(4, Aui2ModelCatalog.specs.size)
         assertEquals(2, Aui2ModelCatalog.specs.count { it.reusedFromAutomix })
         assertTrue(Aui2ModelCatalog.specs.none { "eq" in it.fileName.lowercase() })
     }
@@ -121,14 +121,20 @@ class Aui2EqAndCatalogTest {
     }
 
     @Test
-    fun whisperLogMelAndBpeDecoderProduceFiniteFeaturesAndUtf8Text() {
-        val pcm = FloatArray(16_000) { i -> kotlin.math.sin(2.0 * Math.PI * 440.0 * i / 16_000.0).toFloat() * 0.25f }
-        val mel = Aui2Specialists.computeWhisperLogMel(pcm)
-        assertEquals(80 * 3_000, mel.size)
-        assertTrue(mel.all { it.isFinite() })
+    fun bundledKaraokeStemsModelMatchesPinnedSizeAndSha256Offline() {
+        val assetsDir = listOf(
+            File("src/main/assets"),
+            File("app/src/main/assets"),
+        ).firstOrNull { it.isDirectory }
+        requireNotNull(assetsDir) { "Could not locate app/src/main/assets directory" }
 
-        val vocab = arrayOf("Hola", "Ġmundo", "!")
-        assertEquals("Hola mundo!", Aui2Specialists.decodeWhisperTokens(listOf(0, 1, 2), vocab))
+        val stems = File(assetsDir, "stems_scnet_q8.onnx")
+        assertTrue("stems_scnet_q8.onnx must be bundled in app/src/main/assets", stems.isFile)
+        assertEquals(26_844_182L, stems.length())
+        assertEquals(
+            "2b7ea1b451dc18a4c51d25ffbd4e4b3d4570bd9a1798425ba421f05b29abede5",
+            Aui2ModelCatalog.sha256Of(stems),
+        )
     }
 
     @Test
@@ -173,9 +179,9 @@ class Aui2EqAndCatalogTest {
     }
 
     @Test
-    fun catalogSummaryReportsFourVerifiedSpecialistsWhenBrainModelIsNotPackaged() {
+    fun catalogSummaryReportsMissingSpecialistWhenNotPackaged() {
         val statuses = Aui2ModelCatalog.specs.associate { spec ->
-            val state = if (spec.id == Aui2ModelId.SMOLLM2_135M_INSTRUCT) {
+            val state = if (spec.id == Aui2ModelId.CED_TINY) {
                 Aui2ArtifactState.NOT_PACKAGED
             } else {
                 Aui2ArtifactState.VERIFIED
@@ -187,10 +193,9 @@ class Aui2EqAndCatalogTest {
             )
         }
         val summary = Aui2ModelCatalog.summarize(statuses)
-        assertEquals(4, summary.verifiedCount)
-        assertEquals(5, summary.totalCount)
-        assertTrue(summary.allSpecialistsReady)
-        assertEquals(false, summary.brainModelReady)
-        assertEquals(listOf(Aui2ModelId.SMOLLM2_135M_INSTRUCT), summary.missingModelIds)
+        assertEquals(3, summary.verifiedCount)
+        assertEquals(4, summary.totalCount)
+        assertEquals(false, summary.allSpecialistsReady)
+        assertEquals(listOf(Aui2ModelId.CED_TINY), summary.missingModelIds)
     }
 }

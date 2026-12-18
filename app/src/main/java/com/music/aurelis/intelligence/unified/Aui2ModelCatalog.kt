@@ -10,7 +10,6 @@ import java.security.MessageDigest
 
 /** Identifiers for every model in the AUI 2.0 Full Mode catalog. */
 internal enum class Aui2ModelId {
-    SMOLLM2_135M_INSTRUCT,
     CED_TINY,
     BALANCED_MUSIC_RANKER,
     BEAT_THIS_AUTOMIX,
@@ -18,7 +17,6 @@ internal enum class Aui2ModelId {
 }
 
 internal enum class Aui2ModelRuntime {
-    LITERT_LM,
     ONNX_RUNTIME,
 }
 
@@ -61,30 +59,19 @@ internal data class Aui2CatalogSummary(
     val verifiedCount: Int,
     val totalCount: Int,
     val verifiedBytes: Long,
-    val brainModelReady: Boolean,
     val allSpecialistsReady: Boolean,
     val missingModelIds: List<Aui2ModelId>,
-) {
-    val functionGemmaReady: Boolean get() = brainModelReady
-}
+)
 
 /**
- * Streamlined AUI 2.0 catalog (5 ONNX models: SmolLM2-135M-Instruct brain + CED-Tiny + Ranker + 2 AutoMix models).
- * Whisper Tiny, MusiCNN, and Basic Pitch were retired to maximize AutoMix RAM/CPU headroom.
+ * Streamlined AUI 2.0 catalog (4 ONNX models: CED-Tiny + Ranker + 2 AutoMix models).
+ * SmolLM2-135M, FunctionGemma, Whisper Tiny, MusiCNN, and Basic Pitch were retired to maximize AutoMix RAM/CPU headroom.
  */
 internal object Aui2ModelCatalog {
-    const val CATALOG_VERSION = "2.1.0-automix-focus"
-    const val TOTAL_APPROX_BYTES: Long = 180_052_595L // ~172 MiB (SmolLM2-135M + CED-Tiny + Ranker + AutoMix)
-    const val TOTAL_PARAMETERS: Long = 175_132_482L // SmolLM2-135M + CED-Tiny + Ranker + AutoMix
+    const val CATALOG_VERSION = "2.2.0-audio-focus"
+    const val TOTAL_APPROX_BYTES: Long = 42_904_728L // ~41 MiB (CED-Tiny + Ranker + AutoMix)
+    const val TOTAL_PARAMETERS: Long = 40_617_474L // CED-Tiny + Ranker + AutoMix
     const val ASSET_DIR = "aurelis_models"
-
-    const val SMOLLM2_BYTES = 137_147_867L
-    const val SMOLLM2_SHA256 = "a7c33f9ef85d06734cc9d1f943f7e2ba57c77e769df727f4d3e217d9f672b0cc"
-    const val SMOLLM2_PARAMETERS = 134_515_008L
-
-    const val SMOLLM2_TOKENIZER_ASSET_PATH = "$ASSET_DIR/smollm2_135m_tokenizer.json"
-    const val SMOLLM2_TOKENIZER_BYTES = 2_104_556L
-    const val SMOLLM2_TOKENIZER_SHA256 = "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c"
 
     const val BEAT_THIS_BYTES = 23_138_816L
     const val BEAT_THIS_SHA256 = "7801f9c1adfd5ff193f37ececa3320bf1fda1ddee2bf7de341cea4c25ffd0acd"
@@ -100,19 +87,6 @@ internal object Aui2ModelCatalog {
     const val RANKER_PARAMETERS = 156_770L
 
     val specs: List<Aui2ModelSpec> = listOf(
-        Aui2ModelSpec(
-            id = Aui2ModelId.SMOLLM2_135M_INSTRUCT,
-            fileName = "smollm2_135m_instruct_int8.onnx",
-            assetPath = "$ASSET_DIR/smollm2_135m_instruct_int8.onnx",
-            runtime = Aui2ModelRuntime.ONNX_RUNTIME,
-            quantization = "INT8",
-            approxBytes = SMOLLM2_BYTES,
-            exactBytes = SMOLLM2_BYTES,
-            pinnedSha256 = SMOLLM2_SHA256,
-            parameters = SMOLLM2_PARAMETERS,
-            license = "Apache-2.0 (HuggingFaceTB/SmolLM2-135M-Instruct)",
-            heavySessionRamMb = 280,
-        ),
         Aui2ModelSpec(
             id = Aui2ModelId.CED_TINY,
             fileName = "ced_tiny_int8.onnx",
@@ -199,15 +173,12 @@ internal object Aui2ModelCatalog {
 
     fun summarize(statuses: Map<Aui2ModelId, Aui2ModelStatus>): Aui2CatalogSummary {
         val verified = statuses.values.filter { it.isReady }
-        val brainModelReady = statuses[Aui2ModelId.SMOLLM2_135M_INSTRUCT]?.isReady == true
-        val specialistIds = specs.map { it.id }.filterNot { it == Aui2ModelId.SMOLLM2_135M_INSTRUCT }
-        val allSpecialistsReady = specialistIds.all { statuses[it]?.isReady == true }
+        val allSpecialistsReady = specs.all { statuses[it.id]?.isReady == true }
         val missing = specs.map { it.id }.filter { statuses[it]?.isReady != true }
         return Aui2CatalogSummary(
             verifiedCount = verified.size,
             totalCount = specs.size,
             verifiedBytes = verified.sumOf { it.actualBytes ?: it.spec.exactBytes ?: it.spec.approxBytes },
-            brainModelReady = brainModelReady,
             allSpecialistsReady = allSpecialistsReady,
             missingModelIds = missing,
         )
@@ -276,47 +247,6 @@ internal object Aui2ModelCatalog {
                     if (total <= 0L) return null
                     if (spec.exactBytes != null && total != spec.exactBytes) return null
                     if (spec.pinnedSha256 != null && sha != spec.pinnedSha256) return null
-                }
-            }
-            if (!tmp.renameTo(target)) {
-                if (!target.delete() || !tmp.renameTo(target)) return null
-            }
-            target
-        } catch (_: Exception) {
-            null
-        } finally {
-            tmp.delete()
-        }
-    }
-
-    /**
-     * Resolves or extracts `smollm2_135m_tokenizer.json` from bundled assets (if packaged)
-     * into app-private noBackup storage with byte-count and SHA-256 verification.
-     */
-    fun ensureLocalTokenizerFile(context: Context): File? {
-        val dir = localStorageDir(context)
-        if (!dir.isDirectory && !dir.mkdirs()) return null
-        val target = File(dir, "smollm2_135m_tokenizer.json")
-        if (target.isFile && target.length() == SMOLLM2_TOKENIZER_BYTES) {
-            val actualSha = runCatching { sha256Of(target) }.getOrNull()
-            if (actualSha == SMOLLM2_TOKENIZER_SHA256) return target
-        }
-        val tmp = File(dir, "smollm2_135m_tokenizer.json.part")
-        return try {
-            context.assets.open(SMOLLM2_TOKENIZER_ASSET_PATH).use { input ->
-                tmp.outputStream().use { output ->
-                    val md = MessageDigest.getInstance("SHA-256")
-                    val buf = ByteArray(64 * 1024)
-                    var total = 0L
-                    while (true) {
-                        val n = input.read(buf)
-                        if (n < 0) break
-                        total += n
-                        output.write(buf, 0, n)
-                        md.update(buf, 0, n)
-                    }
-                    val sha = md.digest().joinToString("") { "%02x".format(it.toInt() and 0xff) }
-                    if (total != SMOLLM2_TOKENIZER_BYTES || sha != SMOLLM2_TOKENIZER_SHA256) return null
                 }
             }
             if (!tmp.renameTo(target)) {

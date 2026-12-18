@@ -103,9 +103,11 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val audioQualityWifi get() = AppSettings.audioQualityWifi
         override val canvasOverCellular get() = AppSettings.canvasOverCellular
         override val fullBleedArtwork get() = AppSettings.fullBleedArtwork
+        override val portraitCoverArt get() = AppSettings.portraitCoverArt
         override val hideSongStatus get() = AppSettings.hideSongStatus
         override val showQueueHistory get() = AppSettings.showQueueHistory
         override val hideVolumeBar get() = AppSettings.hideVolumeBar
+        override val hidePlayerHandle get() = AppSettings.hidePlayerHandle
         override val showTotalDuration get() = AppSettings.showTotalDuration
         private val effectiveHideStatusBar = combine(
             AppSettings.hideStatusBar,
@@ -120,6 +122,7 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val hideStatusBar get() = effectiveHideStatusBar
         override val lastPlayerScreen get() = AppSettings.lastPlayerScreen
         override val playerTheme get() = AppSettings.playerTheme
+        override val playerControlStyle get() = AppSettings.playerControlStyle
         override val lyricsBlur get() = AppSettings.lyricsBlur
         override val lyricsOffsetMs get() = AppSettings.lyricsOffsetMs
         override val lyricsSourceOrder get() = AppSettings.lyricsSourceOrder
@@ -152,8 +155,20 @@ class AndroidPlayerHost(context: Context) : PlayerHost {
         override val translationLanguage get() = AppSettings.translationLanguage
         override val versionAlignmentInProgress get() = AppSettings.versionAlignmentInProgress
 
+        override val karaokeFeature get() = AppSettings.karaokeFeature
+        override val karaokeEnabled get() = AppSettings.karaokeEnabled
+        override val karaokeMix get() = AppSettings.karaokeMix
+        override val karaokeStatus get() = AppSettings.karaokeStatus
+        override val karaokeUnsupported get() = com.music.aurelis.playback.karaoke.KaraokeDevice.unsupported
+
         override fun setLastPlayerScreen(value: LastPlayerScreen) = AppSettings.setLastPlayerScreen(value)
         override fun setLyricsOffsetMs(value: Int) = AppSettings.setLyricsOffsetMs(value)
+        override fun setKaraokeEnabled(on: Boolean) {
+            AppSettings.karaokeEnabled.value = on && AppSettings.karaokeFeature.value &&
+                !com.music.aurelis.playback.karaoke.KaraokeDevice.unsupported.value
+        }
+        override fun setKaraokeLevel(stem: KaraokeStem, value: Float) =
+            AppSettings.setKaraokeLevel(stem, value)
         override fun setMixViewOpen(open: Boolean) {
             AppSettings.mixViewOpen.value = open
         }

@@ -41,6 +41,15 @@ enum class PlayerTheme {
     SIMPLE,
 }
 
+/** Control chrome style in the full-screen player. */
+enum class PlayerControlStyle {
+    /** Aurelis Liquid Glass controls with translucent circular discs and rim lighting. */
+    GLASSY,
+
+    /** Minimalist controls without translucent circular discs or capsule backgrounds. */
+    SIMPLE,
+}
+
 /** The surface that was last open inside the expanded player. */
 enum class LastPlayerScreen {
     MAIN,

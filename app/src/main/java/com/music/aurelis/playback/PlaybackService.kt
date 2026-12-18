@@ -586,24 +586,37 @@ class PlaybackService : MediaLibraryService() {
     private var currentAudioInputFormat: Format? = null
     private val outputDeviceCallback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<AudioDeviceInfo>) {
-            // Plugging something in moves the music to it. Always — a choice
-            // made an hour ago about the speaker is not a standing instruction
-            // to ignore the headphones now going in, and there is no row in the
-            // picker for "go back to following the system", so a stuck choice
-            // would be a picker that had quietly broken the obvious behaviour.
             AudioRouting.forget()
             requestOutputReconfiguration()
+            resumeAfterBluetoothAudioConnects(addedDevices)
         }
         override fun onAudioDevicesRemoved(removedDevices: Array<AudioDeviceInfo>) {
-            // A chosen output that has been unplugged is no longer a choice.
-            // Left set, its id matches nothing — and ids are reused, so it
-            // would eventually match whatever device the framework hands that
-            // number to next. See [AudioRouting].
+            removedDevices.forEach { connectedBluetoothSinks.remove(it.id) }
             if (removedDevices.any { it.id == AudioRouting.selectedId.value }) {
                 AudioRouting.forget()
             }
             requestOutputReconfiguration()
         }
+    }
+
+    private var manuallyPaused = false
+    private val connectedBluetoothSinks = HashSet<Int>()
+
+    private fun isBluetoothAudioOutput(info: AudioDeviceInfo): Boolean =
+        info.isSink && (
+            info.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                info.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && info.type == AudioDeviceInfo.TYPE_BLE_HEADSET) ||
+                (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && info.type == AudioDeviceInfo.TYPE_BLE_SPEAKER)
+            )
+
+    private fun resumeAfterBluetoothAudioConnects(added: Array<out AudioDeviceInfo>) {
+        val fresh = added.filter { isBluetoothAudioOutput(it) && connectedBluetoothSinks.add(it.id) }
+        if (fresh.isEmpty()) return
+        if (!AppSettings.autoPlayOnBluetoothConnection.value || manuallyPaused) return
+        val p = mediaSession?.player ?: return
+        if (p.currentMediaItem == null) return
+        if (!p.isPlaying && p.playbackState != Player.STATE_ENDED) p.play()
     }
 
     /**
@@ -655,6 +668,12 @@ class PlaybackService : MediaLibraryService() {
      */
     private val loudnessA = LoudnessProcessor().apply { gainFor = ::loudnessGainFor }
     private val loudnessB = LoudnessProcessor().apply { gainFor = ::loudnessGainFor }
+    private val karaokeA = KaraokeProcessor()
+    private val karaokeB = KaraokeProcessor()
+    private val karaokeMasks by lazy { com.music.aurelis.playback.karaoke.KaraokeMasks(this) }
+    private var karaokeTrack: com.music.aurelis.playback.karaoke.TrackMasks? = null
+    private var karaokeSilentTicks = 0
+    private var karaokeSongId: String? = null
     private var loudnessRetryJob: Job? = null
     private var replayGainScanJob: Job? = null
 
@@ -683,8 +702,67 @@ class PlaybackService : MediaLibraryService() {
     private fun spareLoudness(): LoudnessProcessor =
         if (activeFilter === transitionFilterA) loudnessB else loudnessA
 
+    /** Karaoke's stage on the session player, by the same role as [activeLoudness]. */
+    private fun activeKaraoke(): KaraokeProcessor =
+        if (activeFilter === transitionFilterA) karaokeA else karaokeB
+
+    private fun syncKaraoke() {
+        val exoPlayer = player ?: return
+        val on = AppSettings.karaokeEnabled.value
+        val active = activeKaraoke()
+        val spare = if (active === karaokeA) karaokeB else karaokeA
+        spare.enabled = false
+        spare.setSources(null, null)
+        active.enabled = on
+        if (!on) {
+            active.setSources(null, null)
+            karaokeTrack = null
+            karaokeSongId = null
+            karaokeMasks.stop()
+            return
+        }
+        val item = exoPlayer.currentMediaItem
+        if (karaokeSongId == null) karaokeSongId = item?.mediaId
+        active.levels = AppSettings.karaokeMix.value.stemLevels()
+        val (current, upcoming) = karaokeMasks.follow(item?.karaokeItem(exoPlayer.duration), null)
+        karaokeTrack = current
+        active.setSources(current, upcoming)
+    }
+
+    private fun com.music.aurelis.ui.player.KaraokeMix.stemLevels(): FloatArray =
+        FloatArray(com.music.aurelis.playback.karaoke.StemSeparator.STEMS).also {
+            it[com.music.aurelis.playback.karaoke.StemSeparator.DRUMS] = drums
+            it[com.music.aurelis.playback.karaoke.StemSeparator.BASS] = bass
+            it[com.music.aurelis.playback.karaoke.StemSeparator.OTHER] = other
+            it[com.music.aurelis.playback.karaoke.StemSeparator.VOCALS] = vocals
+        }
+
+    private fun MediaItem.karaokeItem(durationMs: Long): com.music.aurelis.playback.karaoke.KaraokeMasks.Item? {
+        val uri = localConfiguration?.uri ?: return null
+        val durationSec = durationMs.takeIf { it != C.TIME_UNSET && it > 0L }?.let { it / 1000.0 }
+            ?: mediaMetadata.durationMs?.takeIf { it > 0L }?.let { it / 1000.0 }
+            ?: 0.0
+        return com.music.aurelis.playback.karaoke.KaraokeMasks.Item(mediaId, uri, durationSec)
+    }
+
+    private fun publishKaraoke() {
+        val exoPlayer = player ?: return
+        val track = karaokeTrack
+        track?.playheadAt(exoPlayer.currentPosition / 1000.0)
+        karaokeSilentTicks = if (exoPlayer.isPlaying && !activeKaraoke().running) karaokeSilentTicks + 1 else 0
+        AppSettings.karaokeStatus.value = when {
+            track?.failed == true -> com.music.aurelis.ui.player.KaraokeStatus.Failed
+            karaokeSilentTicks > 2 -> com.music.aurelis.ui.player.KaraokeStatus.NotOnThisOutput
+            track?.ready == true && !karaokeMasks.awaitingModel -> com.music.aurelis.ui.player.KaraokeStatus.Singing
+            else -> com.music.aurelis.ui.player.KaraokeStatus.Preparing
+        }
+    }
+
     /** Automix's DSP analyzer — see [com.music.aurelis.playback.smart.TrackAnalyzer]. */
     private val trackAnalyzer = TrackAnalyzer(this, AudioCache)
+
+    /** Buzzes when playback pauses, resumes or moves to another track. */
+    private val playbackHaptics by lazy { com.music.aurelis.ui.haptics.hapticsFor(this) }
 
     /** Shared with the crossfade's tail player, so both read the same disk cache. */
     private var mediaSourceFactory: DefaultMediaSourceFactory? = null
@@ -1000,6 +1078,17 @@ class PlaybackService : MediaLibraryService() {
          * on the audio, which is what the media notification shows too.
          */
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (reason != Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
+                playbackHaptics.playPlayback(
+                    if (playWhenReady) com.music.aurelis.ui.haptics.Haptic.Resume
+                    else com.music.aurelis.ui.haptics.Haptic.Pause,
+                )
+            }
+            if (playWhenReady) {
+                manuallyPaused = false
+            } else if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) {
+                manuallyPaused = true
+            }
             trackAnalyzer.updateAcousticPlayback(requested = playWhenReady, urgent = playWhenReady)
             // Something started the phone's own player while a receiver is the
             // speaker — an internal path, since the session player's door
@@ -1055,6 +1144,10 @@ class PlaybackService : MediaLibraryService() {
             ) {
                 swappingMediaId = null
                 return
+            }
+
+            if (mediaItem != null && reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) {
+                playbackHaptics.playPlayback(com.music.aurelis.ui.haptics.Haptic.TrackChange)
             }
 
             // A receiver, if it is the speaker, is put on whatever became
@@ -1188,6 +1281,7 @@ class PlaybackService : MediaLibraryService() {
             // The player this fired on, which is by definition the one the
             // session is currently pointed at.
             val exoPlayer = player ?: return
+            syncKaraoke()
             // Whether or not it is playing: a held video buffers until this answers.
             convertVideosAround(exoPlayer)
             if (exoPlayer.isPlaying) prefetchAround(exoPlayer)
@@ -1403,6 +1497,21 @@ class PlaybackService : MediaLibraryService() {
                 setForegroundServiceTimeoutMs(
                     if (onWatch) WATCH_SESSION_FOREGROUND_MS else DEFAULT_FOREGROUND_SERVICE_TIMEOUT_MS,
                 )
+            }
+        }
+        scope.launch {
+            kotlinx.coroutines.flow.combine(AppSettings.karaokeEnabled, AppSettings.karaokeMix) { _, _ -> }.collectLatest {
+                syncKaraoke()
+                while (AppSettings.karaokeEnabled.value) {
+                    publishKaraoke()
+                    delay(250L)
+                }
+                AppSettings.karaokeStatus.value = com.music.aurelis.ui.player.KaraokeStatus.Off
+            }
+        }
+        scope.launch {
+            com.music.aurelis.playback.karaoke.KaraokeDevice.unsupported.collect { unsupported ->
+                if (unsupported) AppSettings.karaokeEnabled.value = false
             }
         }
         // Signing in or out adds or removes Like everywhere at once.
@@ -1832,6 +1941,7 @@ class PlaybackService : MediaLibraryService() {
             equalizerProcessorA,
             transitionFilterA,
             loudnessA,
+            karaokeA,
             ownsSession = true,
         )
         val sparePlayer = buildPlayer(
@@ -1839,6 +1949,7 @@ class PlaybackService : MediaLibraryService() {
             equalizerProcessorB,
             transitionFilterB,
             loudnessB,
+            karaokeB,
             ownsSession = false,
         )
         player = exoPlayer
@@ -1848,6 +1959,9 @@ class PlaybackService : MediaLibraryService() {
         // to be audible. Without it a crossfade would audibly change EQ halfway
         // through, and again at every handoff.
         sparePlayer.audioSessionId = exoPlayer.audioSessionId
+        audioManager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            ?.filter(::isBluetoothAudioOutput)
+            ?.forEach { connectedBluetoothSinks.add(it.id) }
         audioManager?.registerAudioDeviceCallback(outputDeviceCallback, null)
         applyOutputRoute()
 
@@ -3953,9 +4067,10 @@ class PlaybackService : MediaLibraryService() {
         equalizer: EqualizerProcessor,
         filter: TransitionFilterProcessor,
         loudness: LoudnessProcessor,
+        karaoke: KaraokeProcessor,
         ownsSession: Boolean,
     ): ExoPlayer = ExoPlayer.Builder(this)
-        .setRenderersFactory(silenceSkippingRenderers(spatial, equalizer, filter, loudness))
+        .setRenderersFactory(silenceSkippingRenderers(spatial, equalizer, filter, loudness, karaoke))
         .setMediaSourceFactory(requireNotNull(mediaSourceFactory))
         .setLoadControl(farBufferingLoadControl())
         .setAudioAttributes(AUDIO_ATTRIBUTES, /* handleAudioFocus = */ ownsSession)
@@ -4135,6 +4250,10 @@ class PlaybackService : MediaLibraryService() {
         alreadyAudible: Boolean = false,
     ) {
         val exoPlayer = player ?: return
+        if (AppSettings.karaokeEnabled.value && karaokeSongId != null && mediaItem?.mediaId != karaokeSongId) {
+            AppSettings.karaokeEnabled.value = false
+        }
+        syncKaraoke()
         syncBoundedContextCursor(exoPlayer, mediaItem)
         if (boundedContextWindow != null && !ListenTogether.state.value.inParty) {
             saveBoundedContextSnapshot(exoPlayer)
@@ -7543,6 +7662,7 @@ class PlaybackService : MediaLibraryService() {
         equalizer: EqualizerProcessor,
         transition: TransitionFilterProcessor,
         loudness: LoudnessProcessor,
+        karaoke: KaraokeProcessor,
     ) = object : FfmpegFallbackRenderersFactory(this) {
         init {
             // Do not force PCM_FLOAT onto an OEM speaker mixer merely because
@@ -7623,7 +7743,7 @@ class PlaybackService : MediaLibraryService() {
             // them for the same reason: it belongs to the listener and
             // the whole session, while the transition filter belongs to
             // one handoff and has to have the last word on it.
-            val dspChain = DspChain(spatial, equalizer, transition, loudness)
+            val dspChain = DspChain(spatial, equalizer, transition, loudness, karaoke)
             val precision = PrecisionAudioSink(
                 delegate = defaultSink,
                 dspChain = dspChain,
@@ -7873,6 +7993,7 @@ class PlaybackService : MediaLibraryService() {
             equalizerProcessorA,
             transitionFilterA,
             loudnessA,
+            karaokeA,
             ownsSession = true,
         )
         val newSpare = buildPlayer(
@@ -7880,6 +8001,7 @@ class PlaybackService : MediaLibraryService() {
             equalizerProcessorB,
             transitionFilterB,
             loudnessB,
+            karaokeB,
             ownsSession = false,
         )
         player = newActive
@@ -8576,6 +8698,8 @@ class PlaybackService : MediaLibraryService() {
 
 
     override fun onDestroy() {
+        AppSettings.karaokeEnabled.value = false
+        karaokeMasks.stop()
         Aui2HostBindingsController.clearPlaybackBindings()
         AndroidPresence.setPlaybackActive(false)
         WearBridge.attachStreams(null)
@@ -10641,7 +10765,7 @@ private open class FfmpegFallbackRenderersFactory(context: Context) : DefaultRen
         super.buildAudioRenderers(
             context,
             extensionRendererMode,
-            withoutPlatformAlac(mediaCodecSelector),
+            withoutUnreliablePlatformDecoders(mediaCodecSelector),
             enableDecoderFallback,
             audioSink,
             eventHandler,
@@ -10653,13 +10777,12 @@ private open class FfmpegFallbackRenderersFactory(context: Context) : DefaultRen
 }
 
 /**
- * [selector] with no decoders for ALAC, so `MediaCodecAudioRenderer` reports
- * it unsupported and the track selector hands it to FFmpeg — unless this
- * build's FFmpeg cannot decode it (an ABI it was not built for), where a
- * vendor codec is still better than none. Wraps rather than replaces, so a
- * subclass's own selector (the FLAC one) keeps working underneath.
+ * [selector] with no platform decoders for ALAC (which routes to FFmpeg), while
+ * deliberately keeping Android's native Dolby AC-4 decoder enabled so AC-4 Atmos
+ * renders natively when supported and falls back safely to [FfmpegAudioRenderer]
+ * on devices without a hardware/vendor AC-4 decoder.
  */
-private fun withoutPlatformAlac(selector: MediaCodecSelector) =
+private fun withoutUnreliablePlatformDecoders(selector: MediaCodecSelector) =
     MediaCodecSelector { mimeType, requiresSecureDecoder, requiresTunnelingDecoder ->
         if (mimeType == MimeTypes.AUDIO_ALAC && ffmpegDecodesAlac) {
             emptyList()

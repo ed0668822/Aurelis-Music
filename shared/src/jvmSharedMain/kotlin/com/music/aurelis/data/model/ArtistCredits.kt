@@ -373,3 +373,23 @@ val CreditJoiner = JOINER
  * seeing it twice says which.
  */
 private const val JOINER_WORD_SIGHTINGS = 2
+
+/**
+ * Every credited artist on this track whose own channel page can be opened,
+ * in byline order, deduplicated by channel id and normalized name.
+ */
+fun Song.openableArtists(): List<ArtistRef> {
+    val out = LinkedHashMap<String, ArtistRef>()
+    val names = HashSet<String>()
+
+    fun add(name: String, browseId: String?) {
+        val id = browseId?.takeIf { it.isNotBlank() } ?: return
+        val key = normalizedArtistName(name).ifEmpty { id }
+        if (out.containsKey(id) || !names.add(key)) return
+        out[id] = ArtistRef(name = name, browseId = id)
+    }
+
+    artists.forEach { add(it.name, it.browseId) }
+    artistId?.let { add(artist, it) }
+    return out.values.toList()
+}

@@ -442,7 +442,7 @@ internal fun IntelligenceOverview(
     }
     val modelsBadge = catalogSummary?.let {
         stringResource(R.string.aui2_models_count_short, it.verifiedCount, it.totalCount)
-    } ?: "5/5 ONNX"
+    } ?: "4/4 ONNX"
 
     val exec = rememberExecutivePalette()
 

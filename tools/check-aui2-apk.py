@@ -54,17 +54,6 @@ REQUIRED_NATIVE_LIBS = (
     "libonnxruntime4j_jni.so",
 )
 
-SMOLLM2_BRAIN_ASSETS = {
-    "assets/aurelis_models/smollm2_135m_instruct_int8.onnx": (
-        137_147_867,
-        "a7c33f9ef85d06734cc9d1f943f7e2ba57c77e769df727f4d3e217d9f672b0cc",
-    ),
-    "assets/aurelis_models/smollm2_135m_tokenizer.json": (
-        2_104_556,
-        "9ca9acddb6525a194ec8ac7a87f24fbba7232a9a15ffa1af0c1224fcd888e47c",
-    ),
-}
-
 FORBIDDEN_LEGACY = (
     "assets/aurelis_models/AurelisIntelligence.aip",
 )
@@ -85,7 +74,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument(
         "--require-all",
         action="store_true",
-        help="Require all AUI 2.0 offline models and SmolLM2-135M brain (64-bit full-offline builds only)",
+        help="Require all 4 AUI 2.0 offline audio & ranking models (64-bit full-offline builds only)",
     )
     return parser.parse_args(argv)
 
@@ -142,25 +131,6 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
             bundled_assets += 1
 
-        bundled_brain = 0
-        for asset, (expected_size, expected_sha) in SMOLLM2_BRAIN_ASSETS.items():
-            if asset not in names:
-                if require_all and expected_abi == "arm64-v8a":
-                    print(f"ERROR: Missing SmolLM2-135M asset in APK: {asset}", file=sys.stderr)
-                    return 1
-                continue
-            data = zf.read(asset)
-            actual_sha = hashlib.sha256(data).hexdigest()
-            if len(data) != expected_size or actual_sha != expected_sha:
-                print(
-                    f"ERROR: Integrity mismatch for {asset}: size={len(data)} sha={actual_sha}",
-                    file=sys.stderr,
-                )
-                return 1
-            bundled_brain += 1
-
-        has_brain = bundled_brain == len(SMOLLM2_BRAIN_ASSETS)
-
         manifest_name = "assets/aurelis_models/manifest.json"
         if manifest_name not in names or "assets/aurelis_models/NOTICES.txt" not in names:
             print("ERROR: Missing AUI 2.0 manifest.json or NOTICES.txt in APK", file=sys.stderr)
@@ -174,18 +144,13 @@ def main(argv: list[str] | None = None) -> int:
     if expected_abi == "armeabi-v7a":
         mode_label = "32-bit APK (AutoMix ONNX active, Aurelis Intelligence locked to 64-bit)"
     else:
-        mode_label = "on-demand lightweight APK" if (unbundled_assets > 0 or not has_brain) else "full offline bundle"
-    brain_status = (
-        "disabled (64-bit only)"
-        if expected_abi == "armeabi-v7a"
-        else ("bundled" if has_brain else "on-demand remote (lightweight fallback active)")
-    )
+        mode_label = "on-demand lightweight APK" if unbundled_assets > 0 else "full offline bundle"
     print(
         f"### AUI 2.0 APK Verification Passed\n"
         f"- APK: `{apk_path.name}` ({size_mb:.1f} MiB, mode: `{mode_label}`)\n"
         f"- ABI: `{expected_abi}` (strict single-ABI isolation verified)\n"
         f"- Core native libs verified: {len(REQUIRED_NATIVE_LIBS)}/{len(REQUIRED_NATIVE_LIBS)}\n"
-        f"- Bundled verified assets: {bundled_assets}/{len(EXPECTED_ASSETS)} (unbundled: {unbundled_assets}; SmolLM2-135M: {brain_status})\n"
+        f"- Bundled verified assets: {bundled_assets}/{len(EXPECTED_ASSETS)} (unbundled: {unbundled_assets})\n"
         f"- Legacy AIP artifacts: 0"
     )
     return 0

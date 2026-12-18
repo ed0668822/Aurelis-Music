@@ -84,7 +84,7 @@ class Aui2SpecialistPipelineTest {
     }
 
     @Test
-    fun p0UrgentPlaybackBlocksDeferrableWhisperLane() = runBlocking {
+    fun p0UrgentPlaybackBlocksDeferrableNeuralInference() = runBlocking {
         val scheduler = AurelisUnifiedIntelligenceScheduler()
         try {
             scheduler.onPlaybackUrgent(true)
@@ -93,5 +93,22 @@ class Aui2SpecialistPipelineTest {
         } finally {
             scheduler.shutdown()
         }
+    }
+
+    @Test
+    fun retiredOfflineLyricsToolFallsBackEvenWhenPcmIsSupplied() = runBlocking {
+        val decision = Aui2RouteDecision(
+            call = Aui2ToolCall.LyricsTranscribeOffline(trackId = "retired-track", languageHint = "es"),
+            path = UnifiedExecutionPath.DETERMINISTIC_RULES,
+            latencyMs = 0.2,
+            backend = "test",
+        )
+        val result = Aui2ToolExecutor.execute(
+            decision,
+            Aui2ExecutionContext(pcm16kForLyrics = FloatArray(16_000) { 0.25f }),
+        )
+
+        assertFalse(result.executed)
+        assertEquals("lyrics_offline_retired", result.detail)
     }
 }

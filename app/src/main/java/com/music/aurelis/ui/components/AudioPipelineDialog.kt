@@ -14,6 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -317,6 +318,42 @@ fun AudioPipelineDialog(
             ) {
                 PipelineRow(stringResource(R.string.pipeline_source), sourceName)
                 PipelineRow(stringResource(R.string.pipeline_format), format)
+                if (nerdStats?.isDolbyAtmos == true) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.dolby_atmos),
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 12.sp,
+                                color = Color.White.copy(alpha = 0.60f),
+                            ),
+                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        ) {
+                            Icon(
+                                painter = androidx.compose.ui.res.painterResource(R.drawable.ic_dolby_atmos),
+                                contentDescription = stringResource(R.string.dolby_atmos),
+                                tint = Color.White,
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Text(
+                                text = stringResource(R.string.dolby_atmos),
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.W600,
+                                    color = Color.White,
+                                ),
+                            )
+                        }
+                    }
+                }
                 PipelineRow(stringResource(R.string.pipeline_bit_depth), bitDepth)
                 PipelineRow(stringResource(R.string.pipeline_sample_rate), sampleRate)
                 PipelineRow(stringResource(R.string.pipeline_bitrate), bitrate)
@@ -556,6 +593,14 @@ fun AudioPipelineDialog(
                         bt.sampleRateHz?.let { PipelineRow("Codec Sample Rate", rateText(it)) }
                         PipelineRow("Codec Bitrate", bt.bitrateLabel)
                         bt.mode?.let { PipelineRow("Codec Mode", it) }
+                        val betterCodec = LosslessOutput.betterBluetoothCodec(
+                            bt.codecName,
+                            bt.sampleRateHz,
+                            bt.selectableCodecs,
+                        )
+                        if (betterCodec != null && bt.hasNamedCodec) {
+                            CodecUpgradeNote(current = bt.codecName, better = betterCodec)
+                        }
                     } else {
                         PipelineRow("Codec", "System Managed")
                     }
@@ -970,6 +1015,42 @@ private fun PipelineNote(text: String) {
             .fillMaxWidth()
             .padding(top = 1.dp, bottom = 4.dp),
     )
+}
+
+@Composable
+private fun CodecUpgradeNote(current: String, better: String) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val developerOptions = remember {
+        com.music.aurelis.playback.audio.bluetooth.CodecSettings.developerOptionsEnabled(context)
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 4.dp, bottom = 4.dp)
+            .clickable { com.music.aurelis.playback.audio.bluetooth.CodecSettings.open(context) },
+    ) {
+        Text(
+            text = stringResource(R.string.bt_codec_upgrade_title, better),
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontSize = 12.5.sp,
+                fontWeight = FontWeight.W600,
+                color = MaterialTheme.colorScheme.primary,
+            ),
+        )
+        Text(
+            text = stringResource(
+                if (developerOptions) R.string.bt_codec_upgrade_detail else R.string.bt_codec_upgrade_detail_enable,
+                better,
+                current,
+            ),
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontSize = 11.sp,
+                lineHeight = 14.sp,
+                color = Color.White.copy(alpha = 0.72f),
+            ),
+            modifier = Modifier.padding(top = 2.dp),
+        )
+    }
 }
 
 /** 44100 -> "44.1 kHz", 2822400 -> "2.8224 MHz". */

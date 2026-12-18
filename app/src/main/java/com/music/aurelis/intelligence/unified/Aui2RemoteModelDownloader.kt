@@ -71,7 +71,7 @@ internal data class Aui2DownloadProgress(
 }
 
 /**
- * On-demand downloader for AUI 2.0 & AutoMix ONNX models (including SmolLM2-135M autonomous brain)
+ * On-demand downloader for AUI 2.0 audio & ranking ONNX models (CED-Tiny, Ranker, AutoMix)
  * served via the Vercel delivery endpoint (`ed0668822/Aurelis-AI-Models`).
  */
 internal object Aui2RemoteModelDownloader {
@@ -85,6 +85,8 @@ internal object Aui2RemoteModelDownloader {
         "whisper_tiny_vocab.json",
         "basic_pitch_nmp.onnx",
         "musicnn_mtt_int8.onnx",
+        "smollm2_135m_instruct_int8.onnx",
+        "smollm2_135m_tokenizer.json",
     )
 
     private class IntegrityException(message: String) : IOException(message)
@@ -163,7 +165,6 @@ internal object Aui2RemoteModelDownloader {
         val dir = Aui2ModelCatalog.localStorageDir(context.applicationContext)
         if (!dir.isDirectory) return 0L
         val activeFileNames = Aui2ModelCatalog.specs.mapTo(mutableSetOf()) { it.fileName }.apply {
-            add(Aui2VerificationSealStore.TOKENIZER_FILE_NAME)
             add(MANIFEST_CACHE_FILE)
             add(Aui2VerificationSealStore.SEAL_FILE_NAME)
         }
@@ -272,12 +273,6 @@ internal object Aui2RemoteModelDownloader {
                 val bundledSpec = Aui2ModelCatalog.specs.firstOrNull { it.fileName == target.fileName }
                 val bundledReady = when {
                     bundledSpec != null -> Aui2ModelCatalog.verifyModelOffline(app, bundledSpec).isReady
-                    target.fileName == "smollm2_135m_tokenizer.json" -> isBundledAssetVerified(
-                        app,
-                        Aui2ModelCatalog.SMOLLM2_TOKENIZER_ASSET_PATH,
-                        Aui2ModelCatalog.SMOLLM2_TOKENIZER_BYTES,
-                        Aui2ModelCatalog.SMOLLM2_TOKENIZER_SHA256,
-                    )
                     else -> false
                 }
                 !localReady && !bundledReady
@@ -394,8 +389,6 @@ internal object Aui2RemoteModelDownloader {
     ): List<ArtifactTarget> {
         val list = mutableListOf<ArtifactTarget>()
         for (spec in Aui2ModelCatalog.specs) {
-            val isBrain = spec.id == Aui2ModelId.SMOLLM2_135M_INSTRUCT
-            if (isBrain && !includeBrainModel) continue
             list += ArtifactTarget(
                 fileName = spec.fileName,
                 expectedBytes = spec.exactBytes,
@@ -404,17 +397,6 @@ internal object Aui2RemoteModelDownloader {
                     ?: buildDefaultDownloadUrl(baseUrl, spec.fileName, releaseTag),
                 optional = false,
             )
-            if (isBrain) {
-                val tokenizerName = "smollm2_135m_tokenizer.json"
-                list += ArtifactTarget(
-                    fileName = tokenizerName,
-                    expectedBytes = Aui2ModelCatalog.SMOLLM2_TOKENIZER_BYTES,
-                    expectedSha256 = Aui2ModelCatalog.SMOLLM2_TOKENIZER_SHA256,
-                    downloadUrl = remoteUrlsByFile[tokenizerName]
-                        ?: buildDefaultDownloadUrl(baseUrl, tokenizerName, releaseTag),
-                    optional = false,
-                )
-            }
         }
         return list
     }
@@ -522,20 +504,6 @@ internal object Aui2RemoteModelDownloader {
             val body = response.body?.string() ?: throw IOException("Empty manifest response")
             return JSONObject(body)
         }
-    }
-
-    fun isBrainTokenizerReady(context: Context): Boolean {
-        val app = context.applicationContext
-        val local = File(Aui2ModelCatalog.localStorageDir(app), "smollm2_135m_tokenizer.json")
-        if (isLocallyVerified(local, Aui2ModelCatalog.SMOLLM2_TOKENIZER_BYTES, Aui2ModelCatalog.SMOLLM2_TOKENIZER_SHA256)) {
-            return true
-        }
-        return isBundledAssetVerified(
-            app,
-            Aui2ModelCatalog.SMOLLM2_TOKENIZER_ASSET_PATH,
-            Aui2ModelCatalog.SMOLLM2_TOKENIZER_BYTES,
-            Aui2ModelCatalog.SMOLLM2_TOKENIZER_SHA256,
-        )
     }
 
     private fun isLocallyVerified(file: File, expectedBytes: Long?, expectedSha256: String?): Boolean {

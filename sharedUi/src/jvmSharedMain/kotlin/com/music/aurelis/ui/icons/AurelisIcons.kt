@@ -311,6 +311,94 @@ object AurelisIcons {
         }.build()
     }
 
+    private const val QUEUE_MODE_STROKE = 2f
+
+    internal val QueueRepeat: ImageVector by lazy { queueRepeatGlyph("am_queue_repeat", one = false) }
+    internal val QueueRepeatOne: ImageVector by lazy { queueRepeatGlyph("am_queue_repeat_one", one = true) }
+
+    /** Shuffle drawn to the queue's playback-mode footprint and weight. */
+    internal val QueueShuffle: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "am_queue_shuffle",
+            defaultWidth = 24.dp, defaultHeight = 24.dp,
+            viewportWidth = 24f, viewportHeight = 24f,
+        ).apply {
+            path(
+                stroke = stroke,
+                strokeLineWidth = QUEUE_MODE_STROKE,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(4f, 8.4f); lineTo(7.4f, 8.4f); lineTo(15.6f, 15.6f); lineTo(20f, 15.6f)
+                moveTo(17.9f, 13.5f); lineTo(20f, 15.6f); lineTo(17.9f, 17.7f)
+                moveTo(4f, 15.6f); lineTo(7.4f, 15.6f); lineTo(9.9f, 13.4f)
+                moveTo(13.1f, 10.6f); lineTo(15.6f, 8.4f); lineTo(20f, 8.4f)
+                moveTo(17.9f, 6.3f); lineTo(20f, 8.4f); lineTo(17.9f, 10.5f)
+            }
+        }.build()
+    }
+
+    /** Rounded counter-running repeat arrows; One shortens the top run for the numeral. */
+    private fun queueRepeatGlyph(name: String, one: Boolean): ImageVector =
+        ImageVector.Builder(
+            name = name,
+            defaultWidth = 24.dp, defaultHeight = 24.dp,
+            viewportWidth = 24f, viewportHeight = 24f,
+        ).apply {
+            val upperTip = if (one) 15.6f else 19.5f
+            val upperShoulder = upperTip - 2.2f
+            path(
+                stroke = stroke,
+                strokeLineWidth = QUEUE_MODE_STROKE,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(4.5f, 11.2f)
+                curveTo(4.5f, 9.4f, 5.9f, 8f, 7.7f, 8f)
+                lineTo(upperTip, 8f)
+                moveTo(upperShoulder, 5.8f); lineTo(upperTip, 8f); lineTo(upperShoulder, 10.2f)
+
+                moveTo(19.5f, 12.8f)
+                curveTo(19.5f, 14.6f, 18.1f, 16f, 16.3f, 16f)
+                lineTo(4.5f, 16f)
+                moveTo(6.7f, 13.8f); lineTo(4.5f, 16f); lineTo(6.7f, 18.2f)
+            }
+            if (one) {
+                path(
+                    stroke = stroke,
+                    strokeLineWidth = 1.6f,
+                    strokeLineCap = StrokeCap.Round,
+                    strokeLineJoin = StrokeJoin.Round,
+                ) {
+                    moveTo(18.1f, 6.6f); lineTo(19.6f, 5.6f); lineTo(19.6f, 10.4f)
+                }
+            }
+        }.build()
+
+    /** Outlined disc behind a solid disc with a center hole, for the queue's AutoMix control. */
+    internal val QueueAutoMix: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "am_queue_automix",
+            defaultWidth = 24.dp, defaultHeight = 24.dp,
+            viewportWidth = 24f, viewportHeight = 24f,
+        ).apply {
+            path(stroke = stroke, strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round) {
+                moveTo(11.7f, 16.5f)
+                arcToRelative(5.65f, 5.65f, 0f, isMoreThanHalf = true, isPositiveArc = true, 0f, -9f)
+            }
+            path(fill = stroke, pathFillType = PathFillType.EvenOdd) {
+                moveTo(9.4f, 12f)
+                arcToRelative(5.8f, 5.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, 11.6f, 0f)
+                arcToRelative(5.8f, 5.8f, 0f, isMoreThanHalf = false, isPositiveArc = true, -11.6f, 0f)
+                close()
+                moveTo(13.8f, 12f)
+                arcToRelative(1.4f, 1.4f, 0f, isMoreThanHalf = false, isPositiveArc = true, 2.8f, 0f)
+                arcToRelative(1.4f, 1.4f, 0f, isMoreThanHalf = false, isPositiveArc = true, -2.8f, 0f)
+                close()
+            }
+        }.build()
+    }
+
     /** Beamed pair of notes, for instrumental stretches in the lyrics. */
     val MusicNote: ImageVector by lazy {
         ImageVector.Builder(

@@ -11,6 +11,7 @@ import com.music.aurelis.data.model.ArtistRef
 import com.music.aurelis.data.model.completeArtistCredits
 import com.music.aurelis.data.model.BrowseItem
 import com.music.aurelis.data.model.BrowseType
+import com.music.aurelis.data.model.HomeChip
 import com.music.aurelis.data.model.HomeShelf
 import com.music.aurelis.data.model.LibraryState
 import com.music.aurelis.data.model.LikeStatus
@@ -213,6 +214,26 @@ object InnertubeParser {
                 ?: section.o("musicShelfRenderer")?.let(::plainShelf)
         }
     }
+
+    /**
+     * The chips across the top of Home. Each one's navigation endpoint is
+     * FEmusic_home again, with the params that narrow it to that chip.
+     */
+    fun parseHomeChips(response: JsonObject): List<HomeChip> =
+        response.o("contents")
+            .o("singleColumnBrowseResultsRenderer").a("tabs")?.firstOrNull()
+            .o("tabRenderer").o("content").o("sectionListRenderer")
+            .o("header").o("chipCloudRenderer").a("chips")
+            .orEmpty()
+            .mapNotNull { chip ->
+                val renderer = chip.o("chipCloudChipRenderer") ?: return@mapNotNull null
+                val endpoint = renderer.o("navigationEndpoint").o("browseEndpoint") ?: return@mapNotNull null
+                if (endpoint.s("browseId") != "FEmusic_home") return@mapNotNull null
+                val params = endpoint.s("params")?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                val title = renderer.o("text").runs().trim().takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+                HomeChip(title, params)
+            }
+            .distinctBy { it.title }
 
     /**
      * The Moods & genres browse page is a set of navigation-button grids, not

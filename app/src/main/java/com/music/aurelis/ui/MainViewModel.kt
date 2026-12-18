@@ -158,6 +158,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _home = MutableStateFlow<UiState<List<HomeShelf>>>(UiState.Loading)
     private val _homeNewReleases = MutableStateFlow<List<HomeShelf>>(emptyList())
+    private val _homeChips = MutableStateFlow<List<com.music.aurelis.data.model.HomeChip>>(emptyList())
+    val homeChips: StateFlow<List<com.music.aurelis.data.model.HomeChip>> = _homeChips.asStateFlow()
+    private val _selectedHomeChip = MutableStateFlow<com.music.aurelis.data.model.HomeChip?>(null)
+    val selectedHomeChip: StateFlow<com.music.aurelis.data.model.HomeChip?> = _selectedHomeChip.asStateFlow()
+    private val _homeChipFeed = MutableStateFlow<UiState<List<HomeShelf>>>(UiState.Loading)
+    val homeChipFeed: StateFlow<UiState<List<HomeShelf>>> = _homeChipFeed.asStateFlow()
+    private var homeChipJob: Job? = null
+    private val homeChipSeenTitles = HashSet<String>()
     val homeNewReleases = _homeNewReleases.asStateFlow()
     val home: StateFlow<UiState<List<HomeShelf>>> = _home.asStateFlow()
 
@@ -1210,6 +1218,117 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun addSongsToPlaylists(
+        playlists: List<UserPlaylist>,
+        songs: List<Song>,
+        onResult: (added: Int, alreadyThere: Int, failed: Int) -> Unit = { _, _, _ -> },
+    ) {
+        if (songs.isEmpty()) return onResult(0, 0, 0)
+        if (!requireSignIn() || playlists.isEmpty()) return onResult(0, 0, songs.size)
+        viewModelScope.launch {
+            var addedCount = 0
+            var alreadyThereCount = 0
+            var failedCount = 0
+            val uniqueSongs = songs.distinctBy { it.videoId }
+            playlists.forEach { playlist ->
+                val openSongs = (_detailStack.value.firstOrNull { it.browseId == playlist.browseId }
+                    ?.songs as? UiState.Success)?.data
+                val known = openSongs ?: YtMusicRepository.allSongs(playlist.browseId).getOrNull()
+                val knownIds = known?.mapTo(HashSet()) { it.videoId }
+                val missing = uniqueSongs.filterNot { it.videoId in knownIds.orEmpty() }
+                alreadyThereCount += uniqueSongs.size - missing.size
+                missing.chunked(50).forEach { chunk ->
+                    YtMusicRepository.addToPlaylist(playlist.playlistId, chunk.map { it.videoId }).fold(
+                        onSuccess = { returned ->
+                            libraryStale = true
+                            addedCount += chunk.size
+                            chunk.forEach { song ->
+                                appendToOpenPlaylist(playlist.browseId, song, returned[song.videoId])
+                            }
+                        },
+                        onFailure = { failedCount += chunk.size },
+                    )
+                }
+            }
+            onResult(addedCount, alreadyThereCount, failedCount)
+        }
+    }
+
+    /** Account-only batch create; used by QueuePlaylistPicker. */
+    fun createPlaylist(
+        title: String,
+        privacy: PlaylistPrivacy,
+        songs: List<Song>,
+        onResult: (added: Int, alreadyThere: Int, failed: Int) -> Unit,
+    ) {
+        if (songs.isEmpty()) {
+            onResult(0, 0, 0)
+            return
+        }
+        if (!requireSignIn() || !online.value) {
+            onResult(0, 0, songs.size)
+            return
+        }
+        val identity = listenerKey()
+        val name = title.trim().ifBlank { text(R.string.new_playlist) }
+        val uniqueSongs = songs.distinctBy { it.videoId }
+        viewModelScope.launch {
+            val initial = uniqueSongs.take(50)
+            val playlistId = YtMusicRepository.createPlaylist(
+                title = name,
+                privacy = privacy,
+                videoIds = initial.map { it.videoId },
+            ).getOrNull()
+            if (playlistId == null) {
+                onResult(0, 0, songs.size)
+                return@launch
+            }
+            val accepted = initial.mapTo(HashSet()) { it.videoId }
+            uniqueSongs.drop(50).chunked(50).forEach { chunk ->
+                if (YtMusicRepository.addToPlaylist(playlistId, chunk.map { it.videoId }).isSuccess) {
+                    accepted.addAll(chunk.map { it.videoId })
+                }
+            }
+            if (identity == listenerKey()) {
+                setPlaylistOwned("VL$playlistId", true)
+                libraryStale = true
+                val created = UserPlaylist(
+                    playlistId = playlistId,
+                    title = name,
+                    subtitle = getApplication<Application>().resources.getQuantityString(
+                        R.plurals.song_count_plural, accepted.size, accepted.size,
+                    ),
+                    thumbnailUrl = uniqueSongs.firstOrNull { it.videoId in accepted }?.thumbnailUrl,
+                )
+                _playlists.value = listOf(created) +
+                    _playlists.value.filterNot { it.playlistId == created.playlistId }
+                editPlaylistShelf { items ->
+                    listOf(
+                        ShelfItem(
+                            title = created.title,
+                            subtitle = created.subtitle,
+                            thumbnailUrl = created.thumbnailUrl,
+                            videoId = null,
+                            browseId = created.browseId,
+                        ),
+                    ) + items.filterNot { it.browseId == created.browseId }
+                }
+            }
+            val counted = HashSet<String>()
+            var added = 0
+            var alreadyThere = 0
+            var failed = 0
+            songs.forEach { song ->
+                when {
+                    song.videoId !in accepted -> failed++
+                    counted.add(song.videoId) -> added++
+                    else -> alreadyThere++
+                }
+            }
+            onResult(added, alreadyThere, failed)
+        }
+    }
+
     private enum class AddOutcome { ADDED, ALREADY_THERE, FAILED }
 
     private suspend fun addOne(playlist: UserPlaylist, song: Song): AddOutcome {
@@ -1863,7 +1982,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _refreshing.value = _refreshing.value + feed
         viewModelScope.launch {
             when (feed) {
-                Feed.HOME -> refreshHome(identity)
+                Feed.HOME -> _selectedHomeChip.value?.let { fetchHomeChip(it, identity, keepShown = true) }
+                    ?: refreshHome(identity)
                 Feed.EXPLORE -> fetchExplore()
                 Feed.LIBRARY -> fetchLibrary(identity)
                 Feed.MIXES -> fetchMixes(identity)
@@ -2028,6 +2148,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         homeListener = snapshotKey
         homeContinuation = null
         homeSeenTitles.clear()
+        clearHomeChip()
         _homeLoadingMore.value = false
         _homeRecentlyPlayedLoading.value = _signedIn.value
         // The core feed plus one browse per supplement. Recently played is left
@@ -2054,6 +2175,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             .onSuccess { feed ->
                                 if (!isCurrentHomeLoad(identity, generation)) return@onSuccess
                                 homeContinuation = feed.continuation
+                                if (feed.chips.isNotEmpty()) _homeChips.value = feed.chips
                                 loadedCore = feed.shelves.isNotEmpty()
                                 val shelves = feed.shelves.withoutRepeatsOf(emptyList())
                                     .distinctBy { it.title.lowercase(Locale.ROOT) }
@@ -2156,6 +2278,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         YtMusicRepository.home().onSuccess { feed ->
             if (!isCurrentHomeLoad(identity, generation)) return@onSuccess
             homeContinuation = feed.continuation
+            if (feed.chips.isNotEmpty()) _homeChips.value = feed.chips
             homeSeenTitles.clear()
             val shelves = feed.shelves.withoutRepeatsOf(emptyList())
                 .filter { homeSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
@@ -2171,6 +2294,47 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         if (isCurrentHomeLoad(identity, generation)) saveHome(snapshotKey)
+    }
+
+    fun selectHomeChip(chip: com.music.aurelis.data.model.HomeChip?) {
+        if (chip == null || chip == _selectedHomeChip.value) {
+            clearHomeChip()
+            return
+        }
+        _selectedHomeChip.value = chip
+        homeChipJob?.cancel()
+        val identity = listenerKey()
+        homeChipJob = viewModelScope.launch { fetchHomeChip(chip, identity, keepShown = false) }
+    }
+
+    private fun clearHomeChip() {
+        homeChipJob?.cancel()
+        homeChipJob = null
+        _selectedHomeChip.value = null
+        _homeChipFeed.value = UiState.Loading
+        homeChipSeenTitles.clear()
+    }
+
+    private suspend fun fetchHomeChip(
+        chip: com.music.aurelis.data.model.HomeChip,
+        identity: String?,
+        keepShown: Boolean,
+    ) {
+        if (!keepShown) _homeChipFeed.value = UiState.Loading
+        val result = YtMusicRepository.home(chip.params)
+        if (identity != listenerKey() || _selectedHomeChip.value != chip) return
+        result
+            .onSuccess { feed ->
+                homeChipSeenTitles.clear()
+                val shelves = feed.shelves.withoutRepeatsOf(emptyList())
+                    .filter { homeChipSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
+                if (shelves.isNotEmpty() || !keepShown) {
+                    _homeChipFeed.value = UiState.Success(shelves)
+                }
+            }
+            .onFailure { failure ->
+                if (!keepShown) _homeChipFeed.value = UiState.Error(failure.friendly())
+            }
     }
 
     /**
@@ -3223,6 +3387,34 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // Only once the first page is on screen: [fillIn] appends to it,
             // and has nothing to append to before this.
             more?.let { fillIn(browseId, it, thumbnailUrl ?: artwork) }
+            val editable = resolved == BrowseType.PLAYLIST &&
+                browseId != YtMusicRepository.LIKED_MUSIC &&
+                (_playlistOwned.value[browseId] == true || OfflinePlaylists.isOfflinePlaylist(browseId))
+            if (editable) {
+                fillInJobs[browseId]?.join()
+                suggestFor(browseId)
+            }
+        }
+    }
+
+    /**
+     * Fills in [DetailPage.suggestedSongs] for the open page at [browseId]
+     * from YouTube Music's radio for its own tracks — see
+     * [com.music.aurelis.data.PlaylistSuggestions]. Leaves a page that has
+     * suggestions already, YouTube's own included, as it is.
+     */
+    private fun suggestFor(browseId: String) {
+        val page = _detailStack.value.lastOrNull { it.browseId == browseId } ?: return
+        if (page.suggestedSongs.isNotEmpty()) return
+        val songs = (page.songs as? UiState.Success)?.data ?: return
+        viewModelScope.launch {
+            val picks = com.music.aurelis.data.PlaylistSuggestions.pick(songs) { videoId ->
+                YtMusicRepository.radio(videoId).getOrNull()
+            }
+            if (picks.isEmpty()) return@launch
+            _detailStack.value = _detailStack.value.map {
+                if (it.browseId == browseId && it.suggestedSongs.isEmpty()) it.copy(suggestedSongs = picks) else it
+            }
         }
     }
 

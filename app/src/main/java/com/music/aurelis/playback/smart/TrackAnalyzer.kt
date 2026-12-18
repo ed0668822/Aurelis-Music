@@ -248,7 +248,7 @@ class TrackAnalyzer internal constructor(
      * the work already running instead of only the work not yet queued.
      */
     @Volatile private var released = false
-    private val stopped: Boolean get() = released || ListenTogether.state.value.inParty
+    private val stopped: Boolean get() = released || ListenTogether.state.value.inParty || AppSettings.karaokeEnabled.value
 
     /** The last thermal status the system reported; see [overheated]. */
     @Volatile private var thermalStatus = 0
@@ -1095,8 +1095,8 @@ class TrackAnalyzer internal constructor(
                             val baseCurve = currentSnapshot?.energyCurve.orEmpty()
                             val started = SystemClock.elapsedRealtimeNanos()
                             var reason = ApprovedAcousticModel.FallbackReason.SOURCE_UNAVAILABLE
-                            val decodedPair = source?.use { handle ->
-                                val out = AurelisUnifiedIntelligence.analyzeAcousticDetailed(
+                            val detailed = source?.use { handle ->
+                                AurelisUnifiedIntelligence.analyzeAcousticDetailed(
                                     context = context,
                                     openSource = handle.open,
                                     abort = ::abort,
@@ -1104,14 +1104,7 @@ class TrackAnalyzer internal constructor(
                                     durationSeconds = baseDuration,
                                     energyCurve = baseCurve,
                                 ) { cause -> reason = cause }.value
-                                val pitchWin = if (out != null && out.vector.isNotEmpty() && !abort()) {
-                                    handle.open()?.use { ds -> Aui2AudioPcmBridge.decodeForBasicPitch(ds, abort = ::abort) }
-                                        ?: FloatArray(0)
-                                } else FloatArray(0)
-                                out to pitchWin
                             }
-                            val detailed = decodedPair?.first
-                            val pitchWindow = decodedPair?.second ?: FloatArray(0)
                             val elapsedMs = (SystemClock.elapsedRealtimeNanos() - started) / 1_000_000.0
                             if (detailed != null && detailed.vector.isNotEmpty() && !abort() && matches()) {
                                 synchronized(store) {
@@ -1131,7 +1124,6 @@ class TrackAnalyzer internal constructor(
                                         trackId = trackId,
                                         cedEmbedding = detailed.vector.toFloatArray(),
                                         existingTags = detailed.tagLabels,
-                                        audioWindowForBasicPitch = pitchWindow,
                                     )
                                 }
                                 AurelisUnifiedIntelligence.recordActivity(IntelligenceWorker.AUDIO)

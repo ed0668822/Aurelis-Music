@@ -121,8 +121,6 @@ val prepareAui2Models = tasks.register<PrepareAui2Models>("prepareAui2Models") {
             .map { it.equals("true", ignoreCase = true) }
             .orElse(false),
     )
-    functionGemmaUrl.set(providers.gradleProperty("aurelisFunctionGemmaUrl"))
-    functionGemmaSha256.set(providers.gradleProperty("aurelisFunctionGemmaSha256"))
     outputDirectory.set(layout.buildDirectory.dir("generated/aui2Models/packagedAssets"))
 }
 androidComponents {
@@ -146,14 +144,6 @@ abstract class PrepareAui2Models : DefaultTask() {
 
     @get:Input
     abstract val bundleModels: Property<Boolean>
-
-    @get:Input
-    @get:Optional
-    abstract val functionGemmaUrl: Property<String>
-
-    @get:Input
-    @get:Optional
-    abstract val functionGemmaSha256: Property<String>
 
     @get:OutputDirectory
     abstract val outputDirectory: DirectoryProperty
@@ -200,59 +190,6 @@ abstract class PrepareAui2Models : DefaultTask() {
             }
         }
 
-        // Optional build-time bundling of FunctionGemma 270M LiteRT-LM (~288 MiB):
-        // uses a local staged file if present, or fetches from HTTPS when both Gradle properties are supplied.
-        val gemmaFileName = "functiongemma_270m_aurelis_int8.litertlm"
-        val gemmaLocal = srcDir.resolve(gemmaFileName)
-        val gemmaDest = outDir.resolve(gemmaFileName)
-        val expectedGemmaSha = functionGemmaSha256.orNull?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
-        val gemmaUrl = functionGemmaUrl.orNull?.trim()?.takeIf { it.isNotEmpty() }
-
-        when {
-            gemmaLocal.isFile -> {
-                if (expectedGemmaSha != null) {
-                    check(sha256(gemmaLocal) == expectedGemmaSha) {
-                        "Local $gemmaFileName failed SHA-256 verification"
-                    }
-                }
-                if (!gemmaDest.isFile || gemmaDest.length() != gemmaLocal.length()) {
-                    Files.copy(gemmaLocal.toPath(), gemmaDest.toPath(), StandardCopyOption.REPLACE_EXISTING)
-                }
-            }
-            gemmaUrl != null && expectedGemmaSha != null -> {
-                if (!gemmaDest.isFile || sha256(gemmaDest) != expectedGemmaSha) {
-                    val uri = URI.create(gemmaUrl)
-                    check(uri.scheme == "https") { "FunctionGemma model URL must use HTTPS" }
-                    val partial = Files.createTempFile(outDir.toPath(), "fg-", ".part").toFile()
-                    var connection: HttpURLConnection? = null
-                    try {
-                        val request = (uri.toURL().openConnection() as HttpURLConnection).apply {
-                            instanceFollowRedirects = true
-                            connectTimeout = 20_000
-                            readTimeout = 60_000
-                            setRequestProperty("Accept-Encoding", "identity")
-                        }
-                        connection = request
-                        check(request.responseCode == HttpURLConnection.HTTP_OK) {
-                            "Unable to fetch $gemmaFileName (HTTP ${request.responseCode})"
-                        }
-                        request.inputStream.use { input ->
-                            partial.outputStream().use { output -> input.copyTo(output, 64 * 1024) }
-                        }
-                        check(sha256(partial) == expectedGemmaSha) {
-                            "Downloaded $gemmaFileName failed SHA-256 verification"
-                        }
-                        Files.move(partial.toPath(), gemmaDest.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-                    } finally {
-                        connection?.disconnect()
-                        partial.delete()
-                    }
-                }
-            }
-            else -> {
-                if (gemmaDest.exists()) gemmaDest.delete()
-            }
-        }
     }
 
     private fun matches(file: java.io.File, expectedBytes: Long, expectedSha: String): Boolean =
@@ -274,7 +211,7 @@ abstract class PrepareAui2Models : DefaultTask() {
 
 android {
     androidResources {
-        noCompress += listOf("onnx", "litertlm")
+        noCompress += listOf("onnx")
         if (isArm32Only) {
             ignoreAssetsPattern =
                 "!asi_lab_fp32.onnx.gz:!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~"
@@ -337,7 +274,6 @@ android {
     sourceSets {
         getByName("main") {
             java.srcDir("../wearos/protocol")
-            java.srcDir(if (supports64BitIntelligence) "src/litertEnabled/java" else "src/litertDisabled/java")
         }
     }
 
@@ -508,11 +444,6 @@ dependencies {
     implementation(project(":stream-intelligence"))
     if (includeDiscordSdk) implementation(files(discordSocialSdk))
 
-    // ---- On-device FunctionGemma routing (LiteRT-LM; 64-bit builds only) ----
-    if (supports64BitIntelligence) {
-        implementation("com.google.ai.edge.litertlm:litertlm-android:0.16.1")
-    }
-
     // ---- Compose (Material 3) ----
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)
@@ -556,6 +487,8 @@ dependencies {
     // progressive, and the extractors try to sniff XML as audio
     // (ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED). See withResolvedStreamType.
     implementation("androidx.media3:media3-exoplayer-dash:1.11.0")
+    implementation("androidx.media3:media3-transformer:1.11.0")
+    implementation("androidx.media3:media3-effect:1.11.0")
     // FFmpeg audio decoding for what the phone has no decoder of its own for:
     // ALAC on every phone, and AC-4, E-AC-3 / AC-3 (Dolby Atmos music),
     // TrueHD and DTS on phones without Dolby or DTS licensed in. Added as the

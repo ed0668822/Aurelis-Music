@@ -457,6 +457,18 @@ object AppSettings {
     val equalizerPreset = MutableStateFlow(EqualizerPreset.FLAT)
 
     val playbackSpeed = MutableStateFlow(1.0f)
+
+    /** Karaoke is on. For this session only: it starts off at every launch. */
+    val karaokeEnabled = MutableStateFlow(false)
+
+    /** Karaoke offered at all (Settings, in beta): without it the lyrics view has no mic. */
+    val karaokeFeature = MutableStateFlow(false)
+
+    /** Karaoke's four levels (vocals, drums, bass, other), 1 as recorded and 0 as much out as the stems find. */
+    val karaokeMix = MutableStateFlow(com.music.aurelis.ui.player.KaraokeMix())
+
+    /** What Karaoke is doing, for the button; written by the playback service. */
+    val karaokeStatus = MutableStateFlow(com.music.aurelis.ui.player.KaraokeStatus.Off)
     val themeMode = MutableStateFlow(ThemeMode.DARK)
     val amoledPalette = MutableStateFlow(false)
     val hideStatusBar = MutableStateFlow(true)
@@ -465,6 +477,7 @@ object AppSettings {
 
     /** Keep playing similar music once the queue runs out. */
     val autoplay = MutableStateFlow(true)
+    val autoPlayOnBluetoothConnection = MutableStateFlow(false)
 
     /** Whether the queue is held in shuffled order (Mix button). */
     val shuffleEnabled = MutableStateFlow(false)
@@ -531,6 +544,20 @@ object AppSettings {
 
     /** Music videos come off the Home feed, along with any shelf left with nothing else on it. */
     val hideHomeVideos = MutableStateFlow(false)
+
+    /** Show YouTube's Listen again / recent items as a 3x3 Speed Dial grid at the top of Home. */
+    val homeSpeedDial = MutableStateFlow(true)
+
+    /** Hide the YouTube Music category chips bar at the top of Home. */
+    val hideHomeChips = MutableStateFlow(false)
+
+    /** Show the Aurelis Music brand watermark on shared lyrics cards and videos. */
+    val lyricsCardLogo = MutableStateFlow(true)
+
+    /** Listener's custom order and visibility for Home's rows (standard + Aurelis IA). */
+    val homeLayout = MutableStateFlow(com.music.aurelis.data.model.HomeLayout.Default)
+
+    private val homeLayoutJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
 
     /** Home's Top Picks for You shelf. */
     /** Fusion and on-device intelligence are enabled for new installs unless the listener opts out. */
@@ -672,6 +699,21 @@ object AppSettings {
      * where a mesh is drawn once per track and then composited).
      */
     val playerTheme = MutableStateFlow(PlayerTheme.LEGACY)
+
+    /** Full-screen player control chrome: Liquid Glass discs (GLASSY) or minimal borderless glyphs (SIMPLE). */
+    val playerControlStyle = MutableStateFlow(PlayerControlStyle.GLASSY)
+
+    /** Extends full-screen cover art to a 4:3 tall banner with adapted fade and gradient. */
+    val portraitCoverArt = MutableStateFlow(false)
+
+    /** Keeps the screen awake while Now Playing is open. */
+    val keepScreenOn = MutableStateFlow(false)
+
+    /** Hides the top drag handle dash on Now Playing without disabling drag-to-close. */
+    val hidePlayerHandle = MutableStateFlow(false)
+
+    /** Enables or disables tactile haptics across the player and controls. */
+    val hapticFeedbackEnabled = MutableStateFlow(true)
 
     /** Restores the expanded player to the surface the listener left open. */
     val lastPlayerScreen = MutableStateFlow(LastPlayerScreen.MAIN)
@@ -1129,6 +1171,13 @@ object AppSettings {
         equalizerBands.value = readEqualizerBands()
         equalizerPreset.value = EqualizerPreset.matching(equalizerBands.value)
         playbackSpeed.value = prefs.getFloat(KEY_SPEED, 1.0f)
+        karaokeMix.value = com.music.aurelis.ui.player.KaraokeMix(
+            vocals = prefs.getFloat(KEY_KARAOKE_LEVEL, 0.2f).coerceIn(0f, 1f),
+            drums = prefs.getFloat(KEY_KARAOKE_DRUMS, 1f).coerceIn(0f, 1f),
+            bass = prefs.getFloat(KEY_KARAOKE_BASS, 1f).coerceIn(0f, 1f),
+            other = prefs.getFloat(KEY_KARAOKE_OTHER, 1f).coerceIn(0f, 1f),
+        )
+        karaokeFeature.value = prefs.getBoolean(KEY_KARAOKE_FEATURE, false)
         themeMode.value = runCatching {
             ThemeMode.valueOf(prefs.getString(KEY_THEME, null) ?: ThemeMode.DARK.name)
         }.getOrDefault(ThemeMode.DARK)
@@ -1138,6 +1187,7 @@ object AppSettings {
             AppFont.valueOf(prefs.getString(KEY_APP_FONT, null) ?: AppFont.LEGACY.name)
         }.getOrDefault(AppFont.LEGACY)
         autoplay.value = prefs.getBoolean(KEY_AUTOPLAY, true)
+        autoPlayOnBluetoothConnection.value = prefs.getBoolean(KEY_AUTO_PLAY_ON_BLUETOOTH_CONNECTION, false)
         shuffleEnabled.value = prefs.getBoolean(KEY_SHUFFLE_ENABLED, false)
         repeatMode.value = prefs.getInt(KEY_REPEAT_MODE, Player.REPEAT_MODE_OFF)
         showNerdStats.value = prefs.getBoolean(KEY_NERD_STATS, false)
@@ -1162,6 +1212,16 @@ object AppSettings {
         preferMusicOnly.value = prefs.getBoolean(KEY_PREFER_MUSIC_ONLY, false)
         hideRecents.value = prefs.getBoolean(KEY_HIDE_RECENTS, false)
         hideHomeVideos.value = prefs.getBoolean(KEY_HIDE_HOME_VIDEOS, false)
+        homeSpeedDial.value = prefs.getBoolean(KEY_HOME_SPEED_DIAL, true)
+        hideHomeChips.value = prefs.getBoolean(KEY_HIDE_HOME_CHIPS, false)
+        lyricsCardLogo.value = prefs.getBoolean(KEY_LYRICS_CARD_LOGO, true)
+        homeLayout.value = prefs.getString(KEY_HOME_LAYOUT, null)
+            ?.let { stored ->
+                runCatching {
+                    homeLayoutJson.decodeFromString<com.music.aurelis.data.model.HomeLayout>(stored)
+                }.getOrNull()
+            }
+            ?: com.music.aurelis.data.model.HomeLayout.Default
         // The on-device preference model trains from listening evidence.
         // The separately bundled audio encoder is an optional capability.
         // Preserve an explicit opt-out; enable automatically when this preference has never been set.
@@ -1199,6 +1259,11 @@ object AppSettings {
         signatureApiEnabled.value = prefs.getBoolean(KEY_SIGNATURE_API_ENABLED, false)
         signatureApiUrl.value = normalizeSignatureApiUrl(prefs.getString(KEY_SIGNATURE_API_URL, "").orEmpty())
         fullBleedArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_ARTWORK, true)
+        portraitCoverArt.value = prefs.getBoolean(KEY_PORTRAIT_COVER_ART, false)
+        keepScreenOn.value = prefs.getBoolean(KEY_KEEP_SCREEN_ON, false)
+        hidePlayerHandle.value = prefs.getBoolean(KEY_HIDE_PLAYER_HANDLE, false)
+        hapticFeedbackEnabled.value = prefs.getBoolean(KEY_HAPTIC_FEEDBACK, true)
+        com.music.aurelis.ui.haptics.HapticsSettings.enabled = hapticFeedbackEnabled.value
         fullBleedDetailArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_DETAIL_ARTWORK, true)
         // The old legacy mesh switch answers until a theme has been picked.
         playerTheme.value = runCatching {
@@ -1210,6 +1275,11 @@ object AppSettings {
                 PlayerTheme.LEGACY
             }
         }
+        playerControlStyle.value = runCatching {
+            PlayerControlStyle.valueOf(
+                prefs.getString(KEY_PLAYER_CONTROL_STYLE, null) ?: PlayerControlStyle.GLASSY.name,
+            )
+        }.getOrDefault(PlayerControlStyle.GLASSY)
         lastPlayerScreen.value = runCatching {
             LastPlayerScreen.valueOf(
                 prefs.getString(KEY_LAST_PLAYER_SCREEN, null) ?: LastPlayerScreen.MAIN.name,
@@ -1405,6 +1475,11 @@ object AppSettings {
     fun setAutoplay(value: Boolean) {
         autoplay.value = value
         prefs.edit().putBoolean(KEY_AUTOPLAY, value).apply()
+    }
+
+    fun setAutoPlayOnBluetoothConnection(value: Boolean) {
+        autoPlayOnBluetoothConnection.value = value
+        prefs.edit().putBoolean(KEY_AUTO_PLAY_ON_BLUETOOTH_CONNECTION, value).apply()
     }
 
     fun setShuffleEnabled(value: Boolean) {
@@ -1617,6 +1692,24 @@ object AppSettings {
         prefs.edit().putFloat(KEY_SPEED, value).apply()
     }
 
+    fun setKaraokeLevel(stem: com.music.aurelis.ui.player.KaraokeStem, value: Float) {
+        val clamped = value.coerceIn(0f, 1f)
+        karaokeMix.value = karaokeMix.value.with(stem, clamped)
+        val key = when (stem) {
+            com.music.aurelis.ui.player.KaraokeStem.Vocals -> KEY_KARAOKE_LEVEL
+            com.music.aurelis.ui.player.KaraokeStem.Drums -> KEY_KARAOKE_DRUMS
+            com.music.aurelis.ui.player.KaraokeStem.Bass -> KEY_KARAOKE_BASS
+            com.music.aurelis.ui.player.KaraokeStem.Other -> KEY_KARAOKE_OTHER
+        }
+        prefs.edit().putFloat(key, clamped).apply()
+    }
+
+    fun setKaraokeFeature(value: Boolean) {
+        karaokeFeature.value = value
+        if (!value) karaokeEnabled.value = false
+        prefs.edit().putBoolean(KEY_KARAOKE_FEATURE, value).apply()
+    }
+
     fun setShowNerdStats(value: Boolean) {
         showNerdStats.value = value
         prefs.edit().putBoolean(KEY_NERD_STATS, value).apply()
@@ -1723,6 +1816,38 @@ object AppSettings {
     fun setHideHomeVideos(value: Boolean) {
         hideHomeVideos.value = value
         prefs.edit().putBoolean(KEY_HIDE_HOME_VIDEOS, value).apply()
+    }
+
+    fun setHomeSpeedDial(value: Boolean) {
+        homeSpeedDial.value = value
+        prefs.edit().putBoolean(KEY_HOME_SPEED_DIAL, value).apply()
+    }
+
+    fun setHideHomeChips(value: Boolean) {
+        hideHomeChips.value = value
+        prefs.edit().putBoolean(KEY_HIDE_HOME_CHIPS, value).apply()
+    }
+
+    fun setLyricsCardLogo(value: Boolean) {
+        lyricsCardLogo.value = value
+        prefs.edit().putBoolean(KEY_LYRICS_CARD_LOGO, value).apply()
+    }
+
+    fun setHomeLayout(value: com.music.aurelis.data.model.HomeLayout) {
+        homeLayout.value = value
+        if (value.isDefault) {
+            prefs.edit().remove(KEY_HOME_LAYOUT).apply()
+        } else {
+            val encoded = homeLayoutJson.encodeToString(
+                com.music.aurelis.data.model.HomeLayout.serializer(),
+                value,
+            )
+            prefs.edit().putString(KEY_HOME_LAYOUT, encoded).apply()
+        }
+    }
+
+    fun resetHomeLayout() {
+        setHomeLayout(com.music.aurelis.data.model.HomeLayout.Default)
     }
 
     fun setIntelligenceEnabled(value: Boolean) {
@@ -2000,6 +2125,27 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_FULL_BLEED_ARTWORK, value).apply()
     }
 
+    fun setPortraitCoverArt(value: Boolean) {
+        portraitCoverArt.value = value
+        prefs.edit().putBoolean(KEY_PORTRAIT_COVER_ART, value).apply()
+    }
+
+    fun setKeepScreenOn(value: Boolean) {
+        keepScreenOn.value = value
+        prefs.edit().putBoolean(KEY_KEEP_SCREEN_ON, value).apply()
+    }
+
+    fun setHidePlayerHandle(value: Boolean) {
+        hidePlayerHandle.value = value
+        prefs.edit().putBoolean(KEY_HIDE_PLAYER_HANDLE, value).apply()
+    }
+
+    fun setHapticFeedbackEnabled(value: Boolean) {
+        hapticFeedbackEnabled.value = value
+        com.music.aurelis.ui.haptics.HapticsSettings.enabled = value
+        prefs.edit().putBoolean(KEY_HAPTIC_FEEDBACK, value).apply()
+    }
+
     fun setFullBleedDetailArtwork(value: Boolean) {
         fullBleedDetailArtwork.value = value
         prefs.edit().putBoolean(KEY_FULL_BLEED_DETAIL_ARTWORK, value).apply()
@@ -2008,6 +2154,11 @@ object AppSettings {
     fun setPlayerTheme(value: PlayerTheme) {
         playerTheme.value = value
         prefs.edit().putString(KEY_PLAYER_THEME, value.name).apply()
+    }
+
+    fun setPlayerControlStyle(value: PlayerControlStyle) {
+        playerControlStyle.value = value
+        prefs.edit().putString(KEY_PLAYER_CONTROL_STYLE, value.name).apply()
     }
 
     fun setLastPlayerScreen(value: LastPlayerScreen) {
@@ -2641,11 +2792,17 @@ object AppSettings {
     private const val KEY_EQ_BALANCE = "equalizer_balance"
     private const val KEY_EQ_BANDS = "equalizer_bands"
     private const val KEY_SPEED = "playback_speed"
+    private const val KEY_KARAOKE_LEVEL = "karaoke_vocal_level"
+    private const val KEY_KARAOKE_DRUMS = "karaoke_drums_level"
+    private const val KEY_KARAOKE_BASS = "karaoke_bass_level"
+    private const val KEY_KARAOKE_OTHER = "karaoke_other_level"
+    private const val KEY_KARAOKE_FEATURE = "karaoke_feature"
     private const val KEY_THEME = "theme_mode"
     private const val KEY_AMOLED_PALETTE = "amoled_palette"
     private const val KEY_HIDE_STATUS_BAR = "hide_status_bar"
     private const val KEY_APP_FONT = "app_font"
     private const val KEY_AUTOPLAY = "autoplay"
+    private const val KEY_AUTO_PLAY_ON_BLUETOOTH_CONNECTION = "auto_play_on_bluetooth_connection"
     private const val KEY_SHUFFLE_ENABLED = "shuffle_enabled"
     private const val KEY_REPEAT_MODE = "repeat_mode"
     private const val KEY_NERD_STATS = "show_nerd_stats"
@@ -2669,6 +2826,10 @@ object AppSettings {
     private const val KEY_PREFER_MUSIC_ONLY = "prefer_music_only"
     private const val KEY_HIDE_RECENTS = "hide_recents"
     private const val KEY_HIDE_HOME_VIDEOS = "hide_home_videos"
+    private const val KEY_HOME_SPEED_DIAL = "home_speed_dial"
+    private const val KEY_HIDE_HOME_CHIPS = "hide_home_chips"
+    private const val KEY_LYRICS_CARD_LOGO = "lyrics_card_logo"
+    private const val KEY_HOME_LAYOUT = "home_layout"
     private const val KEY_INTELLIGENCE_ENABLED = "intelligence_enabled"
     private const val KEY_INTELLIGENCE_HOME = "intelligence_home"
     private const val KEY_INTELLIGENCE_LIBRARY = "intelligence_library"
@@ -2694,8 +2855,13 @@ object AppSettings {
     private const val KEY_SIGNATURE_API_ENABLED = "signature_api_enabled"
     private const val KEY_SIGNATURE_API_URL = "signature_api_url"
     private const val KEY_FULL_BLEED_ARTWORK = "full_bleed_artwork"
+    private const val KEY_PORTRAIT_COVER_ART = "portrait_cover_art"
+    private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
+    private const val KEY_HIDE_PLAYER_HANDLE = "hide_player_handle"
+    private const val KEY_HAPTIC_FEEDBACK = "haptic_feedback"
     private const val KEY_FULL_BLEED_DETAIL_ARTWORK = "full_bleed_detail_artwork"
     private const val KEY_PLAYER_THEME = "player_theme"
+    private const val KEY_PLAYER_CONTROL_STYLE = "player_control_style"
     private const val KEY_LEGACY_MESH_GRADIENT = "legacy_mesh_gradient"
     private const val KEY_LAST_PLAYER_SCREEN = "last_player_screen"
     private const val KEY_SYNCED_LYRICS = "synced_lyrics"

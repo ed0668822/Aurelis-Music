@@ -538,6 +538,14 @@ internal fun ShareAction(
     /** The one that sends it, which is the one that should be reached for. */
     accent: Boolean,
     enabled: Boolean,
+    /** Optional translucent fill for dark player drawers. */
+    plainFill: Color? = null,
+    /** True while an export is running in the background. */
+    busy: Boolean = false,
+    /** Label shown while [busy]; falls back to [label] when null. */
+    busyLabel: String? = null,
+    /** Optional 0..100 export progress percentage while [busy]. */
+    progress: Int? = null,
     /**
      * The picture has been written out: the button turns into a check and says
      * so, rather than sitting there offering to do it again.
@@ -550,45 +558,90 @@ internal fun ShareAction(
 ) {
     val background = when {
         accent -> MaterialTheme.colorScheme.primary
+        plainFill != null -> plainFill
         else -> MaterialTheme.colorScheme.surfaceVariant
     }
     val foreground = when {
         accent -> MaterialTheme.colorScheme.onPrimary
+        plainFill != null -> Color.White
         else -> MaterialTheme.colorScheme.onSurface
     }
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(14.dp))
-            .background(background.copy(alpha = if (enabled) 1f else 0.4f))
+            .background(
+                if (plainFill != null && !accent) {
+                    background.copy(alpha = background.alpha * if (enabled) 1f else 0.4f)
+                } else {
+                    background.copy(alpha = if (enabled) 1f else 0.4f)
+                },
+            )
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 15.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Crossfade(targetState = saved, label = "shareAction") { isSaved ->
+        val state = when {
+            busy -> ShareActionState.BUSY
+            saved -> ShareActionState.SAVED
+            else -> ShareActionState.IDLE
+        }
+        Crossfade(targetState = state, label = "shareAction") { now ->
             Row(
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = if (isSaved) Icons.Rounded.Check else icon,
-                    contentDescription = null,
-                    tint = foreground,
-                    modifier = Modifier.size(19.dp),
-                )
-                Spacer(Modifier.width(10.dp))
+                if (now == ShareActionState.BUSY) {
+                    if (progress != null && progress > 0) {
+                        CircularProgressIndicator(
+                            progress = { progress / 100f },
+                            modifier = Modifier.size(17.dp),
+                            strokeWidth = 2.dp,
+                            color = foreground,
+                        )
+                    } else {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(17.dp),
+                            strokeWidth = 2.dp,
+                            color = foreground,
+                        )
+                    }
+                } else {
+                    Icon(
+                        imageVector = if (now == ShareActionState.SAVED) Icons.Rounded.Check else icon,
+                        contentDescription = null,
+                        tint = foreground,
+                        modifier = Modifier.size(19.dp),
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
                 Text(
-                    text = if (isSaved) (savedLabel ?: label) else label,
+                    text = when (now) {
+                        ShareActionState.BUSY -> busyLabel ?: label
+                        ShareActionState.SAVED -> savedLabel ?: label
+                        ShareActionState.IDLE -> label
+                    },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.W700,
                     color = foreground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                if (now == ShareActionState.BUSY && progress != null && progress > 0) {
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "$progress%",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = foreground,
+                    )
+                }
             }
         }
     }
 }
+
+private enum class ShareActionState { IDLE, BUSY, SAVED }
 
 internal fun sendIntent(uri: Uri) = Intent(Intent.ACTION_SEND)
     .setType(MIME)
@@ -598,12 +651,14 @@ internal fun sendIntent(uri: Uri) = Intent(Intent.ACTION_SEND)
 internal suspend fun cacheForSharing(
     context: Context,
     bitmap: Bitmap,
+    fileName: String? = null,
 ): Uri? = withContext(Dispatchers.IO) {
     runCatching {
         val folder = File(context.cacheDir, SHARE_FOLDER).apply { mkdirs() }
         folder.listFiles()?.filter { it.name.startsWith("replay-") && System.currentTimeMillis() - it.lastModified() > 172_800_000L }
             ?.forEach { it.delete() }
-        val file = File(folder, "replay-" + java.util.UUID.randomUUID().toString() + ".png")
+        val targetName = fileName ?: ("replay-" + java.util.UUID.randomUUID().toString() + ".png")
+        val file = File(folder, targetName)
         FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
     }.getOrNull()

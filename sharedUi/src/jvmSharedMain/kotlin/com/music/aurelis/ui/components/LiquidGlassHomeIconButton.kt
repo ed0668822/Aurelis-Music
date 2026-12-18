@@ -231,7 +231,9 @@ fun LiquidGlassHomeIconButton(
                 interactionSource = interactionSource,
                 indication = null,
                 onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    if (com.music.aurelis.ui.haptics.HapticsSettings.enabled) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    }
                     onClick?.invoke()
                 },
             )

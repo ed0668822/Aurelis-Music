@@ -296,4 +296,21 @@
     <!-- From: audio_quality.xml -->
     <string name="standard_quality">Standardowa</string>
     <string name="low_quality">Niska jakość</string>
+    <string name="automix_stopped_karaoke">Automix: wstrzymany, gdy karaoke jest włączone</string>
+    <string name="karaoke_device_too_slow">Karaoke wymaga wydajnego telefonu. Ten nie jest wystarczająco szybki, aby działało płynnie.</string>
+    <string name="karaoke_failed">Karaoke nie mogło odczytać tego utworu</string>
+    <string name="karaoke_not_on_output">Karaoke nie może zmienić dźwięku na tym wyjściu</string>
+    <string name="karaoke_preparing">Przygotowywanie wokalu</string>
+    <string name="karaoke_start">Śpiewaj: przycisz wokal</string>
+    <string name="karaoke_stem_bass">Bas</string>
+    <string name="karaoke_stem_drums">Perkusja</string>
+    <string name="karaoke_stem_other">Instrumenty</string>
+    <string name="karaoke_stem_vocals">Wokal</string>
+    <string name="karaoke_stop">Przestań śpiewać</string>
+    <string name="lyrics_share_pick_limit">Karta jest pełna</string>
+    <string name="queue_automix">AutoMix</string>
+    <string name="queue_automix_off">AutoMix wyłączony</string>
+    <string name="queue_automix_on">AutoMix włączony</string>
+    <string name="queue_repeat">Powtarzaj</string>
+    <string name="queue_shuffle">Losowo</string>
 </resources>

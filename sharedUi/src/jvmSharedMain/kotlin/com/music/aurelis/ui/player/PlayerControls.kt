@@ -109,6 +109,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.font.FontWeight
@@ -445,6 +446,7 @@ private fun NerdStatsLines(song: Song) {
         // report on analysis nothing is going to use, which is noise rather
         // than a stat.
         if (smartFadeOn) {
+            val karaokeOn by PlayerSettings.karaokeEnabled.collectAsStateWithLifecycle()
             Text(
                 // Both sides always named, even when they agree, so the line
                 // reads the same way every time and the eye can find the half
@@ -455,6 +457,7 @@ private fun NerdStatsLines(song: Song) {
                     // not, so naming the video limitation there would describe
                     // a rule that is not the one in force.
                     inParty -> stringResource(Res.string.automix_stopped_in_party)
+                    karaokeOn -> stringResource(Res.string.automix_stopped_karaoke)
                     song.isVideoOrigin ->
                         stringResource(Res.string.automix_not_supported_video)
                     // The detailed line once the controller has one: each song's
@@ -733,7 +736,7 @@ internal fun PlayerActionRow(
                     // read as one control growing a segment.
                     Pill {
                         PillSegment(
-                            icon = AurelisIcons.Shuffle,
+                            icon = AurelisIcons.QueueShuffle,
                             contentDescription = stringResource(
                                 if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off,
                             ),
@@ -744,8 +747,7 @@ internal fun PlayerActionRow(
                         )
                         PillDivider()
                         PillSegment(
-                            icon = if (repeatMode == RepeatModes.ONE) null else AurelisIcons.Repeat,
-                            label = if (repeatMode == RepeatModes.ONE) "1" else null,
+                            icon = if (repeatMode == RepeatModes.ONE) AurelisIcons.QueueRepeatOne else AurelisIcons.QueueRepeat,
                             contentDescription = when (repeatMode) {
                                 RepeatModes.ONE -> stringResource(Res.string.repeat_one)
                                 RepeatModes.ALL -> stringResource(Res.string.repeat_all)
@@ -753,10 +755,6 @@ internal fun PlayerActionRow(
                             },
                             onClick = onCycleRepeat,
                             highlighted = repeatMode != RepeatModes.OFF,
-                            // Three states, so the buzz tracks the edges of the
-                            // cycle: leaving off rises, returning to off falls,
-                            // and the step between the two repeat modes is just
-                            // a selection.
                             haptic = when (repeatMode) {
                                 RepeatModes.OFF -> Haptic.ToggleOn
                                 RepeatModes.ONE -> Haptic.ToggleOff
@@ -788,15 +786,227 @@ internal fun PlayerActionRow(
                     .align(Alignment.CenterEnd)
                     .offset { IntOffset(-(closeIn.toPx() * compactness.value).roundToInt(), 0) },
             ) {
-                BottomGlyph(
-                    icon = AurelisIcons.Queue,
-                    contentDescription = stringResource(Res.string.up_next),
-                    onClick = onToggleQueue,
-                    highlighted = queueOpen,
-                    haptic = if (queueOpen) Haptic.Collapse else Haptic.Expand,
-                    vibrant = true,
+                val reduceAnim by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
+                val topBadgeIcon = when {
+                    repeatMode == RepeatModes.ONE -> AurelisIcons.QueueRepeatOne
+                    repeatMode == RepeatModes.ALL -> AurelisIcons.QueueRepeat
+                    shuffleEnabled -> AurelisIcons.QueueShuffle
+                    else -> null
+                }
+                val topBadgePresence = animateFloatAsState(
+                    targetValue = if (!queueOpen && topBadgeIcon != null) 1f else 0f,
+                    animationSpec = tween(if (reduceAnim) 0 else 180, easing = FastOutSlowInEasing),
+                    label = "queueTopBadge",
                 )
+                val autoplayBadgePresence = animateFloatAsState(
+                    targetValue = if (!queueOpen && autoplayEnabled) 1f else 0f,
+                    animationSpec = tween(if (reduceAnim) 0 else 180, easing = FastOutSlowInEasing),
+                    label = "queueAutoplayBadge",
+                )
+                Box {
+                    BottomGlyph(
+                        icon = AurelisIcons.Queue,
+                        contentDescription = stringResource(Res.string.up_next),
+                        onClick = onToggleQueue,
+                        highlighted = queueOpen,
+                        haptic = if (queueOpen) Haptic.Collapse else Haptic.Expand,
+                        vibrant = true,
+                    )
+                    if (topBadgeIcon != null && topBadgePresence.value > 0f) {
+                        QueueCornerBadge(
+                            icon = topBadgeIcon,
+                            presence = topBadgePresence.value,
+                            bottom = false,
+                            modifier = Modifier.matchParentSize(),
+                        )
+                    }
+                    if (autoplayBadgePresence.value > 0f) {
+                        QueueCornerBadge(
+                            icon = AurelisIcons.Infinity,
+                            presence = autoplayBadgePresence.value,
+                            bottom = true,
+                            modifier = Modifier.matchParentSize(),
+                        )
+                    }
+                }
             }
+        }
+    }
+}
+
+@Composable
+private fun QueueCornerBadge(
+    icon: ImageVector,
+    presence: Float,
+    bottom: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val scale = 0.8f + 0.2f * presence
+    Box(
+        modifier = modifier.padding(
+            top = if (bottom) 0.dp else 3.dp,
+            bottom = if (bottom) 3.dp else 0.dp,
+            end = 3.dp,
+        ),
+        contentAlignment = if (bottom) Alignment.BottomEnd else Alignment.TopEnd,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(16.dp)
+                .graphicsLayer {
+                    alpha = presence
+                    scaleX = scale
+                    scaleY = scale
+                }
+                .clip(CircleShape)
+                .background(Color.Black.copy(alpha = 0.55f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(11.dp),
+            )
+        }
+    }
+}
+
+/** The queue's playback modes (Shuffle, Repeat, AutoPlay, optional AutoMix) above the list. */
+@Composable
+internal fun QueuePlaybackControls(
+    shuffleEnabled: Boolean,
+    repeatMode: Int,
+    autoplayEnabled: Boolean,
+    onToggleShuffle: () -> Unit,
+    onCycleRepeat: () -> Unit,
+    onToggleAutoplay: () -> Unit,
+    autoMixControl: (@Composable (Modifier) -> Unit)? = null,
+) {
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            QueuePlaybackPill(
+                icon = AurelisIcons.QueueShuffle,
+                label = stringResource(Res.string.queue_shuffle),
+                state = stringResource(if (shuffleEnabled) Res.string.shuffle_on else Res.string.shuffle_off),
+                active = shuffleEnabled,
+                haptic = if (shuffleEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+                onClick = onToggleShuffle,
+                modifier = Modifier.weight(1f),
+                tapWindowMs = SHUFFLE_TAP_WINDOW_MS,
+            )
+            QueuePlaybackPill(
+                icon = if (repeatMode == RepeatModes.ONE) AurelisIcons.QueueRepeatOne else AurelisIcons.QueueRepeat,
+                label = stringResource(Res.string.queue_repeat),
+                state = when (repeatMode) {
+                    RepeatModes.ONE -> stringResource(Res.string.repeat_one)
+                    RepeatModes.ALL -> stringResource(Res.string.repeat_all)
+                    else -> stringResource(Res.string.repeat_off)
+                },
+                active = repeatMode != RepeatModes.OFF,
+                haptic = when (repeatMode) {
+                    RepeatModes.OFF -> Haptic.ToggleOn
+                    RepeatModes.ONE -> Haptic.ToggleOff
+                    else -> Haptic.Select
+                },
+                onClick = onCycleRepeat,
+                modifier = Modifier.weight(1f),
+            )
+            QueuePlaybackPill(
+                icon = AurelisIcons.Infinity,
+                label = stringResource(Res.string.autoplay),
+                state = stringResource(if (autoplayEnabled) Res.string.autoplay_on else Res.string.autoplay_off),
+                active = autoplayEnabled,
+                haptic = if (autoplayEnabled) Haptic.ToggleOff else Haptic.ToggleOn,
+                onClick = onToggleAutoplay,
+                modifier = Modifier.weight(1f),
+                tapWindowMs = AUTOPLAY_TAP_WINDOW_MS,
+            )
+            autoMixControl?.invoke(Modifier.weight(1f))
+        }
+    }
+}
+
+/** AutoMix toggle styled to match the queue playback mode pills. */
+@Composable
+fun QueueAutoMixPill(
+    checked: Boolean,
+    enabled: Boolean,
+    onToggle: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    QueuePlaybackPill(
+        icon = AurelisIcons.QueueAutoMix,
+        label = stringResource(Res.string.queue_automix),
+        state = stringResource(if (checked) Res.string.queue_automix_on else Res.string.queue_automix_off),
+        active = checked,
+        haptic = if (checked) Haptic.ToggleOff else Haptic.ToggleOn,
+        onClick = onToggle,
+        modifier = modifier,
+        enabled = enabled,
+    )
+}
+
+@Composable
+private fun QueuePlaybackPill(
+    icon: ImageVector,
+    label: String,
+    state: String,
+    active: Boolean,
+    haptic: Haptic,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    tapWindowMs: Long = 0L,
+    enabled: Boolean = true,
+) {
+    val fill by androidx.compose.animation.animateColorAsState(
+        targetValue = Color.White.copy(alpha = if (active) 0.76f else 0.14f),
+        label = "queuePillFill",
+    )
+    val ink by androidx.compose.animation.animateColorAsState(
+        targetValue = if (active) Color.Black.copy(alpha = 0.9f) else Color.White,
+        label = "queuePillInk",
+    )
+    val haptics = rememberHaptics()
+    val lastTap = remember { mutableLongStateOf(-tapWindowMs) }
+    val interaction = remember { MutableInteractionSource() }
+    Box(
+        modifier = modifier
+            .height(48.dp)
+            .alpha(if (enabled) 1f else 0.38f)
+            .clickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                role = androidx.compose.ui.semantics.Role.Button,
+            ) {
+                val now = uptimeMillis()
+                if (now - lastTap.longValue >= tapWindowMs) {
+                    lastTap.longValue = now
+                    haptics.play(haptic)
+                    onClick()
+                }
+            }
+            .semantics {
+                contentDescription = label
+                stateDescription = state
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(36.dp)
+                .clip(CircleShape)
+                .background(fill),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(22.dp))
         }
     }
 }
@@ -823,6 +1033,9 @@ internal fun CircleGlyph(
     iconSize: androidx.compose.ui.unit.Dp = 19.dp,
 ) {
     val haptics = rememberHaptics()
+    val controlStyle by PlayerSettings.playerControlStyle.collectAsStateWithLifecycle()
+    val effectiveShowDisc = showDisc &&
+        controlStyle == com.music.aurelis.data.settings.PlayerControlStyle.GLASSY
     val discAlpha by animateFloatAsState(
         targetValue = if (active) 0.34f else CIRCLE_DISC_ALPHA,
         label = "glyphDisc",
@@ -841,7 +1054,7 @@ internal fun CircleGlyph(
             },
         contentAlignment = Alignment.Center,
     ) {
-        if (showDisc) {
+        if (effectiveShowDisc) {
             // The disc carries the blend, dodged as the bottom row's glyphs are, and
             // the glyph sits on it in plain white. The ink is mixed in at a few times
             // the plain disc's strength: a dodge laid on this thinly is next to nothing.
@@ -1111,11 +1324,13 @@ private fun Pill(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val controlStyle by PlayerSettings.playerControlStyle.collectAsStateWithLifecycle()
+    val glassy = controlStyle == com.music.aurelis.data.settings.PlayerControlStyle.GLASSY
     Row(
         modifier = modifier
             .height(BOTTOM_ACTION_SIZE)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.12f))
+            .background(if (glassy) Color.White.copy(alpha = 0.12f) else Color.Transparent)
             .animateContentSize(
                 animationSpec = spring(
                     dampingRatio = 0.82f,

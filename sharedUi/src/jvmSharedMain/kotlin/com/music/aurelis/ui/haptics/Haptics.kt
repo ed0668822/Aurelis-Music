@@ -71,6 +71,26 @@ enum class Haptic {
 
     /** Crisp celebratory double-pulse when a Replay video finishes exporting. */
     ExportComplete,
+
+    /** Heavy landing beat for story reveals. */
+    Slam,
+
+    /**
+     * The track changed from outside the app's own controls: a headset button,
+     * the notification or the watch. Softer than [SkipNext], which is the
+     * listener pressing a button on the screen they are holding.
+     */
+    TrackChange,
+}
+
+/**
+ * The app-level haptic switch, kept in step with Aurelis Music's own setting.
+ *
+ * The system touch-feedback switch is checked separately by the Android
+ * implementation. Both have to be on for anything to buzz.
+ */
+object HapticsSettings {
+    @Volatile var enabled: Boolean = true
 }
 
 /**
@@ -81,6 +101,12 @@ enum class Haptic {
  */
 expect class Haptics {
     fun play(haptic: Haptic)
+
+    /**
+     * Plays a haptic for a playback state change, unless a button press just
+     * gave one for the same action.
+     */
+    fun playPlayback(haptic: Haptic)
 }
 
 /** `val haptics = rememberHaptics()`, then `haptics.play(Haptic.Select)`. */

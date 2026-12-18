@@ -44,15 +44,6 @@ class Aui2VerificationSealStoreTest {
                 )
             }
         }
-        val tokenizer = File(storageDir, Aui2VerificationSealStore.TOKENIZER_FILE_NAME)
-        tokenizer.writeText("{\"version\":\"1.0\"}")
-        sealedFiles += Aui2SealedFile(
-            fileName = Aui2VerificationSealStore.TOKENIZER_FILE_NAME,
-            bytes = tokenizer.length(),
-            lastModifiedMs = tokenizer.lastModified(),
-            sha256 = Aui2ModelCatalog.SMOLLM2_TOKENIZER_SHA256,
-            isBundledAsset = false,
-        )
         return Aui2VerificationSeal(
             appVersionCode = appVersionCode,
             catalogVersion = catalogVersion,
@@ -68,7 +59,7 @@ class Aui2VerificationSealStoreTest {
     }
 
     @Test
-    fun `valid seal with all 5 models and tokenizer never expires and stays valid offline`() {
+    fun `valid seal with all 4 models never expires and stays valid offline`() {
         val dir = createTempStorageDir()
         val seal = createFullValidSeal(dir, verifiedAtMs = 1L)
         assertTrue(Aui2VerificationSealStore.write(dir, seal))
@@ -111,20 +102,20 @@ class Aui2VerificationSealStoreTest {
     }
 
     @Test
-    fun `missing tokenizer or deleted local model invalidates seal`() {
+    fun `deleted local model invalidates seal`() {
         val dir = createTempStorageDir()
         val seal = createFullValidSeal(dir)
         assertTrue(Aui2VerificationSealStore.write(dir, seal))
 
-        // Deleting tokenizer invalidates seal (all 5 models + tokenizer required)
-        File(dir, Aui2VerificationSealStore.TOKENIZER_FILE_NAME).delete()
-        val evalAfterTokenizerDelete = Aui2VerificationSealStore.evaluate(
+        // Deleting a local model invalidates seal (all 4 active models required)
+        File(dir, Aui2ModelCatalog.spec(Aui2ModelId.CED_TINY).fileName).delete()
+        val evalAfterDelete = Aui2VerificationSealStore.evaluate(
             storageDir = dir,
             currentAppVersionCode = 100,
             currentCatalogVersion = Aui2ModelCatalog.CATALOG_VERSION,
             bundledAssetExists = { true },
         )
-        assertEquals(Aui2SealEvaluation.MissingOrStale, evalAfterTokenizerDelete)
+        assertEquals(Aui2SealEvaluation.MissingOrStale, evalAfterDelete)
     }
 
     @Test
