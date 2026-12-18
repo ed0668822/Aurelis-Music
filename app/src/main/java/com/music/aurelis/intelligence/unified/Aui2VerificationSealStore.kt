@@ -40,7 +40,7 @@ internal sealed interface Aui2SealEvaluation {
 }
 
 /**
- * Non-expiring persistent verification seal for AUI 2.0 models (all 5 ONNX models + SmolLM2 tokenizer).
+ * Non-expiring persistent verification seal for AUI 2.0 models (all 4 active ONNX models).
  *
  * Once Aurelis Intelligence is verified against Vercel, this seal keeps the models verified
  * across process restarts, active playback, and offline/airplane-mode sessions without
@@ -53,7 +53,6 @@ internal sealed interface Aui2SealEvaluation {
 internal object Aui2VerificationSealStore {
     const val CURRENT_SCHEMA_VERSION = 1
     const val SEAL_FILE_NAME = "aui2_verification_seal.json"
-    const val TOKENIZER_FILE_NAME = "smollm2_135m_tokenizer.json"
 
     private val json = Json {
         ignoreUnknownKeys = true
@@ -138,7 +137,7 @@ internal object Aui2VerificationSealStore {
 
         val entriesByName = seal.files.associateBy { it.fileName }
         val specsByFile = Aui2ModelCatalog.specs.associateBy { it.fileName }
-        val requiredFileNames = specsByFile.keys + TOKENIZER_FILE_NAME
+        val requiredFileNames = specsByFile.keys
         if (!requiredFileNames.all { it in entriesByName }) {
             return Aui2SealEvaluation.MissingOrStale
         }
@@ -149,7 +148,7 @@ internal object Aui2VerificationSealStore {
                 return Aui2SealEvaluation.MissingOrStale
             }
             if (entry.isBundledAsset) {
-                val assetPath = specsByFile[fileName]?.assetPath ?: Aui2ModelCatalog.SMOLLM2_TOKENIZER_ASSET_PATH
+                val assetPath = specsByFile[fileName]?.assetPath ?: return Aui2SealEvaluation.MissingOrStale
                 if (!bundledAssetExists(assetPath)) {
                     return Aui2SealEvaluation.MissingOrStale
                 }
@@ -178,7 +177,6 @@ internal object Aui2VerificationSealStore {
             verifiedCount = seal.verifiedModelCount,
             totalCount = seal.totalModelCount,
             verifiedBytes = seal.verifiedBytes,
-            brainModelReady = true,
             allSpecialistsReady = true,
             missingModelIds = emptyList(),
         )

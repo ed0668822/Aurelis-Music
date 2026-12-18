@@ -1963,7 +1963,7 @@
     <string name="aui2_download_verifying_file">Проверка %1$s…</string>
     <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
     <string name="aui2_download_in_progress">Загрузка моделей…</string>
-    <string name="aui2_download_pending_note">Загрузите оставшиеся модели ONNX (включая SmolLM2-135M) для локальной работы автономного мозга.</string>
+    <string name="aui2_download_pending_note">Загрузите оставшиеся ONNX-модели аудио и ранжирования (~10 МБ) для локального запуска Aurelis Intelligence.</string>
     <string name="aui2_download_action">Загрузить модели</string>
     <string name="aui2_download_retry">Повторить</string>
     <string name="aui2_download_err_unconfigured">Сервер загрузки моделей не настроен</string>

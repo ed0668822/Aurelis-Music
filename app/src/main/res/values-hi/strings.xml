@@ -1929,7 +1929,7 @@
     <string name="aui2_download_verifying_file">%1$s सत्यापित हो रहा है…</string>
     <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
     <string name="aui2_download_in_progress">मॉडल डाउनलोड हो रहे हैं…</string>
-    <string name="aui2_download_pending_note">स्थानीय रूप से स्वायत्त ब्रेन चलाने के लिए शेष ONNX मॉडल (SmolLM2-135M सहित) डाउनलोड करें।</string>
+    <string name="aui2_download_pending_note">Aurelis Intelligence को लोकल रूप से चलाने के लिए शेष ऑडियो और रैंकिंग ONNX मॉडल (~10 MB) डाउनलोड करें।</string>
     <string name="aui2_download_action">मॉडल डाउनलोड करें</string>
     <string name="aui2_download_retry">पुनः प्रयास करें</string>
     <string name="aui2_download_err_unconfigured">मॉडल डाउनलोड सर्वर कॉन्फ़िगर नहीं है</string>

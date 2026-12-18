@@ -220,16 +220,13 @@ internal object Aui2RuntimeState {
             val encoderFile = Aui2ModelCatalog.localFile(app, Aui2ModelId.CED_TINY).takeIf {
                 statuses[Aui2ModelId.CED_TINY]?.isReady == true && it.isFile
             } ?: Aui2ModelCatalog.ensureLocalFile(app, Aui2ModelId.CED_TINY)
-            val tokenizerReady = Aui2RemoteModelDownloader.isBrainTokenizerReady(app)
             val corrupted = statuses.values.filter {
                 it.state == Aui2ArtifactState.CHECKSUM_MISMATCH || it.state == Aui2ArtifactState.IO_ERROR
             }
-            val allFiveAndTokenizerReady = corrupted.isEmpty() &&
+            val allModelsReady = corrupted.isEmpty() &&
                 summary.verifiedCount == Aui2ModelCatalog.specs.size &&
                 summary.missingModelIds.isEmpty() &&
-                summary.brainModelReady &&
-                summary.allSpecialistsReady &&
-                tokenizerReady
+                summary.allSpecialistsReady
 
             val updated = when {
                 corrupted.isNotEmpty() -> {
@@ -248,7 +245,7 @@ internal object Aui2RuntimeState {
                         syncedWithVercel = manifest?.fromNetwork == true,
                     )
                 }
-                allFiveAndTokenizerReady -> {
+                allModelsReady -> {
                     val syncedNow = manifest?.fromNetwork == true
                     val previouslyVerifiedWithVercel = previousSeal?.verifiedWithVercel == true
                     val releaseTag = manifest?.releaseTag ?: previousSeal?.releaseTag ?: "v2.0.0"
@@ -294,7 +291,6 @@ internal object Aui2RuntimeState {
                     Aui2VerificationSealStore.clear(app)
                     val missingParts = buildList {
                         summary.missingModelIds.forEach { add(it.name) }
-                        if (!tokenizerReady) add(Aui2VerificationSealStore.TOKENIZER_FILE_NAME)
                     }
                     CatalogState(
                         checking = false,
@@ -312,7 +308,6 @@ internal object Aui2RuntimeState {
                 }
             }
             _catalogState.value = updated
-            updateBrainStandbyTelemetry(app, summary)
             updated
         } catch (error: Exception) {
             CatalogState(
@@ -357,7 +352,6 @@ internal object Aui2RuntimeState {
             pendingReverification = pendingUpdate,
         )
         _catalogState.value = updated
-        updateBrainStandbyTelemetry(app, summary, tokenizerVerified = true)
         return updated
     }
 
@@ -395,41 +389,7 @@ internal object Aui2RuntimeState {
                 isBundledAsset = isAsset,
             )
         }
-        val localTokenizer = File(dir, Aui2VerificationSealStore.TOKENIZER_FILE_NAME)
-        val tokenizerIsLocal = localTokenizer.isFile && localTokenizer.length() == Aui2ModelCatalog.SMOLLM2_TOKENIZER_BYTES
-        list += Aui2SealedFile(
-            fileName = Aui2VerificationSealStore.TOKENIZER_FILE_NAME,
-            bytes = if (tokenizerIsLocal) localTokenizer.length() else Aui2ModelCatalog.SMOLLM2_TOKENIZER_BYTES,
-            lastModifiedMs = if (tokenizerIsLocal) localTokenizer.lastModified() else 0L,
-            sha256 = Aui2ModelCatalog.SMOLLM2_TOKENIZER_SHA256,
-            isBundledAsset = !tokenizerIsLocal,
-        )
         return list
-    }
-
-    private fun updateBrainStandbyTelemetry(
-        app: Context,
-        summary: Aui2CatalogSummary,
-        tokenizerVerified: Boolean? = null,
-    ) {
-        val brainReady = summary.brainModelReady &&
-            (tokenizerVerified ?: Aui2RemoteModelDownloader.isBrainTokenizerReady(app))
-        Aui2BrainRuntimeTelemetry.update { currentBrain ->
-            when {
-                brainReady && currentBrain.state == Aui2BrainExecutionState.NOT_DOWNLOADED ->
-                    currentBrain.copy(
-                        state = Aui2BrainExecutionState.READY_IDLE,
-                        detail = "downloaded_standby",
-                    )
-                !brainReady && !currentBrain.modelLoaded &&
-                    currentBrain.state == Aui2BrainExecutionState.READY_IDLE ->
-                    currentBrain.copy(
-                        state = Aui2BrainExecutionState.NOT_DOWNLOADED,
-                        detail = if (summary.brainModelReady) "tokenizer_missing" else "model_missing",
-                    )
-                else -> currentBrain
-            }
-        }
     }
 
     fun checkOnnx() {

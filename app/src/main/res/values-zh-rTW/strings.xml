@@ -1901,7 +1901,7 @@
     <string name="aui2_download_verifying_file">正在驗證 %1$s…</string>
     <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
     <string name="aui2_download_in_progress">正在下載模型…</string>
-    <string name="aui2_download_pending_note">下載剩餘的 ONNX 模型（含 SmolLM2-135M）以在本機執行自主大腦。</string>
+    <string name="aui2_download_pending_note">下載其餘音訊與排序 ONNX 模型（約 10 MB）以在本機執行 Aurelis Intelligence。</string>
     <string name="aui2_download_action">下載模型</string>
     <string name="aui2_download_retry">重試下載</string>
     <string name="aui2_download_err_unconfigured">未設定模型下載伺服器</string>

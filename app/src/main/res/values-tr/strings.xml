@@ -1886,7 +1886,7 @@
     <string name="aui2_download_verifying_file">%1$s doğrulanıyor…</string>
     <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
     <string name="aui2_download_in_progress">Modeller indiriliyor…</string>
-    <string name="aui2_download_pending_note">Otonom beyni yerel olarak çalıştırmak için kalan ONNX modellerini (SmolLM2-135M dahil) indirin.</string>
+    <string name="aui2_download_pending_note">Aurelis Intelligence\'ı yerel olarak çalıştırmak için kalan ses ve sıralama ONNX modellerini (~10 MB) indirin.</string>
     <string name="aui2_download_action">Modelleri indir</string>
     <string name="aui2_download_retry">Tekrar dene</string>
     <string name="aui2_download_err_unconfigured">Model indirme sunucusu yapılandırılmamış</string>

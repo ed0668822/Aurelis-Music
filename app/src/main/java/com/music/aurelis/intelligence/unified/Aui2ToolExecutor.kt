@@ -47,7 +47,6 @@ internal data class Aui2ExecutionResult(
     val autoMixRecommendation: Aui2AutoMixRecommendation? = null,
     val rankedSongs: List<Song>? = null,
     val preferredProviderId: String? = null,
-    val transcriptResult: WhisperTranscriptResult? = null,
 )
 
 /**
@@ -220,22 +219,11 @@ internal object Aui2ToolExecutor {
             }
 
             is Aui2ToolCall.LyricsTranscribeOffline -> {
-                val ctx = execContext.context
-                val transcript = if (ctx != null) {
-                    Aui2Specialists.transcribeOfflineLyrics(
-                        context = ctx,
-                        trackId = call.trackId,
-                        languageHint = call.languageHint,
-                        pcm16k = execContext.pcm16kForLyrics,
-                    )
-                } else null
-                AurelisUnifiedIntelligence.recordDecision(IntelligenceWorker.LYRICS, mode)
-                if (transcript?.fromOnnx == true) AurelisUnifiedIntelligence.recordActivity(IntelligenceWorker.LYRICS)
+                AurelisUnifiedIntelligence.recordDecision(IntelligenceWorker.LYRICS, DecisionMode.FALLBACK)
                 Aui2ExecutionResult(
                     decision = decision,
-                    executed = transcript != null,
-                    detail = "lyrics_offline_${call.languageHint ?: "auto"}",
-                    transcriptResult = transcript,
+                    executed = false,
+                    detail = "lyrics_offline_retired",
                 )
             }
 

@@ -45,10 +45,6 @@ internal object AurelisUnifiedIntelligence {
     @Volatile
     private var appContext: Context? = null
 
-    private val functionGemmaLock = Any()
-    @Volatile
-    private var functionGemmaEngine: LiteRtFunctionGemmaEngine? = null
-
     /** Bounded AUI 2.0 worker pool shared by all on-device specialists, backed by live RAM/thermal probes. */
     val scheduler: AurelisUnifiedIntelligenceScheduler by lazy {
         AurelisUnifiedIntelligenceScheduler(
@@ -58,43 +54,15 @@ internal object AurelisUnifiedIntelligence {
             thermalStatusProvider = {
                 appContext?.let(AndroidSystemProbes::thermalStatus) ?: PowerManager.THERMAL_STATUS_NONE
             },
-        ).also { instance ->
-            instance.registerHeavySessionEvictor(
-                AurelisUnifiedIntelligenceScheduler.HeavySessionKind.FUNCTION_GEMMA,
-            ) {
-                closeFunctionGemmaEngine()
-            }
-        }
-    }
-
-    /** Unified AUI 2.0 command router (FunctionGemma 270M + strict Kotlin validator + deterministic fallback). */
-    val router: AurelisIntelligenceRouter by lazy {
-        AurelisIntelligenceRouter(
-            scheduler = scheduler,
-            engineProvider = {
-                if (AppSettings.intelligenceEnabled.value) {
-                    appContext?.let(::getOrCreateFunctionGemmaEngine)
-                } else {
-                    null
-                }
-            },
         )
     }
 
-    private fun getOrCreateFunctionGemmaEngine(context: Context): LiteRtFunctionGemmaEngine {
-        functionGemmaEngine?.let { return it }
-        return synchronized(functionGemmaLock) {
-            functionGemmaEngine ?: LiteRtFunctionGemmaEngine(context.applicationContext).also {
-                functionGemmaEngine = it
-            }
-        }
-    }
-
-    private fun closeFunctionGemmaEngine() {
-        val engine = synchronized(functionGemmaLock) {
-            functionGemmaEngine.also { functionGemmaEngine = null }
-        }
-        runCatching { engine?.close() }
+    /** Unified AUI 2.0 command router (strict Kotlin validator + deterministic routing; 0 MB LLM). */
+    val router: AurelisIntelligenceRouter by lazy {
+        AurelisIntelligenceRouter(
+            scheduler = scheduler,
+            engineProvider = { null },
+        )
     }
 
     fun routerMetrics(): Aui2RouterMetrics = router.metrics()
@@ -822,7 +790,6 @@ internal object AurelisUnifiedIntelligence {
     /** Releases native ONNX/LiteRT allocators across AUI 2.0, approved, and student runtimes when idle. */
     fun releaseIdle() {
         scheduler.evictHeavySession(AurelisUnifiedIntelligenceScheduler.HeavySessionKind.FUNCTION_GEMMA)
-        closeFunctionGemmaEngine()
         ApprovedAcousticModel.releaseIdle()
         UnifiedStudentRuntime.releaseIdle()
     }

@@ -1905,7 +1905,7 @@
     <string name="aui2_download_verifying_file">Memverifikasi %1$s…</string>
     <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
     <string name="aui2_download_in_progress">Mengunduh model…</string>
-    <string name="aui2_download_pending_note">Unduh model ONNX yang tersisa (termasuk SmolLM2-135M) untuk menjalankan otak otonom secara lokal.</string>
+    <string name="aui2_download_pending_note">Unduh model ONNX audio dan peringkat yang tersisa (~10 MB) untuk menjalankan Aurelis Intelligence secara lokal.</string>
     <string name="aui2_download_action">Unduh model</string>
     <string name="aui2_download_retry">Coba lagi</string>
     <string name="aui2_download_err_unconfigured">Server unduhan model belum dikonfigurasi</string>

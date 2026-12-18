@@ -1779,7 +1779,7 @@
     <string name="aui2_download_verifying_file">%1$s 검증 중…</string>
     <string name="aui2_download_file_step">%1$s (%2$d/%3$d)</string>
     <string name="aui2_download_in_progress">모델 다운로드 중…</string>
-    <string name="aui2_download_pending_note">남은 ONNX 모델(SmolLM2-135M 포함)을 다운로드하여 자율 브레인을 로컬에서 실행하세요.</string>
+    <string name="aui2_download_pending_note">Aurelis Intelligence를 로컬에서 실행하려면 남은 오디오 및 랭킹 ONNX 모델(~10 MB)을 다운로드하세요.</string>
     <string name="aui2_download_action">모델 다운로드</string>
     <string name="aui2_download_retry">다시 시도</string>
     <string name="aui2_download_err_unconfigured">모델 다운로드 서버가 설정되지 않았습니다</string>

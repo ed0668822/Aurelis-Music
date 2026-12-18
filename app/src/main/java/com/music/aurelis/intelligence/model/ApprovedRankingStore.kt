@@ -8,7 +8,6 @@ import android.util.Log
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.unified.Aui2ModelCatalog
 import com.music.aurelis.intelligence.unified.Aui2ModelId
-import com.music.aurelis.intelligence.unified.Aui2RemoteModelDownloader
 import com.music.aurelis.intelligence.unified.Aui2RuntimeState
 import com.music.aurelis.intelligence.unified.StartupSequenceStep
 import java.io.File
@@ -155,21 +154,16 @@ internal object ApprovedRankingStore {
                     runCatching { valid(file(context)) }.getOrDefault(false)
                 }
                 val missingModels = catalogState.summary?.missingModelIds.orEmpty()
-                val missingTokenizer = if (catalogState.verifiedCurrent) {
-                    false
-                } else {
-                    !Aui2RemoteModelDownloader.isBrainTokenizerReady(context.applicationContext)
-                }
                 if (!catalogState.verifiedCurrent) {
                     startup.transition(generation, IntelligenceStartupState.Stage.NOT_INSTALLED)
                     ModelDownloadWorker.enqueue(context.applicationContext)
                     log("state_transition", "stage=NOT_INSTALLED download=enqueued")
                 } else {
-                    if (missingModels.isNotEmpty() || missingTokenizer) {
+                    if (missingModels.isNotEmpty()) {
                         ModelDownloadWorker.enqueue(context.applicationContext)
                         log(
                             "aui2_remote_download",
-                            "result=enqueued missing=${missingModels.joinToString(",")} tokenizerMissing=$missingTokenizer",
+                            "result=enqueued missing=${missingModels.joinToString(",")}",
                         )
                     }
                     startup.transition(generation, IntelligenceStartupState.Stage.INITIALIZING)

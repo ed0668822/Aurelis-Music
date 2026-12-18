@@ -58,8 +58,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.aurelis.R
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.IntelligenceComputeBudget
-import com.music.aurelis.intelligence.unified.Aui2BrainExecutionState
-import com.music.aurelis.intelligence.unified.Aui2BrainRuntimeTelemetry
 import com.music.aurelis.intelligence.unified.Aui2DownloadErrorKind
 import com.music.aurelis.intelligence.unified.Aui2DownloadStage
 import com.music.aurelis.intelligence.unified.Aui2RemoteModelDownloader
@@ -73,7 +71,7 @@ import kotlinx.coroutines.withContext
 
 /**
  * Native Settings-aligned AUI 2.0 status and model download card for Intelligence settings.
- * Surfaces autonomous brain readiness (5/5 ONNX including SmolLM2-135M), persistent Vercel
+ * Surfaces AUI 2.0 readiness (4/4 audio & ranking ONNX models), persistent Vercel
  * verification status, live download progress, actionable error banners, and manual re-verify.
  */
 @Composable
@@ -157,7 +155,6 @@ internal fun Aui2TelemetryStatusCard(
     val schedulerState by AurelisUnifiedIntelligence.scheduler.state.collectAsStateWithLifecycle()
     val intelligenceEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
     val threadBudget by IntelligenceComputeBudget.snapshot.collectAsStateWithLifecycle()
-    val brainStatus by Aui2BrainRuntimeTelemetry.status.collectAsStateWithLifecycle()
     val downloadProgress by Aui2RemoteModelDownloader.progress.collectAsStateWithLifecycle()
     val catalogState by Aui2RuntimeState.catalogState.collectAsStateWithLifecycle()
     var reverifying by remember { mutableStateOf(false) }
@@ -559,27 +556,6 @@ internal fun Aui2TelemetryStatusCard(
                         verifiedSealRow()
                     }
                 }
-
-                val brainStateLabel = when (brainStatus.state) {
-                    Aui2BrainExecutionState.RUNNING -> "Running (${brainStatus.backend})"
-                    Aui2BrainExecutionState.THROTTLED_AUTOMIX -> "Coexist · Throttled (${brainStatus.activeThreads}T)"
-                    Aui2BrainExecutionState.LOADING -> "Loading ONNX…"
-                    Aui2BrainExecutionState.READY_IDLE -> if (brainStatus.modelLoaded) "Warm · ${brainStatus.backend}" else "Standby"
-                    Aui2BrainExecutionState.NOT_DOWNLOADED -> "Not downloaded"
-                    Aui2BrainExecutionState.ERROR -> "Error"
-                    Aui2BrainExecutionState.ARM32_UNSUPPORTED -> "64-bit only"
-                    Aui2BrainExecutionState.DISABLED -> "Disabled"
-                }
-                val latencyPart = brainStatus.lastLatencyMs?.let { " · ${it.roundToInt()} ms" } ?: ""
-                val runsPart = if (brainStatus.totalInferences > 0L) " · ${brainStatus.totalInferences} runs" else ""
-                Text(
-                    text = "SmolLM2-135M: $brainStateLabel$latencyPart$runsPart",
-                    style = MaterialTheme.typography.bodySmall,
-                    fontWeight = FontWeight.Medium,
-                    color = colors.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
 
                 val ramLabel = telemetry.scheduler.availableRamMb?.let { "${it} MB" } ?: "N/A"
                 val autoMixLabel = when {
