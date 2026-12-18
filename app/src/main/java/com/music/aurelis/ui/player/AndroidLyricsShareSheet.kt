@@ -65,8 +65,6 @@ import kotlin.math.roundToInt
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.layout.height
@@ -97,7 +95,7 @@ internal fun AndroidLyricsShareSheet(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val shareChooserTitle = stringResource(R.string.share_your_lyrics)
+    val shareYourLyrics = stringResource(R.string.share_your_lyrics)
     val scope = rememberCoroutineScope()
     val haptics = rememberHaptics()
 
@@ -399,7 +397,7 @@ internal fun AndroidLyricsShareSheet(
                                     saved = false
                                 } else {
                                     context.startActivity(
-                                        Intent.createChooser(send, shareChooserTitle),
+                                        Intent.createChooser(send, shareYourLyrics),
                                     )
                                 }
                             }
