@@ -14,7 +14,7 @@
  *
  * This program is distributed in the hope that it will be useful, but
  * WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
  * Public License for more details.
  *
  * You should have received a copy of the GNU General Public License along
@@ -37,6 +37,7 @@ import android.os.Process
 import android.os.SystemClock
 import android.util.Log
 import androidx.media3.common.util.UnstableApi
+import com.music.aurelis.data.TrackLog
 import com.music.aurelis.data.listentogether.ListenTogether
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.IntelligenceComputeBudget
@@ -504,8 +505,9 @@ class TrackAnalyzer internal constructor(
         if (overheated) return null
 
         // See [unknownRuntime]: no runtime from the caller and none from the
-        // container last time, so there is nothing new to try.
-        if (local && !(durationSeconds.isFinite() && durationSeconds > 0.0) && storageKey in unknownRuntime) return null
+        // container last time, so there is nothing new to try until the player
+        // reports a valid duration.
+        if (!(durationSeconds.isFinite() && durationSeconds > 0.0) && storageKey in unknownRuntime) return null
 
         // Complete *and* not already written off. A copy that decoded to
         // nothing is not a copy worth routing to: counting it as "fully cached"
@@ -616,6 +618,7 @@ class TrackAnalyzer internal constructor(
                         // session. Any provisional head result already published
                         // stays: a partial analysis beats an empty one.
                         Log.w(TAG, "Giving up on $trackId after $MAX_SHORT_DECODE_ATTEMPTS short decodes")
+                        TrackLog.w(TAG, "AutoMix analysis failed for $trackId after $MAX_SHORT_DECODE_ATTEMPTS short decodes", about = trackId)
                         if (storageKey !in provisional) {
                             results.compute(storageKey) { _, previous ->
                                 TrackAnalysis(status = TrackAnalysis.STATUS_READY, trackId = trackId,
@@ -649,6 +652,7 @@ class TrackAnalyzer internal constructor(
                 // entire failure mode is meant to be "this track goes
                 // unanalysed".
                 Log.w(TAG, "Analysis of $trackId failed", error)
+                TrackLog.w(TAG, "AutoMix analysis failed for $trackId: ${error.javaClass.simpleName}: ${error.message}", about = trackId)
                 // A failed head pass records nothing: the whole-track pass reads
                 // a different, complete file and deserves its own attempt.
                 // The failed attempt is recorded against that cached prefix.
@@ -907,10 +911,64 @@ class TrackAnalyzer internal constructor(
         session: AnalysisModels,
     ): Structural {
         val structRate = TrackFeatures.sampleRate
-        val decoded = copy.open()?.use { AudioDecoder.decodeRegion(it, 0.0, effectiveDuration, session::isCancelled) }
-            ?: return Structural(null)
-        if (session.isCancelled()) return Structural(null)
-        val (pcm, _) = decoded
+        // Stream and resample in bounded blocks (~4 s at native rate) instead
+        // of holding the whole track's 44.1/48 kHz mono PCM + flattened copy
+        // in heap (~118 MB for a 5.5-minute song), preventing OOM write-offs.
+        val resampledChunks = ArrayList<FloatArray>()
+        val pendingBlock = ArrayList<FloatArray>()
+        var pendingSamples = 0
+        var pendingRate = 0
+        var totalInputSamples = 0L
+        var inputSampleRate = 0.0
+        var resampleFailed = false
+
+        fun flushPendingBlock() {
+            if (pendingSamples == 0 || pendingRate <= 0 || resampleFailed) {
+                pendingBlock.clear()
+                pendingSamples = 0
+                return
+            }
+            val block = FloatArray(pendingSamples)
+            var offset = 0
+            for (chunk in pendingBlock) {
+                chunk.copyInto(block, offset)
+                offset += chunk.size
+            }
+            pendingBlock.clear()
+            pendingSamples = 0
+            val rate = pendingRate.toDouble()
+            val out = if (abs(rate - structRate) > 1.0) {
+                TrackFeatures.resample(block, rate, structRate)
+            } else {
+                block
+            }
+            if (out == null) {
+                resampleFailed = true
+            } else if (out.isNotEmpty()) {
+                resampledChunks += out
+            }
+        }
+
+        val streamed = copy.open()?.use { source ->
+            AudioDecoder.streamRegion(source, 0.0, effectiveDuration, { session.isCancelled() || resampleFailed }) { chunk, _, rate ->
+                if (chunk.isEmpty() || rate <= 0) return@streamRegion
+                if (pendingRate != 0 && pendingRate != rate) {
+                    flushPendingBlock()
+                }
+                pendingRate = rate
+                inputSampleRate = rate.toDouble()
+                totalInputSamples += chunk.size
+                pendingBlock += chunk
+                pendingSamples += chunk.size
+                if (pendingSamples >= rate * STRUCTURE_RESAMPLE_BLOCK_SECONDS) {
+                    flushPendingBlock()
+                }
+            }
+        } ?: return Structural(null)
+        if (session.isCancelled() || resampleFailed) return Structural(null)
+        flushPendingBlock()
+        if (resampleFailed) return Structural(null)
+        val effectiveRate = if (inputSampleRate > 0.0) inputSampleRate else streamed.first
 
         // A decode that stops early is indistinguishable, downstream, from a
         // track that simply goes quiet: [TrackFeatures] is handed the
@@ -921,7 +979,7 @@ class TrackAnalyzer internal constructor(
         // track being faded out minutes early. Refused outright rather than
         // published, because a missing analysis degrades to a plain crossfade
         // while a confidently wrong one does not degrade at all.
-        val decodedSeconds = if (pcm.sampleRate > 0) pcm.samples.size / pcm.sampleRate else 0.0
+        val decodedSeconds = if (effectiveRate > 0.0) totalInputSamples / effectiveRate else 0.0
         if (decodedSeconds < effectiveDuration * MIN_DECODED_FRACTION) {
             Log.w(
                 TAG,
@@ -975,11 +1033,15 @@ class TrackAnalyzer internal constructor(
             return Structural(null, decodedShort = true)
         }
 
-        val samples = if (abs(pcm.sampleRate - structRate) > 1.0) {
-            TrackFeatures.resample(pcm.samples, pcm.sampleRate, structRate) ?: return Structural(null)
-        } else {
-            pcm.samples
+        val totalResampled = resampledChunks.sumOf { it.size }
+        if (totalResampled <= 0) return Structural(null)
+        val samples = FloatArray(totalResampled)
+        var copyOffset = 0
+        for (chunk in resampledChunks) {
+            chunk.copyInto(samples, copyOffset)
+            copyOffset += chunk.size
         }
+        resampledChunks.clear()
 
         return Structural(TrackFeatures.analyze(samples, effectiveDuration))
     }
@@ -1183,16 +1245,13 @@ class TrackAnalyzer internal constructor(
         if (session.isCancelled()) return WholeTrack(null)
         if (effectiveDuration <= 0) {
             Log.d(TAG, "Skipping $trackId: ${copy.key} has no readable duration")
-            if (copy.rendition == null) {
-                // A file on the device whose container won't state a runtime is
-                // not a broken file: see [unknownRuntime]. Left unrecorded, and
-                // forgotten as tried, so it is measured once a runtime arrives
-                // instead of being written off while it is still only queued.
-                unknownRuntime.add(storageKey)
-                triedRenditions.remove(copy.key)
-                return WholeTrack(null)
-            }
-            return WholeTrack(empty(trackId, 0.0))
+            TrackLog.d(TAG, "AutoMix waiting for duration on $trackId (${copy.key})", about = trackId)
+            // Wait for the player to supply a valid duration instead of
+            // permanently writing off either local or streamed tracks queued
+            // without runtime metadata (e.g., Speed Dial items with duration=?).
+            unknownRuntime.add(storageKey)
+            triedRenditions.remove(copy.key)
+            return WholeTrack(null)
         }
         unknownRuntime.remove(storageKey)
 
@@ -1773,6 +1832,7 @@ class TrackAnalyzer internal constructor(
          * bitrate estimate was just lowered away from.
          */
         const val MIN_HEAD_BYTES = 256L * 1024L
+        const val STRUCTURE_RESAMPLE_BLOCK_SECONDS = 4
 
         /**
          * How much of the container's stated duration must actually decode
