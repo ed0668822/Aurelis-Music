@@ -1,13 +1,12 @@
 // SPDX-FileCopyrightText: © 2026 Aurelis
 
-@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
-
 package com.music.aurelis.playback.karaoke
 
 import android.content.Context
 import android.media.MediaDataSource
 import android.net.Uri
 import android.util.Log
+import androidx.annotation.OptIn as AndroidxOptIn
 import androidx.media3.common.util.UnstableApi
 import com.music.aurelis.intelligence.unified.AurelisUnifiedIntelligence
 import com.music.aurelis.intelligence.unified.AurelisUnifiedIntelligenceScheduler
@@ -148,7 +147,7 @@ class KaraokeMasks(context: Context) {
 
     private class Copy(val complete: Boolean, val open: () -> MediaDataSource?)
 
-    @androidx.annotation.OptIn(UnstableApi::class)
+    @AndroidxOptIn(UnstableApi::class)
     private fun copyOf(uri: Uri): Copy? {
         if (LocalAudioSource.isLocal(uri)) return Copy(complete = true) { LocalAudioSource.open(resolver, uri) }
         val key = AudioCache.cacheKeyOf(uri)
