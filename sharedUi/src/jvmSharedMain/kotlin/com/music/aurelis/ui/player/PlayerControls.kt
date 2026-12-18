@@ -462,7 +462,7 @@ private fun NerdStatsLines(song: Song) {
                         stringResource(Res.string.automix_not_supported_video)
                     // The detailed line once the controller has one: each song's
                     // grid, then the planned mix — the loops and what cleared them.
-                    automixDetail != null -> automixDetailForDisplay(automixDetail!!)
+                    !automixDetail.isNullOrBlank() -> automixDetailForDisplay(automixDetail!!)
                     else -> stringResource(
                         Res.string.automix_analysis_status,
                         smartAnalysis.current.localizedLabel(),

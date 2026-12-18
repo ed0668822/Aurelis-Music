@@ -6,7 +6,7 @@
  *
  * Orchard's original source is licensed under the GNU Affero General Public
  * License, version 3 or later. Per AGPLv3 section 13, this file is combined
- * here into Aurelis -- a work licensed under the GNU General Public
+ * here into Aurelis -- a work licensed under the GNU Affero General Public
  * License, version 3 or later -- and remains itself governed by the AGPLv3
  * as part of that combination.
  *
@@ -68,6 +68,14 @@ const val MAX_BPM = 220.0
  */
 const val MIN_INCOMING_RATE = 0.9
 const val MAX_INCOMING_RATE = 1.25
+
+/**
+ * Maximum octave-aligned tempo ratio for a DJ-assisted filter transition.
+ * Beyond this (over 35% tempo distance even after half/double-time folding),
+ * the two beat grids are too far apart for a bar-quantized filter handoff, so
+ * Automix degrades cleanly to a plain equal-power crossfade.
+ */
+const val MAX_DJ_TEMPO_RATIO = 1.35
 
 /**
  * The rate the incoming song plays at to meet [outgoingBpm] (its tempo folded
@@ -497,6 +505,20 @@ fun assessTransitionTier(
         return TransitionPolicyVerdict(
             TransitionTier.PLAIN_CROSSFADE,
             listOf("beat-confidence"),
+            floorConfidence,
+        )
+    }
+
+    val alignedRate = incomingRateBetween(outgoingBpm, incomingBpm)
+    val tempoRatio = if (alignedRate.isFinite() && alignedRate > 0.0) {
+        max(alignedRate, 1.0 / alignedRate)
+    } else {
+        Double.POSITIVE_INFINITY
+    }
+    if (tempoRatio > MAX_DJ_TEMPO_RATIO + 1e-9) {
+        return TransitionPolicyVerdict(
+            TransitionTier.PLAIN_CROSSFADE,
+            listOf("tempo-distance"),
             floorConfidence,
         )
     }

@@ -923,6 +923,7 @@ class CrossfadeController(
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             failedSmartStart = null
+            clearCachedPlans()
             when (reason) {
                 // Something replaced the queue out from under the fade — a new
                 // album, a new search result — so the tail still playing is a
@@ -1008,6 +1009,19 @@ class CrossfadeController(
         listeningTo?.removeListener(listener)
         target.addListener(listener)
         listeningTo = target
+    }
+
+    /**
+     * Invalidates cached Automix plans and transition markers after a mid-track
+     * rendition swap (e.g. YouTube -> JioSaavn/lossless) so the controller
+     * replans against the upgraded stream's beat grid and duration.
+     */
+    internal fun onSourceUpgraded() {
+        clearCachedPlans()
+        failedSmartStart = null
+        plannedTransition = null
+        AppSettings.smartTransitionWindow.value = null
+        Log.d(TAG, "cleared cached Automix plans after source upgrade")
     }
 
     fun start() {
@@ -1447,6 +1461,7 @@ class CrossfadeController(
         }
 
         lastSmartPlan = plan
+        lastSmartPlanKey = "${currentItem.mediaId}->${nextItem.mediaId}"
         lastSmartPlanStartMs = (plan.transitionStart * 1000).roundToLong()
         publishMixPreview(
             currentItem, nextItem, duration, nextDuration, currentAnalysis, nextAnalysis, analysisState, plan, advanced,
@@ -3413,7 +3428,22 @@ class CrossfadeController(
     // ---- Stats for nerds ----------------------------------------------------
 
     private var lastSmartPlan: TransitionPlan? = null
+    private var lastSmartPlanKey: String? = null
     private var lastSmartPlanStartMs = 0L
+    private var lastNonNullAutomixDetail: String? = null
+    private var lastNonNullAutomixDetailAt = 0L
+
+    private fun clearCachedPlans() {
+        lastSmartPlan = null
+        lastSmartPlanKey = null
+        lastSmartPlanStartMs = 0L
+        lastPlanVerdict = ""
+        loopPlanned = null
+        loopPlanKey = null
+        loopRefusal = null
+        mixEndAnalysis = null
+        mixEndDurationMs = 0L
+    }
 
     /**
      * The detailed Automix line under the stream stats: both songs' analysis
@@ -3422,11 +3452,44 @@ class CrossfadeController(
     private fun publishAutomixDetail() {
         val player = active()
         val item = player.currentMediaItem
+        val now = SystemClock.elapsedRealtime()
+        val previous = AppSettings.automixDetail.value
+        var nullBranch: String? = null
         val text = when {
-            !AppSettings.smartFadeEnabled.value || item == null || ListenTogether.state.value.inParty -> null
-            else -> describeAutomix(player, item)
+            !AppSettings.smartFadeEnabled.value -> {
+                nullBranch = "smartFadeDisabled"
+                lastNonNullAutomixDetail = null
+                null
+            }
+            ListenTogether.state.value.inParty -> {
+                nullBranch = "inParty"
+                lastNonNullAutomixDetail = null
+                null
+            }
+            item == null -> {
+                // During a rendition or version swap the player briefly reports
+                // no current item; hold the last valid status line across the
+                // handoff so the UI doesn't flash to the generic fallback.
+                val held = lastNonNullAutomixDetail
+                if (held != null && now - lastNonNullAutomixDetailAt < AUTOMIX_DETAIL_SWAP_GRACE_MS) {
+                    held
+                } else {
+                    nullBranch = "currentMediaItemNull"
+                    lastNonNullAutomixDetail = null
+                    null
+                }
+            }
+            else -> describeAutomix(player, item).also {
+                lastNonNullAutomixDetail = it
+                lastNonNullAutomixDetailAt = now
+            }
         }
-        if (AppSettings.automixDetail.value != text) AppSettings.automixDetail.value = text
+        if (previous != text) {
+            if (text == null && previous != null) {
+                Log.d(TAG, "automixDetail -> null (branch=$nullBranch)")
+            }
+            AppSettings.automixDetail.value = text
+        }
     }
 
     private fun describeAutomix(player: ExoPlayer, item: MediaItem): String {
@@ -3451,13 +3514,17 @@ class CrossfadeController(
             return "Automix · loop mix in ${ceil(inSeconds).toInt()} s · ${describeLoop(planned)}"
         }
         val plan = lastSmartPlan
-        if (plan != null && !plan.blocked && next != null && AppSettings.smartTransitionWindow.value != null) {
+        val expectedPair = next?.let { "${item.mediaId}->${it.mediaId}" }
+        if (plan != null && !plan.blocked && expectedPair != null &&
+            lastSmartPlanKey == expectedPair && AppSettings.smartTransitionWindow.value != null
+        ) {
             val inSeconds = ((lastSmartPlanStartMs - player.currentPosition) / 1000.0).coerceAtLeast(0.0)
             val whenText = if (inSeconds > 0) "in ${ceil(inSeconds).toInt()} s" else "now"
             val bars = if (plan.beatSeconds > 0) (plan.fadeSeconds / (4 * plan.beatSeconds)).roundToInt() else 0
             val length = if (bars > 0) "$bars bars" else "${"%.1f".format(Locale.ROOT, plan.fadeSeconds)} s"
             val why = plan.policyReasons.firstOrNull()?.let { " · $it" }.orEmpty()
-            val noLoop = loopRefusal?.let { " · no loop: $it" }.orEmpty()
+            val refusalMatchesPair = loopPlanKey == null || loopPlanKey?.startsWith("$expectedPair|") == true
+            val noLoop = if (refusalMatchesPair) loopRefusal?.let { " · no loop: $it" }.orEmpty() else ""
             return when (plan.transitionStyle) {
                 TransitionStyle.EQUAL_POWER -> "Automix · crossfading $whenText · ${"%.0f".format(Locale.ROOT, plan.fadeSeconds)} s$why$noLoop"
                 TransitionStyle.DJ_FILTER -> "Automix · filter mix $whenText · $length$why$noLoop"
@@ -4918,6 +4985,8 @@ class CrossfadeController(
 
         /** The loop mix's setup: how far ahead its loop must start, and when its decks start building. */
         const val LOOP_SETUP_SECONDS = 15.0
+        /** Grace window to keep the last valid Automix status line during a rendition swap. */
+        private const val AUTOMIX_DETAIL_SWAP_GRACE_MS = 4_000L
         const val LOOP_ARM_LEAD_MS = 12_000L
         const val LOOP_MIN_LEAD_MS = 9_000L
         const val LOOP_BUILD_TIMEOUT_MS = 8_000L

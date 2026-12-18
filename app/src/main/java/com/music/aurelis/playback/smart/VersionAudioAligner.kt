@@ -14,10 +14,12 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
@@ -38,6 +40,9 @@ object VersionAudioAligner {
     private const val WIN_MS = 40.0 // 40ms analysis window
     private const val MAX_LAG_SECONDS = 40.0 // Search up to ±40s drift/intro
     private const val MIN_CONFIDENCE = 0.40 // Minimum normalized correlation
+    private const val MAX_RENDITION_LAG_SECONDS = 3.0 // Encoder padding / source duration delta
+    private const val MIN_RENDITION_CONFIDENCE = 0.55 // Stricter match for same-track rendition swaps
+    private const val RENDITION_WINDOW_SECONDS = 10.0
 
     // Cache computed offsets so subsequent switches are instantaneous:
     // (sourceVideoId, targetVideoId) -> offsetMs
@@ -252,6 +257,79 @@ object VersionAudioAligner {
         }
 
         null
+    }
+
+    /**
+     * Measures the millisecond time offset between two cached renditions of the
+     * same track (e.g., initial YouTube stream vs upgraded JioSaavn/lossless
+     * stream) around [aroundPosMs]. Target timestamp = source timestamp + offset.
+     *
+     * Reads strictly from bytes already cached on disk (no network I/O) and
+     * returns null whenever either rendition cannot be decoded or correlation
+     * is below [MIN_RENDITION_CONFIDENCE].
+     */
+    suspend fun findRenditionOffsetMs(
+        sourceUri: Uri,
+        targetUri: Uri,
+        mediaId: String,
+        aroundPosMs: Long,
+    ): Long? = withContext(Dispatchers.IO) {
+        val sourceKey = AudioCache.cacheKeyOf(sourceUri)
+        val targetKey = AudioCache.cacheKeyOf(targetUri)
+        if (sourceKey == targetKey) return@withContext 0L
+
+        val sourceRendition = AudioCache.playbackRendition(sourceKey) ?: return@withContext null
+        val targetRendition = AudioCache.playbackRendition(targetKey) ?: return@withContext null
+
+        val sourceDs = AudioCache.renditionDataSource(sourceUri, sourceRendition)
+        val targetDs = AudioCache.renditionDataSource(targetUri, targetRendition)
+
+        val startSec = (aroundPosMs / 1000.0 - 1.5).coerceAtLeast(0.0)
+        val endSec = startSec + RENDITION_WINDOW_SECONDS
+
+        try {
+            val decodes = coroutineScope {
+                val source = async(Dispatchers.IO) {
+                    AudioDecoder.decodeRegion(sourceDs, startSec, endSec) { !coroutineContext.isActive }
+                }
+                val target = async(Dispatchers.IO) {
+                    AudioDecoder.decodeRegion(targetDs, startSec, endSec) { !coroutineContext.isActive }
+                }
+                source.await() to target.await()
+            }
+            val sourceDecode = decodes.first ?: return@withContext null
+            val targetDecode = decodes.second ?: return@withContext null
+            val (pcmSource, startSourceSec) = sourceDecode
+            val (pcmTarget, startTargetSec) = targetDecode
+            if (pcmSource.samples.isEmpty() || pcmTarget.samples.isEmpty()) return@withContext null
+
+            val sourceEnv = computeEnergyEnvelope(pcmSource.samples, pcmSource.sampleRate)
+            val targetEnv = computeEnergyEnvelope(pcmTarget.samples, pcmTarget.sampleRate)
+            val correlation = crossCorrelate(sourceEnv, targetEnv, maxLagSec = MAX_RENDITION_LAG_SECONDS)
+            if (correlation.confidence < MIN_RENDITION_CONFIDENCE) return@withContext null
+            if (correlation.lagFrames == correlation.floor || correlation.lagFrames == correlation.ceiling) {
+                return@withContext null
+            }
+
+            val lagMs = (correlation.lagFrames * HOP_MS).toLong()
+            val startDiffMs = ((startTargetSec - startSourceSec) * 1000.0).toLong()
+            val totalOffsetMs = lagMs + startDiffMs
+            val maxOffsetMs = (MAX_RENDITION_LAG_SECONDS * 1000.0).toLong()
+            if (abs(totalOffsetMs) > maxOffsetMs) return@withContext null
+
+            TrackLog.d(
+                TAG,
+                "Rendition alignment for $mediaId: offset=${totalOffsetMs}ms (conf=${"%.2f".format(java.util.Locale.ROOT, correlation.confidence)})",
+                mediaId,
+            )
+            totalOffsetMs
+        } catch (e: Exception) {
+            Log.d(TAG, "Skipped rendition alignment for $mediaId: ${e.message}")
+            null
+        } finally {
+            safeClose(sourceDs)
+            safeClose(targetDs)
+        }
     }
 
     /**

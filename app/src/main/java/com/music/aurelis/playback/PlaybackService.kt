@@ -2247,7 +2247,7 @@ class PlaybackService : MediaLibraryService() {
                     }
                 }
             },
-            versionSwapActive = { versionSwapJob?.isActive == true },
+            versionSwapActive = { versionSwapJob?.isActive == true || qualityUpgradeCrossfading },
             // Direct Source Stream fetches the next track only in the last
             // seconds before the blend, so the marker waits for its audio:
             // a window shown over a track that may still fall back to YouTube
@@ -2465,6 +2465,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private var versionSwapJob: Job? = null
+    @Volatile private var qualityUpgradeCrossfading = false
     private var versionSwapGeneration = 0
 
     /**
@@ -2905,6 +2906,7 @@ class PlaybackService : MediaLibraryService() {
 
         incoming.addListener(playbackListener)
         incoming.addAnalyticsListener(formatListener)
+        crossfade?.listenTo(incoming)
         asiMedia3Bridge.attach(incoming)
         adoptFormatOf(incoming)
 
@@ -2948,6 +2950,8 @@ class PlaybackService : MediaLibraryService() {
 
         incoming.addListener(playbackListener)
         incoming.addAnalyticsListener(formatListener)
+        crossfade?.listenTo(incoming)
+        crossfade?.onSourceUpgraded()
         asiMedia3Bridge.attach(incoming)
         adoptFormatOf(incoming)
         incoming.audioFormat?.let { fmt ->
@@ -5652,6 +5656,7 @@ class PlaybackService : MediaLibraryService() {
             val smoothLandedAt = trySmoothQualityCrossfade(
                 activePlayer = player,
                 mediaId = mediaId,
+                sourceUri = now.uri,
                 upgradedItem = upgradedItem,
             )
             if (smoothLandedAt != null) {
@@ -5690,6 +5695,7 @@ class PlaybackService : MediaLibraryService() {
                     restoreSwapVolume()
                 }
                 player.replaceMediaItem(player.currentMediaItemIndex, upgradedItem)
+                crossfade?.onSourceUpgraded()
                 NerdStats.onSourceStream(mediaId, stream.format, upgradedSourceName)
                 NerdStats.recordSource(mediaId, upgradedSourceName)
                 player.seekTo(player.currentMediaItemIndex, landingPosition)
@@ -5752,6 +5758,7 @@ class PlaybackService : MediaLibraryService() {
     private suspend fun trySmoothQualityCrossfade(
         activePlayer: ExoPlayer,
         mediaId: String,
+        sourceUri: Uri,
         upgradedItem: MediaItem,
     ): Long? {
         val standbyPlayer = spare ?: return null
@@ -5760,36 +5767,76 @@ class PlaybackService : MediaLibraryService() {
         val currentIndex = activePlayer.currentMediaItemIndex
         if (currentIndex !in 0 until activePlayer.mediaItemCount) return null
 
-        val newItems = (0 until activePlayer.mediaItemCount).map { i ->
-            if (i == currentIndex) upgradedItem else activePlayer.getMediaItemAt(i)
-        }
-        val wasPlaying = activePlayer.playWhenReady
+        qualityUpgradeCrossfading = true
+        try {
+            val newItems = (0 until activePlayer.mediaItemCount).map { i ->
+                if (i == currentIndex) upgradedItem else activePlayer.getMediaItemAt(i)
+            }
+            val wasPlaying = activePlayer.playWhenReady
 
-        standbyPlayer.stop()
-        standbyPlayer.clearMediaItems()
-        standbyPlayer.skipSilenceEnabled = activePlayer.skipSilenceEnabled
-        standbyPlayer.repeatMode = activePlayer.repeatMode
-        standbyPlayer.shuffleModeEnabled = activePlayer.shuffleModeEnabled
-        standbyPlayer.setPlaybackSpeed(AppSettings.playbackSpeed.value)
-        standbyPlayer.volume = 0f
-        standbyPlayer.setMediaItems(newItems, currentIndex, activePlayer.currentPosition)
-        spareLoudness().track(mediaId, nextMediaIdOf(standbyPlayer))
-        standbyPlayer.playWhenReady = false
-        standbyPlayer.prepare()
-
-        fun abortStandby(): Long? {
             standbyPlayer.stop()
             standbyPlayer.clearMediaItems()
-            standbyPlayer.volume = 1f
-            activePlayer.volume = 1f
-            loudnessA.setBlendTrim(1f)
-            loudnessB.setBlendTrim(1f)
-            return null
-        }
+            standbyPlayer.skipSilenceEnabled = activePlayer.skipSilenceEnabled
+            standbyPlayer.repeatMode = activePlayer.repeatMode
+            standbyPlayer.shuffleModeEnabled = activePlayer.shuffleModeEnabled
+            standbyPlayer.setPlaybackSpeed(AppSettings.playbackSpeed.value)
+            standbyPlayer.volume = 0f
+            standbyPlayer.setMediaItems(newItems, currentIndex, activePlayer.currentPosition)
+            spareLoudness().track(mediaId, nextMediaIdOf(standbyPlayer))
+            standbyPlayer.playWhenReady = false
+            standbyPlayer.prepare()
 
-        val readyDeadline = SystemClock.elapsedRealtime() + 5_000L
-        var isReady = false
-        while (SystemClock.elapsedRealtime() < readyDeadline) {
+            fun abortStandby(): Long? {
+                standbyPlayer.stop()
+                standbyPlayer.clearMediaItems()
+                standbyPlayer.volume = 1f
+                activePlayer.volume = 1f
+                loudnessA.setBlendTrim(1f)
+                loudnessB.setBlendTrim(1f)
+                return null
+            }
+
+            val readyDeadline = SystemClock.elapsedRealtime() + 5_000L
+            var isReady = false
+            while (SystemClock.elapsedRealtime() < readyDeadline) {
+                if (player !== activePlayer ||
+                    activePlayer.currentMediaItemIndex != currentIndex ||
+                    activePlayer.currentMediaItem?.mediaId != mediaId ||
+                    crossfade?.isTransitioning() == true
+                ) {
+                    return abortStandby()
+                }
+                if (standbyPlayer.playbackState == Player.STATE_READY) {
+                    isReady = true
+                    break
+                }
+                if (standbyPlayer.playbackState == Player.STATE_IDLE && standbyPlayer.playerError != null) {
+                    break
+                }
+                delay(20)
+            }
+            if (!isReady) return abortStandby()
+
+            // Measure any encoder-padding or duration offset between the active
+            // stream and the upgraded rendition from already-cached audio so the
+            // equal-power blend lands on the exact same musical instant.
+            val targetUri = upgradedItem.localConfiguration?.uri
+            val alignmentOffsetMs = if (targetUri != null) {
+                withTimeoutOrNull(UPGRADE_ALIGNMENT_TIMEOUT_MS) {
+                    VersionAudioAligner.findRenditionOffsetMs(
+                        sourceUri = sourceUri,
+                        targetUri = targetUri,
+                        mediaId = mediaId,
+                        aroundPosMs = activePlayer.currentPosition,
+                    )
+                } ?: 0L
+            } else {
+                0L
+            }
+            if (alignmentOffsetMs != 0L) {
+                TrackLog.d("Aurelis Music", "quality upgrade aligned by ${alignmentOffsetMs}ms for $mediaId")
+            }
+
             if (player !== activePlayer ||
                 activePlayer.currentMediaItemIndex != currentIndex ||
                 activePlayer.currentMediaItem?.mediaId != mediaId ||
@@ -5797,45 +5844,41 @@ class PlaybackService : MediaLibraryService() {
             ) {
                 return abortStandby()
             }
-            if (standbyPlayer.playbackState == Player.STATE_READY) {
-                isReady = true
-                break
-            }
-            if (standbyPlayer.playbackState == Player.STATE_IDLE && standbyPlayer.playerError != null) {
-                break
-            }
-            delay(20)
-        }
-        if (!isReady) return abortStandby()
 
-        standbyPlayer.seekTo(currentIndex, activePlayer.currentPosition)
-        val willPlay = wasPlaying && activePlayer.playWhenReady
-        if (willPlay) {
-            standbyPlayer.play()
-            val runningDeadline = SystemClock.elapsedRealtime() + 1_000L
-            while (!standbyPlayer.isPlaying && SystemClock.elapsedRealtime() < runningDeadline) {
-                if (player !== activePlayer ||
-                    activePlayer.currentMediaItemIndex != currentIndex ||
-                    crossfade?.isTransitioning() == true
-                ) {
-                    return abortStandby()
-                }
-                delay(15)
+            fun alignedTargetPos(activePosMs: Long): Long {
+                val raw = (activePosMs + alignmentOffsetMs).coerceAtLeast(0L)
+                val maxPos = standbyPlayer.duration
+                return if (maxPos > 0L) raw.coerceAtMost((maxPos - 250L).coerceAtLeast(0L)) else raw
             }
-            if (standbyPlayer.isPlaying) {
-                standbyPlayer.seekTo(currentIndex, activePlayer.currentPosition)
-                val resyncDeadline = SystemClock.elapsedRealtime() + 500L
-                while (standbyPlayer.playbackState != Player.STATE_READY &&
-                    SystemClock.elapsedRealtime() < resyncDeadline
-                ) {
+
+            standbyPlayer.seekTo(currentIndex, alignedTargetPos(activePlayer.currentPosition))
+            val willPlay = wasPlaying && activePlayer.playWhenReady
+            if (willPlay) {
+                standbyPlayer.play()
+                val runningDeadline = SystemClock.elapsedRealtime() + 1_000L
+                while (!standbyPlayer.isPlaying && SystemClock.elapsedRealtime() < runningDeadline) {
+                    if (player !== activePlayer ||
+                        activePlayer.currentMediaItemIndex != currentIndex ||
+                        crossfade?.isTransitioning() == true
+                    ) {
+                        return abortStandby()
+                    }
                     delay(15)
                 }
+                if (standbyPlayer.isPlaying) {
+                    val resyncStart = SystemClock.elapsedRealtime()
+                    standbyPlayer.seekTo(currentIndex, alignedTargetPos(activePlayer.currentPosition))
+                    val resyncDeadline = resyncStart + 500L
+                    while (standbyPlayer.playbackState != Player.STATE_READY &&
+                        SystemClock.elapsedRealtime() < resyncDeadline
+                    ) {
+                        delay(12)
+                    }
+                }
             }
-        }
 
-        val landingPosition = activePlayer.currentPosition
-        val fadeStart = SystemClock.elapsedRealtime()
-        try {
+            val landingPosition = alignedTargetPos(activePlayer.currentPosition)
+            val fadeStart = SystemClock.elapsedRealtime()
             while (true) {
                 val elapsed = SystemClock.elapsedRealtime() - fadeStart
                 val progress = (elapsed.toFloat() / UPGRADE_CROSSFADE_MS).coerceIn(0f, 1f)
@@ -5857,12 +5900,13 @@ class PlaybackService : MediaLibraryService() {
                 loudnessA.setBlendTrim(swapTrim)
                 loudnessB.setBlendTrim(swapTrim)
                 if (progress >= 1f) break
-                delay(16)
+                delay(12)
             }
             swappingMediaId = mediaId
             adoptPlayerForQualityUpgrade(outgoing = activePlayer, incoming = standbyPlayer)
             return landingPosition
         } finally {
+            qualityUpgradeCrossfading = false
             loudnessA.setBlendTrim(1f)
             loudnessB.setBlendTrim(1f)
         }
@@ -10583,7 +10627,9 @@ class PlaybackService : MediaLibraryService() {
          */
         const val UPGRADE_PROVE_MS = 10_000L
         /** Equal-power crossfade duration for seamless dual-player quality upgrades. */
-        const val UPGRADE_CROSSFADE_MS = 300L
+        const val UPGRADE_CROSSFADE_MS = 450L
+        /** Max time spent measuring cached audio alignment before a smooth quality upgrade. */
+        const val UPGRADE_ALIGNMENT_TIMEOUT_MS = 450L
         /** Fade-out before a fallback single-player quality swap cuts the old source. */
         const val UPGRADE_FADE_OUT_MS = 120L
         /** Fade-in once the swapped source is putting audio out. */

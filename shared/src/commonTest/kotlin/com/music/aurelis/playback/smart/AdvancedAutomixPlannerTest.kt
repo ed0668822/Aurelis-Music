@@ -200,6 +200,16 @@ class AdvancedAutomixPlannerTest {
     }
 
     @Test
+    fun anExtremeTempoMismatchDegradesToPlainCrossfade() {
+        // 80 BPM vs 115 BPM (1.44x apart even after octave folding) exceeds MAX_DJ_TEMPO_RATIO.
+        val current = track("a", 80.0, "C major", vocal = 0.1)
+        val next = track("b", 115.0, "C major", vocal = 0.1)
+        val plan = plan(current, next, advanced = true)
+        assertEquals(TransitionStyle.EQUAL_POWER, plan.transitionStyle)
+        assertTrue("tempo-distance" in plan.policyReasons)
+    }
+
+    @Test
     fun theFallbackGestureFollowsTheLowEnd() {
         val kicks = plan(
             track("a", 120.0, "C major", vocal = 0.1, bass = 1.0),
