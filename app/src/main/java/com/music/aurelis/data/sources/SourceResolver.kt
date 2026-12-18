@@ -609,8 +609,16 @@ object SourceResolver {
         val request = requestForNow()
         val active = SourceRegistry.activeForPlayback()
         val youtube = active.firstOrNull { it.kind == SourceKind.YOUTUBE } ?: return null
+        val losslessOnly = request is StreamRequest.Lossless &&
+            playing != null &&
+            playing.isLossless != true &&
+            (playing.kbps ?: 0) >= 256
         val candidates = rankedAbove(youtube.configId, active)
-            .filter { it.configId != servedBy && it.kind.supportsTrackMatching }
+            .filter {
+                it.configId != servedBy &&
+                    it.kind.supportsTrackMatching &&
+                    (!losslessOnly || it.kind.canServeLossless)
+            }
         if (candidates.isEmpty()) return null
         val (source, chosen) = bestAcross(
             candidates,
@@ -1250,50 +1258,59 @@ object SourceResolver {
                 // turn, so collect near-simultaneous results before committing
                 // to the first quality. This adds at most 15ms and keeps the
                 // slow-source cancellation behavior unchanged.
-                if (best != null && !waitForAll) {
-                    if (running.isNotEmpty()) {
-                        val currentStream = best!!.second
-                        val currentQuality = AurelisUnifiedIntelligence.observedQualityKbps(
-                            isDolbyAtmos = currentStream.format.isDolbyAtmos,
-                            isLossless = currentStream.format.isLossless,
-                            bitDepth = currentStream.format.bitDepth,
-                            sampleRateHz = currentStream.format.sampleRateHz,
-                            kbps = currentStream.format.kbps,
-                            codec = currentStream.format.codec,
-                        )
-                        val hasBetterPotential = running.any { pending ->
-                            val candidate = sourceByDeferred[pending] ?: return@any false
-                            val routeKey = "source_" + candidate.kind.name.lowercase()
-                            (request is StreamRequest.Lossless && candidate.kind.canServeLossless) ||
-                                AurelisUnifiedIntelligence.expectedSourceQualityKbps(routeKey) > currentQuality + 32.0
+                if (best != null) {
+                    val currentStream = best!!.second
+                    val currentQuality = AurelisUnifiedIntelligence.observedQualityKbps(
+                        isDolbyAtmos = currentStream.format.isDolbyAtmos,
+                        isLossless = currentStream.format.isLossless,
+                        bitDepth = currentStream.format.bitDepth,
+                        sampleRateHz = currentStream.format.sampleRateHz,
+                        kbps = currentStream.format.kbps,
+                        codec = currentStream.format.codec,
+                    )
+                    val hasBetterPotential = running.any { pending ->
+                        val candidate = sourceByDeferred[pending] ?: return@any false
+                        val routeKey = "source_" + candidate.kind.name.lowercase()
+                        (request is StreamRequest.Lossless && candidate.kind.canServeLossless) ||
+                            AurelisUnifiedIntelligence.expectedSourceQualityKbps(routeKey) > currentQuality + 32.0
+                    }
+                    // Even on waitForAll upgrade searches, never stall waiting on slow
+                    // lower-tier sources (e.g. Bandcamp/SoundCloud) once an optimal stream
+                    // has arrived or no remaining source can beat what we already have.
+                    if (waitForAll) {
+                        if (isOptimalForRequest(currentStream.format, request) || !hasBetterPotential) {
+                            break
                         }
-                        val graceMs = qualityGraceWindowMs(
-                            request = request,
-                            currentFormat = currentStream.format,
-                            currentQualityKbps = currentQuality,
-                            remainingSources = running.size,
-                            hasBetterPotential = hasBetterPotential,
-                        )
-                        val boundedGraceMs = until?.let { minOf(graceMs, remainingMs(it)) } ?: graceMs
-                        if (boundedGraceMs > 0L) {
-                            val graceUntil = System.nanoTime() + boundedGraceMs * 1_000_000L
-                            while (running.isNotEmpty()) {
-                                val rem = remainingMs(graceUntil)
-                                if (rem <= 0L) break
-                                val nextDone = withTimeoutOrNull(rem) {
-                                    select<Deferred<Pair<MusicSource, SourceStream?>>> {
-                                        running.forEach { candidate -> candidate.onAwait { candidate } }
-                                    }
-                                } ?: break
-                                val batch = listOf(nextDone) + running.filter { it !== nextDone && it.isCompleted }
-                                running -= batch.toSet()
-                                for (done in batch) consider(done)
-                                val updated = best?.second?.format
-                                if (updated != null && isOptimalForRequest(updated, request)) break
+                    } else {
+                        if (running.isNotEmpty()) {
+                            val graceMs = qualityGraceWindowMs(
+                                request = request,
+                                currentFormat = currentStream.format,
+                                currentQualityKbps = currentQuality,
+                                remainingSources = running.size,
+                                hasBetterPotential = hasBetterPotential,
+                            )
+                            val boundedGraceMs = until?.let { minOf(graceMs, remainingMs(it)) } ?: graceMs
+                            if (boundedGraceMs > 0L) {
+                                val graceUntil = System.nanoTime() + boundedGraceMs * 1_000_000L
+                                while (running.isNotEmpty()) {
+                                    val rem = remainingMs(graceUntil)
+                                    if (rem <= 0L) break
+                                    val nextDone = withTimeoutOrNull(rem) {
+                                        select<Deferred<Pair<MusicSource, SourceStream?>>> {
+                                            running.forEach { candidate -> candidate.onAwait { candidate } }
+                                        }
+                                    } ?: break
+                                    val batch = listOf(nextDone) + running.filter { it !== nextDone && it.isCompleted }
+                                    running -= batch.toSet()
+                                    for (done in batch) consider(done)
+                                    val updated = best?.second?.format
+                                    if (updated != null && isOptimalForRequest(updated, request)) break
+                                }
                             }
                         }
+                        break
                     }
-                    break
                 }
             }
         } finally {
@@ -1708,7 +1725,7 @@ object SourceResolver {
         if (isOptimalForRequest(currentFormat, request)) return 15L
         if (!hasBetterPotential) return 15L
         return when (request) {
-            is StreamRequest.Lossless -> 450L
+            is StreamRequest.Lossless -> if (currentQualityKbps >= 256) 250L else 450L
             is StreamRequest.Best -> if (currentQualityKbps < 256) 250L else 120L
             is StreamRequest.Capped -> 15L
         }
