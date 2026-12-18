@@ -2812,6 +2812,49 @@ class PlaybackService : MediaLibraryService() {
         )
     }
 
+    /**
+     * Promotes [incoming] after a mid-track quality upgrade crossfade without
+     * triggering [onTrackBecameCurrent], so PlaybackTracker, scrobbling, and
+     * loudness gain treat the upgraded rendition as the same continuous listen.
+     */
+    private fun adoptPlayerForQualityUpgrade(outgoing: ExoPlayer, incoming: ExoPlayer) {
+        setSessionOwner(outgoing, owns = false)
+        setSessionOwner(incoming, owns = true)
+
+        outgoing.removeListener(playbackListener)
+        asiMedia3Bridge.detach()
+        outgoing.removeAnalyticsListener(formatListener)
+
+        player = incoming
+        spare = outgoing
+
+        val heldFilter = activeFilter
+        activeFilter = spareFilter
+        spareFilter = heldFilter
+
+        incoming.addListener(playbackListener)
+        incoming.addAnalyticsListener(formatListener)
+        asiMedia3Bridge.attach(incoming)
+        adoptFormatOf(incoming)
+        incoming.audioFormat?.let { fmt ->
+            activeTrackIsDolbyAtmos = NerdStats.isDolbyAtmosMime(fmt.sampleMimeType)
+            applySpatialAudioEnabled()
+            currentAudioInputFormat = fmt
+            applyOutputRoute()
+        }
+        publishNerdStats()
+
+        mediaSession?.player = newSessionPlayer(incoming, requireNotNull(crossfade))
+
+        incoming.volume = 1f
+        outgoing.stop()
+        outgoing.clearMediaItems()
+        outgoing.volume = 1f
+
+        swappingMediaId = null
+        refreshCustomLayouts()
+    }
+
     /** Reopens the current song through YouTube and remembers that choice. */
     private fun revertCurrentToOriginal() {
         val activePlayer = player ?: return
@@ -5470,62 +5513,72 @@ class PlaybackService : MediaLibraryService() {
                 )
             }
 
-            // A quick fade-out instead of a hard cut. The swap tears the old
-            // source down, so the music stops either way; ramping to silence
-            // first removes the click/jump, and the matching fade-in runs when
-            // the new source starts putting samples out (see
-            // [onAudioPositionAdvancing]). Everything checked above is checked
-            // again afterwards, because the ramp suspends and a crossfade or a
-            // skip may have landed during it.
-            val restoreVolume = player.volume
-            if (restoreVolume > 0f) {
-                rampVolume(player, restoreVolume, 0f, UPGRADE_FADE_OUT_MS)
-                if (crossfade?.isTransitioning() == true || swapPointFor(mediaId) == null) {
-                    player.volume = restoreVolume
-                    QualityUpgrade.shelve(mediaId, stream)
-                    TrackLog.d("Aurelis Music", "upgrade for $mediaId shelved: playback changed during the fade")
-                    return@withContext
-                }
-                swapRestoreVolume = restoreVolume
-            }
-            // Where the listener is *now*, after the fade, so the new source
-            // opens at the same moment of the song rather than 120ms behind.
-            val landingPosition = player.currentPosition
-
-            // Read before the swap overwrites it — see [watchUpgrade]'s
-            // NerdStats cleanup for why the pre-upgrade claim has to be
-            // captured here rather than looked up again on revert.
             val previousFormat = NerdStats.declaredFormat(mediaId)
-            swappingMediaId = mediaId
-            swapCutAt = SystemClock.elapsedRealtime()
-            // Safety net: whatever happens to the new source, the volume
-            // always comes back.
-            scope.launch {
-                delay(UPGRADE_FADE_RESTORE_GUARD_MS)
-                restoreSwapVolume()
-            }
             val upgradedMetadata = now.item.mediaMetadata.buildUpon()
                 .setExtras(Bundle(now.item.mediaMetadata.extras ?: Bundle()).apply {
                     putBoolean(EXTRA_QUALITY_UPGRADED, true)
                 })
                 .build()
-            player.replaceMediaItem(
-                player.currentMediaItemIndex,
-                now.item.buildUpon()
-                    .setUri(upgradedUri)
-                    .setMediaMetadata(upgradedMetadata)
-                    .withResolvedStreamType(stream.url)
-                    .build(),
-            )
+            val upgradedItem = now.item.buildUpon()
+                .setUri(upgradedUri)
+                .setMediaMetadata(upgradedMetadata)
+                .withResolvedStreamType(stream.url)
+                .build()
             val upgradedSourceName = stream.sourceConfigId?.let { SourceRegistry.config(it)?.displayName }
                 ?: "Upgrade"
-            NerdStats.onSourceStream(mediaId, stream.format, upgradedSourceName)
-            NerdStats.recordSource(mediaId, upgradedSourceName)
-            player.seekTo(player.currentMediaItemIndex, landingPosition)
-            player.prepare()
-            QualityUpgrade.unshelve(mediaId)
-            TrackLog.d("Aurelis Music", "upgraded to ${stream.format.summary} at ${landingPosition}ms ($upgradedSourceName)")
-            watchUpgrade(mediaId, now.uri, landingPosition, now.duration, previousFormat)
+
+            // Prefer a zero-silence equal-power crossfade on [spare] so the new
+            // codec/AudioTrack (e.g. Opus 48kHz -> AAC 44.1kHz) initializes while
+            // the current stream keeps playing uninterrupted.
+            val smoothLandedAt = trySmoothQualityCrossfade(
+                activePlayer = player,
+                mediaId = mediaId,
+                upgradedItem = upgradedItem,
+            )
+            if (smoothLandedAt != null) {
+                NerdStats.onSourceStream(mediaId, stream.format, upgradedSourceName)
+                NerdStats.recordSource(mediaId, upgradedSourceName)
+                QualityUpgrade.unshelve(mediaId)
+                TrackLog.d(
+                    "Aurelis Music",
+                    "smoothly upgraded to ${stream.format.summary} at ${smoothLandedAt}ms ($upgradedSourceName)",
+                )
+                watchUpgrade(mediaId, now.uri, smoothLandedAt, now.duration, previousFormat)
+            } else {
+                // Standby player unavailable or failed to prepare; fall back to
+                // the single-player fade + replaceMediaItem path.
+                if (crossfade?.isTransitioning() == true || swapPointFor(mediaId) == null) {
+                    QualityUpgrade.shelve(mediaId, stream)
+                    TrackLog.d("Aurelis Music", "upgrade for $mediaId shelved: playback changed before fallback swap")
+                    return@withContext
+                }
+                val restoreVolume = player.volume
+                if (restoreVolume > 0f) {
+                    rampVolume(player, restoreVolume, 0f, UPGRADE_FADE_OUT_MS)
+                    if (crossfade?.isTransitioning() == true || swapPointFor(mediaId) == null) {
+                        player.volume = restoreVolume
+                        QualityUpgrade.shelve(mediaId, stream)
+                        TrackLog.d("Aurelis Music", "upgrade for $mediaId shelved: playback changed during the fade")
+                        return@withContext
+                    }
+                    swapRestoreVolume = restoreVolume
+                }
+                val landingPosition = player.currentPosition
+                swappingMediaId = mediaId
+                swapCutAt = SystemClock.elapsedRealtime()
+                scope.launch {
+                    delay(UPGRADE_FADE_RESTORE_GUARD_MS)
+                    restoreSwapVolume()
+                }
+                player.replaceMediaItem(player.currentMediaItemIndex, upgradedItem)
+                NerdStats.onSourceStream(mediaId, stream.format, upgradedSourceName)
+                NerdStats.recordSource(mediaId, upgradedSourceName)
+                player.seekTo(player.currentMediaItemIndex, landingPosition)
+                player.prepare()
+                QualityUpgrade.unshelve(mediaId)
+                TrackLog.d("Aurelis Music", "upgraded to ${stream.format.summary} at ${landingPosition}ms ($upgradedSourceName)")
+                watchUpgrade(mediaId, now.uri, landingPosition, now.duration, previousFormat)
+            }
             if (QualityUpgrade.continueAfterLossySwap(mediaId)) {
                 // The immediate JioSaavn improvement stays audible while a
                 // slower lossless source is checked against its higher-quality
@@ -5566,6 +5619,133 @@ class PlaybackService : MediaLibraryService() {
                     AudioCache.warmRange(Uri.parse(upgradedUri), 0, ANALYSIS_HEAD_BYTES)
                 }
             }
+        }
+    }
+
+    /**
+     * Main thread. Prepares [upgradedItem] on [spare] while [activePlayer] keeps
+     * playing, then blends them with an equal-power crossfade and promotes
+     * [spare] via [adoptPlayerForQualityUpgrade].
+     *
+     * @return the position where the upgraded stream took over, or null to let
+     *   [swapIn] fall back to single-player replacement.
+     */
+    private suspend fun trySmoothQualityCrossfade(
+        activePlayer: ExoPlayer,
+        mediaId: String,
+        upgradedItem: MediaItem,
+    ): Long? {
+        val standbyPlayer = spare ?: return null
+        if (crossfade?.isTransitioning() == true) return null
+        if (!activePlayer.isPlaying && activePlayer.playbackState != Player.STATE_READY) return null
+        val currentIndex = activePlayer.currentMediaItemIndex
+        if (currentIndex !in 0 until activePlayer.mediaItemCount) return null
+
+        val newItems = (0 until activePlayer.mediaItemCount).map { i ->
+            if (i == currentIndex) upgradedItem else activePlayer.getMediaItemAt(i)
+        }
+        val wasPlaying = activePlayer.playWhenReady
+
+        standbyPlayer.stop()
+        standbyPlayer.clearMediaItems()
+        standbyPlayer.skipSilenceEnabled = activePlayer.skipSilenceEnabled
+        standbyPlayer.repeatMode = activePlayer.repeatMode
+        standbyPlayer.shuffleModeEnabled = activePlayer.shuffleModeEnabled
+        standbyPlayer.setPlaybackSpeed(AppSettings.playbackSpeed.value)
+        standbyPlayer.volume = 0f
+        standbyPlayer.setMediaItems(newItems, currentIndex, activePlayer.currentPosition)
+        spareLoudness().track(mediaId, nextMediaIdOf(standbyPlayer))
+        standbyPlayer.playWhenReady = false
+        standbyPlayer.prepare()
+
+        fun abortStandby(): Long? {
+            standbyPlayer.stop()
+            standbyPlayer.clearMediaItems()
+            standbyPlayer.volume = 1f
+            activePlayer.volume = 1f
+            loudnessA.setBlendTrim(1f)
+            loudnessB.setBlendTrim(1f)
+            return null
+        }
+
+        val readyDeadline = SystemClock.elapsedRealtime() + 5_000L
+        var isReady = false
+        while (SystemClock.elapsedRealtime() < readyDeadline) {
+            if (player !== activePlayer ||
+                activePlayer.currentMediaItemIndex != currentIndex ||
+                activePlayer.currentMediaItem?.mediaId != mediaId ||
+                crossfade?.isTransitioning() == true
+            ) {
+                return abortStandby()
+            }
+            if (standbyPlayer.playbackState == Player.STATE_READY) {
+                isReady = true
+                break
+            }
+            if (standbyPlayer.playbackState == Player.STATE_IDLE && standbyPlayer.playerError != null) {
+                break
+            }
+            delay(20)
+        }
+        if (!isReady) return abortStandby()
+
+        standbyPlayer.seekTo(currentIndex, activePlayer.currentPosition)
+        val willPlay = wasPlaying && activePlayer.playWhenReady
+        if (willPlay) {
+            standbyPlayer.play()
+            val runningDeadline = SystemClock.elapsedRealtime() + 1_000L
+            while (!standbyPlayer.isPlaying && SystemClock.elapsedRealtime() < runningDeadline) {
+                if (player !== activePlayer ||
+                    activePlayer.currentMediaItemIndex != currentIndex ||
+                    crossfade?.isTransitioning() == true
+                ) {
+                    return abortStandby()
+                }
+                delay(15)
+            }
+            if (standbyPlayer.isPlaying) {
+                standbyPlayer.seekTo(currentIndex, activePlayer.currentPosition)
+                val resyncDeadline = SystemClock.elapsedRealtime() + 500L
+                while (standbyPlayer.playbackState != Player.STATE_READY &&
+                    SystemClock.elapsedRealtime() < resyncDeadline
+                ) {
+                    delay(15)
+                }
+            }
+        }
+
+        val landingPosition = activePlayer.currentPosition
+        val fadeStart = SystemClock.elapsedRealtime()
+        try {
+            while (true) {
+                val elapsed = SystemClock.elapsedRealtime() - fadeStart
+                val progress = (elapsed.toFloat() / UPGRADE_CROSSFADE_MS).coerceIn(0f, 1f)
+                if (player !== activePlayer ||
+                    activePlayer.currentMediaItemIndex != currentIndex ||
+                    activePlayer.currentMediaItem?.mediaId != mediaId ||
+                    crossfade?.isTransitioning() == true
+                ) {
+                    return abortStandby()
+                }
+                if (standbyPlayer.playWhenReady != activePlayer.playWhenReady) {
+                    standbyPlayer.playWhenReady = activePlayer.playWhenReady
+                }
+                val inGain = sin(progress * (PI / 2.0)).toFloat()
+                val outGain = cos(progress * (PI / 2.0)).toFloat()
+                standbyPlayer.volume = inGain
+                activePlayer.volume = outGain
+                val swapTrim = 1f / sqrt((inGain + outGain).coerceAtLeast(1f))
+                loudnessA.setBlendTrim(swapTrim)
+                loudnessB.setBlendTrim(swapTrim)
+                if (progress >= 1f) break
+                delay(16)
+            }
+            swappingMediaId = mediaId
+            adoptPlayerForQualityUpgrade(outgoing = activePlayer, incoming = standbyPlayer)
+            return landingPosition
+        } finally {
+            loudnessA.setBlendTrim(1f)
+            loudnessB.setBlendTrim(1f)
         }
     }
 
@@ -7339,7 +7519,7 @@ class PlaybackService : MediaLibraryService() {
      */
     private fun farBufferingLoadControl() = DefaultLoadControl.Builder()
         .setBufferDurationsMs(
-            DefaultLoadControl.DEFAULT_MIN_BUFFER_MS,
+            /* minBufferMs = */ MIN_BUFFER_MS,
             /* maxBufferMs = */ FAR_BUFFER_MS,
             /* bufferForPlaybackMs = */ START_PLAYBACK_MS,
             /* bufferForPlaybackAfterRebufferMs = */ RESUME_PLAYBACK_MS,
@@ -10165,10 +10345,13 @@ class PlaybackService : MediaLibraryService() {
         /** How long the loop mix waits for a song's synced lyrics before planning on the vocal mask. */
         const val LOOP_MIX_LYRICS_TIMEOUT_MS = 10_000L
 
-        /** Past any song, so the byte ceiling is what stops loading. */
-        const val FAR_BUFFER_MS = 15 * 60 * 1000
+        /** Progressive streaming low-water mark: refill once buffered audio drops below 15s. */
+        const val MIN_BUFFER_MS = 15_000
 
-        /** ~6 minutes at 160kbps: a whole track, for all but the longest. */
+        /** Progressive streaming window: buffer ~30s ahead in chunks instead of downloading the whole track at once. */
+        const val FAR_BUFFER_MS = 30_000
+
+        /** Safety byte ceiling for the 30s progressive buffer window (covers even hi-res FLAC without downloading full tracks). */
         const val FAR_BUFFER_BYTES = 8 * 1024 * 1024
 
         /**
@@ -10275,7 +10458,9 @@ class PlaybackService : MediaLibraryService() {
          * enough for a large file over a phone connection.
          */
         const val UPGRADE_PROVE_MS = 10_000L
-        /** Fade-out before a quality swap cuts the old source. */
+        /** Equal-power crossfade duration for seamless dual-player quality upgrades. */
+        const val UPGRADE_CROSSFADE_MS = 300L
+        /** Fade-out before a fallback single-player quality swap cuts the old source. */
         const val UPGRADE_FADE_OUT_MS = 120L
         /** Fade-in once the swapped source is putting audio out. */
         const val UPGRADE_FADE_IN_MS = 350L
@@ -10310,7 +10495,7 @@ class PlaybackService : MediaLibraryService() {
          * put the swap point back on the network. Twelve seconds is comfortably
          * more than either.
          */
-        const val UPGRADE_PREBUFFER_MS = 12_000L
+        const val UPGRADE_PREBUFFER_MS = 8_000L
 
         /**
          * How much of the upgraded file's opening is fetched before the
@@ -10345,9 +10530,9 @@ class PlaybackService : MediaLibraryService() {
          * eight megabytes in under fifteen seconds. Transient, and freed with
          * the player a moment later.
          */
-        const val AUDITION_BUFFER_MS = 40_000
+        const val AUDITION_BUFFER_MS = 20_000
 
-        const val AUDITION_BUFFER_BYTES = 24 * 1024 * 1024
+        const val AUDITION_BUFFER_BYTES = 8 * 1024 * 1024
 
         /**
          * The pause between releasing the audition player and swapping onto
