@@ -1,3 +1,5 @@
+@file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
+
 package com.music.aurelis.ui.player
 
 import android.content.ContentValues
@@ -300,6 +302,7 @@ private class RoutingSourceFactory(
 private object SongAudio
 
 /** Where the share video's audio is read from, and which stretches of it. */
+@androidx.annotation.OptIn(UnstableApi::class)
 private class ShareAudio(val factory: DataSource.Factory, val uri: Uri, val timeline: ShareTimeline)
 
 /**
@@ -312,6 +315,7 @@ private class ShareAudio(val factory: DataSource.Factory, val uri: Uri, val time
  * device) is matched to its YouTube recording first, the way Automix's analysis
  * is, and has no audio when nothing matches. See [AudioCache.opusShareSource].
  */
+@androidx.annotation.OptIn(UnstableApi::class)
 private suspend fun shareOpusFor(song: Song): Pair<DataSource.Factory, Uri>? {
     val id = youTubeIdOf(song) ?: return null
     return AudioCache.opusShareSource(id)
