@@ -1909,7 +1909,7 @@ object AudioCache {
 
     private val playbackAnalysisReads = ConcurrentHashMap.newKeySet<String>()
     private val playbackAnalysisRetryAt = ConcurrentHashMap<String, Long>()
-    private const val MAX_PLAYBACK_ANALYSIS_BYTES = 12L * 1024 * 1024
+    private const val MAX_PLAYBACK_ANALYSIS_BYTES = 24L * 1024 * 1024
 
     /**
      * Give the analyzer the actual playback rendition early. Warm its opening
@@ -2389,12 +2389,17 @@ object AudioCache {
 
         override fun getSize(): Long {
             closeUpstream()
+            var opened = false
             return try {
-                dataSource.open(DataSpec(uri))
+                val size = dataSource.open(DataSpec(uri))
+                opened = true
+                size
             } catch (error: IOException) {
                 -1L
             } finally {
-                closeUpstream()
+                if (opened) runCatching { dataSource.close() }
+                isOpen = false
+                openPosition = -1L
             }
         }
 
