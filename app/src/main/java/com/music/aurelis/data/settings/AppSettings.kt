@@ -544,6 +544,20 @@ object AppSettings {
     /** Music videos come off the Home feed, along with any shelf left with nothing else on it. */
     val hideHomeVideos = MutableStateFlow(false)
 
+    /** Show YouTube's Listen again / recent items as a 3x3 Speed Dial grid at the top of Home. */
+    val homeSpeedDial = MutableStateFlow(true)
+
+    /** Hide the YouTube Music category chips bar at the top of Home. */
+    val hideHomeChips = MutableStateFlow(false)
+
+    /** Hide the Find Your Mood section on Home. */
+    val hideHomeMoods = MutableStateFlow(false)
+
+    /** Listener's custom order and visibility for Home's rows (standard + Aurelis IA). */
+    val homeLayout = MutableStateFlow(com.music.aurelis.data.model.HomeLayout.Default)
+
+    private val homeLayoutJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+
     /** Home's Top Picks for You shelf. */
     /** Fusion and on-device intelligence are enabled for new installs unless the listener opts out. */
     val isIntelligenceSupported: Boolean
@@ -1181,6 +1195,16 @@ object AppSettings {
         preferMusicOnly.value = prefs.getBoolean(KEY_PREFER_MUSIC_ONLY, false)
         hideRecents.value = prefs.getBoolean(KEY_HIDE_RECENTS, false)
         hideHomeVideos.value = prefs.getBoolean(KEY_HIDE_HOME_VIDEOS, false)
+        homeSpeedDial.value = prefs.getBoolean(KEY_HOME_SPEED_DIAL, true)
+        hideHomeChips.value = prefs.getBoolean(KEY_HIDE_HOME_CHIPS, false)
+        hideHomeMoods.value = prefs.getBoolean(KEY_HIDE_HOME_MOODS, false)
+        homeLayout.value = prefs.getString(KEY_HOME_LAYOUT, null)
+            ?.let { stored ->
+                runCatching {
+                    homeLayoutJson.decodeFromString<com.music.aurelis.data.model.HomeLayout>(stored)
+                }.getOrNull()
+            }
+            ?: com.music.aurelis.data.model.HomeLayout.Default
         // The on-device preference model trains from listening evidence.
         // The separately bundled audio encoder is an optional capability.
         // Preserve an explicit opt-out; enable automatically when this preference has never been set.
@@ -1760,6 +1784,34 @@ object AppSettings {
     fun setHideHomeVideos(value: Boolean) {
         hideHomeVideos.value = value
         prefs.edit().putBoolean(KEY_HIDE_HOME_VIDEOS, value).apply()
+    }
+
+    fun setHomeSpeedDial(value: Boolean) {
+        homeSpeedDial.value = value
+        prefs.edit().putBoolean(KEY_HOME_SPEED_DIAL, value).apply()
+    }
+
+    fun setHideHomeChips(value: Boolean) {
+        hideHomeChips.value = value
+        prefs.edit().putBoolean(KEY_HIDE_HOME_CHIPS, value).apply()
+    }
+
+    fun setHideHomeMoods(value: Boolean) {
+        hideHomeMoods.value = value
+        prefs.edit().putBoolean(KEY_HIDE_HOME_MOODS, value).apply()
+    }
+
+    fun setHomeLayout(value: com.music.aurelis.data.model.HomeLayout) {
+        homeLayout.value = value
+        if (value.isDefault) {
+            prefs.edit().remove(KEY_HOME_LAYOUT).apply()
+        } else {
+            val encoded = homeLayoutJson.encodeToString(
+                com.music.aurelis.data.model.HomeLayout.serializer(),
+                value,
+            )
+            prefs.edit().putString(KEY_HOME_LAYOUT, encoded).apply()
+        }
     }
 
     fun setIntelligenceEnabled(value: Boolean) {
@@ -2711,6 +2763,10 @@ object AppSettings {
     private const val KEY_PREFER_MUSIC_ONLY = "prefer_music_only"
     private const val KEY_HIDE_RECENTS = "hide_recents"
     private const val KEY_HIDE_HOME_VIDEOS = "hide_home_videos"
+    private const val KEY_HOME_SPEED_DIAL = "home_speed_dial"
+    private const val KEY_HIDE_HOME_CHIPS = "hide_home_chips"
+    private const val KEY_HIDE_HOME_MOODS = "hide_home_moods"
+    private const val KEY_HOME_LAYOUT = "home_layout"
     private const val KEY_INTELLIGENCE_ENABLED = "intelligence_enabled"
     private const val KEY_INTELLIGENCE_HOME = "intelligence_home"
     private const val KEY_INTELLIGENCE_LIBRARY = "intelligence_library"

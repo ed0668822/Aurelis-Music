@@ -966,6 +966,13 @@ private fun AurelisApp(
     }
     val homeLoadingMore by viewModel.homeLoadingMore.collectAsStateWithLifecycle()
     val homeRecentlyPlayedLoading by viewModel.homeRecentlyPlayedLoading.collectAsStateWithLifecycle()
+    val homeChips by viewModel.homeChips.collectAsStateWithLifecycle()
+    val selectedHomeChip by viewModel.selectedHomeChip.collectAsStateWithLifecycle()
+    val homeChipFeed by viewModel.homeChipFeed.collectAsStateWithLifecycle()
+    var showHomeLayoutDialog by remember { mutableStateOf(false) }
+    var homeNaturalSections by remember {
+        mutableStateOf<List<com.music.aurelis.data.model.HomeSectionPref>>(emptyList())
+    }
 
 
     // The top bar's icon is the quiet, always-there nudge; this is the
@@ -3534,6 +3541,7 @@ private fun AurelisApp(
                             SettingsScreen(
                                 section = (pageRoute as? AppRoute.SettingsSection)?.category,
                                 onClose = goBack,
+                                onCustomizeHome = { showHomeLayoutDialog = true },
                                 onOpenSection = { navigator.push(AppRoute.SettingsSection(it)) },
                                 onOpenChoice = { navigator.push(AppRoute.SettingsChoice(it)) },
                                 windowWidth = windowWidth,
@@ -3804,7 +3812,7 @@ private fun AurelisApp(
                             )
                         } else when ((destination as? AppDestination.Tab)?.index ?: selectedTab) {
                             TAB_HOME -> CompactHomeScreen(
-                                state = discovery.organizedHome,
+                                state = if (selectedHomeChip != null) homeChipFeed else discovery.organizedHome,
                                 offlineBanner = if (online) null else stringResource(R.string.compact_offline_banner),
                                 listState = homeListState,
                                 currentSong = player.song,
@@ -3867,6 +3875,16 @@ private fun AurelisApp(
                                 },
                                 onMoodsShowAll = { navigator.push(AppRoute.Moods) },
                                 onShowAllShelf = { shelf -> navigator.push(AppRoute.ShelfShowAll(shelf)) },
+                                chips = homeChips,
+                                selectedChip = selectedHomeChip,
+                                onChipClick = viewModel::selectHomeChip,
+                                onCustomizeLayout = { sections ->
+                                    homeNaturalSections = sections
+                                    showHomeLayoutDialog = true
+                                },
+                                onNaturalSectionsChanged = { sections ->
+                                    homeNaturalSections = sections
+                                },
                             )
                             TAB_EXPLORE -> selectedMoodGenre?.let { category ->
                                 MoodGenrePlaylistsScreen(
@@ -6343,6 +6361,14 @@ private fun AurelisApp(
         }
 
         com.music.aurelis.ui.screens.KaraokeAlertHost(hazeState)
+
+        if (showHomeLayoutDialog) {
+            com.music.aurelis.ui.components.HomeLayoutDialog(
+                sections = homeNaturalSections,
+                hazeState = hazeState,
+                onDismiss = { showHomeLayoutDialog = false },
+            )
+        }
 
         if (confirmJioSaavn) {
             ConfirmationAlert(

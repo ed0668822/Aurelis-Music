@@ -158,6 +158,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private val _home = MutableStateFlow<UiState<List<HomeShelf>>>(UiState.Loading)
     private val _homeNewReleases = MutableStateFlow<List<HomeShelf>>(emptyList())
+    private val _homeChips = MutableStateFlow<List<com.music.aurelis.data.model.HomeChip>>(emptyList())
+    val homeChips: StateFlow<List<com.music.aurelis.data.model.HomeChip>> = _homeChips.asStateFlow()
+    private val _selectedHomeChip = MutableStateFlow<com.music.aurelis.data.model.HomeChip?>(null)
+    val selectedHomeChip: StateFlow<com.music.aurelis.data.model.HomeChip?> = _selectedHomeChip.asStateFlow()
+    private val _homeChipFeed = MutableStateFlow<UiState<List<HomeShelf>>>(UiState.Loading)
+    val homeChipFeed: StateFlow<UiState<List<HomeShelf>>> = _homeChipFeed.asStateFlow()
+    private var homeChipJob: Job? = null
+    private val homeChipSeenTitles = HashSet<String>()
     val homeNewReleases = _homeNewReleases.asStateFlow()
     val home: StateFlow<UiState<List<HomeShelf>>> = _home.asStateFlow()
 
@@ -1863,7 +1871,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         _refreshing.value = _refreshing.value + feed
         viewModelScope.launch {
             when (feed) {
-                Feed.HOME -> refreshHome(identity)
+                Feed.HOME -> _selectedHomeChip.value?.let { fetchHomeChip(it, identity, keepShown = true) }
+                    ?: refreshHome(identity)
                 Feed.EXPLORE -> fetchExplore()
                 Feed.LIBRARY -> fetchLibrary(identity)
                 Feed.MIXES -> fetchMixes(identity)
@@ -2028,6 +2037,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         homeListener = snapshotKey
         homeContinuation = null
         homeSeenTitles.clear()
+        clearHomeChip()
         _homeLoadingMore.value = false
         _homeRecentlyPlayedLoading.value = _signedIn.value
         // The core feed plus one browse per supplement. Recently played is left
@@ -2054,6 +2064,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                             .onSuccess { feed ->
                                 if (!isCurrentHomeLoad(identity, generation)) return@onSuccess
                                 homeContinuation = feed.continuation
+                                if (feed.chips.isNotEmpty()) _homeChips.value = feed.chips
                                 loadedCore = feed.shelves.isNotEmpty()
                                 val shelves = feed.shelves.withoutRepeatsOf(emptyList())
                                     .distinctBy { it.title.lowercase(Locale.ROOT) }
@@ -2156,6 +2167,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         YtMusicRepository.home().onSuccess { feed ->
             if (!isCurrentHomeLoad(identity, generation)) return@onSuccess
             homeContinuation = feed.continuation
+            if (feed.chips.isNotEmpty()) _homeChips.value = feed.chips
             homeSeenTitles.clear()
             val shelves = feed.shelves.withoutRepeatsOf(emptyList())
                 .filter { homeSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
@@ -2171,6 +2183,47 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             }
         }
         if (isCurrentHomeLoad(identity, generation)) saveHome(snapshotKey)
+    }
+
+    fun selectHomeChip(chip: com.music.aurelis.data.model.HomeChip?) {
+        if (chip == null || chip == _selectedHomeChip.value) {
+            clearHomeChip()
+            return
+        }
+        _selectedHomeChip.value = chip
+        homeChipJob?.cancel()
+        val identity = listenerKey()
+        homeChipJob = viewModelScope.launch { fetchHomeChip(chip, identity, keepShown = false) }
+    }
+
+    private fun clearHomeChip() {
+        homeChipJob?.cancel()
+        homeChipJob = null
+        _selectedHomeChip.value = null
+        _homeChipFeed.value = UiState.Loading
+        homeChipSeenTitles.clear()
+    }
+
+    private suspend fun fetchHomeChip(
+        chip: com.music.aurelis.data.model.HomeChip,
+        identity: String?,
+        keepShown: Boolean,
+    ) {
+        if (!keepShown) _homeChipFeed.value = UiState.Loading
+        val result = YtMusicRepository.home(chip.params)
+        if (identity != listenerKey() || _selectedHomeChip.value != chip) return
+        result
+            .onSuccess { feed ->
+                homeChipSeenTitles.clear()
+                val shelves = feed.shelves.withoutRepeatsOf(emptyList())
+                    .filter { homeChipSeenTitles.add(it.title.lowercase(Locale.ROOT)) }
+                if (shelves.isNotEmpty() || !keepShown) {
+                    _homeChipFeed.value = UiState.Success(shelves)
+                }
+            }
+            .onFailure { failure ->
+                if (!keepShown) _homeChipFeed.value = UiState.Error(failure.friendly())
+            }
     }
 
     /**

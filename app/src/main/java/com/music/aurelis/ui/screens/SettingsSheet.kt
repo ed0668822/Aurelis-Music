@@ -254,6 +254,7 @@ fun SettingsScreen(
     /** Opens a choice with more options than its row can show, as a page. */
     onOpenChoice: (SettingsChoiceKind) -> Unit = {},
     onClose: () -> Unit = {},
+    onCustomizeHome: () -> Unit = {},
     visible: Boolean = true,
     lyricsProviderStates: StateFlow<Map<LyricsSource, LyricsProviderState>>? = null,
     lyricsSource: StateFlow<LyricsSource?>? = null,
@@ -1296,6 +1297,46 @@ fun SettingsScreen(
                         )
                     },
                     onClick = { AppSettings.setHideRecents(!hideRecents) },
+                )
+            }
+            val customizeHomeTitle = stringResource(R.string.customize_home)
+            row(customizeHomeTitle, "layout", "order", "sections", "home", "reorder") {
+                SettingsRow(
+                    icon = SfIcons.Tune,
+                    title = customizeHomeTitle,
+                    subtitle = stringResource(R.string.customize_home_subtitle),
+                    onClick = onCustomizeHome,
+                )
+            }
+            val speedDialTitle = stringResource(R.string.speed_dial)
+            row(speedDialTitle, "speed dial", "listen again", "grid", "home") {
+                val homeSpeedDial by AppSettings.homeSpeedDial.collectAsStateWithLifecycle()
+                SettingsRow(
+                    icon = SfIcons.AutoAwesome,
+                    title = speedDialTitle,
+                    subtitle = stringResource(R.string.speed_dial_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = homeSpeedDial,
+                            onCheckedChange = AppSettings::setHomeSpeedDial,
+                        )
+                    },
+                    onClick = { AppSettings.setHomeSpeedDial(!homeSpeedDial) },
+                )
+            }
+            val hideHomeChipsTitle = stringResource(R.string.hide_home_chips)
+            row(hideHomeChipsTitle, "chips", "categories", "tabs", "relax", "feed", "home") {
+                val hideHomeChips by AppSettings.hideHomeChips.collectAsStateWithLifecycle()
+                SettingsRow(
+                    icon = SfIcons.VisibilityOff,
+                    title = hideHomeChipsTitle,
+                    trailing = {
+                        IosSwitch(
+                            checked = hideHomeChips,
+                            onCheckedChange = AppSettings::setHideHomeChips,
+                        )
+                    },
+                    onClick = { AppSettings.setHideHomeChips(!hideHomeChips) },
                 )
             }
             val hideHomeVideosTitle = stringResource(R.string.hide_home_videos)
