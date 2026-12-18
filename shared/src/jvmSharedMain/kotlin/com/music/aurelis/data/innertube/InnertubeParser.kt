@@ -11,6 +11,7 @@ import com.music.aurelis.data.model.ArtistRef
 import com.music.aurelis.data.model.completeArtistCredits
 import com.music.aurelis.data.model.BrowseItem
 import com.music.aurelis.data.model.BrowseType
+import com.music.aurelis.data.model.HomeChip
 import com.music.aurelis.data.model.HomeShelf
 import com.music.aurelis.data.model.LibraryState
 import com.music.aurelis.data.model.LikeStatus
