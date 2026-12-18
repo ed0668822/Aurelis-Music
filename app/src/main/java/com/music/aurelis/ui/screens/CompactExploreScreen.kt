@@ -209,16 +209,17 @@ fun CompactExploreScreen(
         }
         val fromShelves = (chartShelf?.items.orEmpty() + homeShelves.flatMap { it.items } + newReleaseShelves.flatMap { it.items })
             .mapNotNull(InnertubeParser::songFromShelfItem)
-        val combined = IntelligenceFeedRanker.filterStrictRecommendations(
-            candidates = if (effectiveArtists.isNotEmpty() && fallbackSongs.isNotEmpty()) {
-                fallbackSongs.take(15) + fromShelves
-            } else {
-                fromShelves + fallbackSongs
-            },
-            knownSongs = fallbackSongs,
-            preferredArtists = effectiveArtists,
-            preferredGenres = effectiveGenres,
-        )
+        val chartCandidates = if (fromShelves.isNotEmpty()) fromShelves else fallbackSongs
+        val combined = if (fromShelves.isNotEmpty()) {
+            chartCandidates.distinctBy { it.videoId }
+        } else {
+            IntelligenceFeedRanker.filterStrictRecommendations(
+                candidates = chartCandidates,
+                knownSongs = fallbackSongs,
+                preferredArtists = effectiveArtists,
+                preferredGenres = effectiveGenres,
+            )
+        }
         val ranked = if (aiEnabled) {
             Aui2SurfaceCoordinator.rankSurface(
                 surface = RecommendSurface.EXPLORE,
@@ -339,7 +340,6 @@ fun CompactExploreScreen(
                 item(key = "explore:featured") {
                     Column(
                         modifier = Modifier
-                            .animateItem()
                             .padding(horizontal = CompactSpacing.PageMargin),
                         verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
                     ) {
@@ -676,22 +676,14 @@ fun CompactCategoryTile(
             .pressScale()
             .clickable(onClick = onClick),
     ) {
-        if (!artworkUrl.isNullOrBlank()) {
-            AsyncImage(
-                model = artworkUrl.artworkAt(CARD_ART_PX),
-                contentDescription = title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0.0f to Color.Black.copy(alpha = 0.08f),
-                        0.45f to Color.Black.copy(alpha = 0.22f),
-                        1.0f to Color.Black.copy(alpha = 0.86f),
+                        0.0f to Color.White.copy(alpha = 0.08f),
+                        0.55f to Color.Black.copy(alpha = 0.14f),
+                        1.0f to Color.Black.copy(alpha = 0.56f),
                     ),
                 ),
         )
