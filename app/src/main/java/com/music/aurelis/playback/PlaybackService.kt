@@ -761,6 +761,9 @@ class PlaybackService : MediaLibraryService() {
     /** Automix's DSP analyzer — see [com.music.aurelis.playback.smart.TrackAnalyzer]. */
     private val trackAnalyzer = TrackAnalyzer(this, AudioCache)
 
+    /** Buzzes when playback pauses, resumes or moves to another track. */
+    private val playbackHaptics by lazy { com.music.aurelis.ui.haptics.hapticsFor(this) }
+
     /** Shared with the crossfade's tail player, so both read the same disk cache. */
     private var mediaSourceFactory: DefaultMediaSourceFactory? = null
 
@@ -1075,6 +1078,12 @@ class PlaybackService : MediaLibraryService() {
          * on the audio, which is what the media notification shows too.
          */
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            if (reason != Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) {
+                playbackHaptics.playPlayback(
+                    if (playWhenReady) com.music.aurelis.ui.haptics.Haptic.Resume
+                    else com.music.aurelis.ui.haptics.Haptic.Pause,
+                )
+            }
             if (playWhenReady) {
                 manuallyPaused = false
             } else if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) {
@@ -1135,6 +1144,10 @@ class PlaybackService : MediaLibraryService() {
             ) {
                 swappingMediaId = null
                 return
+            }
+
+            if (mediaItem != null && reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) {
+                playbackHaptics.playPlayback(com.music.aurelis.ui.haptics.Haptic.TrackChange)
             }
 
             // A receiver, if it is the speaker, is put on whatever became

@@ -700,6 +700,21 @@ object AppSettings {
      */
     val playerTheme = MutableStateFlow(PlayerTheme.LEGACY)
 
+    /** Full-screen player control chrome: Liquid Glass discs (GLASSY) or minimal borderless glyphs (SIMPLE). */
+    val playerControlStyle = MutableStateFlow(PlayerControlStyle.GLASSY)
+
+    /** Extends full-screen cover art to a 4:3 tall banner with adapted fade and gradient. */
+    val portraitCoverArt = MutableStateFlow(false)
+
+    /** Keeps the screen awake while Now Playing is open. */
+    val keepScreenOn = MutableStateFlow(false)
+
+    /** Hides the top drag handle dash on Now Playing without disabling drag-to-close. */
+    val hidePlayerHandle = MutableStateFlow(false)
+
+    /** Enables or disables tactile haptics across the player and controls. */
+    val hapticFeedbackEnabled = MutableStateFlow(true)
+
     /** Restores the expanded player to the surface the listener left open. */
     val lastPlayerScreen = MutableStateFlow(LastPlayerScreen.MAIN)
 
@@ -1244,6 +1259,11 @@ object AppSettings {
         signatureApiEnabled.value = prefs.getBoolean(KEY_SIGNATURE_API_ENABLED, false)
         signatureApiUrl.value = normalizeSignatureApiUrl(prefs.getString(KEY_SIGNATURE_API_URL, "").orEmpty())
         fullBleedArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_ARTWORK, true)
+        portraitCoverArt.value = prefs.getBoolean(KEY_PORTRAIT_COVER_ART, false)
+        keepScreenOn.value = prefs.getBoolean(KEY_KEEP_SCREEN_ON, false)
+        hidePlayerHandle.value = prefs.getBoolean(KEY_HIDE_PLAYER_HANDLE, false)
+        hapticFeedbackEnabled.value = prefs.getBoolean(KEY_HAPTIC_FEEDBACK, true)
+        com.music.aurelis.ui.haptics.HapticsSettings.enabled = hapticFeedbackEnabled.value
         fullBleedDetailArtwork.value = prefs.getBoolean(KEY_FULL_BLEED_DETAIL_ARTWORK, true)
         // The old legacy mesh switch answers until a theme has been picked.
         playerTheme.value = runCatching {
@@ -1255,6 +1275,11 @@ object AppSettings {
                 PlayerTheme.LEGACY
             }
         }
+        playerControlStyle.value = runCatching {
+            PlayerControlStyle.valueOf(
+                prefs.getString(KEY_PLAYER_CONTROL_STYLE, null) ?: PlayerControlStyle.GLASSY.name,
+            )
+        }.getOrDefault(PlayerControlStyle.GLASSY)
         lastPlayerScreen.value = runCatching {
             LastPlayerScreen.valueOf(
                 prefs.getString(KEY_LAST_PLAYER_SCREEN, null) ?: LastPlayerScreen.MAIN.name,
@@ -2096,6 +2121,27 @@ object AppSettings {
         prefs.edit().putBoolean(KEY_FULL_BLEED_ARTWORK, value).apply()
     }
 
+    fun setPortraitCoverArt(value: Boolean) {
+        portraitCoverArt.value = value
+        prefs.edit().putBoolean(KEY_PORTRAIT_COVER_ART, value).apply()
+    }
+
+    fun setKeepScreenOn(value: Boolean) {
+        keepScreenOn.value = value
+        prefs.edit().putBoolean(KEY_KEEP_SCREEN_ON, value).apply()
+    }
+
+    fun setHidePlayerHandle(value: Boolean) {
+        hidePlayerHandle.value = value
+        prefs.edit().putBoolean(KEY_HIDE_PLAYER_HANDLE, value).apply()
+    }
+
+    fun setHapticFeedbackEnabled(value: Boolean) {
+        hapticFeedbackEnabled.value = value
+        com.music.aurelis.ui.haptics.HapticsSettings.enabled = value
+        prefs.edit().putBoolean(KEY_HAPTIC_FEEDBACK, value).apply()
+    }
+
     fun setFullBleedDetailArtwork(value: Boolean) {
         fullBleedDetailArtwork.value = value
         prefs.edit().putBoolean(KEY_FULL_BLEED_DETAIL_ARTWORK, value).apply()
@@ -2104,6 +2150,11 @@ object AppSettings {
     fun setPlayerTheme(value: PlayerTheme) {
         playerTheme.value = value
         prefs.edit().putString(KEY_PLAYER_THEME, value.name).apply()
+    }
+
+    fun setPlayerControlStyle(value: PlayerControlStyle) {
+        playerControlStyle.value = value
+        prefs.edit().putString(KEY_PLAYER_CONTROL_STYLE, value.name).apply()
     }
 
     fun setLastPlayerScreen(value: LastPlayerScreen) {
@@ -2800,8 +2851,13 @@ object AppSettings {
     private const val KEY_SIGNATURE_API_ENABLED = "signature_api_enabled"
     private const val KEY_SIGNATURE_API_URL = "signature_api_url"
     private const val KEY_FULL_BLEED_ARTWORK = "full_bleed_artwork"
+    private const val KEY_PORTRAIT_COVER_ART = "portrait_cover_art"
+    private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
+    private const val KEY_HIDE_PLAYER_HANDLE = "hide_player_handle"
+    private const val KEY_HAPTIC_FEEDBACK = "haptic_feedback"
     private const val KEY_FULL_BLEED_DETAIL_ARTWORK = "full_bleed_detail_artwork"
     private const val KEY_PLAYER_THEME = "player_theme"
+    private const val KEY_PLAYER_CONTROL_STYLE = "player_control_style"
     private const val KEY_LEGACY_MESH_GRADIENT = "legacy_mesh_gradient"
     private const val KEY_LAST_PLAYER_SCREEN = "last_player_screen"
     private const val KEY_SYNCED_LYRICS = "synced_lyrics"

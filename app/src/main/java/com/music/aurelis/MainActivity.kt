@@ -5243,6 +5243,12 @@ private fun AurelisApp(
                             playerBackdrop.release()
                         }
                     }
+                    val keepScreenOn by AppSettings.keepScreenOn.collectAsStateWithLifecycle()
+                    val playerView = LocalView.current
+                    DisposableEffect(playerView, keepScreenOn) {
+                        playerView.keepScreenOn = keepScreenOn
+                        onDispose { playerView.keepScreenOn = false }
+                    }
                     Box(
                         when {
                             reduceDynamicBlur -> Modifier

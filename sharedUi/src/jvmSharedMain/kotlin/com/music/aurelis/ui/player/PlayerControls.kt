@@ -825,6 +825,9 @@ internal fun CircleGlyph(
     iconSize: androidx.compose.ui.unit.Dp = 19.dp,
 ) {
     val haptics = rememberHaptics()
+    val controlStyle by PlayerSettings.playerControlStyle.collectAsStateWithLifecycle()
+    val effectiveShowDisc = showDisc &&
+        controlStyle == com.music.aurelis.data.settings.PlayerControlStyle.GLASSY
     val discAlpha by animateFloatAsState(
         targetValue = if (active) 0.34f else CIRCLE_DISC_ALPHA,
         label = "glyphDisc",
@@ -843,7 +846,7 @@ internal fun CircleGlyph(
             },
         contentAlignment = Alignment.Center,
     ) {
-        if (showDisc) {
+        if (effectiveShowDisc) {
             // The disc carries the blend, dodged as the bottom row's glyphs are, and
             // the glyph sits on it in plain white. The ink is mixed in at a few times
             // the plain disc's strength: a dodge laid on this thinly is next to nothing.
@@ -1113,11 +1116,13 @@ private fun Pill(
     modifier: Modifier = Modifier,
     content: @Composable RowScope.() -> Unit,
 ) {
+    val controlStyle by PlayerSettings.playerControlStyle.collectAsStateWithLifecycle()
+    val glassy = controlStyle == com.music.aurelis.data.settings.PlayerControlStyle.GLASSY
     Row(
         modifier = modifier
             .height(BOTTOM_ACTION_SIZE)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = 0.12f))
+            .background(if (glassy) Color.White.copy(alpha = 0.12f) else Color.Transparent)
             .animateContentSize(
                 animationSpec = spring(
                     dampingRatio = 0.82f,
