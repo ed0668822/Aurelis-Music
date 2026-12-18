@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.CircularProgressIndicator
@@ -252,7 +253,7 @@ fun CompactHomeScreen(
     val hasPersonalProfile = signedIn || userPreferredArtists.isNotEmpty() || intelligenceSnapshot.tracks.isNotEmpty()
 
     val rankedHomeFeed = remember(
-        signedIn, hasPersonalProfile, shelves, newReleaseShelves, recentShelf, quickPicksShelf, topMusicShelf,
+        signedIn, hasPersonalProfile, selectedChip, shelves, newReleaseShelves, recentShelf, quickPicksShelf, topMusicShelf,
         favorites, replaySummary, dailyPicksTaste, recentItems, aiEnabled, aiOnlineEnabled,
         userPreferredArtists, userPreferredGenres, intelligenceSnapshot, homeRanker,
     ) {
@@ -269,10 +270,17 @@ fun CompactHomeScreen(
 
         val pickSourceShelf = if (!hasPersonalProfile && topMusicShelf != null) topMusicShelf else quickPicksShelf
         val fromShelf = pickSourceShelf?.items.orEmpty().mapNotNull(InnertubeParser::songFromShelfItem)
+        val chipShelfSongs = if (selectedChip != null) {
+            (fromShelf + shelves.flatMap { it.items }.mapNotNull(InnertubeParser::songFromShelfItem))
+                .distinctBy { it.videoId }
+        } else {
+            emptyList()
+        }
         val replaySongs = replaySummary?.songs.orEmpty().map { it.song }
         val rawPool = when {
+            selectedChip != null && chipShelfSongs.isNotEmpty() -> chipShelfSongs
             hasPersonalProfile && aiEnabled && dailyPicksTaste.intelligenceMix.isNotEmpty() ->
-                dailyPicksTaste.intelligenceMix + fromShelf + favorites
+                (fromShelf + dailyPicksTaste.intelligenceMix + favorites).distinctBy { it.videoId }
             !aiEnabled && (fromShelf.isNotEmpty() || favorites.isNotEmpty() || replaySongs.isNotEmpty()) ->
                 // Deterministic standard algorithm: blend shelf picks, favorites, and Replay top tracks
                 (fromShelf + favorites + replaySongs).distinctBy { it.videoId }
@@ -282,12 +290,16 @@ fun CompactHomeScreen(
             favorites.isNotEmpty() -> favorites + replaySongs
             else -> replaySongs
         }
-        val uniquePool = IntelligenceFeedRanker.filterStrictRecommendations(
-            candidates = rawPool,
-            knownSongs = knownSongs,
-            preferredArtists = userPreferredArtists,
-            preferredGenres = userPreferredGenres,
-        )
+        val uniquePool = if (selectedChip != null) {
+            rawPool.distinctBy { it.videoId }
+        } else {
+            IntelligenceFeedRanker.filterStrictRecommendations(
+                candidates = rawPool,
+                knownSongs = knownSongs,
+                preferredArtists = userPreferredArtists,
+                preferredGenres = userPreferredGenres,
+            )
+        }
         val withoutRecents = uniquePool.filter { song ->
             song.videoId !in recentIds &&
                 IntelligenceFeedRanker.normalizedTrackKey(song.title, song.artist) !in recentKeys
@@ -332,6 +344,7 @@ fun CompactHomeScreen(
 
         val dedupedShelves = coordinated.shelves.mapNotNull { shelf ->
             val shelfKey = IntelligenceFeedRanker.genreKey(shelf.title)
+                .ifEmpty { shelf.title.trim().lowercase() }
             if (shelfKey.isNotEmpty() && !seenShelfTitles.add(shelfKey)) return@mapNotNull null
             val filteredItems = shelf.items.filter { item ->
                 val vid = item.videoId?.takeIf { it.isNotBlank() }
@@ -828,10 +841,12 @@ fun CompactHomeScreen(
                             )
                         }
                     }
-                    item(key = "home:skeleton_recent", contentType = "skeleton_shelf") {
-                        Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
-                            CompactSectionHeader(title = recentlyPlayedTitle)
-                            CompactSkeletonRow(cardWidth = 136.dp, cardAspectRatio = 1f)
+                    if (selectedChip == null) {
+                        item(key = "home:skeleton_recent", contentType = "skeleton_shelf") {
+                            Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
+                                CompactSectionHeader(title = recentlyPlayedTitle)
+                                CompactSkeletonRow(cardWidth = 136.dp, cardAspectRatio = 1f)
+                            }
                         }
                     }
                     item(key = "home:skeleton_shelves", contentType = "skeleton_shelf") {
@@ -853,6 +868,66 @@ fun CompactHomeScreen(
                 }
 
                 is UiState.Success -> {
+                    if (selectedChip != null) {
+                        item(key = "home:mood_hero:${selectedChip.params}", contentType = "hero_banner") {
+                            val moodShape = CompactShapes.ExtraLarge
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = CompactSpacing.PageMargin)
+                                    .clip(moodShape)
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(
+                                                AccentRed.copy(alpha = 0.28f),
+                                                MaterialTheme.colorScheme.surface,
+                                            ),
+                                        ),
+                                    )
+                                    .border(0.75.dp, Color.White.copy(alpha = 0.14f), moodShape)
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                                ) {
+                                    Text(
+                                        text = selectedChip.title,
+                                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onBackground,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = recommendationsTitle,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                if (quickPickSongs.isNotEmpty()) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(CompactShapes.Pill)
+                                            .background(AccentRed)
+                                            .clickable { onSongClick(quickPickSongs, 0, selectedChip.title) },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.PlayArrow,
+                                            contentDescription = stringResource(R.string.play),
+                                            tint = Color.White,
+                                            modifier = Modifier.size(22.dp),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                     orderedSections.forEach { section ->
                         when (section.key) {
                             HomeLayout.SPEED_DIAL -> if (selectedChip == null && speedDialItems.isNotEmpty()) {
@@ -1190,4 +1265,3 @@ private fun CompactSpeedDialSection(
         }
     }
 }
-
