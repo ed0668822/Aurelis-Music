@@ -109,6 +109,7 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.positionOnScreen
@@ -636,6 +637,11 @@ private fun tabletSizedPlayer(windowWidth: Dp): Boolean =
 fun landscapePlayerAvailable(windowWidth: Dp, windowHeight: Dp): Boolean =
     windowWidth > windowHeight && windowWidth >= LANDSCAPE_PLAYER_MIN_WIDTH
 
+private fun Modifier.recordBackdrop(layer: GraphicsLayer): Modifier = drawWithContent {
+    layer.record { this@drawWithContent.drawContent() }
+    drawLayer(layer)
+}
+
 /** How long the player stands under the lyrics untouched before standing down. */
 private const val LYRICS_CONTROLS_IDLE_MS = 5_000L
 /** Default Spotify Canvas delay before its optional automatic collapse. */
@@ -1148,6 +1154,8 @@ fun NowPlayingScreen(
     // phone's to make, so the request is handed down and the sheet comes back
     // through [PlayerHost.LyricsShareSheet].
     var lyricsShare by remember { mutableStateOf<LyricsShareRequest?>(null) }
+    val backdropLayer = rememberGraphicsLayer()
+    val shareScope = rememberCoroutineScope()
     // Whether anything is up over the player: a drawer, a popup, the ⋯ menu.
     // A canvas holds still under them, as it does for the lyrics and the
     // queue — each blurs a still of the player, and a clip playing on behind
@@ -1171,7 +1179,12 @@ fun NowPlayingScreen(
         subLines = lyricsTranslation.subLines,
         artworkUrl = remoteArt,
         haptics = haptics,
-        onCard = { lyricsShare = it },
+        onCard = { request ->
+            shareScope.launch {
+                val backdrop = runCatching { backdropLayer.toImageBitmap() }.getOrNull()
+                lyricsShare = request.copy(backdrop = backdrop)
+            }
+        },
     )
     // Nothing here resets [lyricsOpen] on a track change, deliberately. The
     // panel is a place, not a property of the track: someone reading along who
@@ -2181,7 +2194,7 @@ fun NowPlayingScreen(
                     background = { backgroundModifier ->
                         // The whole screen is the sheets' frost source: there is
                         // no full-bleed banner here to be it instead.
-                        fullArtworkBlurContent(backgroundModifier.hazeSource(playerHaze))
+                        fullArtworkBlurContent(backgroundModifier.recordBackdrop(backdropLayer).hazeSource(playerHaze))
                     },
                     artwork = { artworkModifier ->
                         LandscapeArtwork(
@@ -2379,9 +2392,10 @@ fun NowPlayingScreen(
                             picking = lyricPicker.picking,
                             pickBar = {
                                 LyricsPickBar(
-                                    previewEnabled = lyricPicker.picks.isNotEmpty(),
+                                    shareEnabled = lyricPicker.picks.isNotEmpty() && !lyricPicker.overBudget,
                                     onCancel = lyricPicker.cancel,
-                                    onPreview = lyricPicker.preview,
+                                    onShare = lyricPicker.share,
+                                    hazeState = playerHaze,
                                 )
                             },
                             romanizationToggle = {
@@ -2528,7 +2542,9 @@ fun NowPlayingScreen(
                     )
                 }
                 fullArtworkBlurContent(
-                    Modifier.graphicsLayer { alpha = fullArtworkBackdropAlpha },
+                    Modifier
+                        .recordBackdrop(backdropLayer)
+                        .graphicsLayer { alpha = fullArtworkBackdropAlpha },
                 )
 
                 // Mount once, behind the controls. A known portrait aspect changes the
@@ -4067,9 +4083,10 @@ fun NowPlayingScreen(
                             // would be over the reader's first pick anyway.
                             if (lyricPicker.picking) {
                                 LyricsPickBar(
-                                    previewEnabled = lyricPicker.picks.isNotEmpty(),
+                                    shareEnabled = lyricPicker.picks.isNotEmpty() && !lyricPicker.overBudget,
                                     onCancel = lyricPicker.cancel,
-                                    onPreview = lyricPicker.preview,
+                                    onShare = lyricPicker.share,
+                                    hazeState = playerHaze,
                                     modifier = Modifier.align(Alignment.BottomCenter),
                                 )
                             }

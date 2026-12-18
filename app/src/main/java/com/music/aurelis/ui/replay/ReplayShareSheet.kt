@@ -598,12 +598,14 @@ internal fun sendIntent(uri: Uri) = Intent(Intent.ACTION_SEND)
 internal suspend fun cacheForSharing(
     context: Context,
     bitmap: Bitmap,
+    fileName: String? = null,
 ): Uri? = withContext(Dispatchers.IO) {
     runCatching {
         val folder = File(context.cacheDir, SHARE_FOLDER).apply { mkdirs() }
         folder.listFiles()?.filter { it.name.startsWith("replay-") && System.currentTimeMillis() - it.lastModified() > 172_800_000L }
             ?.forEach { it.delete() }
-        val file = File(folder, "replay-" + java.util.UUID.randomUUID().toString() + ".png")
+        val targetName = fileName ?: ("replay-" + java.util.UUID.randomUUID().toString() + ".png")
+        val file = File(folder, targetName)
         FileOutputStream(file).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
         FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
     }.getOrNull()
