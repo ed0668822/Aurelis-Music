@@ -832,6 +832,8 @@ private fun AurelisApp(
     var offlinePlaylistTarget by overlays.offlinePlaylistTarget
     var offlinePlaylistBatch by overlays.offlinePlaylistBatch
     var creatingOfflinePlaylist by overlays.creatingOfflinePlaylist
+    var artistPickerTarget by remember { mutableStateOf<Song?>(null) }
+    var queuePlaylistSongs by remember { mutableStateOf<List<Song>?>(null) }
     var choosingPlaylistDestination by overlays.choosingPlaylistDestination
     var showSpotifyImportDialog by overlays.showSpotifyImportDialog
     // Which album or playlist the collection menu is open on, or null when it
@@ -2893,8 +2895,12 @@ private fun AurelisApp(
                         scope.launch {
                             val token = java.util.UUID.randomUUID().toString()
                             if (c.removeQueueItemWithUndo(index, expected, token)) {
-                                showQueueNotice(uiResources.getString(R.string.queue_removed_song, expected.title))
+                                val msg = uiResources.getString(R.string.queue_removed_song, expected.title)
+                                showQueueNotice(msg)
                                 queueUndoToken = token
+                                com.music.aurelis.playback.QueueScreenUndo.publish(
+                                    com.music.aurelis.playback.QueueUndoNotice(token, msg),
+                                )
                             }
                         }
                     }
@@ -2916,19 +2922,19 @@ private fun AurelisApp(
                     scope.launch {
                         val token = java.util.UUID.randomUUID().toString()
                         if (c.removeQueueEntriesWithUndo(identities, token)) {
-                            showQueueNotice(uiResources.getString(R.string.queue_cleared))
+                            val msg = uiResources.getString(R.string.queue_cleared)
+                            showQueueNotice(msg)
                             queueUndoToken = token
+                            com.music.aurelis.playback.QueueScreenUndo.publish(
+                                com.music.aurelis.playback.QueueUndoNotice(token, msg),
+                            )
                         }
                     }
                 }
             },
             onQueueAddSelectedToPlaylist = { selected ->
-                val local = selected.filter { it.localUri != null }.distinctBy { it.localUri }
-                if (local.isNotEmpty()) {
-                    offlinePlaylistBatch = local
-                    creatingOfflinePlaylist = false
-                } else {
-                    showQueueNotice(uiResources.getString(R.string.failed))
+                if (selected.isNotEmpty()) {
+                    queuePlaylistSongs = selected
                 }
             },
             queueUndoAvailable = queueUndoToken != null,
@@ -2941,9 +2947,24 @@ private fun AurelisApp(
                                 showQueueNotice(uiResources.getString(R.string.queue_undo_action))
                             }
                             queueUndoToken = null
+                            com.music.aurelis.playback.QueueScreenUndo.clear()
                         }
                     }
                 }
+            },
+            queueAutoMixControl = { pillModifier ->
+                val autoMix by AppSettings.smartFadeEnabled.collectAsStateWithLifecycle()
+                val bitPerfectReady by com.music.aurelis.playback.audio.usb.BitPerfectOutput.ready.collectAsStateWithLifecycle()
+                com.music.aurelis.ui.player.QueueAutoMixPill(
+                    checked = autoMix,
+                    enabled = !bitPerfectReady,
+                    onToggle = {
+                        if (!com.music.aurelis.playback.audio.usb.BitPerfectOutput.ready.value) {
+                            AppSettings.setSmartFadeEnabled(!AppSettings.smartFadeEnabled.value)
+                        }
+                    },
+                    modifier = pillModifier,
+                )
             },
             // The enriched copy, not player.song — otherwise the menu
             // hides the album and artist rows even once their browse
@@ -5011,8 +5032,17 @@ private fun AurelisApp(
                         BrowseType.ALBUM,
                     )
                 },
-                onOpenArtist = { id ->
-                    openPage(id, song.artist, uiResources.getString(R.string.artist), BrowseType.ARTIST)
+                onOpenArtist = { credited ->
+                    if (credited.size > 1) {
+                        songActions = null
+                        artistPickerTarget = song
+                    } else {
+                        credited.firstOrNull()?.let { only ->
+                            only.browseId?.let { id ->
+                                openPage(id, only.name, uiResources.getString(R.string.artist), BrowseType.ARTIST)
+                            }
+                        }
+                    }
                 },
                 // The player backfills its own track; any other row is
                 // looked up as the menu opens — see `needsLinks` above.
@@ -5333,6 +5363,35 @@ private fun AurelisApp(
             },
             content = songMenuBody,
         )
+        artistPickerTarget?.let { target ->
+            com.music.aurelis.ui.components.ArtistPickerDialog(
+                song = target,
+                artists = com.music.aurelis.data.model.run { target.openableArtists() },
+                onDismiss = { artistPickerTarget = null },
+                onPick = { artist ->
+                    artistPickerTarget = null
+                    artist.browseId?.let { id ->
+                        dismissPlayer()
+                        viewModel.openDetail(
+                            browseId = id,
+                            title = artist.name,
+                            subtitle = uiResources.getString(R.string.artist),
+                            thumbnailUrl = null,
+                            type = BrowseType.ARTIST,
+                        )
+                    }
+                },
+            )
+        }
+        queuePlaylistSongs?.let { selectedSongs ->
+            com.music.aurelis.ui.components.QueuePlaylistPicker(
+                songs = selectedSongs,
+                viewModel = viewModel,
+                onNotice = { showQueueNotice(it) },
+                onComplete = { queuePlaylistSongs = null },
+                onDismiss = { queuePlaylistSongs = null },
+            )
+        }
         AurelisPlaylistSheets {
             // ---- Add to playlist / new playlist ----
             // One sheet for both, because they are one decision: the list of

@@ -1218,6 +1218,117 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    fun addSongsToPlaylists(
+        playlists: List<UserPlaylist>,
+        songs: List<Song>,
+        onResult: (added: Int, alreadyThere: Int, failed: Int) -> Unit = { _, _, _ -> },
+    ) {
+        if (songs.isEmpty()) return onResult(0, 0, 0)
+        if (!requireSignIn() || playlists.isEmpty()) return onResult(0, 0, songs.size)
+        viewModelScope.launch {
+            var addedCount = 0
+            var alreadyThereCount = 0
+            var failedCount = 0
+            val uniqueSongs = songs.distinctBy { it.videoId }
+            playlists.forEach { playlist ->
+                val openSongs = (_detailStack.value.firstOrNull { it.browseId == playlist.browseId }
+                    ?.songs as? UiState.Success)?.data
+                val known = openSongs ?: YtMusicRepository.allSongs(playlist.browseId).getOrNull()
+                val knownIds = known?.mapTo(HashSet()) { it.videoId }
+                val missing = uniqueSongs.filterNot { it.videoId in knownIds.orEmpty() }
+                alreadyThereCount += uniqueSongs.size - missing.size
+                missing.chunked(50).forEach { chunk ->
+                    YtMusicRepository.addToPlaylist(playlist.playlistId, chunk.map { it.videoId }).fold(
+                        onSuccess = { returned ->
+                            libraryStale = true
+                            addedCount += chunk.size
+                            chunk.forEach { song ->
+                                appendToOpenPlaylist(playlist.browseId, song, returned[song.videoId])
+                            }
+                        },
+                        onFailure = { failedCount += chunk.size },
+                    )
+                }
+            }
+            onResult(addedCount, alreadyThereCount, failedCount)
+        }
+    }
+
+    /** Account-only batch create; used by QueuePlaylistPicker. */
+    fun createPlaylist(
+        title: String,
+        privacy: PlaylistPrivacy,
+        songs: List<Song>,
+        onResult: (added: Int, alreadyThere: Int, failed: Int) -> Unit,
+    ) {
+        if (songs.isEmpty()) {
+            onResult(0, 0, 0)
+            return
+        }
+        if (!requireSignIn() || !online.value) {
+            onResult(0, 0, songs.size)
+            return
+        }
+        val identity = listenerKey()
+        val name = title.trim().ifBlank { text(R.string.new_playlist) }
+        val uniqueSongs = songs.distinctBy { it.videoId }
+        viewModelScope.launch {
+            val initial = uniqueSongs.take(50)
+            val playlistId = YtMusicRepository.createPlaylist(
+                title = name,
+                privacy = privacy,
+                videoIds = initial.map { it.videoId },
+            ).getOrNull()
+            if (playlistId == null) {
+                onResult(0, 0, songs.size)
+                return@launch
+            }
+            val accepted = initial.mapTo(HashSet()) { it.videoId }
+            uniqueSongs.drop(50).chunked(50).forEach { chunk ->
+                if (YtMusicRepository.addToPlaylist(playlistId, chunk.map { it.videoId }).isSuccess) {
+                    accepted.addAll(chunk.map { it.videoId })
+                }
+            }
+            if (identity == listenerKey()) {
+                setPlaylistOwned("VL$playlistId", true)
+                libraryStale = true
+                val created = UserPlaylist(
+                    playlistId = playlistId,
+                    title = name,
+                    subtitle = getApplication<Application>().resources.getQuantityString(
+                        R.plurals.song_count_plural, accepted.size, accepted.size,
+                    ),
+                    thumbnailUrl = uniqueSongs.firstOrNull { it.videoId in accepted }?.thumbnailUrl,
+                )
+                _playlists.value = listOf(created) +
+                    _playlists.value.filterNot { it.playlistId == created.playlistId }
+                editPlaylistShelf { items ->
+                    listOf(
+                        ShelfItem(
+                            title = created.title,
+                            subtitle = created.subtitle,
+                            thumbnailUrl = created.thumbnailUrl,
+                            browseId = created.browseId,
+                            type = BrowseType.PLAYLIST,
+                        ),
+                    ) + items.filterNot { it.browseId == created.browseId }
+                }
+            }
+            val counted = HashSet<String>()
+            var added = 0
+            var alreadyThere = 0
+            var failed = 0
+            songs.forEach { song ->
+                when {
+                    song.videoId !in accepted -> failed++
+                    counted.add(song.videoId) -> added++
+                    else -> alreadyThere++
+                }
+            }
+            onResult(added, alreadyThere, failed)
+        }
+    }
+
     private enum class AddOutcome { ADDED, ALREADY_THERE, FAILED }
 
     private suspend fun addOne(playlist: UserPlaylist, song: Song): AddOutcome {
@@ -3276,6 +3387,34 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             // Only once the first page is on screen: [fillIn] appends to it,
             // and has nothing to append to before this.
             more?.let { fillIn(browseId, it, thumbnailUrl ?: artwork) }
+            val editable = resolved == BrowseType.PLAYLIST &&
+                browseId != YtMusicRepository.LIKED_MUSIC &&
+                (_playlistOwned.value[browseId] == true || OfflinePlaylists.isOfflinePlaylist(browseId))
+            if (editable) {
+                fillInJobs[browseId]?.join()
+                suggestFor(browseId)
+            }
+        }
+    }
+
+    /**
+     * Fills in [DetailPage.suggestedSongs] for the open page at [browseId]
+     * from YouTube Music's radio for its own tracks — see
+     * [com.music.aurelis.data.PlaylistSuggestions]. Leaves a page that has
+     * suggestions already, YouTube's own included, as it is.
+     */
+    private fun suggestFor(browseId: String) {
+        val page = _detailStack.value.lastOrNull { it.browseId == browseId } ?: return
+        if (page.suggestedSongs.isNotEmpty()) return
+        val songs = (page.songs as? UiState.Success)?.data ?: return
+        viewModelScope.launch {
+            val picks = com.music.aurelis.data.PlaylistSuggestions.pick(songs) { videoId ->
+                YtMusicRepository.radio(videoId).getOrNull()
+            }
+            if (picks.isEmpty()) return@launch
+            _detailStack.value = _detailStack.value.map {
+                if (it.browseId == browseId && it.suggestedSongs.isEmpty()) it.copy(suggestedSongs = picks) else it
+            }
         }
     }
 

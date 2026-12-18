@@ -279,6 +279,7 @@ internal fun InlineQueue(
     collapsePlayerOnScroll: Boolean = false,
     onRevealPlayer: () -> Unit = {},
     onHidePlayer: () -> Unit = {},
+    playbackControls: (@Composable () -> Unit)? = null,
     modifier: Modifier = Modifier,
     hazeState: HazeState? = null,
 ) {
@@ -444,6 +445,9 @@ internal fun InlineQueue(
                     Icon(Icons.Rounded.Delete, contentDescription = stringResource(Res.string.remove_from_queue))
                 }
             }
+        }
+        if (!selecting && playbackControls != null) {
+            playbackControls()
         }
         Spacer(Modifier.height(4.dp))
         Box(

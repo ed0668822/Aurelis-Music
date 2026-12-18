@@ -855,6 +855,7 @@ fun NowPlayingScreen(
     onQueueAddSelectedToPlaylist: (List<Song>) -> Unit = {},
     queueUndoAvailable: Boolean = false,
     onQueueUndo: () -> Unit = {},
+    queueAutoMixControl: (@Composable (Modifier) -> Unit)? = null,
     onOpenMenu: () -> Unit,
     onOpenAlbum: (String) -> Unit,
     /**
@@ -2473,6 +2474,17 @@ fun NowPlayingScreen(
                             undoAvailable = queueUndoAvailable,
                             onUndo = onQueueUndo,
                             onDragActiveChange = onQueueDragActiveChange,
+                            playbackControls = {
+                                QueuePlaybackControls(
+                                    shuffleEnabled = shuffleEnabled,
+                                    repeatMode = repeatMode,
+                                    autoplayEnabled = autoplayEnabled,
+                                    onToggleShuffle = onToggleShuffle,
+                                    onCycleRepeat = onCycleRepeat,
+                                    onToggleAutoplay = onToggleAutoplay,
+                                    autoMixControl = queueAutoMixControl,
+                                )
+                            },
                             modifier = Modifier.fillMaxSize(),
                         )
                     },
@@ -4167,6 +4179,17 @@ fun NowPlayingScreen(
                                     collapsePlayerOnScroll = true,
                                     onRevealPlayer = { queueControlsOpen = true },
                                     onHidePlayer = { queueControlsOpen = false },
+                                    playbackControls = {
+                                        QueuePlaybackControls(
+                                            shuffleEnabled = shuffleEnabled,
+                                            repeatMode = repeatMode,
+                                            autoplayEnabled = autoplayEnabled,
+                                            onToggleShuffle = onToggleShuffle,
+                                            onCycleRepeat = onCycleRepeat,
+                                            onToggleAutoplay = onToggleAutoplay,
+                                            autoMixControl = queueAutoMixControl,
+                                        )
+                                    },
                                     modifier = Modifier.weight(1f),
                                 )
                             }
