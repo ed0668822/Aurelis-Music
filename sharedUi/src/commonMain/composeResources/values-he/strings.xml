@@ -297,4 +297,21 @@
     <!-- From: audio_quality.xml -->
     <string name="standard_quality">רגילה</string>
     <string name="low_quality">איכות נמוכה</string>
+    <string name="automix_stopped_karaoke">Automix: מושהה כל עוד הקריוקי פועל</string>
+    <string name="karaoke_device_too_slow">קריוקי דורש טלפון בעל ביצועים גבוהים. הטלפון הזה לא מהיר מספיק כדי להפעיל אותו בצורה חלקה.</string>
+    <string name="karaoke_failed">קריוקי לא הצליח לקרוא את השיר הזה</string>
+    <string name="karaoke_not_on_output">קריוקי לא יכול לשנות את השמע ביציאה הזו</string>
+    <string name="karaoke_preparing">מכין את השירה</string>
+    <string name="karaoke_start">לשיר יחד: הנמכת השירה</string>
+    <string name="karaoke_stem_bass">בס</string>
+    <string name="karaoke_stem_drums">תופים</string>
+    <string name="karaoke_stem_other">כלים</string>
+    <string name="karaoke_stem_vocals">שירה</string>
+    <string name="karaoke_stop">הפסקת השירה</string>
+    <string name="lyrics_share_pick_limit">הכרטיס מלא</string>
+    <string name="queue_automix">AutoMix</string>
+    <string name="queue_automix_off">AutoMix כבוי</string>
+    <string name="queue_automix_on">AutoMix פעיל</string>
+    <string name="queue_repeat">חזרה</string>
+    <string name="queue_shuffle">אקראי</string>
 </resources>

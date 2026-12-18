@@ -297,4 +297,21 @@
     <!-- From: audio_quality.xml -->
     <string name="standard_quality">มาตรฐาน</string>
     <string name="low_quality">คุณภาพต่ำ</string>
+    <string name="automix_stopped_karaoke">Automix: หยุดชั่วคราวขณะเปิดคาราโอเกะ</string>
+    <string name="karaoke_device_too_slow">คาราโอเกะต้องใช้โทรศัพท์ประสิทธิภาพสูง เครื่องนี้ยังเร็วไม่พอที่จะใช้งานได้อย่างลื่นไหล</string>
+    <string name="karaoke_failed">คาราโอเกะอ่านเพลงนี้ไม่ได้</string>
+    <string name="karaoke_not_on_output">คาราโอเกะเปลี่ยนเสียงบนเอาต์พุตนี้ไม่ได้</string>
+    <string name="karaoke_preparing">กำลังเตรียมเสียงร้อง</string>
+    <string name="karaoke_start">ร้องตาม: ลดเสียงร้อง</string>
+    <string name="karaoke_stem_bass">เบส</string>
+    <string name="karaoke_stem_drums">กลอง</string>
+    <string name="karaoke_stem_other">เครื่องดนตรี</string>
+    <string name="karaoke_stem_vocals">เสียงร้อง</string>
+    <string name="karaoke_stop">หยุดร้องตาม</string>
+    <string name="lyrics_share_pick_limit">การ์ดเต็มแล้ว</string>
+    <string name="queue_automix">AutoMix</string>
+    <string name="queue_automix_off">ปิด AutoMix</string>
+    <string name="queue_automix_on">เปิด AutoMix</string>
+    <string name="queue_repeat">เล่นซ้ำ</string>
+    <string name="queue_shuffle">สุ่ม</string>
 </resources>

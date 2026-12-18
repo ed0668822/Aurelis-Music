@@ -297,4 +297,21 @@
     <!-- From: audio_quality.xml -->
     <string name="standard_quality">Tiêu chuẩn</string>
     <string name="low_quality">Chất lượng thấp</string>
+    <string name="automix_stopped_karaoke">Automix: tạm dừng khi Karaoke đang bật</string>
+    <string name="karaoke_device_too_slow">Karaoke cần một điện thoại hiệu năng cao. Điện thoại này không đủ nhanh để chạy mượt mà.</string>
+    <string name="karaoke_failed">Karaoke không thể đọc bài hát này</string>
+    <string name="karaoke_not_on_output">Karaoke không thể thay đổi âm thanh trên đầu ra này</string>
+    <string name="karaoke_preparing">Đang chuẩn bị giọng hát</string>
+    <string name="karaoke_start">Hát theo: giảm giọng hát</string>
+    <string name="karaoke_stem_bass">Bass</string>
+    <string name="karaoke_stem_drums">Trống</string>
+    <string name="karaoke_stem_other">Nhạc cụ</string>
+    <string name="karaoke_stem_vocals">Giọng hát</string>
+    <string name="karaoke_stop">Dừng hát theo</string>
+    <string name="lyrics_share_pick_limit">Thẻ đã đầy</string>
+    <string name="queue_automix">AutoMix</string>
+    <string name="queue_automix_off">Tắt AutoMix</string>
+    <string name="queue_automix_on">Bật AutoMix</string>
+    <string name="queue_repeat">Lặp lại</string>
+    <string name="queue_shuffle">Phát ngẫu nhiên</string>
 </resources>

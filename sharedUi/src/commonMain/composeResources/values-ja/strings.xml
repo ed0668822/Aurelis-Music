@@ -297,4 +297,21 @@
     <!-- From: audio_quality.xml -->
     <string name="standard_quality">標準</string>
     <string name="low_quality">低音質</string>
+    <string name="automix_stopped_karaoke">Automix：カラオケがオンの間は一時停止中</string>
+    <string name="karaoke_device_too_slow">カラオケには高性能なスマートフォンが必要です。この端末ではスムーズに動作させるだけの性能がありません。</string>
+    <string name="karaoke_failed">カラオケでこの曲を読み込めませんでした</string>
+    <string name="karaoke_not_on_output">この出力ではカラオケで音声を変更できません</string>
+    <string name="karaoke_preparing">ボーカルを準備中</string>
+    <string name="karaoke_start">一緒に歌う：ボーカルを小さくする</string>
+    <string name="karaoke_stem_bass">ベース</string>
+    <string name="karaoke_stem_drums">ドラム</string>
+    <string name="karaoke_stem_other">楽器</string>
+    <string name="karaoke_stem_vocals">ボーカル</string>
+    <string name="karaoke_stop">歌うのをやめる</string>
+    <string name="lyrics_share_pick_limit">カードがいっぱいです</string>
+    <string name="queue_automix">AutoMix</string>
+    <string name="queue_automix_off">AutoMixオフ</string>
+    <string name="queue_automix_on">AutoMixオン</string>
+    <string name="queue_repeat">リピート</string>
+    <string name="queue_shuffle">シャッフル</string>
 </resources>

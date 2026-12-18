@@ -297,4 +297,21 @@
     <!-- From: audio_quality.xml -->
     <string name="standard_quality">Стандарт</string>
     <string name="low_quality">Низкое качество</string>
+    <string name="automix_stopped_karaoke">Automix: приостановлен, пока включено караоке</string>
+    <string name="karaoke_device_too_slow">Для караоке нужен производительный телефон. Этот недостаточно быстрый, чтобы караоке работало плавно.</string>
+    <string name="karaoke_failed">Караоке не удалось прочитать эту песню</string>
+    <string name="karaoke_not_on_output">Караоке не может изменить звук на этом выходе</string>
+    <string name="karaoke_preparing">Подготовка вокала</string>
+    <string name="karaoke_start">Петь вместе: приглушить вокал</string>
+    <string name="karaoke_stem_bass">Бас</string>
+    <string name="karaoke_stem_drums">Ударные</string>
+    <string name="karaoke_stem_other">Инструменты</string>
+    <string name="karaoke_stem_vocals">Вокал</string>
+    <string name="karaoke_stop">Перестать петь</string>
+    <string name="lyrics_share_pick_limit">Карточка заполнена</string>
+    <string name="queue_automix">AutoMix</string>
+    <string name="queue_automix_off">AutoMix выкл.</string>
+    <string name="queue_automix_on">AutoMix вкл.</string>
+    <string name="queue_repeat">Повтор</string>
+    <string name="queue_shuffle">Перемешать</string>
 </resources>

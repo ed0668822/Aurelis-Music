@@ -297,4 +297,21 @@
     <!-- From: audio_quality.xml -->
     <string name="standard_quality">標準</string>
     <string name="low_quality">低音質</string>
+    <string name="automix_stopped_karaoke">Automix：卡拉 OK 開啟時暫停</string>
+    <string name="karaoke_device_too_slow">卡拉 OK 需要高效能手機。這支手機速度不夠，無法流暢執行。</string>
+    <string name="karaoke_failed">卡拉 OK 無法讀取這首歌</string>
+    <string name="karaoke_not_on_output">卡拉 OK 無法變更此輸出的音訊</string>
+    <string name="karaoke_preparing">正在準備人聲</string>
+    <string name="karaoke_start">跟唱：調低人聲</string>
+    <string name="karaoke_stem_bass">貝斯</string>
+    <string name="karaoke_stem_drums">鼓</string>
+    <string name="karaoke_stem_other">樂器</string>
+    <string name="karaoke_stem_vocals">人聲</string>
+    <string name="karaoke_stop">停止跟唱</string>
+    <string name="lyrics_share_pick_limit">卡片已滿</string>
+    <string name="queue_automix">AutoMix</string>
+    <string name="queue_automix_off">AutoMix 關閉</string>
+    <string name="queue_automix_on">AutoMix 開啟</string>
+    <string name="queue_repeat">重複播放</string>
+    <string name="queue_shuffle">隨機播放</string>
 </resources>

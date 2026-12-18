@@ -296,4 +296,21 @@
     <!-- From: audio_quality.xml -->
     <string name="standard_quality">Standar</string>
     <string name="low_quality">Kualitas rendah</string>
+    <string name="automix_stopped_karaoke">Automix: dijeda selama Karaoke aktif</string>
+    <string name="karaoke_device_too_slow">Karaoke memerlukan ponsel berperforma tinggi. Ponsel ini tidak cukup cepat untuk menjalankannya dengan lancar.</string>
+    <string name="karaoke_failed">Karaoke tidak dapat membaca lagu ini</string>
+    <string name="karaoke_not_on_output">Karaoke tidak dapat mengubah audio di output ini</string>
+    <string name="karaoke_preparing">Menyiapkan vokal</string>
+    <string name="karaoke_start">Bernyanyi: kecilkan vokal</string>
+    <string name="karaoke_stem_bass">Bas</string>
+    <string name="karaoke_stem_drums">Drum</string>
+    <string name="karaoke_stem_other">Instrumen</string>
+    <string name="karaoke_stem_vocals">Vokal</string>
+    <string name="karaoke_stop">Berhenti bernyanyi</string>
+    <string name="lyrics_share_pick_limit">Kartu sudah penuh</string>
+    <string name="queue_automix">AutoMix</string>
+    <string name="queue_automix_off">AutoMix nonaktif</string>
+    <string name="queue_automix_on">AutoMix aktif</string>
+    <string name="queue_repeat">Ulangi</string>
+    <string name="queue_shuffle">Acak</string>
 </resources>
