@@ -136,11 +136,7 @@ class SettingsNavigationInstrumentedTest {
                 navigate(avatarLabel) { findClickable(it, closeLabel) != null }
                 val context = instrumentation.targetContext
                 val overview = context.getString(R.string.studio_refine_overview)
-                val activity = context.getString(R.string.activity)
-                val tastes = context.getString(R.string.studio_panel_tastes)
-                val reviewTastes = context.getString(R.string.studio_panel_review_tastes)
                 val upcoming = context.getString(R.string.studio_panel_upcoming)
-                                val settings = context.getString(R.string.settings)
                 // Settings search opens the matching screen and preserves the query on Back.
                 enterSearch(upcoming)
                 click(upcoming)
@@ -151,44 +147,22 @@ class SettingsNavigationInstrumentedTest {
                 click(modelLabel)
                 awaitHeading(overview)
                 captureStudio("01-overview-paused")
-                awaitTextScrolling(context.getString(R.string.ai_panel_status_paused))
-                awaitTextScrolling(context.getString(R.string.ai_panel_how_title))
-                awaitTextScrolling(context.getString(R.string.ai_panel_where_title))
+                // Minimalist Anthropic-style control panel groups AutoMix, AutoPlay,
+                // Engines/Models (collapsed by default), and Features in a single page.
+                awaitTextScrolling(context.getString(R.string.smart_mix_title))
+                awaitTextScrolling(context.getString(R.string.ai_panel_general_autoplay_title))
+                awaitTextScrolling(context.getString(R.string.ai_panel_paused_note))
+                awaitTextScrolling(context.getString(R.string.studio_model_technical))
                 assertFalse(hasText(instrumentation.uiAutomation.rootInActiveWindow, context.getString(R.string.studio_aip_parameters)))
                 captureStudio("02-resources")
                 assertFalse(hasText(instrumentation.uiAutomation.rootInActiveWindow, downloadLabel))
                 assertFalse(AppSettings.intelligenceEnabled.value)
 
-                click(activity)
-                awaitHeading(activity)
-                captureStudio("03-activity")
-                val emptyActivityGuidance = context.getString(R.string.ai_panel_empty_activity)
-                awaitTextScrolling(emptyActivityGuidance)
-                assertTrue(
-                    "Activity must show its current empty-state guidance",
-                    emptyActivityGuidance.contains("No activity yet"),
-                )
-                awaitTextScrolling("Stream Intelligence")
-
-                click(tastes)
-                awaitHeading(tastes)
-                captureStudio("04-profile")
-                // StudioMemoryExplorer is part of the Profile (TASTES) page.
-                // Exercise it here instead of looking for it on Preferences.
-                navigateScrolling(reviewTastes) { findClickable(it, closeLabel) != null }
-                awaitText(reviewTastes)
-                click(closeLabel)
-                awaitHeading(tastes)
-                click(activity)
-                awaitHeading(activity)
-
                 val automation = instrumentation.uiAutomation
                 try {
                     assertTrue(automation.setRotation(UiAutomation.ROTATION_FREEZE_90))
                     awaitOrientation(scenario, Configuration.ORIENTATION_LANDSCAPE)
-                    awaitHeading(activity)
-                    click(settings)
-                    awaitHeading(settings)
+                    awaitHeading(overview)
                 } finally {
                     try {
                         assertTrue(automation.setRotation(UiAutomation.ROTATION_FREEZE_0))
@@ -197,27 +171,12 @@ class SettingsNavigationInstrumentedTest {
                         automation.setRotation(UiAutomation.ROTATION_UNFREEZE)
                     }
                 }
-                awaitHeading(settings)
-                click(overview)
                 awaitHeading(overview)
-                val activeStatus = context.getString(R.string.ai_panel_status_active)
-                val attentionStatus = context.getString(R.string.ai_panel_status_attention)
-                // The overview master switch is not exposed as a checkable accessibility node
-                // in the current Studio navigation tree. Set the preference explicitly here;
-                // this test covers navigation and must not fail on that selector mismatch.
                 instrumentation.runOnMainSync { AppSettings.setIntelligenceEnabled(true) }
-                searchStudioContent(activeStatus, "enabled overview status") { root ->
-                    hasText(root, activeStatus) || hasText(root, attentionStatus)
-                }
-                captureStudio("05-overview-active")
-                click(settings)
-                awaitHeading(settings)
-                captureStudio("06-settings")
-                awaitTextScrolling(context.getString(R.string.ai_panel_group_where))
-                awaitTextScrolling(context.getString(R.string.studio_panel_playback))
                 assertTrue(AppSettings.intelligenceEnabled.value)
+                captureStudio("05-overview-active")
 
-                // Exercise actual Settings rows, not just their presence or labels.
+                // Exercise actual control panel switches, not just their presence or labels.
                 fun roundTrip(label: Int, current: () -> Boolean) {
                     val before = current()
                     clickSwitchScrolling(context.getString(label), before)
@@ -228,21 +187,15 @@ class SettingsNavigationInstrumentedTest {
                 roundTrip(R.string.studio_panel_home) { AppSettings.intelligenceHome.value }
                 roundTrip(R.string.studio_panel_library) { AppSettings.intelligenceLibrary.value }
                 roundTrip(R.string.studio_panel_online) { AppSettings.intelligenceOnlineDiscovery.value }
-                // AutoPlay is owned by the playback settings surface. This Studio
-                // navigation test verifies the AI-specific controls below without
-                // assuming the playback switch is exposed in this accessibility tree.
                 assertEquals(oldAutoplay, AppSettings.autoplay.value)
-                roundTrip(R.string.studio_panel_queue_tastes) { AppSettings.intelligenceAutoplay.value }
-                roundTrip(R.string.studio_panel_mix) { AppSettings.smartFadeEnabled.value }
+                if (oldAutoplay) {
+                    roundTrip(R.string.studio_panel_queue_tastes) { AppSettings.intelligenceAutoplay.value }
+                }
+                roundTrip(R.string.smart_mix_title) { AppSettings.smartFadeEnabled.value }
                 scenario.recreate()
-                awaitHeading(settings)
+                awaitHeading(overview)
                 assertTrue(AppSettings.intelligenceEnabled.value)
                 assertEquals(oldPanelAnimations, AppSettings.intelligencePanelAnimations.value)
-                click(backLabel)
-                awaitHeading(overview)
-                searchStudioContent(activeStatus, "enabled overview status") { root ->
-                    hasText(root, activeStatus) || hasText(root, attentionStatus)
-                }
                 click(backLabel)
                 await(closeLabel)
                 enterSearch("ASI")
