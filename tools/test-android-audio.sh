@@ -96,7 +96,7 @@ if ! run_connected_tests; then
   run_connected_tests
 fi
 
-for screenshot in 01-overview-paused 03-activity 04-profile 06-settings; do
+for screenshot in 01-overview-paused 02-resources 05-overview-active; do
   if ! timeout --kill-after=5s 15s adb shell test -s "/data/local/tmp/aurelis-studio/${screenshot}.png"; then
     echo "::error::Missing Studio screen capture: ${screenshot}.png"
     exit 1
