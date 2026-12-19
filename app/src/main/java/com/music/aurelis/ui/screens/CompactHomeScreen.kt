@@ -4,8 +4,14 @@ package com.music.aurelis.ui.screens
 
 import android.os.SystemClock
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -46,6 +52,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -89,6 +97,8 @@ import com.music.aurelis.intelligence.unified.Aui2SurfaceCoordinator
 import com.music.aurelis.ui.components.AppleMusicTopSongsList
 import com.music.aurelis.ui.components.CompactEmptyCard
 import com.music.aurelis.ui.components.CompactHeroPortraitCard
+import com.music.aurelis.ui.components.liquidGlassRim
+import com.music.aurelis.ui.components.pressScale
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -729,8 +739,8 @@ fun CompactHomeScreen(
                                     modifier = Modifier
                                         .size(36.dp)
                                         .clip(CompactShapes.Pill)
-                                        .background(MaterialTheme.colorScheme.surface)
-                                        .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Pill)
+                                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
+                                        .pressScale()
                                         .clickable(onClick = onFestiveLogoClick),
                                     contentAlignment = Alignment.Center,
                                 ) {
@@ -747,7 +757,7 @@ fun CompactHomeScreen(
                                     .size(36.dp)
                                     .clip(CompactShapes.Pill)
                                     .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
-                                    .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Pill)
+                                    .pressScale()
                                     .clickable { onCustomizeLayout(naturalSections) },
                                 contentAlignment = Alignment.Center,
                             ) {
@@ -773,25 +783,30 @@ fun CompactHomeScreen(
                     ) {
                         items(chips, key = { it.params }) { chip ->
                             val selected = selectedChip?.params == chip.params
+                            val reducedMotion = rememberReducedMotion()
+                            val chipBg by animateColorAsState(
+                                targetValue = if (selected) {
+                                    AccentRed
+                                } else {
+                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+                                },
+                                animationSpec = compactTweenOrSnap(220, reducedMotion),
+                                label = "homeMoodChipBg",
+                            )
+                            val chipFg by animateColorAsState(
+                                targetValue = if (selected) {
+                                    Color.White
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                                animationSpec = compactTweenOrSnap(220, reducedMotion),
+                                label = "homeMoodChipFg",
+                            )
                             Box(
                                 modifier = Modifier
+                                    .pressScale()
                                     .clip(CompactShapes.Pill)
-                                    .background(
-                                        if (selected) {
-                                            MaterialTheme.colorScheme.onBackground
-                                        } else {
-                                            MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
-                                        },
-                                    )
-                                    .border(
-                                        width = 0.5.dp,
-                                        color = if (selected) {
-                                            Color.Transparent
-                                        } else {
-                                            MaterialTheme.colorScheme.outlineVariant
-                                        },
-                                        shape = CompactShapes.Pill,
-                                    )
+                                    .background(chipBg)
                                     .clickable { onChipClick(if (selected) null else chip) }
                                     .padding(horizontal = 14.dp, vertical = 8.dp),
                                 contentAlignment = Alignment.Center,
@@ -801,11 +816,7 @@ fun CompactHomeScreen(
                                     style = MaterialTheme.typography.labelLarge.copy(
                                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
                                     ),
-                                    color = if (selected) {
-                                        MaterialTheme.colorScheme.background
-                                    } else {
-                                        MaterialTheme.colorScheme.onSurface
-                                    },
+                                    color = chipFg,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -870,62 +881,12 @@ fun CompactHomeScreen(
                 is UiState.Success -> {
                     if (selectedChip != null) {
                         item(key = "home:mood_hero:${selectedChip.params}", contentType = "hero_banner") {
-                            val moodShape = CompactShapes.ExtraLarge
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = CompactSpacing.PageMargin)
-                                    .clip(moodShape)
-                                    .background(
-                                        Brush.linearGradient(
-                                            listOf(
-                                                AccentRed.copy(alpha = 0.28f),
-                                                MaterialTheme.colorScheme.surface,
-                                            ),
-                                        ),
-                                    )
-                                    .border(0.75.dp, Color.White.copy(alpha = 0.14f), moodShape)
-                                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                            ) {
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                                ) {
-                                    Text(
-                                        text = selectedChip.title,
-                                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
-                                        color = MaterialTheme.colorScheme.onBackground,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        text = recommendationsTitle,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                                if (quickPickSongs.isNotEmpty()) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(40.dp)
-                                            .clip(CompactShapes.Pill)
-                                            .background(AccentRed)
-                                            .clickable { onSongClick(quickPickSongs, 0, selectedChip.title) },
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.PlayArrow,
-                                            contentDescription = stringResource(R.string.play),
-                                            tint = Color.White,
-                                            modifier = Modifier.size(22.dp),
-                                        )
-                                    }
-                                }
-                            }
+                            CompactMoodLiquidHero(
+                                moodTitle = selectedChip.title,
+                                subtitle = recommendationsTitle,
+                                canPlay = quickPickSongs.isNotEmpty(),
+                                onPlayClick = { onSongClick(quickPickSongs, 0, selectedChip.title) },
+                            )
                         }
                     }
                     orderedSections.forEach { section ->
@@ -1214,11 +1175,6 @@ private fun CompactSpeedDialSection(
                                 .aspectRatio(1f)
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(MaterialTheme.colorScheme.surface)
-                                .border(
-                                    width = 0.5.dp,
-                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                                    shape = RoundedCornerShape(12.dp),
-                                )
                                 .combinedClickable(
                                     onClick = { onItemClick(item) },
                                     onLongClick = { onItemLongPress(item) },
@@ -1263,5 +1219,155 @@ private fun CompactSpeedDialSection(
                 }
             }
         }
+    }
+}
+
+/**
+ * Liquid Glass atmospheric hero banner for active Home mood filters (Relax, Sad, Energize, Sleep, Romance).
+ * Uses a mood-tuned radial aurora, real [liquidGlassRim] refraction rim, and a calm diagonal light-wave
+ * sheen that respects [rememberReducedMotion] (no blinking or sudden jumps).
+ */
+@Composable
+private fun CompactMoodLiquidHero(
+    moodTitle: String,
+    subtitle: String,
+    canPlay: Boolean,
+    onPlayClick: () -> Unit,
+) {
+    val reducedMotion = rememberReducedMotion()
+    val moodShape = CompactShapes.ExtraLarge
+    val (targetPrimary, targetSecondary) = remember(moodTitle) { resolveMoodAuroraColors(moodTitle) }
+    val primaryGlow by animateColorAsState(
+        targetValue = targetPrimary,
+        animationSpec = compactTweenOrSnap(340, reducedMotion),
+        label = "moodPrimaryGlow",
+    )
+    val secondaryGlow by animateColorAsState(
+        targetValue = targetSecondary,
+        animationSpec = compactTweenOrSnap(340, reducedMotion),
+        label = "moodSecondaryGlow",
+    )
+
+    val sheenProgress = if (reducedMotion) {
+        0.5f
+    } else {
+        val transition = rememberInfiniteTransition(label = "moodLiquidSheen")
+        transition.animateFloat(
+            initialValue = -0.35f,
+            targetValue = 1.35f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 4600, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "moodSheenX",
+        ).value
+    }
+
+    val baseSurface = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = CompactSpacing.PageMargin)
+            .clip(moodShape)
+            .background(baseSurface)
+            .drawBehind {
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            primaryGlow.copy(alpha = 0.36f),
+                            secondaryGlow.copy(alpha = 0.16f),
+                            Color.Transparent,
+                        ),
+                        center = Offset(size.width * 0.18f, size.height * 0.15f),
+                        radius = size.width * 0.85f,
+                    ),
+                )
+                drawRect(
+                    brush = Brush.radialGradient(
+                        colors = listOf(
+                            secondaryGlow.copy(alpha = 0.22f),
+                            Color.Transparent,
+                        ),
+                        center = Offset(size.width * 0.88f, size.height * 0.92f),
+                        radius = size.width * 0.65f,
+                    ),
+                )
+                if (!reducedMotion) {
+                    val waveCenter = size.width * sheenProgress
+                    drawRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                Color.White.copy(alpha = 0.08f),
+                                Color.Transparent,
+                            ),
+                            start = Offset(waveCenter - size.width * 0.28f, 0f),
+                            end = Offset(waveCenter + size.width * 0.28f, size.height),
+                        ),
+                    )
+                }
+            }
+            .liquidGlassRim(moodShape)
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(
+                text = moodTitle,
+                style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (canPlay) {
+            Box(
+                modifier = Modifier
+                    .size(42.dp)
+                    .pressScale()
+                    .clip(CompactShapes.Pill)
+                    .background(AccentRed)
+                    .clickable(onClick = onPlayClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.PlayArrow,
+                    contentDescription = stringResource(R.string.play),
+                    tint = Color.White,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        }
+    }
+}
+
+private fun resolveMoodAuroraColors(moodTitle: String): Pair<Color, Color> {
+    val normalized = moodTitle.lowercase()
+    return when {
+        "relax" in normalized || "chill" in normalized || "calm" in normalized ->
+            Color(0xFF0F766E) to Color(0xFF1E3A5F)
+        "sad" in normalized || "trist" in normalized || "melanch" in normalized ->
+            Color(0xFF3730A3) to Color(0xFF581C87)
+        "energ" in normalized || "workout" in normalized || "entren" in normalized || "party" in normalized || "fiesta" in normalized ->
+            Color(0xFFFA2D48) to Color(0xFFEA580C)
+        "sleep" in normalized || "dorm" in normalized || "night" in normalized || "noche" in normalized ->
+            Color(0xFF1E1B4B) to Color(0xFF312E81)
+        "romanc" in normalized || "love" in normalized || "amor" in normalized ->
+            Color(0xFFBE185D) to Color(0xFF7A1026)
+        "focus" in normalized || "concentr" in normalized || "study" in normalized ->
+            Color(0xFF0E7490) to Color(0xFF1D4ED8)
+        else -> AccentRed to Color(0xFF7A1026)
     }
 }

@@ -11,7 +11,6 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -55,6 +54,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -74,7 +75,9 @@ import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.model.artworkAt
 import com.music.aurelis.data.stats.ReplayPeriod
 import com.music.aurelis.data.stats.ReplaySummary
+import com.music.aurelis.ui.components.CompactHairlineDivider
 import com.music.aurelis.ui.components.PAGE_GUTTER
+import com.music.aurelis.ui.components.liquidGlassRim
 import com.music.aurelis.ui.haptics.Haptic
 import com.music.aurelis.ui.haptics.rememberHaptics
 import com.music.aurelis.ui.icons.AurelisIcons
@@ -84,14 +87,14 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlin.math.absoluteValue
 
-private val ObsidianBase = Color(0xFF06070B)
-private val CyanGlass = Color(0xFF38BDF8)
-private val IndigoGlass = Color(0xFF6366F1)
-private val CrimsonGlass = Color(0xFFFF2D55)
-private val VioletGlass = Color(0xFF7C3AED)
+private val ObsidianBase = Color(0xFF000000)
+private val CrimsonGlass = Color(0xFFFA2D48)
+private val SoftCrimsonGlass = Color(0xFFFF647A)
+private val DeepCrimsonAurora = Color(0xFF7A1026)
+private val BurgundyAurora = Color(0xFF450816)
 private val GoldGlass = Color(0xFFFBBF24)
 private val AmberDeep = Color(0xFFD97706)
-private val EmeraldGlass = Color(0xFF34D399)
+private val EmeraldGlass = Color(0xFF30D158)
 
 private enum class ReplayChartTab { SONGS, ARTISTS, ALBUMS }
 
@@ -148,7 +151,7 @@ fun ReplayScreen(
     }
 
     val periodAccent = when (state.period) {
-        ReplayPeriod.THIS_MONTH -> CyanGlass
+        ReplayPeriod.THIS_MONTH -> CrimsonGlass
         ReplayPeriod.ALL_TIME -> GoldGlass
         else -> CrimsonGlass
     }
@@ -169,11 +172,25 @@ fun ReplayScreen(
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0.0f to Color.Black.copy(alpha = 0.24f),
-                        0.45f to ObsidianBase.copy(alpha = 0.62f),
-                        1.0f to ObsidianBase.copy(alpha = 0.94f),
+                        0.0f to Color.Black.copy(alpha = 0.34f),
+                        0.42f to ObsidianBase.copy(alpha = 0.84f),
+                        0.72f to ObsidianBase,
+                        1.0f to ObsidianBase,
                     ),
-                ),
+                )
+                .drawBehind {
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                DeepCrimsonAurora.copy(alpha = 0.56f),
+                                BurgundyAurora.copy(alpha = 0.30f),
+                                Color.Transparent,
+                            ),
+                            center = Offset(size.width * 0.5f, size.height * 0.06f),
+                            radius = size.width * 0.95f,
+                        ),
+                    )
+                },
         )
 
         LazyColumn(
@@ -284,21 +301,18 @@ fun ReplayScreen(
 
 // ── Liquid Glass Surface Helpers ────────────────────────────────────────────
 
+@Composable
 private fun Modifier.liquidGlassSurface(
     shape: RoundedCornerShape,
     strong: Boolean = false,
-    tintStart: Color = Color.White.copy(alpha = if (strong) 0.17f else 0.11f),
-    tintEnd: Color = Color.White.copy(alpha = if (strong) 0.05f else 0.035f),
-    borderTop: Color = Color.White.copy(alpha = if (strong) 0.28f else 0.18f),
-    borderBottom: Color = Color.White.copy(alpha = 0.06f),
+    tintStart: Color = Color(0xFF1C1C1E).copy(alpha = if (strong) 0.80f else 0.68f),
+    tintEnd: Color = Color(0xFF121214).copy(alpha = if (strong) 0.68f else 0.52f),
+    @Suppress("UNUSED_PARAMETER") borderTop: Color = Color.Transparent,
+    @Suppress("UNUSED_PARAMETER") borderBottom: Color = Color.Transparent,
 ): Modifier = this
     .clip(shape)
     .background(Brush.linearGradient(listOf(tintStart, tintEnd)))
-    .border(
-        width = 1.dp,
-        brush = Brush.verticalGradient(listOf(borderTop, borderBottom)),
-        shape = shape,
-    )
+    .liquidGlassRim(shape)
 
 // ── Header & 3-Version Segmented Pill ───────────────────────────────────────
 
@@ -342,7 +356,6 @@ private fun LiquidGlassHeader(
                         modifier = Modifier
                             .clip(CircleShape)
                             .background(Color.White.copy(alpha = 0.10f))
-                            .border(0.75.dp, Color.White.copy(alpha = 0.16f), CircleShape)
                             .padding(horizontal = 8.dp, vertical = 2.dp),
                     )
                 }
@@ -464,12 +477,11 @@ private fun MonthSelectorRow(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = if (active) FontWeight.W800 else FontWeight.W600,
-                color = if (active) Color(0xFF06070B) else Color.White.copy(alpha = 0.78f),
+                color = if (active) Color.White else Color.White.copy(alpha = 0.80f),
                 maxLines = 1,
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(if (active) accent else Color.White.copy(alpha = 0.10f))
-                    .border(0.75.dp, Color.White.copy(alpha = if (active) 0.4f else 0.14f), CircleShape)
+                    .background(if (active) accent else Color(0xFF1C1C1E).copy(alpha = 0.72f))
                     .clickable {
                         if (!active) haptics.play(Haptic.SnapDetent)
                         onSelect(month)
@@ -499,8 +511,7 @@ private fun YearSelectorRow(
                 maxLines = 1,
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(if (active) accent.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.10f))
-                    .border(0.75.dp, Color.White.copy(alpha = if (active) 0.4f else 0.14f), CircleShape)
+                    .background(if (active) accent else Color(0xFF1C1C1E).copy(alpha = 0.72f))
                     .clickable {
                         if (!active) haptics.play(Haptic.SnapDetent)
                         onSelect(year)
@@ -566,10 +577,8 @@ private fun PeriodHeroCard(
                         .liquidGlassSurface(
                             shape = heroShape,
                             strong = true,
-                            tintStart = CyanGlass.copy(alpha = 0.22f),
-                            tintEnd = IndigoGlass.copy(alpha = 0.14f),
-                            borderTop = CyanGlass.copy(alpha = 0.45f),
-                            borderBottom = Color.White.copy(alpha = 0.08f),
+                            tintStart = DeepCrimsonAurora.copy(alpha = 0.52f),
+                            tintEnd = Color(0xFF141014).copy(alpha = 0.78f),
                         )
                         .padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -585,19 +594,23 @@ private fun PeriodHeroCard(
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.W800,
                                 letterSpacing = 1.2.sp,
-                                color = Color(0xFFBAE6FD),
+                                color = SoftCrimsonGlass,
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .background(CyanGlass.copy(alpha = 0.20f))
-                                    .border(0.75.dp, CyanGlass.copy(alpha = 0.35f), CircleShape)
+                                    .background(CrimsonGlass.copy(alpha = 0.22f))
                                     .padding(horizontal = 10.dp, vertical = 3.dp),
                             )
                             Spacer(Modifier.height(10.dp))
                             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(
                                     text = grouped(shownMinutes),
-                                    style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
-                                    fontWeight = FontWeight.W900,
+                                    style = MaterialTheme.typography.displayLarge.copy(
+                                        fontSize = 56.sp,
+                                        lineHeight = 58.sp,
+                                        letterSpacing = (-1.6).sp,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                    fontWeight = FontWeight.ExtraBold,
                                     color = Color.White,
                                 )
                                 Text(
@@ -625,8 +638,7 @@ private fun PeriodHeroCard(
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .size(64.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .border(1.2.dp, Color.White.copy(alpha = 0.32f), RoundedCornerShape(16.dp)),
+                                    .clip(RoundedCornerShape(16.dp)),
                             )
                         }
                     }
@@ -636,8 +648,8 @@ private fun PeriodHeroCard(
 
                     HeroActionButtons(
                         primaryText = stringResource(R.string.rewind_open_story),
-                        primaryBg = CyanGlass.copy(alpha = 0.32f),
-                        primaryBorder = CyanGlass.copy(alpha = 0.50f),
+                        primaryBg = CrimsonGlass,
+                        primaryBorder = Color.Transparent,
                         primaryTextColor = Color.White,
                         ctaScale = ctaScale,
                         ctaInteraction = ctaInteraction,
@@ -677,7 +689,6 @@ private fun PeriodHeroCard(
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .background(GoldGlass.copy(alpha = 0.20f))
-                                .border(0.75.dp, GoldGlass.copy(alpha = 0.40f), CircleShape)
                                 .padding(horizontal = 10.dp, vertical = 3.dp),
                         )
                         if (!memberSince.isNullOrBlank()) {
@@ -702,8 +713,7 @@ private fun PeriodHeroCard(
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .size(56.dp)
-                                    .clip(CircleShape)
-                                    .border(1.5.dp, GoldGlass.copy(alpha = 0.65f), CircleShape),
+                                    .clip(CircleShape),
                             )
                         }
                         Column(modifier = Modifier.weight(1f)) {
@@ -771,10 +781,8 @@ private fun PeriodHeroCard(
                         .liquidGlassSurface(
                             shape = heroShape,
                             strong = true,
-                            tintStart = CrimsonGlass.copy(alpha = 0.42f),
-                            tintEnd = Color(0xFF140D26).copy(alpha = 0.84f),
-                            borderTop = Color.White.copy(alpha = 0.28f),
-                            borderBottom = VioletGlass.copy(alpha = 0.22f),
+                            tintStart = DeepCrimsonAurora.copy(alpha = 0.60f),
+                            tintEnd = Color(0xFF140E12).copy(alpha = 0.82f),
                         )
                         .padding(18.dp),
                 ) {
@@ -792,8 +800,7 @@ private fun PeriodHeroCard(
                                 modifier = Modifier
                                     .size(58.dp)
                                     .graphicsLayer { rotationZ = -6f }
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .border(1.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(14.dp)),
+                                    .clip(RoundedCornerShape(14.dp)),
                             )
                         }
                         if (leadArtworkUrl != null) {
@@ -804,8 +811,7 @@ private fun PeriodHeroCard(
                                 modifier = Modifier
                                     .size(72.dp)
                                     .graphicsLayer { rotationZ = 4f }
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .border(1.4.dp, Color.White.copy(alpha = 0.38f), RoundedCornerShape(16.dp)),
+                                    .clip(RoundedCornerShape(16.dp)),
                             )
                         }
                     }
@@ -823,7 +829,6 @@ private fun PeriodHeroCard(
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .background(Color.Black.copy(alpha = 0.35f))
-                                .border(0.75.dp, Color.White.copy(alpha = 0.18f), CircleShape)
                                 .padding(horizontal = 10.dp, vertical = 4.dp),
                         )
 
@@ -842,8 +847,13 @@ private fun PeriodHeroCard(
                             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 Text(
                                     text = grouped(shownMinutes),
-                                    style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum"),
-                                    fontWeight = FontWeight.W900,
+                                    style = MaterialTheme.typography.displayLarge.copy(
+                                        fontSize = 56.sp,
+                                        lineHeight = 58.sp,
+                                        letterSpacing = (-1.6).sp,
+                                        fontFeatureSettings = "tnum",
+                                    ),
+                                    fontWeight = FontWeight.ExtraBold,
                                     color = Color.White,
                                 )
                                 Text(
@@ -894,8 +904,7 @@ private fun MonthlyPulseBars(summary: ReplaySummary, reveal: Float) {
             .fillMaxWidth()
             .height(68.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.Black.copy(alpha = 0.26f))
-            .border(0.75.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(16.dp))
+            .background(Color.Black.copy(alpha = 0.28f))
             .padding(horizontal = 10.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.Bottom,
@@ -922,7 +931,7 @@ private fun MonthlyPulseBars(summary: ReplaySummary, reveal: Float) {
                             .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
                             .background(
                                 if (isPeak) {
-                                    Brush.verticalGradient(listOf(CyanGlass, IndigoGlass))
+                                    Brush.verticalGradient(listOf(CrimsonGlass, SoftCrimsonGlass))
                                 } else {
                                     Brush.verticalGradient(
                                         listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.12f)),
@@ -937,7 +946,7 @@ private fun MonthlyPulseBars(summary: ReplaySummary, reveal: Float) {
                     style = MaterialTheme.typography.labelSmall,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.W700,
-                    color = if (isPeak) CyanGlass else Color.White.copy(alpha = 0.65f),
+                    color = if (isPeak) SoftCrimsonGlass else Color.White.copy(alpha = 0.65f),
                 )
             }
         }
@@ -954,12 +963,7 @@ private fun LegacyCounterTile(
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(Color.Black.copy(alpha = 0.36f))
-            .border(
-                width = 0.85.dp,
-                color = if (highlight) GoldGlass.copy(alpha = 0.32f) else Color.White.copy(alpha = 0.14f),
-                shape = RoundedCornerShape(16.dp),
-            )
+            .background(if (highlight) GoldGlass.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.34f))
             .padding(horizontal = 8.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -987,7 +991,7 @@ private fun LegacyCounterTile(
 private fun HeroActionButtons(
     primaryText: String,
     primaryBg: Color,
-    primaryBorder: Color,
+    @Suppress("UNUSED_PARAMETER") primaryBorder: Color,
     primaryTextColor: Color,
     ctaScale: Float,
     ctaInteraction: MutableInteractionSource,
@@ -1009,7 +1013,6 @@ private fun HeroActionButtons(
                 }
                 .clip(CircleShape)
                 .background(primaryBg)
-                .border(1.dp, primaryBorder, CircleShape)
                 .clickable(
                     interactionSource = ctaInteraction,
                     indication = null,
@@ -1041,8 +1044,7 @@ private fun HeroActionButtons(
         Box(
             modifier = Modifier
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.12f))
-                .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape)
+                .background(Color.White.copy(alpha = 0.14f))
                 .clickable {
                     haptics.play(Haptic.Select)
                     onShare()
@@ -1108,7 +1110,7 @@ private fun MilestonesSection(
                     title = playsTitle,
                     subtitle = context.replayCount(summary.distinctSongs, R.plurals.replay_song_count),
                     progress = (summary.totalPlays / 100f).coerceIn(0.22f, 1f),
-                    color = CyanGlass,
+                    color = SoftCrimsonGlass,
                 ),
             )
             if (streak > 1) {
@@ -1277,8 +1279,7 @@ private fun FavoritesLiquidSection(
             Row(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.08f))
-                    .border(0.75.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+                    .background(Color(0xFF1C1C1E).copy(alpha = 0.72f))
                     .padding(3.dp),
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
@@ -1352,8 +1353,7 @@ private fun FavoritesLiquidSection(
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier
                                     .size(artSize)
-                                    .clip(artShape)
-                                    .border(1.dp, Color.White.copy(alpha = 0.28f), artShape),
+                                    .clip(artShape),
                             )
                         } else {
                             InitialTile(item.title, artSize, artShape)
@@ -1379,14 +1379,19 @@ private fun FavoritesLiquidSection(
             }
         }
 
-        // Liquid Glass Chart Rows
-        rows.forEach { row ->
-            LiquidChartRow(
-                row = row,
-                circular = circular,
-                accent = periodAccent,
-                onClick = { onRowTap(row.rank - 1) },
-            )
+        // #1 Crimson-Tinted Liquid Glass Hero Row + Borderless Hairline List (#2+)
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            rows.forEachIndexed { idx, row ->
+                LiquidChartRow(
+                    row = row,
+                    circular = circular,
+                    accent = periodAccent,
+                    onClick = { onRowTap(row.rank - 1) },
+                )
+                if (idx >= 1 && idx < rows.lastIndex) {
+                    CompactHairlineDivider(startInset = 88.dp)
+                }
+            }
         }
     }
 }
@@ -1407,12 +1412,17 @@ private fun LiquidChartRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .liquidGlassSurface(
-                shape = rowShape,
-                strong = isFirst,
-                tintStart = if (isFirst) accent.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.09f),
-                tintEnd = Color.White.copy(alpha = 0.035f),
-                borderTop = if (isFirst) accent.copy(alpha = 0.36f) else Color.White.copy(alpha = 0.16f),
+            .then(
+                if (isFirst) {
+                    Modifier.liquidGlassSurface(
+                        shape = rowShape,
+                        strong = true,
+                        tintStart = accent.copy(alpha = 0.22f),
+                        tintEnd = Color(0xFF1C1C1E).copy(alpha = 0.56f),
+                    )
+                } else {
+                    Modifier.clip(RoundedCornerShape(14.dp))
+                },
             )
             .clickable {
                 haptics.play(Haptic.Tap)
@@ -1437,8 +1447,7 @@ private fun LiquidChartRow(
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(46.dp)
-                    .clip(artShape)
-                    .border(0.85.dp, Color.White.copy(alpha = 0.24f), artShape),
+                    .clip(artShape),
             )
         } else {
             InitialTile(row.title, 46.dp, artShape)
@@ -1625,8 +1634,7 @@ private fun SoundProfileBento(
                 color = Color.White,
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.16f))
-                    .border(0.85.dp, Color.White.copy(alpha = 0.28f), CircleShape)
+                    .background(CrimsonGlass)
                     .clickable {
                         haptics.play(Haptic.Select)
                         onOpenSummary()

@@ -4,7 +4,6 @@ package com.music.aurelis.ui.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import com.music.aurelis.ui.components.SearchPlayingBars
@@ -174,8 +173,20 @@ fun CompactSectionHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        val inlineChevronAction = trailing == null && actionLabel == null && showChevron && onActionClick != null
         Row(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .then(
+                    if (inlineChevronAction) {
+                        Modifier
+                            .clip(CompactShapes.Small)
+                            .clickable(onClick = onActionClick!!)
+                            .padding(vertical = 2.dp)
+                    } else {
+                        Modifier
+                    },
+                ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -184,8 +195,7 @@ fun CompactSectionHeader(
                     modifier = Modifier
                         .size(30.dp)
                         .clip(RoundedCornerShape(9.dp))
-                        .background(leadingIconTint.copy(alpha = 0.14f))
-                        .border(0.5.dp, leadingIconTint.copy(alpha = 0.28f), RoundedCornerShape(9.dp)),
+                        .background(leadingIconTint.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -197,14 +207,29 @@ fun CompactSectionHeader(
                 }
             }
             Column(modifier = Modifier.weight(1f, fill = false)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() },
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .weight(1f, fill = false)
+                            .semantics { heading() },
+                    )
+                    if (inlineChevronAction || (showChevron && onActionClick == null && trailing == null && actionLabel == null)) {
+                        Icon(
+                            imageVector = Icons.Rounded.ChevronRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(22.dp),
+                        )
+                    }
+                }
                 if (!subtitle.isNullOrBlank()) {
                     Text(
                         text = subtitle,
@@ -221,7 +246,7 @@ fun CompactSectionHeader(
                 Spacer(Modifier.width(CompactSpacing.GutterSm))
                 trailing()
             }
-            onActionClick != null && (actionLabel != null || showChevron) -> {
+            onActionClick != null && actionLabel != null -> {
                 Row(
                     modifier = Modifier
                         .clip(CompactShapes.Pill)
@@ -231,18 +256,16 @@ fun CompactSectionHeader(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    if (actionLabel != null) {
-                        Text(
-                            text = actionLabel,
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                            color = AccentRed,
-                        )
-                    }
+                    Text(
+                        text = actionLabel,
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                        color = AccentRed,
+                    )
                     if (showChevron) {
                         Icon(
                             imageVector = Icons.Rounded.ChevronRight,
                             contentDescription = null,
-                            tint = if (actionLabel != null) AccentRed else MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = AccentRed,
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -335,8 +358,7 @@ fun CompactArtworkBox(
                 baseColor = shimmerBase.copy(alpha = 0.82f),
                 highlightColor = shimmerHighlight,
                 enabled = visualState == ArtworkVisualState.Loading,
-            )
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, shape),
+            ),
         contentAlignment = Alignment.Center,
     ) {
         if (visualState == ArtworkVisualState.Fallback) {
@@ -393,7 +415,6 @@ fun CompactHeroPortraitCard(
             .aspectRatio(4f / 5f)
             .clip(shape)
             .background(Brush.verticalGradient(fallbackColors))
-            .border(0.75.dp, Color.White.copy(alpha = 0.14f), shape)
             .pressScale()
             .longPressMenuClickable(
                 onClick = onClick,
@@ -452,7 +473,6 @@ fun CompactHeroPortraitCard(
                     .padding(CompactSpacing.GutterMd)
                     .clip(CompactShapes.Pill)
                     .background(AccentRed.copy(alpha = 0.92f))
-                    .border(0.5.dp, Color.White.copy(alpha = 0.24f), CompactShapes.Pill)
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             ) {
                 Text(
@@ -495,8 +515,7 @@ fun CompactHeroPortraitCard(
                     modifier = Modifier
                         .size(36.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.22f))
-                        .border(0.75.dp, Color.White.copy(alpha = 0.34f), CircleShape),
+                        .background(Color.White.copy(alpha = 0.22f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -555,7 +574,6 @@ fun CompactSquareCard(
                         .padding(6.dp)
                         .clip(CompactShapes.Small)
                         .background(Color.Black.copy(alpha = 0.72f))
-                        .border(0.5.dp, Color.White.copy(alpha = 0.18f), CompactShapes.Small)
                         .padding(horizontal = 6.dp, vertical = 2.dp),
                 ) {
                     Text(
@@ -722,11 +740,7 @@ fun AppleMusicTopSongsList(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = CompactSpacing.PageMargin)
-            .clip(CompactShapes.Large)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Large)
-            .padding(vertical = 4.dp),
+            .padding(horizontal = CompactSpacing.PageMargin),
     ) {
         songs.forEachIndexed { index, song ->
             val active = isCurrentRow(song)
@@ -742,16 +756,17 @@ fun AppleMusicTopSongsList(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 70.dp)
+                    .heightIn(min = 68.dp)
+                    .clip(CompactShapes.Medium)
                     .then(
-                        if (active) Modifier.background(AccentRed.copy(alpha = 0.09f)) else Modifier,
+                        if (active) Modifier.background(AccentRed.copy(alpha = 0.12f)) else Modifier,
                     )
                     .pressScale(pressedScale = 0.985f)
                     .longPressMenuClickable(
                         onClick = { onSongClick(index) },
                         onLongClick = { onSongMoreClick(song) },
                     )
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                    .padding(horizontal = 4.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (showRank) {
@@ -830,7 +845,7 @@ fun AppleMusicTopSongsList(
                 }
             }
             if (index < songs.lastIndex) {
-                CompactHairlineDivider(startInset = if (showRank) 108.dp else 78.dp)
+                CompactHairlineDivider(startInset = if (showRank) 100.dp else 70.dp)
             }
         }
     }
@@ -846,8 +861,7 @@ fun CompactPlayPillButton(
     Row(
         modifier = modifier
             .clip(CompactShapes.Pill)
-            .background(AccentRed.copy(alpha = 0.14f))
-            .border(0.75.dp, AccentRed.copy(alpha = 0.34f), CompactShapes.Pill)
+            .background(AccentRed.copy(alpha = 0.16f))
             .pressScale()
             .clickable(onClick = onClick)
             .heightIn(min = 34.dp)
@@ -880,8 +894,7 @@ fun CompactOfflineBanner(
             .fillMaxWidth()
             .padding(horizontal = CompactSpacing.PageMargin)
             .clip(CompactShapes.Medium)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Medium)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.76f))
             .padding(horizontal = CompactSpacing.GutterMd, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
@@ -917,8 +930,7 @@ fun CompactEmptyCard(
             .fillMaxWidth()
             .padding(horizontal = CompactSpacing.PageMargin)
             .clip(CompactShapes.Large)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Large)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
             .padding(horizontal = 20.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
@@ -928,8 +940,7 @@ fun CompactEmptyCard(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(AccentRed.copy(alpha = 0.14f))
-                    .border(0.5.dp, AccentRed.copy(alpha = 0.28f), CircleShape),
+                    .background(AccentRed.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
