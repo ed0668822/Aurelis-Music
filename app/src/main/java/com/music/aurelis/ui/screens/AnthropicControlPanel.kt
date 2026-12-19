@@ -227,7 +227,6 @@ internal fun AnthropicControlPanel(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     ControlHairline()
-                    Aui2TelemetryStatusCard(reduceMotion = reduceMotion)
                     StudioAuditPanel(reduceMotion = reduceMotion, initiallyExpanded = false)
                     StudioResourcePanel(visible = visible && showTechnicalDetails, reduceMotion = reduceMotion)
                     StreamIntelligenceStatusCard(reduceMotion = reduceMotion)
