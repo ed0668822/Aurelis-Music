@@ -428,15 +428,23 @@ class SettingsNavigationInstrumentedTest {
     // Compose's verticalScroll does not expose reliable accessibility scroll
     // actions on every emulator/API combination. Fall back to a real swipe on
     // the tagged content viewport so off-screen controls remain testable.
-    private fun swipeScroll(node: AccessibilityNodeInfo?, forward: Boolean): Boolean {
+    private fun swipeScroll(
+        node: AccessibilityNodeInfo?,
+        forward: Boolean,
+        edgeLane: Boolean = false,
+    ): Boolean {
         if (node == null) return false
         val bounds = Rect()
         node.getBoundsInScreen(bounds)
         if (bounds.width() < 40 || bounds.height() < 120) return false
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val x = bounds.exactCenterX()
-        val fromY = bounds.top + bounds.height() * if (forward) 0.70f else 0.38f
-        val toY = bounds.top + bounds.height() * if (forward) 0.38f else 0.70f
+        // Use a safe edge lane on retries so centered interactive cards/charts
+        // cannot stall vertical drags on slow software-rendered frames.
+        val x = if (edgeLane) bounds.left + bounds.width() * 0.12f else bounds.exactCenterX()
+        // Swipe ~50% of viewport height: fast enough to traverse long Studio pages
+        // (e.g. Activity telemetry + chart cards) while still guaranteeing overlap.
+        val fromY = bounds.top + bounds.height() * if (forward) 0.78f else 0.28f
+        val toY = bounds.top + bounds.height() * if (forward) 0.28f else 0.78f
         val downTime = SystemClock.uptimeMillis()
         fun inject(action: Int, y: Float): Boolean {
             val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0)
@@ -444,20 +452,20 @@ class SettingsNavigationInstrumentedTest {
             return try { automation.injectInputEvent(event, true) } finally { event.recycle() }
         }
         if (!inject(MotionEvent.ACTION_DOWN, fromY)) return false
-        SystemClock.sleep(50L)
-        val steps = 10
+        SystemClock.sleep(35L)
+        val steps = 8
         for (step in 1..steps) {
             val y = fromY + (toY - fromY) * step / steps
             if (!inject(MotionEvent.ACTION_MOVE, y)) {
                 inject(MotionEvent.ACTION_UP, y)
                 return false
             }
-            SystemClock.sleep(25L)
+            SystemClock.sleep(20L)
         }
         // Hold finger stationary >100ms before ACTION_UP so VelocityTracker sees
         // zero release velocity and Compose's verticalScroll settles without fling.
         repeat(2) {
-            SystemClock.sleep(65L)
+            SystemClock.sleep(55L)
             inject(MotionEvent.ACTION_MOVE, toY)
         }
         return inject(MotionEvent.ACTION_UP, toY)
@@ -745,7 +753,7 @@ class SettingsNavigationInstrumentedTest {
         tag: String, label: String, kind: String, match: (AccessibilityNodeInfo?) -> Boolean,
     ) {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val deadline = SystemClock.uptimeMillis() + 30_000L
+        val deadline = SystemClock.uptimeMillis() + 45_000L
         var forward = true
         var unchangedSteps = 0
         var settledInitial = false
@@ -768,9 +776,9 @@ class SettingsNavigationInstrumentedTest {
                     }
                 }
                 val beforeFingerprint = scrollFingerprint(container)
-                // Prefer incremental viewport swipes (~40% height) over full-page
+                // Prefer incremental viewport swipes (~50% height) over full-page
                 // ACTION_SCROLL_FORWARD jumps so rows near page seams are never overshot.
-                val movedByGesture = swipeScroll(container, forward)
+                val movedByGesture = swipeScroll(container, forward, edgeLane = unchangedSteps > 0)
                 SystemClock.sleep(220L)
                 val afterGesture = findTagged(automation.rootInActiveWindow, tag)
                 if (match(afterGesture)) return
