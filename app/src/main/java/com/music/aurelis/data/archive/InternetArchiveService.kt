@@ -206,7 +206,10 @@ object InternetArchiveService {
     suspend fun searchAudio(query: String, limit: Int = 20): List<ArchiveSearchDoc> = withContext(Dispatchers.IO) {
         val cleaned = sanitizeLuceneQuery(query)
         if (cleaned.isEmpty()) return@withContext emptyList()
-        val lucene = "mediatype:(audio) AND (title:(\"$cleaned\") OR creator:(\"$cleaned\") OR \"$cleaned\")"
+        val termClause = cleaned.split(' ')
+            .filter { it.isNotBlank() }
+            .joinToString(" AND ") { "\"$it\"" }
+        val lucene = "mediatype:(audio) AND (title:(\"$cleaned\") OR ($termClause))"
         val url = SEARCH_URL.toHttpUrl().newBuilder()
             .addQueryParameter("q", lucene)
             .addQueryParameter("fl[]", "identifier")
