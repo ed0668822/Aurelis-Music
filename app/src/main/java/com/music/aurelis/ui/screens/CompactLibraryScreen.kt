@@ -131,6 +131,7 @@ import androidx.compose.animation.animateColorAsState
 import com.music.aurelis.ui.components.compactTweenOrSnap
 import com.music.aurelis.ui.components.pressScale
 import com.music.aurelis.ui.components.rememberReducedMotion
+import com.music.aurelis.ui.components.appleGlassCard
 import com.music.aurelis.ui.components.liquidGlassRim
 import com.music.aurelis.ui.theme.AccentRed
 import kotlinx.coroutines.launch
@@ -487,7 +488,6 @@ fun CompactLibraryScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .pullToRefresh(
                 isRefreshing = refreshing,
                 state = pullState,
@@ -1450,8 +1450,7 @@ private fun LibrarySegmentedFilterBar(
             .fillMaxWidth()
             .padding(horizontal = CompactSpacing.PageMargin)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
-            .liquidGlassRim(CircleShape)
+            .appleGlassCard(CircleShape)
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -2220,7 +2219,6 @@ fun CompactLibraryCategoryScreen(
         verticalArrangement = if (isTrackCategory) Arrangement.Top else Arrangement.spacedBy(CompactSpacing.GutterMd),
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .testTag("compact_library_category_${kind.name.lowercase()}"),
     ) {
         when (kind) {

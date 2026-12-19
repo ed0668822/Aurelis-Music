@@ -163,7 +163,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import com.music.aurelis.ui.components.PillSegmentedControl
+import com.music.aurelis.ui.components.appleGlassCard
 import com.music.aurelis.ui.components.isGlassSupported
+import com.music.aurelis.ui.theme.LocalAurelisGlassTokens
 import com.music.aurelis.ui.components.languageDisplayNameRes
 import com.music.aurelis.ui.components.MessageState
 import com.music.aurelis.ui.components.thumbnailBorder
@@ -664,8 +666,7 @@ fun SettingsScreen(
 
     val lightSettingsMotion = glassPerformance || reduceDynamicBlur
     val showIntelligenceNav = section == SettingsCategory.INTELLIGENCE
-    val studioLayout = showIntelligenceNav ||
-        (displayedDestination != null && displayedDestination != IntelligenceSettingsPage.PLAYBACK_AUTOMIX)
+    val studioLayout = displayedDestination != null && displayedDestination != IntelligenceSettingsPage.PLAYBACK_AUTOMIX
     val pageMotionReduced = reduceAnimation || (studioLayout &&
         (!visible || lightSettingsMotion || !android.animation.ValueAnimator.areAnimatorsEnabled()))
     val entrance = remember(section, displayedDestination, pageMotionReduced, lightSettingsMotion) {
@@ -694,17 +695,7 @@ fun SettingsScreen(
             alpha = 0.85f + entrance.value * 0.15f
             translationY = (1f - entrance.value) * 6.dp.toPx()
         } else Modifier,
-        footer = {
-            if (showIntelligenceNav) {
-                val selectedTab = when (displayedDestination) {
-                    IntelligenceSettingsPage.UPCOMING, IntelligenceSettingsPage.MIXES -> IntelligenceSettingsPage.ACTIVITY
-                    else -> displayedDestination
-                }
-                IntelligenceHubNavigation(selectedTab) { next ->
-                    openIntelligencePage(next)
-                }
-            }
-        },
+        footer = {},
         modifier = modifier.graphicsLayer {
             val startAlpha = if (lightSettingsMotion) 0.84f else 0.70f
             alpha = if (studioLayout) 1f else startAlpha + entrance.value * (1f - startAlpha)
@@ -751,15 +742,18 @@ fun SettingsScreen(
         }
         if (displayedDestination != null) return@SettingsPageLayout
         if (showIntelligenceNav) {
-            IntelligenceOverview(
+            AnthropicControlPanel(
                 enabled = intelligenceEnabled,
-                storageError = aiDiagnostics.storageError,
-                reduceMotion = pageMotionReduced,
+                autoplayEnabled = autoplayEnabled,
+                mixingEnabled = smartFade,
+                automixPerformanceLabel = automixPerformance.localizedLabel(),
+                clearing = clearingIntelligence,
+                canClear = learned.tracks.isNotEmpty() || aiDiagnostics.storageError ||
+                    aiDiagnostics.homeRuns > 0 || aiDiagnostics.autoplayRuns > 0,
                 visible = visible,
-                onOpenActivity = { filter ->
-                    ActivityFilterState.pending = filter
-                    openIntelligencePage(IntelligenceSettingsPage.ACTIVITY)
-                },
+                reduceMotion = pageMotionReduced,
+                onOpenAutomixPerformance = { onOpenChoice(SettingsChoiceKind.AUTOMIX_PERFORMANCE) },
+                onClear = { confirmClearIntelligence = true },
             )
             return@SettingsPageLayout
         }
@@ -3249,11 +3243,17 @@ internal fun SettingsGroup(
         Spacer(Modifier.height(if (studio) minOf(topSpacing, 12.dp) else topSpacing))
     }
     val sheetStyle = LocalSettingsSheetStyle.current
-    val color = MaterialTheme.colorScheme.surfaceVariant
     val cardShape = if (studio) RoundedCornerShape(12.dp) else if (sheetStyle) SettingsCardShape else GroupShape
-    val surface = Modifier.clip(cardShape).background(color).then(
-        if (studio) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, cardShape) else Modifier,
-    )
+    val surface = if (studio) {
+        Modifier
+            .clip(cardShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, cardShape)
+    } else {
+        Modifier
+            .clip(cardShape)
+            .appleGlassCard(cardShape)
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -3279,10 +3279,11 @@ internal fun SettingsGroup(
 @Composable
 internal fun RowDivider() {
     val sheetStyle = LocalSettingsSheetStyle.current
+    val glassTokens = LocalAurelisGlassTokens.current
     HorizontalDivider(
         modifier = Modifier.padding(start = TEXT_INSET, end = if (sheetStyle) 16.dp else 0.dp),
-        thickness = if (sheetStyle) 1.dp else 0.5.dp,
-        color = MaterialTheme.colorScheme.outline,
+        thickness = 0.5.dp,
+        color = glassTokens.specularBorderSubtle,
     )
 }
 

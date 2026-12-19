@@ -11,6 +11,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
@@ -39,6 +40,54 @@ val AurelisWarningAmber = AurelisPalette.WarningDark
 
 /** Exposes whether the true pitch-black AMOLED theme is currently active. */
 val LocalAmoledTheme = staticCompositionLocalOf { false }
+
+/**
+ * Adaptive Apple Liquid Glass surface tokens calibrated for all three themes
+ * (Dark, AMOLED pitch-black, and Light), modeled on AudioOutputSheet's translucent
+ * cards, circular icon wells, and hairline specular rims.
+ */
+@Immutable
+data class AurelisGlassTokens(
+    val cardFill: Color,
+    val cardFillElevated: Color,
+    val chipFill: Color,
+    val iconWellFill: Color,
+    val specularBorder: Color,
+    val specularBorderSubtle: Color,
+    val ambientGlowAlpha: Float,
+)
+
+private val DarkGlassTokens = AurelisGlassTokens(
+    cardFill = Color.White.copy(alpha = 0.06f),
+    cardFillElevated = Color.White.copy(alpha = 0.10f),
+    chipFill = Color.White.copy(alpha = 0.08f),
+    iconWellFill = Color.White.copy(alpha = 0.09f),
+    specularBorder = Color.White.copy(alpha = 0.13f),
+    specularBorderSubtle = Color.White.copy(alpha = 0.08f),
+    ambientGlowAlpha = 0.11f,
+)
+
+private val AmoledGlassTokens = AurelisGlassTokens(
+    cardFill = Color.White.copy(alpha = 0.045f),
+    cardFillElevated = Color.White.copy(alpha = 0.085f),
+    chipFill = Color.White.copy(alpha = 0.065f),
+    iconWellFill = Color.White.copy(alpha = 0.08f),
+    specularBorder = Color.White.copy(alpha = 0.11f),
+    specularBorderSubtle = Color.White.copy(alpha = 0.065f),
+    ambientGlowAlpha = 0.065f,
+)
+
+private val LightGlassTokens = AurelisGlassTokens(
+    cardFill = Color.Black.copy(alpha = 0.04f),
+    cardFillElevated = Color.White.copy(alpha = 0.82f),
+    chipFill = Color.Black.copy(alpha = 0.055f),
+    iconWellFill = Color.Black.copy(alpha = 0.06f),
+    specularBorder = Color.Black.copy(alpha = 0.08f),
+    specularBorderSubtle = Color.Black.copy(alpha = 0.05f),
+    ambientGlowAlpha = 0.08f,
+)
+
+val LocalAurelisGlassTokens = staticCompositionLocalOf { DarkGlassTokens }
 
 private val DarkColors = darkColorScheme(
     primary = Color.White,
@@ -300,9 +349,15 @@ fun AurelisTheme(
             AppFont.LEGACY -> LegacyTypography
         },
     ) {
+        val glassTokens = when {
+            amoled -> AmoledGlassTokens
+            darkTheme -> DarkGlassTokens
+            else -> LightGlassTokens
+        }
         CompositionLocalProvider(
             LocalContentColor provides MaterialTheme.colorScheme.onBackground,
             LocalAmoledTheme provides amoled,
+            LocalAurelisGlassTokens provides glassTokens,
             content = content,
         )
     }

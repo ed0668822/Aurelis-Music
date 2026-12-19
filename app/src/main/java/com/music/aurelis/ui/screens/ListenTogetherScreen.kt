@@ -100,6 +100,7 @@ import com.music.aurelis.data.listentogether.PartyMember
 import com.music.aurelis.data.listentogether.PartyTrack
 import com.music.aurelis.data.listentogether.partyUpcomingAfter
 import com.music.aurelis.playback.rememberMediaController
+import com.music.aurelis.ui.components.appleGlassCard
 import com.music.aurelis.ui.theme.AccentRed
 import com.music.aurelis.ui.theme.AurelisSuccessGreen
 import com.music.aurelis.ui.theme.AurelisWarningAmber
@@ -699,8 +700,7 @@ private fun InAParty(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(18.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))
+                .appleGlassCard(RoundedCornerShape(18.dp), elevated = true)
                 .clickable(onClick = onOpenMembers)
                 .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,

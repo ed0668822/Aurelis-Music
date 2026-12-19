@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import com.music.aurelis.ui.components.CompactSpacing
+import com.music.aurelis.ui.components.appleGlassCard
 import com.music.aurelis.ui.components.pressScale
 import com.music.aurelis.ui.theme.AccentRed
 import androidx.compose.foundation.layout.PaddingValues
@@ -131,8 +132,7 @@ fun HistoryScreen(
                                     .size(40.dp)
                                     .pressScale()
                                     .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surface)
-                                    .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                                    .appleGlassCard(CircleShape)
                                     .clickable { asGrid = !asGrid },
                                 contentAlignment = Alignment.Center,
                             ) {

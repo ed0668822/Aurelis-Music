@@ -27,6 +27,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.CubicBezierEasing
@@ -141,6 +142,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -418,6 +420,7 @@ import com.music.aurelis.ui.replay.ReplayStories
 import com.music.aurelis.ui.replay.ReplayStoryPage
 import com.music.aurelis.ui.replay.rememberReplayState
 import com.music.aurelis.ui.theme.AurelisTheme
+import com.music.aurelis.ui.theme.LocalAurelisGlassTokens
 import com.music.aurelis.ui.theme.rememberArtworkPalette
 import com.music.aurelis.data.canvas.AppleArtistArtRepository
 import com.music.aurelis.data.canvas.keyColors
@@ -3117,18 +3120,48 @@ private fun AurelisApp(
         if (!navigator.pop() && !viewModel.closeMoodGenre()) selectedTab = TAB_HOME
     }
 
-    // Keep Home's neutral background without changing the palette on other pages.
-    val showingHome = route == null && detail == null && selectedTab == TAB_HOME
-    val pageBackground = if (showingHome) {
-        if (darkTheme) Color.Black else Color.White
-    } else {
-        MaterialTheme.colorScheme.background
-    }
+    // Unified persistent root canvas across all 3 themes (Dark, AMOLED, Light)
+    // with an ultra-subtle ambient artwork glow derived from the active track so
+    // switching between Home, Explore, Library, Search, or the player never flashes.
+    val pageBackground by animateColorAsState(
+        targetValue = MaterialTheme.colorScheme.background,
+        animationSpec = tween(260, easing = CubicBezierEasing(0.22f, 0.85f, 0.25f, 1f)),
+        label = "rootCanvasFloor",
+    )
+    val glassTokens = LocalAurelisGlassTokens.current
+    val ambientTrackPalette = rememberArtworkPalette(
+        imageUrl = player.song?.thumbnailUrl,
+        dark = darkTheme,
+    )
+    val ambientGlowColor by animateColorAsState(
+        targetValue = if (player.song != null) {
+            ambientTrackPalette.accent.copy(alpha = glassTokens.ambientGlowAlpha)
+        } else {
+            Color.Transparent
+        },
+        animationSpec = tween(520, easing = CubicBezierEasing(0.22f, 0.85f, 0.25f, 1f)),
+        label = "rootAmbientGlow",
+    )
 
     Box(
         Modifier
             .fillMaxSize()
             .background(pageBackground)
+            .drawBehind {
+                if (ambientGlowColor.alpha > 0.001f) {
+                    drawRect(
+                        brush = Brush.radialGradient(
+                            colors = listOf(
+                                ambientGlowColor,
+                                ambientGlowColor.copy(alpha = ambientGlowColor.alpha * 0.35f),
+                                Color.Transparent,
+                            ),
+                            center = Offset(size.width * 0.5f, size.height * 0.08f),
+                            radius = size.maxDimension * 0.62f,
+                        ),
+                    )
+                }
+            }
             // Nothing of the page under a portrait player that is fully up:
             // that player is its own window, opaque from edge to edge, and
             // this one drawing on behind it — the page, the glass bar and the
@@ -3208,13 +3241,10 @@ private fun AurelisApp(
                             reducePlayerMotion || libraryShowAllSwap ->
                                 EnterTransition.None togetherWith ExitTransition.None
                             initial is AppDestination.Tab && target is AppDestination.Tab -> {
-                                val direction = if (target.index > initial.index) tabDirection else -tabDirection
-                                // A short directional handoff keeps the artwork at its natural size.
-                                val enter = slideInHorizontally(tween(285, easing = ease)) { direction * it / 9 } +
-                                    fadeIn(tween(230, easing = ease))
-                                val exit = slideOutHorizontally(tween(195, easing = ease)) { -direction * it / 14 } +
-                                    fadeOut(tween(165))
-                                enter togetherWith exit
+                                // Smooth iOS-style crossfade over the persistent root canvas so tab
+                                // switches feel seamless with zero opaque background slide clash.
+                                fadeIn(tween(220, easing = ease)) togetherWith
+                                    fadeOut(tween(180, easing = ease))
                             }
                             from == null && to == AppRoute.Settings ->
                                 (slideInVertically(tween(500, easing = ease)) { it } +
@@ -3261,8 +3291,8 @@ private fun AurelisApp(
                                 Modifier
                             },
                         )
-                        // Also record the Home color in the layer the glass samples.
-                        .then(if (showingHome) Modifier.background(pageBackground) else Modifier),
+                        // Pages inherit the persistent root canvas and ambient glow without
+                        // painting a competing per-tab opaque background.
                     label = "content",
                 ) { destination ->
                     // Every branch below reads `destination` rather than the

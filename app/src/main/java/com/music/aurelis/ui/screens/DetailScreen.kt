@@ -23,6 +23,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import com.music.aurelis.ui.components.liquidGlassRim
+import com.music.aurelis.ui.theme.LocalAurelisGlassTokens
 import com.music.aurelis.ui.components.continuous
 import com.music.aurelis.ui.components.FadingText
 import com.music.aurelis.ui.components.longPressMenuClickable
@@ -1231,6 +1232,7 @@ private fun DetailSearchField(
         }
     }
 
+    val glassTokens = LocalAurelisGlassTokens.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1238,7 +1240,8 @@ private fun DetailSearchField(
             .padding(bottom = 10.dp)
             .height(48.dp)
             .clip(PILL_SHAPE)
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
+            .background(if (isFocused) glassTokens.cardFillElevated else glassTokens.cardFill)
+            .liquidGlassRim(PILL_SHAPE)
             .border(if (isFocused) 1.dp else 0.75.dp, searchBorderColor, PILL_SHAPE)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,

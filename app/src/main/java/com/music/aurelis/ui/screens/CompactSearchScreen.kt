@@ -107,6 +107,7 @@ import com.music.aurelis.ui.components.compactTweenOrSnap
 import com.music.aurelis.ui.components.pressScale
 import com.music.aurelis.ui.components.rememberReducedMotion
 import com.music.aurelis.ui.components.liquidGlassRim
+import com.music.aurelis.ui.theme.LocalAurelisGlassTokens
 import com.music.aurelis.ui.theme.AccentRed
 import androidx.compose.foundation.interaction.MutableInteractionSource
 
@@ -282,12 +283,12 @@ fun CompactSearchScreen(
         SearchSource.ADDONS -> stringResource(R.string.compact_search_addons)
     }
 
+    val glassTokens = LocalAurelisGlassTokens.current
     LazyColumn(
         state = listState,
         contentPadding = contentPadding,
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .testTag("compact_search_list"),
     ) {
         // Header + Searchbar + Segmented Source Control
@@ -306,7 +307,7 @@ fun CompactSearchScreen(
                     label = "searchBorderColor",
                 )
                 val searchBg by animateColorAsState(
-                    targetValue = MaterialTheme.colorScheme.surface.copy(alpha = if (searchFocused) 0.86f else 0.72f),
+                    targetValue = if (searchFocused) glassTokens.cardFillElevated else glassTokens.cardFill,
                     animationSpec = compactTweenOrSnap(180, reducedMotion),
                     label = "searchBgColor",
                 )
@@ -318,12 +319,10 @@ fun CompactSearchScreen(
                         .clip(CompactShapes.Large)
                         .background(searchBg)
                         .liquidGlassRim(CompactShapes.Large)
-                        .then(
-                            if (searchFocused) {
-                                Modifier.border(1.25.dp, borderColor, CompactShapes.Large)
-                            } else {
-                                Modifier
-                            },
+                        .border(
+                            width = if (searchFocused) 1.25.dp else 0.75.dp,
+                            color = if (searchFocused) borderColor else glassTokens.specularBorderSubtle,
+                            shape = CompactShapes.Large,
                         )
                         .padding(horizontal = CompactSpacing.GutterMd, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
