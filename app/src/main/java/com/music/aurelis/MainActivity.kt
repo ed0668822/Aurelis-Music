@@ -2240,6 +2240,25 @@ private fun AurelisApp(
                     )
                 }
             }
+            is LinkRequest.Playlist -> {
+                // A shared collection is an instruction to hear its running
+                // order, not merely to open its detail page. allSongs follows
+                // YouTube continuations and keeps the returned order intact.
+                val songs = YtMusicRepository.allSongs(request.browseId).getOrNull().orEmpty()
+                if (songs.isEmpty()) {
+                    Toast.makeText(
+                        context,
+                        uiResources.getString(R.string.couldnt_open_link),
+                        Toast.LENGTH_SHORT,
+                    ).show()
+                } else {
+                    playFrom(
+                        songs,
+                        0,
+                        QueueSource(sharedLinkLabel, PlaybackSourceType.SHARED_LINK, request.browseId),
+                    )
+                }
+            }
             is LinkRequest.Page -> {
                 dismissPlayer()
                 // Titled by the page itself once it lands — a link carries a
