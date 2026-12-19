@@ -142,8 +142,18 @@ object MusicLink {
             "shorts", "embed", "v" -> segments.getOrNull(1)?.let(::track)
             // `channel/UC…` is an artist; `browse/MPREb…` is a release. Both
             // are browse ids already, so neither needs rewriting.
-            "channel", "browse" -> segments.getOrNull(1)?.takeIf { it.isNotBlank() }
+            "channel" -> segments.getOrNull(1)?.takeIf { it.isNotBlank() }
                 ?.let(LinkRequest::Page)
+            "browse" -> segments.getOrNull(1)?.takeIf { it.isNotBlank() }?.let { browseId ->
+                // YouTube Music shares album browse ids directly (MPREb…),
+                // while playlist browse ids use VL…. Both represent a
+                // collection with a playable running order.
+                if (browseId.startsWith("MPREb") || browseId.startsWith("VL")) {
+                    LinkRequest.Playlist(browseId)
+                } else {
+                    LinkRequest.Page(browseId)
+                }
+            }
             "search" -> uri.getQueryParameter("q")?.trim()?.takeIf { it.isNotEmpty() }
                 ?.let { LinkRequest.Search(it, play = false) }
             // A link to nothing in particular — music.youtube.com itself, an
