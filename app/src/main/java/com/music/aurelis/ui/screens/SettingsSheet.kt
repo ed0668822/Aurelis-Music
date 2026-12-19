@@ -163,9 +163,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import com.music.aurelis.ui.components.PillSegmentedControl
-import com.music.aurelis.ui.components.appleGlassCard
 import com.music.aurelis.ui.components.isGlassSupported
-import com.music.aurelis.ui.theme.LocalAurelisGlassTokens
 import com.music.aurelis.ui.components.languageDisplayNameRes
 import com.music.aurelis.ui.components.MessageState
 import com.music.aurelis.ui.components.thumbnailBorder
@@ -3244,16 +3242,12 @@ internal fun SettingsGroup(
     }
     val sheetStyle = LocalSettingsSheetStyle.current
     val cardShape = if (studio) RoundedCornerShape(12.dp) else if (sheetStyle) SettingsCardShape else GroupShape
-    val surface = if (studio) {
-        Modifier
-            .clip(cardShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, cardShape)
-    } else {
-        Modifier
-            .clip(cardShape)
-            .appleGlassCard(cardShape)
-    }
+    val surface = Modifier
+        .clip(cardShape)
+        .background(MaterialTheme.colorScheme.surfaceVariant)
+        .then(
+            if (studio) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, cardShape) else Modifier,
+        )
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -3279,11 +3273,10 @@ internal fun SettingsGroup(
 @Composable
 internal fun RowDivider() {
     val sheetStyle = LocalSettingsSheetStyle.current
-    val glassTokens = LocalAurelisGlassTokens.current
     HorizontalDivider(
         modifier = Modifier.padding(start = TEXT_INSET, end = if (sheetStyle) 16.dp else 0.dp),
-        thickness = 0.5.dp,
-        color = glassTokens.specularBorderSubtle,
+        thickness = if (sheetStyle) 1.dp else 0.5.dp,
+        color = MaterialTheme.colorScheme.outline,
     )
 }
 
