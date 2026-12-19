@@ -4,7 +4,6 @@ package com.music.aurelis.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -294,8 +293,8 @@ fun CompactExploreScreen(
                         val selected = chip == activeFilter
                         val reducedMotion = rememberReducedMotion()
                         val chipBg by animateColorAsState(
-                            targetValue = if (selected) AccentRed else MaterialTheme.colorScheme.surface,
-                            animationSpec = compactTweenOrSnap(180, reducedMotion),
+                            targetValue = if (selected) AccentRed else MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                            animationSpec = compactTweenOrSnap(200, reducedMotion),
                             label = "exploreChipBg",
                         )
                         val chipFg by animateColorAsState(
@@ -308,17 +307,6 @@ fun CompactExploreScreen(
                                 .pressScale()
                                 .clip(CompactShapes.Pill)
                                 .background(chipBg)
-                                .then(
-                                    if (!selected) {
-                                        Modifier.border(
-                                            0.5.dp,
-                                            MaterialTheme.colorScheme.outlineVariant,
-                                            CompactShapes.Pill,
-                                        )
-                                    } else {
-                                        Modifier
-                                    },
-                                )
                                 .clickable { activeFilter = chip }
                                 .heightIn(min = 36.dp)
                                 .padding(horizontal = 14.dp, vertical = 8.dp)
@@ -367,7 +355,6 @@ fun CompactExploreScreen(
                                         listOf(Color(0xFF5E142A), Color(0xFF141417)),
                                     ),
                                 )
-                                .border(0.75.dp, Color.White.copy(alpha = 0.14f), shape)
                                 .pressScale(pressedScale = 0.985f)
                                 .combinedClickable(
                                     onClick = { onItemClick(featuredItem, newReleasesLabel) },
@@ -672,7 +659,6 @@ fun CompactCategoryTile(
             .aspectRatio(16f / 10f)
             .clip(shape)
             .background(Brush.linearGradient(fallbackColors))
-            .border(0.75.dp, Color.White.copy(alpha = 0.14f), shape)
             .pressScale()
             .clickable(onClick = onClick),
     ) {
