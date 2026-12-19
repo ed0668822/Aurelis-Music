@@ -15,7 +15,10 @@ sealed interface LinkRequest {
     /** A song, by video id — `watch?v=`, a `youtu.be` short link, a Short. */
     data class Track(val videoId: String) : LinkRequest
 
-    /** An album, playlist or artist page, by browse id. */
+    /** An album or playlist shared as a collection to play in its own order. */
+    data class Playlist(val browseId: String) : LinkRequest
+
+    /** An album or artist page, by browse id. */
     data class Page(val browseId: String) : LinkRequest
 
     /**
@@ -160,9 +163,9 @@ object MusicLink {
      * `OLAK5uy_…` share id included, which is the shape a "share this album"
      * link out of YT Music actually has.
      */
-    private fun playlist(listId: String): LinkRequest.Page? {
+    private fun playlist(listId: String): LinkRequest.Playlist? {
         if (listId.isEmpty()) return null
-        return LinkRequest.Page(if (listId.startsWith("VL")) listId else "VL$listId")
+        return LinkRequest.Playlist(if (listId.startsWith("VL")) listId else "VL$listId")
     }
 
     /**
@@ -172,7 +175,7 @@ object MusicLink {
      * and a newline before it, other apps wrap it in a sentence.
      */
     private fun firstUrl(text: String): String? =
-        URL_IN_TEXT.find(text)?.value
+        URL_IN_TEXT.find(text)?.value?.trimEnd('.', ',', ';', ':', ')', ']', '}')
 
     private val URL_IN_TEXT = Regex("""https?://\S+""")
 }
