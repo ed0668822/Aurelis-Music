@@ -97,7 +97,9 @@ import com.music.aurelis.intelligence.unified.Aui2SurfaceCoordinator
 import com.music.aurelis.ui.components.AppleMusicTopSongsList
 import com.music.aurelis.ui.components.CompactEmptyCard
 import com.music.aurelis.ui.components.CompactHeroPortraitCard
+import com.music.aurelis.ui.components.appleGlassCard
 import com.music.aurelis.ui.components.liquidGlassRim
+import com.music.aurelis.ui.theme.LocalAurelisGlassTokens
 import com.music.aurelis.ui.components.pressScale
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -465,7 +467,7 @@ fun CompactHomeScreen(
                     subtitle = replaySubtitle,
                     artworkUrl = replayArt,
                     badge = replayBadge,
-                    fallbackColors = listOf(Color(0xFF8E142D), Color(0xFF1F0A12)),
+                    fallbackColors = listOf(Color(0xFF232634), Color(0xFF121319)),
                     onClick = onOpenReplay,
                 ),
             )
@@ -480,7 +482,7 @@ fun CompactHomeScreen(
                         subtitle = updatedTodayLabel,
                         artworkUrl = mixSongs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
                         badge = "AI",
-                        fallbackColors = listOf(Color(0xFF6B142C), Color(0xFF141117)),
+                        fallbackColors = listOf(Color(0xFF202533), Color(0xFF111318)),
                         onClick = { onPlayIntelligenceMix(mixSongs, intelligenceMixTitle) },
                     ),
                 )
@@ -492,7 +494,7 @@ fun CompactHomeScreen(
                         subtitle = updatedTodayLabel,
                         artworkUrl = quickPickSongs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
                         badge = null,
-                        fallbackColors = listOf(Color(0xFF5A1628), Color(0xFF141417)),
+                        fallbackColors = listOf(Color(0xFF22242C), Color(0xFF121317)),
                         onClick = { onPlayIntelligenceMix(quickPickSongs, quickPicksLabel) },
                     ),
                 )
@@ -506,7 +508,7 @@ fun CompactHomeScreen(
                         title = item.title,
                         subtitle = item.subtitle.ifBlank { sourceShelf.ifBlank { updatedTodayLabel } },
                         artworkUrl = item.thumbnailUrl,
-                        fallbackColors = listOf(Color(0xFF471828), Color(0xFF141417)),
+                        fallbackColors = listOf(Color(0xFF1F232E), Color(0xFF121317)),
                         onClick = { onItemClick(item, sourceShelf.ifBlank { item.title }) },
                     ),
                 )
@@ -520,7 +522,7 @@ fun CompactHomeScreen(
                         title = favoritesLabel,
                         subtitle = updatedTodayLabel,
                         artworkUrl = favorites.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
-                        fallbackColors = listOf(Color(0xFF7A1732), Color(0xFF161318)),
+                        fallbackColors = listOf(Color(0xFF282230), Color(0xFF131218)),
                         onClick = { onPlayFavorites(favorites, favoritesLabel) },
                     ),
                 )
@@ -706,11 +708,11 @@ fun CompactHomeScreen(
         effectiveLayout.arrange(naturalSections)
     }
 
+    val glassTokens = LocalAurelisGlassTokens.current
     ProvideSharedShimmerClock {
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .pullToRefresh(
                 isRefreshing = refreshing,
                 state = pullState,
@@ -739,7 +741,7 @@ fun CompactHomeScreen(
                                     modifier = Modifier
                                         .size(36.dp)
                                         .clip(CompactShapes.Pill)
-                                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
+                                        .appleGlassCard(CompactShapes.Pill)
                                         .pressScale()
                                         .clickable(onClick = onFestiveLogoClick),
                                     contentAlignment = Alignment.Center,
@@ -756,7 +758,7 @@ fun CompactHomeScreen(
                                 modifier = Modifier
                                     .size(36.dp)
                                     .clip(CompactShapes.Pill)
-                                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
+                                    .appleGlassCard(CompactShapes.Pill)
                                     .pressScale()
                                     .clickable { onCustomizeLayout(naturalSections) },
                                 contentAlignment = Alignment.Center,
@@ -788,7 +790,7 @@ fun CompactHomeScreen(
                                 targetValue = if (selected) {
                                     AccentRed
                                 } else {
-                                    MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
+                                    glassTokens.chipFill
                                 },
                                 animationSpec = compactTweenOrSnap(220, reducedMotion),
                                 label = "homeMoodChipBg",
@@ -807,6 +809,7 @@ fun CompactHomeScreen(
                                     .pressScale()
                                     .clip(CompactShapes.Pill)
                                     .background(chipBg)
+                                    .then(if (!selected) Modifier.liquidGlassRim(CompactShapes.Pill) else Modifier)
                                     .clickable { onChipClick(if (selected) null else chip) }
                                     .padding(horizontal = 14.dp, vertical = 8.dp),
                                 contentAlignment = Alignment.Center,
@@ -1263,20 +1266,18 @@ private fun CompactMoodLiquidHero(
         ).value
     }
 
-    val baseSurface = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
-
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = CompactSpacing.PageMargin)
             .clip(moodShape)
-            .background(baseSurface)
+            .appleGlassCard(moodShape, elevated = true)
             .drawBehind {
                 drawRect(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            primaryGlow.copy(alpha = 0.36f),
-                            secondaryGlow.copy(alpha = 0.16f),
+                            primaryGlow.copy(alpha = 0.20f),
+                            secondaryGlow.copy(alpha = 0.08f),
                             Color.Transparent,
                         ),
                         center = Offset(size.width * 0.18f, size.height * 0.15f),
@@ -1286,7 +1287,7 @@ private fun CompactMoodLiquidHero(
                 drawRect(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            secondaryGlow.copy(alpha = 0.22f),
+                            secondaryGlow.copy(alpha = 0.12f),
                             Color.Transparent,
                         ),
                         center = Offset(size.width * 0.88f, size.height * 0.92f),
@@ -1368,6 +1369,6 @@ private fun resolveMoodAuroraColors(moodTitle: String): Pair<Color, Color> {
             Color(0xFFBE185D) to Color(0xFF7A1026)
         "focus" in normalized || "concentr" in normalized || "study" in normalized ->
             Color(0xFF0E7490) to Color(0xFF1D4ED8)
-        else -> AccentRed to Color(0xFF7A1026)
+        else -> Color(0xFF334155) to Color(0xFF1E293B)
     }
 }

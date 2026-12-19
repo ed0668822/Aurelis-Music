@@ -88,7 +88,9 @@ import androidx.compose.animation.animateColorAsState
 import com.music.aurelis.ui.components.compactTweenOrSnap
 import com.music.aurelis.ui.components.pressScale
 import com.music.aurelis.ui.components.rememberReducedMotion
+import com.music.aurelis.ui.components.liquidGlassRim
 import com.music.aurelis.ui.theme.AccentRed
+import com.music.aurelis.ui.theme.LocalAurelisGlassTokens
 
 private enum class ExploreFilterChip(val labelRes: Int) {
     ALL(R.string.compact_explore_filter_all),
@@ -254,10 +256,10 @@ fun CompactExploreScreen(
     val topSongsLabel = stringResource(R.string.compact_explore_top_songs)
     val newReleasesLabel = stringResource(R.string.compact_explore_new_releases)
 
+    val glassTokens = LocalAurelisGlassTokens.current
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
             .pullToRefresh(
                 isRefreshing = refreshing,
                 state = pullState,
@@ -293,7 +295,7 @@ fun CompactExploreScreen(
                         val selected = chip == activeFilter
                         val reducedMotion = rememberReducedMotion()
                         val chipBg by animateColorAsState(
-                            targetValue = if (selected) AccentRed else MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                            targetValue = if (selected) AccentRed else glassTokens.chipFill,
                             animationSpec = compactTweenOrSnap(200, reducedMotion),
                             label = "exploreChipBg",
                         )
@@ -307,6 +309,7 @@ fun CompactExploreScreen(
                                 .pressScale()
                                 .clip(CompactShapes.Pill)
                                 .background(chipBg)
+                                .then(if (!selected) Modifier.liquidGlassRim(CompactShapes.Pill) else Modifier)
                                 .clickable { activeFilter = chip }
                                 .heightIn(min = 36.dp)
                                 .padding(horizontal = 14.dp, vertical = 8.dp)
@@ -352,9 +355,10 @@ fun CompactExploreScreen(
                                 .clip(shape)
                                 .background(
                                     Brush.linearGradient(
-                                        listOf(Color(0xFF5E142A), Color(0xFF141417)),
+                                        listOf(Color(0xFF222634), Color(0xFF121318)),
                                     ),
                                 )
+                                .liquidGlassRim(shape)
                                 .pressScale(pressedScale = 0.985f)
                                 .combinedClickable(
                                     onClick = { onItemClick(featuredItem, newReleasesLabel) },
@@ -381,7 +385,7 @@ fun CompactExploreScreen(
                                         Brush.verticalGradient(
                                             0.0f to Color.Black.copy(alpha = 0.08f),
                                             0.40f to Color.Black.copy(alpha = 0.24f),
-                                            0.72f to Color(0xFF280C16).copy(alpha = 0.62f),
+                                            0.72f to Color(0xFF101218).copy(alpha = 0.64f),
                                             1.0f to Color.Black.copy(alpha = 0.92f),
                                         ),
                                     ),
