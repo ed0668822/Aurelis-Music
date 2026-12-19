@@ -329,22 +329,15 @@ object SourceResolver {
             val active = SourceRegistry.activeForPlayback()
             val youtube = active.firstOrNull { it.kind == SourceKind.YOUTUBE } ?: return null
             val request = requestForNow()
-            // Fan out to enabled on-demand playback sources, ranked by Aurelis
-            // Unified Intelligence. On the latency-critical initial start when
-            // Lossless is requested, skip slow non-lossless scrapers (such as
-            // SoundCloud/Bandcamp) when faster or lossless-capable sources exist,
-            // reducing socket contention with YouTube's own stream resolution.
+            // Fan out to all enabled on-demand playback sources, ranked by
+            // Aurelis Unified Intelligence. Never filter out lossy providers
+            // when Lossless is requested: isBetter() always ranks Dolby Atmos
+            // (when available) -> Hi-Res -> Lossless -> highest bitrate down,
+            // while still allowing any provider to serve the best available copy.
             val preferLossless = request is StreamRequest.Lossless
             val maxKbps = (request as? StreamRequest.Capped)?.maxKbps
-            val allCandidates = active
+            val candidates = active
                 .filter { it.configId != youtube.configId && it.kind.supportsTrackMatching }
-            val narrowedCandidates = if (preferLossless) {
-                allCandidates.filter { it.kind.canServeLossless || it.kind.worthPrefetching }
-                    .ifEmpty { allCandidates }
-            } else {
-                allCandidates
-            }
-            val candidates = narrowedCandidates
                 .sortedByDescending {
                     AurelisUnifiedIntelligence.effectiveSourceScore(
                         routeKey = "source_" + it.kind.name.lowercase(),
@@ -609,15 +602,10 @@ object SourceResolver {
         val request = requestForNow()
         val active = SourceRegistry.activeForPlayback()
         val youtube = active.firstOrNull { it.kind == SourceKind.YOUTUBE } ?: return null
-        val losslessOnly = request is StreamRequest.Lossless &&
-            playing != null &&
-            playing.isLossless != true &&
-            (playing.kbps ?: 0) >= 256
         val candidates = rankedAbove(youtube.configId, active)
             .filter {
                 it.configId != servedBy &&
-                    it.kind.supportsTrackMatching &&
-                    (!losslessOnly || it.kind.canServeLossless)
+                    it.kind.supportsTrackMatching
             }
         if (candidates.isEmpty()) return null
         val (source, chosen) = bestAcross(
