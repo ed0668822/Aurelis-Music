@@ -184,14 +184,14 @@ class SettingsNavigationInstrumentedTest {
                     clickSwitchScrolling(context.getString(label), !before)
                     awaitSwitchValue(context.getString(label), before, current)
                 }
-                roundTrip(R.string.studio_panel_home) { AppSettings.intelligenceHome.value }
-                roundTrip(R.string.studio_panel_library) { AppSettings.intelligenceLibrary.value }
-                roundTrip(R.string.studio_panel_online) { AppSettings.intelligenceOnlineDiscovery.value }
+                roundTrip(R.string.smart_mix_title) { AppSettings.smartFadeEnabled.value }
                 assertEquals(oldAutoplay, AppSettings.autoplay.value)
                 if (oldAutoplay) {
                     roundTrip(R.string.studio_panel_queue_tastes) { AppSettings.intelligenceAutoplay.value }
                 }
-                roundTrip(R.string.smart_mix_title) { AppSettings.smartFadeEnabled.value }
+                roundTrip(R.string.studio_panel_home) { AppSettings.intelligenceHome.value }
+                roundTrip(R.string.studio_panel_library) { AppSettings.intelligenceLibrary.value }
+                roundTrip(R.string.studio_panel_online) { AppSettings.intelligenceOnlineDiscovery.value }
                 scenario.recreate()
                 awaitHeading(overview)
                 assertTrue(AppSettings.intelligenceEnabled.value)
@@ -385,6 +385,7 @@ class SettingsNavigationInstrumentedTest {
         node: AccessibilityNodeInfo?,
         forward: Boolean,
         edgeLane: Boolean = false,
+        fraction: Float = 0.38f,
     ): Boolean {
         if (node == null) return false
         val bounds = Rect()
@@ -394,10 +395,13 @@ class SettingsNavigationInstrumentedTest {
         // Use a safe edge lane on retries so centered interactive cards/charts
         // cannot stall vertical drags on slow software-rendered frames.
         val x = if (edgeLane) bounds.left + bounds.width() * 0.12f else bounds.exactCenterX()
-        // Swipe ~50% of viewport height: fast enough to traverse long Studio pages
-        // (e.g. Activity telemetry + chart cards) while still guaranteeing overlap.
-        val fromY = bounds.top + bounds.height() * if (forward) 0.78f else 0.28f
-        val toY = bounds.top + bounds.height() * if (forward) 0.28f else 0.78f
+        // Center the swipe inside the viewport with generous overlap so rows near
+        // the top/bottom seam (e.g. when maxScroll <= 50% viewport) are never ping-ponged past.
+        val span = fraction.coerceIn(0.18f, 0.50f)
+        val topY = bounds.top + bounds.height() * (0.5f - span / 2f)
+        val bottomY = bounds.top + bounds.height() * (0.5f + span / 2f)
+        val fromY = if (forward) bottomY else topY
+        val toY = if (forward) topY else bottomY
         val downTime = SystemClock.uptimeMillis()
         fun inject(action: Int, y: Float): Boolean {
             val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0)
@@ -721,17 +725,20 @@ class SettingsNavigationInstrumentedTest {
                     if (match(findTagged(automation.rootInActiveWindow, tag))) return
                 }
                 // If the target is already in the Compose accessibility tree near an edge,
-                // steer directly toward it instead of oscillating past the page boundary.
-                directionTowardTarget(container, label)?.let { desired ->
-                    if (desired != forward) {
-                        forward = desired
-                        unchangedSteps = 0
-                    }
+                // steer directly toward it with a small nudge so we never overshoot to the opposite edge.
+                val desiredDirection = directionTowardTarget(container, label)
+                if (desiredDirection != null && desiredDirection != forward) {
+                    forward = desiredDirection
+                    unchangedSteps = 0
                 }
                 val beforeFingerprint = scrollFingerprint(container)
-                // Prefer incremental viewport swipes (~50% height) over full-page
-                // ACTION_SCROLL_FORWARD jumps so rows near page seams are never overshot.
-                val movedByGesture = swipeScroll(container, forward, edgeLane = unchangedSteps > 0)
+                val swipeFraction = if (desiredDirection != null) 0.20f else 0.38f
+                val movedByGesture = swipeScroll(
+                    container,
+                    forward,
+                    edgeLane = unchangedSteps > 0,
+                    fraction = swipeFraction,
+                )
                 SystemClock.sleep(220L)
                 val afterGesture = findTagged(automation.rootInActiveWindow, tag)
                 if (match(afterGesture)) return
