@@ -131,6 +131,7 @@ import androidx.compose.animation.animateColorAsState
 import com.music.aurelis.ui.components.compactTweenOrSnap
 import com.music.aurelis.ui.components.pressScale
 import com.music.aurelis.ui.components.rememberReducedMotion
+import com.music.aurelis.ui.components.liquidGlassRim
 import com.music.aurelis.ui.theme.AccentRed
 import kotlinx.coroutines.launch
 import java.util.Calendar
@@ -1449,8 +1450,8 @@ private fun LibrarySegmentedFilterBar(
             .fillMaxWidth()
             .padding(horizontal = CompactSpacing.PageMargin)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
+            .liquidGlassRim(CircleShape)
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1585,13 +1586,13 @@ private fun LibraryReplayHeroCard(
             .background(
                 Brush.horizontalGradient(
                     colors = listOf(
-                        Color(0xFFD41E45).copy(alpha = 0.90f),
-                        Color(0xFF4F0E24).copy(alpha = 0.94f),
-                        MaterialTheme.colorScheme.surface,
+                        Color(0xFFE61E4D).copy(alpha = 0.88f),
+                        Color(0xFF5E0F28).copy(alpha = 0.90f),
+                        MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
                     ),
                 ),
             )
-            .border(0.75.dp, Color.White.copy(alpha = 0.16f), CompactShapes.ExtraLarge)
+            .liquidGlassRim(CompactShapes.ExtraLarge)
             .pressScale(pressedScale = 0.985f)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -1655,9 +1656,9 @@ private fun LibraryLocalCollectionCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = CompactSpacing.PageMargin)
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+            .clip(CompactShapes.Large)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
+            .liquidGlassRim(CompactShapes.Large)
             .padding(horizontal = 12.dp, vertical = 10.dp)
             .testTag("library_local_storage_strip"),
         verticalAlignment = Alignment.CenterVertically,
@@ -1715,8 +1716,9 @@ private fun LibraryLocalCollectionCard(
         Box(
             modifier = Modifier
                 .size(36.dp)
+                .pressScale()
                 .clip(CircleShape)
-                .background(if (canPlay) AccentRed else MaterialTheme.colorScheme.surfaceVariant)
+                .background(if (canPlay) AccentRed else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f))
                 .clickable(enabled = canPlay, onClick = onPlay)
                 .testTag("library_play_all_button"),
             contentAlignment = Alignment.Center,
@@ -1731,9 +1733,10 @@ private fun LibraryLocalCollectionCard(
         Box(
             modifier = Modifier
                 .size(36.dp)
+                .pressScale()
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant)
-                .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.68f))
+                .liquidGlassRim(CircleShape)
                 .clickable(enabled = canPlay, onClick = onShuffle)
                 .testTag("library_shuffle_all_button"),
             contentAlignment = Alignment.Center,
@@ -1821,9 +1824,10 @@ private fun LibraryBentoTile(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+            .pressScale(pressedScale = 0.975f)
+            .clip(CompactShapes.Large)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
+            .liquidGlassRim(CompactShapes.Large)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -1851,7 +1855,7 @@ private fun LibraryBentoTile(
         }
         Text(
             text = count.toString(),
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
@@ -1879,11 +1883,12 @@ private fun LibraryQuickSourcesStrip(
         links.forEach { link ->
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(MaterialTheme.colorScheme.surface)
-                    .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                    .pressScale()
+                    .clip(CompactShapes.Pill)
+                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
+                    .liquidGlassRim(CompactShapes.Pill)
                     .clickable { onOpenLink(link) }
-                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                    .padding(horizontal = 13.dp, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
@@ -1902,21 +1907,22 @@ private fun LibraryQuickSourcesStrip(
             }
         }
 
-        // Compact Aurelis Replay chip with crimson tint
+        // Compact Aurelis Replay chip with Liquid Glass crimson aurora
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
+                .pressScale()
+                .clip(CompactShapes.Pill)
                 .background(
                     Brush.horizontalGradient(
                         colors = listOf(
-                            Color(0xFF9C163B).copy(alpha = 0.55f),
-                            MaterialTheme.colorScheme.surface,
+                            Color(0xFFC81D46).copy(alpha = 0.58f),
+                            MaterialTheme.colorScheme.surface.copy(alpha = 0.76f),
                         ),
                     ),
                 )
-                .border(0.5.dp, AccentRed.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                .liquidGlassRim(CompactShapes.Pill)
                 .clickable(onClick = onOpenReplay)
-                .padding(horizontal = 12.dp, vertical = 9.dp)
+                .padding(horizontal = 13.dp, vertical = 9.dp)
                 .testTag("library_replay_strip"),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1937,11 +1943,12 @@ private fun LibraryQuickSourcesStrip(
 
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                .pressScale()
+                .clip(CompactShapes.Pill)
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
+                .liquidGlassRim(CompactShapes.Pill)
                 .clickable(onClick = onOpenFolders)
-                .padding(horizontal = 12.dp, vertical = 9.dp),
+                .padding(horizontal = 13.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -1961,11 +1968,12 @@ private fun LibraryQuickSourcesStrip(
 
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.surface)
-                .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(12.dp))
+                .pressScale()
+                .clip(CompactShapes.Pill)
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
+                .liquidGlassRim(CompactShapes.Pill)
                 .clickable(onClick = onOpenDownloads)
-                .padding(horizontal = 12.dp, vertical = 9.dp),
+                .padding(horizontal = 13.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -2036,9 +2044,10 @@ private fun LibraryFolderShelf(
                     Column(
                         modifier = Modifier
                             .width(160.dp)
+                            .pressScale(pressedScale = 0.975f)
                             .clip(CompactShapes.Medium)
-                            .background(MaterialTheme.colorScheme.surface)
-                            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Medium)
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
+                            .liquidGlassRim(CompactShapes.Medium)
                             .clickable { onOpenFolder(folder) }
                             .padding(CompactSpacing.GutterMd),
                         verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
@@ -2493,16 +2502,17 @@ private fun CategoryActionButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val bgColor = if (filled) AccentRed else MaterialTheme.colorScheme.surface
+    val bgColor = if (filled) AccentRed else MaterialTheme.colorScheme.surface.copy(alpha = 0.72f)
     val contentColor = if (filled) Color.White else AccentRed
     Row(
         modifier = modifier
             .heightIn(min = 48.dp)
+            .pressScale()
             .clip(CompactShapes.Medium)
             .background(bgColor)
             .then(
                 if (!filled) {
-                    Modifier.border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Medium)
+                    Modifier.liquidGlassRim(CompactShapes.Medium)
                 } else {
                     Modifier
                 },
@@ -2560,8 +2570,8 @@ private fun LibraryEditorialCategoryList(
             .fillMaxWidth()
             .padding(horizontal = CompactSpacing.PageMargin)
             .clip(CompactShapes.Large)
-            .background(MaterialTheme.colorScheme.surface)
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Large)
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
+            .liquidGlassRim(CompactShapes.Large)
             .testTag("library_editorial_category_list"),
     ) {
         rows.forEachIndexed { index, (title, icon, countAction) ->
