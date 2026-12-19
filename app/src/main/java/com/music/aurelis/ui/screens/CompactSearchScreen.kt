@@ -106,6 +106,7 @@ import androidx.compose.ui.graphics.Brush
 import com.music.aurelis.ui.components.compactTweenOrSnap
 import com.music.aurelis.ui.components.pressScale
 import com.music.aurelis.ui.components.rememberReducedMotion
+import com.music.aurelis.ui.components.liquidGlassRim
 import com.music.aurelis.ui.theme.AccentRed
 import androidx.compose.foundation.interaction.MutableInteractionSource
 
@@ -297,12 +298,17 @@ fun CompactSearchScreen(
             ) {
                 CompactPageHeader(title = stringResource(R.string.search))
 
-                // Rounded editorial Searchbar with animated AccentRed focus ring
+                // Liquid Glass editorial Searchbar with animated AccentRed focus ring
                 val reducedMotion = rememberReducedMotion()
                 val borderColor by animateColorAsState(
-                    targetValue = if (searchFocused) AccentRed else MaterialTheme.colorScheme.outlineVariant,
+                    targetValue = if (searchFocused) AccentRed else Color.Transparent,
                     animationSpec = compactTweenOrSnap(180, reducedMotion),
                     label = "searchBorderColor",
+                )
+                val searchBg by animateColorAsState(
+                    targetValue = MaterialTheme.colorScheme.surface.copy(alpha = if (searchFocused) 0.86f else 0.72f),
+                    animationSpec = compactTweenOrSnap(180, reducedMotion),
+                    label = "searchBgColor",
                 )
                 Row(
                     modifier = Modifier
@@ -310,8 +316,15 @@ fun CompactSearchScreen(
                         .padding(horizontal = CompactSpacing.PageMargin)
                         .heightIn(min = 52.dp)
                         .clip(CompactShapes.Large)
-                        .background(MaterialTheme.colorScheme.surface)
-                        .border(if (searchFocused) 1.25.dp else 0.5.dp, borderColor, CompactShapes.Large)
+                        .background(searchBg)
+                        .liquidGlassRim(CompactShapes.Large)
+                        .then(
+                            if (searchFocused) {
+                                Modifier.border(1.25.dp, borderColor, CompactShapes.Large)
+                            } else {
+                                Modifier
+                            },
+                        )
                         .padding(horizontal = CompactSpacing.GutterMd, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
@@ -389,14 +402,14 @@ fun CompactSearchScreen(
                     }
                 }
 
-                // Apple Music Source Segmented Control (unified Aurelis Crimson pill)
+                // Apple Music Liquid Glass Source Segmented Control
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = CompactSpacing.PageMargin)
                         .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surface)
-                        .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
+                        .liquidGlassRim(CircleShape)
                         .padding(3.dp)
                         .testTag("compact_search_source_segmented"),
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -684,9 +697,10 @@ fun CompactSearchScreen(
                                 Row(
                                     modifier = Modifier
                                         .heightIn(min = 38.dp)
+                                        .pressScale()
                                         .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.surface)
-                                        .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
+                                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
+                                        .liquidGlassRim(CircleShape)
                                         .combinedClickable(
                                             onClick = {
                                                 if (entity.id.startsWith("q:")) {
@@ -1181,7 +1195,7 @@ fun CompactSearchScreen(
                                     }
                                     val chipReduced = rememberReducedMotion()
                                     val chipBg by animateColorAsState(
-                                        targetValue = if (selected) AccentRed else MaterialTheme.colorScheme.surface,
+                                        targetValue = if (selected) AccentRed else MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
                                         animationSpec = compactTweenOrSnap(180, chipReduced),
                                         label = "searchFilterBg",
                                     )
@@ -1197,11 +1211,7 @@ fun CompactSearchScreen(
                                             .background(chipBg)
                                             .then(
                                                 if (!selected) {
-                                                    Modifier.border(
-                                                        0.5.dp,
-                                                        MaterialTheme.colorScheme.outlineVariant,
-                                                        CompactShapes.Pill,
-                                                    )
+                                                    Modifier.liquidGlassRim(CompactShapes.Pill)
                                                 } else {
                                                     Modifier
                                                 },
@@ -1482,12 +1492,12 @@ private fun CompactTopResultCard(
             .background(
                 Brush.horizontalGradient(
                     colors = listOf(
-                        AccentRed.copy(alpha = 0.12f),
-                        MaterialTheme.colorScheme.surface,
+                        AccentRed.copy(alpha = 0.18f),
+                        MaterialTheme.colorScheme.surface.copy(alpha = 0.76f),
                     ),
                 ),
             )
-            .border(0.75.dp, AccentRed.copy(alpha = 0.28f), CompactShapes.ExtraLarge)
+            .liquidGlassRim(CompactShapes.ExtraLarge)
             .pressScale(pressedScale = 0.985f)
             .combinedClickable(
                 onClick = onPlay,
@@ -1546,6 +1556,7 @@ private fun CompactTopResultCard(
             Box(
                 modifier = Modifier
                     .size(40.dp)
+                    .pressScale()
                     .clip(CircleShape)
                     .background(AccentRed)
                     .clickable(onClick = onPlay),
