@@ -9,18 +9,16 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BluetoothAudio
@@ -59,19 +57,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.aurelis.R
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.intelligence.unified.Aui2RuntimeState
-import com.music.aurelis.ui.components.appleGlassCard
 import com.music.aurelis.ui.theme.AccentRed
-import com.music.aurelis.ui.theme.LocalAurelisGlassTokens
-
-private val ControlCardShape = RoundedCornerShape(18.dp)
 
 /**
- * Minimalist Anthropic-inspired control panel replacing the multi-tab Aurelis Intelligence hub.
+ * Minimalist Anthropic-inspired control panel styled with the classic solid Settings theme.
  *
  * Groups every real playback and on-device intelligence control into four quiet, scannable sections:
  * 1. AutoMix
@@ -105,12 +98,7 @@ internal fun AnthropicControlPanel(
 
     var showTechnicalDetails by rememberSaveable { mutableStateOf(false) }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         // ---- 1. AutoMix ----
         ControlSection(title = stringResource(R.string.smart_mix_title)) {
             ControlSwitchRow(
@@ -196,11 +184,17 @@ internal fun AnthropicControlPanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(role = Role.Button) { showTechnicalDetails = !showTechnicalDetails }
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .heightIn(min = 52.dp)
+                    .padding(horizontal = ROW_INSET, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(ICON_GAP),
             ) {
-                ControlIconWell(icon = Icons.Rounded.Memory)
+                Icon(
+                    imageVector = Icons.Rounded.Memory,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.size(ICON_SIZE),
+                )
                 Text(
                     text = stringResource(R.string.studio_model_technical),
                     style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
@@ -266,16 +260,22 @@ internal fun AnthropicControlPanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable(enabled = canClear && !clearing, role = Role.Button, onClick = onClear)
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .heightIn(min = 52.dp)
+                    .padding(horizontal = ROW_INSET, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(ICON_GAP),
             ) {
                 val destructiveColor = if (canClear) {
                     MaterialTheme.colorScheme.error
                 } else {
                     MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                 }
-                ControlIconWell(icon = Icons.Rounded.DeleteSweep, tint = destructiveColor)
+                Icon(
+                    imageVector = Icons.Rounded.DeleteSweep,
+                    contentDescription = null,
+                    tint = destructiveColor,
+                    modifier = Modifier.size(ICON_SIZE),
+                )
                 Text(
                     text = stringResource(R.string.studio_panel_clear),
                     style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
@@ -302,58 +302,39 @@ private fun ControlSection(
     title: String,
     content: @Composable () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = title.uppercase(),
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.8.sp,
-            ),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 4.dp),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(ControlCardShape)
-                .appleGlassCard(ControlCardShape),
-        ) {
-            content()
-        }
-    }
-}
-
-@Composable
-private fun ControlIconWell(
-    icon: ImageVector,
-    tint: Color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f),
-) {
-    val tokens = LocalAurelisGlassTokens.current
-    Box(
+    val sheetStyle = LocalSettingsSheetStyle.current
+    val cardShape = if (sheetStyle) SettingsCardShape else GroupShape
+    Text(
+        text = title.uppercase(),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(
+            start = GROUP_INSET + 4.dp,
+            end = GROUP_INSET,
+            top = 26.dp,
+            bottom = 8.dp,
+        ),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+    Column(
         modifier = Modifier
-            .size(34.dp)
-            .clip(CircleShape)
-            .background(tokens.iconWellFill),
-        contentAlignment = Alignment.Center,
+            .fillMaxWidth()
+            .padding(horizontal = GROUP_INSET)
+            .clip(cardShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant),
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = tint,
-            modifier = Modifier.size(18.dp),
-        )
+        content()
     }
 }
 
 @Composable
 private fun ControlHairline() {
-    val tokens = LocalAurelisGlassTokens.current
+    val sheetStyle = LocalSettingsSheetStyle.current
     HorizontalDivider(
-        modifier = Modifier.padding(start = 62.dp, end = 16.dp),
-        thickness = 0.5.dp,
-        color = tokens.specularBorderSubtle,
+        modifier = Modifier.padding(start = TEXT_INSET, end = if (sheetStyle) 16.dp else 0.dp),
+        thickness = if (sheetStyle) 1.dp else 0.5.dp,
+        color = MaterialTheme.colorScheme.outline,
     )
 }
 
@@ -376,13 +357,16 @@ private fun ControlSwitchRow(
                 role = Role.Switch,
                 onValueChange = onCheckedChange,
             )
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .heightIn(min = 52.dp)
+            .padding(horizontal = ROW_INSET, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(ICON_GAP),
     ) {
-        ControlIconWell(
-            icon = icon,
-            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f * alpha),
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onBackground.copy(alpha = alpha),
+            modifier = Modifier.size(ICON_SIZE),
         )
         Column(
             modifier = Modifier.weight(1f),
@@ -429,11 +413,17 @@ private fun ControlNavRow(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .heightIn(min = 52.dp)
+            .padding(horizontal = ROW_INSET, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        horizontalArrangement = Arrangement.spacedBy(ICON_GAP),
     ) {
-        ControlIconWell(icon = icon)
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.size(ICON_SIZE),
+        )
         Column(
             modifier = Modifier.weight(1f),
             verticalArrangement = Arrangement.spacedBy(2.dp),
