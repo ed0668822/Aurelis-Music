@@ -3309,7 +3309,7 @@ private fun AurelisApp(
                             } else {
                                 Modifier
                             },
-                        )
+                        ),
                         // Pages inherit the persistent root canvas and ambient glow without
                         // painting a competing per-tab opaque background.
                     label = "content",
