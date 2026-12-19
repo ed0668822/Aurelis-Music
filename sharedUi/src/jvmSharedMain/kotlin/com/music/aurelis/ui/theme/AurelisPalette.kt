@@ -68,8 +68,8 @@ object AurelisPalette {
     val LightOutline = Color(0xFFC8C8CE)
     val LightOutlineVariant = Color(0xFFE0E0E6)
 
-    // Tinted hero accents for Intelligence / editorial surfaces
-    val HeroStartDark = Color(0xFF2A141A)
-    val HeroStartAmoled = Color(0xFF1A090E)
-    val HeroStartLight = Color(0xFFFFF1F3)
+    // Neutral hero backdrops for editorial surfaces (crimson stays strictly on accents)
+    val HeroStartDark = Color(0xFF16161B)
+    val HeroStartAmoled = Color(0xFF0A0A0D)
+    val HeroStartLight = Color(0xFFF2F2F7)
 }

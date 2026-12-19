@@ -26,6 +26,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.ui.theme.LocalAurelisGlassTokens
 import com.music.aurelis.ui.components.backdrop.Backdrop
 import com.music.aurelis.ui.components.backdrop.backdrops.LayerBackdrop
 import com.music.aurelis.ui.components.backdrop.drawBackdrop
@@ -168,6 +169,26 @@ fun Modifier.lightweightLiquidGlass(
             },
         )
         .border(GLASS_EDGE_WIDTH, GLASS_EDGE_COLOR, shape)
+}
+
+/**
+ * Adaptive Apple Liquid Glass card surface modeled on AudioOutputSheet:
+ * translucent fill calibrated per theme (Dark, AMOLED, Light), hairline specular
+ * border, and directional [HighlightElement] rim when Liquid Glass is enabled.
+ * Zero backdrop-capture overhead, so scrolling lists stay at 60/120 fps.
+ */
+@Composable
+fun Modifier.appleGlassCard(
+    shape: CornerBasedShape,
+    elevated: Boolean = false,
+): Modifier {
+    val tokens = LocalAurelisGlassTokens.current
+    val fill = if (elevated) tokens.cardFillElevated else tokens.cardFill
+    val border = if (elevated) tokens.specularBorder else tokens.specularBorderSubtle
+    return this
+        .background(fill, shape)
+        .border(0.75.dp, border, shape)
+        .liquidGlassRim(shape)
 }
 
 /**
