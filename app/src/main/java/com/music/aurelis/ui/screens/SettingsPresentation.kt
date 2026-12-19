@@ -307,6 +307,15 @@ internal fun SettingsPageLayout(
                 } else {
                     Column(
                         Modifier.weight(1f).widthIn(max = 872.dp).fillMaxWidth()
+                            .then(
+                                if (studioNavigation) {
+                                    Modifier
+                                        .semantics { testTagsAsResourceId = true }
+                                        .testTag("aurelis_studio_scroll")
+                                } else {
+                                    Modifier
+                                }
+                            )
                             .verticalScroll(scrollState)
                             .padding(bottom = 24.dp),
                     ) {
