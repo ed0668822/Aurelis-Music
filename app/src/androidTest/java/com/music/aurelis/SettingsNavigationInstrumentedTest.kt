@@ -410,14 +410,14 @@ class SettingsNavigationInstrumentedTest {
         }
         if (!inject(MotionEvent.ACTION_DOWN, fromY)) return false
         SystemClock.sleep(35L)
-        val steps = 8
+        val steps = 12
         for (step in 1..steps) {
             val y = fromY + (toY - fromY) * step / steps
             if (!inject(MotionEvent.ACTION_MOVE, y)) {
                 inject(MotionEvent.ACTION_UP, y)
                 return false
             }
-            SystemClock.sleep(20L)
+            SystemClock.sleep(25L)
         }
         // Hold finger stationary >100ms before ACTION_UP so VelocityTracker sees
         // zero release velocity and Compose's verticalScroll settles without fling.
@@ -687,12 +687,41 @@ class SettingsNavigationInstrumentedTest {
         return out
     }
 
+    private fun findNodeIncludingOffscreen(node: AccessibilityNodeInfo?, label: String): AccessibilityNodeInfo? {
+        if (node == null || node.isEditable) return null
+        val text = node.text?.toString()
+        val description = node.contentDescription?.toString()
+        if (description == label || text == label ||
+            (node.isClickable && text?.lineSequence()?.firstOrNull() == label)
+        ) {
+            var target: AccessibilityNodeInfo? = node
+            while (target != null && !target.isClickable) target = target.parent
+            return target ?: node
+        }
+        for (index in 0 until node.childCount) {
+            findNodeIncludingOffscreen(node.getChild(index), label)?.let { return it }
+        }
+        return null
+    }
+
+    private fun describeTargetNode(container: AccessibilityNodeInfo?, label: String): String {
+        val target = findNodeIncludingOffscreen(container, label) ?: return "absent"
+        val containerBounds = Rect().also { container?.getBoundsInScreen(it) }
+        val targetBounds = Rect().also { target.getBoundsInScreen(it) }
+        return "visible=${target.isVisibleToUser}, enabled=${target.isEnabled}, " +
+            "clickable=${target.isClickable}, checkable=${target.isCheckable}, checked=${target.isChecked}, " +
+            "bounds=$targetBounds, container=$containerBounds"
+    }
+
     private fun directionTowardTarget(
         container: AccessibilityNodeInfo?,
         label: String,
     ): Boolean? {
         if (container == null) return null
-        val target = findClickable(container, label) ?: findTextNode(container, label) ?: return null
+        val target = findClickable(container, label)
+            ?: findTextNode(container, label)
+            ?: findNodeIncludingOffscreen(container, label)
+            ?: return null
         val containerBounds = Rect()
         val targetBounds = Rect()
         container.getBoundsInScreen(containerBounds)
@@ -714,6 +743,7 @@ class SettingsNavigationInstrumentedTest {
         var forward = true
         var unchangedSteps = 0
         var settledInitial = false
+        var triedShowOnScreen = false
         do {
             val root = automation.rootInActiveWindow
             val container = findTagged(root, tag)
@@ -724,6 +754,28 @@ class SettingsNavigationInstrumentedTest {
                     SystemClock.sleep(180L)
                     if (match(findTagged(automation.rootInActiveWindow, tag))) return
                 }
+                val beforeFingerprint = scrollFingerprint(container)
+                // Compose verticalScroll keeps off-screen children in the semantics tree.
+                // Ask Compose's BringIntoViewRequester to scroll directly to the target first
+                // so slow software-rendered swipes cannot overshoot a mid-page switch.
+                if (!triedShowOnScreen) {
+                    val offscreenTarget = findNodeIncludingOffscreen(container, label)
+                    if (offscreenTarget != null) {
+                        triedShowOnScreen = true
+                        val shown = offscreenTarget.performAction(
+                            AccessibilityNodeInfo.AccessibilityAction.ACTION_SHOW_ON_SCREEN.id,
+                        )
+                        if (shown) {
+                            SystemClock.sleep(260L)
+                            val afterShow = findTagged(automation.rootInActiveWindow, tag)
+                            if (match(afterShow)) return
+                            if (scrollFingerprint(afterShow) != beforeFingerprint) {
+                                unchangedSteps = 0
+                                continue
+                            }
+                        }
+                    }
+                }
                 // If the target is already in the Compose accessibility tree near an edge,
                 // steer directly toward it with a small nudge so we never overshoot to the opposite edge.
                 val desiredDirection = directionTowardTarget(container, label)
@@ -731,7 +783,6 @@ class SettingsNavigationInstrumentedTest {
                     forward = desiredDirection
                     unchangedSteps = 0
                 }
-                val beforeFingerprint = scrollFingerprint(container)
                 val swipeFraction = if (desiredDirection != null) 0.20f else 0.38f
                 val movedByGesture = swipeScroll(
                     container,
@@ -775,7 +826,13 @@ class SettingsNavigationInstrumentedTest {
                 SystemClock.sleep(250L)
             }
         } while (SystemClock.uptimeMillis() < deadline)
-        throw AssertionError("No visible $kind labelled '$label' in '$tag'. Screen: ${screenLabels(automation.rootInActiveWindow)}")
+        val finalRoot = automation.rootInActiveWindow
+        val finalContainer = findTagged(finalRoot, tag)
+        throw AssertionError(
+            "No visible $kind labelled '$label' in '$tag'. " +
+                "Target: ${describeTargetNode(finalContainer, label)}. " +
+                "Screen: ${screenLabels(finalRoot)}",
+        )
     }
 
     private fun awaitHeading(label: String) {

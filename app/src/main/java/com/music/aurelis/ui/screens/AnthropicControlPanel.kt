@@ -302,6 +302,7 @@ private fun ControlSection(
     title: String,
     content: @Composable () -> Unit,
 ) {
+    val studio = LocalStudioSettings.current
     val sheetStyle = LocalSettingsSheetStyle.current
     val cardShape = if (sheetStyle) SettingsCardShape else GroupShape
     Text(
@@ -311,8 +312,8 @@ private fun ControlSection(
         modifier = Modifier.padding(
             start = GROUP_INSET + 4.dp,
             end = GROUP_INSET,
-            top = 26.dp,
-            bottom = 8.dp,
+            top = if (studio) 14.dp else 26.dp,
+            bottom = if (studio) 6.dp else 8.dp,
         ),
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
