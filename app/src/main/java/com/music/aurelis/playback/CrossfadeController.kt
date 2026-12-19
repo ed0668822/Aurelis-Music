@@ -1020,7 +1020,6 @@ class CrossfadeController(
         clearCachedPlans()
         failedSmartStart = null
         plannedTransition = null
-        AppSettings.smartTransitionWindow.value = null
         Log.d(TAG, "cleared cached Automix plans after source upgrade")
     }
 

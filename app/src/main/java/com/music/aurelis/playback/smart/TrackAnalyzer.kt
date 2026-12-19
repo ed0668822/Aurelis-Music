@@ -403,9 +403,26 @@ class TrackAnalyzer internal constructor(
         return null
     }
 
+    /**
+     * YouTube-backed tracks (including substituted `#alt` and upgraded `#hifi`
+     * streams) analyse against their canonical YouTube Opus entry (`videoId`),
+     * matching Bitchord's coordination model so mid-track provider/quality swaps
+     * never discard an existing analysis or contend with ExoPlayer's cache lock.
+     */
+    private fun canonicalYouTubeVideoId(uri: Uri): String? =
+        if (LocalAudioSource.isLocal(uri)) null else uri.getQueryParameter("v")?.takeIf { it.isNotBlank() }
+
+    private fun analysisCacheKey(uri: Uri): String? {
+        if (LocalAudioSource.isLocal(uri)) return null
+        return canonicalYouTubeVideoId(uri) ?: cache.cacheKeyOf(uri)
+    }
+
     private fun analysisKey(trackId: String, uri: Uri, playbackKey: String? = null): String {
         if (LocalAudioSource.isLocal(uri)) {
             return AutomixAnalysisSource.localStorageKey(trackId, uri.toString(), localRevisions[uri]?.stamp)
+        }
+        if (canonicalYouTubeVideoId(uri) != null) {
+            return trackId
         }
         val key = playbackKey ?: cache.cacheKeyOf(uri)
         return AutomixAnalysisSource.playbackStorageKey(trackId, key)
@@ -489,12 +506,15 @@ class TrackAnalyzer internal constructor(
     private fun prepare(request: Request, canStart: Boolean): PendingAnalysis? {
         val (trackId, uri, durationSeconds, prioritizeIncomingHead) = request
         if (trackId.isBlank()) return null
-        // Never find a substitute recording by title. Source-backed tracks
-        // must be measured from the same URI (and cache entry) used to play them.
-        val analysisUri = uri
+        // YouTube-backed tracks analyse from their canonical Opus entry so
+        // provider substitutions (#alt) and quality upgrades (#hifi) never
+        // contend with ExoPlayer's write lock or discard a completed grid.
+        // Source-backed addon tracks still measure their own playback URI.
         val local = LocalAudioSource.isLocal(uri)
+        val youtubeVideoId = canonicalYouTubeVideoId(uri)
+        val analysisUri = if (youtubeVideoId != null) Uri.parse(AutomixAnalysisSource.opusUri(youtubeVideoId)) else uri
         val revision = if (local) checkedLocalRevision(uri) ?: return null else null
-        val playbackKey = if (local) null else cache.cacheKeyOf(uri)
+        val playbackKey = analysisCacheKey(uri)
         val storageKey = analysisKey(trackId, uri, playbackKey)
         if (storageKey in running) return null
         if ((!local || revision?.stamp != null) && !restoreComplete(trackId, storageKey, durationSeconds)) return null
@@ -548,7 +568,10 @@ class TrackAnalyzer internal constructor(
             // rest, and a queued track reaches its own transition carrying an
             // entry-only estimate: no content end, no mix-out anchor, no vocal
             // mask, which is most of what the outgoing half of a blend reads.
-            if (storageKey in provisional && !usableComplete) playbackKey?.let { cache.requestPlaybackAnalysisAudio(analysisUri, it) }
+            if (storageKey in provisional && !usableComplete) {
+                if (youtubeVideoId != null) cache.requestAnalysisHead(uri)
+                else playbackKey?.let { cache.requestPlaybackAnalysisAudio(analysisUri, it) }
+            }
             return null
         }
         // One head attempt per track: a partial container that will not parse
@@ -556,7 +579,10 @@ class TrackAnalyzer internal constructor(
         // 250ms would cost more than the analysis it is trying to bring
         // forward. This byte check only applies to an incomplete stream.
         val headRendition = if (usableComplete) null else headWorthTrying(trackId, requireNotNull(playbackKey), durationSeconds)
-        if (!usableComplete) playbackKey?.let { cache.requestPlaybackAnalysisAudio(analysisUri, it) }
+        if (!usableComplete) {
+            if (youtubeVideoId != null) cache.requestAnalysisHead(uri)
+            else playbackKey?.let { cache.requestPlaybackAnalysisAudio(analysisUri, it) }
+        }
         if (!usableComplete && headRendition == null) return null
         if (!canStart) return null
 
@@ -579,7 +605,7 @@ class TrackAnalyzer internal constructor(
                         Process.THREAD_PRIORITY_DEFAULT
                     },
                 )
-                if (playbackKey != null && cache.cacheKeyOf(uri) != playbackKey) return@run
+                if (playbackKey != null && youtubeVideoId == null && cache.cacheKeyOf(uri) != playbackKey) return@run
                 // A reopened recording starts with a fresh short-decode count.
                 if (recorded != null && !recorded.isUsable) shortDecodes.remove(storageKey)
                 if (usableComplete) {
@@ -588,6 +614,7 @@ class TrackAnalyzer internal constructor(
                         prioritizeIncomingHead && recorded == null, session,
                     ) {
                         if (local) LocalAudioSource.revision(resolver, uri) == revision?.stamp
+                        else if (youtubeVideoId != null) true
                         else cache.cacheKeyOf(uri) == playbackKey
                     }
                     if (session.isCancelled()) return@run
@@ -865,10 +892,16 @@ class TrackAnalyzer internal constructor(
             val recording = LocalAudioSource.Recording(context, uri, abort)
             return Copy(analysisKey(trackId, uri), null, recording::close, recording::open)
         }
-        val key = playbackKey ?: cache.cacheKeyOf(uri)
+        val youtubeVideoId = canonicalYouTubeVideoId(uri)
+        val key = playbackKey ?: youtubeVideoId ?: cache.cacheKeyOf(uri)
+        val sourceUri = if (youtubeVideoId != null && key == youtubeVideoId) {
+            Uri.parse(AutomixAnalysisSource.opusUri(youtubeVideoId))
+        } else {
+            uri
+        }
         val rendition = cache.playbackRendition(key)?.takeIf { it.isComplete && key !in badRenditions }
             ?: return null
-        return Copy(key, rendition) { cache.renditionDataSource(uri, rendition) }
+        return Copy(key, rendition) { cache.renditionDataSource(sourceUri, rendition) }
     }
 
     /**
@@ -1098,8 +1131,9 @@ class TrackAnalyzer internal constructor(
             !duration.isFinite() || duration < 25.0
         ) return
         val local = LocalAudioSource.isLocal(uri)
+        val youtubeVideoId = canonicalYouTubeVideoId(uri)
         val revision = if (local) checkedLocalRevision(uri) ?: return else null
-        val playbackKey = if (local) null else cache.cacheKeyOf(uri)
+        val playbackKey = analysisCacheKey(uri)
         val storageKey = analysisKey(trackId, uri, playbackKey)
         val persist = !local || revision?.stamp != null
         if (persist && !restoreComplete(trackId, storageKey, duration)) return
@@ -1139,6 +1173,8 @@ class TrackAnalyzer internal constructor(
             rankingQueue[storageKey] = effectivePriority to {
                 fun matches(): Boolean = if (local) {
                     LocalAudioSource.revision(resolver, uri) == revision?.stamp
+                } else if (youtubeVideoId != null) {
+                    true
                 } else cache.cacheKeyOf(uri) == playbackKey
                 fun abort(): Boolean = stopped || overheated || playbackUrgent || running.isNotEmpty() ||
                     !AppSettings.intelligenceEnabled.value || Thread.currentThread().isInterrupted
@@ -1696,10 +1732,11 @@ class TrackAnalyzer internal constructor(
      * An Opus grid cannot be borrowed by a #alt FLAC recording.
      */
     fun canLoopMix(trackId: String, uri: Uri): Boolean {
-        val playbackKey = if (LocalAudioSource.isLocal(uri)) null else cache.cacheKeyOf(uri)
+        val local = LocalAudioSource.isLocal(uri)
+        val playbackKey = analysisCacheKey(uri)
         val storageKey = analysisKey(trackId, uri, playbackKey)
         if (results[storageKey]?.isUsable != true || storageKey in provisional) return false
-        return playbackKey == null || cache.playbackRendition(playbackKey)?.isComplete == true
+        return local || playbackKey == null || cache.playbackRendition(playbackKey)?.isComplete == true
     }
 
     fun loopRegion(
