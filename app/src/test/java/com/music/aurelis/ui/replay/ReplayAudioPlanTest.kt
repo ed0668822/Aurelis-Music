@@ -152,4 +152,33 @@ class ReplayAudioPlanTest {
         // Shorter than the preview window.
         assertEquals(0L, replayPreviewStartMs(15_000L))
     }
+
+    @Test fun exportAudioAndVideoDurationsMatchExactly() {
+        val totalVideoFrames = pages.sumOf { it.exportFrameCount(REPLAY_EXPORT_FPS) }
+        val videoDurationMs = (totalVideoFrames * 1000L) / REPLAY_EXPORT_FPS
+        val totalAudioFrames = replayExportTotalAudioFrames(pages)
+        val audioDurationMs = (totalAudioFrames.toLong() * 1000L) / REPLAY_EXPORT_SAMPLE_RATE
+        assertEquals(43_500L, videoDurationMs)
+        assertEquals(videoDurationMs, audioDurationMs)
+    }
+
+    @Test fun exportResamplingPreservesRealTimePlaybackSpeed() {
+        // 1 second of 48 kHz output must consume exactly 44,100 source frames from a 44.1 kHz track
+        val at1sFrom44k = replayExportSourceFramePosition(
+            startUs = 12_000_000L,
+            targetFrame = REPLAY_EXPORT_SAMPLE_RATE,
+            bufferPresentationTimeUs = 12_000_000L,
+            sourceSampleRate = 44_100,
+        )
+        assertEquals(44_100.0, at1sFrom44k, 0.01)
+
+        // 1 second of 48 kHz output must consume exactly 48,000 source frames from a 48 kHz track
+        val at1sFrom48k = replayExportSourceFramePosition(
+            startUs = 0L,
+            targetFrame = REPLAY_EXPORT_SAMPLE_RATE,
+            bufferPresentationTimeUs = 0L,
+            sourceSampleRate = 48_000,
+        )
+        assertEquals(48_000.0, at1sFrom48k, 0.01)
+    }
 }

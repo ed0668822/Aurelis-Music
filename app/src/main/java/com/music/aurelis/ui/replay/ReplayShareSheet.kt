@@ -331,7 +331,7 @@ fun ReplayShareSheet(
                         modifier = Modifier
                             .size(if (isSelected) 30.dp else 24.dp)
                             .clip(CircleShape)
-                            .background(Color(theme.card))
+                            .background(Color(theme.accent))
                             .border(
                                 width = if (isSelected) 2.5.dp else 1.dp,
                                 color = if (isSelected) MaterialTheme.colorScheme.onBackground

@@ -771,7 +771,7 @@ fun ReplayStories(
                             modifier = Modifier
                                 .size(if (isSelected) 24.dp else 20.dp)
                                 .clip(CircleShape)
-                                .background(Color(theme.card))
+                                .background(Color(theme.accent))
                                 .border(
                                     width = if (isSelected) 2.5.dp else 1.dp,
                                     color = if (isSelected) Color.White else Color.White.copy(alpha = 0.35f),
