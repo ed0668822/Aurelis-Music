@@ -424,7 +424,7 @@ private fun RadioFeaturedCard(
     onPlay: () -> Unit,
 ) {
     val palette = rememberArtworkPalette(imageUrl = song.thumbnailUrl, artPx = HEADER_ART_PX)
-    val shape = CompactShapes.Hero
+    val shape = CompactShapes.ExtraLarge
     val eyebrow = stringResource(
         if (isLiveFallback) R.string.radio_featured_live else R.string.radio_featured_for_you,
     )
