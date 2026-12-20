@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: © 2026 Aurelis
+// SPDX-License-Identifier: LGPL-3.0-or-later
 
 package com.music.aurelis.ui.screens
 
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,7 +25,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -39,8 +40,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -77,8 +83,7 @@ import com.music.aurelis.ui.components.CompactSkeletonRow
 import com.music.aurelis.ui.components.CompactSpacing
 import com.music.aurelis.ui.components.CompactSquareCard
 import com.music.aurelis.ui.components.EditorialArtistSpotlightRow
-import com.music.aurelis.ui.components.EditorialCompactReleaseRow
-import com.music.aurelis.ui.components.EditorialFilterChip
+import com.music.aurelis.ui.components.EditorialChipRow
 import com.music.aurelis.ui.components.EditorialSpotlightCard
 import com.music.aurelis.ui.components.editorialAdaptiveColumns
 import com.music.aurelis.ui.components.isEditorialArtistShelf
@@ -87,7 +92,6 @@ import com.music.aurelis.ui.components.rememberArtworkRequest
 import com.music.aurelis.ui.components.thumbnailBorder
 
 private enum class ExploreFilterChip(val labelRes: Int) {
-    ALL(R.string.compact_explore_filter_all),
     NEW(R.string.compact_explore_filter_new),
     CHARTS(R.string.compact_explore_filter_charts),
     MOODS(R.string.compact_explore_filter_moods),
@@ -129,7 +133,7 @@ fun CompactExploreScreen(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
 ) {
-    var activeFilter by rememberSaveable { mutableStateOf(ExploreFilterChip.ALL) }
+    var activeFilter by rememberSaveable { mutableStateOf<ExploreFilterChip?>(null) }
     val aiEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
     val intelligenceSnapshot by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
     val publishedArtists by Aui2SurfaceCoordinator.preferredArtists.collectAsStateWithLifecycle()
@@ -254,6 +258,11 @@ fun CompactExploreScreen(
 
     val topSongsLabel = stringResource(R.string.compact_explore_top_songs)
     val newReleasesLabel = stringResource(R.string.compact_explore_new_releases)
+    val chipLabels = mapOf(
+        ExploreFilterChip.NEW to stringResource(ExploreFilterChip.NEW.labelRes),
+        ExploreFilterChip.CHARTS to stringResource(ExploreFilterChip.CHARTS.labelRes),
+        ExploreFilterChip.MOODS to stringResource(ExploreFilterChip.MOODS.labelRes),
+    )
 
     Box(
         modifier = modifier
@@ -284,24 +293,19 @@ fun CompactExploreScreen(
 
             // Editorial Category Filter Chips
             item(key = "explore:chips") {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-                    horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
+                EditorialChipRow(
+                    items = ExploreFilterChip.entries,
+                    selected = activeFilter,
+                    onSelect = { activeFilter = it },
+                    labelOf = { chipLabels[it].orEmpty() },
+                    keyOf = { it.name },
+                    itemTestTag = { chip -> "explore_chip_${chip.name.lowercase()}" },
                     modifier = Modifier.testTag("explore_filter_chips"),
-                ) {
-                    items(ExploreFilterChip.entries, key = { it.name }) { chip ->
-                        EditorialFilterChip(
-                            label = stringResource(chip.labelRes),
-                            selected = chip == activeFilter,
-                            onClick = { activeFilter = chip },
-                            modifier = Modifier.testTag("explore_chip_${chip.name.lowercase()}"),
-                        )
-                    }
-                }
+                )
             }
 
-            // Featured Editorial Spotlight Card (Todo / Novedades)
-            if ((activeFilter == ExploreFilterChip.ALL || activeFilter == ExploreFilterChip.NEW) && featuredItem != null) {
+            // Featured Editorial Spotlight Card (Full feed / Novedades)
+            if ((activeFilter == null || activeFilter == ExploreFilterChip.NEW) && featuredItem != null) {
                 item(key = "explore:featured") {
                     val eyebrowText = stringResource(
                         if (aiEnabled && (effectiveArtists.isNotEmpty() || effectiveGenres.isNotEmpty())) {
@@ -341,7 +345,7 @@ fun CompactExploreScreen(
             }
 
             // Top Canciones (Compact Numbered List)
-            if ((activeFilter == ExploreFilterChip.ALL || activeFilter == ExploreFilterChip.CHARTS) && topChartSongs.isNotEmpty()) {
+            if ((activeFilter == null || activeFilter == ExploreFilterChip.CHARTS) && topChartSongs.isNotEmpty()) {
                 item(key = "explore:top_songs") {
                     val isCurrentRow = remember(topChartSongs, currentSong) {
                         playingRowMatcher(topChartSongs, currentSong)
@@ -381,7 +385,7 @@ fun CompactExploreScreen(
             }
 
             // Nuevos lanzamientos Editorial Showcase Shelf
-            if ((activeFilter == ExploreFilterChip.ALL || activeFilter == ExploreFilterChip.NEW) && newReleases.isNotEmpty()) {
+            if ((activeFilter == null || activeFilter == ExploreFilterChip.NEW) && newReleases.isNotEmpty()) {
                 item(key = "explore:new_releases") {
                     Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
                         CompactSectionHeader(
@@ -408,7 +412,7 @@ fun CompactExploreScreen(
                                     isCircular = item.browseId?.startsWith("UC") == true,
                                     onClick = { onItemClick(item, newReleasesLabel) },
                                     onLongPress = { onItemLongPress(item) },
-                                    modifier = Modifier.width(162.dp),
+                                    modifier = Modifier.width(156.dp),
                                 )
                             }
                         }
@@ -416,57 +420,46 @@ fun CompactExploreScreen(
                 }
             }
 
-            // Extra curated shelves in Explore with varied editorial presentations
-            if (activeFilter == ExploreFilterChip.ALL && extraExploreShelves.isNotEmpty()) {
-                itemsIndexed(
+            // Extra curated shelves in Explore aligned with Home rounded-square carousels
+            if (activeFilter == null && extraExploreShelves.isNotEmpty()) {
+                items(
                     items = extraExploreShelves,
-                    key = { _, shelf -> "explore:extra:${shelf.title}" },
-                ) { shelfIndex, shelf ->
+                    key = { shelf -> "explore:extra:${shelf.title}" },
+                ) { shelf ->
                     Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
                         CompactSectionHeader(
                             title = shelf.title,
                             showChevron = true,
                             onActionClick = { onShowAllShelf(shelf) },
                         )
-                        when {
-                            isEditorialArtistShelf(shelf.items) -> {
-                                EditorialArtistSpotlightRow(
+                        if (isEditorialArtistShelf(shelf.items)) {
+                            EditorialArtistSpotlightRow(
+                                items = shelf.items,
+                                keyPrefix = "explore:extra:${shelf.title}",
+                                onItemClick = { item -> onItemClick(item, shelf.title) },
+                                onItemLongPress = onItemLongPress,
+                            )
+                        } else {
+                            val extraRowState = rememberLazyListState()
+                            LazyRow(
+                                state = extraRowState,
+                                flingBehavior = rememberSnapFlingBehavior(lazyListState = extraRowState),
+                                contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+                                horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+                            ) {
+                                items(
                                     items = shelf.items,
-                                    keyPrefix = "explore:extra:${shelf.title}",
-                                    onItemClick = { item -> onItemClick(item, shelf.title) },
-                                    onItemLongPress = onItemLongPress,
-                                )
-                            }
-                            shelfIndex % 2 == 0 && shelf.items.size >= 3 -> {
-                                EditorialCompactReleaseRow(
-                                    items = shelf.items,
-                                    keyPrefix = "explore:extra:${shelf.title}",
-                                    onItemClick = { item -> onItemClick(item, shelf.title) },
-                                    onItemLongPress = onItemLongPress,
-                                )
-                            }
-                            else -> {
-                                val extraRowState = rememberLazyListState()
-                                LazyRow(
-                                    state = extraRowState,
-                                    flingBehavior = rememberSnapFlingBehavior(lazyListState = extraRowState),
-                                    contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-                                    horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
-                                ) {
-                                    items(
-                                        items = shelf.items,
-                                        key = { "explore:extra:${shelf.title}:${it.browseId ?: it.videoId ?: it.title}" },
-                                    ) { item ->
-                                        CompactSquareCard(
-                                            title = item.title,
-                                            subtitle = item.subtitle,
-                                            artworkUrl = item.thumbnailUrl,
-                                            isCircular = item.browseId?.startsWith("UC") == true,
-                                            onClick = { onItemClick(item, shelf.title) },
-                                            onLongPress = { onItemLongPress(item) },
-                                            modifier = Modifier.width(152.dp),
-                                        )
-                                    }
+                                    key = { "explore:extra:${shelf.title}:${it.browseId ?: it.videoId ?: it.title}" },
+                                ) { item ->
+                                    CompactSquareCard(
+                                        title = item.title,
+                                        subtitle = item.subtitle,
+                                        artworkUrl = item.thumbnailUrl,
+                                        isCircular = item.browseId?.startsWith("UC") == true,
+                                        onClick = { onItemClick(item, shelf.title) },
+                                        onLongPress = { onItemLongPress(item) },
+                                        modifier = Modifier.width(156.dp),
+                                    )
                                 }
                             }
                         }
@@ -475,13 +468,13 @@ fun CompactExploreScreen(
             }
 
             // Moods & Genres Sections from live Explore feed
-            if (activeFilter == ExploreFilterChip.ALL || activeFilter == ExploreFilterChip.MOODS) {
+            if (activeFilter == null || activeFilter == ExploreFilterChip.MOODS) {
                 when (state) {
                     is UiState.Loading -> {
                         item(key = "explore:loading") {
                             Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
                                 CompactSectionHeader(title = stringResource(R.string.compact_explore_browse_moods))
-                                CompactSkeletonRow(cardWidth = 160.dp, cardAspectRatio = 16f / 10f, count = 2)
+                                CompactSkeletonRow(cardWidth = 160.dp, cardAspectRatio = 1.72f, count = 2)
                             }
                         }
                     }
@@ -574,7 +567,7 @@ fun MoodGenreTwoColumnGrid(
     }
 }
 
-/** 16:10 visual browse category card rendering real category artwork when available with crisp editorial overlay. */
+/** Duotone tinted browse category sleeve with a 28% left stripe and 72% luminance-mapped artwork. */
 @Composable
 fun CompactCategoryTile(
     title: String,
@@ -586,59 +579,96 @@ fun CompactCategoryTile(
 ) {
     val shape = CompactShapes.Large
     val request = rememberArtworkRequest(artworkUrl = artworkUrl, artPx = CARD_ART_PX)
-    val resolvedFallback = remember(fallbackColors, stripeColor) {
-        if (stripeColor != null) {
-            val accent = Color(stripeColor.toInt())
-            listOf(
-                Color(
-                    red = accent.red * 0.42f + 0.06f,
-                    green = accent.green * 0.42f + 0.06f,
-                    blue = accent.blue * 0.42f + 0.06f,
-                    alpha = 1f,
-                ),
-                Color(0xFF14151A),
-            )
+    val palette = remember(fallbackColors, stripeColor) {
+        val raw = if (stripeColor != null) {
+            Color(stripeColor.toInt()).copy(alpha = 1f)
         } else {
-            fallbackColors
+            (fallbackColors.firstOrNull() ?: Color(0xFF3A3F4B)).copy(alpha = 1f)
         }
+        val base = lerp(raw, Color(0xFF1F2229), 0.18f)
+        val stripeTone = lerp(base, Color.Black, 0.34f)
+        val shadowTone = lerp(base, Color.Black, 0.56f)
+        val highlightTone = lerp(base, Color.White, 0.36f)
+        val dr = highlightTone.red - shadowTone.red
+        val dg = highlightTone.green - shadowTone.green
+        val db = highlightTone.blue - shadowTone.blue
+        val duotoneFilter = ColorFilter.colorMatrix(
+            ColorMatrix(
+                floatArrayOf(
+                    dr * 0.2126f, dr * 0.7152f, dr * 0.0722f, 0f, shadowTone.red * 255f,
+                    dg * 0.2126f, dg * 0.7152f, dg * 0.0722f, 0f, shadowTone.green * 255f,
+                    db * 0.2126f, db * 0.7152f, db * 0.0722f, 0f, shadowTone.blue * 255f,
+                    0f, 0f, 0f, 1f, 0f,
+                ),
+            ),
+        )
+        Triple(stripeTone, shadowTone to highlightTone, duotoneFilter)
     }
+    val (stripeTone, artTones, duotoneFilter) = palette
+    val (shadowTone, highlightTone) = artTones
     Box(
         modifier = modifier
-            .aspectRatio(16f / 10f)
+            .aspectRatio(1.72f)
             .clip(shape)
-            .background(Brush.linearGradient(resolvedFallback))
+            .background(stripeTone)
             .thumbnailBorder(shape)
             .pressScale()
             .clickable(onClick = onClick),
     ) {
-        if (request != null) {
-            AsyncImage(
-                model = request,
-                contentDescription = title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
+        Row(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .weight(0.28f)
+                    .fillMaxHeight()
+                    .background(stripeTone),
             )
+            Box(
+                modifier = Modifier
+                    .weight(0.72f)
+                    .fillMaxHeight()
+                    .background(
+                        Brush.linearGradient(
+                            listOf(highlightTone.copy(alpha = 0.78f), shadowTone),
+                        ),
+                    ),
+            ) {
+                if (request != null) {
+                    AsyncImage(
+                        model = request,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        colorFilter = duotoneFilter,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                }
+            }
         }
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0.0f to Color.Black.copy(alpha = if (request != null) 0.14f else 0.06f),
-                        0.48f to Color.Black.copy(alpha = if (request != null) 0.30f else 0.14f),
-                        1.0f to Color.Black.copy(alpha = if (request != null) 0.80f else 0.60f),
+                        0.0f to Color.Black.copy(alpha = 0.24f),
+                        0.52f to Color.Transparent,
                     ),
                 ),
         )
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontWeight = FontWeight.Bold,
+                shadow = Shadow(
+                    color = Color.Black.copy(alpha = 0.35f),
+                    offset = Offset(0f, 1f),
+                    blurRadius = 4f,
+                ),
+            ),
             color = Color.White,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(horizontal = CompactSpacing.GutterMd, vertical = 10.dp),
+                .align(Alignment.TopStart)
+                .padding(horizontal = 14.dp, vertical = 12.dp),
         )
     }
 }

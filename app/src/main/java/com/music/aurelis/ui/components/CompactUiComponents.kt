@@ -795,7 +795,7 @@ fun AppleMusicTopSongsList(
                     .heightIn(min = 68.dp)
                     .clip(CompactShapes.Medium)
                     .then(
-                        if (active) Modifier.background(AccentRed.copy(alpha = 0.12f)) else Modifier,
+                        if (active) Modifier.background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)) else Modifier,
                     )
                     .pressScale(pressedScale = 0.985f)
                     .longPressMenuClickable(
@@ -812,7 +812,7 @@ fun AppleMusicTopSongsList(
                             fontWeight = FontWeight.Bold,
                             fontFeatureSettings = "tnum",
                         ),
-                        color = if (active) AccentRed else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (active) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.width(24.dp),
                     )
                     Spacer(Modifier.width(6.dp))
