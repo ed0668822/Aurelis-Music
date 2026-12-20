@@ -68,6 +68,19 @@ private fun equalPowerCurve(linear: Float): Float =
 
 private fun frames(ms: Long) = (ms * REPLAY_EXPORT_SAMPLE_RATE / 1000L).toInt()
 
+/** Exact PCM frame count for the full exported Replay timeline at [REPLAY_EXPORT_SAMPLE_RATE]. */
+internal fun replayExportTotalAudioFrames(pages: List<ReplayStoryPage>): Int =
+    frames(pages.sumOf { it.durationMillis() })
+
+/** Maps a target output frame at [targetSampleRate] back to its exact fractional source frame at [sourceSampleRate] (1.0x speed). */
+internal fun replayExportSourceFramePosition(
+    startUs: Long,
+    targetFrame: Int,
+    bufferPresentationTimeUs: Long,
+    sourceSampleRate: Int,
+    targetSampleRate: Int = REPLAY_EXPORT_SAMPLE_RATE,
+): Double = ((startUs + targetFrame * 1_000_000.0 / targetSampleRate - bufferPresentationTimeUs) * sourceSampleRate / 1_000_000.0)
+
 /**
  * A private PCM mixer for local library and complete previously-played cache
  * entries on this device (strictly read-only, zero network calls).
@@ -268,8 +281,12 @@ private fun decodeClip(
                             }
                             if (sourceFrames > 0 && last > first) {
                                 for (target in first until last) {
-                                    val sourcePosition = ((startUs + target * 1_000_000.0 / REPLAY_EXPORT_SAMPLE_RATE -
-                                        info.presentationTimeUs) * sampleRate / 1_000_000.0).coerceIn(0.0, (sourceFrames - 1).toDouble())
+                                    val sourcePosition = replayExportSourceFramePosition(
+                                        startUs = startUs,
+                                        targetFrame = target,
+                                        bufferPresentationTimeUs = info.presentationTimeUs,
+                                        sourceSampleRate = sampleRate,
+                                    ).coerceIn(0.0, (sourceFrames - 1).toDouble())
                                     val a = floor(sourcePosition).toInt()
                                     val b = (a + 1).coerceAtMost(sourceFrames - 1)
                                     val part = (sourcePosition - a).toFloat()

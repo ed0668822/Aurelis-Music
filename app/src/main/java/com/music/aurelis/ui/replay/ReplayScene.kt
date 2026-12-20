@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.RectF
@@ -21,6 +22,15 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+
+/**
+ * Optional crossfade descriptor passed to [ReplayScene.draw] so the background aura smoothly
+ * blends from the current chapter's artwork palette into [targetPage]'s palette.
+ */
+internal data class ReplayAuraTransition(
+    val targetPage: ReplayStoryPage,
+    val progress: Float,
+)
 
 /**
  * Shareable Liquid Glass poster colorways for Chapter 10 (keeps existing enum names for API parity).
@@ -79,13 +89,12 @@ internal object ReplayThemeState {
 }
 
 /**
- * A single 9:16 Apple Music Replay + Liquid Glass Aurelis Replay scene, in logical 360 × 640 units.
+ * A single 9:16 Apple Music Replay + Spotify Wrapped fused Aurelis Replay scene, in logical 360 × 640 units.
  *
- * Uses deep obsidian + moving radial Liquid Glass orbs, frosted translucent cards with specular rims,
- * a continuous diagonal Liquid Glass light wave (zero blinking, zero vertical jump), and upper-safe-zone
- * anchored Top artworks.
+ * Uses deep obsidian + artwork-derived breathing aura masses, frosted translucent cards with specular rims,
+ * a calm specular light sheen, and upper-safe-zone anchored hero artworks.
  */
-private const val BEAT_PULSE_GAIN = 0.40f
+private const val BEAT_PULSE_GAIN = ReplayMotionMath.BEAT_PULSE_GAIN
 
 internal class ReplayScene(
     private val context: Context,
@@ -93,6 +102,7 @@ internal class ReplayScene(
     private val artwork: Map<String, Bitmap?>,
     private val holder: String = "",
     val insights: ReplayIntelligenceInsights = ReplayIntelligenceBridge.buildInsights(context, summary),
+    private val palettes: Map<ReplayStoryPage, ReplayDesign.ChapterPalette> = emptyMap(),
 ) {
     private val type = Fonts(context)
     val pages = summary.replayPages()
@@ -101,70 +111,105 @@ internal class ReplayScene(
     private val albums = summary.albumRows(5)
     private val genres = summary.genreRows(5)
     private val moments = summary.replayMoments(context)
-    private val periodUpper = summary.localizedLabel(context).uppercase()
-    private val label = "AURELIS REPLAY · $periodUpper"
 
-    // Liquid Glass Obsidian palette tokens (matching the interactive beta)
-    private val obsidian = 0xFF06070B.toInt()
-    private val pureWhite = Color.WHITE
-    private val cyanGlass = 0xFF38BDF8.toInt()
-    private val skyDeep = 0xFF0EA5E9.toInt()
-    private val indigoGlass = 0xFF6366F1.toInt()
-    private val crimsonGlass = 0xFFFF2D55.toInt()
-    private val roseGlass = 0xFFF43F5E.toInt()
-    private val violetGlass = 0xFF7C3AED.toInt()
-    private val lilacGlass = 0xFFA78BFA.toInt()
-    private val goldGlass = 0xFFFBBF24.toInt()
-    private val amberDeep = 0xFFD97706.toInt()
-    private val emeraldGlass = 0xFF34D399.toInt()
-    private val tealDeep = 0xFF10B981.toInt()
+    fun chapterPalette(page: ReplayStoryPage): ReplayDesign.ChapterPalette =
+        palettes[page] ?: ReplayDesign.fallbackPalette(page, summary.period)
+
+    fun leadArtworkUrl(page: ReplayStoryPage): String? =
+        ReplayDesign.leadArtworkUrl(summary, page, insights)
+
+    private val periodUpper = summary.localizedLabel(context).uppercase()
+
+    // Unified palette tokens from ReplayDesign
+    private val obsidian = ReplayDesign.OBSIDIAN
+    private val pureWhite = ReplayDesign.PURE_WHITE
+    private val cyanGlass = ReplayDesign.CYAN_GLASS
+    private val skyDeep = ReplayDesign.SKY_DEEP
+    private val indigoGlass = ReplayDesign.INDIGO_GLASS
+    private val crimsonGlass = ReplayDesign.CRIMSON_GLASS
+    private val roseGlass = ReplayDesign.ROSE_GLASS
+    private val violetGlass = ReplayDesign.VIOLET_GLASS
+    private val lilacGlass = ReplayDesign.LILAC_GLASS
+    private val goldGlass = ReplayDesign.GOLD_GLASS
+    private val amberDeep = ReplayDesign.AMBER_DEEP
+    private val emeraldGlass = ReplayDesign.EMERALD_GLASS
+    private val tealDeep = ReplayDesign.TEAL_DEEP
+
+    // Hoisted per-instance aura paints, matrices, and gradient caches (zero per-frame allocations)
+    private val auraPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val auraMatrix = Matrix()
+    private val auraStops = floatArrayOf(0f, 0.46f, 1f)
+    private val auraColorScratch = IntArray(3)
+    private val auraSlotColors = IntArray(4) { 0 }
+    private val auraSlotShaders = arrayOfNulls<RadialGradient>(4)
+    private val auraBlendedColors = IntArray(4)
+
+    private val vignettePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        shader = LinearGradient(
+            0f,
+            0f,
+            0f,
+            ReplayDesign.LOGICAL_HEIGHT,
+            intArrayOf(
+                ReplayMotionMath.withAlphaArgb(obsidian, 0x24),
+                ReplayMotionMath.withAlphaArgb(obsidian, 0x54),
+                ReplayMotionMath.withAlphaArgb(obsidian, 0xC4),
+            ),
+            floatArrayOf(0f, 0.56f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+    }
+
+    private val lightWavePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val lightWaveMatrix = Matrix()
+    private val lightWaveStops = floatArrayOf(0f, 0.42f, 0.58f, 1f)
+    private var lightWaveCachedAccent: Int = 0
+    private var lightWaveShader: LinearGradient? = null
 
     private val logo = context.getDrawable(R.drawable.ic_logo)?.mutate()?.apply { setTint(Color.WHITE) }
 
-    private fun periodAccentColor(): Int = when (summary.period) {
-        ReplayPeriod.THIS_MONTH -> cyanGlass
-        ReplayPeriod.ALL_TIME -> goldGlass
-        else -> crimsonGlass
-    }
-
-    fun accentColor(page: ReplayStoryPage): Int = when (page) {
-        ReplayStoryPage.INTRO -> periodAccentColor()
-        ReplayStoryPage.MINUTES -> cyanGlass
-        ReplayStoryPage.ARTISTS -> crimsonGlass
-        ReplayStoryPage.SONGS -> periodAccentColor()
-        ReplayStoryPage.ALBUMS -> goldGlass
-        ReplayStoryPage.GENRES -> lilacGlass
-        ReplayStoryPage.ANNUAL_MOMENTS -> emeraldGlass
-        ReplayStoryPage.AI_PERSONALITY -> lilacGlass
-        ReplayStoryPage.DISCOVERIES -> cyanGlass
-        ReplayStoryPage.SUMMARY -> ReplayThemeState.selectedSummaryTheme.accent
-        else -> periodAccentColor()
-    }
-
-    private fun chapterOrbColors(page: ReplayStoryPage, summaryTheme: ReplaySummaryTheme): IntArray = when (page) {
-        ReplayStoryPage.INTRO -> when (summary.period) {
-            ReplayPeriod.THIS_MONTH -> intArrayOf(skyDeep, indigoGlass, tealDeep)
-            ReplayPeriod.ALL_TIME -> intArrayOf(amberDeep, violetGlass, roseGlass)
-            else -> intArrayOf(crimsonGlass, violetGlass, amberDeep)
+    fun accentColor(page: ReplayStoryPage): Int =
+        if (page == ReplayStoryPage.SUMMARY) {
+            ReplayThemeState.selectedSummaryTheme.accent
+        } else {
+            chapterPalette(page).accent
         }
-        ReplayStoryPage.MINUTES -> intArrayOf(skyDeep, indigoGlass, emeraldGlass)
-        ReplayStoryPage.ARTISTS -> intArrayOf(crimsonGlass, violetGlass, roseGlass)
-        ReplayStoryPage.SONGS -> intArrayOf(indigoGlass, crimsonGlass, cyanGlass)
-        ReplayStoryPage.ALBUMS -> intArrayOf(amberDeep, roseGlass, indigoGlass)
-        ReplayStoryPage.GENRES -> intArrayOf(cyanGlass, violetGlass, roseGlass)
-        ReplayStoryPage.ANNUAL_MOMENTS -> intArrayOf(tealDeep, skyDeep, indigoGlass)
-        ReplayStoryPage.AI_PERSONALITY -> intArrayOf(violetGlass, roseGlass, cyanGlass)
-        ReplayStoryPage.DISCOVERIES -> intArrayOf(amberDeep, emeraldGlass, skyDeep)
-        ReplayStoryPage.SUMMARY -> intArrayOf(summaryTheme.accent, violetGlass, skyDeep)
-        else -> intArrayOf(crimsonGlass, violetGlass, cyanGlass)
+
+    private fun resolveAuraColors(
+        page: ReplayStoryPage,
+        summaryTheme: ReplaySummaryTheme,
+        out: IntArray,
+    ) {
+        if (page == ReplayStoryPage.SUMMARY) {
+            out[0] = summaryTheme.accent
+            out[1] = violetGlass
+            out[2] = skyDeep
+            out[3] = summaryTheme.accent
+        } else {
+            val p = chapterPalette(page)
+            out[0] = p.vibrant
+            out[1] = p.dominant
+            out[2] = p.muted
+            out[3] = p.accent
+        }
     }
+
+    private val auraTargetScratch = IntArray(4)
 
     fun bpmFor(track: ReplayTrack?): Double =
         (track?.song?.videoId?.let { insights.trackBpms[it] } ?: insights.meanBpm?.toDouble() ?: 118.0)
             .coerceIn(60.0, 200.0)
 
     fun description(page: ReplayStoryPage): String = when (page) {
-        ReplayStoryPage.MINUTES -> tr(R.string.minutes_listened) + ": " + formatMinutes(summary.totalMs)
+        ReplayStoryPage.INTRO -> listOfNotNull(
+            tr(R.string.replay_brand_title),
+            periodUpper,
+            holder.takeIf { it.isNotBlank() },
+        ).joinToString(", ")
+        ReplayStoryPage.MINUTES -> listOfNotNull(
+            tr(R.string.minutes_listened) + ": " + formatMinutes(summary.totalMs),
+            formatDurationEquivalent(context, summary.totalMs),
+        ).joinToString(", ")
         ReplayStoryPage.SONGS -> tr(R.string.top_songs) + ": " + songs.joinToString { it.title }
         ReplayStoryPage.ARTISTS -> tr(R.string.top_artists) + ": " + artists.joinToString { it.title }
         ReplayStoryPage.ALBUMS -> tr(R.string.top_albums) + ": " + albums.joinToString { it.title }
@@ -190,50 +235,61 @@ internal class ReplayScene(
         includeProgress: Boolean = true,
         includeBrand: Boolean = true,
         includeNowPlaying: Boolean = true,
-        @Suppress("UNUSED_PARAMETER") audioPositionMs: Long = -1L,
+        audioPositionMs: Long = -1L,
         summaryTheme: ReplaySummaryTheme = ReplayThemeState.selectedSummaryTheme,
+        transition: ReplayAuraTransition? = null,
+        visible: Boolean = true,
     ) {
         layerAlpha = 1f
         type.alphaScale = 1f
-        val time = if (motion) elapsedMs.coerceAtLeast(0L) else 1_800L
-        val accent = if (page == ReplayStoryPage.SUMMARY) summaryTheme.accent else accentColor(page)
+        val time = if (motion) elapsedMs.coerceAtLeast(0L) else 2_400L
+        val baseAccent = if (page == ReplayStoryPage.SUMMARY) summaryTheme.accent else accentColor(page)
+        val accent = if (transition != null && transition.progress > 0.001f) {
+            val targetAccent = if (transition.targetPage == ReplayStoryPage.SUMMARY) {
+                summaryTheme.accent
+            } else {
+                accentColor(transition.targetPage)
+            }
+            ReplayMotionMath.lerpArgb(baseAccent, targetAccent, transition.progress)
+        } else {
+            baseAccent
+        }
 
-        // Deep Obsidian Liquid Glass base
-        canvas.drawColor(if (page == ReplayStoryPage.SUMMARY) summaryTheme.bg else obsidian)
+        // Deep Obsidian base (crossfades smoothly into Summary colorway when transitioning)
+        val baseBg = if (page == ReplayStoryPage.SUMMARY) summaryTheme.bg else obsidian
+        val resolvedBg = if (transition != null && transition.progress > 0.001f) {
+            val targetBg = if (transition.targetPage == ReplayStoryPage.SUMMARY) summaryTheme.bg else obsidian
+            ReplayMotionMath.lerpArgb(baseBg, targetBg, transition.progress)
+        } else {
+            baseBg
+        }
+        canvas.drawColor(resolvedBg)
 
-        // Smooth breathing pulse for ambient orbs only (never jumps text/artworks)
-        var pulseBpm = bpmFor(track)
-        while (pulseBpm > 110.0) pulseBpm /= 2.0
-        val beatPeriodMs = 60_000.0 / pulseBpm
-        val beatRamp = easeOutCubic(time, 0, 900)
-        val beatWave = if (playing && motion) {
-            (0.5 - 0.5 * cos(2.0 * PI * time / beatPeriodMs)).toFloat() * BEAT_PULSE_GAIN * beatRamp
-        } else 0f
+        // Smooth breathing pulse for ambient aura & #1 highlight (deterministic)
+        val beatWave = ReplayMotionMath.beatPulse(time, bpmFor(track), playing, motion)
 
         // Uniform 1:1 logical scaling (360 x 640) anchored toward the upper safe zone so
         // Top artworks NEVER drop downward into the bottom Now Playing bar on tall 20:9 screens.
-        val scale = minOf(width / 360f, height / 640f)
-        val offsetX = (width - 360f * scale) / 2f
-        val offsetY = ((height - 640f * scale) * 0.24f).coerceAtLeast(0f)
+        val transform = ReplayDesign.stageTransform(width, height)
         val saved = canvas.save()
-        canvas.translate(offsetX, offsetY)
-        canvas.scale(scale, scale)
+        canvas.translate(transform.offsetX, transform.offsetY)
+        canvas.scale(transform.scale, transform.scale)
 
-        // Moving Liquid Glass multi-orb ambient mesh + continuous diagonal light wave
-        drawLiquidGlassOrbs(canvas, page, time, motion, beatWave, summaryTheme)
+        // Artwork-derived breathing multi-mass aura + calm specular sheen
+        drawAuraBackdrop(canvas, page, time, motion, beatWave, summaryTheme, transition)
         if (motion) {
             drawLiquidGlassLightWave(canvas, time, accent)
         }
 
         val body = canvas.save()
-        canvas.clipRect(0f, 56f, 360f, 568f)
+        canvas.clipRect(0f, ReplayDesign.BODY_TOP, ReplayDesign.LOGICAL_WIDTH, ReplayDesign.BODY_BOTTOM)
         when (page) {
             ReplayStoryPage.INTRO -> drawIntro(canvas, time, accent)
             ReplayStoryPage.MINUTES -> drawMinutes(canvas, time, accent)
             ReplayStoryPage.ARTISTS -> drawArtists(canvas, time, accent)
-            ReplayStoryPage.SONGS -> drawSongs(canvas, time, accent, beatWave)
-            ReplayStoryPage.ALBUMS -> drawAlbums(canvas, time, motion, accent)
-            ReplayStoryPage.GENRES -> drawGenres(canvas, time)
+            ReplayStoryPage.SONGS -> drawSongs(canvas, time, accent, beatWave, track, audioPositionMs)
+            ReplayStoryPage.ALBUMS -> drawAlbums(canvas, time, motion, visible, accent)
+            ReplayStoryPage.GENRES -> drawGenres(canvas, time, accent)
             ReplayStoryPage.ANNUAL_MOMENTS -> drawEvolution(canvas, time, accent, beatWave)
             ReplayStoryPage.AI_PERSONALITY -> drawAiPersonality(canvas, time, motion, accent, beatWave)
             ReplayStoryPage.DISCOVERIES -> drawDiscoveries(canvas, time, accent)
@@ -257,466 +313,198 @@ internal class ReplayScene(
         elapsedMs: Long,
         @Suppress("UNUSED_PARAMETER") motion: Boolean,
     ) {
-        val scale = minOf(width / 360f, height / 640f)
-        val offsetX = (width - 360f * scale) / 2f
-        val offsetY = ((height - 640f * scale) * 0.24f).coerceAtLeast(0f)
+        val transform = ReplayDesign.stageTransform(width, height)
         val saved = canvas.save()
-        canvas.translate(offsetX, offsetY)
-        canvas.scale(scale, scale)
+        canvas.translate(transform.offsetX, transform.offsetY)
+        canvas.scale(transform.scale, transform.scale)
         val accent = accentColor(page)
         drawSegments(canvas, page, elapsedMs, accent)
         drawBrand(canvas, accent)
         canvas.restoreToCount(saved)
     }
 
-    // ── Living Liquid Glass Multi-Orb Backdrop ──────────────────────────────
+    /** Logical 360×640 bounds of the focal cover for chapters that feature a hero artwork. */
+    private fun heroCoverRect(page: ReplayStoryPage): RectF? = when (page) {
+        ReplayStoryPage.INTRO -> {
+            val top = if (periodUpper.length <= 5) 178f else 166f
+            RectF(110f, top, 250f, top + 140f)
+        }
+        ReplayStoryPage.ARTISTS -> RectF(94f, 126f, 266f, 298f)
+        ReplayStoryPage.SONGS -> RectF(36f, 164f, 126f, 254f)
+        ReplayStoryPage.ALBUMS -> RectF(36f, 204f, 208f, 376f)
+        ReplayStoryPage.DISCOVERIES -> RectF(38f, 280f, 150f, 392f)
+        ReplayStoryPage.SUMMARY -> RectF(34f, 92f, 122f, 180f)
+        else -> null
+    }
 
-    private fun drawLiquidGlassOrbs(
+    private val cachedHeroRects: Map<ReplayStoryPage, RectF> by lazy {
+        ReplayStoryPage.ordered.mapNotNull { p -> heroCoverRect(p)?.let { p to it } }.toMap()
+    }
+
+    /**
+     * Draws a seamless floating cover match-cut between [fromPage] and [toPage] whenever both
+     * chapters share the same lead artwork and have focal artwork anchors. Deterministic and
+     * zero-allocation on steady frames.
+     */
+    fun drawMatchCutOverlay(
+        canvas: Canvas,
+        width: Float,
+        height: Float,
+        fromPage: ReplayStoryPage,
+        toPage: ReplayStoryPage,
+        progress: Float,
+    ) {
+        val rawT = ReplayMotionMath.clamp01(progress)
+        if (rawT <= 0.02f || rawT >= 0.98f) return
+        val fromUrl = leadArtworkUrl(fromPage) ?: return
+        val toUrl = leadArtworkUrl(toPage) ?: return
+        if (fromUrl != toUrl) return
+        val bitmap = artwork[fromUrl] ?: return
+        if (bitmap.isRecycled) return
+        val fromRect = cachedHeroRects[fromPage] ?: return
+        val toRect = cachedHeroRects[toPage] ?: return
+
+        val eased = ReplayMotionMath.easeInOutCubic(rawT)
+        val bellAlpha = sin(rawT.toDouble() * PI).toFloat().coerceIn(0f, 1f) * 0.88f
+        if (bellAlpha <= 0.02f) return
+
+        val left = ReplayMotionMath.lerp(fromRect.left, toRect.left, eased)
+        val top = ReplayMotionMath.lerp(fromRect.top, toRect.top, eased)
+        val right = ReplayMotionMath.lerp(fromRect.right, toRect.right, eased)
+        val bottom = ReplayMotionMath.lerp(fromRect.bottom, toRect.bottom, eased)
+        val size = minOf(right - left, bottom - top)
+        if (size <= 2f) return
+
+        val transform = ReplayDesign.stageTransform(width, height)
+        val saved = canvas.save()
+        canvas.translate(transform.offsetX, transform.offsetY)
+        canvas.scale(transform.scale, transform.scale)
+
+        val prevAlpha = layerAlpha
+        layerAlpha = bellAlpha
+        val radius = size * 0.14f
+        reusableRect.set(left, top + 4f, left + size, top + size + 6f)
+        reusableShadowPaint.color = faded(withAlpha(obsidian, 0x7A))
+        canvas.drawRoundRect(reusableRect, radius, radius, reusableShadowPaint)
+        drawArtwork(canvas, bitmap, "", left, top, size, circular = false, alpha = bellAlpha)
+        reusableCoverBorderPaint.color = faded(withAlpha(pureWhite, 0x66))
+        reusableRect.set(left, top, left + size, top + size)
+        canvas.drawRoundRect(reusableRect, radius, radius, reusableCoverBorderPaint)
+        layerAlpha = prevAlpha
+
+        canvas.restoreToCount(saved)
+    }
+
+    // ── Living Artwork-Derived Aura Backdrop (Zero Per-Frame Allocations) ───
+
+    private fun drawAuraBackdrop(
         c: Canvas,
         page: ReplayStoryPage,
         time: Long,
         motion: Boolean,
         beatWave: Float,
         summaryTheme: ReplaySummaryTheme,
+        transition: ReplayAuraTransition?,
     ) {
-        val cols = chapterOrbColors(page, summaryTheme)
-        val t1 = if (motion) time / 2_600.0 else 0.4
-        val t2 = if (motion) time / 3_200.0 else 1.2
-        val t3 = if (motion) time / 3_800.0 else 2.1
+        resolveAuraColors(page, summaryTheme, auraBlendedColors)
+        if (transition != null && transition.progress > 0.001f) {
+            resolveAuraColors(transition.targetPage, summaryTheme, auraTargetScratch)
+            val blendT = ReplayMotionMath.clamp01(transition.progress)
+            for (i in 0 until 4) {
+                auraBlendedColors[i] = ReplayMotionMath.lerpArgb(auraBlendedColors[i], auraTargetScratch[i], blendT)
+            }
+        }
 
-        val orbs = listOf(
-            Triple(60f + (sin(t1) * 42f).toFloat(), 110f + (cos(t1) * 32f).toFloat(), 210f + beatWave * 16f),
-            Triple(310f + (cos(t2) * 38f).toFloat(), 270f + (sin(t2) * 44f).toFloat(), 195f + beatWave * 12f),
-            Triple(140f + (sin(t3) * 46f).toFloat(), 540f + (cos(t3) * 30f).toFloat(), 220f + beatWave * 14f),
+        // Slow, organic 8–14 second orbital periods (deterministic function of time)
+        val twoPi = 2.0 * PI
+        val p1 = if (motion) (time / ReplayDesign.AURA_PERIOD_1_MS) * twoPi else 0.55
+        val p2 = if (motion) (time / ReplayDesign.AURA_PERIOD_2_MS) * twoPi else 1.85
+        val p3 = if (motion) (time / ReplayDesign.AURA_PERIOD_3_MS) * twoPi else 3.10
+        val p4 = if (motion) (time / ReplayDesign.AURA_PERIOD_4_MS) * twoPi else 4.45
+
+        val alphaMod = (212f + beatWave * 42f).toInt().coerceIn(170, 255)
+
+        drawAuraBlob(
+            c = c,
+            slot = 0,
+            color = auraBlendedColors[0],
+            cx = 64f + (sin(p1) * 44f).toFloat(),
+            cy = 108f + (cos(p1) * 34f).toFloat(),
+            radius = 228f + beatWave * 22f,
+            alpha = alphaMod,
         )
-        val orbPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        orbs.forEachIndexed { idx, (cx, cy, r) ->
-            val col = cols[idx % cols.size]
-            orbPaint.shader = RadialGradient(
-                cx, cy, r,
-                intArrayOf(withAlpha(col, 0x99), withAlpha(col, 0x38), 0x00000000),
-                floatArrayOf(0f, 0.48f, 1f),
-                Shader.TileMode.CLAMP,
-            )
-            c.drawCircle(cx, cy, r, orbPaint)
-        }
-        orbPaint.shader = null
-
-        // Subtle dark obsidian vertical vignette for crisp typography contrast
-        val vignette = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(
-                0f, 0f, 0f, 640f,
-                intArrayOf(withAlpha(obsidian, 0x26), withAlpha(obsidian, 0x58), withAlpha(obsidian, 0xB8)),
-                floatArrayOf(0f, 0.55f, 1f),
-                Shader.TileMode.CLAMP,
-            )
-        }
-        c.drawRect(0f, 0f, 360f, 640f, vignette)
-    }
-
-    // ── 01 · Intro: Liquid Glass Period Edition ─────────────────────────────
-
-    private fun drawIntro(c: Canvas, time: Long, accent: Int) {
-        val kickerText = if (holder.isNotBlank()) {
-            "${holder.uppercase()} · $periodUpper"
-        } else {
-            label
-        }
-        enterPop(c, time, 0) { layer ->
-            val w = (type.label(9.5f, pureWhite, 0.10f).measureText(kickerText) + 26f).coerceIn(110f, 300f)
-            val bx = (360f - w) / 2f
-            glassRect(layer, bx, 74f, bx + w, 98f, 12f, withAlpha(accent, 0x34), withAlpha(accent, 0x88))
-            val kp = type.label(9.5f, pureWhite, 0.10f).apply { textAlign = Paint.Align.CENTER }
-            layer.drawText(ellipsised(kickerText, kp, w - 20f), 180f, 89.5f, kp)
-        }
-
-        val introTitleRes = when (summary.period) {
-            ReplayPeriod.THIS_MONTH -> R.string.replay_intro_monthly_title
-            ReplayPeriod.THIS_YEAR -> R.string.replay_intro_yearly_title
-            ReplayPeriod.ALL_TIME -> R.string.replay_intro_all_time_title
-            else -> R.string.replay2_intro
-        }
-        val introSubtitleRes = when (summary.period) {
-            ReplayPeriod.THIS_MONTH -> R.string.replay_intro_monthly_subtitle
-            ReplayPeriod.THIS_YEAR -> R.string.replay_intro_yearly_subtitle
-            ReplayPeriod.ALL_TIME -> R.string.replay_intro_all_time_subtitle
-            else -> R.string.replay2_intro_subtitle
-        }
-
-        // Stacked Liquid Glass album covers (upper-center, zero downward drop)
-        collagePoster(c, 124f, time, 0.94f, songs)
-
-        val lines = tr(introTitleRes).split('\n').take(3)
-        lines.forEachIndexed { i, line ->
-            enter(c, time, 90 + i * 85) { layer ->
-                val tp = type.heading(32f, if (i == lines.lastIndex) accent else pureWhite).apply {
-                    textAlign = Paint.Align.CENTER
-                }
-                layer.drawText(ellipsised(line, tp, 316f), 180f, 356f + i * 38f, tp)
-            }
-        }
-
-        enter(c, time, 360) { layer ->
-            glassRect(layer, 22f, 474f, 338f, 540f, 20f, withAlpha(pureWhite, 0x1A), withAlpha(pureWhite, 0x36))
-            wrapped(layer, tr(introSubtitleRes), 38f, 500f, 12f, withAlpha(pureWhite, 0xDE), false, 284f, 2)
-        }
-    }
-
-    // ── 02 · Resumen de Actividad (Liquid Glass Counter Card) ───────────────
-
-    private fun drawMinutes(c: Canvas, time: Long, accent: Int) {
-        enter(c, time, 0) { layer ->
-            eyebrow(layer, tr(R.string.replay_activity_kicker) + " · " + periodUpper, 22f, 88f, accent)
-            titleColored(layer, tr(R.string.replay2_minutes_title), 22f, 124f, 26f, 2, pureWhite)
-        }
-
-        val countProgress = easeOutCubic(time, 100, 1_150)
-        val minutesShown = scaled(summary.minutes, countProgress)
-
-        enterPop(c, time, 110) { layer ->
-            glassRect(layer, 22f, 178f, 338f, 344f, 26f, withAlpha(pureWhite, 0x22), withAlpha(pureWhite, 0x48))
-            eyebrow(layer, tr(R.string.minutes_listened), 38f, 206f, accent)
-            val equivText = formatDurationEquivalent(context, summary.totalMs)
-            text(layer, grouped(minutesShown), 38f, if (equivText != null) 268f else 284f, 54f, pureWhite, true, 284f)
-            if (equivText != null) {
-                text(layer, equivText, 38f, 298f, 13f, withAlpha(pureWhite, 0xDC), true, 284f)
-            }
-            val peakText = summary.peakHour?.let {
-                context.getString(R.string.listen_most_around, formatHour(context, it))
-            } ?: periodUpper
-            text(layer, peakText, 38f, 326f, 11.5f, accent, true, 284f)
-        }
-
-        // 3 Liquid Glass stat tiles
-        val stats = listOf(
-            Triple(grouped(scaled(summary.totalPlays, countProgress).toLong()), tr(R.string.replay_stat_plays), accent),
-            Triple(grouped(scaled(summary.distinctSongs, countProgress).toLong()), tr(R.string.songs), pureWhite),
-            Triple(grouped(scaled(summary.distinctArtists, countProgress).toLong()), tr(R.string.artists), pureWhite),
+        drawAuraBlob(
+            c = c,
+            slot = 1,
+            color = auraBlendedColors[1],
+            cx = 308f + (cos(p2) * 40f).toFloat(),
+            cy = 248f + (sin(p2) * 46f).toFloat(),
+            radius = 212f + beatWave * 18f,
+            alpha = (alphaMod * 0.92f).toInt(),
         )
-        val tileW = 98f
-        stats.forEachIndexed { i, (valStr, lbl, valCol) ->
-            enter(c, time, 220 + i * 75) { layer ->
-                val x = 22f + i * (tileW + 11f)
-                glassRect(layer, x, 366f, x + tileW, 448f, 18f, withAlpha(pureWhite, 0x18), withAlpha(pureWhite, 0x34))
-                text(layer, valStr, x + 12f, 404f, 21f, valCol, true, tileW - 24f)
-                text(layer, lbl.uppercase(), x + 12f, 430f, 9f, withAlpha(pureWhite, 0xAA), true, tileW - 24f)
-            }
-        }
+        drawAuraBlob(
+            c = c,
+            slot = 2,
+            color = auraBlendedColors[2],
+            cx = 138f + (sin(p3) * 48f).toFloat(),
+            cy = 528f + (cos(p3) * 32f).toFloat(),
+            radius = 236f + beatWave * 20f,
+            alpha = (alphaMod * 0.88f).toInt(),
+        )
+        drawAuraBlob(
+            c = c,
+            slot = 3,
+            color = auraBlendedColors[3],
+            cx = 264f + (cos(p4) * 34f).toFloat(),
+            cy = 448f + (sin(p4) * 36f).toFloat(),
+            radius = 164f + beatWave * 16f,
+            alpha = (alphaMod * 0.62f).toInt(),
+        )
 
-        // Bottom mini-covers strip with Liquid Glass rim
-        val showcase = (songs + artists).distinctBy { it.artworkUrl ?: it.key }.take(3)
-        showcase.forEachIndexed { i, row ->
-            animatedPosterCover(c, row.artworkUrl, row.title, 42f + i * 96f, 472f, 64f, 0f, time, 320 + i * 70)
-        }
+        auraPaint.shader = null
+        auraPaint.alpha = 255
+
+        // Hoisted obsidian vertical vignette for crisp WCAG contrast across all chapters
+        c.drawRect(0f, 0f, ReplayDesign.LOGICAL_WIDTH, ReplayDesign.LOGICAL_HEIGHT, vignettePaint)
     }
 
-    // ── 03 · Artista Más Escuchado (Upper-Anchored Hero Art) ────────────────
-
-    private fun drawArtists(c: Canvas, time: Long, accent: Int) {
-        enterPop(c, time, 0) { layer ->
-            val kickerRes = if (summary.period == ReplayPeriod.THIS_YEAR) {
-                R.string.replay_top_artist_kicker
-            } else {
-                R.string.replay_top_artist_period_kicker
-            }
-            val kicker = tr(kickerRes).uppercase()
-            val w = (type.label(9.5f, pureWhite, 0.10f).measureText(kicker) + 26f).coerceIn(104f, 260f)
-            val bx = (360f - w) / 2f
-            glassRect(layer, bx, 72f, bx + w, 96f, 12f, withAlpha(accent, 0x34), withAlpha(accent, 0x82))
-            val kp = type.label(9.5f, pureWhite, 0.10f).apply { textAlign = Paint.Align.CENTER }
-            layer.drawText(ellipsised(kicker, kp, w - 20f), 180f, 87.5f, kp)
+    private fun drawAuraBlob(
+        c: Canvas,
+        slot: Int,
+        color: Int,
+        cx: Float,
+        cy: Float,
+        radius: Float,
+        alpha: Int,
+    ) {
+        val opaque = color or 0xFF000000.toInt()
+        var shader = auraSlotShaders[slot]
+        if (shader == null || auraSlotColors[slot] != opaque) {
+            auraColorScratch[0] = ReplayMotionMath.withAlphaArgb(opaque, 0xA8)
+            auraColorScratch[1] = ReplayMotionMath.withAlphaArgb(opaque, 0x3A)
+            auraColorScratch[2] = 0x00000000
+            shader = RadialGradient(0f, 0f, 1f, auraColorScratch, auraStops, Shader.TileMode.CLAMP)
+            auraSlotShaders[slot] = shader
+            auraSlotColors[slot] = opaque
         }
-
-        val lead = artists.firstOrNull() ?: return
-
-        // Upper-center anchored Top Artist cover (NEVER drops downward)
-        animatedPosterCover(c, lead.artworkUrl, lead.title, 90f, 114f, 180f, 0f, time, 90, borderColor = withAlpha(pureWhite, 0x66))
-
-        enter(c, time, 140) { layer ->
-            val tp = type.heading(30f, pureWhite).apply { textAlign = Paint.Align.CENTER }
-            layer.drawText(ellipsised(lead.title, tp, 316f), 180f, 336f, tp)
-        }
-
-        val sharePct = if (summary.totalMs > 0L) {
-            ((lead.ms.toDouble() / summary.totalMs.toDouble()) * 100.0).roundToInt().coerceIn(1, 100)
-        } else 0
-
-        enter(c, time, 210) { layer ->
-            val listenTxt = formatListening(context, lead.ms)
-            val sharePart = if (sharePct > 0) {
-                val shareRes = if (summary.period == ReplayPeriod.THIS_YEAR) {
-                    R.string.replay_year_share_pct
-                } else {
-                    R.string.replay_period_share_pct
-                }
-                " · " + context.getString(shareRes, sharePct)
-            } else ""
-            val meta = listenTxt + sharePart
-            val mw = (type.body(12f, pureWhite, true).measureText(meta) + 28f).coerceIn(110f, 300f)
-            val mx = (360f - mw) / 2f
-            glassRect(layer, mx, 354f, mx + mw, 384f, 15f, withAlpha(pureWhite, 0x1E), withAlpha(pureWhite, 0x42))
-            val mp = type.body(12f, pureWhite, true).apply { textAlign = Paint.Align.CENTER }
-            layer.drawText(ellipsised(meta, mp, mw - 20f), 180f, 373.5f, mp)
-        }
-
-        // #2 to #4 Liquid Glass runner-up pills
-        var x = 22f
-        var y = 414f
-        artists.drop(1).take(3).forEachIndexed { i, row ->
-            val chipText = "#${i + 2}  ${row.title}"
-            val w = (type.body(11.5f, pureWhite, true).measureText(chipText) + 24f).coerceIn(72f, 160f)
-            if (x + w > 338f) {
-                x = 22f
-                y += 40f
-            }
-            if (y < 528f) {
-                enter(c, time, 280 + i * 65) { layer ->
-                    glassRect(layer, x, y, x + w, y + 32f, 16f, withAlpha(pureWhite, 0x16), withAlpha(pureWhite, 0x32))
-                    text(layer, chipText, x + 12f, y + 20.5f, 11.5f, pureWhite, true, w - 24f)
-                }
-            }
-            x += w + 8f
-        }
+        auraMatrix.setScale(radius, radius)
+        auraMatrix.postTranslate(cx, cy)
+        shader.setLocalMatrix(auraMatrix)
+        auraPaint.shader = shader
+        auraPaint.alpha = alpha
+        c.drawCircle(cx, cy, radius, auraPaint)
     }
 
-    // ── 04 · Top 5 Canciones (Liquid Glass Rows, Strictly Top-Aligned) ──────
+    // ── 01 · Intro: Big Period + Listener + Rising Cover Collage ────────────
 
-    private fun drawSongs(c: Canvas, time: Long, accent: Int, beatWave: Float) {
-        enter(c, time, 0) { layer ->
-            eyebrow(layer, tr(R.string.replay_top_songs_kicker) + " · " + periodUpper, 22f, 84f, accent)
-            titleColored(layer, tr(R.string.replay_top_songs_headline), 22f, 118f, 26f, 2, pureWhite)
-        }
-
-        val maxMs = (songs.firstOrNull()?.ms ?: 1L).coerceAtLeast(1L)
-        songs.forEachIndexed { i, row ->
-            enterSlide(c, time, 100 + i * 65) { layer ->
-                val isFirst = i == 0
-                val y = if (isFirst) 154f else 236f + (i - 1) * 68f
-                val cardH = if (isFirst) 74f else 60f
-                val fill = if (isFirst) withAlpha(accent, 0x34) else withAlpha(pureWhite, 0x16)
-                val border = if (isFirst) withAlpha(accent, 0x82) else withAlpha(pureWhite, 0x32)
-
-                glassRect(layer, 22f, y, 338f, y + cardH, 18f, fill, border)
-
-                val rankStr = "#${i + 1}"
-                text(layer, rankStr, 32f, y + cardH * 0.56f, if (isFirst) 14f else 12.5f, if (isFirst) pureWhite else accent, true, 26f)
-
-                val artSize = if (isFirst) 48f else 42f
-                cover(layer, row.artworkUrl, row.title, 60f, y + (cardH - artSize) / 2f, artSize)
-
-                val textX = 60f + artSize + 10f
-                val maxTextW = 326f - textX
-                text(layer, row.title, textX, y + if (isFirst) 25f else 22f, if (isFirst) 13.5f else 12.5f, pureWhite, true, maxTextW)
-                val meta = listOfNotNull(
-                    row.subtitle,
-                    context.replayCount(row.plays, R.plurals.replay_play_count),
-                ).joinToString(" · ")
-                text(layer, meta, textX, y + if (isFirst) 42f else 38f, 10f, withAlpha(pureWhite, 0xB8), false, maxTextW)
-
-                // Smooth Liquid Glass progress bar
-                val barY = y + cardH - 13f
-                rect(layer, textX, barY, 326f, barY + 4f, 2f, withAlpha(pureWhite, 0x22))
-                val fraction = (row.ms.toDouble() / maxMs.toDouble()).toFloat().coerceIn(0.12f, 1f)
-                val fillW = (326f - textX) * fraction * easeOutCubic(time, 220 + i * 70, 740)
-                rect(layer, textX, barY, textX + fillW, barY + 4f, 2f, if (isFirst) pureWhite else accent)
-                if (fillW > 5f && isFirst) {
-                    layer.drawCircle(
-                        textX + fillW,
-                        barY + 2f,
-                        3.2f + 1.5f * beatWave,
-                        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = faded(pureWhite) },
-                    )
-                }
-            }
-        }
+    private val introCollageRows: List<ReplayRow> by lazy {
+        (songs + artists).distinctBy { it.artworkUrl ?: it.key }.take(3)
     }
 
-    // ── 05 · Álbumes Favoritos (Obsidian Liquid Glass + Spinning Vinyl) ─────
-
-    private fun drawAlbums(c: Canvas, time: Long, motion: Boolean, accent: Int) {
-        enterPop(c, time, 0) { layer ->
-            val kicker = tr(R.string.replay_album_number_one).uppercase()
-            val w = (type.label(9.5f, pureWhite, 0.10f).measureText(kicker) + 26f).coerceIn(104f, 240f)
-            glassRect(layer, 22f, 72f, 22f + w, 96f, 12f, withAlpha(accent, 0x34), withAlpha(accent, 0x82))
-            text(layer, kicker, 35f, 87.5f, 9.5f, pureWhite, true, w - 26f)
-        }
-
-        val lead = albums.firstOrNull() ?: return
-        enter(c, time, 75) { layer ->
-            titleColored(layer, lead.title, 22f, 128f, 27f, 2, pureWhite, maxWidth = 316f)
-            lead.subtitle?.let { sub ->
-                text(layer, sub, 22f, 174f, 13f, withAlpha(pureWhite, 0xB8), true, 316f)
-            }
-        }
-
-        // Translucent dark vinyl disc peeking behind the #1 album sleeve
-        val vinylReveal = easeOutCubic(time, 110, 540)
-        withLayerAlpha(vinylReveal) {
-            val vinylCx = 216f
-            val vinylCy = 278f
-            val vinylR = 76f
-            c.save()
-            val spin = if (motion) (time / 24f) % 360f else 30f
-            c.rotate(spin, vinylCx, vinylCy)
-            val vp = Paint(Paint.ANTI_ALIAS_FLAG)
-            vp.color = faded(0xE810121C.toInt())
-            c.drawCircle(vinylCx, vinylCy, vinylR, vp)
-            vp.style = Paint.Style.STROKE
-            vp.strokeWidth = 1.2f
-            vp.color = faded(withAlpha(pureWhite, 0x28))
-            c.drawCircle(vinylCx, vinylCy, vinylR * 0.78f, vp)
-            c.drawCircle(vinylCx, vinylCy, vinylR * 0.58f, vp)
-            vp.style = Paint.Style.FILL
-            vp.color = faded(accent)
-            c.drawCircle(vinylCx, vinylCy, 24f, vp)
-            vp.color = faded(obsidian)
-            c.drawCircle(vinylCx, vinylCy, 6f, vp)
-            c.restore()
-        }
-
-        animatedPosterCover(c, lead.artworkUrl, lead.title, 46f, 190f, 176f, 0f, time, 110)
-
-        // Dual Liquid Glass bottom cards
-        enter(c, time, 240) { layer ->
-            glassRect(layer, 22f, 420f, 174f, 514f, 20f, withAlpha(pureWhite, 0x1C), withAlpha(accent, 0x58))
-            val albumDuration = if (lead.ms >= 60L * 60_000L) {
-                formatListening(context, lead.ms)
-            } else {
-                formatMinutes(lead.ms)
-            }
-            val albumCaption = if (lead.ms >= 60L * 60_000L) {
-                "${formatMinutes(lead.ms)} ${tr(R.string.minutes)}".uppercase()
-            } else {
-                tr(R.string.minutes_listened).uppercase()
-            }
-            text(layer, albumDuration, 36f, 464f, 23f, accent, true, 124f)
-            wrapped(layer, albumCaption, 36f, 486f, 9f, withAlpha(pureWhite, 0xB8), true, 124f, 2)
-        }
-        enter(c, time, 310) { layer ->
-            glassRect(layer, 186f, 420f, 338f, 514f, 20f, withAlpha(pureWhite, 0x16), withAlpha(pureWhite, 0x36))
-            text(layer, grouped(summary.distinctAlbums.toLong()), 200f, 464f, 25f, pureWhite, true, 124f)
-            wrapped(layer, tr(R.string.different_albums).uppercase(), 200f, 486f, 9f, withAlpha(pureWhite, 0xB8), true, 124f, 2)
-        }
-    }
-
-    // ── 06 · Géneros Predominantes (Liquid Glass Pill Bars) ─────────────────
-
-    private fun drawGenres(c: Canvas, time: Long) {
-        enter(c, time, 0) { layer ->
-            eyebrow(layer, tr(R.string.replay_genres_kicker), 22f, 88f, lilacGlass)
-            titleColored(layer, tr(R.string.replay_genres_headline), 22f, 124f, 28f, 2, pureWhite)
-        }
-
-        val shareList = insights.topGenresWithShare.ifEmpty {
-            val topGenres = genres.take(4).filter { it.ms > 0L }
-            val totalGenreMs = topGenres.sumOf { it.ms }
-            if (totalGenreMs > 0L) {
-                topGenres.map { row ->
-                    val pct = ((row.ms.toDouble() / totalGenreMs.toDouble()) * 100.0).roundToInt().coerceIn(1, 100)
-                    row.title to pct
-                }
-            } else {
-                emptyList()
-            }
-        }
-        val barColors = listOf(cyanGlass, roseGlass, lilacGlass, emeraldGlass)
-
-        shareList.take(4).forEachIndexed { i, (genreName, pct) ->
-            enterSlide(c, time, 110 + i * 80) { layer ->
-                val y = 204f + i * 70f
-                val animP = easeOutCubic(time, 160 + i * 80, 860)
-                val animatedPct = scaled(pct, animP)
-
-                text(layer, "${i + 1}. $genreName", 22f, y + 16f, 13.5f, pureWhite, true, 246f)
-                val pctPaint = type.heading(15f, withAlpha(pureWhite, 0xDC)).apply { textAlign = Paint.Align.RIGHT }
-                layer.drawText("$animatedPct%", 338f, y + 16f, pctPaint)
-
-                glassRect(layer, 22f, y + 26f, 338f, y + 46f, 10f, withAlpha(pureWhite, 0x16), withAlpha(pureWhite, 0x28))
-                val fillFrac = (pct / 100f * 1.90f).coerceIn(0.22f, 1f) * animP
-                val fillRight = 24f + (312f * fillFrac).coerceAtLeast(18f)
-                rect(layer, 24f, y + 28f, fillRight, y + 44f, 8f, barColors[i % barColors.size])
-            }
-        }
-
-        enter(c, time, 420) { layer ->
-            val topArtistName = artists.firstOrNull()?.title
-            val caption = if (!topArtistName.isNullOrBlank()) {
-                context.getString(R.string.replay_genre_driven_by, topArtistName)
-            } else {
-                tr(R.string.replay2_genres_count) + ": " + grouped(summary.genres.size.toLong())
-            }
-            glassRect(layer, 22f, 496f, 338f, 542f, 16f, withAlpha(pureWhite, 0x18), withAlpha(pureWhite, 0x32))
-            text(layer, caption, 36f, 523f, 12f, pureWhite, true, 288f)
-        }
-    }
-
-    // ── 07 · Evolución y Momentos (Liquid Glass Bars) ───────────────────────
-
-    private fun drawEvolution(c: Canvas, time: Long, accent: Int, beatWave: Float) {
-        enterPop(c, time, 0) { layer ->
-            val kicker = tr(R.string.replay_evolution_kicker).uppercase()
-            val w = (type.label(9.5f, pureWhite, 0.10f).measureText(kicker) + 26f).coerceIn(104f, 240f)
-            glassRect(layer, 22f, 72f, 22f + w, 96f, 12f, withAlpha(accent, 0x34), withAlpha(accent, 0x82))
-            text(layer, kicker, 35f, 87.5f, 9.5f, pureWhite, true, w - 26f)
-        }
-
-        enter(c, time, 65) { layer ->
-            val topMonthName = summary.annual?.months?.maxByOrNull { it.milliseconds }?.month?.format(
-                java.time.format.DateTimeFormatter.ofPattern("LLLL", context.resources.configuration.locales[0]),
-            )
-            val headline = if (!topMonthName.isNullOrBlank()) {
-                context.getString(R.string.replay_evolution_peak_headline, topMonthName)
-            } else {
-                tr(R.string.replay2_moments_title)
-            }
-            titleColored(layer, headline, 22f, 130f, 26f, 2, pureWhite)
-        }
-
-        enterPop(c, time, 120) { layer ->
-            glassRect(layer, 22f, 198f, 338f, 392f, 22f, withAlpha(pureWhite, 0x18), withAlpha(pureWhite, 0x36))
-            text(layer, periodUpper, 38f, 224f, 10f, withAlpha(pureWhite, 0xAA), true, 120f)
-            val peakLabel = summary.busiestDay?.let {
-                formatDay(context, it).uppercase() + " · " + formatListening(context, summary.busiestDayMs)
-            } ?: periodUpper
-            val peakPaint = type.label(9.5f, accent, 0.06f).apply { textAlign = Paint.Align.RIGHT }
-            layer.drawText(ellipsised(peakLabel, peakPaint, 180f), 322f, 224f, peakPaint)
-
-            drawMonthlyBars(layer, time, accent, beatWave)
-        }
-
-        val peakHourText = summary.peakHour?.let { formatHour(context, it) }
-        val streakDays = summary.annual?.longestStreak ?: 0
-        val secondLabel = if (streakDays > 1) tr(R.string.replay_active_streak) else tr(R.string.replay_stat_plays)
-        val secondValue = if (streakDays > 1) {
-            context.getString(R.string.rewind_days, grouped(streakDays.toLong()))
-        } else {
-            grouped(summary.totalPlays.toLong())
-        }
-
-        if (peakHourText != null) {
-            enter(c, time, 250) { layer ->
-                glassRect(layer, 22f, 414f, 174f, 516f, 20f, withAlpha(accent, 0x22), withAlpha(accent, 0x62))
-                wrapped(layer, tr(R.string.replay_favorite_hour).uppercase(), 34f, 438f, 9f, withAlpha(pureWhite, 0xB8), true, 128f, 2)
-                text(layer, peakHourText, 34f, 488f, 22f, pureWhite, true, 128f)
-            }
-            enter(c, time, 320) { layer ->
-                glassRect(layer, 186f, 414f, 338f, 516f, 20f, withAlpha(pureWhite, 0x18), withAlpha(pureWhite, 0x36))
-                wrapped(layer, secondLabel.uppercase(), 198f, 438f, 9f, withAlpha(pureWhite, 0xB8), true, 128f, 2)
-                text(layer, secondValue, 198f, 488f, 22f, accent, true, 128f)
-            }
-        } else {
-            enter(c, time, 250) { layer ->
-                glassRect(layer, 22f, 414f, 338f, 516f, 20f, withAlpha(pureWhite, 0x18), withAlpha(pureWhite, 0x36))
-                wrapped(layer, secondLabel.uppercase(), 38f, 438f, 9.5f, withAlpha(pureWhite, 0xB8), true, 284f, 2)
-                text(layer, secondValue, 38f, 488f, 26f, accent, true, 284f)
-            }
-        }
-    }
-
-    private fun drawMonthlyBars(c: Canvas, time: Long, accent: Int, beatWave: Float) {
+    private val cadenceSeries: List<Pair<String, Float>> by lazy {
         val locale = context.resources.configuration.locales[0]
         val months = summary.annual?.months.orEmpty()
-        val series: List<Pair<String, Float>> = when {
+        when {
             months.size > 12 -> {
                 val byYear = months.groupBy { it.month.year }
                     .toSortedMap()
@@ -736,82 +524,1056 @@ internal class ReplayScene(
             }
             else -> summary.hourOfDay.chunked(3).mapIndexed { idx, chunk -> "${idx * 3}h" to chunk.sum().toFloat() }
         }
-        if (series.isEmpty() || series.all { it.second <= 0f }) return
+    }
 
-        val maxVal = series.maxOfOrNull { it.second }?.coerceAtLeast(1f) ?: 1f
-        val peakIdx = series.indices.maxByOrNull { series[it].second } ?: 0
-        val left = 36f
-        val right = 324f
-        val bottom = 362f
-        val maxH = 112f
-        val count = series.size.coerceAtLeast(1)
-        val gap = 5f
-        val barW = ((right - left) - gap * (count - 1)) / count
+    private val portraitScrimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        shader = LinearGradient(
+            0f,
+            ReplayDesign.BODY_TOP,
+            0f,
+            450f,
+            intArrayOf(
+                ReplayMotionMath.withAlphaArgb(ReplayDesign.OBSIDIAN, 0x38),
+                ReplayMotionMath.withAlphaArgb(ReplayDesign.OBSIDIAN, 0x92),
+                ReplayMotionMath.withAlphaArgb(ReplayDesign.OBSIDIAN, 0xF0),
+            ),
+            floatArrayOf(0f, 0.52f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+    }
 
-        series.forEachIndexed { idx, (lbl, v) ->
-            val x = left + idx * (barW + gap)
-            val norm = (v / maxVal).coerceIn(0.10f, 1f)
-            val grow = easeOutCubic(time, 180 + idx * 40, 620).coerceIn(0f, 1f)
-            val isPeak = idx == peakIdx
-            val h = (maxH * norm * grow + (if (isPeak) 4f * beatWave else 0f)).coerceAtMost(maxH + 4f)
-            val color = if (isPeak) accent else withAlpha(pureWhite, 0x55)
-            rect(c, x, bottom - h, x + barW, bottom, 4f, color)
-            val lp = type.label(8.5f, if (isPeak) accent else withAlpha(pureWhite, 0xA8), 0.04f).apply {
-                textAlign = Paint.Align.CENTER
+    private val cardFooterScrimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        shader = LinearGradient(
+            0f,
+            0f,
+            0f,
+            1f,
+            intArrayOf(
+                0x0006070B,
+                ReplayMotionMath.withAlphaArgb(ReplayDesign.OBSIDIAN, 0xC8),
+                ReplayMotionMath.withAlphaArgb(ReplayDesign.OBSIDIAN, 0xF5),
+            ),
+            floatArrayOf(0f, 0.58f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+    }
+    private val cardFooterMatrix = Matrix()
+
+    private fun drawIntro(c: Canvas, time: Long, accent: Int) {
+        val listenerTag = if (holder.isNotBlank()) holder.uppercase() else tr(R.string.replay_brand_title).uppercase()
+        enterPop(c, time, 0) { layer ->
+            val kp = type.label(9.5f, pureWhite, 0.14f).apply { textAlign = Paint.Align.CENTER }
+            val w = (kp.measureText(listenerTag) + 30f).coerceIn(116f, 300f)
+            val bx = (360f - w) / 2f
+            glassRect(layer, bx, 68f, bx + w, 92f, ReplayDesign.RADIUS_PILL, withAlpha(accent, 0x30), withAlpha(accent, 0x86))
+            layer.drawText(ellipsised(listenerTag, kp, w - 22f), 180f, 83.5f, kp)
+        }
+
+        // Massive editorial period header (Apple Music Replay hero scale)
+        enter(c, time, ReplayMotionMath.STAGGER_MS) { layer ->
+            val heroSize = when {
+                periodUpper.length <= 5 -> 68f
+                periodUpper.length <= 10 -> 44f
+                else -> 32f
             }
-            c.drawText(lbl, x + barW / 2f, bottom + 15f, lp)
+            val heroPaint = type.heading(heroSize, pureWhite).apply {
+                textAlign = Paint.Align.CENTER
+                fontFeatureSettings = "tnum"
+            }
+            val fitted = ellipsised(periodUpper, heroPaint, 320f)
+            val heroY = if (periodUpper.length <= 5) 156f else 142f
+            layer.drawText(fitted, 180f, heroY, heroPaint)
+        }
+
+        // Rising collage of covers — rises calmly from below into upper-center hero position
+        val collageTop = if (periodUpper.length <= 5) 178f else 166f
+        val collageRows = introCollageRows
+        if (collageRows.isNotEmpty()) {
+            // Draw side covers first, then #1 lead cover centered in front
+            val slots = arrayOf(
+                floatArrayOf(34f, 26f, -9f, 104f, 120f),
+                floatArrayOf(222f, 28f, 9f, 104f, 190f),
+                floatArrayOf(110f, 0f, 0f, 140f, 240f),
+            )
+            val ordered = when (collageRows.size) {
+                1 -> listOf(2 to collageRows[0])
+                2 -> listOf(0 to collageRows[1], 2 to collageRows[0])
+                else -> listOf(0 to collageRows[1], 1 to collageRows[2], 2 to collageRows[0])
+            }
+            for ((slotIdx, row) in ordered) {
+                val cfg = slots[slotIdx]
+                val delay = cfg[4].toInt()
+                val riseP = easeOutCubic(time, delay, ReplayMotionMath.EMPHASIS_MS)
+                if (riseP > 0.001f) {
+                    val riseOffset = (1f - riseP) * 28f
+                    animatedPosterCover(
+                        c = c,
+                        url = row.artworkUrl,
+                        fallback = row.title,
+                        x = cfg[0],
+                        y = collageTop + cfg[1] + riseOffset,
+                        size = cfg[3],
+                        rotation = cfg[2],
+                        time = time,
+                        delay = delay,
+                        borderColor = if (slotIdx == 2) withAlpha(accent, 0x99) else withAlpha(pureWhite, 0x48),
+                    )
+                }
+            }
+        }
+
+        val introTitleRes = when (summary.period) {
+            ReplayPeriod.THIS_MONTH -> R.string.replay_intro_monthly_title
+            ReplayPeriod.THIS_YEAR -> R.string.replay_intro_yearly_title
+            ReplayPeriod.ALL_TIME -> R.string.replay_intro_all_time_title
+            else -> R.string.replay2_intro
+        }
+        val introSubtitleRes = when (summary.period) {
+            ReplayPeriod.THIS_MONTH -> R.string.replay_intro_monthly_subtitle
+            ReplayPeriod.THIS_YEAR -> R.string.replay_intro_yearly_subtitle
+            ReplayPeriod.ALL_TIME -> R.string.replay_intro_all_time_subtitle
+            else -> R.string.replay2_intro_subtitle
+        }
+
+        val lines = tr(introTitleRes).split('\n').take(2)
+        lines.forEachIndexed { i, line ->
+            enter(c, time, 260 + i * ReplayMotionMath.STAGGER_MS) { layer ->
+                val tp = type.heading(28f, if (i == lines.lastIndex) accent else pureWhite).apply {
+                    textAlign = Paint.Align.CENTER
+                }
+                layer.drawText(ellipsised(line, tp, 316f), 180f, 386f + i * 34f, tp)
+            }
+        }
+
+        enter(c, time, 420) { layer ->
+            glassRect(
+                layer,
+                22f,
+                466f,
+                338f,
+                538f,
+                ReplayDesign.RADIUS_CARD_SM,
+                withAlpha(pureWhite, 0x18),
+                withAlpha(pureWhite, 0x34),
+            )
+            wrapped(layer, tr(introSubtitleRes), 38f, 494f, 12f, withAlpha(pureWhite, 0xE2), false, 284f, 2)
         }
     }
 
-    // ── 08 · Personalidad Musical (Liquid Glass Aura Rings) ─────────────────
+    // ── 02 · Minutes: Rolling Odometer + Equivalence + Mini Cadence Bars ────
+
+    private fun drawMinutes(c: Canvas, time: Long, accent: Int) {
+        enter(c, time, 0) { layer ->
+            eyebrow(layer, tr(R.string.replay_activity_kicker) + " · " + periodUpper, 22f, 82f, accent)
+            titleColored(layer, tr(R.string.replay2_minutes_title), 22f, 114f, 23f, 2, pureWhite)
+        }
+
+        val countProgress = ReplayMotionMath.counterProgress(
+            elapsedMs = time,
+            delayMs = ReplayMotionMath.MINUTES_COUNTER_DELAY_MS,
+            durationMs = ReplayMotionMath.MINUTES_COUNTER_DURATION_MS,
+        )
+
+        enterPop(c, time, ReplayMotionMath.STAGGER_MS) { layer ->
+            glassRect(
+                layer,
+                22f,
+                156f,
+                338f,
+                326f,
+                ReplayDesign.RADIUS_CARD_MD,
+                withAlpha(pureWhite, 0x1E),
+                withAlpha(accent, 0x62),
+            )
+            eyebrow(layer, tr(R.string.minutes_listened), 38f, 184f, accent)
+
+            val equivText = formatDurationEquivalent(context, summary.totalMs)
+            val odoBaseline = if (equivText != null) 256f else 268f
+            drawOdometerNumber(
+                c = layer,
+                targetValue = summary.minutes,
+                progress = countProgress,
+                x = 38f,
+                baselineY = odoBaseline,
+                maxWidth = 284f,
+                color = pureWhite,
+            )
+            if (equivText != null) {
+                text(layer, equivText, 38f, 286f, 13f, withAlpha(pureWhite, 0xE4), true, 284f)
+            }
+            val peakText = summary.peakHour?.let {
+                context.getString(R.string.listen_most_around, formatHour(context, it))
+            } ?: periodUpper
+            text(layer, peakText, 38f, 310f, 11f, accent, true, 284f)
+        }
+
+        // 3 compact Liquid Glass stat tiles synced to the same counter curve
+        val playsShown = ReplayMotionMath.counterValue(
+            summary.totalPlays.toLong(),
+            time,
+            ReplayMotionMath.MINUTES_COUNTER_DELAY_MS,
+            ReplayMotionMath.MINUTES_COUNTER_DURATION_MS,
+        )
+        val songsShown = ReplayMotionMath.counterValue(
+            summary.distinctSongs.toLong(),
+            time,
+            ReplayMotionMath.MINUTES_COUNTER_DELAY_MS,
+            ReplayMotionMath.MINUTES_COUNTER_DURATION_MS,
+        )
+        val artistsShown = ReplayMotionMath.counterValue(
+            summary.distinctArtists.toLong(),
+            time,
+            ReplayMotionMath.MINUTES_COUNTER_DELAY_MS,
+            ReplayMotionMath.MINUTES_COUNTER_DURATION_MS,
+        )
+        val tileW = 98f
+        drawStatTile(c, time, 220, 22f, 342f, tileW, grouped(playsShown), tr(R.string.replay_stat_plays), accent)
+        drawStatTile(c, time, 300, 22f + tileW + 11f, 342f, tileW, grouped(songsShown), tr(R.string.songs), pureWhite)
+        drawStatTile(c, time, 380, 22f + 2f * (tileW + 11f), 342f, tileW, grouped(artistsShown), tr(R.string.artists), pureWhite)
+
+        // Mini monthly / hourly cadence sparkline card at bottom
+        enter(c, time, 340) { layer ->
+            glassRect(
+                layer,
+                22f,
+                428f,
+                338f,
+                544f,
+                ReplayDesign.RADIUS_CARD_SM,
+                withAlpha(pureWhite, 0x16),
+                withAlpha(pureWhite, 0x30),
+            )
+            eyebrow(layer, periodUpper, 36f, 450f, withAlpha(pureWhite, 0xAA))
+            drawCompactCadenceBars(layer, time, accent, left = 36f, right = 324f, bottom = 520f, maxH = 54f)
+        }
+    }
+
+    private fun drawStatTile(
+        c: Canvas,
+        time: Long,
+        delay: Int,
+        x: Float,
+        y: Float,
+        w: Float,
+        valueText: String,
+        labelText: String,
+        valueColor: Int,
+    ) {
+        enter(c, time, delay) { layer ->
+            glassRect(layer, x, y, x + w, y + 72f, 18f, withAlpha(pureWhite, 0x18), withAlpha(pureWhite, 0x32))
+            text(layer, valueText, x + 12f, y + 36f, 20f, valueColor, true, w - 24f)
+            text(layer, labelText.uppercase(), x + 12f, y + 58f, 8.5f, withAlpha(pureWhite, 0xB0), true, w - 24f)
+        }
+    }
+
+    /**
+     * Draws a crisp rolling odometer counter where each numeric wheel smoothly rolls vertically
+     * within a clipped slot band while thousands separators remain rock-steady.
+     */
+    private fun drawOdometerNumber(
+        c: Canvas,
+        targetValue: Long,
+        progress: Float,
+        x: Float,
+        baselineY: Float,
+        maxWidth: Float,
+        color: Int,
+    ) {
+        val digitCount = targetValue.coerceAtLeast(0L).toString().length
+        val fontSize = when {
+            digitCount <= 3 -> 74f
+            digitCount == 4 -> 66f
+            digitCount == 5 -> 58f
+            else -> 50f
+        }
+        val paint = type.heading(fontSize, color).apply {
+            fontFeatureSettings = "tnum"
+        }
+        val fullSample = grouped(targetValue.coerceAtLeast(0L))
+        val measuredFull = paint.measureText(fullSample)
+        if (measuredFull > maxWidth && measuredFull > 1f) {
+            paint.textSize = (fontSize * (maxWidth / measuredFull)).coerceAtLeast(36f)
+        }
+
+        val slots = ReplayMotionMath.odometerSlots(targetValue, progress)
+        val digitAdvance = paint.measureText("0")
+        val sepAdvance = paint.measureText(",")
+        val lineHeight = paint.textSize * 1.12f
+        val clipTop = baselineY - paint.textSize * 0.96f
+        val clipBottom = baselineY + paint.textSize * 0.22f
+
+        val clipSaved = c.save()
+        c.clipRect(x - 2f, clipTop, x + maxWidth + 4f, clipBottom)
+        var cursorX = x
+        val baseAlpha = (paint.alpha).coerceIn(0, 255)
+        for (slot in slots) {
+            if (slot.isSeparator) {
+                paint.alpha = baseAlpha
+                c.drawText(slot.symbol.toString(), cursorX, baselineY, paint)
+                cursorX += sepAdvance
+            } else if (slot.fraction <= 0.001f) {
+                paint.alpha = baseAlpha
+                c.drawText(slot.currentDigit.toString(), cursorX, baselineY, paint)
+                cursorX += digitAdvance
+            } else {
+                val frac = slot.fraction
+                val outY = baselineY - frac * lineHeight
+                val inY = outY + lineHeight
+                paint.alpha = (baseAlpha * (1f - frac * 0.85f)).toInt().coerceIn(0, 255)
+                c.drawText(slot.currentDigit.toString(), cursorX, outY, paint)
+                paint.alpha = (baseAlpha * (0.15f + frac * 0.85f)).toInt().coerceIn(0, 255)
+                c.drawText(slot.nextDigit.toString(), cursorX, inY, paint)
+                cursorX += digitAdvance
+            }
+        }
+        paint.alpha = baseAlpha
+        c.restoreToCount(clipSaved)
+    }
+
+    private fun drawCompactCadenceBars(
+        c: Canvas,
+        time: Long,
+        accent: Int,
+        left: Float,
+        right: Float,
+        bottom: Float,
+        maxH: Float,
+    ) {
+        val series = cadenceSeries
+        if (series.isEmpty() || series.all { it.second <= 0f }) return
+        val maxVal = series.maxOfOrNull { it.second }?.coerceAtLeast(1f) ?: 1f
+        val peakIdx = series.indices.maxByOrNull { series[it].second } ?: 0
+        val count = series.size.coerceAtLeast(1)
+        val gap = 4f
+        val barW = ((right - left) - gap * (count - 1)) / count
+        for (idx in series.indices) {
+            val (lbl, v) = series[idx]
+            val x = left + idx * (barW + gap)
+            val norm = (v / maxVal).coerceIn(0.14f, 1f)
+            val grow = easeOutCubic(time, 380 + idx * 35, 560)
+            val isPeak = idx == peakIdx
+            val h = maxH * norm * grow
+            rect(c, x, bottom - h, x + barW, bottom, 3.5f, if (isPeak) accent else withAlpha(pureWhite, 0x4E))
+            val lp = type.label(7.5f, if (isPeak) accent else withAlpha(pureWhite, 0x99), 0.04f).apply {
+                textAlign = Paint.Align.CENTER
+            }
+            c.drawText(lbl, x + barW / 2f, bottom + 13f, lp)
+        }
+    }
+
+    // ── 03 · Artists: Apple Full-Height Portrait + Spotify 5-Card Fanned Deck ─
+
+    private fun drawArtists(c: Canvas, time: Long, accent: Int) {
+        val lead = artists.firstOrNull() ?: return
+
+        // Apple Music Replay atmospheric full-height softened artist portrait behind the card deck
+        val portraitReveal = easeOutCubic(time, 0, ReplayMotionMath.EMPHASIS_MS)
+        lead.artworkUrl?.let { url ->
+            artwork[url]?.let { bmp ->
+                if (!bmp.isRecycled && portraitReveal > 0.01f) {
+                    val saved = c.save()
+                    c.clipRect(0f, ReplayDesign.BODY_TOP, ReplayDesign.LOGICAL_WIDTH, 452f)
+                    val targetW = ReplayDesign.LOGICAL_WIDTH * 1.12f
+                    val scale = maxOf(targetW / bmp.width.toFloat(), 410f / bmp.height.toFloat())
+                    val drawW = bmp.width * scale
+                    val drawH = bmp.height * scale
+                    val dx = (ReplayDesign.LOGICAL_WIDTH - drawW) / 2f
+                    val dy = ReplayDesign.BODY_TOP - (drawH - 396f) * 0.25f
+                    reusableRect.set(dx, dy, dx + drawW, dy + drawH)
+                    reusableBitmapPaint.alpha = (portraitReveal * 68f).toInt().coerceIn(0, 255)
+                    c.drawBitmap(bmp, null, reusableRect, reusableBitmapPaint)
+                    reusableBitmapPaint.alpha = 255
+                    c.drawRect(0f, ReplayDesign.BODY_TOP, ReplayDesign.LOGICAL_WIDTH, 452f, portraitScrimPaint)
+                    c.restoreToCount(saved)
+                }
+            }
+        }
+
+        enterPop(c, time, 0) { layer ->
+            val kickerRes = if (summary.period == ReplayPeriod.THIS_YEAR) {
+                R.string.replay_top_artist_kicker
+            } else {
+                R.string.replay_top_artist_period_kicker
+            }
+            val kicker = tr(kickerRes).uppercase()
+            val kp = type.label(9.5f, pureWhite, 0.12f).apply { textAlign = Paint.Align.CENTER }
+            val w = (kp.measureText(kicker) + 28f).coerceIn(108f, 268f)
+            val bx = (360f - w) / 2f
+            glassRect(layer, bx, 68f, bx + w, 92f, ReplayDesign.RADIUS_PILL, withAlpha(accent, 0x38), withAlpha(accent, 0x8A))
+            layer.drawText(ellipsised(kicker, kp, w - 20f), 180f, 83.5f, kp)
+        }
+
+        // Spotify Wrapped 5-card fanned deck dealt back-to-front with gentle 0.80 spring settle
+        val deck = artists.take(5)
+        val deckConfigs = arrayOf(
+            // rankIndex -> [dx, dy, angleDeg, scale, delayMs]
+            floatArrayOf(0f, 0f, 0f, 1.00f, 180f),       // #1 front hero
+            floatArrayOf(58f, 14f, 11f, 0.86f, 120f),    // #2 mid right
+            floatArrayOf(-58f, 14f, -11f, 0.86f, 90f),   // #3 mid left
+            floatArrayOf(96f, 28f, 19f, 0.76f, 60f),     // #4 far right
+            floatArrayOf(-96f, 28f, -19f, 0.76f, 30f),   // #5 far left
+        )
+        val cardW = 192f
+        val cardH = 262f
+        val baseLeft = (ReplayDesign.LOGICAL_WIDTH - cardW) / 2f
+        val baseTop = 116f
+
+        for (rankIdx in (deck.lastIndex) downTo 0) {
+            val row = deck[rankIdx]
+            val cfg = deckConfigs[rankIdx]
+            val dealRaw = ((time - cfg[4].toLong()).toFloat() / ReplayMotionMath.EMPHASIS_MS.toFloat()).coerceIn(0f, 1f)
+            if (dealRaw <= 0.001f) continue
+            val springP = ReplayMotionMath.dampedSpring(dealRaw, ReplayMotionMath.CARD_SPRING_DAMPING)
+            val isHero = rankIdx == 0
+            val cardAlpha = easeOutCubic(time, cfg[4].toInt(), 360) * if (isHero) 1f else 0.92f
+            val tx = cfg[0] * springP
+            val ty = cfg[1] * springP + (1f - springP) * 34f
+            val angle = cfg[2] * springP
+            val sc = cfg[3] * (0.90f + 0.10f * springP)
+
+            withLayerAlpha(cardAlpha) {
+                val saved = c.save()
+                val pivotX = baseLeft + cardW / 2f + tx
+                val pivotY = baseTop + cardH / 2f + ty
+                c.translate(tx, ty)
+                if (angle != 0f) c.rotate(angle, pivotX - tx, pivotY - ty)
+                if (sc != 1f) c.scale(sc, sc, pivotX - tx, pivotY - ty)
+
+                drawArtistDeckCard(
+                    c = c,
+                    row = row,
+                    rank = rankIdx + 1,
+                    isHero = isHero,
+                    x = baseLeft,
+                    y = baseTop,
+                    w = cardW,
+                    h = cardH,
+                    accent = accent,
+                )
+                c.restoreToCount(saved)
+            }
+        }
+
+        // Runner-up list (#2..#5) anchored cleanly below the deck
+        val runners = deck.drop(1)
+        if (runners.isNotEmpty()) {
+            val colW = 152f
+            runners.forEachIndexed { idx, row ->
+                val col = idx % 2
+                val r = idx / 2
+                val rx = 22f + col * (colW + 12f)
+                val ry = 414f + r * 62f
+                enter(c, time, 320 + idx * ReplayMotionMath.STAGGER_MS) { layer ->
+                    glassRect(layer, rx, ry, rx + colW, ry + 52f, 16f, withAlpha(pureWhite, 0x16), withAlpha(pureWhite, 0x30))
+                    cover(layer, row.artworkUrl, row.title, rx + 8f, ry + 8f, 36f)
+                    text(layer, "#${idx + 2} ${row.title}", rx + 50f, ry + 24f, 11f, pureWhite, true, colW - 58f)
+                    text(layer, formatListening(context, row.ms), rx + 50f, ry + 40f, 9.5f, withAlpha(pureWhite, 0xB8), false, colW - 58f)
+                }
+            }
+        }
+    }
+
+    private fun drawArtistDeckCard(
+        c: Canvas,
+        row: ReplayRow,
+        rank: Int,
+        isHero: Boolean,
+        x: Float,
+        y: Float,
+        w: Float,
+        h: Float,
+        accent: Int,
+    ) {
+        val radius = ReplayDesign.RADIUS_CARD_MD
+        val fill = if (isHero) withAlpha(obsidian, 0xCC) else withAlpha(obsidian, 0xB8)
+        val border = if (isHero) withAlpha(accent, 0xAA) else withAlpha(pureWhite, 0x3A)
+        glassRect(c, x, y, x + w, y + h, radius, fill, border)
+
+        // Portrait artwork filling upper portion of card
+        val artMargin = 10f
+        val artSize = w - artMargin * 2f
+        cover(c, row.artworkUrl, row.title, x + artMargin, y + artMargin, artSize)
+
+        // Smooth bottom gradient scrim inside card for guaranteed text contrast
+        val scrimTop = y + artMargin + artSize * 0.52f
+        val scrimH = (y + h) - scrimTop
+        cardFooterMatrix.setScale(1f, scrimH)
+        cardFooterMatrix.postTranslate(x, scrimTop)
+        cardFooterScrimPaint.shader?.setLocalMatrix(cardFooterMatrix)
+        cardFooterScrimPaint.alpha = (255f * layerAlpha).toInt().coerceIn(0, 255)
+        reusableRect.set(x + 1f, scrimTop, x + w - 1f, y + h - 1f)
+        c.drawRoundRect(reusableRect, radius - 2f, radius - 2f, cardFooterScrimPaint)
+
+        // Rank badge top-left inside card
+        val badgeText = "#$rank"
+        val bp = type.label(10f, if (isHero) obsidian else pureWhite, 0.06f).apply { textAlign = Paint.Align.CENTER }
+        val badgeW = 34f
+        rect(
+            c,
+            x + 16f,
+            y + 16f,
+            x + 16f + badgeW,
+            y + 36f,
+            10f,
+            if (isHero) accent else withAlpha(obsidian, 0xB8),
+        )
+        c.drawText(badgeText, x + 16f + badgeW / 2f, y + 29.5f, bp)
+
+        // Artist name & listening minutes on card footer
+        val nameY = y + h - 42f
+        text(c, row.title, x + 14f, nameY, if (isHero) 17.5f else 14f, pureWhite, true, w - 28f)
+        val listenTxt = formatListening(context, row.ms)
+        val sharePct = if (isHero && summary.totalMs > 0L) {
+            ((row.ms.toDouble() / summary.totalMs.toDouble()) * 100.0).roundToInt().coerceIn(1, 100)
+        } else 0
+        val meta = if (isHero && sharePct > 0) {
+            val shareRes = if (summary.period == ReplayPeriod.THIS_YEAR) {
+                R.string.replay_year_share_pct
+            } else {
+                R.string.replay_period_share_pct
+            }
+            "$listenTxt · ${context.getString(shareRes, sharePct)}"
+        } else {
+            listenTxt
+        }
+        text(c, meta, x + 14f, nameY + 20f, 10.5f, if (isHero) accent else withAlpha(pureWhite, 0xC4), true, w - 28f)
+    }
+
+    // ── 04 · Top 5 Songs: Beat-Pulsing #1 Hero + Live Audio Bar + Large Ranks ─
+
+    private fun drawSongs(
+        c: Canvas,
+        time: Long,
+        accent: Int,
+        beatWave: Float,
+        track: ReplayTrack?,
+        audioPositionMs: Long,
+    ) {
+        enter(c, time, 0) { layer ->
+            eyebrow(layer, tr(R.string.replay_top_songs_kicker) + " · " + periodUpper, 22f, 80f, accent)
+            titleColored(layer, tr(R.string.replay_top_songs_headline), 22f, 112f, 24f, 2, pureWhite)
+        }
+
+        val maxMs = (songs.firstOrNull()?.ms ?: 1L).coerceAtLeast(1L)
+        val lead = songs.firstOrNull()
+        if (lead != null) {
+            enterPop(c, time, ReplayMotionMath.STAGGER_MS) { layer ->
+                val y = 148f
+                val cardH = 122f
+                glassRect(
+                    layer,
+                    22f,
+                    y,
+                    338f,
+                    y + cardH,
+                    ReplayDesign.RADIUS_CARD_MD,
+                    withAlpha(accent, 0x2C),
+                    withAlpha(accent, 0x8C),
+                )
+
+                // #1 artwork gently breathes with the real track beat
+                val artSize = 90f
+                val artX = 36f
+                val artY = y + (cardH - artSize) / 2f
+                val beatScale = 1f + beatWave * 0.045f
+                val artSaved = layer.save()
+                if (beatScale != 1f) {
+                    layer.scale(beatScale, beatScale, artX + artSize / 2f, artY + artSize / 2f)
+                }
+                cover(layer, lead.artworkUrl, lead.title, artX, artY, artSize)
+                reusableCoverBorderPaint.color = faded(withAlpha(pureWhite, 0x66))
+                reusableRect.set(artX, artY, artX + artSize, artY + artSize)
+                layer.drawRoundRect(reusableRect, artSize * 0.12f, artSize * 0.12f, reusableCoverBorderPaint)
+                layer.restoreToCount(artSaved)
+
+                // Editorial #1 badge + title + artist/plays
+                val textX = artX + artSize + 14f
+                val maxTextW = 324f - textX
+                rect(layer, textX, y + 16f, textX + 34f, y + 34f, 9f, accent)
+                val badgeP = type.label(9.5f, obsidian, 0.06f).apply { textAlign = Paint.Align.CENTER }
+                layer.drawText("#1", textX + 17f, y + 28.5f, badgeP)
+
+                val playsText = context.replayCount(lead.plays, R.plurals.replay_play_count)
+                text(layer, playsText, textX + 42f, y + 28.5f, 10f, withAlpha(pureWhite, 0xCC), true, maxTextW - 42f)
+
+                text(layer, lead.title, textX, y + 58f, 16.5f, pureWhite, true, maxTextW)
+                lead.subtitle?.let { artistName ->
+                    text(layer, artistName, textX, y + 77f, 11.5f, withAlpha(pureWhite, 0xC4), false, maxTextW)
+                }
+
+                // Real-audio-synced playback bar (driven by audioPositionMs when playing)
+                val barY = y + cardH - 22f
+                val barW = 324f - textX
+                rect(layer, textX, barY, 324f, barY + 5f, 2.5f, withAlpha(pureWhite, 0x26))
+                val audioFrac = if (audioPositionMs >= 0L) {
+                    val startOffset = track?.startMs?.coerceAtLeast(0L) ?: 0L
+                    val previewElapsed = if (audioPositionMs >= startOffset) {
+                        audioPositionMs - startOffset
+                    } else {
+                        audioPositionMs
+                    }
+                    (previewElapsed.toFloat() / REPLAY_PREVIEW_WINDOW_MS.toFloat()).coerceIn(0.06f, 1f)
+                } else {
+                    easeOutCubic(time, 220, 740).coerceIn(0.08f, 1f)
+                }
+                val fillW = barW * audioFrac
+                rect(layer, textX, barY, textX + fillW, barY + 5f, 2.5f, pureWhite)
+                if (fillW > 4f) {
+                    reusableDotPaint.color = faded(pureWhite)
+                    layer.drawCircle(textX + fillW, barY + 2.5f, 3.8f + 1.4f * beatWave, reusableDotPaint)
+                }
+            }
+        }
+
+        // #2..#5 rows with large tabular rank numerals
+        songs.drop(1).take(4).forEachIndexed { idx, row ->
+            val rank = idx + 2
+            enterSlide(c, time, 160 + idx * ReplayMotionMath.STAGGER_MS) { layer ->
+                val y = 282f + idx * 67f
+                val cardH = 59f
+                glassRect(layer, 22f, y, 338f, y + cardH, 18f, withAlpha(pureWhite, 0x15), withAlpha(pureWhite, 0x2E))
+
+                val rankPaint = type.heading(22f, accent).apply {
+                    textAlign = Paint.Align.CENTER
+                    fontFeatureSettings = "tnum"
+                }
+                layer.drawText(rank.toString(), 40f, y + 37f, rankPaint)
+
+                val artSize = 42f
+                cover(layer, row.artworkUrl, row.title, 60f, y + (cardH - artSize) / 2f, artSize)
+
+                val textX = 112f
+                val maxTextW = 324f - textX
+                text(layer, row.title, textX, y + 23f, 12.5f, pureWhite, true, maxTextW)
+                val meta = listOfNotNull(
+                    row.subtitle,
+                    context.replayCount(row.plays, R.plurals.replay_play_count),
+                ).joinToString(" · ")
+                text(layer, meta, textX, y + 39f, 9.8f, withAlpha(pureWhite, 0xB8), false, maxTextW)
+
+                val barY = y + cardH - 11f
+                rect(layer, textX, barY, 324f, barY + 3.5f, 2f, withAlpha(pureWhite, 0x20))
+                val fraction = (row.ms.toDouble() / maxMs.toDouble()).toFloat().coerceIn(0.14f, 1f)
+                val fillW = (324f - textX) * fraction * easeOutCubic(time, 240 + idx * 70, 680)
+                rect(layer, textX, barY, textX + fillW, barY + 3.5f, 2f, accent)
+            }
+        }
+    }
+
+    // ── 05 · Albums: Spotify Vinyl Crate (Stacked Sleeves + Sliding Disc) ───
+
+    private fun drawAlbums(c: Canvas, time: Long, motion: Boolean, visible: Boolean, accent: Int) {
+        enterPop(c, time, 0) { layer ->
+            val kicker = tr(R.string.replay_album_number_one).uppercase()
+            val kp = type.label(9.5f, pureWhite, 0.12f)
+            val w = (kp.measureText(kicker) + 26f).coerceIn(104f, 240f)
+            glassRect(layer, 22f, 68f, 22f + w, 92f, ReplayDesign.RADIUS_PILL, withAlpha(accent, 0x34), withAlpha(accent, 0x84))
+            text(layer, kicker, 35f, 83.5f, 9.5f, pureWhite, true, w - 26f)
+        }
+
+        val lead = albums.firstOrNull() ?: return
+        enter(c, time, ReplayMotionMath.STAGGER_MS) { layer ->
+            titleColored(layer, lead.title, 22f, 122f, 25f, 2, pureWhite, maxWidth = 316f)
+            lead.subtitle?.let { sub ->
+                text(layer, sub, 22f, 166f, 12.5f, withAlpha(pureWhite, 0xC0), true, 316f)
+            }
+        }
+
+        // Stacked vinyl sleeves in gentle receding perspective (#4 -> #3 -> #2 behind #1)
+        val crateReveal = easeOutCubic(time, 80, ReplayMotionMath.EMPHASIS_MS)
+        val stackedSleeves = albums.drop(1).take(3)
+        for (stackIdx in stackedSleeves.lastIndex downTo 0) {
+            val sleeve = stackedSleeves[stackIdx]
+            val depth = stackIdx + 1 // 1 = directly behind #1, 3 = furthest back
+            val sleeveSize = 166f - depth * 12f
+            val sleeveX = 48f + depth * 12f
+            val sleeveY = 204f - depth * 13f * crateReveal
+            val dimAlpha = (1f - depth * 0.22f) * crateReveal
+            withLayerAlpha(dimAlpha) {
+                reusableRect.set(sleeveX, sleeveY + 3f, sleeveX + sleeveSize, sleeveY + sleeveSize + 4f)
+                reusableShadowPaint.color = faded(withAlpha(obsidian, 0x7A))
+                c.drawRoundRect(reusableRect, 14f, 14f, reusableShadowPaint)
+                cover(c, sleeve.artworkUrl, sleeve.title, sleeveX, sleeveY, sleeveSize)
+                reusableCoverBorderPaint.color = faded(withAlpha(pureWhite, 0x36))
+                reusableRect.set(sleeveX, sleeveY, sleeveX + sleeveSize, sleeveY + sleeveSize)
+                c.drawRoundRect(reusableRect, 14f, 14f, reusableCoverBorderPaint)
+            }
+        }
+
+        // Vinyl disc glides out to the right as #1 sleeve settles; spins slowly ONLY when motion && visible
+        val vinylReveal = easeOutCubic(time, 140, 640)
+        withLayerAlpha(vinylReveal) {
+            val vinylCx = 164f + vinylReveal * 78f
+            val vinylCy = 290f
+            val vinylR = 76f
+            val saved = c.save()
+            val spin = if (motion && visible) (time / 38f) % 360f else 28f
+            c.rotate(spin, vinylCx, vinylCy)
+
+            reusableVinylPaint.style = Paint.Style.FILL
+            reusableVinylPaint.color = faded(0xF010121C.toInt())
+            c.drawCircle(vinylCx, vinylCy, vinylR, reusableVinylPaint)
+
+            // Grooves
+            reusableVinylPaint.style = Paint.Style.STROKE
+            reusableVinylPaint.strokeWidth = 1.1f
+            reusableVinylPaint.color = faded(withAlpha(pureWhite, 0x24))
+            c.drawCircle(vinylCx, vinylCy, vinylR * 0.86f, reusableVinylPaint)
+            c.drawCircle(vinylCx, vinylCy, vinylR * 0.72f, reusableVinylPaint)
+            c.drawCircle(vinylCx, vinylCy, vinylR * 0.58f, reusableVinylPaint)
+            // Subtle specular groove highlight arc so rotation reads cleanly
+            reusableVinylPaint.color = faded(withAlpha(pureWhite, 0x42))
+            reusableVinylPaint.strokeWidth = 1.8f
+            reusableOval.set(vinylCx - vinylR * 0.78f, vinylCy - vinylR * 0.78f, vinylCx + vinylR * 0.78f, vinylCy + vinylR * 0.78f)
+            c.drawArc(reusableOval, -38f, 52f, false, reusableVinylPaint)
+            c.drawArc(reusableOval, 142f, 52f, false, reusableVinylPaint)
+
+            // Center label & spindle hole
+            reusableVinylPaint.style = Paint.Style.FILL
+            reusableVinylPaint.color = faded(accent)
+            c.drawCircle(vinylCx, vinylCy, 24f, reusableVinylPaint)
+            reusableVinylPaint.color = faded(withAlpha(pureWhite, 0x44))
+            c.drawCircle(vinylCx, vinylCy, 14f, reusableVinylPaint)
+            reusableVinylPaint.color = faded(obsidian)
+            c.drawCircle(vinylCx, vinylCy, 5.5f, reusableVinylPaint)
+            c.restoreToCount(saved)
+        }
+
+        // #1 front sleeve slides subtly left to frame the emerging record
+        val sleeveSlideX = 48f - vinylReveal * 12f
+        animatedPosterCover(
+            c = c,
+            url = lead.artworkUrl,
+            fallback = lead.title,
+            x = sleeveSlideX,
+            y = 204f,
+            size = 172f,
+            rotation = 0f,
+            time = time,
+            delay = 110,
+            borderColor = withAlpha(accent, 0x8A),
+        )
+
+        // Dual Liquid Glass stat cards
+        enter(c, time, 260) { layer ->
+            glassRect(layer, 22f, 404f, 174f, 490f, ReplayDesign.RADIUS_CARD_SM, withAlpha(pureWhite, 0x1C), withAlpha(accent, 0x5C))
+            val albumDuration = if (lead.ms >= 60L * 60_000L) {
+                formatListening(context, lead.ms)
+            } else {
+                formatMinutes(lead.ms)
+            }
+            val albumCaption = if (lead.ms >= 60L * 60_000L) {
+                "${formatMinutes(lead.ms)} ${tr(R.string.minutes)}".uppercase()
+            } else {
+                tr(R.string.minutes_listened).uppercase()
+            }
+            text(layer, albumDuration, 36f, 444f, 22f, accent, true, 124f)
+            wrapped(layer, albumCaption, 36f, 464f, 8.8f, withAlpha(pureWhite, 0xB8), true, 124f, 2)
+        }
+        enter(c, time, 340) { layer ->
+            glassRect(layer, 186f, 404f, 338f, 490f, ReplayDesign.RADIUS_CARD_SM, withAlpha(pureWhite, 0x16), withAlpha(pureWhite, 0x34))
+            text(layer, grouped(summary.distinctAlbums.toLong()), 200f, 444f, 23f, pureWhite, true, 124f)
+            wrapped(layer, tr(R.string.different_albums).uppercase(), 200f, 464f, 8.8f, withAlpha(pureWhite, 0xB8), true, 124f, 2)
+        }
+
+        // Secondary albums shelf preview (#2, #3)
+        if (stackedSleeves.isNotEmpty()) {
+            enter(c, time, 400) { layer ->
+                val summaryLine = stackedSleeves.take(2)
+                    .mapIndexed { idx, row -> "#${idx + 2} ${row.title}" }
+                    .joinToString("  ·  ")
+                glassRect(layer, 22f, 502f, 338f, 544f, 16f, withAlpha(pureWhite, 0x14), withAlpha(pureWhite, 0x2C))
+                text(layer, summaryLine, 36f, 527f, 11f, withAlpha(pureWhite, 0xD4), true, 288f)
+            }
+        }
+    }
+
+    // ── 06 · Genres: Proportional Sonic Shapes + Animated Percentages ───────
+
+    private val genreShares: List<Pair<String, Int>> by lazy {
+        insights.topGenresWithShare.ifEmpty {
+            val topGenres = genres.take(4).filter { it.ms > 0L }
+            val totalGenreMs = topGenres.sumOf { it.ms }
+            if (totalGenreMs > 0L) {
+                topGenres.map { row ->
+                    val pct = ((row.ms.toDouble() / totalGenreMs.toDouble()) * 100.0).roundToInt().coerceIn(1, 100)
+                    row.title to pct
+                }
+            } else {
+                emptyList()
+            }
+        }
+    }
+
+    private fun drawGenres(c: Canvas, time: Long, accent: Int) {
+        enter(c, time, 0) { layer ->
+            eyebrow(layer, tr(R.string.replay_genres_kicker) + " · " + periodUpper, 22f, 82f, accent)
+            titleColored(layer, tr(R.string.replay_genres_headline), 22f, 114f, 26f, 2, pureWhite)
+        }
+
+        val shareList = genreShares.take(4)
+        val palette = chapterPalette(ReplayStoryPage.GENRES)
+        val shapeColors = intArrayOf(accent, palette.vibrant, roseGlass, emeraldGlass)
+
+        // Proportional sonic cluster (top half): #1 large dominant shape + proportional satellites
+        if (shareList.isNotEmpty()) {
+            val maxPct = shareList.maxOf { it.second }.coerceAtLeast(1)
+            val centers = arrayOf(
+                floatArrayOf(114f, 228f, 64f),
+                floatArrayOf(254f, 198f, 44f),
+                floatArrayOf(270f, 280f, 36f),
+                floatArrayOf(196f, 294f, 30f),
+            )
+            for (i in shareList.indices) {
+                val (genreName, pct) = shareList[i]
+                val cfg = centers[i]
+                val animP = ReplayMotionMath.counterProgress(
+                    elapsedMs = time,
+                    delayMs = ReplayMotionMath.GENRES_COUNTER_DELAY_MS + i * 60,
+                    durationMs = ReplayMotionMath.GENRES_COUNTER_DURATION_MS,
+                )
+                val shownPct = ReplayMotionMath.counterValue(
+                    target = pct.toLong(),
+                    elapsedMs = time,
+                    delayMs = ReplayMotionMath.GENRES_COUNTER_DELAY_MS + i * 60,
+                    durationMs = ReplayMotionMath.GENRES_COUNTER_DURATION_MS,
+                )
+                if (animP > 0.01f) {
+                    val ratio = (pct.toFloat() / maxPct.toFloat()).coerceIn(0.45f, 1f)
+                    val radius = (cfg[2] * (0.72f + 0.28f * ratio)) * (0.40f + 0.60f * animP)
+                    val col = shapeColors[i % shapeColors.size]
+                    withLayerAlpha(animP) {
+                        reusableFillPaint.color = faded(withAlpha(col, if (i == 0) 0x52 else 0x3C))
+                        c.drawCircle(cfg[0], cfg[1], radius, reusableFillPaint)
+                        reusableStrokePaint.color = faded(withAlpha(col, 0xCC))
+                        c.drawCircle(cfg[0], cfg[1], radius, reusableStrokePaint)
+
+                        val pctP = type.heading(if (i == 0) 24f else 15f, pureWhite).apply {
+                            textAlign = Paint.Align.CENTER
+                            fontFeatureSettings = "tnum"
+                        }
+                        c.drawText("$shownPct%", cfg[0], cfg[1] + (if (i == 0) 2f else 5f), pctP)
+                        if (i == 0) {
+                            val nameP = type.label(9f, withAlpha(pureWhite, 0xE6), 0.08f).apply {
+                                textAlign = Paint.Align.CENTER
+                            }
+                            c.drawText(ellipsised(genreName.uppercase(), nameP, radius * 1.65f), cfg[0], cfg[1] + 20f, nameP)
+                        }
+                    }
+                }
+            }
+        }
+
+        // Proportional horizontal breakdown rows (synced with counter haptics)
+        shareList.forEachIndexed { i, (genreName, pct) ->
+            val delay = ReplayMotionMath.GENRES_COUNTER_DELAY_MS + i * ReplayMotionMath.STAGGER_MS
+            enterSlide(c, time, delay) { layer ->
+                val y = 342f + i * 38f
+                val animP = ReplayMotionMath.counterProgress(
+                    elapsedMs = time,
+                    delayMs = ReplayMotionMath.GENRES_COUNTER_DELAY_MS,
+                    durationMs = ReplayMotionMath.GENRES_COUNTER_DURATION_MS,
+                )
+                val animatedPct = ReplayMotionMath.counterValue(
+                    target = pct.toLong(),
+                    elapsedMs = time,
+                    delayMs = ReplayMotionMath.GENRES_COUNTER_DELAY_MS,
+                    durationMs = ReplayMotionMath.GENRES_COUNTER_DURATION_MS,
+                )
+                val col = shapeColors[i % shapeColors.size]
+
+                text(layer, "${i + 1}. $genreName", 22f, y + 13f, 12f, pureWhite, true, 248f)
+                val pctPaint = type.heading(13f, withAlpha(pureWhite, 0xE2)).apply {
+                    textAlign = Paint.Align.RIGHT
+                    fontFeatureSettings = "tnum"
+                }
+                layer.drawText("$animatedPct%", 338f, y + 13f, pctPaint)
+
+                rect(layer, 22f, y + 20f, 338f, y + 30f, 5f, withAlpha(pureWhite, 0x1A))
+                val fillFrac = (pct / 100f * 1.85f).coerceIn(0.18f, 1f) * animP
+                val fillRight = 22f + (316f * fillFrac).coerceAtLeast(16f)
+                rect(layer, 22f, y + 20f, fillRight, y + 30f, 5f, col)
+            }
+        }
+
+        enter(c, time, 440) { layer ->
+            val topArtistName = artists.firstOrNull()?.title
+            val caption = if (!topArtistName.isNullOrBlank()) {
+                context.getString(R.string.replay_genre_driven_by, topArtistName)
+            } else {
+                tr(R.string.replay2_genres_count) + ": " + grouped(summary.genres.size.toLong())
+            }
+            glassRect(layer, 22f, 500f, 338f, 544f, 16f, withAlpha(pureWhite, 0x18), withAlpha(pureWhite, 0x32))
+            text(layer, caption, 36f, 526f, 12f, pureWhite, true, 288f)
+        }
+    }
+
+    // ── 07 · Annual Moments: Spotify-Style Receipt Ticket (Line-by-Line) ────
+
+    private fun drawPerforatedDivider(c: Canvas, xStart: Float, xEnd: Float, y: Float, color: Int) {
+        reusableLinePaint.color = faded(color)
+        reusableLinePaint.strokeWidth = 1.1f
+        var x = xStart
+        val dash = 5f
+        val gap = 4.5f
+        while (x < xEnd) {
+            val end = (x + dash).coerceAtMost(xEnd)
+            c.drawLine(x, y, end, y, reusableLinePaint)
+            x += dash + gap
+        }
+    }
+
+    private fun drawEvolution(c: Canvas, time: Long, accent: Int, beatWave: Float) {
+        enterPop(c, time, 0) { layer ->
+            val kicker = tr(R.string.replay_evolution_kicker).uppercase()
+            val kp = type.label(9.5f, pureWhite, 0.12f)
+            val w = (kp.measureText(kicker) + 26f).coerceIn(104f, 240f)
+            glassRect(layer, 22f, 68f, 22f + w, 92f, ReplayDesign.RADIUS_PILL, withAlpha(accent, 0x34), withAlpha(accent, 0x82))
+            text(layer, kicker, 35f, 83.5f, 9.5f, pureWhite, true, w - 26f)
+        }
+
+        enter(c, time, ReplayMotionMath.STAGGER_MS) { layer ->
+            val topMonthName = summary.annual?.months?.maxByOrNull { it.milliseconds }?.month?.format(
+                java.time.format.DateTimeFormatter.ofPattern("LLLL", context.resources.configuration.locales[0]),
+            )
+            val headline = if (!topMonthName.isNullOrBlank()) {
+                context.getString(R.string.replay_evolution_peak_headline, topMonthName)
+            } else {
+                tr(R.string.replay2_moments_title)
+            }
+            titleColored(layer, headline, 22f, 122f, 23f, 2, pureWhite)
+        }
+
+        // Translucent Receipt Card with header, perforated divider, staggered rows, and rhythm barcode
+        enterPop(c, time, 120) { layer ->
+            glassRect(
+                layer,
+                22f,
+                168f,
+                338f,
+                544f,
+                ReplayDesign.RADIUS_CARD_MD,
+                withAlpha(obsidian, 0xB8),
+                withAlpha(pureWhite, 0x3C),
+            )
+
+            // Receipt header
+            val headerLeft = "AURELIS · $periodUpper"
+            text(layer, headerLeft, 36f, 194f, 10f, accent, true, 190f)
+            val countTag = grouped(summary.totalPlays.toLong()) + " " + tr(R.string.replay_stat_plays).uppercase()
+            val rightP = type.label(9f, withAlpha(pureWhite, 0xAA), 0.06f).apply { textAlign = Paint.Align.RIGHT }
+            layer.drawText(ellipsised(countTag, rightP, 110f), 324f, 194f, rightP)
+
+            drawPerforatedDivider(layer, 34f, 326f, 206f, withAlpha(pureWhite, 0x2E))
+
+            // Line-by-line receipt items
+            val rows = moments.take(6)
+            val rowSpacing = 36f
+            rows.forEachIndexed { idx, (rowLabel, rowValue) ->
+                val rowP = ReplayMotionMath.staggerProgress(
+                    elapsedMs = time,
+                    index = idx,
+                    baseDelayMs = 180,
+                    stepMs = ReplayMotionMath.STAGGER_MS,
+                    durationMs = 460,
+                )
+                if (rowP > 0.004f) {
+                    withLayerAlpha(rowP) {
+                        val rowY = 232f + idx * rowSpacing
+                        val idxStr = "0${idx + 1}"
+                        text(layer, idxStr, 36f, rowY, 9.5f, accent, true, 20f)
+                        text(layer, rowLabel.uppercase(), 58f, rowY, 9.5f, withAlpha(pureWhite, 0xB8), true, 124f)
+                        val valPaint = type.heading(11.5f, pureWhite).apply {
+                            textAlign = Paint.Align.RIGHT
+                            fontFeatureSettings = "tnum"
+                        }
+                        layer.drawText(ellipsised(rowValue, valPaint, 134f), 324f, rowY, valPaint)
+                        if (idx < rows.lastIndex) {
+                            reusableLinePaint.color = faded(withAlpha(pureWhite, 0x16))
+                            reusableLinePaint.strokeWidth = 0.8f
+                            layer.drawLine(36f, rowY + 12f, 324f, rowY + 12f, reusableLinePaint)
+                        }
+                    }
+                }
+            }
+
+            // Second perforated divider + rhythm barcode footer
+            drawPerforatedDivider(layer, 34f, 326f, 444f, withAlpha(pureWhite, 0x2E))
+
+            // Receipt total row
+            text(layer, tr(R.string.minutes_listened).uppercase(), 36f, 468f, 9.5f, withAlpha(pureWhite, 0xAA), true, 156f)
+            val totalVal = "${grouped(summary.minutes)} ${tr(R.string.minutes).uppercase()}"
+            val totalP = type.heading(13f, accent).apply {
+                textAlign = Paint.Align.RIGHT
+                fontFeatureSettings = "tnum"
+            }
+            layer.drawText(ellipsised(totalVal, totalP, 140f), 324f, 468f, totalP)
+
+            // Cadence rhythm barcode along bottom of receipt
+            drawReceiptBarcode(layer, time, accent, beatWave, left = 36f, right = 324f, bottom = 528f, maxH = 44f)
+        }
+    }
+
+    private fun drawReceiptBarcode(
+        c: Canvas,
+        time: Long,
+        accent: Int,
+        beatWave: Float,
+        left: Float,
+        right: Float,
+        bottom: Float,
+        maxH: Float,
+    ) {
+        val series = cadenceSeries
+        if (series.isEmpty() || series.all { it.second <= 0f }) return
+        val maxVal = series.maxOfOrNull { it.second }?.coerceAtLeast(1f) ?: 1f
+        val peakIdx = series.indices.maxByOrNull { series[it].second } ?: 0
+        val count = series.size.coerceAtLeast(1)
+        val gap = 4.5f
+        val barW = ((right - left) - gap * (count - 1)) / count
+        for (idx in series.indices) {
+            val (_, v) = series[idx]
+            val x = left + idx * (barW + gap)
+            val norm = (v / maxVal).coerceIn(0.16f, 1f)
+            val grow = easeOutCubic(time, 360 + idx * 35, 520)
+            val isPeak = idx == peakIdx
+            val h = (maxH * norm * grow + if (isPeak) 3f * beatWave else 0f).coerceAtMost(maxH + 3f)
+            rect(c, x, bottom - h, x + barW, bottom, 3f, if (isPeak) accent else withAlpha(pureWhite, 0x46))
+        }
+    }
+
+    // ── 08 · AI Personality: Audio Twin Archetype Card (Zero-Alloc) ─────────
 
     private fun drawAiPersonality(c: Canvas, time: Long, motion: Boolean, accent: Int, beatWave: Float) {
         val cx = 180f
-        val cy = 190f
+        val cy = 188f
 
         enterPop(c, time, 0) { layer ->
             val badgeText = "✦  " + tr(R.string.replay_ai_badge).uppercase()
-            val w = (type.label(9.5f, pureWhite, 0.10f).measureText(badgeText) + 34f).coerceIn(160f, 276f)
-            val bx = (360f - w) / 2f
-            glassRect(layer, bx, 72f, bx + w, 98f, 13f, withAlpha(accent, 0x30), withAlpha(accent, 0x80))
             val bp = type.label(9.5f, pureWhite, 0.10f).apply { textAlign = Paint.Align.CENTER }
-            layer.drawText(badgeText, 180f, 88.5f, bp)
-            // Steady Liquid Glass AI indicator dot (zero blinking)
-            layer.drawCircle(bx + w - 13f, 85f, 3.0f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = faded(accent) })
+            val w = (bp.measureText(badgeText) + 34f).coerceIn(160f, 276f)
+            val bx = (360f - w) / 2f
+            glassRect(layer, bx, 68f, bx + w, 94f, ReplayDesign.RADIUS_PILL, withAlpha(accent, 0x30), withAlpha(accent, 0x82))
+            layer.drawText(badgeText, 180f, 84.5f, bp)
+            reusableDotPaint.color = faded(accent)
+            layer.drawCircle(bx + w - 13f, 81f, 3.0f, reusableDotPaint)
         }
 
-        // Concentric Aura Sonora Liquid Glass rings
+        // Concentric Audio Twin aura rings (hoisted paints & RectF — zero per-frame allocations)
         val auraReveal = easeOutCubic(time, 40, 480)
         withLayerAlpha(auraReveal) {
             val arcProgress = easeOutCubic(time, 80, 1_000)
-            val arcSpecs = listOf(
-                Triple(66f, insights.explorationScore, cyanGlass),
-                Triple(50f, insights.rhythmScore, roseGlass),
-                Triple(34f, insights.intensityScore, lilacGlass),
-            )
-            val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = 6f
-                color = faded(withAlpha(pureWhite, 0x22))
-            }
-            val arcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = 6f
-                strokeCap = Paint.Cap.ROUND
-            }
-            val driftDeg = if (motion) sin(time / 2_400.0).toFloat() * 40f else 0f
-            arcSpecs.forEachIndexed { idx, (radius, score, col) ->
-                val r = radius + beatWave * (2.2f + idx * 0.6f)
-                val oval = RectF(cx - r, cy - r, cx + r, cy + r)
-                c.drawOval(oval, trackPaint)
-                val startAngle = -90f + idx * 45f + driftDeg * (if (idx % 2 == 0) 0.28f else -0.22f)
-                val sweep = 300f * score * arcProgress
-                arcPaint.color = faded(col)
-                c.drawArc(oval, startAngle, sweep, false, arcPaint)
-            }
+            val palette = chapterPalette(ReplayStoryPage.AI_PERSONALITY)
+            val driftDeg = if (motion) sin(time / 2_800.0).toFloat() * 34f else 0f
+            reusableArcTrackPaint.color = faded(withAlpha(pureWhite, 0x22))
 
-            val coreR = 14f + 4f * beatWave
-            c.drawCircle(cx, cy, coreR, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = faded(pureWhite) })
+            drawAudioTwinRing(c, cx, cy, 64f + beatWave * 2.2f, insights.explorationScore, arcProgress, -90f + driftDeg * 0.28f, accent)
+            drawAudioTwinRing(c, cx, cy, 48f + beatWave * 2.6f, insights.rhythmScore, arcProgress, -45f - driftDeg * 0.22f, palette.vibrant)
+            drawAudioTwinRing(c, cx, cy, 32f + beatWave * 3.0f, insights.intensityScore, arcProgress, 0f + driftDeg * 0.24f, roseGlass)
+
+            val coreR = 13f + 3.5f * beatWave
+            reusableDotPaint.color = faded(pureWhite)
+            c.drawCircle(cx, cy, coreR, reusableDotPaint)
         }
 
         val titleP = if (motion) ((time - 200L).toFloat() / 620f).coerceIn(0f, 1f) else 1f
@@ -824,14 +1586,14 @@ internal class ReplayScene(
         enterPop(c, time, 120) { layer ->
             val kickerText = if (isWriting) tr(R.string.replay_ai_writing_kicker) else tr(R.string.replay_ai_archetype_kicker)
             val kp = type.label(9.5f, withAlpha(pureWhite, 0xCC), 0.14f).apply { textAlign = Paint.Align.CENTER }
-            layer.drawText(kickerText.uppercase(), 180f, 290f, kp)
+            layer.drawText(kickerText.uppercase(), 180f, 286f, kp)
             val tp = type.heading(26f, pureWhite).apply { textAlign = Paint.Align.CENTER }
-            layer.drawText(ellipsised(shownTitle, tp, 316f), 180f, 324f, tp)
+            layer.drawText(ellipsised(shownTitle, tp, 316f), 180f, 320f, tp)
         }
 
-        // Real-data-only Liquid Glass Trait Pills
+        // Real-data-only Audio Twin trait pills
         val chips = buildList {
-            insights.meanBpm?.takeIf { it > 0 }?.let { add("$it BPM" to cyanGlass) }
+            insights.meanBpm?.takeIf { it > 0 }?.let { add("$it BPM" to accent) }
             insights.explorationPercent.takeIf { it > 0 && summary.distinctSongs > 0 }?.let { add("$it%" to roseGlass) }
             insights.peakHourLabel?.takeIf { it.isNotBlank() }?.let { add(it to lilacGlass) }
         }
@@ -839,36 +1601,35 @@ internal class ReplayScene(
             val gap = 10f
             val chipW = (316f - gap * (chips.size - 1)) / chips.size
             chips.forEachIndexed { idx, (chipLabel, tint) ->
-                enterPop(c, time, 640 + idx * 65) { layer ->
+                enterPop(c, time, 560 + idx * ReplayMotionMath.STAGGER_MS) { layer ->
                     val x = 22f + idx * (chipW + gap)
-                    glassRect(layer, x, 342f, x + chipW, 370f, 14f, withAlpha(tint, 0x30), withAlpha(tint, 0x7A))
+                    glassRect(layer, x, 338f, x + chipW, 366f, ReplayDesign.RADIUS_PILL, withAlpha(tint, 0x30), withAlpha(tint, 0x7A))
                     val p = type.body(11f, pureWhite, true).apply { textAlign = Paint.Align.CENTER }
-                    layer.drawText(ellipsised(chipLabel, p, chipW - 14f), x + chipW / 2f, 360f, p)
+                    layer.drawText(ellipsised(chipLabel, p, chipW - 14f), x + chipW / 2f, 356f, p)
                 }
             }
         }
 
-        // Liquid Glass Synthesis card (zero blinking cursor)
+        // Audio Twin synthesis card (hoisted divider paint)
         enter(c, time, 280) { layer ->
-            glassRect(layer, 22f, 386f, 338f, 544f, 20f, withAlpha(pureWhite, 0x18), withAlpha(pureWhite, 0x34))
+            glassRect(layer, 22f, 384f, 338f, 544f, ReplayDesign.RADIUS_CARD_SM, withAlpha(pureWhite, 0x18), withAlpha(pureWhite, 0x36))
 
             val headerPaint = type.label(9f, accent, 0.08f)
-            layer.drawText(tr(R.string.replay_ai_live_header), 36f, 408f, headerPaint)
+            layer.drawText(tr(R.string.replay_ai_live_header), 36f, 406f, headerPaint)
             val statusBadge = if (isWriting) tr(R.string.replay_ai_generating_badge) else tr(R.string.replay_ai_done_badge)
             val badgePaint = type.label(9f, if (isWriting) withAlpha(pureWhite, 0x88) else emeraldGlass, 0.06f).apply {
                 textAlign = Paint.Align.RIGHT
             }
-            layer.drawText(statusBadge, 324f, 408f, badgePaint)
+            layer.drawText(statusBadge, 324f, 406f, badgePaint)
 
-            layer.drawLine(36f, 418f, 324f, 418f, Paint().apply {
-                color = faded(withAlpha(pureWhite, 0x22))
-                strokeWidth = 1f
-            })
+            reusableLinePaint.color = faded(withAlpha(pureWhite, 0x24))
+            reusableLinePaint.strokeWidth = 1f
+            layer.drawLine(36f, 416f, 324f, 416f, reusableLinePaint)
 
             val shownChars = if (narrP >= 1f) narrativeFull.length else (narrativeFull.length * narrP).toInt()
             val typedText = narrativeFull.take(shownChars)
             if (typedText.isNotEmpty()) {
-                wrapped(layer, typedText, 36f, 440f, 12f, pureWhite, false, 288f, 5)
+                wrapped(layer, typedText, 36f, 438f, 12f, pureWhite, false, 288f, 5)
             }
 
             val telAlpha = if (!motion) 1f else easeOutCubic(time, 4_200, 420)
@@ -877,7 +1638,7 @@ internal class ReplayScene(
                     layer,
                     insights.aiStatusLine,
                     36f,
-                    530f,
+                    528f,
                     9.5f,
                     withAlpha(accent, (255 * telAlpha).toInt().coerceIn(0, 255)),
                     true,
@@ -887,41 +1648,80 @@ internal class ReplayScene(
         }
     }
 
-    // ── 09 · Descubrimientos Musicales (Liquid Glass Spotlight) ─────────────
+    private fun drawAudioTwinRing(
+        c: Canvas,
+        cx: Float,
+        cy: Float,
+        r: Float,
+        score: Float,
+        arcProgress: Float,
+        startAngle: Float,
+        color: Int,
+    ) {
+        reusableOval.set(cx - r, cy - r, cx + r, cy + r)
+        c.drawOval(reusableOval, reusableArcTrackPaint)
+        reusableArcPaint.color = faded(color)
+        c.drawArc(reusableOval, startAngle, 300f * score * arcProgress, false, reusableArcPaint)
+    }
+
+    // ── 09 · Discoveries: Rolling Odometer + Key Discovery Spotlight ────────
 
     private fun drawDiscoveries(c: Canvas, time: Long, accent: Int) {
+        val discProgress = ReplayMotionMath.counterProgress(
+            elapsedMs = time,
+            delayMs = ReplayMotionMath.DISCOVERIES_COUNTER_DELAY_MS,
+            durationMs = ReplayMotionMath.DISCOVERIES_COUNTER_DURATION_MS,
+        )
         enter(c, time, 0) { layer ->
-            eyebrow(layer, tr(R.string.replay_discoveries_kicker) + " · " + periodUpper, 22f, 88f, accent)
-            val shown = scaled(summary.distinctSongs, easeOutCubic(time, 100, 1_000))
-            text(layer, grouped(shown.toLong()), 22f, 160f, 58f, pureWhite, true, 316f)
-            text(layer, tr(R.string.replay_discoveries_songs_suffix), 22f, 190f, 16f, withAlpha(pureWhite, 0xCC), true, 316f)
+            eyebrow(layer, tr(R.string.replay_discoveries_kicker) + " · " + periodUpper, 22f, 84f, accent)
+            drawOdometerNumber(
+                c = layer,
+                targetValue = summary.distinctSongs.toLong(),
+                progress = discProgress,
+                x = 22f,
+                baselineY = 158f,
+                maxWidth = 316f,
+                color = pureWhite,
+            )
+            text(layer, tr(R.string.replay_discoveries_songs_suffix), 22f, 188f, 15.5f, withAlpha(pureWhite, 0xD2), true, 316f)
         }
 
         val discovery = insights.keyDiscovery
         if (discovery != null) {
             enterPop(c, time, 180) { layer ->
-                glassRect(layer, 22f, 228f, 338f, 412f, 24f, withAlpha(pureWhite, 0x1C), withAlpha(accent, 0x62))
+                glassRect(layer, 22f, 222f, 338f, 418f, ReplayDesign.RADIUS_CARD_MD, withAlpha(pureWhite, 0x1C), withAlpha(accent, 0x6A))
                 val badge = tr(R.string.replay_key_discovery_badge).uppercase()
-                val bw = (type.label(9f, obsidian, 0.08f).measureText(badge) + 18f).coerceIn(84f, 190f)
-                rect(layer, 38f, 246f, 38f + bw, 268f, 11f, accent)
-                text(layer, badge, 47f, 260.5f, 9f, obsidian, true, bw - 18f)
+                val bw = (type.label(9f, obsidian, 0.08f).measureText(badge) + 20f).coerceIn(88f, 200f)
+                rect(layer, 38f, 240f, 38f + bw, 262f, 11f, accent)
+                text(layer, badge, 48f, 254.5f, 9f, obsidian, true, bw - 20f)
 
-                animatedPosterCover(layer, discovery.song.thumbnailUrl, discovery.song.title, 38f, 284f, 100f, 0f, time, 210, borderColor = withAlpha(pureWhite, 0x55))
-                text(layer, discovery.song.title, 152f, 322f, 17f, pureWhite, true, 170f)
-                text(layer, discovery.song.artist, 152f, 346f, 12.5f, withAlpha(pureWhite, 0xB8), false, 170f)
+                animatedPosterCover(
+                    c = layer,
+                    url = discovery.song.thumbnailUrl,
+                    fallback = discovery.song.title,
+                    x = 38f,
+                    y = 280f,
+                    size = 112f,
+                    rotation = 0f,
+                    time = time,
+                    delay = 210,
+                    borderColor = withAlpha(accent, 0x7A),
+                )
+                text(layer, discovery.song.title, 164f, 318f, 17f, pureWhite, true, 160f)
+                text(layer, discovery.song.artist, 164f, 342f, 12.5f, withAlpha(pureWhite, 0xBE), false, 160f)
                 val rankTag = insights.keyDiscoveryRank?.let { " · #$it" }.orEmpty()
-                text(layer, formatListening(context, discovery.ms) + rankTag, 152f, 374f, 12f, accent, true, 170f)
+                text(layer, formatListening(context, discovery.ms) + rankTag, 164f, 372f, 12f, accent, true, 160f)
             }
         }
 
-        enter(c, time, 310) { layer ->
-            glassRect(layer, 22f, 438f, 338f, 520f, 20f, withAlpha(pureWhite, 0x16), withAlpha(pureWhite, 0x34))
-            text(layer, tr(R.string.replay_new_voices_label).uppercase(), 38f, 466f, 10f, withAlpha(pureWhite, 0xA8), true, 284f)
+        enter(c, time, 320) { layer ->
+            glassRect(layer, 22f, 442f, 338f, 528f, ReplayDesign.RADIUS_CARD_SM, withAlpha(pureWhite, 0x16), withAlpha(pureWhite, 0x34))
+            text(layer, tr(R.string.replay_new_voices_label).uppercase(), 38f, 470f, 9.5f, withAlpha(pureWhite, 0xAE), true, 284f)
             text(
                 layer,
                 context.replayCount(summary.distinctArtists, R.plurals.replay_artist_count),
                 38f,
-                500f,
+                506f,
                 21f,
                 pureWhite,
                 true,
@@ -930,43 +1730,70 @@ internal class ReplayScene(
         }
     }
 
-    // ── 10 · Resumen Final Compartible (Liquid Glass Poster Card) ───────────
+    // ── 10 · Summary Poster: Shareable Receipt + Clean 2×2 Cover Grid ───────
+
+    private val summaryGridRows: List<ReplayRow> by lazy {
+        (songs + artists + albums).distinctBy { it.artworkUrl ?: it.key }.take(4)
+    }
 
     private fun drawSummary(c: Canvas, time: Long, th: ReplaySummaryTheme) {
         enterPop(c, time, 40) { layer ->
-            glassRect(layer, 18f, 78f, 342f, 536f, 28f, th.card, withAlpha(th.accent, 0x7A))
+            glassRect(
+                layer,
+                18f,
+                74f,
+                342f,
+                542f,
+                ReplayDesign.RADIUS_CARD_LG,
+                th.card,
+                withAlpha(th.accent, 0x82),
+            )
 
-            songs.firstOrNull()?.let {
-                animatedPosterCover(layer, it.artworkUrl, it.title, 34f, 98f, 84f, 0f, time, 80)
+            // Clean 2×2 cover mosaic (or single hero cover if only 1 artwork exists)
+            val grid = summaryGridRows
+            if (grid.size >= 4) {
+                val cell = 42f
+                val gap = 4f
+                for (i in 0 until 4) {
+                    val row = grid[i]
+                    val colIdx = i % 2
+                    val rowIdx = i / 2
+                    cover(layer, row.artworkUrl, row.title, 34f + colIdx * (cell + gap), 92f + rowIdx * (cell + gap), cell)
+                }
+                reusableCoverBorderPaint.color = faded(withAlpha(pureWhite, 0x38))
+                reusableRect.set(34f, 92f, 34f + cell * 2f + gap, 92f + cell * 2f + gap)
+                layer.drawRoundRect(reusableRect, 10f, 10f, reusableCoverBorderPaint)
+            } else {
+                songs.firstOrNull()?.let {
+                    animatedPosterCover(layer, it.artworkUrl, it.title, 34f, 92f, 88f, 0f, time, 80)
+                }
             }
-            val archText = insights.archetypeTitle.uppercase()
-            val archW = (type.label(9f, th.pillText, 0.08f).measureText(archText) + 18f).coerceIn(88f, 196f)
-            rect(layer, 130f, 98f, 130f + archW, 120f, 11f, th.pill)
-            text(layer, archText, 139f, 112.5f, 9f, th.pillText, true, archW - 18f)
 
-            text(layer, grouped(summary.minutes), 130f, 156f, 34f, th.ink, true, 196f)
+            val archText = insights.archetypeTitle.uppercase()
+            val archW = (type.label(8.8f, th.pillText, 0.08f).measureText(archText) + 18f).coerceIn(88f, 194f)
+            rect(layer, 134f, 92f, 134f + archW, 114f, 11f, th.pill)
+            text(layer, archText, 143f, 106.5f, 8.8f, th.pillText, true, archW - 18f)
+
+            text(layer, grouped(summary.minutes), 134f, 150f, 34f, th.ink, true, 192f)
 
             val equivSummary = formatDurationEquivalent(context, summary.totalMs)
             val holderSuffix = if (holder.isNotBlank()) " · $holder" else ""
             val subLine = equivSummary ?: (tr(R.string.minutes_listened) + holderSuffix)
-            text(layer, subLine, 130f, 176f, 10.5f, th.sub, true, 196f)
+            text(layer, subLine, 134f, 170f, 10.5f, th.sub, true, 192f)
             if (equivSummary != null && holder.isNotBlank()) {
-                text(layer, holder, 130f, 190f, 9.5f, th.sub, true, 196f)
+                text(layer, holder, 134f, 185f, 9.5f, th.sub, true, 192f)
             }
 
-            val divPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = faded(withAlpha(pureWhite, 0x26))
-                strokeWidth = 1.2f
-            }
-            layer.drawLine(34f, 200f, 326f, 200f, divPaint)
+            // Receipt perforated separator 1
+            drawPerforatedDivider(layer, 34f, 326f, 198f, withAlpha(pureWhite, 0x2E))
 
-            posterListColumn(layer, tr(R.string.top_artists), artists.map { it.title }, 34f, 222f, th.ink, th.sub)
-            posterListColumn(layer, tr(R.string.top_songs), songs.map { it.title }, 186f, 222f, th.ink, th.sub)
+            posterListColumn(layer, tr(R.string.top_artists), artists.map { it.title }, 34f, 220f, th.ink, th.sub)
+            posterListColumn(layer, tr(R.string.top_songs), songs.map { it.title }, 186f, 220f, th.ink, th.sub)
 
             val topAlbumTitle = albums.firstOrNull()?.title?.takeIf { it.isNotBlank() }
             val topGenreTitle = genres.firstOrNull()?.title?.takeIf { it.isNotBlank() }
             if (topAlbumTitle != null || topGenreTitle != null) {
-                layer.drawLine(34f, 434f, 326f, 434f, divPaint)
+                drawPerforatedDivider(layer, 34f, 326f, 434f, withAlpha(pureWhite, 0x2E))
                 if (topAlbumTitle != null) {
                     eyebrow(layer, tr(R.string.replay_album_number_one), 34f, 456f, th.sub)
                     text(layer, topAlbumTitle, 34f, 476f, 13f, th.ink, true, if (topGenreTitle != null) 140f else 284f)
@@ -978,10 +1805,10 @@ internal class ReplayScene(
                 }
             }
 
-            glassRect(layer, 34f, 494f, 180f, 520f, 13f, withAlpha(obsidian, 0x88), withAlpha(pureWhite, 0x2E))
-            text(layer, "AURELIS · $periodUpper", 44f, 511f, 9.5f, pureWhite, true, 128f)
+            glassRect(layer, 34f, 496f, 184f, 524f, ReplayDesign.RADIUS_PILL, withAlpha(obsidian, 0x8E), withAlpha(pureWhite, 0x32))
+            text(layer, "AURELIS · $periodUpper", 44f, 514f, 9.5f, pureWhite, true, 130f)
             val endPaint = type.label(9f, th.sub, 0.08f).apply { textAlign = Paint.Align.RIGHT }
-            layer.drawText("100% LOCAL", 326f, 511f, endPaint)
+            layer.drawText("100% LOCAL", 326f, 514f, endPaint)
         }
     }
 
@@ -1002,7 +1829,8 @@ internal class ReplayScene(
             if (part > 0f) {
                 rect(canvas, x, 12f, x + segment * part, 15.2f, 2f, pureWhite)
                 if (i == idx && part < 0.99f) {
-                    canvas.drawCircle(x + segment * part, 13.6f, 2.2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent })
+                    reusableDotPaint.color = accent
+                    canvas.drawCircle(x + segment * part, 13.6f, 2.2f, reusableDotPaint)
                 }
             }
         }
@@ -1010,28 +1838,35 @@ internal class ReplayScene(
 
     /**
      * Smooth diagonal Liquid Glass light wave gliding continuously across the stage.
-     * Replaces flickering particles and blinking effects with a calm specular sheen.
+     * Uses a cached shader + translation matrix for zero per-frame allocations.
      */
     private fun drawLiquidGlassLightWave(c: Canvas, time: Long, accent: Int) {
-        val phase = ((time % 4_800L).toFloat() / 4_800f)
+        val phase = ((time % 6_400L).toFloat() / 6_400f)
         val sweepX = -220f + phase * 800f
-        val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        var shader = lightWaveShader
+        if (shader == null || lightWaveCachedAccent != accent) {
             shader = LinearGradient(
-                sweepX - 140f,
+                -140f,
                 0f,
-                sweepX + 140f,
-                640f,
+                140f,
+                ReplayDesign.LOGICAL_HEIGHT,
                 intArrayOf(
                     0x00FFFFFF,
-                    withAlpha(pureWhite, 0x16),
-                    withAlpha(accent, 0x1C),
+                    withAlpha(pureWhite, 0x14),
+                    withAlpha(accent, 0x1A),
                     0x00FFFFFF,
                 ),
-                floatArrayOf(0f, 0.42f, 0.58f, 1f),
+                lightWaveStops,
                 Shader.TileMode.CLAMP,
             )
+            lightWaveShader = shader
+            lightWaveCachedAccent = accent
         }
-        c.drawRect(0f, 0f, 360f, 640f, wavePaint)
+        lightWaveMatrix.setTranslate(sweepX, 0f)
+        shader.setLocalMatrix(lightWaveMatrix)
+        lightWavePaint.shader = shader
+        c.drawRect(0f, 0f, ReplayDesign.LOGICAL_WIDTH, ReplayDesign.LOGICAL_HEIGHT, lightWavePaint)
+        lightWavePaint.shader = null
     }
 
     private fun drawBrand(canvas: Canvas, accent: Int) {
@@ -1059,7 +1894,8 @@ internal class ReplayScene(
 
         val emblemCx = pillLeft + 14f
         val emblemCy = pillTop + pillH / 2f
-        canvas.drawCircle(emblemCx, emblemCy, 9.5f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent })
+        reusableDotPaint.color = accent
+        canvas.drawCircle(emblemCx, emblemCy, 9.5f, reusableDotPaint)
         logo?.apply {
             setTint(obsidian)
             alpha = 255
@@ -1083,9 +1919,9 @@ internal class ReplayScene(
         playing: Boolean,
         beatWave: Float,
     ) {
-        val enterP = easeOutCubic(time, 0, 380)
+        val enterP = easeOutCubic(time, 0, ReplayMotionMath.STANDARD_MS)
         withLayerAlpha(enterP) {
-            glassRect(c, 16f, 572f, 344f, 624f, 20f, withAlpha(obsidian, 0xAA), withAlpha(pureWhite, 0x34))
+            glassRect(c, 16f, 572f, 344f, 624f, ReplayDesign.RADIUS_CARD_SM, withAlpha(obsidian, 0xAA), withAlpha(pureWhite, 0x34))
             cover(c, track.song.thumbnailUrl, track.song.title, 24f, 580f, 36f)
             text(c, track.song.title, 70f, 594f, 12f, pureWhite, true, 218f)
             text(c, track.song.artist, 70f, 610f, 10f, withAlpha(pureWhite, 0xB8), false, 218f)
@@ -1102,14 +1938,11 @@ internal class ReplayScene(
     private fun tr(id: Int) = context.getString(id)
 
     private fun withAlpha(color: Int, alpha: Int): Int =
-        (color and 0x00FFFFFF) or ((alpha and 0xFF) shl 24)
+        ReplayMotionMath.withAlphaArgb(color, alpha)
 
     /** Smooth ease-out cubic: calm editorial deceleration without visual jump. */
-    private fun easeOutCubic(t: Long, delay: Int, duration: Int): Float {
-        val p = ((t - delay).toFloat() / duration).coerceIn(0f, 1f)
-        val inv = 1f - p
-        return 1f - inv * inv * inv
-    }
+    private fun easeOutCubic(t: Long, delay: Int, duration: Int): Float =
+        ReplayMotionMath.easeOutCubic(t, delay, duration)
 
     private var layerAlpha: Float = 1f
 
@@ -1134,6 +1967,23 @@ internal class ReplayScene(
     }
 
     private val reusableFillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val reusableDotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val reusableLinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        strokeWidth = 1f
+    }
+    private val reusableVinylPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val reusableArcTrackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 6f
+    }
+    private val reusableArcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 6f
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val reusableFallbackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        strokeWidth = 1f
+    }
     private val reusableStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 1.2f
@@ -1145,31 +1995,44 @@ internal class ReplayScene(
     private val reusableShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = withAlpha(obsidian, 0x55)
     }
+    private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val sheenMatrix = Matrix()
+    private val sheenUnitShader = LinearGradient(
+        0f,
+        0f,
+        0.65f,
+        1f,
+        intArrayOf(0x00FFFFFF, 0x36FFFFFF, 0x00FFFFFF),
+        floatArrayOf(0f, 0.5f, 1f),
+        Shader.TileMode.CLAMP,
+    )
     private val reusableRect = RectF()
+    private val reusableOval = RectF()
+    private val reusableBitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
     /** Liquid Glass Crystallize Reveal: smooth opacity reveal with zero vertical jump. */
     private inline fun enter(c: Canvas, time: Long, delay: Int, block: (Canvas) -> Unit) {
-        val p = easeOutCubic(time, delay, 620)
+        val p = easeOutCubic(time, delay, ReplayMotionMath.EMPHASIS_MS)
         if (p <= 0.001f) return
         withLayerAlpha(p) { block(c) }
     }
 
     /** Liquid Glass Soft Focus Reveal: smooth opacity focus with zero bounce or jump. */
     private inline fun enterPop(c: Canvas, time: Long, delay: Int, block: (Canvas) -> Unit) {
-        val p = easeOutCubic(time, delay, 580)
+        val p = easeOutCubic(time, delay, ReplayMotionMath.EMPHASIS_MS)
         if (p <= 0.001f) return
         withLayerAlpha(p) { block(c) }
     }
 
     /** Liquid Glass Calm Fade: smooth row reveal with zero horizontal or vertical jump. */
     private inline fun enterSlide(c: Canvas, time: Long, delay: Int, block: (Canvas) -> Unit) {
-        val p = easeOutCubic(time, delay, 540)
+        val p = easeOutCubic(time, delay, 500)
         if (p <= 0.001f) return
         withLayerAlpha(p) { block(c) }
     }
 
     private fun eyebrow(c: Canvas, value: String, x: Float, y: Float, color: Int) {
-        val paint = type.label(10f, color, 0.14f)
+        val paint = type.label(ReplayDesign.TYPE_EYEBROW, color, ReplayDesign.TYPE_EYEBROW_TRACKING)
         c.drawText(ellipsised(value.uppercase(), paint, 316f), x, y, paint)
     }
 
@@ -1265,15 +2128,12 @@ internal class ReplayScene(
         val image = url?.let { artwork[it] }
         drawArtwork(c, image, fallback, x, y, size, false, alpha = layerAlpha)
         if (image == null) {
-            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = faded(0x44FFFFFF)
-                style = Paint.Style.STROKE
-                strokeWidth = 1f
-            }
-            c.drawCircle(x + size / 2f, y + size / 2f, size * 0.36f, p)
-            c.drawCircle(x + size / 2f, y + size / 2f, size * 0.26f, p)
-            p.style = Paint.Style.FILL
-            c.drawCircle(x + size / 2f, y + size / 2f, size * 0.10f, p)
+            reusableFallbackPaint.color = faded(0x44FFFFFF)
+            reusableFallbackPaint.style = Paint.Style.STROKE
+            c.drawCircle(x + size / 2f, y + size / 2f, size * 0.36f, reusableFallbackPaint)
+            c.drawCircle(x + size / 2f, y + size / 2f, size * 0.26f, reusableFallbackPaint)
+            reusableFallbackPaint.style = Paint.Style.FILL
+            c.drawCircle(x + size / 2f, y + size / 2f, size * 0.10f, reusableFallbackPaint)
         }
     }
 
@@ -1289,7 +2149,7 @@ internal class ReplayScene(
         delay: Int,
         borderColor: Int = withAlpha(pureWhite, 0x55),
     ) {
-        val e = easeOutCubic(time, delay, 620)
+        val e = easeOutCubic(time, delay, ReplayMotionMath.EMPHASIS_MS)
         if (e <= 0.001f) return
         withLayerAlpha(e) {
             val saved = c.save()
@@ -1303,35 +2163,20 @@ internal class ReplayScene(
             c.drawRoundRect(reusableRect, radius, radius, reusableShadowPaint)
             cover(c, url, fallback, x, y, size)
 
-            // Liquid Glass specular light wave gliding across the artwork surface
-            val sheenPhase = ((time - delay).coerceAtLeast(0L) % 3_600L).toFloat() / 3_600f
+            // Zero-alloc specular light sheen gliding across the artwork surface
+            val sheenPhase = ((time - delay).coerceAtLeast(0L) % 4_200L).toFloat() / 4_200f
             val sheenX = x - size + sheenPhase * (size * 3f)
-            val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = LinearGradient(
-                    sheenX,
-                    y,
-                    sheenX + size * 0.65f,
-                    y + size,
-                    intArrayOf(0x00FFFFFF, faded(withAlpha(pureWhite, 0x36)), 0x00FFFFFF),
-                    floatArrayOf(0f, 0.5f, 1f),
-                    Shader.TileMode.CLAMP,
-                )
-            }
+            sheenMatrix.setScale(size, size)
+            sheenMatrix.postTranslate(sheenX, y)
+            sheenUnitShader.setLocalMatrix(sheenMatrix)
+            sheenPaint.shader = sheenUnitShader
+            sheenPaint.alpha = (255f * layerAlpha).toInt().coerceIn(0, 255)
             reusableRect.set(x, y, x + size, y + size)
             c.drawRoundRect(reusableRect, radius, radius, sheenPaint)
+            sheenPaint.shader = null
             reusableCoverBorderPaint.color = faded(borderColor)
             c.drawRoundRect(reusableRect, radius, radius, reusableCoverBorderPaint)
             c.restoreToCount(saved)
-        }
-    }
-
-    private fun collagePoster(c: Canvas, top: Float, time: Long, scale: Float, rows: List<ReplayRow> = songs) {
-        val list = (rows + artists).distinctBy { it.artworkUrl ?: it.key }.take(3)
-        val positions = listOf(Triple(36f, 20f, -10f), Triple(198f, 22f, 10f), Triple(112f, 0f, 0f))
-        list.forEachIndexed { i, row ->
-            val pos = positions[i]
-            val artSize = (if (i == 2) 136f else 108f) * scale
-            animatedPosterCover(c, row.artworkUrl, row.title, pos.first, top + pos.second * scale, artSize, pos.third, time, i * 100)
         }
     }
 
@@ -1355,5 +2200,8 @@ internal suspend fun loadReplayScene(
     val artwork = urls.associateWith { url ->
         async(Dispatchers.IO) { withTimeoutOrNull(4_000L) { loadBitmap(context, url) } }
     }.mapValues { it.value.await() }
-    ReplayScene(context, summary, artwork, holder, insights)
+    val palettes = kotlinx.coroutines.withContext(Dispatchers.Default) {
+        ReplayDesign.extractChapterPalettes(summary, artwork, insights)
+    }
+    ReplayScene(context, summary, artwork, holder, insights, palettes)
 }

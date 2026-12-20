@@ -251,6 +251,16 @@ private fun encodeReplayFrames(
                 val audioPosMs = if (pageTrack != null) {
                     pageTrack.startMs.coerceAtLeast(0L) + (globalMs - segStartMs).coerceAtLeast(0L)
                 } else -1L
+                val inTransition = index > 0 && elapsed < TRANSITION_MS
+                val transProgress = if (inTransition) {
+                    (elapsed.toFloat() / TRANSITION_MS).coerceIn(0f, 1f)
+                } else 1f
+                val auraTransition = if (inTransition) {
+                    ReplayAuraTransition(
+                        targetPage = scene.pages[index - 1],
+                        progress = 1f - ReplayMotionMath.easeInOutCubic(transProgress),
+                    )
+                } else null
                 scene.draw(
                     canvas = currentCanvas,
                     width = REPLAY_EXPORT_WIDTH.toFloat(),
@@ -261,30 +271,40 @@ private fun encodeReplayFrames(
                     playing = pageTrack != null,
                     audioPositionMs = audioPosMs,
                     summaryTheme = summaryTheme,
+                    transition = auraTransition,
+                    visible = true,
                 )
-                val rendered = if (index > 0 && elapsed < TRANSITION_MS) {
-                    val t = (elapsed.toFloat() / TRANSITION_MS).coerceIn(0f, 1f)
-                    val eased = 1f - (1f - t) * (1f - t) * (1f - t)
+                val rendered = if (inTransition) {
+                    val eased = ReplayMotionMath.easeInOutCubic(transProgress)
                     val cx = REPLAY_EXPORT_WIDTH / 2f
                     val cy = REPLAY_EXPORT_HEIGHT / 2f
-                    // Kinetic slide + depth-zoom crossfade mirroring live Replay stories
-                    mixedCanvas.drawColor(0xFF0A0A0C.toInt())
+                    // Editorial minimal-displacement crossfade + cover match cut mirroring live Replay
+                    mixedCanvas.drawColor(ReplayDesign.OBSIDIAN)
                     val outSave = mixedCanvas.save()
-                    val outScale = 1f - 0.055f * eased
-                    mixedCanvas.translate(-REPLAY_EXPORT_WIDTH * 0.06f * eased, 0f)
+                    val outScale = 1f - 0.028f * eased
+                    mixedCanvas.translate(-REPLAY_EXPORT_WIDTH * 0.045f * eased, 0f)
                     mixedCanvas.scale(outScale, outScale, cx, cy)
-                    blend.alpha = ((1f - eased * 0.78f) * 255f).toInt().coerceIn(0, 255)
+                    blend.alpha = ((1f - eased * 0.85f) * 255f).toInt().coerceIn(0, 255)
                     mixedCanvas.drawBitmap(previousImage, 0f, 0f, blend)
                     mixedCanvas.restoreToCount(outSave)
 
                     val inSave = mixedCanvas.save()
-                    val inScale = 1.045f - 0.045f * eased
-                    mixedCanvas.translate(REPLAY_EXPORT_WIDTH * 0.08f * (1f - eased), 0f)
+                    val inScale = 1.024f - 0.024f * eased
+                    mixedCanvas.translate(REPLAY_EXPORT_WIDTH * 0.055f * (1f - eased), 0f)
                     mixedCanvas.scale(inScale, inScale, cx, cy)
                     blend.alpha = (255f * eased).toInt().coerceIn(0, 255)
                     mixedCanvas.drawBitmap(currentImage, 0f, 0f, blend)
                     mixedCanvas.restoreToCount(inSave)
                     blend.alpha = 255
+
+                    scene.drawMatchCutOverlay(
+                        canvas = mixedCanvas,
+                        width = REPLAY_EXPORT_WIDTH.toFloat(),
+                        height = REPLAY_EXPORT_HEIGHT.toFloat(),
+                        fromPage = scene.pages[index - 1],
+                        toPage = page,
+                        progress = transProgress,
+                    )
                     mixedImage
                 } else currentImage
                 drain(false)
