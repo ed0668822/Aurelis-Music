@@ -314,24 +314,54 @@ fun ReplayStories(
         val elapsedMs = (page.storyDurationMillis() * progress.value).toLong()
         val counterSample: Pair<Long, Boolean>? = when (page) {
             ReplayStoryPage.MINUTES -> {
-                val u = ((elapsedMs - 120L).toFloat() / 1_150f).coerceIn(0f, 1f)
-                val eased = 1f - (1f - u) * (1f - u) * (1f - u)
                 val targetMinutes = (summary.totalMs / 60_000L).coerceAtLeast(0L)
-                val currentValue = (targetMinutes * eased).toLong()
-                if (elapsedMs >= 120L && targetMinutes > 0L) currentValue to (u >= 1f) else null
+                val progressVal = ReplayMotionMath.counterProgress(
+                    elapsedMs,
+                    ReplayMotionMath.MINUTES_COUNTER_DELAY_MS,
+                    ReplayMotionMath.MINUTES_COUNTER_DURATION_MS,
+                )
+                val currentValue = ReplayMotionMath.counterValue(
+                    targetMinutes,
+                    elapsedMs,
+                    ReplayMotionMath.MINUTES_COUNTER_DELAY_MS,
+                    ReplayMotionMath.MINUTES_COUNTER_DURATION_MS,
+                )
+                if (elapsedMs >= ReplayMotionMath.MINUTES_COUNTER_DELAY_MS && targetMinutes > 0L) {
+                    currentValue to (progressVal >= 1f)
+                } else null
             }
             ReplayStoryPage.GENRES -> {
-                val u = ((elapsedMs - 180L).toFloat() / 880f).coerceIn(0f, 1f)
-                val eased = 1f - (1f - u) * (1f - u) * (1f - u)
-                val currentValue = (leadGenreShare * eased).toLong()
-                if (elapsedMs >= 180L && leadGenreShare > 0) currentValue to (u >= 1f) else null
+                val progressVal = ReplayMotionMath.counterProgress(
+                    elapsedMs,
+                    ReplayMotionMath.GENRES_COUNTER_DELAY_MS,
+                    ReplayMotionMath.GENRES_COUNTER_DURATION_MS,
+                )
+                val currentValue = ReplayMotionMath.counterValue(
+                    leadGenreShare.toLong(),
+                    elapsedMs,
+                    ReplayMotionMath.GENRES_COUNTER_DELAY_MS,
+                    ReplayMotionMath.GENRES_COUNTER_DURATION_MS,
+                )
+                if (elapsedMs >= ReplayMotionMath.GENRES_COUNTER_DELAY_MS && leadGenreShare > 0) {
+                    currentValue to (progressVal >= 1f)
+                } else null
             }
             ReplayStoryPage.DISCOVERIES -> {
-                val u = ((elapsedMs - 110L).toFloat() / 1_050f).coerceIn(0f, 1f)
-                val eased = 1f - (1f - u) * (1f - u) * (1f - u)
                 val targetSongs = summary.distinctSongs.toLong().coerceAtLeast(0L)
-                val currentValue = (targetSongs * eased).toLong()
-                if (elapsedMs >= 110L && targetSongs > 0L) currentValue to (u >= 1f) else null
+                val progressVal = ReplayMotionMath.counterProgress(
+                    elapsedMs,
+                    ReplayMotionMath.DISCOVERIES_COUNTER_DELAY_MS,
+                    ReplayMotionMath.DISCOVERIES_COUNTER_DURATION_MS,
+                )
+                val currentValue = ReplayMotionMath.counterValue(
+                    targetSongs,
+                    elapsedMs,
+                    ReplayMotionMath.DISCOVERIES_COUNTER_DELAY_MS,
+                    ReplayMotionMath.DISCOVERIES_COUNTER_DURATION_MS,
+                )
+                if (elapsedMs >= ReplayMotionMath.DISCOVERIES_COUNTER_DELAY_MS && targetSongs > 0L) {
+                    currentValue to (progressVal >= 1f)
+                } else null
             }
             else -> null
         }
