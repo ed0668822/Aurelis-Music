@@ -9,6 +9,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -34,6 +35,7 @@ import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.MusicNote
@@ -94,11 +96,14 @@ import com.music.aurelis.ui.components.CompactArtworkBox
 import com.music.aurelis.ui.components.CompactEmptyCard
 import com.music.aurelis.ui.components.CompactHairlineDivider
 import com.music.aurelis.ui.components.CompactOfflineBanner
+import com.music.aurelis.ui.components.CompactRowSkeletonList
+import com.music.aurelis.ui.components.EditorialFilterChip
+import com.music.aurelis.ui.components.EditorialSegmentedControl
+import com.music.aurelis.ui.components.editorialAdaptiveColumns
 import com.music.aurelis.ui.components.rememberIsDeviceOnline
 import com.music.aurelis.ui.components.CompactPageHeader
 import com.music.aurelis.ui.components.CompactSectionHeader
 import com.music.aurelis.ui.components.CompactShapes
-import com.music.aurelis.ui.components.CompactSkeletonRow
 import com.music.aurelis.ui.components.CompactSpacing
 import com.music.aurelis.ui.components.CompactTrackRow
 import androidx.compose.animation.animateColorAsState
@@ -106,9 +111,8 @@ import androidx.compose.ui.graphics.Brush
 import com.music.aurelis.ui.components.compactTweenOrSnap
 import com.music.aurelis.ui.components.pressScale
 import com.music.aurelis.ui.components.rememberReducedMotion
-import com.music.aurelis.ui.components.liquidGlassRim
-import com.music.aurelis.ui.theme.LocalAurelisGlassTokens
 import com.music.aurelis.ui.theme.AccentRed
+import com.music.aurelis.ui.theme.rememberArtworkPalette
 import androidx.compose.foundation.interaction.MutableInteractionSource
 
 private data class FallbackCategorySpec(
@@ -283,7 +287,6 @@ fun CompactSearchScreen(
         SearchSource.ADDONS -> stringResource(R.string.compact_search_addons)
     }
 
-    val glassTokens = LocalAurelisGlassTokens.current
     LazyColumn(
         state = listState,
         contentPadding = contentPadding,
@@ -291,7 +294,7 @@ fun CompactSearchScreen(
             .fillMaxSize()
             .testTag("compact_search_list"),
     ) {
-        // Header + Searchbar + Segmented Source Control
+        // Header + Searchbar + Editorial Segmented Source Control
         item(key = "search:header_block") {
             Column(
                 modifier = Modifier.padding(bottom = CompactSpacing.GutterMd),
@@ -299,15 +302,19 @@ fun CompactSearchScreen(
             ) {
                 CompactPageHeader(title = stringResource(R.string.search))
 
-                // Liquid Glass editorial Searchbar with animated AccentRed focus ring
+                // Clean Apple Music iOS 26 editorial search field with animated AccentRed focus ring
                 val reducedMotion = rememberReducedMotion()
                 val borderColor by animateColorAsState(
-                    targetValue = if (searchFocused) AccentRed else Color.Transparent,
+                    targetValue = if (searchFocused) AccentRed else MaterialTheme.colorScheme.outlineVariant,
                     animationSpec = compactTweenOrSnap(180, reducedMotion),
                     label = "searchBorderColor",
                 )
                 val searchBg by animateColorAsState(
-                    targetValue = if (searchFocused) glassTokens.cardFillElevated else glassTokens.cardFill,
+                    targetValue = if (searchFocused) {
+                        MaterialTheme.colorScheme.surfaceContainerHighest
+                    } else {
+                        MaterialTheme.colorScheme.surfaceContainerHigh
+                    },
                     animationSpec = compactTweenOrSnap(180, reducedMotion),
                     label = "searchBgColor",
                 )
@@ -318,10 +325,9 @@ fun CompactSearchScreen(
                         .heightIn(min = 52.dp)
                         .clip(CompactShapes.Large)
                         .background(searchBg)
-                        .liquidGlassRim(CompactShapes.Large)
                         .border(
-                            width = if (searchFocused) 1.25.dp else 0.75.dp,
-                            color = if (searchFocused) borderColor else glassTokens.specularBorderSubtle,
+                            width = if (searchFocused) 1.25.dp else 0.5.dp,
+                            color = borderColor,
                             shape = CompactShapes.Large,
                         )
                         .padding(horizontal = CompactSpacing.GutterMd, vertical = 10.dp),
@@ -401,59 +407,22 @@ fun CompactSearchScreen(
                     }
                 }
 
-                // Apple Music Liquid Glass Source Segmented Control
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = CompactSpacing.PageMargin)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
-                        .liquidGlassRim(CircleShape)
-                        .padding(3.dp)
-                        .testTag("compact_search_source_segmented"),
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    sourceOptions.forEach { source ->
-                        val selected = source == searchSource
-                        val label = when (source) {
-                            SearchSource.YOUTUBE -> stringResource(R.string.compact_search_catalogue)
-                            SearchSource.LIBRARY -> stringResource(R.string.compact_search_your_library)
-                            SearchSource.ADDONS -> stringResource(R.string.compact_search_addons)
-                        }
-                        val segBg by animateColorAsState(
-                            targetValue = if (selected) AccentRed else Color.Transparent,
-                            animationSpec = compactTweenOrSnap(180, reducedMotion),
-                            label = "searchSourceBg",
-                        )
-                        val segFg by animateColorAsState(
-                            targetValue = if (selected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
-                            animationSpec = compactTweenOrSnap(180, reducedMotion),
-                            label = "searchSourceFg",
-                        )
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .heightIn(min = 38.dp)
-                                .pressScale()
-                                .clip(CircleShape)
-                                .background(segBg)
-                                .clickable { onSearchSourceChange(source) }
-                                .padding(horizontal = CompactSpacing.GutterSm, vertical = 6.dp)
-                                .testTag("search_source_${source.name.lowercase()}"),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                text = label,
-                                style = MaterialTheme.typography.labelLarge.copy(
-                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                ),
-                                color = segFg,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                // Clean editorial segmented source selector
+                val segmentedOptions = sourceOptions.map { source ->
+                    val label = when (source) {
+                        SearchSource.YOUTUBE -> stringResource(R.string.compact_search_catalogue)
+                        SearchSource.LIBRARY -> stringResource(R.string.compact_search_your_library)
+                        SearchSource.ADDONS -> stringResource(R.string.compact_search_addons)
                     }
+                    source to label
                 }
+                EditorialSegmentedControl(
+                    options = segmentedOptions,
+                    selected = searchSource,
+                    onSelect = onSearchSourceChange,
+                    itemTestTag = { source -> "search_source_${source.name.lowercase()}" },
+                    modifier = Modifier.testTag("compact_search_source_segmented"),
+                )
             }
         }
 
@@ -698,8 +667,8 @@ fun CompactSearchScreen(
                                         .heightIn(min = 38.dp)
                                         .pressScale()
                                         .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
-                                        .liquidGlassRim(CircleShape)
+                                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                        .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
                                         .combinedClickable(
                                             onClick = {
                                                 if (entity.id.startsWith("q:")) {
@@ -765,33 +734,13 @@ fun CompactSearchScreen(
                         modifier = Modifier.padding(top = CompactSpacing.GutterLg),
                         verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
                     ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = CompactSpacing.PageMargin),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            if (aiEnabled) {
-                                Icon(
-                                    imageVector = Icons.Rounded.AutoAwesome,
-                                    contentDescription = null,
-                                    tint = AccentRed,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                            Text(
-                                text = stringResource(
-                                    if (aiEnabled) R.string.compact_search_ai_recommended
-                                    else R.string.compact_home_recommendations,
-                                ),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onBackground,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
+                        CompactSectionHeader(
+                            title = stringResource(
+                                if (aiEnabled) R.string.compact_search_ai_recommended
+                                else R.string.compact_home_recommendations,
+                            ),
+                            leadingIcon = if (aiEnabled) Icons.Rounded.AutoAwesome else null,
+                        )
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -815,7 +764,7 @@ fun CompactSearchScreen(
                 }
             }
 
-            // Browse Categories 2-Column 16:10 Grid (Catalogue only)
+            // Browse Categories Responsive Visual Grid (Catalogue only)
             if (searchSource == SearchSource.YOUTUBE) item(key = "search:categories_section") {
                 Column(
                     modifier = Modifier.padding(top = CompactSpacing.GutterLg),
@@ -828,28 +777,33 @@ fun CompactSearchScreen(
                             onCategoryClick = onCategoryClick,
                         )
                     } else {
-                        Column(
+                        BoxWithConstraints(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = CompactSpacing.PageMargin),
-                            verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
                         ) {
-                            FallbackBrowseCategories.chunked(2).forEach { row ->
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
-                                ) {
-                                    row.forEach { spec ->
-                                        val label = stringResource(spec.labelRes)
-                                        CompactCategoryTile(
-                                            title = label,
-                                            artworkUrl = null,
-                                            fallbackColors = spec.colors,
-                                            onClick = { onSuggestionClick(label) },
-                                            modifier = Modifier.weight(1f),
-                                        )
+                            val columns = editorialAdaptiveColumns(maxWidth = maxWidth, compactColumns = 2, maxColumns = 4)
+                            Column(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+                            ) {
+                                FallbackBrowseCategories.chunked(columns).forEach { row ->
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+                                    ) {
+                                        row.forEach { spec ->
+                                            val label = stringResource(spec.labelRes)
+                                            CompactCategoryTile(
+                                                title = label,
+                                                artworkUrl = null,
+                                                fallbackColors = spec.colors,
+                                                onClick = { onSuggestionClick(label) },
+                                                modifier = Modifier.weight(1f),
+                                            )
+                                        }
+                                        repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
                                     }
-                                    if (row.size == 1) Spacer(Modifier.weight(1f))
                                 }
                             }
                         }
@@ -864,12 +818,13 @@ fun CompactSearchScreen(
                     val displaySongs = sectioned?.songs?.ifEmpty { libraryResults } ?: libraryResults
                     if (libraryLoading && displaySongs.isEmpty()) {
                         item(key = "search:lib_loading") {
-                            CompactSkeletonRow()
+                            CompactRowSkeletonList(count = 6)
                         }
                     } else if (displaySongs.isEmpty() && (sectioned == null || sectioned.isEmpty)) {
                         item(key = "search:lib_empty") {
                             CompactEmptyCard(
                                 title = stringResource(R.string.compact_search_no_results, query),
+                                icon = Icons.Rounded.Search,
                             )
                         }
                     } else {
@@ -884,7 +839,7 @@ fun CompactSearchScreen(
                                         Box(
                                             modifier = Modifier
                                                 .clip(CompactShapes.Pill)
-                                                .background(MaterialTheme.colorScheme.surface)
+                                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                                                 .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Pill)
                                                 .clickable {
                                                     SearchHistory.recordLocalQuery(suggestion)
@@ -1011,12 +966,13 @@ fun CompactSearchScreen(
                                     title = stringResource(R.string.search_source_addons),
                                     actionLabel = stringResource(R.string.search),
                                     onAction = onSubmit,
+                                    icon = Icons.Rounded.Search,
                                 )
                             }
                         }
                         is UiState.Loading -> {
                             item(key = "search:addons_loading") {
-                                CompactSkeletonRow(cardWidth = 144.dp, count = 3)
+                                CompactRowSkeletonList(count = 6)
                             }
                         }
                         is UiState.Error -> {
@@ -1025,6 +981,7 @@ fun CompactSearchScreen(
                                     title = addonResults.message,
                                     actionLabel = stringResource(R.string.try_again),
                                     onAction = onSubmit,
+                                    icon = Icons.Rounded.CloudOff,
                                 )
                             }
                         }
@@ -1034,6 +991,7 @@ fun CompactSearchScreen(
                                 item(key = "search:addons_empty") {
                                     CompactEmptyCard(
                                         title = stringResource(R.string.compact_search_no_results, query),
+                                        icon = Icons.Rounded.Search,
                                     )
                                 }
                             } else {
@@ -1183,7 +1141,6 @@ fun CompactSearchScreen(
                                     .testTag("search_filter_chips"),
                             ) {
                                 items(SearchFilter.entries, key = { it.name }) { option ->
-                                    val selected = option == filter
                                     val label = when (option) {
                                         SearchFilter.ALL -> stringResource(R.string.compact_search_filter_all)
                                         SearchFilter.SONGS -> stringResource(R.string.compact_search_filter_songs)
@@ -1192,40 +1149,11 @@ fun CompactSearchScreen(
                                         SearchFilter.ARTISTS -> stringResource(R.string.compact_search_filter_artists)
                                         SearchFilter.PLAYLISTS -> stringResource(R.string.compact_search_filter_playlists)
                                     }
-                                    val chipReduced = rememberReducedMotion()
-                                    val chipBg by animateColorAsState(
-                                        targetValue = if (selected) AccentRed else MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-                                        animationSpec = compactTweenOrSnap(180, chipReduced),
-                                        label = "searchFilterBg",
+                                    EditorialFilterChip(
+                                        label = label,
+                                        selected = option == filter,
+                                        onClick = { onFilterChange(option) },
                                     )
-                                    val chipFg by animateColorAsState(
-                                        targetValue = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
-                                        animationSpec = compactTweenOrSnap(180, chipReduced),
-                                        label = "searchFilterFg",
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .pressScale()
-                                            .clip(CompactShapes.Pill)
-                                            .background(chipBg)
-                                            .then(
-                                                if (!selected) {
-                                                    Modifier.liquidGlassRim(CompactShapes.Pill)
-                                                } else {
-                                                    Modifier
-                                                },
-                                            )
-                                            .clickable { onFilterChange(option) }
-                                            .heightIn(min = 36.dp)
-                                            .padding(horizontal = 14.dp, vertical = 8.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(
-                                            text = label,
-                                            style = MaterialTheme.typography.labelLarge,
-                                            color = chipFg,
-                                        )
-                                    }
                                 }
                             }
                         }
@@ -1233,7 +1161,7 @@ fun CompactSearchScreen(
                         when (results) {
                             is UiState.Loading -> {
                                 item(key = "search:results_loading") {
-                                    CompactSkeletonRow(cardWidth = 144.dp, count = 3)
+                                    CompactRowSkeletonList(count = 6)
                                 }
                             }
                             is UiState.Error -> {
@@ -1242,6 +1170,7 @@ fun CompactSearchScreen(
                                         title = results.message,
                                         actionLabel = stringResource(R.string.try_again),
                                         onAction = onSubmit,
+                                        icon = Icons.Rounded.CloudOff,
                                     )
                                 }
                             }
@@ -1251,6 +1180,7 @@ fun CompactSearchScreen(
                                     item(key = "search:results_empty") {
                                         CompactEmptyCard(
                                             title = stringResource(R.string.compact_search_no_results, query),
+                                            icon = Icons.Rounded.Search,
                                         )
                                     }
                                 } else {
@@ -1479,6 +1409,18 @@ private fun CompactTopResultCard(
     onLongPress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val palette = rememberArtworkPalette(
+        imageUrl = song.thumbnailUrl,
+        artPx = CARD_ART_PX,
+    )
+    val hasArtwork = !song.thumbnailUrl.isNullOrBlank()
+    val cardBg = if (hasArtwork) palette.background else MaterialTheme.colorScheme.surfaceContainerLow
+    val cardElev = if (hasArtwork) palette.elevated else MaterialTheme.colorScheme.surfaceContainerHigh
+    val titleColor = if (hasArtwork) palette.onBackground else MaterialTheme.colorScheme.onSurface
+    val subtitleColor = if (hasArtwork) palette.onBackgroundVariant else MaterialTheme.colorScheme.onSurfaceVariant
+    val eyebrowColor = if (hasArtwork) palette.accent else AccentRed
+    val borderStroke = if (hasArtwork) palette.divider else MaterialTheme.colorScheme.outlineVariant
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -1490,25 +1432,22 @@ private fun CompactTopResultCard(
             .clip(CompactShapes.ExtraLarge)
             .background(
                 Brush.horizontalGradient(
-                    colors = listOf(
-                        AccentRed.copy(alpha = 0.18f),
-                        MaterialTheme.colorScheme.surface.copy(alpha = 0.76f),
-                    ),
+                    colors = listOf(cardElev, cardBg),
                 ),
             )
-            .liquidGlassRim(CompactShapes.ExtraLarge)
+            .border(0.75.dp, borderStroke, CompactShapes.ExtraLarge)
             .pressScale(pressedScale = 0.985f)
             .combinedClickable(
                 onClick = onPlay,
                 onLongClick = onLongPress,
             )
-            .padding(14.dp),
-        verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
             text = stringResource(R.string.compact_search_top_result).uppercase(),
             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-            color = AccentRed,
+            color = eyebrowColor,
         )
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -1518,43 +1457,56 @@ private fun CompactTopResultCard(
             CompactArtworkBox(
                 artworkUrl = song.thumbnailUrl,
                 contentDescription = song.title,
-                shape = CompactShapes.TrackArt,
+                shape = CompactShapes.Medium,
                 artPx = CARD_ART_PX,
-                modifier = Modifier.size(64.dp),
+                modifier = Modifier.size(72.dp),
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = song.title,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = titleColor,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (song.artist.isNotBlank()) {
-                    Spacer(Modifier.height(2.dp))
+                val metaText = buildString {
+                    if (song.artist.isNotBlank()) append(song.artist)
+                    val duration = song.durationText?.takeIf { it.isNotBlank() }
+                    if (duration != null) {
+                        if (isNotEmpty()) append(" · ")
+                        append(duration)
+                    }
+                }
+                if (metaText.isNotBlank()) {
+                    Spacer(Modifier.height(3.dp))
                     Text(
-                        text = song.artist,
+                        text = metaText,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = subtitleColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
-            IconButton(
-                onClick = onAddToPlaylist,
-                modifier = Modifier.size(48.dp),
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .pressScale()
+                    .clip(CircleShape)
+                    .background(titleColor.copy(alpha = 0.12f))
+                    .clickable(onClick = onAddToPlaylist),
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = Icons.Rounded.PlaylistAdd,
                     contentDescription = stringResource(R.string.add_to_playlist),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp),
+                    tint = titleColor,
+                    modifier = Modifier.size(20.dp),
                 )
             }
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(44.dp)
                     .pressScale()
                     .clip(CircleShape)
                     .background(AccentRed)
@@ -1565,7 +1517,7 @@ private fun CompactTopResultCard(
                     imageVector = Icons.Rounded.PlayArrow,
                     contentDescription = stringResource(R.string.play),
                     tint = Color.White,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(24.dp),
                 )
             }
         }
@@ -1581,10 +1533,26 @@ private fun CompactBrowseResultRow(
     modifier: Modifier = Modifier,
 ) {
     val isArtist = item.type == BrowseType.ARTIST
+    val entityLabel = when (item.type) {
+        BrowseType.ARTIST -> stringResource(R.string.compact_entity_artist)
+        BrowseType.ALBUM -> stringResource(R.string.compact_entity_album)
+        BrowseType.PLAYLIST -> stringResource(R.string.compact_entity_playlist)
+        BrowseType.OTHER -> stringResource(R.string.compact_entity_track)
+    }
+    val cleanedSubtitle = remember(item.subtitle, entityLabel) {
+        val trimmed = item.subtitle.trim()
+        when {
+            trimmed.isEmpty() -> ""
+            trimmed.equals(entityLabel, ignoreCase = true) -> ""
+            trimmed.startsWith("$entityLabel ·", ignoreCase = true) -> trimmed.substringAfter("·").trim()
+            trimmed.startsWith("$entityLabel •", ignoreCase = true) -> trimmed.substringAfter("•").trim()
+            else -> trimmed
+        }
+    }
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 72.dp)
+            .heightIn(min = 74.dp)
             .pressScale(pressedScale = 0.985f)
             .combinedClickable(
                 onClick = onClick,
@@ -1615,30 +1583,46 @@ private fun CompactBrowseResultRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val entityLabel = when (item.type) {
-                BrowseType.ARTIST -> stringResource(R.string.compact_entity_artist)
-                BrowseType.ALBUM -> stringResource(R.string.compact_entity_album)
-                BrowseType.PLAYLIST -> stringResource(R.string.compact_entity_playlist)
-                BrowseType.OTHER -> stringResource(R.string.compact_entity_track)
+            Spacer(Modifier.height(4.dp))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(CompactShapes.Small)
+                        .background(
+                            if (isArtist) {
+                                AccentRed.copy(alpha = 0.14f)
+                            } else {
+                                MaterialTheme.colorScheme.surfaceContainerHigh
+                            },
+                        )
+                        .padding(horizontal = 6.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        text = entityLabel,
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (isArtist) AccentRed else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                }
+                if (cleanedSubtitle.isNotBlank()) {
+                    Text(
+                        text = cleanedSubtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                }
             }
-            val displaySubtitle = when {
-                item.subtitle.isBlank() -> entityLabel
-                item.subtitle.startsWith(entityLabel, ignoreCase = true) -> item.subtitle
-                else -> "$entityLabel · ${item.subtitle}"
-            }
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = displaySubtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
         Icon(
             imageVector = Icons.Rounded.ChevronRight,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
             modifier = Modifier.size(20.dp),
         )
     }

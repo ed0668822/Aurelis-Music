@@ -4,8 +4,8 @@ package com.music.aurelis.ui.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import com.music.aurelis.ui.components.SearchPlayingBars
 import com.music.aurelis.ui.components.longPressMenuClickable
 import com.music.aurelis.ui.components.pressScale
@@ -55,6 +55,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -73,6 +74,7 @@ import com.music.aurelis.data.model.ROW_ART_PX
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.model.artworkAt
 import com.music.aurelis.ui.theme.AccentRed
+import com.music.aurelis.ui.theme.rememberArtworkPalette
 
 /** Spacing scale for the Aurelis Music Compact design system. */
 object CompactSpacing {
@@ -358,7 +360,8 @@ fun CompactArtworkBox(
                 baseColor = shimmerBase.copy(alpha = 0.82f),
                 highlightColor = shimmerHighlight,
                 enabled = visualState == ArtworkVisualState.Loading,
-            ),
+            )
+            .thumbnailBorder(shape),
         contentAlignment = Alignment.Center,
     ) {
         if (visualState == ArtworkVisualState.Fallback) {
@@ -408,13 +411,20 @@ fun CompactHeroPortraitCard(
     showPlayBadge: Boolean = true,
 ) {
     val shape = CompactShapes.ExtraLarge
-    val tintColor = fallbackColors.firstOrNull() ?: Color(0xFF5E1228)
+    val palette = rememberArtworkPalette(
+        imageUrl = artworkUrl,
+        dark = true,
+        artPx = CARD_ART_PX,
+    )
+    val fallbackTint = fallbackColors.firstOrNull() ?: Color(0xFF5E1228)
+    val tintColor = if (!artworkUrl.isNullOrBlank()) palette.wash else fallbackTint
     Box(
         modifier = modifier
             .width(width)
             .aspectRatio(4f / 5f)
             .clip(shape)
             .background(Brush.verticalGradient(fallbackColors))
+            .thumbnailBorder(shape)
             .pressScale()
             .longPressMenuClickable(
                 onClick = onClick,
@@ -453,15 +463,15 @@ fun CompactHeroPortraitCard(
                 modifier = Modifier.fillMaxSize(),
             )
         }
-        // Editorial multi-stop scrim with subtle atmospheric tint so typography stays crisp on any cover.
+        // Editorial multi-stop scrim derived from artwork palette so typography stays crisp on any cover.
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0.0f to Color.Black.copy(alpha = 0.12f),
-                        0.42f to Color.Transparent,
-                        0.68f to tintColor.copy(alpha = 0.56f),
+                        0.0f to Color.Black.copy(alpha = 0.14f),
+                        0.40f to Color.Transparent,
+                        0.66f to tintColor.copy(alpha = 0.68f),
                         1.0f to Color.Black.copy(alpha = 0.90f),
                     ),
                 ),
@@ -472,7 +482,7 @@ fun CompactHeroPortraitCard(
                     .align(Alignment.TopStart)
                     .padding(CompactSpacing.GutterMd)
                     .clip(CompactShapes.Pill)
-                    .background(AccentRed.copy(alpha = 0.92f))
+                    .background(AccentRed.copy(alpha = 0.94f))
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             ) {
                 Text(
@@ -504,7 +514,7 @@ fun CompactHeroPortraitCard(
                     Text(
                         text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.82f),
+                        color = Color.White.copy(alpha = 0.84f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -513,9 +523,10 @@ fun CompactHeroPortraitCard(
             if (showPlayBadge) {
                 Box(
                     modifier = Modifier
-                        .size(36.dp)
+                        .size(38.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.22f)),
+                        .background(Color.White.copy(alpha = 0.24f))
+                        .border(0.5.dp, Color.White.copy(alpha = 0.26f), CircleShape),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -545,6 +556,7 @@ fun CompactSquareCard(
     fallbackIcon: ImageVector = Icons.Rounded.MusicNote,
 ) {
     val artShape = if (isCircular) CircleShape else CompactShapes.Medium
+    val textAlign = if (isCircular) TextAlign.Center else TextAlign.Start
     Column(
         modifier = modifier
             .clip(CompactShapes.Medium)
@@ -554,6 +566,7 @@ fun CompactSquareCard(
                 onLongClick = onLongPress,
             )
             .padding(bottom = CompactSpacing.GutterXs),
+        horizontalAlignment = if (isCircular) Alignment.CenterHorizontally else Alignment.Start,
     ) {
         Box(
             modifier = Modifier
@@ -590,8 +603,10 @@ fun CompactSquareCard(
             text = title,
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onBackground,
+            textAlign = textAlign,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
         )
         if (subtitle.isNotBlank()) {
             Spacer(Modifier.height(2.dp))
@@ -599,8 +614,10 @@ fun CompactSquareCard(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = textAlign,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
@@ -894,7 +911,8 @@ fun CompactOfflineBanner(
             .fillMaxWidth()
             .padding(horizontal = CompactSpacing.PageMargin)
             .clip(CompactShapes.Medium)
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.76f))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Medium)
             .padding(horizontal = CompactSpacing.GutterMd, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
@@ -930,7 +948,8 @@ fun CompactEmptyCard(
             .fillMaxWidth()
             .padding(horizontal = CompactSpacing.PageMargin)
             .clip(CompactShapes.Large)
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.72f))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Large)
             .padding(horizontal = 20.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.Start,
         verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),

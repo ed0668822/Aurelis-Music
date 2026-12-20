@@ -22,8 +22,6 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
-import com.music.aurelis.ui.components.liquidGlassRim
-import com.music.aurelis.ui.theme.LocalAurelisGlassTokens
 import com.music.aurelis.ui.components.continuous
 import com.music.aurelis.ui.components.FadingText
 import com.music.aurelis.ui.components.longPressMenuClickable
@@ -35,7 +33,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -49,7 +46,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -62,11 +58,11 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronRight
 import com.music.aurelis.data.model.LibraryState
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.GraphicEq
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Folder
@@ -74,7 +70,6 @@ import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -113,7 +108,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -149,8 +143,6 @@ import com.music.aurelis.data.canvas.ArtistSignature
 import com.music.aurelis.data.canvas.ArtistSignatureRepository
 import com.music.aurelis.data.canvas.SignatureInkTransformation
 import com.music.aurelis.data.canvas.keyColors
-import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import dev.chrisbanes.haze.materials.HazeMaterials
 import com.music.aurelis.data.canvas.CanvasArtwork
 import com.music.aurelis.data.canvas.CanvasRepository
 import com.music.aurelis.data.model.BrowseType
@@ -180,7 +172,6 @@ import com.music.aurelis.ui.components.SHELF_CARD_WIDTH
 import com.music.aurelis.ui.components.SongRow
 import com.music.aurelis.ui.components.SearchPlayingBars
 import com.music.aurelis.ui.components.libraryGrid
-import com.music.aurelis.ui.components.lightweightLiquidGlass
 import com.music.aurelis.ui.components.thumbnailBorder
 import com.music.aurelis.ui.components.detailSkeleton
 import com.music.aurelis.ui.components.topBarContentPadding
@@ -548,11 +539,29 @@ fun DetailScreen(
     ) { targetShelf ->
         if (targetShelf == null) {
             // An artist's photograph dissolves into [ArtworkPalette.wash]; a
-            // release's sleeve sits framed on one flat colour with nothing to
-            // dissolve, so it takes the same [ArtworkPalette.background] the
-            // bars at either end of the screen are already fading into.
+            // release page extends its sleeve's colour across the full screen
+            // via a smooth atmospheric gradient from [ArtworkPalette.wash] into
+            // [ArtworkPalette.background], matching Apple Music iOS 26.4+.
             val pageColor = if (isArtist) palette.wash else palette.background
-            BoxWithConstraints(Modifier.fillMaxSize().background(pageColor)) {
+            BoxWithConstraints(
+                Modifier
+                    .fillMaxSize()
+                    .background(pageColor)
+                    .then(
+                        if (!isArtist) {
+                            Modifier.background(
+                                Brush.verticalGradient(
+                                    0.00f to palette.wash,
+                                    0.28f to palette.elevated.copy(alpha = 0.55f),
+                                    0.58f to palette.background,
+                                    1.00f to palette.background,
+                                ),
+                            )
+                        } else {
+                            Modifier
+                        },
+                    ),
+            ) {
                 // Measured rather than read off the window. The player runs
                 // full-screen at every window size, so this page's own width in
                 // landscape is the *whole* window. Straight off that width, the ratio hands back
@@ -633,6 +642,7 @@ fun DetailScreen(
             if (songs.isNotEmpty() && isArtist) {
                 item(key = "actions") {
                     ActionRow(
+                        palette = palette,
                         onPlay = { onSongClick(songs, 0) },
                         onShuffle = { onShuffle(songs) },
                         subscription = page.subscription?.takeIf { onToggleSubscription != null },
@@ -748,12 +758,12 @@ fun DetailScreen(
                             LazyRow(
                                 state = topSongsState,
                                 contentPadding = PaddingValues(horizontal = ARTIST_CONTENT_GUTTER),
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
                                 flingBehavior = rememberSnapFlingBehavior(lazyListState = topSongsState),
                             ) {
                                 items(top.chunked(SONGS_PER_COLUMN)) { column ->
                                     Column(Modifier.width(columnWidth)) {
-                                        column.forEach { song ->
+                                        column.forEachIndexed { rowIdx, song ->
                                             CompactSongRow(
                                                 song = song,
                                                 palette = palette,
@@ -763,6 +773,13 @@ fun DetailScreen(
                                                 isCurrent = isCurrentRow(song),
                                                 isPlaying = isCurrentRow(song) && isPlaying,
                                             )
+                                            if (rowIdx < column.lastIndex) {
+                                                HorizontalDivider(
+                                                    modifier = Modifier.padding(start = 60.dp),
+                                                    thickness = 0.5.dp,
+                                                    color = palette.divider,
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -1063,14 +1080,14 @@ private fun ReleaseHeader(
         if (credit.isNotBlank()) {
             val creditArtistId = artist?.artistId
             val creditTappable = creditArtistId != null && onArtistClick != null
-            Spacer(Modifier.height(2.dp))
+            Spacer(Modifier.height(3.dp))
             Text(
                 text = credit,
                 style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = if (creditTappable) FontWeight.Medium else FontWeight.Normal,
-                    fontSize = 19.sp,
+                    fontWeight = if (creditTappable) FontWeight.SemiBold else FontWeight.Normal,
+                    fontSize = 18.sp,
                 ),
-                color = if (creditTappable) AccentRed else palette.onBackgroundVariant,
+                color = if (creditTappable) palette.accent else palette.onBackgroundVariant,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -1088,7 +1105,7 @@ private fun ReleaseHeader(
             )
         }
         if (meta.isNotBlank()) {
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(5.dp))
             Text(
                 text = meta,
                 style = MaterialTheme.typography.labelMedium.copy(
@@ -1106,7 +1123,7 @@ private fun ReleaseHeader(
             // Only where YouTube said the release can be saved and the caller
             // is willing to take the write — see [onToggleLibrary].
             val library = page.library?.takeIf { onToggleLibrary != null }
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(20.dp))
             Row(
                 modifier = Modifier
                     .widthIn(max = RELEASE_ACTIONS_MAX_WIDTH)
@@ -1125,6 +1142,7 @@ private fun ReleaseHeader(
                         label = stringResource(R.string.play),
                         onClick = onPlay,
                         filled = true,
+                        palette = palette,
                         size = RELEASE_SIDE_BUTTON,
                         modifier = Modifier.weight(1f),
                     )
@@ -1133,6 +1151,7 @@ private fun ReleaseHeader(
                         label = stringResource(R.string.shuffle),
                         onClick = onShuffle,
                         filled = false,
+                        palette = palette,
                         size = RELEASE_SIDE_BUTTON,
                         modifier = Modifier.weight(1f),
                     )
@@ -1143,6 +1162,7 @@ private fun ReleaseHeader(
                             icon = Icons.Rounded.Download,
                             contentDescription = stringResource(R.string.download_all),
                             onClick = it,
+                            palette = palette,
                             size = RELEASE_SIDE_BUTTON,
                         )
                     }
@@ -1152,6 +1172,7 @@ private fun ReleaseHeader(
                     icon = AurelisIcons.Shuffle,
                     contentDescription = stringResource(R.string.shuffle),
                     onClick = onShuffle,
+                    palette = palette,
                     haptic = Haptic.Resume,
                     size = RELEASE_SIDE_BUTTON,
                 )
@@ -1160,6 +1181,7 @@ private fun ReleaseHeader(
                     label = stringResource(R.string.play),
                     onClick = onPlay,
                     filled = true,
+                    palette = palette,
                     size = RELEASE_SIDE_BUTTON,
                     modifier = Modifier.weight(1f),
                 )
@@ -1174,6 +1196,8 @@ private fun ReleaseHeader(
                             stringResource(R.string.add_to_library)
                         },
                         onClick = { onToggleLibrary?.invoke() },
+                        palette = palette,
+                        iconTint = if (library.saved) palette.accent else palette.onBackground,
                         haptic = if (library.saved) Haptic.ToggleOff else Haptic.ToggleOn,
                         size = RELEASE_SIDE_BUTTON,
                     )
@@ -1184,6 +1208,7 @@ private fun ReleaseHeader(
                         icon = AurelisIcons.Plus,
                         contentDescription = stringResource(R.string.add_to_library),
                         onClick = {},
+                        palette = palette,
                         size = RELEASE_SIDE_BUTTON,
                         enabled = false,
                     )
@@ -1199,10 +1224,6 @@ private fun ReleaseHeader(
  * Live rather than submit-on-enter, and for the same reason the Local Music
  * one is (see `LocalSearchField`): the list it narrows is already in memory, so
  * there is nothing for a submit action to wait for.
- *
- * Glass rather than a filled field — it is one of the header's controls that
- * happens to be typed into, and it sits close enough to the circles that a
- * Material text field beside them would read as a different app's furniture.
  */
 @Composable
 private fun DetailSearchField(
@@ -1221,9 +1242,18 @@ private fun DetailSearchField(
     val reducedMotion = rememberReducedMotion()
     var isFocused by remember { mutableStateOf(false) }
     val searchBorderColor by animateColorAsState(
-        targetValue = if (isFocused) AccentRed.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.12f),
+        targetValue = if (isFocused) AccentRed.copy(alpha = 0.85f) else palette.divider,
         animationSpec = compactTweenOrSnap(180, reducedMotion),
         label = "detailSearchBorder",
+    )
+    val fieldFill by animateColorAsState(
+        targetValue = if (isFocused) {
+            palette.onBackground.copy(alpha = 0.13f)
+        } else {
+            palette.onBackground.copy(alpha = 0.08f)
+        },
+        animationSpec = compactTweenOrSnap(180, reducedMotion),
+        label = "detailSearchFill",
     )
     LaunchedEffect(autoFocus) {
         if (autoFocus) {
@@ -1232,7 +1262,6 @@ private fun DetailSearchField(
         }
     }
 
-    val glassTokens = LocalAurelisGlassTokens.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -1240,8 +1269,7 @@ private fun DetailSearchField(
             .padding(bottom = 10.dp)
             .height(48.dp)
             .clip(PILL_SHAPE)
-            .background(if (isFocused) glassTokens.cardFillElevated else glassTokens.cardFill)
-            .liquidGlassRim(PILL_SHAPE)
+            .background(fieldFill)
             .border(if (isFocused) 1.dp else 0.75.dp, searchBorderColor, PILL_SHAPE)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1350,124 +1378,158 @@ private fun ArtistHeader(
     appleArt: AppleArtistArt?,
     signature: ArtistSignature?,
 ) {
-    Box(Modifier.fillMaxWidth()) {
-        Spacer(Modifier.fillMaxWidth().height(artHeight + HEADER_DROP - ARTIST_HEADER_LIFT))
-        val logoUrl = appleArt?.logoUrl
-        // Secondary provider: drawn only when Apple has no title logo.
-        val signatureUrl = signature?.imageUrl.takeIf { logoUrl == null }
-        val imageUrl = logoUrl ?: signatureUrl
-        // Signature vectors are dark ink on transparency — over a dark artist
-        // photo they vanish, so they are tinted white like the web UI's
-        // inverted plate. Scanned photos (jpeg/png) keep their own pixels:
-        // tinting an opaque light scan would flatten it into a white blob.
-        val tint = if (logoUrl == null && signature?.format == "svg") {
-            ColorFilter.tint(Color.White)
-        } else {
-            null
-        }
-        // Whether the logo has actually been drawn. Until it has — a first fetch
-        // of an Apple logo is a few hundred KB the CDN may still be resizing — the
-        // name stands in for it, so the header is never left with nothing in it.
-        var logoShown by remember(imageUrl) { mutableStateOf(false) }
-        if (imageUrl != null) {
-            val context = LocalPlatformContext.current
-            var attempt by remember(imageUrl) { mutableIntStateOf(0) }
-            var failed by remember(imageUrl) { mutableStateOf(false) }
-            val isSignatureSvg = logoUrl == null && signature?.format == "svg"
-            // Scanned paper (jpeg/png) goes through the ink transformation
-            // (white paper to transparency, strokes to white); vectors are
-            // tinted at draw time instead.
-            val isSignatureScan = logoUrl == null && signature != null && !isSignatureSvg
-            val aspect = (if (logoUrl != null) appleArt?.logoAspect else signature?.aspect)
-                ?.coerceIn(0.4f, 6f) ?: 1f
-            // Remembered, and at the size the URL already names: nothing about the
-            // load waits on layout to decide how big to decode, and a recomposition
-            // can't hand Coil a new request that cancels the one in flight.
-            // Vectors decode small (Charlie Puth's is 213px) and would upscale
-            // ~3x into a blur, so SVGs render large; rasters keep ORIGINAL
-            // since decoding past their pixels only spends memory.
-            val request = remember(imageUrl, attempt) {
-                ImageRequest.Builder(context).data(imageUrl).apply {
-                    if (isSignatureSvg) {
-                        size(SVG_DECODE_WIDTH, (SVG_DECODE_WIDTH / aspect).roundToInt())
-                    } else {
-                        size(coil3.size.Size.ORIGINAL)
-                    }
-                    if (isSignatureScan) transformations(SignatureInkTransformation)
-                }.build()
+    val headerStatLine = listOfNotNull(
+        page.monthlyListenerCount?.let { stringResource(R.string.monthly_listeners, it.substringBefore(' ')) },
+        page.subscriberCountText?.let { stringResource(R.string.subscribers, it.substringBefore(' ')) },
+    ).firstOrNull()
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(Modifier.fillMaxWidth()) {
+            Spacer(Modifier.fillMaxWidth().height(artHeight + HEADER_DROP - ARTIST_HEADER_LIFT))
+            val logoUrl = appleArt?.logoUrl
+            // Secondary provider: drawn only when Apple has no title logo.
+            val signatureUrl = signature?.imageUrl.takeIf { logoUrl == null }
+            val imageUrl = logoUrl ?: signatureUrl
+            // Signature vectors are dark ink on transparency — over a dark artist
+            // photo they vanish, so they are tinted white like the web UI's
+            // inverted plate. Scanned photos (jpeg/png) keep their own pixels:
+            // tinting an opaque light scan would flatten it into a white blob.
+            val tint = if (logoUrl == null && signature?.format == "svg") {
+                ColorFilter.tint(Color.White)
+            } else {
+                null
             }
-            // A dropped fetch gets two more tries before the name is left in place.
-            LaunchedEffect(failed) {
-                if (failed && attempt < LOGO_RETRIES) {
-                    delay(LOGO_RETRY_DELAY_MS)
-                    failed = false
-                    attempt++
+            // Whether the logo has actually been drawn. Until it has — a first fetch
+            // of an Apple logo is a few hundred KB the CDN may still be resizing — the
+            // name stands in for it, so the header is never left with nothing in it.
+            var logoShown by remember(imageUrl) { mutableStateOf(false) }
+            if (imageUrl != null) {
+                val context = LocalPlatformContext.current
+                var attempt by remember(imageUrl) { mutableIntStateOf(0) }
+                var failed by remember(imageUrl) { mutableStateOf(false) }
+                val isSignatureSvg = logoUrl == null && signature?.format == "svg"
+                // Scanned paper (jpeg/png) goes through the ink transformation
+                // (white paper to transparency, strokes to white); vectors are
+                // tinted at draw time instead.
+                val isSignatureScan = logoUrl == null && signature != null && !isSignatureSvg
+                val aspect = (if (logoUrl != null) appleArt?.logoAspect else signature?.aspect)
+                    ?.coerceIn(0.4f, 6f) ?: 1f
+                // Remembered, and at the size the URL already names: nothing about the
+                // load waits on layout to decide how big to decode, and a recomposition
+                // can't hand Coil a new request that cancels the one in flight.
+                // Vectors decode small (Charlie Puth's is 213px) and would upscale
+                // ~3x into a blur, so SVGs render large; rasters keep ORIGINAL
+                // since decoding past their pixels only spends memory.
+                val request = remember(imageUrl, attempt) {
+                    ImageRequest.Builder(context).data(imageUrl).apply {
+                        if (isSignatureSvg) {
+                            size(SVG_DECODE_WIDTH, (SVG_DECODE_WIDTH / aspect).roundToInt())
+                        } else {
+                            size(coil3.size.Size.ORIGINAL)
+                        }
+                        if (isSignatureScan) transformations(SignatureInkTransformation)
+                    }.build()
+                }
+                // A dropped fetch gets two more tries before the name is left in place.
+                LaunchedEffect(failed) {
+                    if (failed && attempt < LOGO_RETRIES) {
+                        delay(LOGO_RETRY_DELAY_MS)
+                        failed = false
+                        attempt++
+                    }
+                }
+                // Apple's own title logo stands in for the name, laid over its photo.
+                // Capped in height as well as width: a logo set on two or three
+                // lines is nearly square, and by width alone it would swallow the
+                // photograph it is meant to sit on. A signature is a panoramic ink
+                // strip and reads best smaller than a title logo.
+                val isSignature = logoUrl == null && signature != null
+                val sizeFactor = if (isSignature) SIGNATURE_SCALE else 1f
+                val maxLogoHeight = artHeight * ARTIST_LOGO_MAX_HEIGHT * sizeFactor
+                Column(
+                    modifier = Modifier.align(Alignment.BottomCenter),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    AsyncImage(
+                        model = request,
+                        contentDescription = page.title,
+                        contentScale = ContentScale.Fit,
+                        colorFilter = tint,
+                        onState = { state ->
+                            when (state) {
+                                is AsyncImagePainter.State.Success -> logoShown = true
+                                is AsyncImagePainter.State.Error -> {
+                                    val cause = (state as? AsyncImagePainter.State.Error)
+                                        ?.result?.throwable?.let { "${it.javaClass.simpleName}: ${it.message}" }
+                                    Log.d("ArtistHeader", "image load failed: $imageUrl attempt $attempt cause=$cause")
+                                    failed = true
+                                }
+                                else -> Unit
+                            }
+                        },
+                        modifier = Modifier
+                            .padding(
+                                top = 14.dp,
+                                bottom = if (isSignature) 6.dp else if (headerStatLine != null) 8.dp else 20.dp,
+                            )
+                            // Sized from the incoming width in layout rather than through a
+                            // BoxWithConstraints, which would subcompose the image.
+                            .layout { measurable, constraints ->
+                                val widest = constraints.maxWidth * ARTIST_LOGO_WIDTH * sizeFactor
+                                val height = minOf(widest / aspect, maxLogoHeight.toPx()).roundToInt()
+                                val width = (height * aspect).roundToInt()
+                                val placeable = measurable.measure(Constraints.fixed(width, height))
+                                layout(width, height) { placeable.place(0, 0) }
+                            },
+                    )
+                    if (isSignature && logoShown) {
+                        SignedByCaption(
+                            name = page.title,
+                            palette = palette,
+                            modifier = Modifier
+                                .padding(horizontal = HEADER_GUTTER)
+                                .padding(bottom = if (headerStatLine != null) 8.dp else 20.dp),
+                        )
+                    }
                 }
             }
-            // Apple's own title logo stands in for the name, laid over its photo.
-            // Capped in height as well as width: a logo set on two or three
-            // lines is nearly square, and by width alone it would swallow the
-            // photograph it is meant to sit on. A signature is a panoramic ink
-            // strip and reads best smaller than a title logo.
-            val isSignature = logoUrl == null && signature != null
-            val sizeFactor = if (isSignature) SIGNATURE_SCALE else 1f
-            val maxLogoHeight = artHeight * ARTIST_LOGO_MAX_HEIGHT * sizeFactor
-            Column(
-                modifier = Modifier.align(Alignment.BottomCenter),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-            AsyncImage(
-                model = request,
-                contentDescription = page.title,
-                contentScale = ContentScale.Fit,
-                colorFilter = tint,
-                onState = { state ->
-                    when (state) {
-                        is AsyncImagePainter.State.Success -> logoShown = true
-                        is AsyncImagePainter.State.Error -> {
-                            val cause = (state as? AsyncImagePainter.State.Error)
-                                ?.result?.throwable?.let { "${it.javaClass.simpleName}: ${it.message}" }
-                            Log.d("ArtistHeader", "image load failed: $imageUrl attempt $attempt cause=$cause")
-                            failed = true
-                        }
-                        else -> Unit
-                    }
-                },
+            if (!logoShown) Text(
+                text = page.title,
+                style = MaterialTheme.typography.displayLarge,
+                color = palette.onBackground,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
-                    .padding(top = 14.dp, bottom = if (isSignature) 6.dp else 20.dp)
-                    // Sized from the incoming width in layout rather than through a
-                    // BoxWithConstraints, which would subcompose the image.
-                    .layout { measurable, constraints ->
-                        val widest = constraints.maxWidth * ARTIST_LOGO_WIDTH * sizeFactor
-                        val height = minOf(widest / aspect, maxLogoHeight.toPx()).roundToInt()
-                        val width = (height * aspect).roundToInt()
-                        val placeable = measurable.measure(Constraints.fixed(width, height))
-                        layout(width, height) { placeable.place(0, 0) }
-                    },
+                    .align(Alignment.BottomCenter)
+                    .padding(
+                        start = HEADER_GUTTER,
+                        end = HEADER_GUTTER,
+                        top = 14.dp,
+                        bottom = if (headerStatLine != null) 4.dp else 7.dp,
+                    ),
             )
-            if (isSignature && logoShown) {
-                SignedByCaption(
-                    name = page.title,
-                    palette = palette,
-                    modifier = Modifier.padding(horizontal = HEADER_GUTTER).padding(bottom = 20.dp),
-                )
-            }
-            }
         }
-        if (!logoShown) Text(
-            text = page.title,
-            style = MaterialTheme.typography.displayLarge,
-            color = palette.onBackground,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                // Bottom is half the top inset — the stats pills (or, absent
-                // those, the action row) sit closer under the name than the
-                // name sits under the artwork.
-                .padding(start = HEADER_GUTTER, end = HEADER_GUTTER, top = 14.dp, bottom = 7.dp),
-        )
+        if (headerStatLine != null) {
+            Text(
+                text = headerStatLine,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = FontWeight.Medium,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = palette.onBackgroundVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(
+                    start = HEADER_GUTTER,
+                    end = HEADER_GUTTER,
+                    bottom = 14.dp,
+                ),
+            )
+        }
     }
 }
 
@@ -1611,13 +1673,14 @@ private val SOFT_FOOT_BLUR = 48.dp
  */
 @Composable
 private fun ActionRow(
+    palette: ArtworkPalette,
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
     bottomSpace: Dp = 22.dp,
     /** The artist header's subscribe state, or null where it isn't offered. */
     subscription: SubscriptionState? = null,
     onToggleSubscription: (() -> Unit)? = null,
-    /** Apple's fill for the Play circle; null leaves it white. */
+    /** Apple's fill for the Play circle; null falls back to Aurelis Crimson. */
     playColor: Color? = null,
 ) {
     Row(
@@ -1631,6 +1694,7 @@ private fun ActionRow(
             icon = AurelisIcons.Shuffle,
             contentDescription = stringResource(R.string.shuffle),
             onClick = onShuffle,
+            palette = palette,
             haptic = Haptic.Resume,
             size = ARTIST_SIDE_BUTTON,
         )
@@ -1649,6 +1713,8 @@ private fun ActionRow(
                     if (subscription.subscribed) R.string.unsubscribe else R.string.subscribe,
                 ),
                 onClick = { onToggleSubscription?.invoke() },
+                palette = palette,
+                iconTint = if (subscription.subscribed) palette.accent else palette.onBackground,
                 haptic = if (subscription.subscribed) Haptic.ToggleOff else Haptic.ToggleOn,
                 size = ARTIST_SIDE_BUTTON,
             )
@@ -1657,6 +1723,7 @@ private fun ActionRow(
                 icon = Icons.Rounded.StarBorder,
                 contentDescription = stringResource(R.string.subscribe),
                 onClick = {},
+                palette = palette,
                 size = ARTIST_SIDE_BUTTON,
                 enabled = false,
             )
@@ -1666,10 +1733,9 @@ private fun ActionRow(
 }
 
 /**
- * A labelled pill in the release page's action row. [filled] is Play: white
- * with black content, so the primary action survives every palette, filling
- * whatever width the row leaves it. Otherwise it wears the light veil and glass
- * rim of the circles beside it — Shuffle, on a page with no Add to sit opposite.
+ * A labelled pill in the release page's action row. [filled] is Play: Aurelis Crimson
+ * with white content, filling whatever width the row leaves it. Otherwise it uses a
+ * palette-derived tonal container legible over both light and dark artwork pages.
  */
 @Composable
 private fun ActionPill(
@@ -1677,13 +1743,14 @@ private fun ActionPill(
     label: String,
     onClick: () -> Unit,
     filled: Boolean,
+    palette: ArtworkPalette,
     modifier: Modifier = Modifier,
     size: Dp = 50.dp,
 ) {
     // Resume rather than a flat tap: both start a queue, and the rising pair
     // says so.
     val haptics = rememberHaptics()
-    val content = if (filled) Color.White else MaterialTheme.colorScheme.onSurface
+    val content = if (filled) Color.White else palette.onBackground
     Row(
         modifier = modifier
             .height(size)
@@ -1693,12 +1760,11 @@ private fun ActionPill(
                 if (filled) {
                     Modifier
                         .background(AccentRed)
-                        .border(0.75.dp, Color.White.copy(alpha = 0.18f), CircleShape)
+                        .border(0.75.dp, Color.White.copy(alpha = 0.16f), CircleShape)
                 } else {
                     Modifier
-                        .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
-                        .liquidGlassRim(CircleShape)
-                        .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), CircleShape)
+                        .background(palette.onBackground.copy(alpha = 0.10f), CircleShape)
+                        .border(0.75.dp, palette.divider, CircleShape)
                 },
             )
             .clickable {
@@ -1780,14 +1846,16 @@ private fun PlayCircle(
 
 /**
  * Small circular icon-only button — Shuffle and its partner either side of
- * Play, on both the release and the artist page. A light veil with a hairline
- * edge, Apple's look for these, rather than the dark glass.
+ * Play, on both the release and the artist page, calibrated against [ArtworkPalette]
+ * so it stays legible across dark and light themes.
  */
 @Composable
 private fun CircleIconButton(
     icon: ImageVector,
     contentDescription: String,
     onClick: () -> Unit,
+    palette: ArtworkPalette,
+    iconTint: Color = palette.onBackground,
     haptic: Haptic = Haptic.Tap,
     size: Dp = 50.dp,
     /**
@@ -1804,11 +1872,8 @@ private fun CircleIconButton(
             .alpha(if (enabled) 1f else DISABLED_ACTION_ALPHA)
             .then(if (enabled) Modifier.pressScale() else Modifier)
             .clip(CircleShape)
-            .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
-            // The glass rim the floating bars wear, with Liquid Glass on. Rim
-            // only: over the page's flat tint a blurred fill would look the same.
-            .liquidGlassRim(CircleShape)
-            .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), CircleShape)
+            .background(palette.onBackground.copy(alpha = 0.10f), CircleShape)
+            .border(0.75.dp, palette.divider, CircleShape)
             .clickable(enabled = enabled) {
                 haptics.play(haptic)
                 onClick()
@@ -1818,7 +1883,7 @@ private fun CircleIconButton(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = MaterialTheme.colorScheme.onSurface,
+            tint = iconTint,
             modifier = Modifier.size(size * 0.44f),
         )
     }
@@ -1866,16 +1931,15 @@ private fun StatChip(icon: ImageVector, text: String, palette: ArtworkPalette) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .lightweightLiquidGlass(
-                shape = CircleShape,
-                fallbackColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.6f),
-            )
+            .clip(CircleShape)
+            .background(palette.onBackground.copy(alpha = 0.09f))
+            .border(0.5.dp, palette.divider, CircleShape)
             .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = AccentRed,
+            tint = palette.accent,
             modifier = Modifier.size(15.dp),
         )
         Spacer(Modifier.width(6.dp))
@@ -2053,14 +2117,27 @@ private fun SectionHeading(
             modifier = Modifier.weight(1f, fill = false),
         )
         if (onShowAll != null) {
-            Text(
-                text = stringResource(R.string.show_all),
-                style = MaterialTheme.typography.titleSmall,
-                color = palette.accent,
+            Row(
                 modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .pressScale()
                     .clickable(onClick = onShowAll)
-                    .padding(start = 12.dp, top = 4.dp, bottom = 4.dp),
-            )
+                    .padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.show_all),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = palette.accent,
+                )
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    tint = palette.accent,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
         }
     }
 }
@@ -2261,45 +2338,47 @@ private fun TopReleaseCard(
     val coverShape = remember { RoundedCornerShape(TOP_RELEASE_CORNER - TOP_RELEASE_INSET).continuous() }
     val haptics = rememberHaptics()
     val hasButton = onToggleSaved != null && saved != null
+    val panelFill = palette.onBackground.copy(alpha = 0.08f)
+    val panelBorder = palette.divider
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = ARTIST_CONTENT_GUTTER)
             .padding(bottom = 22.dp)
-            // A light veil rather than the dark glass: Apple's containers read
-            // slightly white against the page, and a dark panel reads as a hole.
             .clip(shape)
-            .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), shape)
-            .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), shape)
-            .clip(shape)
+            .background(panelFill, shape)
+            .border(0.75.dp, panelBorder, shape)
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
             .padding(
                 start = TOP_RELEASE_INSET,
                 top = TOP_RELEASE_INSET,
                 bottom = TOP_RELEASE_INSET,
-                end = if (hasButton) 19.dp else TOP_RELEASE_INSET,
+                end = if (hasButton) 18.dp else TOP_RELEASE_INSET,
             ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         AsyncImage(
             model = item.thumbnailUrl.artworkAt(CARD_ART_PX),
             contentDescription = null,
+            contentScale = ContentScale.Crop,
             modifier = Modifier
                 .size(96.dp)
                 .clip(coverShape)
-                .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_COVER_EDGE_ALPHA), coverShape)
+                .thumbnailBorder(coverShape)
                 .background(palette.elevated),
         )
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            // The lines either side of the title in the player's secondary
-            // treatment, the artist line's: the page's own colour, partly
-            // transparent.
-            val secondary = palette.onBackground.copy(alpha = TOP_RELEASE_SECONDARY_ALPHA)
+        Spacer(Modifier.width(14.dp))
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
             Text(
-                text = item.subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = secondary,
+                text = stringResource(item.recentLabel()).uppercase(Locale.getDefault()),
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.6.sp,
+                ),
+                color = palette.accent,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -2315,20 +2394,22 @@ private fun TopReleaseCard(
                 maxLines = 2,
             )
             Text(
-                text = stringResource(item.recentLabel()),
+                text = item.subtitle,
                 style = MaterialTheme.typography.bodyMedium,
-                color = secondary,
+                color = palette.onBackgroundVariant,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
         if (onToggleSaved != null && saved != null) {
             Spacer(Modifier.width(10.dp))
             Box(
                 modifier = Modifier
-                    .size(32.dp)
+                    .size(34.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = LIGHT_FILL_ALPHA), CircleShape)
-                    .border(1.dp, Color.White.copy(alpha = TOP_RELEASE_EDGE_ALPHA), CircleShape)
+                    .background(palette.onBackground.copy(alpha = 0.10f), CircleShape)
+                    .border(0.75.dp, panelBorder, CircleShape)
+                    .pressScale()
                     .clickable {
                         haptics.play(if (saved) Haptic.ToggleOff else Haptic.ToggleOn)
                         onToggleSaved()
@@ -2340,8 +2421,8 @@ private fun TopReleaseCard(
                     contentDescription = stringResource(
                         if (saved) R.string.remove_from_library else R.string.add_to_library,
                     ),
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(17.dp),
+                    tint = if (saved) palette.accent else palette.onBackground,
+                    modifier = Modifier.size(18.dp),
                 )
             }
         }
@@ -2349,23 +2430,14 @@ private fun TopReleaseCard(
 }
 
 /** The top-release panel's continuous corner, and the inset its sleeve sits at. */
-private val TOP_RELEASE_CORNER = 24.dp
+private val TOP_RELEASE_CORNER = 22.dp
 private val TOP_RELEASE_INSET = 12.dp
-
-/** The panel's secondary lines, at the player's artist line's strength. */
-private const val TOP_RELEASE_SECONDARY_ALPHA = 0.55f
 
 /** The panel's title on two lines: a little under titleLarge's natural 24sp. */
 private val TOP_RELEASE_TITLE_LINE_HEIGHT = 22.sp
 
-/** The white veil under Apple-style containers and their buttons. */
-private const val LIGHT_FILL_ALPHA = 0.07f
 /** A side button this user can't use — a guest's Add or Subscribe. */
 private const val DISABLED_ACTION_ALPHA = 0.38f
-
-/** Brighter than the default 0.15 hairlines, as on Apple Music's own card. */
-private const val TOP_RELEASE_EDGE_ALPHA = 0.10f
-private const val TOP_RELEASE_COVER_EDGE_ALPHA = 0.215f
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
