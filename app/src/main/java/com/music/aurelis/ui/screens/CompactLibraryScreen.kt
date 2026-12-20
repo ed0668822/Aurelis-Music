@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: © 2026 Aurelis
+// SPDX-License-Identifier: LGPL-3.0-or-later
 
 package com.music.aurelis.ui.screens
 
@@ -24,17 +25,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
@@ -67,12 +64,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -83,12 +80,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.aurelis.R
-import com.music.aurelis.data.AppleArtistPhotos
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
+import com.music.aurelis.data.LocalGroup
 import com.music.aurelis.data.LocalGroups
 import com.music.aurelis.data.LocalMediaRepository
 import com.music.aurelis.data.OfflinePlaylists
@@ -104,7 +96,6 @@ import com.music.aurelis.data.stats.ReplaySummary
 import com.music.aurelis.download.Downloads
 import com.music.aurelis.localizedLabel
 import com.music.aurelis.playback.BoundedQueuePlanner
-import com.music.aurelis.playback.QueueShuffle
 import com.music.aurelis.playback.QueueSource
 import com.music.aurelis.playback.playBoundedContext
 import com.music.aurelis.playback.playSongs
@@ -120,8 +111,6 @@ import com.music.aurelis.ui.components.CompactSkeletonRow
 import com.music.aurelis.ui.components.CompactSpacing
 import com.music.aurelis.ui.components.CompactSquareCard
 import com.music.aurelis.ui.components.CompactTrackRow
-import com.music.aurelis.ui.components.EditorialFilterChip
-import com.music.aurelis.ui.components.EditorialSegmentedControl
 import com.music.aurelis.ui.components.EditorialTonalIconButton
 import com.music.aurelis.ui.components.editorialAdaptiveColumns
 import com.music.aurelis.ui.components.pressScale
@@ -130,18 +119,7 @@ import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
 
-private enum class LibrarySourceFilter {
-    LOCAL,
-    PLAYLISTS,
-    DOWNLOADS,
-}
-
-private enum class LocalOrganizationTab {
-    ALBUMS,
-    ARTISTS,
-    SONGS,
-    FOLDERS,
-}
+private const val LIBRARY_PREVIEW_MAX_ITEMS = 5
 
 /** Dedicated detail categories opened from the compact Library screen. */
 enum class LibraryCategoryKind(val titleRes: Int) {
@@ -150,6 +128,18 @@ enum class LibraryCategoryKind(val titleRes: Int) {
     ALBUMS(R.string.compact_library_albums),
     SONGS(R.string.compact_library_songs),
     LOSSLESS(R.string.compact_library_lossless),
+}
+
+private data class LibraryCategoryRowEntry(
+    val title: String,
+    val icon: ImageVector,
+    val count: Int,
+    val onClick: () -> Unit,
+)
+
+private sealed interface DownloadPreviewEntry {
+    data class Album(val group: LocalGroup) : DownloadPreviewEntry
+    data class Track(val song: Song) : DownloadPreviewEntry
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
@@ -191,9 +181,7 @@ fun CompactLibraryScreen(
     val offlinePlaylists by OfflinePlaylists.playlists.collectAsStateWithLifecycle()
 
     var editMenuOpen by remember { mutableStateOf(false) }
-    var recentItemsAsList by remember { mutableStateOf(false) }
-    var selectedFilter by remember { mutableStateOf(LibrarySourceFilter.LOCAL) }
-    var localOrgTab by remember { mutableStateOf(LocalOrganizationTab.ALBUMS) }
+    var recentItemsAsList by rememberSaveable { mutableStateOf(false) }
     var scanTrigger by remember { mutableIntStateOf(0) }
     val localPinsPrefs = remember(context) {
         context.getSharedPreferences(
@@ -267,18 +255,6 @@ fun CompactLibraryScreen(
         value = LocalMediaRepository.getDownloadedSongs(context)
     }
 
-    val localStorageBytes by produceState<Long?>(
-        initialValue = null,
-        canReadLocal,
-        deviceSongs,
-    ) {
-        value = if (!canReadLocal || deviceSongs.isEmpty()) {
-            0L
-        } else {
-            LocalMediaRepository.computeLocalStorageBytes(context, deviceSongs)
-        }
-    }
-
     val m3uPlaylists by produceState<List<LocalMediaRepository.LocalM3uPlaylist>>(
         initialValue = emptyList(),
         canReadLocal,
@@ -313,44 +289,8 @@ fun CompactLibraryScreen(
     val offlineLikedSongs = remember(offlinePlaylists) {
         offlinePlaylists.firstOrNull { it.isLiked }?.songs.orEmpty()
     }
-
-    val localFolders = remember(deviceSongs) {
-        LocalGroups.foldersOf("local:all", deviceSongs)
-    }
     val localArtists = remember(deviceSongs) {
         LocalGroups.artistsOf("local:all", deviceSongs)
-    }
-    val localArtistPhotos by produceState<Map<String, String>>(
-        initialValue = emptyMap(),
-        localArtists,
-    ) {
-        if (localArtists.isEmpty()) {
-            value = emptyMap()
-            return@produceState
-        }
-        val resolved = LinkedHashMap<String, String>()
-        val limiter = Semaphore(4)
-        localArtists.chunked(8).forEach { batch ->
-            val batchHits = coroutineScope {
-                batch.map { artist ->
-                    async {
-                        limiter.withPermit {
-                            val photo = AppleArtistPhotos.photoFor(artist.title) {
-                                artist.songs.map { it.title }
-                            }
-                            photo?.let { artist.title to it }
-                        }
-                    }
-                }.awaitAll().filterNotNull()
-            }
-            if (batchHits.isNotEmpty()) {
-                batchHits.forEach { (name, url) -> resolved[name] = url }
-                value = HashMap(resolved)
-            }
-        }
-    }
-    val localAlbumGroups = remember(deviceSongs) {
-        LocalGroups.albumsOf("local:all", deviceSongs, emptyList())
     }
     val unifiedLikedSongs = remember(libraryPage, offlineLikedSongs) {
         (offlineLikedSongs + libraryPage?.likedSongs.orEmpty())
@@ -368,19 +308,8 @@ fun CompactLibraryScreen(
         (deviceSongs + unifiedLikedSongs)
             .distinctBy { it.videoId }
     }
-
-    val storageBytes = localStorageBytes
-    val storageSummaryText = when {
-        !canReadLocal -> stringResource(R.string.compact_library_local_storage_permission)
-        storageBytes != null && storageBytes > 0L -> stringResource(
-            R.string.compact_library_local_storage_summary,
-            deviceSongs.size,
-            LocalMediaRepository.formatStorageSize(storageBytes),
-        )
-        else -> stringResource(
-            R.string.compact_library_local_storage_no_size,
-            deviceSongs.size,
-        )
+    val losslessCount = remember(deviceSongs) {
+        deviceSongs.count(LocalMediaRepository::isLossless)
     }
 
     val triggerScanOrPermission: () -> Unit = {
@@ -392,62 +321,63 @@ fun CompactLibraryScreen(
         }
     }
 
-    val playLibrarySongs: (Boolean) -> Unit = { shuffle ->
-        if (allLibrarySongs.isNotEmpty()) {
-            val c = controller
-            if (c != null) {
-                val startIndex = if (shuffle) {
-                    QueueShuffle.enableForNextQueue()
-                    allLibrarySongs.indices.random()
-                } else {
-                    0
-                }
-                coroutineScope.launch {
-                    if (allLibrarySongs.size > BoundedQueuePlanner.MAX_PHYSICAL_CONTEXT) {
-                        c.playBoundedContext(allLibrarySongs, startIndex, libraryQueueSource, null)
-                    } else {
-                        c.playSongs(allLibrarySongs, startIndex)
-                    }
-                }
-            } else {
-                onOpenCategory(LibraryCategoryKind.SONGS)
-            }
-        }
-    }
-
     val downloadedCollections = remember(downloadedSongs, savedCollections) {
         Downloads.collectionsAmong(downloadedSongs)
     }
     val downloadedSnapshot = remember(downloadedSongs, downloadedCollections, librarySort) {
         organizeDownloadedLibrary(downloadedSongs, downloadedCollections, librarySort)
     }
+    val downloadPreview = remember(downloadedSnapshot) {
+        (
+            downloadedSnapshot.albums.map(DownloadPreviewEntry::Album) +
+                downloadedSnapshot.standaloneSongs.map(DownloadPreviewEntry::Track)
+            ).take(LIBRARY_PREVIEW_MAX_ITEMS)
+    }
     val sortedPlaylists = remember(unifiedPlaylists, librarySort) {
         sortPlaylistsForLibrary(unifiedPlaylists, librarySort)
     }
-
-    val rawFilteredSavedSongs = remember(selectedFilter, downloadedSongs, deviceSongs, unifiedLikedSongs) {
-        when (selectedFilter) {
-            LibrarySourceFilter.LOCAL -> deviceSongs
-            LibrarySourceFilter.PLAYLISTS -> unifiedLikedSongs
-            LibrarySourceFilter.DOWNLOADS -> downloadedSongs
+    val recentlyAddedItems = remember(
+        sortedPlaylists,
+        localAlbums,
+        deviceItems,
+        shelves,
+        librarySort,
+        pinnedKeys,
+    ) {
+        val remoteNonPlaylistItems = shelves
+            .filterNot { it.title.contains("playlist", ignoreCase = true) }
+            .flatMap { it.items }
+        val rawPool = (sortedPlaylists + localAlbums + deviceItems + remoteNonPlaylistItems)
+            .distinctBy { it.browseId ?: it.videoId ?: it.title }
+        val sortedPool = when (librarySort) {
+            LibrarySort.TITLE_ASC -> rawPool.sortedBy { it.title.lowercase(Locale.ROOT) }
+            LibrarySort.TITLE_DESC -> rawPool.sortedByDescending { it.title.lowercase(Locale.ROOT) }
+            LibrarySort.DEFAULT -> rawPool
         }
+        val ordered = if (pinnedKeys.isEmpty()) {
+            sortedPool
+        } else {
+            val byKey = sortedPool.associateBy { it.browseId ?: it.videoId ?: it.title }
+            val pinnedFirst = pinnedKeys.mapNotNull { byKey[it] }
+            val pinnedKeySet = pinnedFirst.mapTo(HashSet()) { it.browseId ?: it.videoId ?: it.title }
+            pinnedFirst + sortedPool.filterNot { (it.browseId ?: it.videoId ?: it.title) in pinnedKeySet }
+        }
+        ordered.take(LIBRARY_PREVIEW_MAX_ITEMS)
     }
-    val filteredSavedSongs = rememberIntelligentLibrarySongs(rawFilteredSavedSongs)
 
-    val playSavedSongAt: (Int) -> Unit = { index ->
-        if (index in filteredSavedSongs.indices) {
-            val c = controller
-            if (c != null) {
-                coroutineScope.launch {
-                    if (filteredSavedSongs.size > BoundedQueuePlanner.MAX_PHYSICAL_CONTEXT) {
-                        c.playBoundedContext(filteredSavedSongs, index, libraryQueueSource, null)
-                    } else {
-                        c.playSongs(filteredSavedSongs, index)
-                    }
+    val playDownloadedSong: (Song) -> Unit = { song ->
+        val playIdx = downloadedSongs.indexOfFirst { it.videoId == song.videoId }.coerceAtLeast(0)
+        val c = controller
+        if (c != null) {
+            coroutineScope.launch {
+                if (downloadedSongs.size > BoundedQueuePlanner.MAX_PHYSICAL_CONTEXT) {
+                    c.playBoundedContext(downloadedSongs, playIdx, libraryQueueSource, null)
+                } else {
+                    c.playSongs(downloadedSongs, playIdx)
                 }
-            } else {
-                onOpenCategory(LibraryCategoryKind.SONGS)
             }
+        } else {
+            onOpenCategory(LibraryCategoryKind.SONGS)
         }
     }
 
@@ -473,6 +403,47 @@ fun CompactLibraryScreen(
         (remoteArtists.map { it.title.lowercase(Locale.ROOT) } + localArtists.map { it.title.lowercase(Locale.ROOT) })
             .distinct()
             .size
+    }
+
+    val playlistsLabel = stringResource(R.string.compact_library_playlists)
+    val artistsLabel = stringResource(R.string.compact_library_artists)
+    val albumsLabel = stringResource(R.string.compact_library_albums)
+    val songsLabel = stringResource(R.string.compact_library_songs)
+    val downloadsLabel = stringResource(R.string.downloads)
+    val localLabel = stringResource(R.string.compact_library_segment_local)
+    val losslessLabel = stringResource(R.string.compact_library_lossless)
+
+    val categoryRows = remember(
+        playlistsLabel,
+        artistsLabel,
+        albumsLabel,
+        songsLabel,
+        downloadsLabel,
+        localLabel,
+        losslessLabel,
+        bentoPlaylistCount,
+        bentoArtistCount,
+        bentoAlbumCount,
+        allLibrarySongs.size,
+        downloadedSongs.size,
+        deviceSongs.size,
+        losslessCount,
+        links,
+    ) {
+        buildList {
+            add(LibraryCategoryRowEntry(playlistsLabel, Icons.Rounded.QueueMusic, bentoPlaylistCount) { onOpenCategory(LibraryCategoryKind.PLAYLISTS) })
+            add(LibraryCategoryRowEntry(artistsLabel, Icons.Rounded.Mic, bentoArtistCount) { onOpenCategory(LibraryCategoryKind.ARTISTS) })
+            add(LibraryCategoryRowEntry(albumsLabel, Icons.Rounded.Album, bentoAlbumCount) { onOpenCategory(LibraryCategoryKind.ALBUMS) })
+            add(LibraryCategoryRowEntry(songsLabel, Icons.Rounded.MusicNote, allLibrarySongs.size) { onOpenCategory(LibraryCategoryKind.SONGS) })
+            add(LibraryCategoryRowEntry(downloadsLabel, Icons.Rounded.DownloadForOffline, downloadedSongs.size, onOpenDownloads))
+            add(LibraryCategoryRowEntry(localLabel, Icons.Rounded.Folder, deviceSongs.size, onOpenLocalMusic))
+            if (losslessCount > 0) {
+                add(LibraryCategoryRowEntry(losslessLabel, Icons.Rounded.MusicNote, losslessCount) { onOpenCategory(LibraryCategoryKind.LOSSLESS) })
+            }
+            links.forEach { link ->
+                add(LibraryCategoryRowEntry(link.item.title, link.icon, 0) { onShelfItemClick(link.item) })
+            }
+        }
     }
 
     BoxWithConstraints(
@@ -509,7 +480,7 @@ fun CompactLibraryScreen(
                             EditorialTonalIconButton(
                                 icon = Icons.Rounded.Sync,
                                 contentDescription = stringResource(R.string.compact_library_scan),
-                                tint = AccentRed,
+                                tint = MaterialTheme.colorScheme.onSurface,
                                 onClick = triggerScanOrPermission,
                                 modifier = Modifier.testTag("library_scan_button"),
                             )
@@ -547,7 +518,7 @@ fun CompactLibraryScreen(
                                             Icon(
                                                 imageVector = Icons.Rounded.PlaylistAdd,
                                                 contentDescription = null,
-                                                tint = AccentRed,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                         },
                                         onClick = {
@@ -566,7 +537,7 @@ fun CompactLibraryScreen(
                                                 Icon(
                                                     imageVector = Icons.Rounded.PushPin,
                                                     contentDescription = null,
-                                                    tint = AccentRed,
+                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 )
                                             },
                                             onClick = {
@@ -582,7 +553,7 @@ fun CompactLibraryScreen(
                                             Icon(
                                                 imageVector = Icons.Rounded.LibraryAdd,
                                                 contentDescription = null,
-                                                tint = AccentRed,
+                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                         },
                                         onClick = {
@@ -599,7 +570,7 @@ fun CompactLibraryScreen(
                                                     Icon(
                                                         imageVector = Icons.Rounded.Check,
                                                         contentDescription = null,
-                                                        tint = AccentRed,
+                                                        tint = MaterialTheme.colorScheme.onSurface,
                                                     )
                                                 }
                                             } else {
@@ -625,7 +596,7 @@ fun CompactLibraryScreen(
                 }
             }
 
-            // Apple Music iOS 26 hierarchy: Pinned music elevated to the top of Library
+            // Pinned music elevated to the top of Library (max 6 local-only items)
             if (pinnedShelfItems.isNotEmpty()) {
                 item(key = "library:pinned") {
                     Spacer(Modifier.height(CompactSpacing.GutterMd))
@@ -683,23 +654,12 @@ fun CompactLibraryScreen(
                 }
             }
 
-            // Editorial Category Index + Compact Replay Strip below
+            // Neutral category index + discrete Replay row
             item(key = "library:summary_controls") {
                 Spacer(Modifier.height(CompactSpacing.GutterLg))
-                LibraryEditorialCategoryList(
-                    playlistsCount = bentoPlaylistCount,
-                    artistsCount = bentoArtistCount,
-                    albumsCount = bentoAlbumCount,
-                    songsCount = allLibrarySongs.size,
-                    downloadsCount = downloadedSongs.size,
-                    onPlaylists = { onOpenCategory(LibraryCategoryKind.PLAYLISTS) },
-                    onArtists = { onOpenCategory(LibraryCategoryKind.ARTISTS) },
-                    onAlbums = { onOpenCategory(LibraryCategoryKind.ALBUMS) },
-                    onSongs = { onOpenCategory(LibraryCategoryKind.SONGS) },
-                    onDownloads = onOpenDownloads,
-                )
+                LibraryEditorialCategoryList(rows = categoryRows)
                 Spacer(Modifier.height(CompactSpacing.GutterMd))
-                LibraryReplayHeroCard(
+                LibraryReplayRow(
                     year = year,
                     replaySummary = replaySummary,
                     onClick = onOpenReplay,
@@ -707,193 +667,32 @@ fun CompactLibraryScreen(
                 )
             }
 
-            // Clean 3-tab source filter bar: Local | Playlists | Descargas
-            item(key = "library:filters") {
-                Spacer(Modifier.height(CompactSpacing.GutterLg))
-                LibrarySegmentedFilterBar(
-                    selected = selectedFilter,
-                    onSelect = { selectedFilter = it },
-                )
-                Spacer(Modifier.height(CompactSpacing.GutterMd))
-            }
-
-            if (selectedFilter == LibrarySourceFilter.PLAYLISTS) {
-                item(key = "library:playlists_header") {
-                    CompactSectionHeader(
-                        title = stringResource(R.string.compact_library_playlists),
-                        actionLabel = stringResource(R.string.compact_library_new_short),
-                        onActionClick = onNewPlaylist,
-                    )
-                    Spacer(Modifier.height(CompactSpacing.GutterMd))
-                }
-
-                // Quick row: Your Likes + New Playlist
-                item(key = "library:playlists_quick_row") {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = CompactSpacing.PageMargin)
-                            .padding(bottom = CompactSpacing.GutterMd),
-                        horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(Color(0xFFD41E45), Color(0xFF4A0E23)),
-                                    ),
-                                )
-                                .border(0.75.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(16.dp))
-                                .pressScale(pressedScale = 0.985f)
-                                .clickable {
-                                    if (unifiedLikedSongs.isNotEmpty()) {
-                                        val c = controller
-                                        if (c != null) {
-                                            coroutineScope.launch {
-                                                c.playSongs(unifiedLikedSongs, 0)
-                                            }
-                                        }
-                                    }
-                                }
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Favorite,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(20.dp),
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.compact_library_unified_likes),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = stringResource(R.string.compact_library_unified_likes_subtitle),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = Color.White.copy(alpha = 0.80f),
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            Text(
-                                text = unifiedLikedSongs.size.toString(),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White.copy(alpha = 0.92f),
-                            )
-                        }
-                        Box(
-                            modifier = Modifier
-                                .size(54.dp)
-                                .pressScale()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                                .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
-                                .clickable(onClick = onNewPlaylist),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Add,
-                                contentDescription = stringResource(R.string.new_playlist),
-                                tint = AccentRed,
-                                modifier = Modifier.size(22.dp),
-                            )
-                        }
-                    }
-                }
-
-                if (sortedPlaylists.isEmpty()) {
-                    item(key = "library:playlists_empty") {
-                        CompactEmptyCard(
-                            title = stringResource(R.string.compact_library_empty_category),
-                            subtitle = stringResource(R.string.compact_library_empty_category_hint),
-                            actionLabel = stringResource(R.string.new_playlist),
-                            onAction = onNewPlaylist,
-                            icon = Icons.Rounded.QueueMusic,
-                        )
-                    }
-                } else if (recentItemsAsList) {
-                    itemsIndexed(
-                        items = sortedPlaylists,
-                        key = { index, playlist -> "library:pl_list:${playlist.browseId ?: playlist.title}:$index" },
-                    ) { index, playlist ->
-                        LibraryLocalGroupRow(
-                            title = playlist.title,
-                            subtitle = playlist.subtitle,
-                            artworkUrl = playlist.thumbnailUrl,
-                            fallbackIcon = Icons.Rounded.QueueMusic,
-                            circular = false,
-                            onClick = { onShelfItemClick(playlist) },
-                            showDivider = index < sortedPlaylists.lastIndex,
-                        )
-                    }
-                } else {
-                    val playlistRows = sortedPlaylists.chunked(gridColumns)
-                    itemsIndexed(
-                        items = playlistRows,
-                        key = { index, pair -> "library:pl_grid:$index:${pair.first().browseId ?: pair.first().title}" },
-                    ) { _, pair ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = CompactSpacing.PageMargin)
-                                .padding(bottom = CompactSpacing.GutterMd),
-                            horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
-                        ) {
-                            pair.forEach { playlist ->
-                                LibraryTaggedSquareCard(
-                                    title = playlist.title,
-                                    subtitle = playlist.subtitle,
-                                    artworkUrl = playlist.thumbnailUrl,
-                                    badgeText = if (playlist.browseId?.startsWith("local:") == true) "LOCAL" else null,
-                                    fallbackIcon = Icons.Rounded.QueueMusic,
-                                    onClick = { onShelfItemClick(playlist) },
-                                    onLongPress = { onShelfItemLongPress(playlist) },
-                                    modifier = Modifier.weight(1f),
-                                )
-                            }
-                            repeat(gridColumns - pair.size) { Spacer(Modifier.weight(1f)) }
-                        }
-                    }
-                }
-            } else if (selectedFilter == LibrarySourceFilter.DOWNLOADS) {
+            // Downloads shelf (only when downloads exist; max 5 items)
+            if (downloadedSongs.isNotEmpty()) {
                 item(key = "library:downloads_header") {
+                    Spacer(Modifier.height(CompactSpacing.Section))
                     CompactSectionHeader(
-                        title = stringResource(R.string.downloads),
-                        actionLabel = stringResource(R.string.compact_see_all),
+                        title = downloadsLabel,
+                        actionLabel = stringResource(R.string.show_all),
                         showChevron = true,
                         onActionClick = onOpenDownloads,
                         large = false,
                     )
-                    Spacer(Modifier.height(CompactSpacing.GutterSm))
+                    Spacer(Modifier.height(CompactSpacing.GutterMd))
                 }
-                if (downloadedSongs.isEmpty()) {
-                    item(key = "library:downloads_empty") {
-                        CompactEmptyCard(
-                            title = stringResource(R.string.library_empty),
-                            subtitle = stringResource(R.string.compact_library_empty_category_hint),
-                            icon = Icons.Rounded.DownloadForOffline,
-                        )
-                    }
-                } else {
-                    val dlAlbums = downloadedSnapshot.albums
-                    val dlStandalone = downloadedSnapshot.standaloneSongs
-                    if (dlAlbums.isNotEmpty()) {
-                        if (recentItemsAsList) {
-                            itemsIndexed(
-                                items = dlAlbums,
-                                key = { index, group -> "library:dl_album_row:${group.browseId}:$index" },
-                            ) { index, group ->
+                if (recentItemsAsList) {
+                    itemsIndexed(
+                        items = downloadPreview,
+                        key = { index, entry ->
+                            when (entry) {
+                                is DownloadPreviewEntry.Album -> "library:dl_album_row:${entry.group.browseId}:$index"
+                                is DownloadPreviewEntry.Track -> "library:dl_song_row:${entry.song.videoId}:$index"
+                            }
+                        },
+                    ) { index, entry ->
+                        when (entry) {
+                            is DownloadPreviewEntry.Album -> {
+                                val group = entry.group
                                 LibraryLocalGroupRow(
                                     title = group.title,
                                     subtitle = group.subtitle.ifBlank {
@@ -913,23 +712,57 @@ fun CompactLibraryScreen(
                                             ),
                                         )
                                     },
-                                    showDivider = index < dlAlbums.lastIndex,
+                                    showDivider = index < downloadPreview.lastIndex,
                                 )
                             }
-                        } else {
-                            val dlAlbumRows = dlAlbums.chunked(gridColumns)
-                            itemsIndexed(
-                                items = dlAlbumRows,
-                                key = { index, pair -> "library:dl_album_grid:$index:${pair.first().browseId}" },
-                            ) { _, pair ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = CompactSpacing.PageMargin)
-                                        .padding(bottom = CompactSpacing.GutterMd),
-                                    horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
-                                ) {
-                                    pair.forEach { group ->
+                            is DownloadPreviewEntry.Track -> {
+                                val song = entry.song
+                                Column {
+                                    CompactTrackRow(
+                                        song = song,
+                                        onClick = { playDownloadedSong(song) },
+                                        onMoreClick = {
+                                            onShelfItemLongPress(
+                                                ShelfItem(
+                                                    title = song.title,
+                                                    subtitle = song.artist,
+                                                    thumbnailUrl = song.thumbnailUrl,
+                                                    videoId = song.videoId,
+                                                    browseId = null,
+                                                ),
+                                            )
+                                        },
+                                    )
+                                    if (index < downloadPreview.lastIndex) {
+                                        CompactHairlineDivider(startInset = CompactSpacing.TrackDividerInset)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } else {
+                    val downloadRows = downloadPreview.chunked(gridColumns)
+                    itemsIndexed(
+                        items = downloadRows,
+                        key = { index, row ->
+                            val firstKey = when (val first = row.first()) {
+                                is DownloadPreviewEntry.Album -> first.group.browseId
+                                is DownloadPreviewEntry.Track -> first.song.videoId
+                            }
+                            "library:dl_grid:$index:$firstKey"
+                        },
+                    ) { _, row ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = CompactSpacing.PageMargin)
+                                .padding(bottom = CompactSpacing.GutterMd),
+                            horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+                        ) {
+                            row.forEach { entry ->
+                                when (entry) {
+                                    is DownloadPreviewEntry.Album -> {
+                                        val group = entry.group
                                         LibraryTaggedSquareCard(
                                             title = group.title,
                                             subtitle = group.subtitle.ifBlank {
@@ -953,71 +786,15 @@ fun CompactLibraryScreen(
                                             modifier = Modifier.weight(1f),
                                         )
                                     }
-                                    repeat(gridColumns - pair.size) { Spacer(Modifier.weight(1f)) }
-                                }
-                            }
-                        }
-                    }
-
-                    if (dlStandalone.isNotEmpty()) {
-                        if (dlAlbums.isNotEmpty()) {
-                            item(key = "library:downloads_singles_header") {
-                                Spacer(Modifier.height(CompactSpacing.GutterLg))
-                                CompactSectionHeader(
-                                    title = stringResource(R.string.downloaded_songs),
-                                )
-                                Spacer(Modifier.height(CompactSpacing.GutterSm))
-                            }
-                        }
-                        if (recentItemsAsList) {
-                            itemsIndexed(
-                                items = dlStandalone.take(80),
-                                key = { index, song -> "library:dl_song_row:${song.videoId}:$index" },
-                            ) { index, song ->
-                                val playIdx = downloadedSongs.indexOfFirst { it.videoId == song.videoId }.coerceAtLeast(0)
-                                Column {
-                                    CompactTrackRow(
-                                        song = song,
-                                        onClick = { playSavedSongAt(playIdx) },
-                                        onMoreClick = {
-                                            onShelfItemLongPress(
-                                                ShelfItem(
-                                                    title = song.title,
-                                                    subtitle = song.artist,
-                                                    thumbnailUrl = song.thumbnailUrl,
-                                                    videoId = song.videoId,
-                                                    browseId = null,
-                                                ),
-                                            )
-                                        },
-                                    )
-                                    if (index < minOf(dlStandalone.size, 80) - 1) {
-                                        CompactHairlineDivider(startInset = CompactSpacing.TrackDividerInset)
-                                    }
-                                }
-                            }
-                        } else {
-                            val singleRows = dlStandalone.take(80).chunked(gridColumns)
-                            itemsIndexed(
-                                items = singleRows,
-                                key = { index, pair -> "library:dl_song_grid:$index:${pair.first().videoId}" },
-                            ) { _, pair ->
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(horizontal = CompactSpacing.PageMargin)
-                                        .padding(bottom = CompactSpacing.GutterMd),
-                                    horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
-                                ) {
-                                    pair.forEach { song ->
-                                        val playIdx = downloadedSongs.indexOfFirst { it.videoId == song.videoId }.coerceAtLeast(0)
+                                    is DownloadPreviewEntry.Track -> {
+                                        val song = entry.song
                                         LibraryTaggedSquareCard(
                                             title = song.title,
                                             subtitle = song.artist,
                                             artworkUrl = song.thumbnailUrl,
                                             badgeText = "OFFLINE",
                                             fallbackIcon = Icons.Rounded.DownloadForOffline,
-                                            onClick = { playSavedSongAt(playIdx) },
+                                            onClick = { playDownloadedSong(song) },
                                             onLongPress = {
                                                 onShelfItemLongPress(
                                                     ShelfItem(
@@ -1032,108 +809,39 @@ fun CompactLibraryScreen(
                                             modifier = Modifier.weight(1f),
                                         )
                                     }
-                                    repeat(gridColumns - pair.size) { Spacer(Modifier.weight(1f)) }
                                 }
                             }
+                            repeat(gridColumns - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
-            } else if (selectedFilter == LibrarySourceFilter.LOCAL) {
-                // Local music organization bar + compact storage & quick playback summary
-                item(key = "library:local_org_header") {
-                    Column(
-                        modifier = Modifier.padding(bottom = CompactSpacing.GutterMd),
-                        verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState())
-                                .padding(horizontal = CompactSpacing.PageMargin)
-                                .testTag("library_local_org_bar"),
-                            horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
-                        ) {
-                            val orgTabs = listOf(
-                                LocalOrganizationTab.ALBUMS to stringResource(R.string.compact_library_albums),
-                                LocalOrganizationTab.ARTISTS to stringResource(R.string.compact_library_artists),
-                                LocalOrganizationTab.SONGS to stringResource(R.string.compact_library_songs),
-                                LocalOrganizationTab.FOLDERS to stringResource(R.string.compact_library_folders),
-                            )
-                            orgTabs.forEach { (tab, label) ->
-                                EditorialFilterChip(
-                                    label = label,
-                                    selected = tab == localOrgTab,
-                                    onClick = { localOrgTab = tab },
-                                    modifier = Modifier.testTag("library_org_${tab.name.lowercase()}"),
-                                )
-                            }
-                        }
+            }
 
-                        if (canReadLocal && deviceSongs.isNotEmpty()) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = CompactSpacing.PageMargin)
-                                    .clip(CompactShapes.Large)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                                    .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Large)
-                                    .padding(horizontal = 14.dp, vertical = 10.dp)
-                                    .testTag("library_local_storage_strip"),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Text(
-                                    text = storageSummaryText,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .testTag("library_local_storage_summary"),
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .pressScale()
-                                        .clip(CircleShape)
-                                        .background(AccentRed)
-                                        .clickable { playLibrarySongs(false) }
-                                        .testTag("library_play_all_button"),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.PlayArrow,
-                                        contentDescription = stringResource(R.string.play),
-                                        tint = Color.White,
-                                        modifier = Modifier.size(20.dp),
-                                    )
-                                }
-                                EditorialTonalIconButton(
-                                    icon = Icons.Rounded.Shuffle,
-                                    contentDescription = stringResource(R.string.shuffle),
-                                    size = 36.dp,
-                                    iconSize = 18.dp,
-                                    onClick = { playLibrarySongs(true) },
-                                    modifier = Modifier.testTag("library_shuffle_all_button"),
-                                )
-                            }
-                        }
-                    }
-                }
+            // Recently Added shelf (pinnedFirst + librarySort, max 5 items, grid/list toggle)
+            item(key = "library:recently_added_header") {
+                Spacer(Modifier.height(CompactSpacing.Section))
+                CompactSectionHeader(
+                    title = stringResource(R.string.compact_library_recently_added),
+                )
+                Spacer(Modifier.height(CompactSpacing.GutterMd))
+            }
 
-                if (!canReadLocal) {
-                    item(key = "library:local_permission") {
-                        CompactEmptyCard(
+            if (recentlyAddedItems.isEmpty()) {
+                item(key = "library:recently_added_empty") {
+                    when {
+                        !canReadLocal -> CompactEmptyCard(
                             title = stringResource(R.string.compact_library_local_storage_permission),
                             actionLabel = stringResource(R.string.local_music_allow_access),
                             onAction = triggerScanOrPermission,
                             icon = Icons.Rounded.Folder,
                         )
-                    }
-                } else if (deviceSongs.isEmpty()) {
-                    item(key = "library:local_empty") {
-                        CompactEmptyCard(
+                        !signedIn -> CompactEmptyCard(
+                            title = stringResource(R.string.compact_library_sign_in_banner),
+                            actionLabel = stringResource(R.string.sign_in),
+                            onAction = onSignIn,
+                            icon = Icons.Rounded.QueueMusic,
+                        )
+                        else -> CompactEmptyCard(
                             title = stringResource(R.string.library_empty),
                             subtitle = stringResource(R.string.compact_library_empty_category_hint),
                             actionLabel = stringResource(R.string.compact_library_scan),
@@ -1141,348 +849,54 @@ fun CompactLibraryScreen(
                             icon = Icons.Rounded.MusicNote,
                         )
                     }
-                } else {
-                    when (localOrgTab) {
-                        LocalOrganizationTab.ALBUMS -> {
-                            val sortedAlbums = when (librarySort) {
-                                LibrarySort.TITLE_ASC -> localAlbumGroups.sortedBy { it.title.lowercase(Locale.ROOT) }
-                                LibrarySort.TITLE_DESC -> localAlbumGroups.sortedByDescending { it.title.lowercase(Locale.ROOT) }
-                                LibrarySort.DEFAULT -> localAlbumGroups
-                            }
-                            if (recentItemsAsList) {
-                                itemsIndexed(
-                                    items = sortedAlbums,
-                                    key = { index, group -> "library:album:${group.browseId}:$index" },
-                                ) { index, group ->
-                                    LibraryLocalGroupRow(
-                                        title = group.title,
-                                        subtitle = group.subtitle.ifBlank {
-                                            stringResource(R.string.compact_library_folder_tracks_only, group.songs.size)
-                                        },
-                                        artworkUrl = group.thumbnailUrl,
-                                        fallbackIcon = Icons.Rounded.Album,
-                                        circular = false,
-                                        onClick = {
-                                            onShelfItemClick(
-                                                ShelfItem(
-                                                    title = group.title,
-                                                    subtitle = group.subtitle,
-                                                    thumbnailUrl = group.thumbnailUrl,
-                                                    videoId = null,
-                                                    browseId = group.browseId,
-                                                ),
-                                            )
-                                        },
-                                        showDivider = index < sortedAlbums.lastIndex,
-                                    )
-                                }
-                            } else {
-                                val rows = sortedAlbums.chunked(gridColumns)
-                                itemsIndexed(
-                                    items = rows,
-                                    key = { index, pair -> "library:album_grid:$index:${pair.first().browseId}" },
-                                ) { _, pair ->
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = CompactSpacing.PageMargin)
-                                            .padding(bottom = CompactSpacing.GutterMd),
-                                        horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
-                                    ) {
-                                        pair.forEach { group ->
-                                            LibraryTaggedSquareCard(
-                                                title = group.title,
-                                                subtitle = group.subtitle,
-                                                artworkUrl = group.thumbnailUrl,
-                                                badgeText = "LOCAL",
-                                                fallbackIcon = Icons.Rounded.Album,
-                                                onClick = {
-                                                    onShelfItemClick(
-                                                        ShelfItem(
-                                                            title = group.title,
-                                                            subtitle = group.subtitle,
-                                                            thumbnailUrl = group.thumbnailUrl,
-                                                            videoId = null,
-                                                            browseId = group.browseId,
-                                                        ),
-                                                    )
-                                                },
-                                                onLongPress = {},
-                                                modifier = Modifier.weight(1f),
-                                            )
-                                        }
-                                        repeat(gridColumns - pair.size) { Spacer(Modifier.weight(1f)) }
-                                    }
-                                }
-                            }
+                }
+            } else if (recentItemsAsList) {
+                itemsIndexed(
+                    items = recentlyAddedItems,
+                    key = { index, item -> "library:recent_row:${item.browseId ?: item.videoId ?: item.title}:$index" },
+                ) { index, item ->
+                    LibraryLocalGroupRow(
+                        title = item.title,
+                        subtitle = item.subtitle,
+                        artworkUrl = item.thumbnailUrl,
+                        fallbackIcon = if (item.browseId?.startsWith("UC") == true) Icons.Rounded.Mic else Icons.Rounded.MusicNote,
+                        circular = item.browseId?.startsWith("UC") == true,
+                        onClick = { onShelfItemClick(item) },
+                        showDivider = index < recentlyAddedItems.lastIndex,
+                    )
+                }
+            } else {
+                val recentRows = recentlyAddedItems.chunked(gridColumns)
+                itemsIndexed(
+                    items = recentRows,
+                    key = { index, row -> "library:recent_grid:$index:${row.first().browseId ?: row.first().videoId ?: row.first().title}" },
+                ) { _, row ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = CompactSpacing.PageMargin)
+                            .padding(bottom = CompactSpacing.GutterMd),
+                        horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+                    ) {
+                        row.forEach { item ->
+                            LibraryTaggedSquareCard(
+                                title = item.title,
+                                subtitle = item.subtitle,
+                                artworkUrl = item.thumbnailUrl,
+                                badgeText = if (item.browseId?.startsWith("local:") == true) "LOCAL" else null,
+                                fallbackIcon = if (item.browseId?.startsWith("UC") == true) Icons.Rounded.Mic else Icons.Rounded.MusicNote,
+                                isCircular = item.browseId?.startsWith("UC") == true,
+                                onClick = { onShelfItemClick(item) },
+                                onLongPress = { onShelfItemLongPress(item) },
+                                modifier = Modifier.weight(1f),
+                            )
                         }
-
-                        LocalOrganizationTab.ARTISTS -> {
-                            val sortedArtists = when (librarySort) {
-                                LibrarySort.TITLE_ASC -> localArtists.sortedBy { it.title.lowercase(Locale.ROOT) }
-                                LibrarySort.TITLE_DESC -> localArtists.sortedByDescending { it.title.lowercase(Locale.ROOT) }
-                                LibrarySort.DEFAULT -> localArtists.sortedByDescending { it.songs.size }
-                            }
-                            if (recentItemsAsList) {
-                                itemsIndexed(
-                                    items = sortedArtists,
-                                    key = { index, group -> "library:artist:${group.browseId}:$index" },
-                                ) { index, group ->
-                                    val resolvedArt = localArtistPhotos[group.title]
-                                        ?: group.thumbnailUrl
-                                        ?: group.songs.firstNotNullOfOrNull { it.thumbnailUrl }
-                                    LibraryLocalGroupRow(
-                                        title = group.title,
-                                        subtitle = stringResource(R.string.compact_library_folder_tracks_only, group.songs.size),
-                                        artworkUrl = resolvedArt,
-                                        fallbackIcon = Icons.Rounded.Mic,
-                                        circular = true,
-                                        onClick = {
-                                            onShelfItemClick(
-                                                ShelfItem(
-                                                    title = group.title,
-                                                    subtitle = group.subtitle,
-                                                    thumbnailUrl = resolvedArt,
-                                                    videoId = null,
-                                                    browseId = group.browseId,
-                                                ),
-                                            )
-                                        },
-                                        showDivider = index < sortedArtists.lastIndex,
-                                    )
-                                }
-                            } else {
-                                val artistRows = sortedArtists.chunked(gridColumns)
-                                itemsIndexed(
-                                    items = artistRows,
-                                    key = { index, pair -> "library:artist_grid:$index:${pair.first().browseId}" },
-                                ) { _, pair ->
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = CompactSpacing.PageMargin)
-                                            .padding(bottom = CompactSpacing.GutterMd),
-                                        horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
-                                    ) {
-                                        pair.forEach { group ->
-                                            val resolvedArt = localArtistPhotos[group.title]
-                                                ?: group.thumbnailUrl
-                                                ?: group.songs.firstNotNullOfOrNull { it.thumbnailUrl }
-                                            CompactSquareCard(
-                                                title = group.title,
-                                                subtitle = stringResource(R.string.compact_library_folder_tracks_only, group.songs.size),
-                                                artworkUrl = resolvedArt,
-                                                isCircular = true,
-                                                fallbackIcon = Icons.Rounded.Mic,
-                                                onClick = {
-                                                    onShelfItemClick(
-                                                        ShelfItem(
-                                                            title = group.title,
-                                                            subtitle = group.subtitle,
-                                                            thumbnailUrl = resolvedArt,
-                                                            videoId = null,
-                                                            browseId = group.browseId,
-                                                        ),
-                                                    )
-                                                },
-                                                onLongPress = {},
-                                                modifier = Modifier.weight(1f),
-                                            )
-                                        }
-                                        repeat(gridColumns - pair.size) { Spacer(Modifier.weight(1f)) }
-                                    }
-                                }
-                            }
-                        }
-
-                        LocalOrganizationTab.SONGS -> {
-                            val sortedSongs = when (librarySort) {
-                                LibrarySort.TITLE_ASC -> deviceSongs.sortedBy { it.title.lowercase(Locale.ROOT) }
-                                LibrarySort.TITLE_DESC -> deviceSongs.sortedByDescending { it.title.lowercase(Locale.ROOT) }
-                                LibrarySort.DEFAULT -> deviceSongs
-                            }
-                            if (!recentItemsAsList) {
-                                val songRows = sortedSongs.take(120).chunked(gridColumns)
-                                itemsIndexed(
-                                    items = songRows,
-                                    key = { rowIndex, row -> "library:local_song_grid:$rowIndex:${row.firstOrNull()?.videoId}" },
-                                ) { rowIndex, row ->
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = CompactSpacing.PageMargin)
-                                            .padding(bottom = CompactSpacing.GutterMd),
-                                        horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
-                                    ) {
-                                        row.forEachIndexed { colIndex, song ->
-                                            val songIndex = rowIndex * gridColumns + colIndex
-                                            LibraryTaggedSquareCard(
-                                                title = song.title,
-                                                subtitle = song.artist,
-                                                artworkUrl = song.thumbnailUrl,
-                                                badgeText = "LOCAL",
-                                                onClick = {
-                                                    val c = controller
-                                                    if (c != null) {
-                                                        coroutineScope.launch {
-                                                            if (sortedSongs.size > BoundedQueuePlanner.MAX_PHYSICAL_CONTEXT) {
-                                                                c.playBoundedContext(sortedSongs, songIndex, libraryQueueSource, null)
-                                                            } else {
-                                                                c.playSongs(sortedSongs, songIndex)
-                                                            }
-                                                        }
-                                                    }
-                                                },
-                                                onLongPress = {
-                                                    onShelfItemLongPress(
-                                                        ShelfItem(
-                                                            title = song.title,
-                                                            subtitle = song.artist,
-                                                            thumbnailUrl = song.thumbnailUrl,
-                                                            videoId = song.videoId,
-                                                            browseId = null,
-                                                        ),
-                                                    )
-                                                },
-                                                modifier = Modifier.weight(1f),
-                                            )
-                                        }
-                                        repeat(gridColumns - row.size) { Spacer(Modifier.weight(1f)) }
-                                    }
-                                }
-                            } else {
-                                itemsIndexed(
-                                    items = sortedSongs.take(120),
-                                    key = { index, song -> "library:local_song:${song.videoId}:$index" },
-                                ) { index, song ->
-                                    Column {
-                                        CompactTrackRow(
-                                            song = song,
-                                            onClick = {
-                                                val c = controller
-                                                if (c != null) {
-                                                    coroutineScope.launch {
-                                                        if (sortedSongs.size > BoundedQueuePlanner.MAX_PHYSICAL_CONTEXT) {
-                                                            c.playBoundedContext(sortedSongs, index, libraryQueueSource, null)
-                                                        } else {
-                                                            c.playSongs(sortedSongs, index)
-                                                        }
-                                                    }
-                                                }
-                                            },
-                                            onMoreClick = {
-                                                onShelfItemLongPress(
-                                                    ShelfItem(
-                                                        title = song.title,
-                                                        subtitle = song.artist,
-                                                        thumbnailUrl = song.thumbnailUrl,
-                                                        videoId = song.videoId,
-                                                        browseId = null,
-                                                    ),
-                                                )
-                                            },
-                                        )
-                                        if (index < minOf(sortedSongs.size, 120) - 1) {
-                                            CompactHairlineDivider(startInset = CompactSpacing.TrackDividerInset)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        LocalOrganizationTab.FOLDERS -> {
-                            val sortedFolders = when (librarySort) {
-                                LibrarySort.TITLE_ASC -> localFolders.sortedBy { it.title.lowercase(Locale.ROOT) }
-                                LibrarySort.TITLE_DESC -> localFolders.sortedByDescending { it.title.lowercase(Locale.ROOT) }
-                                LibrarySort.DEFAULT -> localFolders
-                            }
-                            if (recentItemsAsList) {
-                                itemsIndexed(
-                                    items = sortedFolders,
-                                    key = { index, group -> "library:folder:${group.browseId}:$index" },
-                                ) { index, group ->
-                                    LibraryLocalGroupRow(
-                                        title = group.title,
-                                        subtitle = stringResource(R.string.compact_library_folder_tracks_only, group.songs.size),
-                                        artworkUrl = group.thumbnailUrl,
-                                        fallbackIcon = Icons.Rounded.Folder,
-                                        circular = false,
-                                        onClick = {
-                                            onShelfItemClick(
-                                                ShelfItem(
-                                                    title = group.title,
-                                                    subtitle = group.subtitle,
-                                                    thumbnailUrl = group.thumbnailUrl,
-                                                    videoId = null,
-                                                    browseId = group.browseId,
-                                                ),
-                                            )
-                                        },
-                                        showDivider = index < sortedFolders.lastIndex,
-                                    )
-                                }
-                            } else {
-                                val folderRows = sortedFolders.chunked(gridColumns)
-                                itemsIndexed(
-                                    items = folderRows,
-                                    key = { index, pair -> "library:folder_grid:$index:${pair.first().browseId}" },
-                                ) { _, pair ->
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = CompactSpacing.PageMargin)
-                                            .padding(bottom = CompactSpacing.GutterMd),
-                                        horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
-                                    ) {
-                                        pair.forEach { group ->
-                                            LibraryTaggedSquareCard(
-                                                title = group.title,
-                                                subtitle = stringResource(R.string.compact_library_folder_tracks_only, group.songs.size),
-                                                artworkUrl = group.thumbnailUrl,
-                                                badgeText = "LOCAL",
-                                                fallbackIcon = Icons.Rounded.Folder,
-                                                onClick = {
-                                                    onShelfItemClick(
-                                                        ShelfItem(
-                                                            title = group.title,
-                                                            subtitle = group.subtitle,
-                                                            thumbnailUrl = group.thumbnailUrl,
-                                                            videoId = null,
-                                                            browseId = group.browseId,
-                                                        ),
-                                                    )
-                                                },
-                                                onLongPress = {},
-                                                modifier = Modifier.weight(1f),
-                                            )
-                                        }
-                                        repeat(gridColumns - pair.size) { Spacer(Modifier.weight(1f)) }
-                                    }
-                                }
-                            }
-                        }
+                        repeat(gridColumns - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
         }
     }
-}
-
-@Composable
-private fun LibrarySegmentedFilterBar(
-    selected: LibrarySourceFilter,
-    onSelect: (LibrarySourceFilter) -> Unit,
-) {
-    val tabs = listOf(
-        LibrarySourceFilter.LOCAL to stringResource(R.string.compact_library_segment_local),
-        LibrarySourceFilter.PLAYLISTS to stringResource(R.string.compact_library_playlists),
-        LibrarySourceFilter.DOWNLOADS to stringResource(R.string.downloads),
-    )
-    EditorialSegmentedControl(
-        options = tabs,
-        selected = selected,
-        onSelect = onSelect,
-    )
 }
 
 @Composable
@@ -1548,7 +962,7 @@ private fun LibraryLocalGroupRow(
 }
 
 @Composable
-private fun LibraryReplayHeroCard(
+private fun LibraryReplayRow(
     year: Int,
     replaySummary: ReplaySummary?,
     onClick: () -> Unit,
@@ -1576,16 +990,8 @@ private fun LibraryReplayHeroCard(
             .fillMaxWidth()
             .padding(horizontal = CompactSpacing.PageMargin)
             .clip(CompactShapes.Large)
-            .background(
-                Brush.horizontalGradient(
-                    colors = listOf(
-                        Color(0xFFC81A40),
-                        Color(0xFF4B0F21),
-                        Color(0xFF1D1518),
-                    ),
-                ),
-            )
-            .border(0.5.dp, Color.White.copy(alpha = 0.14f), CompactShapes.Large)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Large)
             .pressScale(pressedScale = 0.985f)
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
@@ -1594,16 +1000,16 @@ private fun LibraryReplayHeroCard(
     ) {
         Box(
             modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(11.dp))
-                .background(Color.White.copy(alpha = 0.16f)),
+                .size(34.dp)
+                .clip(RoundedCornerShape(9.dp))
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Rounded.AutoAwesome,
                 contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.size(18.dp),
             )
         }
         Column(
@@ -1615,15 +1021,15 @@ private fun LibraryReplayHeroCard(
             Text(
                 text = stringResource(R.string.compact_replay_strip_title, year),
                 style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.84f),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1631,8 +1037,8 @@ private fun LibraryReplayHeroCard(
         Icon(
             imageVector = Icons.Rounded.ChevronRight,
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.85f),
-            modifier = Modifier.size(20.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+            modifier = Modifier.size(18.dp),
         )
     }
 }
@@ -1669,6 +1075,32 @@ fun CompactLibraryCategoryScreen(
     val page = (libraryState as? UiState.Success)?.data
     val shelves = page?.shelves.orEmpty()
     val localSongs = deviceSongs.orEmpty()
+
+    val localStorageBytes by produceState<Long?>(
+        initialValue = null,
+        kind,
+        canReadLocal,
+        localSongs,
+    ) {
+        value = if (kind == LibraryCategoryKind.SONGS && canReadLocal && localSongs.isNotEmpty()) {
+            LocalMediaRepository.computeLocalStorageBytes(context, localSongs)
+        } else {
+            0L
+        }
+    }
+
+    val storageSummaryText = when {
+        !canReadLocal -> stringResource(R.string.compact_library_local_storage_permission)
+        localStorageBytes != null && (localStorageBytes ?: 0L) > 0L -> stringResource(
+            R.string.compact_library_local_storage_summary,
+            localSongs.size,
+            LocalMediaRepository.formatStorageSize(localStorageBytes ?: 0L),
+        )
+        else -> stringResource(
+            R.string.compact_library_local_storage_no_size,
+            localSongs.size,
+        )
+    }
 
     val m3uPlaylists by produceState<List<LocalMediaRepository.LocalM3uPlaylist>>(
         initialValue = emptyList(),
@@ -1783,7 +1215,7 @@ fun CompactLibraryCategoryScreen(
                             CategoryActionButton(
                                 label = stringResource(R.string.new_playlist),
                                 icon = Icons.Rounded.PlaylistAdd,
-                                filled = true,
+                                filled = false,
                                 onClick = onNewPlaylist,
                                 modifier = Modifier
                                     .weight(1f)
@@ -1842,6 +1274,57 @@ fun CompactLibraryCategoryScreen(
                 }
 
                 LibraryCategoryKind.SONGS -> {
+                    item(key = "cat:songs:storage") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(
+                                    start = CompactSpacing.PageMargin,
+                                    end = CompactSpacing.PageMargin,
+                                    top = CompactSpacing.GutterXs,
+                                    bottom = CompactSpacing.GutterSm,
+                                )
+                                .clip(CompactShapes.Large)
+                                .background(MaterialTheme.colorScheme.surfaceContainerLow)
+                                .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Large)
+                                .then(
+                                    if (!canReadLocal) {
+                                        Modifier.clickable(onClick = onRequestLocalPermission)
+                                    } else {
+                                        Modifier
+                                    },
+                                )
+                                .padding(horizontal = 14.dp, vertical = 10.dp)
+                                .testTag("library_local_storage_strip"),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Folder,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Text(
+                                text = storageSummaryText,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("library_local_storage_summary"),
+                            )
+                            if (!canReadLocal) {
+                                Icon(
+                                    imageVector = Icons.Rounded.ChevronRight,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
+                    }
                     if (allSongs.isNotEmpty()) {
                         item(key = "cat:songs:actions") {
                             Row(
@@ -2056,7 +1539,7 @@ private fun CategoryActionButton(
     enabled: Boolean = true,
 ) {
     val bgColor = if (filled) AccentRed else MaterialTheme.colorScheme.surfaceContainerHigh
-    val contentColor = if (filled) Color.White else AccentRed
+    val contentColor = if (filled) Color.White else MaterialTheme.colorScheme.onSurface
     Row(
         modifier = modifier
             .heightIn(min = 48.dp)
@@ -2094,30 +1577,14 @@ private fun CategoryActionButton(
 }
 
 /**
- * Apple Music–inspired editorial category index for Library:
- * Aurelis Crimson icons, crisp title hierarchy, tabular item counts, and hairline inset dividers.
+ * Neutral Apple Music–style category index for Library:
+ * crisp neutral icons, title hierarchy, tabular item counts, and hairline inset dividers.
  */
 @Composable
 private fun LibraryEditorialCategoryList(
-    playlistsCount: Int,
-    artistsCount: Int,
-    albumsCount: Int,
-    songsCount: Int,
-    downloadsCount: Int,
-    onPlaylists: () -> Unit,
-    onArtists: () -> Unit,
-    onAlbums: () -> Unit,
-    onSongs: () -> Unit,
-    onDownloads: () -> Unit,
+    rows: List<LibraryCategoryRowEntry>,
     modifier: Modifier = Modifier,
 ) {
-    val rows = listOf(
-        Triple(stringResource(R.string.compact_library_playlists), Icons.Rounded.QueueMusic, playlistsCount to onPlaylists),
-        Triple(stringResource(R.string.compact_library_artists), Icons.Rounded.Mic, artistsCount to onArtists),
-        Triple(stringResource(R.string.compact_library_albums), Icons.Rounded.Album, albumsCount to onAlbums),
-        Triple(stringResource(R.string.compact_library_songs), Icons.Rounded.MusicNote, songsCount to onSongs),
-        Triple(stringResource(R.string.downloads), Icons.Rounded.DownloadForOffline, downloadsCount to onDownloads),
-    )
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -2127,14 +1594,13 @@ private fun LibraryEditorialCategoryList(
             .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Large)
             .testTag("library_editorial_category_list"),
     ) {
-        rows.forEachIndexed { index, (title, icon, countAction) ->
-            val (count, onClick) = countAction
+        rows.forEachIndexed { index, entry ->
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 52.dp)
                     .pressScale(pressedScale = 0.985f)
-                    .clickable(onClick = onClick)
+                    .clickable(onClick = entry.onClick)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -2143,27 +1609,27 @@ private fun LibraryEditorialCategoryList(
                     modifier = Modifier
                         .size(30.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(AccentRed.copy(alpha = 0.13f)),
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        imageVector = icon,
+                        imageVector = entry.icon,
                         contentDescription = null,
-                        tint = AccentRed,
+                        tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(18.dp),
                     )
                 }
                 Text(
-                    text = title,
+                    text = entry.title,
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                if (count > 0) {
+                if (entry.count > 0) {
                     Text(
-                        text = count.toString(),
+                        text = entry.count.toString(),
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontFeatureSettings = "tnum",
                         ),
@@ -2187,7 +1653,7 @@ private fun LibraryEditorialCategoryList(
 
 /**
  * Square library card with an optional subtle source badge ("LOCAL" / "OFFLINE")
- * layered cleanly over the artwork bottom-start corner without altering CompactSquareCard's signature.
+ * layered cleanly over the artwork corner without altering CompactSquareCard's signature.
  */
 @Composable
 private fun LibraryTaggedSquareCard(
@@ -2199,12 +1665,14 @@ private fun LibraryTaggedSquareCard(
     onLongPress: (() -> Unit)? = null,
     badgeText: String? = null,
     fallbackIcon: ImageVector = Icons.Rounded.MusicNote,
+    isCircular: Boolean = false,
 ) {
     Box(modifier = modifier) {
         CompactSquareCard(
             title = title,
             subtitle = subtitle,
             artworkUrl = artworkUrl,
+            isCircular = isCircular,
             fallbackIcon = fallbackIcon,
             onClick = onClick,
             onLongPress = onLongPress,
