@@ -1215,7 +1215,6 @@ fun CompactLibraryCategoryScreen(
                             CategoryActionButton(
                                 label = stringResource(R.string.new_playlist),
                                 icon = Icons.Rounded.PlaylistAdd,
-                                filled = false,
                                 onClick = onNewPlaylist,
                                 modifier = Modifier
                                     .weight(1f)
@@ -1224,7 +1223,6 @@ fun CompactLibraryCategoryScreen(
                             CategoryActionButton(
                                 label = stringResource(R.string.import_spotify),
                                 icon = Icons.Rounded.LibraryAdd,
-                                filled = false,
                                 onClick = onImportSpotifyPlaylist,
                                 modifier = Modifier
                                     .weight(1f)
@@ -1341,7 +1339,6 @@ fun CompactLibraryCategoryScreen(
                                 CategoryActionButton(
                                     label = stringResource(R.string.play),
                                     icon = Icons.Rounded.PlayArrow,
-                                    filled = true,
                                     onClick = { onSongClick(allSongs, 0) },
                                     modifier = Modifier
                                         .weight(1f)
@@ -1350,7 +1347,6 @@ fun CompactLibraryCategoryScreen(
                                 CategoryActionButton(
                                     label = stringResource(R.string.shuffle),
                                     icon = Icons.Rounded.Shuffle,
-                                    filled = false,
                                     onClick = { onShuffleSongs(allSongs) },
                                     modifier = Modifier
                                         .weight(1f)
@@ -1410,7 +1406,6 @@ fun CompactLibraryCategoryScreen(
                                 CategoryActionButton(
                                     label = stringResource(R.string.play),
                                     icon = Icons.Rounded.PlayArrow,
-                                    filled = true,
                                     onClick = { onSongClick(losslessSongs, 0) },
                                     modifier = Modifier
                                         .weight(1f)
@@ -1419,7 +1414,6 @@ fun CompactLibraryCategoryScreen(
                                 CategoryActionButton(
                                     label = stringResource(R.string.shuffle),
                                     icon = Icons.Rounded.Shuffle,
-                                    filled = false,
                                     onClick = { onShuffleSongs(losslessSongs) },
                                     modifier = Modifier
                                         .weight(1f)
@@ -1533,26 +1527,19 @@ private fun androidx.compose.foundation.lazy.LazyListScope.categoryGridContent(
 private fun CategoryActionButton(
     label: String,
     icon: ImageVector,
-    filled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
-    val bgColor = if (filled) AccentRed else MaterialTheme.colorScheme.surfaceContainerHigh
-    val contentColor = if (filled) Color.White else MaterialTheme.colorScheme.onSurface
+    val bgColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val contentColor = AccentRed
     Row(
         modifier = modifier
             .heightIn(min = 48.dp)
             .pressScale()
             .clip(CompactShapes.Pill)
             .background(bgColor)
-            .then(
-                if (!filled) {
-                    Modifier.border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Pill)
-                } else {
-                    Modifier
-                },
-            )
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Pill)
             .clickable(enabled = enabled, onClick = onClick)
             .alpha(if (enabled) 1f else 0.45f)
             .padding(horizontal = CompactSpacing.GutterMd, vertical = 10.dp),
@@ -1578,7 +1565,7 @@ private fun CategoryActionButton(
 
 /**
  * Neutral Apple Music–style category index for Library:
- * crisp neutral icons, title hierarchy, tabular item counts, and hairline inset dividers.
+ * crisp AccentRed icons, title hierarchy, tabular item counts, and hairline inset dividers.
  */
 @Composable
 private fun LibraryEditorialCategoryList(
@@ -1609,13 +1596,13 @@ private fun LibraryEditorialCategoryList(
                     modifier = Modifier
                         .size(30.dp)
                         .clip(RoundedCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
+                        .background(Color.Transparent),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         imageVector = entry.icon,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        tint = AccentRed,
                         modifier = Modifier.size(18.dp),
                     )
                 }

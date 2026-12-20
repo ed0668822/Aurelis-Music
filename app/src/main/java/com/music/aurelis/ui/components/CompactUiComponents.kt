@@ -162,7 +162,7 @@ fun CompactPageHeader(
  * Compact section header with consistent 20 sp bold typography across sections.
  * When [large] is true (default), an actionable header places a 28 dp chevron beside
  * the title and makes the full title clickable instead of showing a red text link.
- * When [large] is false, [actionLabel] renders in neutral ink on the trailing edge.
+ * When [large] is false (or when an explicit [actionLabel] link is shown), [actionLabel] renders in [AccentRed] on the trailing edge.
  */
 @Composable
 fun CompactSectionHeader(
@@ -279,7 +279,7 @@ fun CompactSectionHeader(
                     Text(
                         text = actionLabel,
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = AccentRed,
                     )
                     if (showChevron) {
                         Icon(
@@ -812,7 +812,7 @@ fun AppleMusicTopSongsList(
                             fontWeight = FontWeight.Bold,
                             fontFeatureSettings = "tnum",
                         ),
-                        color = if (active) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (active) AccentRed else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.width(24.dp),
                     )
                     Spacer(Modifier.width(6.dp))
@@ -1007,7 +1007,7 @@ fun CompactEmptyCard(
             Box(
                 modifier = Modifier
                     .clip(CompactShapes.Pill)
-                    .background(MaterialTheme.colorScheme.onSurface)
+                    .background(AccentRed)
                     .pressScale()
                     .clickable(onClick = onAction)
                     .padding(horizontal = CompactSpacing.GutterLg, vertical = 10.dp)
@@ -1016,7 +1016,7 @@ fun CompactEmptyCard(
                 Text(
                     text = actionLabel,
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.surface,
+                    color = Color.White,
                 )
             }
         }
