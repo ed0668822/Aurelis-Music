@@ -2500,4 +2500,18 @@
     <string name="player_control_style_glassy_subtitle">在播放器控件周围显示半透明 Liquid Glass 圆盘与胶囊</string>
     <string name="player_control_style_simple">简约</string>
     <string name="player_control_style_simple_subtitle">无半透明圆盘的简洁图标</string>
+
+    <string name="radio_featured_for_you">符合你口味的电台</string>
+    <string name="radio_featured_live">精选直播电台</string>
+    <string name="radio_mixes_for_you">为你推荐的合辑</string>
+    <string name="radio_your_mixes">你的合辑</string>
+    <string name="radio_popular_stations">热门电台</string>
+    <string name="radio_live_title">直播电台</string>
+    <string name="radio_browser_disabled_title">Radio Browser 已停用</string>
+    <string name="radio_browser_disabled_subtitle">在来源中启用 Radio Browser 即可收听直播网络电台。</string>
+    <string name="radio_offline_empty">无网络连接。连接互联网以加载直播电台。</string>
+    <string name="radio_stations_empty">暂时没有找到电台。</string>
+    <string name="radio_sign_in_subtitle">登录即可加载个性化合辑，下方直播电台仍可使用。</string>
+    <string name="radio_badge_live">LIVE</string>
+    <string name="radio_badge_flac">FLAC</string>
 </resources>

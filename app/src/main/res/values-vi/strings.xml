@@ -2440,4 +2440,18 @@
     <string name="player_control_style_glassy_subtitle">Đĩa và viên nang Liquid Glass trong mờ quanh các nút trình phát</string>
     <string name="player_control_style_simple">Đơn giản</string>
     <string name="player_control_style_simple_subtitle">Biểu tượng gọn gàng không có đĩa trong mờ</string>
+
+    <string name="radio_featured_for_you">Đài theo gu của bạn</string>
+    <string name="radio_featured_live">Đài trực tiếp nổi bật</string>
+    <string name="radio_mixes_for_you">Bản phối cho bạn</string>
+    <string name="radio_your_mixes">Bản phối của bạn</string>
+    <string name="radio_popular_stations">Đài phổ biến</string>
+    <string name="radio_live_title">Radio trực tiếp</string>
+    <string name="radio_browser_disabled_title">Radio Browser đã bị tắt</string>
+    <string name="radio_browser_disabled_subtitle">Bật Radio Browser trong mục Nguồn để nghe các đài phát thanh trực tiếp.</string>
+    <string name="radio_offline_empty">Không có kết nối. Hãy kết nối internet để tải các đài trực tiếp.</string>
+    <string name="radio_stations_empty">Hiện chưa tìm thấy đài nào.</string>
+    <string name="radio_sign_in_subtitle">Đăng nhập để tải bản phối cá nhân; radio trực tiếp vẫn khả dụng bên dưới.</string>
+    <string name="radio_badge_live">LIVE</string>
+    <string name="radio_badge_flac">FLAC</string>
 </resources>

@@ -2578,4 +2578,18 @@
     <string name="player_control_style_glassy_subtitle">Półprzezroczyste krążki i kapsułki Liquid Glass wokół przycisków</string>
     <string name="player_control_style_simple">Prosty</string>
     <string name="player_control_style_simple_subtitle">Czyste ikony bez półprzezroczystych krążków</string>
+
+    <string name="radio_featured_for_you">Radio dopasowane do ciebie</string>
+    <string name="radio_featured_live">Polecana stacja na żywo</string>
+    <string name="radio_mixes_for_you">Miksy dla ciebie</string>
+    <string name="radio_your_mixes">Twoje miksy</string>
+    <string name="radio_popular_stations">Popularne stacje</string>
+    <string name="radio_live_title">Radio na żywo</string>
+    <string name="radio_browser_disabled_title">Radio Browser jest wyłączony</string>
+    <string name="radio_browser_disabled_subtitle">Włącz Radio Browser w Źródłach, aby słuchać stacji na żywo.</string>
+    <string name="radio_offline_empty">Brak połączenia. Połącz się z internetem, aby wczytać stacje na żywo.</string>
+    <string name="radio_stations_empty">Nie znaleziono teraz żadnych stacji.</string>
+    <string name="radio_sign_in_subtitle">Zaloguj się, aby wczytać spersonalizowane miksy; radio na żywo działa poniżej.</string>
+    <string name="radio_badge_live">LIVE</string>
+    <string name="radio_badge_flac">FLAC</string>
 </resources>

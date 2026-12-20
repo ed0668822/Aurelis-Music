@@ -2374,4 +2374,18 @@
     <string name="player_control_style_glassy_subtitle">플레이어 컨트롤 주위에 반투명 Liquid Glass 디스크와 캡슐 표시</string>
     <string name="player_control_style_simple">심플</string>
     <string name="player_control_style_simple_subtitle">반투명 디스크 없는 깔끔한 아이콘</string>
+
+    <string name="radio_featured_for_you">취향 맞춤 라디오</string>
+    <string name="radio_featured_live">추천 라이브 방송국</string>
+    <string name="radio_mixes_for_you">나를 위한 믹스</string>
+    <string name="radio_your_mixes">내 믹스</string>
+    <string name="radio_popular_stations">인기 방송국</string>
+    <string name="radio_live_title">라이브 라디오</string>
+    <string name="radio_browser_disabled_title">Radio Browser가 비활성화됨</string>
+    <string name="radio_browser_disabled_subtitle">소스에서 Radio Browser를 활성화하여 라이브 라디오를 들으세요.</string>
+    <string name="radio_offline_empty">연결이 없습니다. 라이브 방송국을 불러오려면 인터넷에 연결하세요.</string>
+    <string name="radio_stations_empty">현재 찾을 수 있는 방송국이 없습니다.</string>
+    <string name="radio_sign_in_subtitle">로그인하여 맞춤 믹스를 불러오세요. 라이브 라디오는 아래에서 계속 이용할 수 있습니다.</string>
+    <string name="radio_badge_live">LIVE</string>
+    <string name="radio_badge_flac">FLAC</string>
 </resources>

@@ -2657,4 +2657,18 @@
     <string name="player_control_style_glassy_subtitle">Discos y cápsulas translúcidos Liquid Glass en los controles del reproductor</string>
     <string name="player_control_style_simple">Simple</string>
     <string name="player_control_style_simple_subtitle">Iconos limpios sin discos translúcidos</string>
+
+    <string name="radio_featured_for_you">Radio de tu gusto</string>
+    <string name="radio_featured_live">Emisora destacada en vivo</string>
+    <string name="radio_mixes_for_you">Mixes para ti</string>
+    <string name="radio_your_mixes">Tus mixes</string>
+    <string name="radio_popular_stations">Emisoras populares</string>
+    <string name="radio_live_title">Radio en vivo</string>
+    <string name="radio_browser_disabled_title">Radio Browser está desactivado</string>
+    <string name="radio_browser_disabled_subtitle">Activa Radio Browser en Fuentes para escuchar emisoras de radio en vivo.</string>
+    <string name="radio_offline_empty">Sin conexión. Conéctate a internet para cargar emisoras en vivo.</string>
+    <string name="radio_stations_empty">No se encontraron emisoras en este momento.</string>
+    <string name="radio_sign_in_subtitle">Inicia sesión para cargar tus mixes personalizados mientras la radio en vivo sigue disponible abajo.</string>
+    <string name="radio_badge_live">LIVE</string>
+    <string name="radio_badge_flac">FLAC</string>
 </resources>

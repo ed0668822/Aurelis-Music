@@ -2524,4 +2524,18 @@
     <string name="player_control_style_glassy_subtitle">प्लेयर नियंत्रणों के चारों ओर पारभासी Liquid Glass डिस्क और कैप्सूल</string>
     <string name="player_control_style_simple">सरल</string>
     <string name="player_control_style_simple_subtitle">बिना पारभासी डिस्क के साफ आइकन</string>
+
+    <string name="radio_featured_for_you">आपकी पसंद का रेडियो</string>
+    <string name="radio_featured_live">प्रमुख लाइव स्टेशन</string>
+    <string name="radio_mixes_for_you">आपके लिए मिक्स</string>
+    <string name="radio_your_mixes">आपके मिक्स</string>
+    <string name="radio_popular_stations">लोकप्रिय स्टेशन</string>
+    <string name="radio_live_title">लाइव रेडियो</string>
+    <string name="radio_browser_disabled_title">Radio Browser बंद है</string>
+    <string name="radio_browser_disabled_subtitle">लाइव इंटरनेट रेडियो सुनने के लिए स्रोत में Radio Browser चालू करें।</string>
+    <string name="radio_offline_empty">कनेक्शन नहीं है। लाइव रेडियो स्टेशन लोड करने के लिए इंटरनेट से जुड़ें।</string>
+    <string name="radio_stations_empty">अभी कोई स्टेशन नहीं मिला।</string>
+    <string name="radio_sign_in_subtitle">अपने निजी मिक्स लोड करने के लिए साइन इन करें; नीचे लाइव रेडियो उपलब्ध रहेगा।</string>
+    <string name="radio_badge_live">LIVE</string>
+    <string name="radio_badge_flac">FLAC</string>
 </resources>

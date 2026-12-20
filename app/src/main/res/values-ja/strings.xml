@@ -2501,4 +2501,18 @@
     <string name="player_control_style_glassy_subtitle">プレーヤー操作ボタンに半透明のLiquid Glassディスクとカプセルを表示します</string>
     <string name="player_control_style_simple">シンプル</string>
     <string name="player_control_style_simple_subtitle">半透明ディスクのないすっきりしたアイコン表示</string>
+
+    <string name="radio_featured_for_you">あなた向けのラジオ</string>
+    <string name="radio_featured_live">注目のライブ放送局</string>
+    <string name="radio_mixes_for_you">あなたへのミックス</string>
+    <string name="radio_your_mixes">あなたのミックス</string>
+    <string name="radio_popular_stations">人気の放送局</string>
+    <string name="radio_live_title">ライブラジオ</string>
+    <string name="radio_browser_disabled_title">Radio Browser が無効です</string>
+    <string name="radio_browser_disabled_subtitle">ソースで Radio Browser を有効にするとライブ放送を聴けます。</string>
+    <string name="radio_offline_empty">オフラインです。ライブ放送局を読み込むにはインターネットに接続してください。</string>
+    <string name="radio_stations_empty">現在見つかる放送局はありません。</string>
+    <string name="radio_sign_in_subtitle">ログインするとパーソナライズされたミックスを読み込めます。ライブラジオは下で利用できます。</string>
+    <string name="radio_badge_live">LIVE</string>
+    <string name="radio_badge_flac">FLAC</string>
 </resources>

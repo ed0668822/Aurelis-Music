@@ -2506,4 +2506,18 @@
     <string name="player_control_style_glassy_subtitle">ปุ่มทรงกลมและแคปซูลแบบโปร่งแสง Liquid Glass รอบปุ่มควบคุมเครื่องเล่น</string>
     <string name="player_control_style_simple">เรียบง่าย</string>
     <string name="player_control_style_simple_subtitle">ไอคอนเรียบสะอาดโดยไม่มีพื้นหลังโปร่งแสง</string>
+
+    <string name="radio_featured_for_you">วิทยุสำหรับรสนิยมของคุณ</string>
+    <string name="radio_featured_live">สถานีถ่ายทอดสดแนะนำ</string>
+    <string name="radio_mixes_for_you">มิกซ์สำหรับคุณ</string>
+    <string name="radio_your_mixes">มิกซ์ของคุณ</string>
+    <string name="radio_popular_stations">สถานียอดนิยม</string>
+    <string name="radio_live_title">วิทยุสด</string>
+    <string name="radio_browser_disabled_title">ปิดใช้งาน Radio Browser อยู่</string>
+    <string name="radio_browser_disabled_subtitle">เปิดใช้งาน Radio Browser ในแหล่งที่มาเพื่อฟังวิทยุสดออนไลน์</string>
+    <string name="radio_offline_empty">ไม่มีการเชื่อมต่อ กรุณาเชื่อมต่ออินเทอร์เน็ตเพื่อโหลดสถานีสด</string>
+    <string name="radio_stations_empty">ไม่พบสถานีในขณะนี้</string>
+    <string name="radio_sign_in_subtitle">ลงชื่อเข้าใช้เพื่อโหลดมิกซ์ส่วนตัวของคุณ ส่วนวิทยุสดยังใช้งานได้ด้านล่าง</string>
+    <string name="radio_badge_live">LIVE</string>
+    <string name="radio_badge_flac">FLAC</string>
 </resources>

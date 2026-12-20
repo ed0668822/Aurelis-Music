@@ -2525,4 +2525,18 @@
     <string name="player_control_style_glassy_subtitle">Disques et capsules translucides Liquid Glass autour des commandes</string>
     <string name="player_control_style_simple">Simple</string>
     <string name="player_control_style_simple_subtitle">Icônes épurées sans disques translucides</string>
+
+    <string name="radio_featured_for_you">Radio selon vos goûts</string>
+    <string name="radio_featured_live">Station en direct à la une</string>
+    <string name="radio_mixes_for_you">Mix pour vous</string>
+    <string name="radio_your_mixes">Vos mix</string>
+    <string name="radio_popular_stations">Stations populaires</string>
+    <string name="radio_live_title">Radio en direct</string>
+    <string name="radio_browser_disabled_title">Radio Browser est désactivé</string>
+    <string name="radio_browser_disabled_subtitle">Activez Radio Browser dans Sources pour écouter des radios en direct.</string>
+    <string name="radio_offline_empty">Hors ligne. Connectez-vous à Internet pour charger les stations en direct.</string>
+    <string name="radio_stations_empty">Aucune station trouvée pour le moment.</string>
+    <string name="radio_sign_in_subtitle">Connectez-vous pour charger vos mix personnalisés. La radio en direct reste disponible ci-dessous.</string>
+    <string name="radio_badge_live">LIVE</string>
+    <string name="radio_badge_flac">FLAC</string>
 </resources>

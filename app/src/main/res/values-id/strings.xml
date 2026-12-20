@@ -2500,4 +2500,18 @@
     <string name="player_control_style_glassy_subtitle">Cakram dan kapsul Liquid Glass tembus pandang di sekitar kontrol pemutar</string>
     <string name="player_control_style_simple">Sederhana</string>
     <string name="player_control_style_simple_subtitle">Ikon bersih tanpa cakram tembus pandang</string>
+
+    <string name="radio_featured_for_you">Radio sesuai seleramu</string>
+    <string name="radio_featured_live">Stasiun langsung unggulan</string>
+    <string name="radio_mixes_for_you">Mix untukmu</string>
+    <string name="radio_your_mixes">Mix milikmu</string>
+    <string name="radio_popular_stations">Stasiun populer</string>
+    <string name="radio_live_title">Radio Langsung</string>
+    <string name="radio_browser_disabled_title">Radio Browser dinonaktifkan</string>
+    <string name="radio_browser_disabled_subtitle">Aktifkan Radio Browser di Sumber untuk memutar stasiun radio langsung.</string>
+    <string name="radio_offline_empty">Tidak ada koneksi. Hubungkan ke internet untuk memuat stasiun radio langsung.</string>
+    <string name="radio_stations_empty">Tidak ada stasiun ditemukan saat ini.</string>
+    <string name="radio_sign_in_subtitle">Masuk untuk memuat mix pribadimu sementara radio langsung tetap tersedia di bawah.</string>
+    <string name="radio_badge_live">LIVE</string>
+    <string name="radio_badge_flac">FLAC</string>
 </resources>

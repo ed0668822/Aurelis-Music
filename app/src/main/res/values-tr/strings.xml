@@ -2481,4 +2481,18 @@
     <string name="player_control_style_glassy_subtitle">Oynatıcı kontrollerinin etrafında yarı saydam Liquid Glass diskler ve kapsüller</string>
     <string name="player_control_style_simple">Sade</string>
     <string name="player_control_style_simple_subtitle">Yarı saydam diskler olmadan sade simgeler</string>
+
+    <string name="radio_featured_for_you">Zevkine göre radyo</string>
+    <string name="radio_featured_live">Öne çıkan canlı istasyon</string>
+    <string name="radio_mixes_for_you">Senin için karışımlar</string>
+    <string name="radio_your_mixes">Karışımların</string>
+    <string name="radio_popular_stations">Popüler istasyonlar</string>
+    <string name="radio_live_title">Canlı Radyo</string>
+    <string name="radio_browser_disabled_title">Radio Browser devre dışı</string>
+    <string name="radio_browser_disabled_subtitle">Canlı radyo istasyonlarını dinlemek için Kaynaklar bölümünde Radio Browser\'ı etkinleştirin.</string>
+    <string name="radio_offline_empty">Bağlantı yok. Canlı radyo istasyonlarını yüklemek için internete bağlanın.</string>
+    <string name="radio_stations_empty">Şu anda istasyon bulunamadı.</string>
+    <string name="radio_sign_in_subtitle">Kişisel karışımlarını yüklemek için giriş yap; canlı radyo aşağıda kullanılabilir.</string>
+    <string name="radio_badge_live">LIVE</string>
+    <string name="radio_badge_flac">FLAC</string>
 </resources>

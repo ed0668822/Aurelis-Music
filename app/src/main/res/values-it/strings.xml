@@ -2463,4 +2463,18 @@
     <string name="player_control_style_glassy_subtitle">Dischi e capsule traslucidi Liquid Glass attorno ai controlli del lettore</string>
     <string name="player_control_style_simple">Semplice</string>
     <string name="player_control_style_simple_subtitle">Icone pulite senza dischi traslucidi</string>
+
+    <string name="radio_featured_for_you">Radio per i tuoi gusti</string>
+    <string name="radio_featured_live">Stazione live in evidenza</string>
+    <string name="radio_mixes_for_you">Mix per te</string>
+    <string name="radio_your_mixes">I tuoi mix</string>
+    <string name="radio_popular_stations">Stazioni popolari</string>
+    <string name="radio_live_title">Radio in diretta</string>
+    <string name="radio_browser_disabled_title">Radio Browser è disattivato</string>
+    <string name="radio_browser_disabled_subtitle">Attiva Radio Browser in Fonti per ascoltare le radio internet in diretta.</string>
+    <string name="radio_offline_empty">Nessuna connessione. Connettiti a Internet per caricare le stazioni live.</string>
+    <string name="radio_stations_empty">Nessuna stazione trovata al momento.</string>
+    <string name="radio_sign_in_subtitle">Accedi per caricare i tuoi mix personalizzati mentre la radio in diretta resta disponibile qui sotto.</string>
+    <string name="radio_badge_live">LIVE</string>
+    <string name="radio_badge_flac">FLAC</string>
 </resources>

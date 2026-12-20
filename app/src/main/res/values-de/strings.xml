@@ -2524,4 +2524,18 @@
     <string name="player_control_style_glassy_subtitle">Transluzente Liquid-Glass-Scheiben und -Kapseln um die Player-Tasten</string>
     <string name="player_control_style_simple">Schlicht</string>
     <string name="player_control_style_simple_subtitle">Klare Symbole ohne transluzente Scheiben</string>
+
+    <string name="radio_featured_for_you">Radio nach deinem Geschmack</string>
+    <string name="radio_featured_live">Ausgewählter Live-Sender</string>
+    <string name="radio_mixes_for_you">Mixes für dich</string>
+    <string name="radio_your_mixes">Deine Mixes</string>
+    <string name="radio_popular_stations">Beliebte Sender</string>
+    <string name="radio_live_title">Live-Radio</string>
+    <string name="radio_browser_disabled_title">Radio Browser ist deaktiviert</string>
+    <string name="radio_browser_disabled_subtitle">Aktiviere Radio Browser in den Quellen, um Live-Internetradiosender zu hören.</string>
+    <string name="radio_offline_empty">Keine Verbindung. Verbinde dich mit dem Internet, um Live-Radiosender zu laden.</string>
+    <string name="radio_stations_empty">Derzeit wurden keine Sender gefunden.</string>
+    <string name="radio_sign_in_subtitle">Melde dich an, um deine Mixes zu laden. Live-Radio bleibt unten verfügbar.</string>
+    <string name="radio_badge_live">LIVE</string>
+    <string name="radio_badge_flac">FLAC</string>
 </resources>

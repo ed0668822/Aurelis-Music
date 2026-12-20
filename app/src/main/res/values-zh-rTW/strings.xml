@@ -2490,4 +2490,18 @@
     <string name="player_control_style_glassy_subtitle">在播放器控制周圍顯示半透明 Liquid Glass 圓盤與膠囊</string>
     <string name="player_control_style_simple">簡約</string>
     <string name="player_control_style_simple_subtitle">沒有半透明圓盤的簡潔圖示</string>
+
+    <string name="radio_featured_for_you">符合你口味的電台</string>
+    <string name="radio_featured_live">精選直播電台</string>
+    <string name="radio_mixes_for_you">為你推薦的合輯</string>
+    <string name="radio_your_mixes">你的合輯</string>
+    <string name="radio_popular_stations">熱門電台</string>
+    <string name="radio_live_title">直播電台</string>
+    <string name="radio_browser_disabled_title">Radio Browser 已停用</string>
+    <string name="radio_browser_disabled_subtitle">在來源中啟用 Radio Browser 即可收聽直播網路電台。</string>
+    <string name="radio_offline_empty">沒有連線。請連接網路以載入直播電台。</string>
+    <string name="radio_stations_empty">目前找不到電台。</string>
+    <string name="radio_sign_in_subtitle">登入即可載入個人化合輯，下方直播電台仍可使用。</string>
+    <string name="radio_badge_live">LIVE</string>
+    <string name="radio_badge_flac">FLAC</string>
 </resources>

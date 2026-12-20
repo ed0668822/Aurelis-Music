@@ -2552,4 +2552,18 @@
     <string name="player_control_style_glassy_subtitle">עיגולים וקפסולות Liquid Glass שקופים למחצה סביב פקדי הנגן</string>
     <string name="player_control_style_simple">פשוט</string>
     <string name="player_control_style_simple_subtitle">סמלים נקיים ללא עיגולים שקופים</string>
+
+    <string name="radio_featured_for_you">רדיו לטעם שלך</string>
+    <string name="radio_featured_live">תחנה חיה מומלצת</string>
+    <string name="radio_mixes_for_you">מיקסים בשבילך</string>
+    <string name="radio_your_mixes">המיקסים שלך</string>
+    <string name="radio_popular_stations">תחנות פופולריות</string>
+    <string name="radio_live_title">רדיו חי</string>
+    <string name="radio_browser_disabled_title">Radio Browser מושבת</string>
+    <string name="radio_browser_disabled_subtitle">הפעל את Radio Browser במקורות כדי להאזין לתחנות רדיו חיות.</string>
+    <string name="radio_offline_empty">אין חיבור. התחבר לאינטרנט כדי לטעון תחנות רדיו חיות.</string>
+    <string name="radio_stations_empty">לא נמצאו תחנות כרגע.</string>
+    <string name="radio_sign_in_subtitle">התחבר כדי לטעון את המיקסים האישיים שלך; רדיו חי נשאר זמין למטה.</string>
+    <string name="radio_badge_live">LIVE</string>
+    <string name="radio_badge_flac">FLAC</string>
 </resources>

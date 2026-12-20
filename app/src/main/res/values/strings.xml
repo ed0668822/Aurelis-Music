@@ -2562,4 +2562,18 @@
     <string name="player_control_style_glassy_subtitle">Translucent Liquid Glass discs and capsules around player controls</string>
     <string name="player_control_style_simple">Simple</string>
     <string name="player_control_style_simple_subtitle">Clean borderless icons without translucent discs</string>
+
+    <string name="radio_featured_for_you">Radio for your taste</string>
+    <string name="radio_featured_live">Live featured station</string>
+    <string name="radio_mixes_for_you">Mixes for you</string>
+    <string name="radio_your_mixes">Your mixes</string>
+    <string name="radio_popular_stations">Popular stations</string>
+    <string name="radio_live_title">Live Radio</string>
+    <string name="radio_browser_disabled_title">Radio Browser is disabled</string>
+    <string name="radio_browser_disabled_subtitle">Enable Radio Browser in Sources to stream live internet radio stations.</string>
+    <string name="radio_offline_empty">No connection. Connect to the internet to load live radio stations.</string>
+    <string name="radio_stations_empty">No stations found right now.</string>
+    <string name="radio_sign_in_subtitle">Sign in to load your personalized mixes while live radio remains available below.</string>
+    <string name="radio_badge_live">LIVE</string>
+    <string name="radio_badge_flac">FLAC</string>
 </resources>
