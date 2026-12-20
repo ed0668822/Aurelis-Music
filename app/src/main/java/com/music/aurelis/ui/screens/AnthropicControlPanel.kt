@@ -101,77 +101,11 @@ internal fun AnthropicControlPanel(
     var showTechnicalDetails by rememberSaveable { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        // ---- 1. AutoMix ----
-        ControlSection(title = stringResource(R.string.smart_mix_title)) {
-            ControlSwitchRow(
-                icon = Icons.Rounded.Shuffle,
-                title = stringResource(R.string.smart_mix_title),
-                subtitle = stringResource(
-                    if (mixingEnabled) R.string.automix_enabled_subtitle else R.string.automix_disabled_subtitle,
-                ),
-                checked = mixingEnabled,
-                onCheckedChange = AppSettings::setSmartFadeEnabled,
-            )
-            if (mixingEnabled) {
-                ControlHairline()
-                ControlSwitchRow(
-                    icon = Icons.Rounded.Image,
-                    title = stringResource(R.string.automix_artwork_transition),
-                    subtitle = stringResource(R.string.automix_artwork_transition_subtitle),
-                    checked = autoMixArtwork,
-                    onCheckedChange = AppSettings::setAutoMixArtworkEnabled,
-                )
-                ControlHairline()
-                ControlSwitchRow(
-                    icon = Icons.Rounded.Tune,
-                    title = stringResource(R.string.automix_mini_artwork_transition),
-                    subtitle = stringResource(R.string.automix_mini_artwork_transition_subtitle),
-                    checked = autoMixMiniArtwork,
-                    onCheckedChange = AppSettings::setAutoMixMiniArtworkEnabled,
-                )
-            }
-            ControlHairline()
-            ControlNavRow(
-                icon = Icons.Rounded.Speed,
-                title = stringResource(R.string.automix_performance),
-                subtitle = stringResource(R.string.automix_performance_subtitle),
-                trailingValue = automixPerformanceLabel,
-                onClick = onOpenAutomixPerformance,
-            )
-        }
-
-        // ---- 2. AutoPlay ----
-        ControlSection(title = stringResource(R.string.studio_panel_playback)) {
-            ControlSwitchRow(
-                icon = Icons.Rounded.PlaylistPlay,
-                title = stringResource(R.string.ai_panel_general_autoplay_title),
-                subtitle = stringResource(R.string.ai_panel_general_autoplay_subtitle),
-                checked = autoplayEnabled,
-                onCheckedChange = AppSettings::setAutoplay,
-            )
-            ControlHairline()
-            ControlSwitchRow(
-                icon = Icons.Rounded.FavoriteBorder,
-                title = stringResource(R.string.studio_panel_queue_tastes),
-                subtitle = stringResource(R.string.studio_panel_queue_note),
-                checked = autoplayTaste && !arm32Locked,
-                enabled = aiActive && autoplayEnabled,
-                onCheckedChange = AppSettings::setIntelligenceAutoplay,
-            )
-            ControlHairline()
-            ControlSwitchRow(
-                icon = Icons.Rounded.BluetoothAudio,
-                title = stringResource(R.string.auto_play_on_bluetooth_connection),
-                checked = autoPlayOnBt,
-                onCheckedChange = AppSettings::setAutoPlayOnBluetoothConnection,
-            )
-        }
-
-        // ---- 3. Engines & AI Models ----
-        ControlSection(title = stringResource(R.string.ai_panel_engine_model)) {
+        // Intelligence: one compact group for the core switch and its destinations.
+        ControlSection(title = stringResource(R.string.intelligence_title)) {
             ControlSwitchRow(
                 icon = Icons.Rounded.AutoAwesome,
-                title = stringResource(R.string.intelligence_title),
+                title = stringResource(R.string.ai_panel_engine_model),
                 subtitle = when {
                     arm32Locked -> stringResource(R.string.ai_panel_arm32_only_64bit_title)
                     !enabled -> stringResource(R.string.ai_panel_paused_note)
@@ -182,57 +116,6 @@ internal fun AnthropicControlPanel(
                 onCheckedChange = AppSettings::setIntelligenceEnabled,
             )
             ControlHairline()
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 52.dp)
-                    .clickable(role = Role.Button) { showTechnicalDetails = !showTechnicalDetails }
-                    .padding(horizontal = ROW_INSET, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(ICON_GAP),
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Memory,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.size(ICON_SIZE),
-                )
-                Text(
-                    text = stringResource(R.string.studio_model_technical),
-                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Icon(
-                    imageVector = if (showTechnicalDetails) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            AnimatedVisibility(
-                visible = showTechnicalDetails,
-                enter = fadeIn() + expandVertically(),
-                exit = fadeOut() + shrinkVertically(),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    ControlHairline()
-                    StudioAuditPanel(reduceMotion = reduceMotion, initiallyExpanded = false)
-                    StudioResourcePanel(visible = visible && showTechnicalDetails, reduceMotion = reduceMotion)
-                    StreamIntelligenceStatusCard(reduceMotion = reduceMotion)
-                }
-            }
-        }
-
-        // ---- 4. Features & Reset ----
-        ControlSection(title = stringResource(R.string.ai_panel_group_where)) {
             ControlSwitchRow(
                 icon = Icons.Rounded.Home,
                 title = stringResource(R.string.studio_panel_home),
@@ -258,12 +141,97 @@ internal fun AnthropicControlPanel(
                 onCheckedChange = AppSettings::setIntelligenceOnlineDiscovery,
             )
             ControlHairline()
+            ControlDisclosureRow(
+                icon = Icons.Rounded.Memory,
+                title = stringResource(R.string.studio_model_technical),
+                expanded = showTechnicalDetails,
+                onClick = { showTechnicalDetails = !showTechnicalDetails },
+            )
+            AnimatedVisibility(
+                visible = showTechnicalDetails,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    ControlHairline()
+                    StudioAuditPanel(reduceMotion = reduceMotion, initiallyExpanded = false)
+                    StudioResourcePanel(visible = visible && showTechnicalDetails, reduceMotion = reduceMotion)
+                    StreamIntelligenceStatusCard(reduceMotion = reduceMotion)
+                }
+            }
+        }
+
+        // Playback controls share a single group to avoid splitting related options.
+        ControlSection(title = stringResource(R.string.studio_panel_playback)) {
+            ControlSwitchRow(
+                icon = Icons.Rounded.PlaylistPlay,
+                title = stringResource(R.string.ai_panel_general_autoplay_title),
+                subtitle = stringResource(R.string.ai_panel_general_autoplay_subtitle),
+                checked = autoplayEnabled,
+                onCheckedChange = AppSettings::setAutoplay,
+            )
+            ControlHairline()
+            ControlSwitchRow(
+                icon = Icons.Rounded.FavoriteBorder,
+                title = stringResource(R.string.studio_panel_queue_tastes),
+                subtitle = stringResource(R.string.studio_panel_queue_note),
+                checked = autoplayTaste && !arm32Locked,
+                enabled = aiActive && autoplayEnabled,
+                onCheckedChange = AppSettings::setIntelligenceAutoplay,
+            )
+            ControlHairline()
+            ControlSwitchRow(
+                icon = Icons.Rounded.BluetoothAudio,
+                title = stringResource(R.string.auto_play_on_bluetooth_connection),
+                checked = autoPlayOnBt,
+                onCheckedChange = AppSettings::setAutoPlayOnBluetoothConnection,
+            )
+            ControlHairline()
+            ControlSwitchRow(
+                icon = Icons.Rounded.Shuffle,
+                title = stringResource(R.string.smart_mix_title),
+                checked = mixingEnabled,
+                onCheckedChange = AppSettings::setSmartFadeEnabled,
+            )
+            if (mixingEnabled) {
+                ControlHairline()
+                ControlSwitchRow(
+                    icon = Icons.Rounded.Image,
+                    title = stringResource(R.string.automix_artwork_transition),
+                    checked = autoMixArtwork,
+                    onCheckedChange = AppSettings::setAutoMixArtworkEnabled,
+                )
+                ControlHairline()
+                ControlSwitchRow(
+                    icon = Icons.Rounded.Tune,
+                    title = stringResource(R.string.automix_mini_artwork_transition),
+                    checked = autoMixMiniArtwork,
+                    onCheckedChange = AppSettings::setAutoMixMiniArtworkEnabled,
+                )
+            }
+            ControlHairline()
+            ControlNavRow(
+                icon = Icons.Rounded.Speed,
+                title = stringResource(R.string.automix_performance),
+                subtitle = stringResource(R.string.automix_performance_subtitle),
+                trailingValue = automixPerformanceLabel,
+                onClick = onOpenAutomixPerformance,
+            )
+        }
+
+        // Keep destructive actions visually separate from everyday controls.
+        ControlSection(title = stringResource(R.string.studio_panel_preferences)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 52.dp)
+                    .heightIn(min = 48.dp)
                     .clickable(enabled = canClear && !clearing, role = Role.Button, onClick = onClear)
-                    .padding(horizontal = ROW_INSET, vertical = 12.dp),
+                    .padding(horizontal = ROW_INSET, vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(ICON_GAP),
             ) {
@@ -295,7 +263,46 @@ internal fun AnthropicControlPanel(
             }
         }
 
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(8.dp))
+    }
+}
+
+@Composable
+private fun ControlDisclosureRow(
+    icon: ImageVector,
+    title: String,
+    expanded: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = ROW_INSET, vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(ICON_GAP),
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.size(ICON_SIZE),
+        )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium),
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Icon(
+            imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp),
+        )
     }
 }
 
@@ -319,8 +326,8 @@ private fun ControlSection(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(
                 start = 4.dp,
-                top = if (studio) 14.dp else 26.dp,
-                bottom = if (studio) 6.dp else 8.dp,
+                top = if (studio) 10.dp else 16.dp,
+                bottom = 6.dp,
             ),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -359,14 +366,14 @@ private fun ControlSwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
+            .heightIn(min = 48.dp)
             .toggleable(
                 value = checked,
                 enabled = enabled,
                 role = Role.Switch,
                 onValueChange = onCheckedChange,
             )
-            .padding(horizontal = ROW_INSET, vertical = 12.dp),
+            .padding(horizontal = ROW_INSET, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ICON_GAP),
     ) {
