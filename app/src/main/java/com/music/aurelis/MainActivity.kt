@@ -1393,6 +1393,9 @@ private fun AurelisApp(
     val exploreListState = rememberLazyListState()
     val radioListState = rememberLazyListState()
     val moodGenreListState = rememberLazyListState()
+    LaunchedEffect(selectedMoodGenre?.browseId, selectedMoodGenre?.params) {
+        if (selectedMoodGenre != null) moodGenreListState.scrollToItem(0)
+    }
     val libraryListState = rememberLazyListState()
     // Keep the on-device category selected when opening an album or returning from another tab.
     val libraryLocalFolderState = remember { LocalFolderState(LocalFolderTab.SONGS) }
@@ -4047,6 +4050,7 @@ private fun AurelisApp(
                                 onSongLongPress = openSongMenu,
                                 onRetry = viewModel::loadExplore,
                                 onShowAllShelf = { shelf -> navigator.push(AppRoute.ShelfShowAll(shelf)) },
+                                onFilterChanged = { navBarScroll.expand() },
                                 refreshing = MainViewModel.Feed.EXPLORE in refreshing,
                                 onRefresh = { viewModel.refresh(MainViewModel.Feed.EXPLORE) },
                                 pullState = explorePull,

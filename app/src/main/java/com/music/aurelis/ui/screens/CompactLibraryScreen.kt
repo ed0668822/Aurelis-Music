@@ -100,6 +100,7 @@ import com.music.aurelis.playback.QueueSource
 import com.music.aurelis.playback.playBoundedContext
 import com.music.aurelis.playback.playSongs
 import com.music.aurelis.playback.rememberMediaController
+import com.music.aurelis.ui.components.CategoryActionButton
 import com.music.aurelis.ui.components.CompactArtworkBox
 import com.music.aurelis.ui.components.CompactEmptyCard
 import com.music.aurelis.ui.components.CompactHairlineDivider
@@ -1520,46 +1521,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.categoryGridContent(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun CategoryActionButton(
-    label: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-) {
-    val bgColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    val contentColor = AccentRed
-    Row(
-        modifier = modifier
-            .heightIn(min = 48.dp)
-            .pressScale()
-            .clip(CompactShapes.Pill)
-            .background(bgColor)
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Pill)
-            .clickable(enabled = enabled, onClick = onClick)
-            .alpha(if (enabled) 1f else 0.45f)
-            .padding(horizontal = CompactSpacing.GutterMd, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = contentColor,
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(Modifier.width(CompactSpacing.GutterSm))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = contentColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
     }
 }
 

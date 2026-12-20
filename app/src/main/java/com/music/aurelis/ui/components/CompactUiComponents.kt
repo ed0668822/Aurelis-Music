@@ -46,6 +46,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -1069,5 +1070,46 @@ fun CompactSkeletonRow(
                 )
             }
         }
+    }
+}
+
+/** Shared neutral pill action button with AccentRed icon and label (Library categories and Local music). */
+@Composable
+fun CategoryActionButton(
+    label: String,
+    icon: ImageVector,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val bgColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val contentColor = AccentRed
+    Row(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .pressScale()
+            .clip(CompactShapes.Pill)
+            .background(bgColor)
+            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Pill)
+            .clickable(enabled = enabled, onClick = onClick)
+            .alpha(if (enabled) 1f else 0.45f)
+            .padding(horizontal = CompactSpacing.GutterMd, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier.size(18.dp),
+        )
+        Spacer(Modifier.width(CompactSpacing.GutterSm))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            color = contentColor,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

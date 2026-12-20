@@ -4,6 +4,8 @@
 package com.music.aurelis.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -232,14 +234,15 @@ fun EditorialFilterChip(
 ) {
     val reducedMotion = rememberReducedMotion()
     val haptics = rememberHaptics()
+    val chipAnimSpec = if (!selected || reducedMotion) snap<Color>() else tween<Color>(120)
     val containerColor by animateColorAsState(
         targetValue = EditorialTokens.chipContainerColor(selected),
-        animationSpec = compactTweenOrSnap(180, reducedMotion),
+        animationSpec = chipAnimSpec,
         label = "editorialChipBg",
     )
     val contentColor by animateColorAsState(
         targetValue = EditorialTokens.chipContentColor(selected),
-        animationSpec = compactTweenOrSnap(180, reducedMotion),
+        animationSpec = chipAnimSpec,
         label = "editorialChipFg",
     )
     Box(

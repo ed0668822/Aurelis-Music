@@ -38,8 +38,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -327,19 +329,28 @@ fun MoodGenrePlaylistsScreen(
     modifier: Modifier = Modifier,
     offlineBanner: (@Composable () -> Unit)? = null,
 ) {
+    val titleFadePx = with(LocalDensity.current) { 24.dp.toPx() }
     LazyColumn(
         state = listState,
         contentPadding = contentPadding,
         modifier = modifier.fillMaxSize(),
     ) {
-        item {
+        item(key = "mood-genre-title") {
             Text(
                 text = title,
                 style = MaterialTheme.typography.displayLarge,
                 color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
+                modifier = Modifier
+                    .padding(horizontal = PAGE_GUTTER, vertical = 8.dp)
+                    .graphicsLayer {
+                        alpha = if (listState.firstVisibleItemIndex == 0) {
+                            (1f - listState.firstVisibleItemScrollOffset / titleFadePx).coerceIn(0f, 1f)
+                        } else {
+                            0f
+                        }
+                    },
             )
         }
         offlineBanner?.let { banner -> item(key = "offline-status") { banner() } }

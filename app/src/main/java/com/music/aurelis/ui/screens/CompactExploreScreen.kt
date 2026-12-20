@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -132,8 +133,17 @@ fun CompactExploreScreen(
     pullState: PullToRefreshState,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    onFilterChanged: () -> Unit = {},
 ) {
     var activeFilter by rememberSaveable { mutableStateOf<ExploreFilterChip?>(null) }
+    var filterInitialized by remember { mutableStateOf(false) }
+    LaunchedEffect(activeFilter) {
+        if (filterInitialized) {
+            listState.scrollToItem(0)
+        } else {
+            filterInitialized = true
+        }
+    }
     val aiEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
     val intelligenceSnapshot by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
     val publishedArtists by Aui2SurfaceCoordinator.preferredArtists.collectAsStateWithLifecycle()
@@ -296,7 +306,12 @@ fun CompactExploreScreen(
                 EditorialChipRow(
                     items = ExploreFilterChip.entries,
                     selected = activeFilter,
-                    onSelect = { activeFilter = it },
+                    onSelect = { next ->
+                        if (next != activeFilter) {
+                            activeFilter = next
+                            onFilterChanged()
+                        }
+                    },
                     labelOf = { chipLabels[it].orEmpty() },
                     keyOf = { it.name },
                     itemTestTag = { chip -> "explore_chip_${chip.name.lowercase()}" },

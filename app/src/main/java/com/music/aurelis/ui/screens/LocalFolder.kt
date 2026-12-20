@@ -6,7 +6,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -57,7 +56,6 @@ import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -110,6 +108,7 @@ import com.music.aurelis.data.settings.LocalMusicSort
 import com.music.aurelis.download.DownloadState
 import com.music.aurelis.download.DownloadedCollection
 import com.music.aurelis.download.Downloads
+import com.music.aurelis.ui.components.CategoryActionButton
 import com.music.aurelis.ui.components.CoverPlaceholder
 import com.music.aurelis.ui.components.ExplicitSongTitle
 import com.music.aurelis.ui.components.LIBRARY_GRID_SPACING
@@ -630,7 +629,6 @@ private fun LocalMusicHeader(
         containerColor = colors.onSurface,
         contentColor = colors.surface,
     )
-    val secondaryButton = ButtonDefaults.outlinedButtonColors(contentColor = colors.onSurface)
     Column(
         Modifier.fillMaxWidth().background(sectionTint).padding(horizontal = PAGE_GUTTER, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -664,23 +662,18 @@ private fun LocalMusicHeader(
             }
             total > 0 -> {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = onPlay, colors = neutralButton, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Rounded.PlayArrow, null, modifier = Modifier.size(19.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.play))
-                    }
-                    OutlinedButton(
+                    CategoryActionButton(
+                        label = stringResource(R.string.play),
+                        icon = Icons.Rounded.PlayArrow,
+                        onClick = onPlay,
+                        modifier = Modifier.weight(1f),
+                    )
+                    CategoryActionButton(
+                        label = stringResource(R.string.shuffle),
+                        icon = Icons.Rounded.Shuffle,
                         onClick = onShuffle,
-                        colors = secondaryButton,
-                        border = BorderStroke(1.dp, colors.onSurface.copy(alpha = 0.18f)),
-                        modifier = Modifier.weight(1f).lightweightLiquidGlass(
-                            RoundedCornerShape(50), colors.onSurface.copy(alpha = 0.06f),
-                        ),
-                    ) {
-                        Icon(Icons.Rounded.Shuffle, null, modifier = Modifier.size(19.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text(stringResource(R.string.shuffle))
-                    }
+                        modifier = Modifier.weight(1f),
+                    )
                 }
                 if (onSort != null) {
                     TextButton(onClick = onSort) {
