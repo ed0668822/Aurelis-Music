@@ -54,6 +54,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -183,8 +185,8 @@ internal fun AnthropicControlPanel(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(role = Role.Button) { showTechnicalDetails = !showTechnicalDetails }
                     .heightIn(min = 52.dp)
+                    .clickable(role = Role.Button) { showTechnicalDetails = !showTechnicalDetails }
                     .padding(horizontal = ROW_INSET, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(ICON_GAP),
@@ -259,8 +261,8 @@ internal fun AnthropicControlPanel(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = canClear && !clearing, role = Role.Button, onClick = onClear)
                     .heightIn(min = 52.dp)
+                    .clickable(enabled = canClear && !clearing, role = Role.Button, onClick = onClear)
                     .padding(horizontal = ROW_INSET, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(ICON_GAP),
@@ -305,27 +307,32 @@ private fun ControlSection(
     val studio = LocalStudioSettings.current
     val sheetStyle = LocalSettingsSheetStyle.current
     val cardShape = if (sheetStyle) SettingsCardShape else GroupShape
-    Text(
-        text = title.uppercase(),
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(
-            start = GROUP_INSET + 4.dp,
-            end = GROUP_INSET,
-            top = if (studio) 14.dp else 26.dp,
-            bottom = if (studio) 6.dp else 8.dp,
-        ),
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = GROUP_INSET)
-            .clip(cardShape)
-            .background(MaterialTheme.colorScheme.surfaceVariant),
+            .semantics { isTraversalGroup = true },
     ) {
-        content()
+        Text(
+            text = title.uppercase(),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(
+                start = 4.dp,
+                top = if (studio) 14.dp else 26.dp,
+                bottom = if (studio) 6.dp else 8.dp,
+            ),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(cardShape)
+                .background(MaterialTheme.colorScheme.surfaceVariant),
+        ) {
+            content()
+        }
     }
 }
 
@@ -352,13 +359,13 @@ private fun ControlSwitchRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .heightIn(min = 52.dp)
             .toggleable(
                 value = checked,
                 enabled = enabled,
                 role = Role.Switch,
                 onValueChange = onCheckedChange,
             )
-            .heightIn(min = 52.dp)
             .padding(horizontal = ROW_INSET, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ICON_GAP),
@@ -413,8 +420,8 @@ private fun ControlNavRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 52.dp)
+            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = ROW_INSET, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ICON_GAP),
