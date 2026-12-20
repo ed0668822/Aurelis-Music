@@ -1537,6 +1537,7 @@ private fun Stage(
                         includeNowPlaying = false,
                         audioPositionMs = currentAudioPosMs,
                         summaryTheme = summaryTheme,
+                        visible = index == current,
                     )
                 }
             }

@@ -230,6 +230,7 @@ internal class ReplayScene(
         audioPositionMs: Long = -1L,
         summaryTheme: ReplaySummaryTheme = ReplayThemeState.selectedSummaryTheme,
         transition: ReplayAuraTransition? = null,
+        visible: Boolean = true,
     ) {
         layerAlpha = 1f
         type.alphaScale = 1f
@@ -278,9 +279,9 @@ internal class ReplayScene(
             ReplayStoryPage.INTRO -> drawIntro(canvas, time, accent)
             ReplayStoryPage.MINUTES -> drawMinutes(canvas, time, accent)
             ReplayStoryPage.ARTISTS -> drawArtists(canvas, time, accent)
-            ReplayStoryPage.SONGS -> drawSongs(canvas, time, accent, beatWave)
-            ReplayStoryPage.ALBUMS -> drawAlbums(canvas, time, motion, accent)
-            ReplayStoryPage.GENRES -> drawGenres(canvas, time)
+            ReplayStoryPage.SONGS -> drawSongs(canvas, time, accent, beatWave, track, audioPositionMs)
+            ReplayStoryPage.ALBUMS -> drawAlbums(canvas, time, motion, visible, accent)
+            ReplayStoryPage.GENRES -> drawGenres(canvas, time, accent)
             ReplayStoryPage.ANNUAL_MOMENTS -> drawEvolution(canvas, time, accent, beatWave)
             ReplayStoryPage.AI_PERSONALITY -> drawAiPersonality(canvas, time, motion, accent, beatWave)
             ReplayStoryPage.DISCOVERIES -> drawDiscoveries(canvas, time, accent)
@@ -958,106 +959,224 @@ internal class ReplayScene(
         text(c, meta, x + 14f, nameY + 20f, 10.5f, if (isHero) accent else withAlpha(pureWhite, 0xC4), true, w - 28f)
     }
 
-    // ── 04 · Top 5 Canciones (Liquid Glass Rows, Strictly Top-Aligned) ──────
+    // ── 04 · Top 5 Songs: Beat-Pulsing #1 Hero + Live Audio Bar + Large Ranks ─
 
-    private fun drawSongs(c: Canvas, time: Long, accent: Int, beatWave: Float) {
+    private fun drawSongs(
+        c: Canvas,
+        time: Long,
+        accent: Int,
+        beatWave: Float,
+        track: ReplayTrack?,
+        audioPositionMs: Long,
+    ) {
         enter(c, time, 0) { layer ->
-            eyebrow(layer, tr(R.string.replay_top_songs_kicker) + " · " + periodUpper, 22f, 84f, accent)
-            titleColored(layer, tr(R.string.replay_top_songs_headline), 22f, 118f, 26f, 2, pureWhite)
+            eyebrow(layer, tr(R.string.replay_top_songs_kicker) + " · " + periodUpper, 22f, 80f, accent)
+            titleColored(layer, tr(R.string.replay_top_songs_headline), 22f, 112f, 24f, 2, pureWhite)
         }
 
         val maxMs = (songs.firstOrNull()?.ms ?: 1L).coerceAtLeast(1L)
-        songs.forEachIndexed { i, row ->
-            enterSlide(c, time, 100 + i * 65) { layer ->
-                val isFirst = i == 0
-                val y = if (isFirst) 154f else 236f + (i - 1) * 68f
-                val cardH = if (isFirst) 74f else 60f
-                val fill = if (isFirst) withAlpha(accent, 0x34) else withAlpha(pureWhite, 0x16)
-                val border = if (isFirst) withAlpha(accent, 0x82) else withAlpha(pureWhite, 0x32)
+        val lead = songs.firstOrNull()
+        if (lead != null) {
+            enterPop(c, time, ReplayMotionMath.STAGGER_MS) { layer ->
+                val y = 148f
+                val cardH = 122f
+                glassRect(
+                    layer,
+                    22f,
+                    y,
+                    338f,
+                    y + cardH,
+                    ReplayDesign.RADIUS_CARD_MD,
+                    withAlpha(accent, 0x2C),
+                    withAlpha(accent, 0x8C),
+                )
 
-                glassRect(layer, 22f, y, 338f, y + cardH, 18f, fill, border)
+                // #1 artwork gently breathes with the real track beat
+                val artSize = 90f
+                val artX = 36f
+                val artY = y + (cardH - artSize) / 2f
+                val beatScale = 1f + beatWave * 0.045f
+                val artSaved = layer.save()
+                if (beatScale != 1f) {
+                    layer.scale(beatScale, beatScale, artX + artSize / 2f, artY + artSize / 2f)
+                }
+                cover(layer, lead.artworkUrl, lead.title, artX, artY, artSize)
+                reusableCoverBorderPaint.color = faded(withAlpha(pureWhite, 0x66))
+                reusableRect.set(artX, artY, artX + artSize, artY + artSize)
+                layer.drawRoundRect(reusableRect, artSize * 0.12f, artSize * 0.12f, reusableCoverBorderPaint)
+                layer.restoreToCount(artSaved)
 
-                val rankStr = "#${i + 1}"
-                text(layer, rankStr, 32f, y + cardH * 0.56f, if (isFirst) 14f else 12.5f, if (isFirst) pureWhite else accent, true, 26f)
+                // Editorial #1 badge + title + artist/plays
+                val textX = artX + artSize + 14f
+                val maxTextW = 324f - textX
+                rect(layer, textX, y + 16f, textX + 34f, y + 34f, 9f, accent)
+                val badgeP = type.label(9.5f, obsidian, 0.06f).apply { textAlign = Paint.Align.CENTER }
+                layer.drawText("#1", textX + 17f, y + 28.5f, badgeP)
 
-                val artSize = if (isFirst) 48f else 42f
+                val playsText = context.replayCount(lead.plays, R.plurals.replay_play_count)
+                text(layer, playsText, textX + 42f, y + 28.5f, 10f, withAlpha(pureWhite, 0xCC), true, maxTextW - 42f)
+
+                text(layer, lead.title, textX, y + 58f, 16.5f, pureWhite, true, maxTextW)
+                lead.subtitle?.let { artistName ->
+                    text(layer, artistName, textX, y + 77f, 11.5f, withAlpha(pureWhite, 0xC4), false, maxTextW)
+                }
+
+                // Real-audio-synced playback bar (driven by audioPositionMs when playing)
+                val barY = y + cardH - 22f
+                val barW = 324f - textX
+                rect(layer, textX, barY, 324f, barY + 5f, 2.5f, withAlpha(pureWhite, 0x26))
+                val audioFrac = if (audioPositionMs >= 0L) {
+                    val startOffset = track?.startMs?.coerceAtLeast(0L) ?: 0L
+                    val previewElapsed = if (audioPositionMs >= startOffset) {
+                        audioPositionMs - startOffset
+                    } else {
+                        audioPositionMs
+                    }
+                    (previewElapsed.toFloat() / REPLAY_PREVIEW_WINDOW_MS.toFloat()).coerceIn(0.06f, 1f)
+                } else {
+                    easeOutCubic(time, 220, 740).coerceIn(0.08f, 1f)
+                }
+                val fillW = barW * audioFrac
+                rect(layer, textX, barY, textX + fillW, barY + 5f, 2.5f, pureWhite)
+                if (fillW > 4f) {
+                    reusableDotPaint.color = faded(pureWhite)
+                    layer.drawCircle(textX + fillW, barY + 2.5f, 3.8f + 1.4f * beatWave, reusableDotPaint)
+                }
+            }
+        }
+
+        // #2..#5 rows with large tabular rank numerals
+        songs.drop(1).take(4).forEachIndexed { idx, row ->
+            val rank = idx + 2
+            enterSlide(c, time, 160 + idx * ReplayMotionMath.STAGGER_MS) { layer ->
+                val y = 282f + idx * 67f
+                val cardH = 59f
+                glassRect(layer, 22f, y, 338f, y + cardH, 18f, withAlpha(pureWhite, 0x15), withAlpha(pureWhite, 0x2E))
+
+                val rankPaint = type.heading(22f, accent).apply {
+                    textAlign = Paint.Align.CENTER
+                    fontFeatureSettings = "tnum"
+                }
+                layer.drawText(rank.toString(), 40f, y + 37f, rankPaint)
+
+                val artSize = 42f
                 cover(layer, row.artworkUrl, row.title, 60f, y + (cardH - artSize) / 2f, artSize)
 
-                val textX = 60f + artSize + 10f
-                val maxTextW = 326f - textX
-                text(layer, row.title, textX, y + if (isFirst) 25f else 22f, if (isFirst) 13.5f else 12.5f, pureWhite, true, maxTextW)
+                val textX = 112f
+                val maxTextW = 324f - textX
+                text(layer, row.title, textX, y + 23f, 12.5f, pureWhite, true, maxTextW)
                 val meta = listOfNotNull(
                     row.subtitle,
                     context.replayCount(row.plays, R.plurals.replay_play_count),
                 ).joinToString(" · ")
-                text(layer, meta, textX, y + if (isFirst) 42f else 38f, 10f, withAlpha(pureWhite, 0xB8), false, maxTextW)
+                text(layer, meta, textX, y + 39f, 9.8f, withAlpha(pureWhite, 0xB8), false, maxTextW)
 
-                // Smooth Liquid Glass progress bar
-                val barY = y + cardH - 13f
-                rect(layer, textX, barY, 326f, barY + 4f, 2f, withAlpha(pureWhite, 0x22))
-                val fraction = (row.ms.toDouble() / maxMs.toDouble()).toFloat().coerceIn(0.12f, 1f)
-                val fillW = (326f - textX) * fraction * easeOutCubic(time, 220 + i * 70, 740)
-                rect(layer, textX, barY, textX + fillW, barY + 4f, 2f, if (isFirst) pureWhite else accent)
-                if (fillW > 5f && isFirst) {
-                    layer.drawCircle(
-                        textX + fillW,
-                        barY + 2f,
-                        3.2f + 1.5f * beatWave,
-                        Paint(Paint.ANTI_ALIAS_FLAG).apply { color = faded(pureWhite) },
-                    )
-                }
+                val barY = y + cardH - 11f
+                rect(layer, textX, barY, 324f, barY + 3.5f, 2f, withAlpha(pureWhite, 0x20))
+                val fraction = (row.ms.toDouble() / maxMs.toDouble()).toFloat().coerceIn(0.14f, 1f)
+                val fillW = (324f - textX) * fraction * easeOutCubic(time, 240 + idx * 70, 680)
+                rect(layer, textX, barY, textX + fillW, barY + 3.5f, 2f, accent)
             }
         }
     }
 
-    // ── 05 · Álbumes Favoritos (Obsidian Liquid Glass + Spinning Vinyl) ─────
+    // ── 05 · Albums: Spotify Vinyl Crate (Stacked Sleeves + Sliding Disc) ───
 
-    private fun drawAlbums(c: Canvas, time: Long, motion: Boolean, accent: Int) {
+    private fun drawAlbums(c: Canvas, time: Long, motion: Boolean, visible: Boolean, accent: Int) {
         enterPop(c, time, 0) { layer ->
             val kicker = tr(R.string.replay_album_number_one).uppercase()
-            val w = (type.label(9.5f, pureWhite, 0.10f).measureText(kicker) + 26f).coerceIn(104f, 240f)
-            glassRect(layer, 22f, 72f, 22f + w, 96f, 12f, withAlpha(accent, 0x34), withAlpha(accent, 0x82))
-            text(layer, kicker, 35f, 87.5f, 9.5f, pureWhite, true, w - 26f)
+            val kp = type.label(9.5f, pureWhite, 0.12f)
+            val w = (kp.measureText(kicker) + 26f).coerceIn(104f, 240f)
+            glassRect(layer, 22f, 68f, 22f + w, 92f, ReplayDesign.RADIUS_PILL, withAlpha(accent, 0x34), withAlpha(accent, 0x84))
+            text(layer, kicker, 35f, 83.5f, 9.5f, pureWhite, true, w - 26f)
         }
 
         val lead = albums.firstOrNull() ?: return
-        enter(c, time, 75) { layer ->
-            titleColored(layer, lead.title, 22f, 128f, 27f, 2, pureWhite, maxWidth = 316f)
+        enter(c, time, ReplayMotionMath.STAGGER_MS) { layer ->
+            titleColored(layer, lead.title, 22f, 122f, 25f, 2, pureWhite, maxWidth = 316f)
             lead.subtitle?.let { sub ->
-                text(layer, sub, 22f, 174f, 13f, withAlpha(pureWhite, 0xB8), true, 316f)
+                text(layer, sub, 22f, 166f, 12.5f, withAlpha(pureWhite, 0xC0), true, 316f)
             }
         }
 
-        // Translucent dark vinyl disc peeking behind the #1 album sleeve
-        val vinylReveal = easeOutCubic(time, 110, 540)
-        withLayerAlpha(vinylReveal) {
-            val vinylCx = 216f
-            val vinylCy = 278f
-            val vinylR = 76f
-            c.save()
-            val spin = if (motion) (time / 24f) % 360f else 30f
-            c.rotate(spin, vinylCx, vinylCy)
-            val vp = Paint(Paint.ANTI_ALIAS_FLAG)
-            vp.color = faded(0xE810121C.toInt())
-            c.drawCircle(vinylCx, vinylCy, vinylR, vp)
-            vp.style = Paint.Style.STROKE
-            vp.strokeWidth = 1.2f
-            vp.color = faded(withAlpha(pureWhite, 0x28))
-            c.drawCircle(vinylCx, vinylCy, vinylR * 0.78f, vp)
-            c.drawCircle(vinylCx, vinylCy, vinylR * 0.58f, vp)
-            vp.style = Paint.Style.FILL
-            vp.color = faded(accent)
-            c.drawCircle(vinylCx, vinylCy, 24f, vp)
-            vp.color = faded(obsidian)
-            c.drawCircle(vinylCx, vinylCy, 6f, vp)
-            c.restore()
+        // Stacked vinyl sleeves in gentle receding perspective (#4 -> #3 -> #2 behind #1)
+        val crateReveal = easeOutCubic(time, 80, ReplayMotionMath.EMPHASIS_MS)
+        val stackedSleeves = albums.drop(1).take(3)
+        for (stackIdx in stackedSleeves.lastIndex downTo 0) {
+            val sleeve = stackedSleeves[stackIdx]
+            val depth = stackIdx + 1 // 1 = directly behind #1, 3 = furthest back
+            val sleeveSize = 166f - depth * 12f
+            val sleeveX = 48f + depth * 12f
+            val sleeveY = 204f - depth * 13f * crateReveal
+            val dimAlpha = (1f - depth * 0.22f) * crateReveal
+            withLayerAlpha(dimAlpha) {
+                reusableRect.set(sleeveX, sleeveY + 3f, sleeveX + sleeveSize, sleeveY + sleeveSize + 4f)
+                reusableShadowPaint.color = faded(withAlpha(obsidian, 0x7A))
+                c.drawRoundRect(reusableRect, 14f, 14f, reusableShadowPaint)
+                cover(c, sleeve.artworkUrl, sleeve.title, sleeveX, sleeveY, sleeveSize)
+                reusableCoverBorderPaint.color = faded(withAlpha(pureWhite, 0x36))
+                reusableRect.set(sleeveX, sleeveY, sleeveX + sleeveSize, sleeveY + sleeveSize)
+                c.drawRoundRect(reusableRect, 14f, 14f, reusableCoverBorderPaint)
+            }
         }
 
-        animatedPosterCover(c, lead.artworkUrl, lead.title, 46f, 190f, 176f, 0f, time, 110)
+        // Vinyl disc glides out to the right as #1 sleeve settles; spins slowly ONLY when motion && visible
+        val vinylReveal = easeOutCubic(time, 140, 640)
+        withLayerAlpha(vinylReveal) {
+            val vinylCx = 164f + vinylReveal * 78f
+            val vinylCy = 290f
+            val vinylR = 76f
+            val saved = c.save()
+            val spin = if (motion && visible) (time / 38f) % 360f else 28f
+            c.rotate(spin, vinylCx, vinylCy)
 
-        // Dual Liquid Glass bottom cards
-        enter(c, time, 240) { layer ->
-            glassRect(layer, 22f, 420f, 174f, 514f, 20f, withAlpha(pureWhite, 0x1C), withAlpha(accent, 0x58))
+            reusableVinylPaint.style = Paint.Style.FILL
+            reusableVinylPaint.color = faded(0xF010121C.toInt())
+            c.drawCircle(vinylCx, vinylCy, vinylR, reusableVinylPaint)
+
+            // Grooves
+            reusableVinylPaint.style = Paint.Style.STROKE
+            reusableVinylPaint.strokeWidth = 1.1f
+            reusableVinylPaint.color = faded(withAlpha(pureWhite, 0x24))
+            c.drawCircle(vinylCx, vinylCy, vinylR * 0.86f, reusableVinylPaint)
+            c.drawCircle(vinylCx, vinylCy, vinylR * 0.72f, reusableVinylPaint)
+            c.drawCircle(vinylCx, vinylCy, vinylR * 0.58f, reusableVinylPaint)
+            // Subtle specular groove highlight arc so rotation reads cleanly
+            reusableVinylPaint.color = faded(withAlpha(pureWhite, 0x42))
+            reusableVinylPaint.strokeWidth = 1.8f
+            reusableOval.set(vinylCx - vinylR * 0.78f, vinylCy - vinylR * 0.78f, vinylCx + vinylR * 0.78f, vinylCy + vinylR * 0.78f)
+            c.drawArc(reusableOval, -38f, 52f, false, reusableVinylPaint)
+            c.drawArc(reusableOval, 142f, 52f, false, reusableVinylPaint)
+
+            // Center label & spindle hole
+            reusableVinylPaint.style = Paint.Style.FILL
+            reusableVinylPaint.color = faded(accent)
+            c.drawCircle(vinylCx, vinylCy, 24f, reusableVinylPaint)
+            reusableVinylPaint.color = faded(withAlpha(pureWhite, 0x44))
+            c.drawCircle(vinylCx, vinylCy, 14f, reusableVinylPaint)
+            reusableVinylPaint.color = faded(obsidian)
+            c.drawCircle(vinylCx, vinylCy, 5.5f, reusableVinylPaint)
+            c.restoreToCount(saved)
+        }
+
+        // #1 front sleeve slides subtly left to frame the emerging record
+        val sleeveSlideX = 48f - vinylReveal * 12f
+        animatedPosterCover(
+            c = c,
+            url = lead.artworkUrl,
+            fallback = lead.title,
+            x = sleeveSlideX,
+            y = 204f,
+            size = 172f,
+            rotation = 0f,
+            time = time,
+            delay = 110,
+            borderColor = withAlpha(accent, 0x8A),
+        )
+
+        // Dual Liquid Glass stat cards
+        enter(c, time, 260) { layer ->
+            glassRect(layer, 22f, 404f, 174f, 490f, ReplayDesign.RADIUS_CARD_SM, withAlpha(pureWhite, 0x1C), withAlpha(accent, 0x5C))
             val albumDuration = if (lead.ms >= 60L * 60_000L) {
                 formatListening(context, lead.ms)
             } else {
@@ -1068,25 +1187,31 @@ internal class ReplayScene(
             } else {
                 tr(R.string.minutes_listened).uppercase()
             }
-            text(layer, albumDuration, 36f, 464f, 23f, accent, true, 124f)
-            wrapped(layer, albumCaption, 36f, 486f, 9f, withAlpha(pureWhite, 0xB8), true, 124f, 2)
+            text(layer, albumDuration, 36f, 444f, 22f, accent, true, 124f)
+            wrapped(layer, albumCaption, 36f, 464f, 8.8f, withAlpha(pureWhite, 0xB8), true, 124f, 2)
         }
-        enter(c, time, 310) { layer ->
-            glassRect(layer, 186f, 420f, 338f, 514f, 20f, withAlpha(pureWhite, 0x16), withAlpha(pureWhite, 0x36))
-            text(layer, grouped(summary.distinctAlbums.toLong()), 200f, 464f, 25f, pureWhite, true, 124f)
-            wrapped(layer, tr(R.string.different_albums).uppercase(), 200f, 486f, 9f, withAlpha(pureWhite, 0xB8), true, 124f, 2)
+        enter(c, time, 340) { layer ->
+            glassRect(layer, 186f, 404f, 338f, 490f, ReplayDesign.RADIUS_CARD_SM, withAlpha(pureWhite, 0x16), withAlpha(pureWhite, 0x34))
+            text(layer, grouped(summary.distinctAlbums.toLong()), 200f, 444f, 23f, pureWhite, true, 124f)
+            wrapped(layer, tr(R.string.different_albums).uppercase(), 200f, 464f, 8.8f, withAlpha(pureWhite, 0xB8), true, 124f, 2)
+        }
+
+        // Secondary albums shelf preview (#2, #3)
+        if (stackedSleeves.isNotEmpty()) {
+            enter(c, time, 400) { layer ->
+                val summaryLine = stackedSleeves.take(2)
+                    .mapIndexed { idx, row -> "#${idx + 2} ${row.title}" }
+                    .joinToString("  ·  ")
+                glassRect(layer, 22f, 502f, 338f, 544f, 16f, withAlpha(pureWhite, 0x14), withAlpha(pureWhite, 0x2C))
+                text(layer, summaryLine, 36f, 527f, 11f, withAlpha(pureWhite, 0xD4), true, 288f)
+            }
         }
     }
 
-    // ── 06 · Géneros Predominantes (Liquid Glass Pill Bars) ─────────────────
+    // ── 06 · Genres: Proportional Sonic Shapes + Animated Percentages ───────
 
-    private fun drawGenres(c: Canvas, time: Long) {
-        enter(c, time, 0) { layer ->
-            eyebrow(layer, tr(R.string.replay_genres_kicker), 22f, 88f, lilacGlass)
-            titleColored(layer, tr(R.string.replay_genres_headline), 22f, 124f, 28f, 2, pureWhite)
-        }
-
-        val shareList = insights.topGenresWithShare.ifEmpty {
+    private val genreShares: List<Pair<String, Int>> by lazy {
+        insights.topGenresWithShare.ifEmpty {
             val topGenres = genres.take(4).filter { it.ms > 0L }
             val totalGenreMs = topGenres.sumOf { it.ms }
             if (totalGenreMs > 0L) {
@@ -1098,34 +1223,108 @@ internal class ReplayScene(
                 emptyList()
             }
         }
-        val barColors = listOf(cyanGlass, roseGlass, lilacGlass, emeraldGlass)
+    }
 
-        shareList.take(4).forEachIndexed { i, (genreName, pct) ->
-            enterSlide(c, time, 110 + i * 80) { layer ->
-                val y = 204f + i * 70f
-                val animP = easeOutCubic(time, 160 + i * 80, 860)
-                val animatedPct = scaled(pct, animP)
+    private fun drawGenres(c: Canvas, time: Long, accent: Int) {
+        enter(c, time, 0) { layer ->
+            eyebrow(layer, tr(R.string.replay_genres_kicker) + " · " + periodUpper, 22f, 82f, accent)
+            titleColored(layer, tr(R.string.replay_genres_headline), 22f, 114f, 26f, 2, pureWhite)
+        }
 
-                text(layer, "${i + 1}. $genreName", 22f, y + 16f, 13.5f, pureWhite, true, 246f)
-                val pctPaint = type.heading(15f, withAlpha(pureWhite, 0xDC)).apply { textAlign = Paint.Align.RIGHT }
-                layer.drawText("$animatedPct%", 338f, y + 16f, pctPaint)
+        val shareList = genreShares.take(4)
+        val palette = chapterPalette(ReplayStoryPage.GENRES)
+        val shapeColors = intArrayOf(accent, palette.vibrant, roseGlass, emeraldGlass)
 
-                glassRect(layer, 22f, y + 26f, 338f, y + 46f, 10f, withAlpha(pureWhite, 0x16), withAlpha(pureWhite, 0x28))
-                val fillFrac = (pct / 100f * 1.90f).coerceIn(0.22f, 1f) * animP
-                val fillRight = 24f + (312f * fillFrac).coerceAtLeast(18f)
-                rect(layer, 24f, y + 28f, fillRight, y + 44f, 8f, barColors[i % barColors.size])
+        // Proportional sonic cluster (top half): #1 large dominant shape + proportional satellites
+        if (shareList.isNotEmpty()) {
+            val maxPct = shareList.maxOf { it.second }.coerceAtLeast(1)
+            val centers = arrayOf(
+                floatArrayOf(114f, 228f, 64f),
+                floatArrayOf(254f, 198f, 44f),
+                floatArrayOf(270f, 280f, 36f),
+                floatArrayOf(196f, 294f, 30f),
+            )
+            for (i in shareList.indices) {
+                val (genreName, pct) = shareList[i]
+                val cfg = centers[i]
+                val animP = ReplayMotionMath.counterProgress(
+                    elapsedMs = time,
+                    delayMs = ReplayMotionMath.GENRES_COUNTER_DELAY_MS + i * 60,
+                    durationMs = ReplayMotionMath.GENRES_COUNTER_DURATION_MS,
+                )
+                val shownPct = ReplayMotionMath.counterValue(
+                    target = pct.toLong(),
+                    elapsedMs = time,
+                    delayMs = ReplayMotionMath.GENRES_COUNTER_DELAY_MS + i * 60,
+                    durationMs = ReplayMotionMath.GENRES_COUNTER_DURATION_MS,
+                )
+                if (animP > 0.01f) {
+                    val ratio = (pct.toFloat() / maxPct.toFloat()).coerceIn(0.45f, 1f)
+                    val radius = (cfg[2] * (0.72f + 0.28f * ratio)) * (0.40f + 0.60f * animP)
+                    val col = shapeColors[i % shapeColors.size]
+                    withLayerAlpha(animP) {
+                        reusableFillPaint.color = faded(withAlpha(col, if (i == 0) 0x52 else 0x3C))
+                        c.drawCircle(cfg[0], cfg[1], radius, reusableFillPaint)
+                        reusableStrokePaint.color = faded(withAlpha(col, 0xCC))
+                        c.drawCircle(cfg[0], cfg[1], radius, reusableStrokePaint)
+
+                        val pctP = type.heading(if (i == 0) 24f else 15f, pureWhite).apply {
+                            textAlign = Paint.Align.CENTER
+                            fontFeatureSettings = "tnum"
+                        }
+                        c.drawText("$shownPct%", cfg[0], cfg[1] + (if (i == 0) 2f else 5f), pctP)
+                        if (i == 0) {
+                            val nameP = type.label(9f, withAlpha(pureWhite, 0xE6), 0.08f).apply {
+                                textAlign = Paint.Align.CENTER
+                            }
+                            c.drawText(ellipsised(genreName.uppercase(), nameP, radius * 1.65f), cfg[0], cfg[1] + 20f, nameP)
+                        }
+                    }
+                }
             }
         }
 
-        enter(c, time, 420) { layer ->
+        // Proportional horizontal breakdown rows (synced with counter haptics)
+        shareList.forEachIndexed { i, (genreName, pct) ->
+            val delay = ReplayMotionMath.GENRES_COUNTER_DELAY_MS + i * ReplayMotionMath.STAGGER_MS
+            enterSlide(c, time, delay) { layer ->
+                val y = 342f + i * 38f
+                val animP = ReplayMotionMath.counterProgress(
+                    elapsedMs = time,
+                    delayMs = ReplayMotionMath.GENRES_COUNTER_DELAY_MS,
+                    durationMs = ReplayMotionMath.GENRES_COUNTER_DURATION_MS,
+                )
+                val animatedPct = ReplayMotionMath.counterValue(
+                    target = pct.toLong(),
+                    elapsedMs = time,
+                    delayMs = ReplayMotionMath.GENRES_COUNTER_DELAY_MS,
+                    durationMs = ReplayMotionMath.GENRES_COUNTER_DURATION_MS,
+                )
+                val col = shapeColors[i % shapeColors.size]
+
+                text(layer, "${i + 1}. $genreName", 22f, y + 13f, 12f, pureWhite, true, 248f)
+                val pctPaint = type.heading(13f, withAlpha(pureWhite, 0xE2)).apply {
+                    textAlign = Paint.Align.RIGHT
+                    fontFeatureSettings = "tnum"
+                }
+                layer.drawText("$animatedPct%", 338f, y + 13f, pctPaint)
+
+                rect(layer, 22f, y + 20f, 338f, y + 30f, 5f, withAlpha(pureWhite, 0x1A))
+                val fillFrac = (pct / 100f * 1.85f).coerceIn(0.18f, 1f) * animP
+                val fillRight = 22f + (316f * fillFrac).coerceAtLeast(16f)
+                rect(layer, 22f, y + 20f, fillRight, y + 30f, 5f, col)
+            }
+        }
+
+        enter(c, time, 440) { layer ->
             val topArtistName = artists.firstOrNull()?.title
             val caption = if (!topArtistName.isNullOrBlank()) {
                 context.getString(R.string.replay_genre_driven_by, topArtistName)
             } else {
                 tr(R.string.replay2_genres_count) + ": " + grouped(summary.genres.size.toLong())
             }
-            glassRect(layer, 22f, 496f, 338f, 542f, 16f, withAlpha(pureWhite, 0x18), withAlpha(pureWhite, 0x32))
-            text(layer, caption, 36f, 523f, 12f, pureWhite, true, 288f)
+            glassRect(layer, 22f, 500f, 338f, 544f, 16f, withAlpha(pureWhite, 0x18), withAlpha(pureWhite, 0x32))
+            text(layer, caption, 36f, 526f, 12f, pureWhite, true, 288f)
         }
     }
 
