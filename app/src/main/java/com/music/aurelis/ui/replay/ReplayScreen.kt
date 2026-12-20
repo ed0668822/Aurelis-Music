@@ -58,6 +58,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -87,14 +88,34 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlin.math.absoluteValue
 
-private val ObsidianBase = Color(0xFF000000)
-private val CrimsonGlass = Color(0xFFFA2D48)
+private val ObsidianBase = Color(ReplayDesign.OBSIDIAN)
+private val CrimsonGlass = Color(ReplayDesign.CRIMSON_GLASS)
 private val SoftCrimsonGlass = Color(0xFFFF647A)
-private val DeepCrimsonAurora = Color(0xFF7A1026)
-private val BurgundyAurora = Color(0xFF450816)
-private val GoldGlass = Color(0xFFFBBF24)
-private val AmberDeep = Color(0xFFD97706)
-private val EmeraldGlass = Color(0xFF30D158)
+private val GoldGlass = Color(ReplayDesign.GOLD_GLASS)
+private val AmberDeep = Color(ReplayDesign.AMBER_DEEP)
+private val EmeraldGlass = Color(ReplayDesign.EMERALD_GLASS)
+
+/**
+ * Ensures an artwork-extracted Compose color achieves crisp legibility against [ObsidianBase]
+ * so the Replay Hub shares the exact same vibrant accent language as the stories.
+ */
+private fun Color.tunedForReplayHub(fallback: Color): Color {
+    val argb = (
+        (0xFF shl 24) or
+            ((red * 255f).toInt().coerceIn(0, 255) shl 16) or
+            ((green * 255f).toInt().coerceIn(0, 255) shl 8) or
+            (blue * 255f).toInt().coerceIn(0, 255)
+        )
+    if (ReplayMotionMath.contrastRatio(argb, ReplayDesign.OBSIDIAN) >= 4.5) return this
+    val boosted = androidx.compose.ui.graphics.lerp(this, Color.White, 0.38f)
+    val boostedArgb = (
+        (0xFF shl 24) or
+            ((boosted.red * 255f).toInt().coerceIn(0, 255) shl 16) or
+            ((boosted.green * 255f).toInt().coerceIn(0, 255) shl 8) or
+            (boosted.blue * 255f).toInt().coerceIn(0, 255)
+        )
+    return if (ReplayMotionMath.contrastRatio(boostedArgb, ReplayDesign.OBSIDIAN) >= 4.5) boosted else fallback
+}
 
 private enum class ReplayChartTab { SONGS, ARTISTS, ALBUMS }
 
@@ -108,9 +129,9 @@ private data class ReplayMilestoneUi(
 )
 
 /**
- * Aurelis Replay Hub — Liquid Glass Apple Music Replay inspired experience
- * with 3 distinct period designs (Monthly, Yearly, All-Time) and a living
- * music-reactive Liquid Glass backdrop.
+ * Aurelis Replay Hub — Apple Music Replay + Spotify Wrapped fused overview
+ * with Month / Year / All-Time selector, artwork-derived aura palette aligned
+ * with the live stories, tabbed favorites, milestones, and audio profile bento.
  */
 @Composable
 fun ReplayScreen(
@@ -131,6 +152,8 @@ fun ReplayScreen(
     val context = LocalContext.current
     val summary = state.summary
     val leadArtwork = summary?.songs?.firstOrNull()?.song?.thumbnailUrl
+        ?: summary?.artists?.firstOrNull()?.artworkUrl
+        ?: summary?.albums?.firstOrNull()?.artworkUrl
     val secondArtwork = summary?.songs?.getOrNull(1)?.song?.thumbnailUrl
         ?: summary?.albums?.firstOrNull()?.artworkUrl
     var activeArtworkUrl by remember(state.period, leadArtwork) { mutableStateOf(leadArtwork) }
@@ -150,31 +173,59 @@ fun ReplayScreen(
         if (summary != null) landed = true
     }
 
-    val periodAccent = when (state.period) {
-        ReplayPeriod.THIS_MONTH -> CrimsonGlass
+    val fallbackPeriodAccent = when (state.period) {
+        ReplayPeriod.THIS_MONTH -> Color(ReplayDesign.CYAN_GLASS)
         ReplayPeriod.ALL_TIME -> GoldGlass
         else -> CrimsonGlass
     }
+    val rawArtworkAccent = remember(palette, state.period, leadArtwork) {
+        if (leadArtwork == null || palette.colors.isEmpty()) {
+            fallbackPeriodAccent
+        } else if (state.period == ReplayPeriod.ALL_TIME) {
+            androidx.compose.ui.graphics.lerp(palette.colors.first().tunedForReplayHub(GoldGlass), GoldGlass, 0.55f)
+        } else {
+            palette.colors.first().tunedForReplayHub(fallbackPeriodAccent)
+        }
+    }
+    val rawSecondaryAccent = remember(palette, fallbackPeriodAccent, leadArtwork) {
+        if (leadArtwork == null || palette.colors.size < 2) {
+            fallbackPeriodAccent
+        } else {
+            palette.colors[1].tunedForReplayHub(fallbackPeriodAccent)
+        }
+    }
+    val periodAccent by animateColorAsState(
+        targetValue = rawArtworkAccent,
+        animationSpec = tween(ReplayMotionMath.STANDARD_MS),
+        label = "replayHubAccent",
+    )
+    val secondaryAccent by animateColorAsState(
+        targetValue = rawSecondaryAccent,
+        animationSpec = tween(ReplayMotionMath.STANDARD_MS),
+        label = "replayHubSecondaryAccent",
+    )
+
+    val animatorsEnabled = remember { android.animation.ValueAnimator.areAnimatorsEnabled() }
 
     Box(
         modifier
             .fillMaxSize()
             .background(ObsidianBase),
     ) {
-        // Living music-reactive Liquid Glass moving backdrop
+        // Living artwork-derived aura backdrop aligned with the Replay stories
         MeshGradientBackground(
             palette = palette,
             trackKey = activeArtworkUrl ?: leadArtwork,
-            animated = true,
+            animated = animatorsEnabled,
         )
         Box(
             Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0.0f to Color.Black.copy(alpha = 0.34f),
-                        0.42f to ObsidianBase.copy(alpha = 0.84f),
-                        0.72f to ObsidianBase,
+                        0.0f to ObsidianBase.copy(alpha = 0.28f),
+                        0.44f to ObsidianBase.copy(alpha = 0.82f),
+                        0.74f to ObsidianBase,
                         1.0f to ObsidianBase,
                     ),
                 )
@@ -182,12 +233,12 @@ fun ReplayScreen(
                     drawRect(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                DeepCrimsonAurora.copy(alpha = 0.56f),
-                                BurgundyAurora.copy(alpha = 0.30f),
+                                periodAccent.copy(alpha = 0.34f),
+                                secondaryAccent.copy(alpha = 0.16f),
                                 Color.Transparent,
                             ),
                             center = Offset(size.width * 0.5f, size.height * 0.06f),
-                            radius = size.width * 0.95f,
+                            radius = size.width * 0.98f,
                         ),
                     )
                 },
@@ -216,7 +267,7 @@ fun ReplayScreen(
                             .padding(vertical = 72.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        CircularProgressIndicator(color = Color.White.copy(alpha = 0.7f))
+                        CircularProgressIndicator(color = periodAccent)
                     }
                 }
 
@@ -229,7 +280,7 @@ fun ReplayScreen(
                     val annual = summary.periodHighlights(periodLabel = periodHeader)
                     val durationEquivalent = formatDurationEquivalent(context, summary.totalMs)
 
-                    // 1. Dynamic Hero Card — 3 completely distinct designs per period
+                    // 1. Dynamic Hero Card — 3 distinct period designs harmonized with lead artwork aura
                     item("period-hero") {
                         PeriodHeroCard(
                             period = state.period,
@@ -240,6 +291,9 @@ fun ReplayScreen(
                             memberSince = state.memberSince,
                             leadArtworkUrl = leadArtwork,
                             secondArtworkUrl = secondArtwork,
+                            periodAccent = periodAccent,
+                            secondaryAccent = secondaryAccent,
+                            motionEnabled = animatorsEnabled,
                             onOpenStory = { onOpenStory(ReplayStoryPage.INTRO) },
                             onShare = onShare,
                         )
@@ -534,20 +588,29 @@ private fun PeriodHeroCard(
     memberSince: String?,
     leadArtworkUrl: String?,
     secondArtworkUrl: String?,
+    periodAccent: Color,
+    secondaryAccent: Color,
+    motionEnabled: Boolean,
     onOpenStory: () -> Unit,
     onShare: () -> Unit,
 ) {
     val haptics = rememberHaptics()
-    val reveal = remember(period, headerLabel, annual.minutes) { Animatable(0f) }
-    LaunchedEffect(period, headerLabel, annual.minutes) {
-        reveal.snapTo(0f)
-        reveal.animateTo(1f, tween(640, easing = FastOutSlowInEasing))
+    val reveal = remember(period, headerLabel, annual.minutes, motionEnabled) {
+        Animatable(if (motionEnabled) 0f else 1f)
+    }
+    LaunchedEffect(period, headerLabel, annual.minutes, motionEnabled) {
+        if (!motionEnabled) {
+            reveal.snapTo(1f)
+        } else {
+            reveal.snapTo(0f)
+            reveal.animateTo(1f, tween(ReplayMotionMath.EMPHASIS_MS, easing = FastOutSlowInEasing))
+        }
     }
 
     val ctaInteraction = remember { MutableInteractionSource() }
     val ctaPressed by ctaInteraction.collectIsPressedAsState()
     val ctaScale by animateFloatAsState(
-        targetValue = if (ctaPressed) 0.96f else 1f,
+        targetValue = if (ctaPressed && motionEnabled) 0.96f else 1f,
         animationSpec = spring(
             dampingRatio = Spring.DampingRatioNoBouncy,
             stiffness = Spring.StiffnessMedium,
@@ -562,7 +625,7 @@ private fun PeriodHeroCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = PAGE_GUTTER + 4.dp)
-            .graphicsLayer { alpha = 0.25f + 0.75f * reveal.value }
+            .graphicsLayer { alpha = if (motionEnabled) 0.25f + 0.75f * reveal.value else 1f }
             .clickable {
                 haptics.play(Haptic.ChapterDrop)
                 onOpenStory()
@@ -570,15 +633,15 @@ private fun PeriodHeroCard(
     ) {
         when (period) {
             ReplayPeriod.THIS_MONTH -> {
-                // MENSUAL: Editorial Liquid Glass Capsule + 4-block activity sparkline
+                // MENSUAL: Editorial Liquid Glass Capsule harmonized with lead artwork aura
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .liquidGlassSurface(
                             shape = heroShape,
                             strong = true,
-                            tintStart = DeepCrimsonAurora.copy(alpha = 0.52f),
-                            tintEnd = Color(0xFF141014).copy(alpha = 0.78f),
+                            tintStart = periodAccent.copy(alpha = 0.28f),
+                            tintEnd = ObsidianBase.copy(alpha = 0.82f),
                         )
                         .padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -594,10 +657,10 @@ private fun PeriodHeroCard(
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.W800,
                                 letterSpacing = 1.2.sp,
-                                color = SoftCrimsonGlass,
+                                color = periodAccent,
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .background(CrimsonGlass.copy(alpha = 0.22f))
+                                    .background(periodAccent.copy(alpha = 0.18f))
                                     .padding(horizontal = 10.dp, vertical = 3.dp),
                             )
                             Spacer(Modifier.height(10.dp))
@@ -625,7 +688,7 @@ private fun PeriodHeroCard(
                                 text = durationEquivalent
                                     ?: stringResource(R.string.replay_annual_unique_songs, annual.uniqueSongs),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.72f),
+                                color = Color.White.copy(alpha = 0.76f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -644,13 +707,13 @@ private fun PeriodHeroCard(
                     }
 
                     // 4-block Liquid Glass listening pulse bars
-                    MonthlyPulseBars(summary = summary, reveal = reveal.value)
+                    MonthlyPulseBars(summary = summary, reveal = reveal.value, accent = periodAccent)
 
                     HeroActionButtons(
                         primaryText = stringResource(R.string.rewind_open_story),
-                        primaryBg = CrimsonGlass,
+                        primaryBg = periodAccent,
                         primaryBorder = Color.Transparent,
-                        primaryTextColor = Color.White,
+                        primaryTextColor = ObsidianBase,
                         ctaScale = ctaScale,
                         ctaInteraction = ctaInteraction,
                         onOpenStory = onOpenStory,
@@ -668,7 +731,7 @@ private fun PeriodHeroCard(
                             shape = heroShape,
                             strong = true,
                             tintStart = AmberDeep.copy(alpha = 0.24f),
-                            tintEnd = Color(0xFF10121E).copy(alpha = 0.80f),
+                            tintEnd = Color(0xFF10121E).copy(alpha = 0.82f),
                             borderTop = GoldGlass.copy(alpha = 0.48f),
                             borderBottom = Color.White.copy(alpha = 0.08f),
                         )
@@ -762,7 +825,7 @@ private fun PeriodHeroCard(
 
                     HeroActionButtons(
                         primaryText = stringResource(R.string.rewind_open_story),
-                        primaryBg = AmberDeep.copy(alpha = 0.30f),
+                        primaryBg = AmberDeep.copy(alpha = 0.34f),
                         primaryBorder = GoldGlass.copy(alpha = 0.50f),
                         primaryTextColor = Color(0xFFFEF3C7),
                         ctaScale = ctaScale,
@@ -774,15 +837,15 @@ private fun PeriodHeroCard(
             }
 
             else -> {
-                // ANUAL: Apple Music Replay Magazine Showcase with 2 floating artworks
+                // ANUAL: Apple Music Replay Magazine Showcase with 2 floating artworks & aura tint
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .liquidGlassSurface(
                             shape = heroShape,
                             strong = true,
-                            tintStart = DeepCrimsonAurora.copy(alpha = 0.60f),
-                            tintEnd = Color(0xFF140E12).copy(alpha = 0.82f),
+                            tintStart = periodAccent.copy(alpha = 0.30f),
+                            tintEnd = secondaryAccent.copy(alpha = 0.14f).compositeOver(ObsidianBase.copy(alpha = 0.84f)),
                         )
                         .padding(18.dp),
                 ) {
@@ -840,7 +903,7 @@ private fun PeriodHeroCard(
                                     ?: stringResource(R.string.replay_annual_unique_songs, annual.uniqueSongs),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.W600,
-                                color = Color.White.copy(alpha = 0.80f),
+                                color = Color.White.copy(alpha = 0.82f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -868,9 +931,9 @@ private fun PeriodHeroCard(
 
                         HeroActionButtons(
                             primaryText = stringResource(R.string.rewind_open_story),
-                            primaryBg = Color.White.copy(alpha = 0.22f),
-                            primaryBorder = Color.White.copy(alpha = 0.35f),
-                            primaryTextColor = Color.White,
+                            primaryBg = periodAccent,
+                            primaryBorder = Color.Transparent,
+                            primaryTextColor = ObsidianBase,
                             ctaScale = ctaScale,
                             ctaInteraction = ctaInteraction,
                             onOpenStory = onOpenStory,
@@ -884,7 +947,7 @@ private fun PeriodHeroCard(
 }
 
 @Composable
-private fun MonthlyPulseBars(summary: ReplaySummary, reveal: Float) {
+private fun MonthlyPulseBars(summary: ReplaySummary, reveal: Float, accent: Color) {
     val buckets = remember(summary) {
         val raw = summary.hourOfDay.chunked(6).mapIndexed { idx, chunk ->
             val label = when (idx) {
@@ -931,7 +994,7 @@ private fun MonthlyPulseBars(summary: ReplaySummary, reveal: Float) {
                             .clip(RoundedCornerShape(topStart = 8.dp, topEnd = 8.dp))
                             .background(
                                 if (isPeak) {
-                                    Brush.verticalGradient(listOf(CrimsonGlass, SoftCrimsonGlass))
+                                    Brush.verticalGradient(listOf(accent, accent.copy(alpha = 0.65f)))
                                 } else {
                                     Brush.verticalGradient(
                                         listOf(Color.White.copy(alpha = 0.26f), Color.White.copy(alpha = 0.12f)),
@@ -946,7 +1009,7 @@ private fun MonthlyPulseBars(summary: ReplaySummary, reveal: Float) {
                     style = MaterialTheme.typography.labelSmall,
                     fontSize = 9.sp,
                     fontWeight = FontWeight.W700,
-                    color = if (isPeak) SoftCrimsonGlass else Color.White.copy(alpha = 0.65f),
+                    color = if (isPeak) accent else Color.White.copy(alpha = 0.65f),
                 )
             }
         }
@@ -1631,10 +1694,10 @@ private fun SoundProfileBento(
                 text = stringResource(R.string.replay2_summary),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.W800,
-                color = Color.White,
+                color = ObsidianBase,
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(CrimsonGlass)
+                    .background(periodAccent)
                     .clickable {
                         haptics.play(Haptic.Select)
                         onOpenSummary()
