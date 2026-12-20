@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: © 2026 Aurelis
+// SPDX-License-Identifier: LGPL-3.0-or-later
 
 package com.music.aurelis.ui.components
 
@@ -20,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -59,6 +61,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
@@ -127,7 +130,7 @@ fun CompactPageHeader(
                     Text(
                         text = eyebrow.uppercase(),
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = AccentRed,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -155,36 +158,49 @@ fun CompactPageHeader(
     }
 }
 
-/** Compact section header with optional leading icon, red accent action button, or trailing slot. */
+/**
+ * Compact section header with consistent 20 sp bold typography across sections.
+ * When [large] is true (default), an actionable header places a 28 dp chevron beside
+ * the title and makes the full title clickable instead of showing a red text link.
+ * When [large] is false, [actionLabel] renders in neutral ink on the trailing edge.
+ */
 @Composable
 fun CompactSectionHeader(
     title: String,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     leadingIcon: ImageVector? = null,
-    leadingIconTint: Color = AccentRed,
+    leadingIconTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     actionLabel: String? = null,
     showChevron: Boolean = false,
     onActionClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    large: Boolean = true,
 ) {
+    val titleStyle = MaterialTheme.typography.titleLarge.copy(
+        fontSize = 20.sp,
+        lineHeight = 26.sp,
+        fontWeight = FontWeight.Bold,
+    )
+    val inlineChevron = large && trailing == null && onActionClick != null && (showChevron || actionLabel == null)
+    val passiveChevron = large && trailing == null && actionLabel == null && showChevron && onActionClick == null
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .heightIn(min = 32.dp)
             .padding(horizontal = CompactSpacing.PageMargin),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        val inlineChevronAction = trailing == null && actionLabel == null && showChevron && onActionClick != null
         Row(
             modifier = Modifier
                 .weight(1f)
+                .heightIn(min = 32.dp)
                 .then(
-                    if (inlineChevronAction) {
+                    if (inlineChevron) {
                         Modifier
                             .clip(CompactShapes.Small)
                             .clickable(onClick = onActionClick!!)
-                            .padding(vertical = 2.dp)
                     } else {
                         Modifier
                     },
@@ -197,7 +213,7 @@ fun CompactSectionHeader(
                     modifier = Modifier
                         .size(30.dp)
                         .clip(RoundedCornerShape(9.dp))
-                        .background(leadingIconTint.copy(alpha = 0.14f)),
+                        .background(leadingIconTint.copy(alpha = 0.10f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
@@ -211,24 +227,26 @@ fun CompactSectionHeader(
             Column(modifier = Modifier.weight(1f, fill = false)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    modifier = Modifier.heightIn(min = 32.dp),
                 ) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.headlineMedium,
+                        style = titleStyle,
                         color = MaterialTheme.colorScheme.onBackground,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
                             .weight(1f, fill = false)
                             .semantics { heading() },
                     )
-                    if (inlineChevronAction || (showChevron && onActionClick == null && trailing == null && actionLabel == null)) {
+                    if (inlineChevron || passiveChevron) {
                         Icon(
                             imageVector = Icons.Rounded.ChevronRight,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(22.dp),
+                            modifier = Modifier
+                                .offset(x = (-2).dp)
+                                .size(28.dp),
                         )
                     }
                 }
@@ -248,7 +266,7 @@ fun CompactSectionHeader(
                 Spacer(Modifier.width(CompactSpacing.GutterSm))
                 trailing()
             }
-            onActionClick != null && actionLabel != null -> {
+            !inlineChevron && onActionClick != null && actionLabel != null -> {
                 Row(
                     modifier = Modifier
                         .clip(CompactShapes.Pill)
@@ -261,13 +279,13 @@ fun CompactSectionHeader(
                     Text(
                         text = actionLabel,
                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                        color = AccentRed,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     if (showChevron) {
                         Icon(
                             imageVector = Icons.Rounded.ChevronRight,
                             contentDescription = null,
-                            tint = AccentRed,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -482,7 +500,8 @@ fun CompactHeroPortraitCard(
                     .align(Alignment.TopStart)
                     .padding(CompactSpacing.GutterMd)
                     .clip(CompactShapes.Pill)
-                    .background(AccentRed.copy(alpha = 0.94f))
+                    .background(Color.Black.copy(alpha = 0.56f))
+                    .border(0.5.dp, Color.White.copy(alpha = 0.16f), CompactShapes.Pill)
                     .padding(horizontal = 10.dp, vertical = 4.dp),
             ) {
                 Text(
@@ -959,13 +978,13 @@ fun CompactEmptyCard(
                 modifier = Modifier
                     .size(44.dp)
                     .clip(CircleShape)
-                    .background(AccentRed.copy(alpha = 0.14f)),
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = AccentRed,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -988,7 +1007,7 @@ fun CompactEmptyCard(
             Box(
                 modifier = Modifier
                     .clip(CompactShapes.Pill)
-                    .background(AccentRed)
+                    .background(MaterialTheme.colorScheme.onSurface)
                     .pressScale()
                     .clickable(onClick = onAction)
                     .padding(horizontal = CompactSpacing.GutterLg, vertical = 10.dp)
@@ -997,7 +1016,7 @@ fun CompactEmptyCard(
                 Text(
                     text = actionLabel,
                     style = MaterialTheme.typography.labelLarge,
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.surface,
                 )
             }
         }

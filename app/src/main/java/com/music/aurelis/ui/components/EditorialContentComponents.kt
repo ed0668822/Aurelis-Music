@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: © 2026 Aurelis
+// SPDX-License-Identifier: LGPL-3.0-or-later
 
 package com.music.aurelis.ui.components
 
@@ -26,24 +27,39 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -52,8 +68,94 @@ import coil3.compose.AsyncImage
 import com.music.aurelis.data.model.CARD_ART_PX
 import com.music.aurelis.data.model.HEADER_ART_PX
 import com.music.aurelis.data.model.ShelfItem
+import com.music.aurelis.ui.haptics.Haptic
+import com.music.aurelis.ui.haptics.rememberHaptics
 import com.music.aurelis.ui.theme.AccentRed
 import com.music.aurelis.ui.theme.rememberArtworkPalette
+
+/**
+ * Centralized neutral geometry, sizing, and color tokens for shared editorial controls
+ * (chips, segmented controls, and search fields).
+ */
+object EditorialTokens {
+    // Chips
+    val ChipShape = RoundedCornerShape(8.dp)
+    val ChipMinHeight = 36.dp
+    val ChipHorizontalPadding = 14.dp
+    val ChipVerticalPadding = 8.dp
+    val ChipSpacing = 8.dp
+    const val ChipUnselectedFillAlpha = 0.10f
+
+    @Composable
+    fun chipContainerColor(selected: Boolean): Color =
+        if (selected) {
+            MaterialTheme.colorScheme.onSurface
+        } else {
+            MaterialTheme.colorScheme.onSurface.copy(alpha = ChipUnselectedFillAlpha)
+        }
+
+    @Composable
+    fun chipContentColor(selected: Boolean): Color =
+        if (selected) {
+            MaterialTheme.colorScheme.surface
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        }
+
+    // Segmented control
+    val SegmentedTrackShape = RoundedCornerShape(10.dp)
+    val SegmentedThumbShape = RoundedCornerShape(8.dp)
+    val SegmentedTrackPadding = 3.dp
+    val SegmentedItemGap = 2.dp
+    val SegmentedMinHeight = 36.dp
+    const val SegmentedTrackAlpha = 0.08f
+
+    @Composable
+    fun segmentedTrackColor(): Color =
+        MaterialTheme.colorScheme.onSurface.copy(alpha = SegmentedTrackAlpha)
+
+    @Composable
+    fun segmentedSelectedContainerColor(): Color =
+        if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
+            MaterialTheme.colorScheme.surface
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHighest
+        }
+
+    @Composable
+    fun segmentedContentColor(selected: Boolean): Color =
+        if (selected) {
+            MaterialTheme.colorScheme.onSurface
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        }
+
+    // Search field
+    val SearchFieldShape = RoundedCornerShape(12.dp)
+    val SearchFieldMinHeight = 48.dp
+    val SearchClearTouchTarget = 48.dp
+    val SearchClearBadgeSize = 26.dp
+
+    @Composable
+    fun searchUnfocusedContainerColor(): Color =
+        MaterialTheme.colorScheme.surfaceContainerHigh
+
+    @Composable
+    fun searchFocusedContainerColor(): Color =
+        MaterialTheme.colorScheme.surfaceContainerHighest
+
+    @Composable
+    fun searchContentColor(): Color =
+        MaterialTheme.colorScheme.onSurface
+
+    @Composable
+    fun searchPlaceholderColor(): Color =
+        MaterialTheme.colorScheme.onSurfaceVariant
+
+    @Composable
+    fun searchClearBadgeColor(): Color =
+        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)
+}
 
 /**
  * Computes responsive grid column count for phones, landscape handsets, foldables, and tablets
@@ -118,8 +220,8 @@ fun EditorialTonalIconButton(
 }
 
 /**
- * Clean Apple Music iOS 26 editorial filter pill without glass rims.
- * Uses Aurelis Crimson when selected and a calm tonal surface with hairline stroke when unselected.
+ * Neutral rounded-rectangle filter chip using [EditorialTokens].
+ * Uses faint ink when unselected and solid ink with surface text when selected.
  */
 @Composable
 fun EditorialFilterChip(
@@ -129,31 +231,31 @@ fun EditorialFilterChip(
     modifier: Modifier = Modifier,
 ) {
     val reducedMotion = rememberReducedMotion()
+    val haptics = rememberHaptics()
     val containerColor by animateColorAsState(
-        targetValue = if (selected) AccentRed else MaterialTheme.colorScheme.surfaceContainerHigh,
-        animationSpec = compactTweenOrSnap(190, reducedMotion),
+        targetValue = EditorialTokens.chipContainerColor(selected),
+        animationSpec = compactTweenOrSnap(180, reducedMotion),
         label = "editorialChipBg",
     )
     val contentColor by animateColorAsState(
-        targetValue = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
+        targetValue = EditorialTokens.chipContentColor(selected),
         animationSpec = compactTweenOrSnap(180, reducedMotion),
         label = "editorialChipFg",
     )
     Box(
         modifier = modifier
             .pressScale()
-            .clip(CompactShapes.Pill)
+            .clip(EditorialTokens.ChipShape)
             .background(containerColor)
-            .then(
-                if (!selected) {
-                    Modifier.border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Pill)
-                } else {
-                    Modifier
-                },
-            )
-            .clickable(onClick = onClick)
-            .heightIn(min = 36.dp)
-            .padding(horizontal = 15.dp, vertical = 8.dp),
+            .clickable {
+                haptics.play(Haptic.Select)
+                onClick()
+            }
+            .heightIn(min = EditorialTokens.ChipMinHeight)
+            .padding(
+                horizontal = EditorialTokens.ChipHorizontalPadding,
+                vertical = EditorialTokens.ChipVerticalPadding,
+            ),
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -169,7 +271,42 @@ fun EditorialFilterChip(
 }
 
 /**
- * Clean iOS 26–inspired segmented pill control built on Material 3 tonal containers.
+ * Reusable horizontal row of [EditorialFilterChip] items where tapping the active chip
+ * clears the selection by passing `null` to [onSelect].
+ */
+@Composable
+fun <T> EditorialChipRow(
+    items: List<T>,
+    selected: T?,
+    onSelect: (T?) -> Unit,
+    labelOf: (T) -> String,
+    modifier: Modifier = Modifier,
+    keyOf: ((T) -> Any)? = null,
+    itemTestTag: ((T) -> String)? = null,
+    contentPadding: PaddingValues = PaddingValues(horizontal = CompactSpacing.PageMargin),
+) {
+    LazyRow(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = contentPadding,
+        horizontalArrangement = Arrangement.spacedBy(EditorialTokens.ChipSpacing),
+    ) {
+        items(
+            items = items,
+            key = keyOf,
+        ) { item ->
+            val isSelected = item == selected
+            EditorialFilterChip(
+                label = labelOf(item),
+                selected = isSelected,
+                onClick = { onSelect(if (isSelected) null else item) },
+                modifier = itemTestTag?.let { Modifier.testTag(it(item)) } ?: Modifier,
+            )
+        }
+    }
+}
+
+/**
+ * Neutral rounded-rectangle segmented control built from [EditorialTokens].
  */
 @Composable
 fun <T> EditorialSegmentedControl(
@@ -180,26 +317,30 @@ fun <T> EditorialSegmentedControl(
     itemTestTag: ((T) -> String)? = null,
 ) {
     val reducedMotion = rememberReducedMotion()
+    val haptics = rememberHaptics()
     Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = CompactSpacing.PageMargin)
-            .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(2.dp),
+            .clip(EditorialTokens.SegmentedTrackShape)
+            .background(EditorialTokens.segmentedTrackColor())
+            .padding(EditorialTokens.SegmentedTrackPadding),
+        horizontalArrangement = Arrangement.spacedBy(EditorialTokens.SegmentedItemGap),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         options.forEach { (value, label) ->
             val active = value == selected
             val segBg by animateColorAsState(
-                targetValue = if (active) AccentRed else Color.Transparent,
+                targetValue = if (active) {
+                    EditorialTokens.segmentedSelectedContainerColor()
+                } else {
+                    Color.Transparent
+                },
                 animationSpec = compactTweenOrSnap(180, reducedMotion),
                 label = "editorialSegBg",
             )
             val segFg by animateColorAsState(
-                targetValue = if (active) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
+                targetValue = EditorialTokens.segmentedContentColor(active),
                 animationSpec = compactTweenOrSnap(180, reducedMotion),
                 label = "editorialSegFg",
             )
@@ -207,11 +348,16 @@ fun <T> EditorialSegmentedControl(
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .heightIn(min = 36.dp)
+                    .heightIn(min = EditorialTokens.SegmentedMinHeight)
                     .pressScale()
-                    .clip(CircleShape)
+                    .clip(EditorialTokens.SegmentedThumbShape)
                     .background(segBg)
-                    .clickable { onSelect(value) }
+                    .clickable {
+                        if (!active) {
+                            haptics.play(Haptic.Select)
+                        }
+                        onSelect(value)
+                    }
                     .padding(horizontal = CompactSpacing.GutterSm, vertical = 7.dp)
                     .then(tagModifier),
                 contentAlignment = Alignment.Center,
@@ -225,6 +371,128 @@ fun <T> EditorialSegmentedControl(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Neutral rounded-rectangle search field with subtle focus fill shift, neutral cursor,
+ * and a 48 dp clear/dismiss touch target. Built from [EditorialTokens].
+ */
+@Composable
+fun EditorialSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    placeholder: String,
+    modifier: Modifier = Modifier,
+    focusRequester: FocusRequester = remember { FocusRequester() },
+    onSubmit: (() -> Unit)? = null,
+    onFocusChanged: ((Boolean) -> Unit)? = null,
+    onClear: (() -> Unit)? = null,
+    alwaysShowClearButton: Boolean = false,
+    leadingIcon: ImageVector = Icons.Rounded.Search,
+    clearContentDescription: String? = null,
+    unfocusedContainerColor: Color = EditorialTokens.searchUnfocusedContainerColor(),
+    focusedContainerColor: Color = EditorialTokens.searchFocusedContainerColor(),
+    contentColor: Color = EditorialTokens.searchContentColor(),
+    placeholderColor: Color = EditorialTokens.searchPlaceholderColor(),
+    clearBadgeColor: Color = EditorialTokens.searchClearBadgeColor(),
+    inputTestTag: String? = null,
+    clearTestTag: String? = null,
+) {
+    val reducedMotion = rememberReducedMotion()
+    var focused by remember { mutableStateOf(false) }
+    val showClear = query.isNotEmpty() || alwaysShowClearButton
+    val containerColor by animateColorAsState(
+        targetValue = if (focused) focusedContainerColor else unfocusedContainerColor,
+        animationSpec = compactTweenOrSnap(180, reducedMotion),
+        label = "editorialSearchBg",
+    )
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = EditorialTokens.SearchFieldMinHeight)
+            .clip(EditorialTokens.SearchFieldShape)
+            .background(containerColor)
+            .padding(start = 12.dp, end = if (showClear) 2.dp else 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            imageVector = leadingIcon,
+            contentDescription = null,
+            tint = placeholderColor,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(Modifier.width(CompactSpacing.GutterSm))
+        Box(
+            modifier = Modifier
+                .weight(1f)
+                .padding(vertical = 10.dp),
+            contentAlignment = Alignment.CenterStart,
+        ) {
+            if (query.isEmpty()) {
+                Text(
+                    text = placeholder,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = placeholderColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                singleLine = true,
+                textStyle = MaterialTheme.typography.bodyLarge.copy(
+                    color = contentColor,
+                ),
+                cursorBrush = SolidColor(contentColor),
+                keyboardOptions = KeyboardOptions(
+                    imeAction = if (onSubmit != null) ImeAction.Search else ImeAction.Done,
+                ),
+                keyboardActions = KeyboardActions(
+                    onSearch = { onSubmit?.invoke() },
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .focusRequester(focusRequester)
+                    .onFocusChanged {
+                        focused = it.isFocused
+                        onFocusChanged?.invoke(it.isFocused)
+                    }
+                    .then(inputTestTag?.let { Modifier.testTag(it) } ?: Modifier),
+            )
+        }
+        if (showClear) {
+            Box(
+                modifier = Modifier
+                    .size(EditorialTokens.SearchClearTouchTarget)
+                    .clip(CircleShape)
+                    .clickable {
+                        if (onClear != null) {
+                            onClear()
+                        } else {
+                            onQueryChange("")
+                        }
+                    }
+                    .then(clearTestTag?.let { Modifier.testTag(it) } ?: Modifier),
+                contentAlignment = Alignment.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(EditorialTokens.SearchClearBadgeSize)
+                        .clip(CircleShape)
+                        .background(clearBadgeColor),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Close,
+                        contentDescription = clearContentDescription,
+                        tint = placeholderColor,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
             }
         }
     }
