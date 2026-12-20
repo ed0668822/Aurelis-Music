@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: © 2026 Aurelis
+// SPDX-License-Identifier: LGPL-3.0-or-later
 
 package com.music.aurelis.ui.screens
 
@@ -19,9 +20,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -31,7 +35,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -53,8 +56,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -94,8 +101,7 @@ import com.music.aurelis.ui.components.AppleMusicTopSongsList
 import com.music.aurelis.ui.components.CompactEmptyCard
 import com.music.aurelis.ui.components.CompactHeroPortraitCard
 import com.music.aurelis.ui.components.EditorialArtistSpotlightRow
-import com.music.aurelis.ui.components.EditorialCompactReleaseRow
-import com.music.aurelis.ui.components.EditorialFilterChip
+import com.music.aurelis.ui.components.EditorialChipRow
 import com.music.aurelis.ui.components.EditorialTonalIconButton
 import com.music.aurelis.ui.components.editorialAdaptiveColumns
 import com.music.aurelis.ui.components.isEditorialArtistShelf
@@ -112,8 +118,6 @@ import com.music.aurelis.ui.components.CompactOfflineBanner
 import com.music.aurelis.ui.components.compactTweenOrSnap
 import com.music.aurelis.ui.components.ProvideSharedShimmerClock
 import com.music.aurelis.ui.components.rememberReducedMotion
-import com.music.aurelis.ui.components.CompactPageHeader
-import com.music.aurelis.ui.components.CompactPlayPillButton
 import com.music.aurelis.ui.components.CompactSectionHeader
 import com.music.aurelis.ui.components.CompactShapes
 import com.music.aurelis.ui.components.CompactSkeletonRow
@@ -668,9 +672,6 @@ fun CompactHomeScreen(
     val shelvesByKey = remember(remainingShelves) {
         remainingShelves.associateBy { HomeLayout.shelfKey(it.title) }
     }
-    val shelfIndexByKey = remember(remainingShelves) {
-        remainingShelves.mapIndexed { index, shelf -> HomeLayout.shelfKey(shelf.title) to index }.toMap()
-    }
     val trendingKey = remember(trendingArtistsTitle) { HomeLayout.shelfKey(trendingArtistsTitle) }
 
     val naturalSections = remember(
@@ -729,50 +730,30 @@ fun CompactHomeScreen(
                     .fillMaxSize()
                     .testTag("compact_home_list"),
             ) {
-                // Editorial Apple Music–inspired Page Header
+                // Brand Header: ic_logo + Aurelis wordmark + optional neutral Replay year pill
                 item(key = "home:header", contentType = "header") {
-                    CompactPageHeader(
-                        title = title,
-                        trailing = {
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                if (festiveLogo) {
-                                    EditorialTonalIconButton(
-                                        icon = Icons.Rounded.AutoAwesome,
-                                        contentDescription = null,
-                                        tint = AccentRed,
-                                        onClick = onFestiveLogoClick,
-                                    )
-                                }
-                                EditorialTonalIconButton(
-                                    icon = Icons.Rounded.Tune,
-                                    contentDescription = stringResource(R.string.customize_home),
-                                    onClick = { onCustomizeLayout(naturalSections) },
-                                )
-                            }
-                        },
+                    CompactHomeBrandHeader(
+                        currentYear = currentYear,
+                        hasReplayData = replaySummary != null && !replaySummary.isEmpty,
+                        replayContentDescription = replayTitle,
+                        onOpenReplay = onOpenReplay,
+                        festiveLogo = festiveLogo,
+                        onFestiveLogoClick = onFestiveLogoClick,
+                        onCustomizeClick = { onCustomizeLayout(naturalSections) },
                     )
                 }
 
                 // Mood / Activity Filter Chips
                 if (!hideHomeChips && chips.isNotEmpty()) {
                     item(key = "home:chips", contentType = "chips") {
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        EditorialChipRow(
+                            items = chips,
+                            selected = chips.firstOrNull { it.params == selectedChip?.params },
+                            onSelect = onChipClick,
+                            labelOf = { it.title },
+                            keyOf = { it.params },
                             modifier = Modifier.testTag("home_category_chips"),
-                        ) {
-                            items(chips, key = { it.params }) { chip ->
-                                val selected = selectedChip?.params == chip.params
-                                EditorialFilterChip(
-                                    label = chip.title,
-                                    selected = selected,
-                                    onClick = { onChipClick(if (selected) null else chip) },
-                                )
-                            }
-                        }
+                        )
                     }
                 }
 
@@ -796,7 +777,6 @@ fun CompactHomeScreen(
                             item(key = "home:mixes_replay", contentType = "hero_carousel") {
                                 CompactMixesReplaySection(
                                     title = mixesReplayTitle,
-                                    aiEnabled = aiEnabled,
                                     heroCards = heroCards,
                                     onMoodsShowAll = onMoodsShowAll,
                                 )
@@ -806,7 +786,7 @@ fun CompactHomeScreen(
                             item(key = "home:skeleton_recent", contentType = "skeleton_shelf") {
                                 Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
                                     CompactSectionHeader(title = recentlyPlayedTitle)
-                                    CompactSkeletonRow(cardWidth = 144.dp, cardAspectRatio = 1f)
+                                    CompactSkeletonRow(cardWidth = 152.dp, cardAspectRatio = 1f)
                                 }
                             }
                         }
@@ -856,7 +836,6 @@ fun CompactHomeScreen(
                                     item(key = "home:mixes_replay", contentType = "hero_carousel") {
                                         CompactMixesReplaySection(
                                             title = mixesReplayTitle,
-                                            aiEnabled = aiEnabled,
                                             heroCards = heroCards,
                                             onMoodsShowAll = onMoodsShowAll,
                                         )
@@ -874,7 +853,7 @@ fun CompactHomeScreen(
                                                 onActionClick = onOpenHistory,
                                             )
                                             if (recentlyPlayedLoading && recentItems.isEmpty()) {
-                                                CompactSkeletonRow(cardWidth = 144.dp, cardAspectRatio = 1f)
+                                                CompactSkeletonRow(cardWidth = 152.dp, cardAspectRatio = 1f)
                                             } else {
                                                 val recentRowState = rememberLazyListState()
                                                 LazyRow(
@@ -896,7 +875,7 @@ fun CompactHomeScreen(
                                                             isCircular = item.browseId?.startsWith("UC") == true,
                                                             onClick = { onItemClick(item, shelfLabel) },
                                                             onLongPress = { onItemLongPress(item) },
-                                                            modifier = Modifier.width(144.dp),
+                                                            modifier = Modifier.width(152.dp),
                                                         )
                                                     }
                                                 }
@@ -913,13 +892,9 @@ fun CompactHomeScreen(
                                         Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm)) {
                                             CompactSectionHeader(
                                                 title = recommendationsTitle,
-                                                trailing = {
-                                                    CompactPlayPillButton(
-                                                        label = stringResource(R.string.compact_play_all),
-                                                        onClick = { onSongClick(quickPickSongs, 0, recommendationsTitle) },
-                                                        modifier = Modifier.testTag("home_quick_picks_play_all"),
-                                                    )
-                                                },
+                                                showChevron = true,
+                                                onActionClick = { onSongClick(quickPickSongs, 0, recommendationsTitle) },
+                                                modifier = Modifier.testTag("home_quick_picks_play_all"),
                                             )
                                             AppleMusicTopSongsList(
                                                 songs = quickPickSongs,
@@ -944,8 +919,7 @@ fun CompactHomeScreen(
                                         Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
                                             CompactSectionHeader(
                                                 title = trendingArtistsTitle,
-                                                leadingIcon = Icons.Rounded.TrendingUp,
-                                                showChevron = trendingTopArtistItems.size > 3,
+                                                showChevron = true,
                                                 onActionClick = {
                                                     onShowAllShelf(
                                                         HomeShelf(
@@ -984,7 +958,7 @@ fun CompactHomeScreen(
                                                             isCircular = item.browseId?.startsWith("UC") == true,
                                                             onClick = { onItemClick(item, trendingArtistsTitle) },
                                                             onLongPress = { onItemLongPress(item) },
-                                                            modifier = Modifier.width(158.dp),
+                                                            modifier = Modifier.width(156.dp),
                                                         )
                                                     }
                                                 }
@@ -994,55 +968,42 @@ fun CompactHomeScreen(
                                 }
 
                                 else -> shelvesByKey[section.key]?.let { shelf ->
-                                    val shelfOrder = shelfIndexByKey[section.key] ?: 0
                                     item(key = "home:shelf:${shelf.title}", contentType = "square_shelf") {
                                         Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
                                             CompactSectionHeader(
                                                 title = shelf.title,
-                                                showChevron = shelf.items.size > 3,
+                                                showChevron = true,
                                                 onActionClick = { onShowAllShelf(shelf) },
                                             )
-                                            when {
-                                                isEditorialArtistShelf(shelf.items) -> {
-                                                    EditorialArtistSpotlightRow(
+                                            if (isEditorialArtistShelf(shelf.items)) {
+                                                EditorialArtistSpotlightRow(
+                                                    items = shelf.items,
+                                                    keyPrefix = shelf.title,
+                                                    onItemClick = { item -> onItemClick(item, shelf.title) },
+                                                    onItemLongPress = onItemLongPress,
+                                                )
+                                            } else {
+                                                val shelfRowState = rememberLazyListState()
+                                                LazyRow(
+                                                    state = shelfRowState,
+                                                    flingBehavior = rememberSnapFlingBehavior(lazyListState = shelfRowState),
+                                                    contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+                                                    horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+                                                ) {
+                                                    items(
                                                         items = shelf.items,
-                                                        keyPrefix = shelf.title,
-                                                        onItemClick = { item -> onItemClick(item, shelf.title) },
-                                                        onItemLongPress = onItemLongPress,
-                                                    )
-                                                }
-                                                shelfOrder % 3 == 1 && shelf.items.size >= 3 -> {
-                                                    EditorialCompactReleaseRow(
-                                                        items = shelf.items,
-                                                        keyPrefix = shelf.title,
-                                                        onItemClick = { item -> onItemClick(item, shelf.title) },
-                                                        onItemLongPress = onItemLongPress,
-                                                    )
-                                                }
-                                                else -> {
-                                                    val cardWidth = if (shelfOrder == 0) 164.dp else 150.dp
-                                                    val shelfRowState = rememberLazyListState()
-                                                    LazyRow(
-                                                        state = shelfRowState,
-                                                        flingBehavior = rememberSnapFlingBehavior(lazyListState = shelfRowState),
-                                                        contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-                                                        horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
-                                                    ) {
-                                                        items(
-                                                            items = shelf.items,
-                                                            key = { "${shelf.title}:${it.browseId ?: it.videoId ?: it.title}:${it.subtitle}" },
-                                                            contentType = { "square_card" },
-                                                        ) { item ->
-                                                            CompactSquareCard(
-                                                                title = item.title,
-                                                                subtitle = item.subtitle,
-                                                                artworkUrl = item.thumbnailUrl,
-                                                                isCircular = item.browseId?.startsWith("UC") == true,
-                                                                onClick = { onItemClick(item, shelf.title) },
-                                                                onLongPress = { onItemLongPress(item) },
-                                                                modifier = Modifier.width(cardWidth),
-                                                            )
-                                                        }
+                                                        key = { "${shelf.title}:${it.browseId ?: it.videoId ?: it.title}:${it.subtitle}" },
+                                                        contentType = { "square_card" },
+                                                    ) { item ->
+                                                        CompactSquareCard(
+                                                            title = item.title,
+                                                            subtitle = item.subtitle,
+                                                            artworkUrl = item.thumbnailUrl,
+                                                            isCircular = item.browseId?.startsWith("UC") == true,
+                                                            onClick = { onItemClick(item, shelf.title) },
+                                                            onLongPress = { onItemLongPress(item) },
+                                                            modifier = Modifier.width(156.dp),
+                                                        )
                                                     }
                                                 }
                                             }
@@ -1075,7 +1036,7 @@ fun CompactHomeScreen(
                             contentAlignment = Alignment.Center,
                         ) {
                             CircularProgressIndicator(
-                                color = AccentRed,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 strokeWidth = 2.dp,
                                 modifier = Modifier.size(22.dp),
                             )
@@ -1088,16 +1049,107 @@ fun CompactHomeScreen(
 }
 
 @Composable
+private fun CompactHomeBrandHeader(
+    currentYear: Int,
+    hasReplayData: Boolean,
+    replayContentDescription: String,
+    onOpenReplay: () -> Unit,
+    festiveLogo: Boolean,
+    onFestiveLogoClick: () -> Unit,
+    onCustomizeClick: () -> Unit,
+) {
+    val logoHeight = with(LocalDensity.current) {
+        (MaterialTheme.typography.headlineLarge.fontSize * 0.68f).toDp()
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(
+                horizontal = CompactSpacing.PageMargin,
+                vertical = CompactSpacing.GutterSm,
+            ),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_logo),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier
+                    .height(logoHeight)
+                    .aspectRatio(28f / 18f),
+            )
+            Text(
+                text = "Aurelis",
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
+            )
+            if (hasReplayData) {
+                val shortYear = (currentYear % 100).toString().padStart(2, '0')
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+                        .pressScale()
+                        .clickable(onClick = onOpenReplay)
+                        .heightIn(min = 30.dp)
+                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Text(
+                        text = "REPLAY '$shortYear",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                    )
+                    Icon(
+                        imageVector = Icons.Rounded.PlayArrow,
+                        contentDescription = replayContentDescription,
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+            }
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (festiveLogo) {
+                EditorialTonalIconButton(
+                    icon = Icons.Rounded.AutoAwesome,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    onClick = onFestiveLogoClick,
+                )
+            }
+            EditorialTonalIconButton(
+                icon = Icons.Rounded.Tune,
+                contentDescription = stringResource(R.string.customize_home),
+                onClick = onCustomizeClick,
+            )
+        }
+    }
+}
+
+@Composable
 private fun CompactMixesReplaySection(
     title: String,
-    aiEnabled: Boolean,
     heroCards: List<HomeHeroMixCard>,
     onMoodsShowAll: () -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
         CompactSectionHeader(
             title = title,
-            leadingIcon = if (aiEnabled) Icons.Rounded.AutoAwesome else null,
             showChevron = true,
             onActionClick = onMoodsShowAll,
         )
@@ -1147,15 +1199,15 @@ private fun CompactSpeedDialSection(
             val rows = remember(items, columns) { items.take(9).chunked(columns) }
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 rows.forEach { rowItems ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         rowItems.forEach { item ->
-                            val tileShape = RoundedCornerShape(12.dp)
+                            val tileShape = RoundedCornerShape(10.dp)
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
@@ -1309,7 +1361,7 @@ private fun resolveMoodEditorialColors(moodTitle: String): Pair<Color, Color> {
         "sad" in normalized || "trist" in normalized || "melanch" in normalized ->
             Color(0xFF284664) to Color(0xFF1D2D3E)
         "energ" in normalized || "workout" in normalized || "entren" in normalized || "party" in normalized || "fiesta" in normalized ->
-            Color(0xFFFA2D48) to Color(0xFFD95B16)
+            Color(0xFFC2410C) to Color(0xFFD95B16)
         "sleep" in normalized || "dorm" in normalized || "night" in normalized || "noche" in normalized ->
             Color(0xFF1C3554) to Color(0xFF142136)
         "romanc" in normalized || "love" in normalized || "amor" in normalized ->
