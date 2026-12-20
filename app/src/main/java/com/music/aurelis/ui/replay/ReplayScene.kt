@@ -93,6 +93,7 @@ internal class ReplayScene(
     private val artwork: Map<String, Bitmap?>,
     private val holder: String = "",
     val insights: ReplayIntelligenceInsights = ReplayIntelligenceBridge.buildInsights(context, summary),
+    private val palettes: Map<ReplayStoryPage, ReplayDesign.ChapterPalette> = emptyMap(),
 ) {
     private val type = Fonts(context)
     val pages = summary.replayPages()
@@ -101,6 +102,9 @@ internal class ReplayScene(
     private val albums = summary.albumRows(5)
     private val genres = summary.genreRows(5)
     private val moments = summary.replayMoments(context)
+
+    fun chapterPalette(page: ReplayStoryPage): ReplayDesign.ChapterPalette =
+        palettes[page] ?: ReplayDesign.fallbackPalette(page, summary.period)
     private val periodUpper = summary.localizedLabel(context).uppercase()
     private val label = "AURELIS REPLAY · $periodUpper"
 
@@ -1355,5 +1359,8 @@ internal suspend fun loadReplayScene(
     val artwork = urls.associateWith { url ->
         async(Dispatchers.IO) { withTimeoutOrNull(4_000L) { loadBitmap(context, url) } }
     }.mapValues { it.value.await() }
-    ReplayScene(context, summary, artwork, holder, insights)
+    val palettes = kotlinx.coroutines.withContext(Dispatchers.Default) {
+        ReplayDesign.extractChapterPalettes(summary, artwork, insights)
+    }
+    ReplayScene(context, summary, artwork, holder, insights, palettes)
 }
