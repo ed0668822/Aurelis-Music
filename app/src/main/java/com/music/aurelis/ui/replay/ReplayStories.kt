@@ -282,6 +282,7 @@ fun ReplayStories(
             if (page in setOf(
                     ReplayStoryPage.ARTISTS,
                     ReplayStoryPage.SONGS,
+                    ReplayStoryPage.ALBUMS,
                     ReplayStoryPage.AI_PERSONALITY,
                     ReplayStoryPage.SUMMARY,
                 )
@@ -308,77 +309,82 @@ fun ReplayStories(
         lastCounterKey = null
         counterSettledPage = -1
     }
-    LaunchedEffect(current, timerPage, progress.value, held, paused, pagerState.isScrollInProgress, motionEnabled) {
+    LaunchedEffect(current, timerPage, held, paused, pagerState.isScrollInProgress, motionEnabled) {
         if (timerPage != current || held || paused || pagerState.isScrollInProgress || !motionEnabled) return@LaunchedEffect
         val page = pages[current]
-        val elapsedMs = (page.storyDurationMillis() * progress.value).toLong()
-        val counterSample: Pair<Long, Boolean>? = when (page) {
-            ReplayStoryPage.MINUTES -> {
-                val targetMinutes = (summary.totalMs / 60_000L).coerceAtLeast(0L)
-                val progressVal = ReplayMotionMath.counterProgress(
-                    elapsedMs,
-                    ReplayMotionMath.MINUTES_COUNTER_DELAY_MS,
-                    ReplayMotionMath.MINUTES_COUNTER_DURATION_MS,
-                )
-                val currentValue = ReplayMotionMath.counterValue(
-                    targetMinutes,
-                    elapsedMs,
-                    ReplayMotionMath.MINUTES_COUNTER_DELAY_MS,
-                    ReplayMotionMath.MINUTES_COUNTER_DURATION_MS,
-                )
-                if (elapsedMs >= ReplayMotionMath.MINUTES_COUNTER_DELAY_MS && targetMinutes > 0L) {
-                    currentValue to (progressVal >= 1f)
-                } else null
-            }
-            ReplayStoryPage.GENRES -> {
-                val progressVal = ReplayMotionMath.counterProgress(
-                    elapsedMs,
-                    ReplayMotionMath.GENRES_COUNTER_DELAY_MS,
-                    ReplayMotionMath.GENRES_COUNTER_DURATION_MS,
-                )
-                val currentValue = ReplayMotionMath.counterValue(
-                    leadGenreShare.toLong(),
-                    elapsedMs,
-                    ReplayMotionMath.GENRES_COUNTER_DELAY_MS,
-                    ReplayMotionMath.GENRES_COUNTER_DURATION_MS,
-                )
-                if (elapsedMs >= ReplayMotionMath.GENRES_COUNTER_DELAY_MS && leadGenreShare > 0) {
-                    currentValue to (progressVal >= 1f)
-                } else null
-            }
-            ReplayStoryPage.DISCOVERIES -> {
-                val targetSongs = summary.distinctSongs.toLong().coerceAtLeast(0L)
-                val progressVal = ReplayMotionMath.counterProgress(
-                    elapsedMs,
-                    ReplayMotionMath.DISCOVERIES_COUNTER_DELAY_MS,
-                    ReplayMotionMath.DISCOVERIES_COUNTER_DURATION_MS,
-                )
-                val currentValue = ReplayMotionMath.counterValue(
-                    targetSongs,
-                    elapsedMs,
-                    ReplayMotionMath.DISCOVERIES_COUNTER_DELAY_MS,
-                    ReplayMotionMath.DISCOVERIES_COUNTER_DURATION_MS,
-                )
-                if (elapsedMs >= ReplayMotionMath.DISCOVERIES_COUNTER_DELAY_MS && targetSongs > 0L) {
-                    currentValue to (progressVal >= 1f)
-                } else null
-            }
-            else -> null
+        if (page != ReplayStoryPage.MINUTES && page != ReplayStoryPage.GENRES && page != ReplayStoryPage.DISCOVERIES) {
+            return@LaunchedEffect
         }
-        if (counterSample != null) {
-            val (displayedNumber, settled) = counterSample
-            val key = current to displayedNumber
-            val now = SystemClock.elapsedRealtime()
-            if (settled) {
-                if (counterSettledPage != current) {
-                    counterSettledPage = current
-                    haptics.play(Haptic.SnapDetent)
+        androidx.compose.runtime.snapshotFlow { progress.value }.collect { prog ->
+            val elapsedMs = (page.storyDurationMillis() * prog).toLong()
+            val counterSample: Pair<Long, Boolean>? = when (page) {
+                ReplayStoryPage.MINUTES -> {
+                    val targetMinutes = (summary.totalMs / 60_000L).coerceAtLeast(0L)
+                    val progressVal = ReplayMotionMath.counterProgress(
+                        elapsedMs,
+                        ReplayMotionMath.MINUTES_COUNTER_DELAY_MS,
+                        ReplayMotionMath.MINUTES_COUNTER_DURATION_MS,
+                    )
+                    val currentValue = ReplayMotionMath.counterValue(
+                        targetMinutes,
+                        elapsedMs,
+                        ReplayMotionMath.MINUTES_COUNTER_DELAY_MS,
+                        ReplayMotionMath.MINUTES_COUNTER_DURATION_MS,
+                    )
+                    if (elapsedMs >= ReplayMotionMath.MINUTES_COUNTER_DELAY_MS && targetMinutes > 0L) {
+                        currentValue to (progressVal >= 1f)
+                    } else null
                 }
-            } else if (lastCounterKey != null && lastCounterKey != key && now - lastCounterTickMs >= COUNTER_HAPTIC_MIN_MS) {
-                lastCounterTickMs = now
-                haptics.play(Haptic.Tick)
+                ReplayStoryPage.GENRES -> {
+                    val progressVal = ReplayMotionMath.counterProgress(
+                        elapsedMs,
+                        ReplayMotionMath.GENRES_COUNTER_DELAY_MS,
+                        ReplayMotionMath.GENRES_COUNTER_DURATION_MS,
+                    )
+                    val currentValue = ReplayMotionMath.counterValue(
+                        leadGenreShare.toLong(),
+                        elapsedMs,
+                        ReplayMotionMath.GENRES_COUNTER_DELAY_MS,
+                        ReplayMotionMath.GENRES_COUNTER_DURATION_MS,
+                    )
+                    if (elapsedMs >= ReplayMotionMath.GENRES_COUNTER_DELAY_MS && leadGenreShare > 0) {
+                        currentValue to (progressVal >= 1f)
+                    } else null
+                }
+                ReplayStoryPage.DISCOVERIES -> {
+                    val targetSongs = summary.distinctSongs.toLong().coerceAtLeast(0L)
+                    val progressVal = ReplayMotionMath.counterProgress(
+                        elapsedMs,
+                        ReplayMotionMath.DISCOVERIES_COUNTER_DELAY_MS,
+                        ReplayMotionMath.DISCOVERIES_COUNTER_DURATION_MS,
+                    )
+                    val currentValue = ReplayMotionMath.counterValue(
+                        targetSongs,
+                        elapsedMs,
+                        ReplayMotionMath.DISCOVERIES_COUNTER_DELAY_MS,
+                        ReplayMotionMath.DISCOVERIES_COUNTER_DURATION_MS,
+                    )
+                    if (elapsedMs >= ReplayMotionMath.DISCOVERIES_COUNTER_DELAY_MS && targetSongs > 0L) {
+                        currentValue to (progressVal >= 1f)
+                    } else null
+                }
+                else -> null
             }
-            lastCounterKey = key
+            if (counterSample != null) {
+                val (displayedNumber, settled) = counterSample
+                val key = current to displayedNumber
+                val now = SystemClock.elapsedRealtime()
+                if (settled) {
+                    if (counterSettledPage != current) {
+                        counterSettledPage = current
+                        haptics.play(Haptic.SnapDetent)
+                    }
+                } else if (lastCounterKey != null && lastCounterKey != key && now - lastCounterTickMs >= COUNTER_HAPTIC_MIN_MS) {
+                    lastCounterTickMs = now
+                    haptics.play(Haptic.Tick)
+                }
+                lastCounterKey = key
+            }
         }
     }
 
@@ -414,20 +420,22 @@ fun ReplayStories(
         lastAiTypeTickMs = 0L
         aiPillsSnappedPage = -1
     }
-    LaunchedEffect(current, timerPage, progress.value, held, paused, initialAudioGateCleared, motionEnabled) {
+    LaunchedEffect(current, timerPage, held, paused, initialAudioGateCleared, motionEnabled) {
         if (timerPage != current || !initialAudioGateCleared || held || paused || !motionEnabled) return@LaunchedEffect
         val page = pages[current]
         if (page != ReplayStoryPage.AI_PERSONALITY) return@LaunchedEffect
-        val elapsedMs = (page.storyDurationMillis() * progress.value).toLong()
-        if (elapsedMs >= 820L && aiPillsSnappedPage != current) {
-            aiPillsSnappedPage = current
-            haptics.play(Haptic.SnapDetent)
-        }
-        if (elapsedMs in 1_050L..4_550L) {
-            val now = SystemClock.elapsedRealtime()
-            if (now - lastAiTypeTickMs >= AI_TYPE_HAPTIC_MIN_MS) {
-                lastAiTypeTickMs = now
-                haptics.play(Haptic.AiTypeTick)
+        androidx.compose.runtime.snapshotFlow { progress.value }.collect { prog ->
+            val elapsedMs = (page.storyDurationMillis() * prog).toLong()
+            if (elapsedMs >= 820L && aiPillsSnappedPage != current) {
+                aiPillsSnappedPage = current
+                haptics.play(Haptic.SnapDetent)
+            }
+            if (elapsedMs in 1_050L..4_550L) {
+                val now = SystemClock.elapsedRealtime()
+                if (now - lastAiTypeTickMs >= AI_TYPE_HAPTIC_MIN_MS) {
+                    lastAiTypeTickMs = now
+                    haptics.play(Haptic.AiTypeTick)
+                }
             }
         }
     }
@@ -569,12 +577,6 @@ fun ReplayStories(
             ) {
                 pages.forEachIndexed { index, page ->
                     val label = scene.description(page)
-                    val fraction = when {
-                        index < current -> 1f
-                        index > current -> 0f
-                        timerPage != current -> 0f
-                        else -> progress.value.coerceIn(0f, 1f)
-                    }
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -586,21 +588,37 @@ fun ReplayStories(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Box(
+                        // Read progress.value strictly in the draw phase so the top chrome never recomposes per frame
+                        Canvas(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(3.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(Color.White.copy(alpha = 0.26f)),
+                                .height(3.2.dp),
                         ) {
+                            val corner = androidx.compose.ui.geometry.CornerRadius(size.height / 2f)
+                            drawRoundRect(
+                                color = Color.White.copy(alpha = 0.24f),
+                                cornerRadius = corner,
+                            )
+                            val fraction = when {
+                                index < current -> 1f
+                                index > current -> 0f
+                                timerPage != current -> 0f
+                                else -> progress.value.coerceIn(0f, 1f)
+                            }
                             if (fraction > 0f) {
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth(fraction)
-                                        .fillMaxHeight()
-                                        .clip(RoundedCornerShape(2.dp))
-                                        .background(if (index == current) Color.White else Color.White.copy(alpha = 0.82f)),
+                                val fillW = size.width * fraction
+                                drawRoundRect(
+                                    color = if (index == current) Color.White else Color.White.copy(alpha = 0.82f),
+                                    size = androidx.compose.ui.geometry.Size(fillW, size.height),
+                                    cornerRadius = corner,
                                 )
+                                if (index == current && fraction < 0.99f) {
+                                    drawCircle(
+                                        color = activeAccent,
+                                        radius = size.height * 0.72f,
+                                        center = androidx.compose.ui.geometry.Offset(fillW, size.height / 2f),
+                                    )
+                                }
                             }
                         }
                     }
@@ -617,8 +635,8 @@ fun ReplayStories(
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(999.dp))
-                        .background(Color(0xA60A0A0C))
-                        .border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(999.dp))
+                        .background(Color(0xA606070B))
+                        .border(1.dp, activeAccent.copy(alpha = 0.36f), RoundedCornerShape(999.dp))
                         .padding(start = 5.dp, end = 11.dp, top = 4.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -626,13 +644,13 @@ fun ReplayStories(
                         modifier = Modifier
                             .size(26.dp)
                             .clip(CircleShape)
-                            .background(Color(0xFFC8FF3D)),
+                            .background(activeAccent),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_logo),
                             contentDescription = null,
-                            tint = Color(0xFF0A0A0C),
+                            tint = Color(0xFF06070B),
                             // Exact 28:18 horizontal aspect ratio matching ic_logo.xml
                             modifier = Modifier.width(15.dp).height(10.dp),
                         )
@@ -655,7 +673,7 @@ fun ReplayStories(
                     ) {
                         Text(
                             text = periodTag,
-                            color = Color(0xFFC8FF3D),
+                            color = activeAccent,
                             fontWeight = FontWeight.W700,
                             fontSize = 10.sp,
                             maxLines = 1,
@@ -841,24 +859,22 @@ fun ReplayStories(
                             }
                         }
                     }
-                    // Live synchronized playback progress hairline along bottom of Now Playing pill
-                    Box(
+                    // Live synchronized playback progress hairline along bottom of Now Playing pill (draw-phase only)
+                    Canvas(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(2.5.dp)
-                            .background(Color.White.copy(alpha = 0.10f)),
+                            .height(2.5.dp),
                     ) {
+                        drawRect(color = Color.White.copy(alpha = 0.10f))
                         val liveFraction = when {
                             audioState.isAudible -> audioState.progressFraction
                             !soundEnabled -> progress.value
                             else -> 0f
-                        }
+                        }.coerceIn(0f, 1f)
                         if (liveFraction > 0f) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth(liveFraction.coerceIn(0f, 1f))
-                                    .fillMaxHeight()
-                                    .background(activeAccent),
+                            drawRect(
+                                color = activeAccent,
+                                size = androidx.compose.ui.geometry.Size(size.width * liveFraction, size.height),
                             )
                         }
                     }
@@ -1494,20 +1510,19 @@ private fun Stage(
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        // Read inside the layer block, so a swipe only re-runs this block
-                        // and never recomposes the card. A soft slide-and-fade with a tiny
-                        // scale: no 3D rotation and no camera distance, which skewed the
-                        // edges of the card and made the swipe look like it was jumping.
+                        // Read strictly inside the layer block so swipes never recompose card content.
+                        // Minimal-displacement editorial slide + eased crossfade for seamless chapter handoff.
                         val signedOffset = if (motionEnabled) {
                             ((pagerState.currentPage - index) + pagerState.currentPageOffsetFraction)
                                 .coerceIn(-1f, 1f)
                         } else 0f
                         val absOffset = signedOffset.absoluteValue
-                        val scale = 1f - absOffset * 0.03f
+                        val easedOff = ReplayMotionMath.easeInOutCubic(absOffset)
+                        val scale = 1f - easedOff * 0.024f
                         scaleX = scale
                         scaleY = scale
-                        translationX = signedOffset * size.width * 0.10f
-                        alpha = 1f - absOffset * 0.30f
+                        translationX = signedOffset * size.width * 0.06f
+                        alpha = 1f - easedOff * 0.36f
                     }
                     .semantics { contentDescription = description },
             ) {
@@ -1522,6 +1537,26 @@ private fun Stage(
                 }
                 val isAudioPlaying = audioPlayingProvider() && showingIndex == index
                 val currentAudioPosMs = if (isAudioPlaying) audioPositionMsProvider() else -1L
+                val auraTransition = if (motionEnabled) {
+                    val pagerIdx = pagerState.currentPage.coerceIn(0, pages.lastIndex)
+                    val offsetFrac = pagerState.currentPageOffsetFraction
+                    val absFrac = offsetFrac.absoluteValue
+                    if (absFrac > 0.005f) {
+                        val neighborIdx = (pagerIdx + if (offsetFrac > 0f) 1 else -1).coerceIn(0, pages.lastIndex)
+                        when {
+                            index == pagerIdx && neighborIdx != index -> ReplayAuraTransition(
+                                targetPage = pages[neighborIdx],
+                                progress = ReplayMotionMath.easeInOutCubic(absFrac),
+                            )
+                            index == neighborIdx && neighborIdx != pagerIdx -> ReplayAuraTransition(
+                                targetPage = pages[pagerIdx],
+                                progress = ReplayMotionMath.easeInOutCubic(1f - absFrac),
+                            )
+                            else -> null
+                        }
+                    } else null
+                } else null
+
                 drawIntoCanvas { canvas ->
                     scene.draw(
                         canvas.nativeCanvas,
@@ -1537,8 +1572,33 @@ private fun Stage(
                         includeNowPlaying = false,
                         audioPositionMs = currentAudioPosMs,
                         summaryTheme = summaryTheme,
+                        transition = auraTransition,
                         visible = index == current,
                     )
+                }
+            }
+        }
+
+        // Draw-phase-only cover match-cut overlay: glides shared lead artwork seamlessly across chapters
+        if (motionEnabled) {
+            Canvas(Modifier.fillMaxSize()) {
+                val pagerIdx = pagerState.currentPage.coerceIn(0, pages.lastIndex)
+                val offsetFrac = pagerState.currentPageOffsetFraction
+                val absFrac = offsetFrac.absoluteValue
+                if (absFrac > 0.02f && absFrac < 0.98f) {
+                    val neighborIdx = (pagerIdx + if (offsetFrac > 0f) 1 else -1).coerceIn(0, pages.lastIndex)
+                    if (neighborIdx != pagerIdx) {
+                        drawIntoCanvas { canvas ->
+                            scene.drawMatchCutOverlay(
+                                canvas = canvas.nativeCanvas,
+                                width = size.width,
+                                height = size.height,
+                                fromPage = pages[pagerIdx],
+                                toPage = pages[neighborIdx],
+                                progress = absFrac,
+                            )
+                        }
+                    }
                 }
             }
         }

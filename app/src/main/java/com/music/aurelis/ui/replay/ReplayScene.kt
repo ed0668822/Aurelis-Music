@@ -315,6 +315,78 @@ internal class ReplayScene(
         canvas.restoreToCount(saved)
     }
 
+    /** Logical 360×640 bounds of the focal cover for chapters that feature a hero artwork. */
+    private fun heroCoverRect(page: ReplayStoryPage): RectF? = when (page) {
+        ReplayStoryPage.INTRO -> {
+            val top = if (periodUpper.length <= 5) 178f else 166f
+            RectF(110f, top, 250f, top + 140f)
+        }
+        ReplayStoryPage.ARTISTS -> RectF(94f, 126f, 266f, 298f)
+        ReplayStoryPage.SONGS -> RectF(36f, 164f, 126f, 254f)
+        ReplayStoryPage.ALBUMS -> RectF(36f, 204f, 208f, 376f)
+        ReplayStoryPage.DISCOVERIES -> RectF(38f, 280f, 150f, 392f)
+        ReplayStoryPage.SUMMARY -> RectF(34f, 92f, 122f, 180f)
+        else -> null
+    }
+
+    private val cachedHeroRects: Map<ReplayStoryPage, RectF> by lazy {
+        ReplayStoryPage.ordered.mapNotNull { p -> heroCoverRect(p)?.let { p to it } }.toMap()
+    }
+
+    /**
+     * Draws a seamless floating cover match-cut between [fromPage] and [toPage] whenever both
+     * chapters share the same lead artwork and have focal artwork anchors. Deterministic and
+     * zero-allocation on steady frames.
+     */
+    fun drawMatchCutOverlay(
+        canvas: Canvas,
+        width: Float,
+        height: Float,
+        fromPage: ReplayStoryPage,
+        toPage: ReplayStoryPage,
+        progress: Float,
+    ) {
+        val rawT = ReplayMotionMath.clamp01(progress)
+        if (rawT <= 0.02f || rawT >= 0.98f) return
+        val fromUrl = leadArtworkUrl(fromPage) ?: return
+        val toUrl = leadArtworkUrl(toPage) ?: return
+        if (fromUrl != toUrl) return
+        val bitmap = artwork[fromUrl] ?: return
+        if (bitmap.isRecycled) return
+        val fromRect = cachedHeroRects[fromPage] ?: return
+        val toRect = cachedHeroRects[toPage] ?: return
+
+        val eased = ReplayMotionMath.easeInOutCubic(rawT)
+        val bellAlpha = sin(rawT.toDouble() * PI).toFloat().coerceIn(0f, 1f) * 0.88f
+        if (bellAlpha <= 0.02f) return
+
+        val left = ReplayMotionMath.lerp(fromRect.left, toRect.left, eased)
+        val top = ReplayMotionMath.lerp(fromRect.top, toRect.top, eased)
+        val right = ReplayMotionMath.lerp(fromRect.right, toRect.right, eased)
+        val bottom = ReplayMotionMath.lerp(fromRect.bottom, toRect.bottom, eased)
+        val size = minOf(right - left, bottom - top)
+        if (size <= 2f) return
+
+        val transform = ReplayDesign.stageTransform(width, height)
+        val saved = canvas.save()
+        canvas.translate(transform.offsetX, transform.offsetY)
+        canvas.scale(transform.scale, transform.scale)
+
+        val prevAlpha = layerAlpha
+        layerAlpha = bellAlpha
+        val radius = size * 0.14f
+        reusableRect.set(left, top + 4f, left + size, top + size + 6f)
+        reusableShadowPaint.color = faded(withAlpha(obsidian, 0x7A))
+        canvas.drawRoundRect(reusableRect, radius, radius, reusableShadowPaint)
+        drawArtwork(canvas, bitmap, "", left, top, size, circular = false, alpha = bellAlpha)
+        reusableCoverBorderPaint.color = faded(withAlpha(pureWhite, 0x66))
+        reusableRect.set(left, top, left + size, top + size)
+        canvas.drawRoundRect(reusableRect, radius, radius, reusableCoverBorderPaint)
+        layerAlpha = prevAlpha
+
+        canvas.restoreToCount(saved)
+    }
+
     // ── Living Artwork-Derived Aura Backdrop (Zero Per-Frame Allocations) ───
 
     private fun drawAuraBackdrop(
