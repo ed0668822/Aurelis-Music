@@ -130,4 +130,24 @@ class ReplayMotionMathTest {
         assertEquals(a, b, 0.00001f)
         assertTrue(a in 0f..ReplayMotionMath.BEAT_PULSE_GAIN + 0.001f)
     }
+
+    @Test
+    fun allChapterFallbackAccentsMeetWcagContrastOnObsidian() {
+        for (period in com.music.aurelis.data.stats.ReplayPeriod.entries) {
+            for (page in ReplayStoryPage.ordered) {
+                val palette = ReplayDesign.fallbackPalette(page, period)
+                val ratio = ReplayMotionMath.contrastRatio(palette.accent, ReplayDesign.OBSIDIAN)
+                assertTrue(
+                    "Fallback accent for $page/$period has low contrast on Obsidian: $ratio",
+                    ratio >= 4.5,
+                )
+            }
+        }
+        for (theme in ReplaySummaryTheme.entries) {
+            val inkRatio = ReplayMotionMath.contrastRatio(theme.ink, theme.bg)
+            val accentRatio = ReplayMotionMath.contrastRatio(theme.accent, theme.bg)
+            assertTrue("Theme ${theme.name} ink contrast too low: $inkRatio", inkRatio >= 7.0)
+            assertTrue("Theme ${theme.name} accent contrast too low: $accentRatio", accentRatio >= 4.5)
+        }
+    }
 }

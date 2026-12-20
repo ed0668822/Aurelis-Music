@@ -777,6 +777,7 @@ fun ReplayStories(
                                     color = if (isSelected) Color.White else Color.White.copy(alpha = 0.35f),
                                     shape = CircleShape,
                                 )
+                                .semantics { contentDescription = theme.name }
                                 .clickable {
                                     if (selectedSummaryTheme != theme) {
                                         haptics.play(Haptic.Tick)

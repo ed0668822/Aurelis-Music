@@ -201,7 +201,15 @@ internal class ReplayScene(
             .coerceIn(60.0, 200.0)
 
     fun description(page: ReplayStoryPage): String = when (page) {
-        ReplayStoryPage.MINUTES -> tr(R.string.minutes_listened) + ": " + formatMinutes(summary.totalMs)
+        ReplayStoryPage.INTRO -> listOfNotNull(
+            tr(R.string.replay_brand_title),
+            periodUpper,
+            holder.takeIf { it.isNotBlank() },
+        ).joinToString(", ")
+        ReplayStoryPage.MINUTES -> listOfNotNull(
+            tr(R.string.minutes_listened) + ": " + formatMinutes(summary.totalMs),
+            formatDurationEquivalent(context, summary.totalMs),
+        ).joinToString(", ")
         ReplayStoryPage.SONGS -> tr(R.string.top_songs) + ": " + songs.joinToString { it.title }
         ReplayStoryPage.ARTISTS -> tr(R.string.top_artists) + ": " + artists.joinToString { it.title }
         ReplayStoryPage.ALBUMS -> tr(R.string.top_albums) + ": " + albums.joinToString { it.title }
@@ -234,7 +242,7 @@ internal class ReplayScene(
     ) {
         layerAlpha = 1f
         type.alphaScale = 1f
-        val time = if (motion) elapsedMs.coerceAtLeast(0L) else 1_800L
+        val time = if (motion) elapsedMs.coerceAtLeast(0L) else 2_400L
         val baseAccent = if (page == ReplayStoryPage.SUMMARY) summaryTheme.accent else accentColor(page)
         val accent = if (transition != null && transition.progress > 0.001f) {
             val targetAccent = if (transition.targetPage == ReplayStoryPage.SUMMARY) {
