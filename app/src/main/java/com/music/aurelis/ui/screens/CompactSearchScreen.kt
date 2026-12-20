@@ -1,4 +1,5 @@
 // SPDX-FileCopyrightText: © 2026 Aurelis
+// SPDX-License-Identifier: LGPL-3.0-or-later
 
 package com.music.aurelis.ui.screens
 
@@ -29,7 +30,6 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudOff
@@ -54,7 +54,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -62,6 +64,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import coil3.compose.AsyncImage
 import com.music.aurelis.R
 import com.music.aurelis.data.LocalSearchEngine
 import com.music.aurelis.data.settings.SearchHistory
@@ -72,10 +75,8 @@ import com.music.aurelis.intelligence.unified.Aui2SurfaceCoordinator
 import com.music.aurelis.data.model.BrowseItem
 import com.music.aurelis.data.model.BrowseType
 import com.music.aurelis.data.model.CARD_ART_PX
-import com.music.aurelis.data.model.EntityType
 import com.music.aurelis.data.model.MoodGenre
 import com.music.aurelis.data.model.MoodGenreSection
-import com.music.aurelis.data.model.ROW_ART_PX
 import com.music.aurelis.data.model.SearchFilter
 import com.music.aurelis.data.model.SearchHistoryEntity
 import com.music.aurelis.data.model.SearchResult
@@ -87,19 +88,20 @@ import com.music.aurelis.ui.components.CompactArtworkBox
 import com.music.aurelis.ui.components.CompactEmptyCard
 import com.music.aurelis.ui.components.CompactHairlineDivider
 import com.music.aurelis.ui.components.CompactOfflineBanner
-import com.music.aurelis.ui.components.CompactRowSkeletonList
-import com.music.aurelis.ui.components.EditorialFilterChip
-import com.music.aurelis.ui.components.EditorialSearchField
-import com.music.aurelis.ui.components.EditorialSegmentedControl
-import com.music.aurelis.ui.components.editorialAdaptiveColumns
-import com.music.aurelis.ui.components.rememberIsDeviceOnline
 import com.music.aurelis.ui.components.CompactPageHeader
+import com.music.aurelis.ui.components.CompactRowSkeletonList
 import com.music.aurelis.ui.components.CompactSectionHeader
 import com.music.aurelis.ui.components.CompactShapes
 import com.music.aurelis.ui.components.CompactSpacing
 import com.music.aurelis.ui.components.CompactTrackRow
-import androidx.compose.ui.graphics.Brush
+import com.music.aurelis.ui.components.EditorialFilterChip
+import com.music.aurelis.ui.components.EditorialSearchField
+import com.music.aurelis.ui.components.EditorialSegmentedControl
+import com.music.aurelis.ui.components.editorialAdaptiveColumns
 import com.music.aurelis.ui.components.pressScale
+import com.music.aurelis.ui.components.rememberArtworkRequest
+import com.music.aurelis.ui.components.rememberIsDeviceOnline
+import com.music.aurelis.ui.components.thumbnailBorder
 import com.music.aurelis.ui.theme.AccentRed
 import com.music.aurelis.ui.theme.rememberArtworkPalette
 
@@ -258,7 +260,7 @@ fun CompactSearchScreen(
     }
 
     val browseCategories = remember(exploreSections) {
-        exploreSections.flatMap { it.items }.distinctBy { it.browseId }.take(10)
+        exploreSections.flatMap { it.items }.distinctBy { it.browseId }.take(12)
     }
 
     // Search is intentionally limited to YouTube Music and the on-device library.
@@ -333,7 +335,7 @@ fun CompactSearchScreen(
             }
         }
 
-        // Blank query state: Recent Searches + Browse Categories Grid
+        // Blank query state: Recent Searches + Recommendations + Browse Categories Grid
         if (query.isBlank()) {
             if (searchSource == SearchSource.ADDONS) {
                 if (addonHistory.isNotEmpty()) {
@@ -349,50 +351,18 @@ fun CompactSearchScreen(
                         items = addonHistory,
                         key = { index, term -> "search:addon_hist:$index:$term" },
                     ) { index, term ->
-                        Column {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 52.dp)
-                                    .clickable { onAddonHistoryClick(term) }
-                                    .padding(horizontal = CompactSpacing.PageMargin, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.History,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                                Text(
-                                    text = term,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onBackground,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                IconButton(
-                                    onClick = { onAddonHistoryRemove(term) },
-                                    modifier = Modifier.size(48.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Close,
-                                        contentDescription = stringResource(R.string.recent_search_remove, term),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                }
-                            }
-                            if (index < addonHistory.lastIndex) {
-                                CompactHairlineDivider(startInset = 52.dp)
-                            }
-                        }
+                        SearchRecentRow(
+                            title = term,
+                            onClick = { onAddonHistoryClick(term) },
+                            onRemove = { onAddonHistoryRemove(term) },
+                            removeContentDescription = stringResource(R.string.recent_search_remove, term),
+                            showDivider = index < addonHistory.lastIndex,
+                        )
                     }
                 }
             } else if (searchSource == SearchSource.LIBRARY) {
                 if (localHistory.isNotEmpty()) {
+                    val visibleLocalHistory = localHistory.take(10)
                     item(key = "search:local_history_header") {
                         CompactSectionHeader(
                             title = stringResource(R.string.compact_search_local_recent),
@@ -402,54 +372,19 @@ fun CompactSearchScreen(
                         )
                     }
                     item(key = "search:local_history_row") {
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-                            horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
-                            modifier = Modifier.testTag("search_local_history_row"),
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("search_local_history_row"),
                         ) {
-                            itemsIndexed(
-                                items = localHistory.take(12),
-                                key = { index, term -> "search:loc_hist:$index:$term" },
-                            ) { _, term ->
-                                Row(
-                                    modifier = Modifier
-                                        .heightIn(min = 36.dp)
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.surface)
-                                        .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                                        .clickable { onQueryChange(term) }
-                                        .padding(start = 12.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.History,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.size(16.dp),
-                                    )
-                                    Text(
-                                        text = term,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(CircleShape)
-                                            .clickable { SearchHistory.removeLocalQuery(term) },
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Close,
-                                            contentDescription = stringResource(R.string.recent_search_remove, term),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(16.dp),
-                                        )
-                                    }
-                                }
+                            visibleLocalHistory.forEachIndexed { index, term ->
+                                SearchRecentRow(
+                                    title = term,
+                                    onClick = { onQueryChange(term) },
+                                    onRemove = { SearchHistory.removeLocalQuery(term) },
+                                    removeContentDescription = stringResource(R.string.recent_search_remove, term),
+                                    showDivider = index < visibleLocalHistory.lastIndex,
+                                )
                             }
                         }
                     }
@@ -464,33 +399,14 @@ fun CompactSearchScreen(
                             modifier = Modifier.padding(top = CompactSpacing.GutterLg),
                             verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = CompactSpacing.PageMargin),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                if (aiEnabled) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.AutoAwesome,
-                                        contentDescription = null,
-                                        tint = AccentRed,
-                                        modifier = Modifier.size(18.dp),
-                                    )
-                                }
-                                Text(
-                                    text = stringResource(
-                                        if (aiEnabled) R.string.compact_search_local_ai_picks
-                                        else R.string.auto_quick_picks,
-                                    ),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onBackground,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
+                            CompactSectionHeader(
+                                title = stringResource(
+                                    if (aiEnabled) R.string.compact_search_local_ai_picks
+                                    else R.string.auto_quick_picks,
+                                ),
+                                showChevron = true,
+                                onActionClick = { onLibrarySongClick(localAiRecs, 0) },
+                            )
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 localAiRecs.forEachIndexed { index, song ->
                                     val active = isCurrentRow(song)
@@ -521,104 +437,51 @@ fun CompactSearchScreen(
                             horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
                         ) {
                             items(LocalSearchEngine.QUICK_LOCAL_MOODS, key = { "local_mood:$it" }) { mood ->
-                                Box(
-                                    modifier = Modifier
-                                        .clip(CompactShapes.Pill)
-                                        .background(MaterialTheme.colorScheme.surface)
-                                        .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Pill)
-                                        .clickable {
-                                            SearchHistory.recordLocalQuery(mood)
-                                            onQueryChange(mood)
-                                        }
-                                        .padding(horizontal = 14.dp, vertical = 9.dp),
-                                ) {
-                                    Text(
-                                        text = mood,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
-                                }
+                                EditorialFilterChip(
+                                    label = mood,
+                                    selected = false,
+                                    onClick = {
+                                        SearchHistory.recordLocalQuery(mood)
+                                        onQueryChange(mood)
+                                    },
+                                )
                             }
                         }
                     }
                 }
             } else if (history.isNotEmpty()) {
+                val visibleHistory = history.take(10)
                 item(key = "search:history_compact_strip") {
                     Column(
                         modifier = Modifier.padding(top = CompactSpacing.GutterSm),
-                        verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
+                        verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterXs),
                     ) {
                         CompactSectionHeader(
                             title = stringResource(R.string.recent_searches),
                             actionLabel = stringResource(R.string.clear),
                             onActionClick = onHistoryClear,
                         )
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-                            horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
-                            modifier = Modifier.testTag("search_compact_history_row"),
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("search_compact_history_row"),
                         ) {
-                            itemsIndexed(
-                                items = history.take(16),
-                                key = { index, entity -> "search:hist_chip:${entity.id}:$index" },
-                            ) { _, entity ->
-                                val isArtist = entity.entityType == EntityType.ARTIST
-                                Row(
-                                    modifier = Modifier
-                                        .heightIn(min = 38.dp)
-                                        .pressScale()
-                                        .clip(CircleShape)
-                                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
-                                        .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                                        .combinedClickable(
-                                            onClick = {
-                                                if (entity.id.startsWith("q:")) {
-                                                    onSuggestionClick(entity.title)
-                                                } else {
-                                                    onHistoryClick(entity)
-                                                }
-                                            },
-                                            onLongClick = { onHistoryRemove(entity) },
-                                        )
-                                        .padding(start = 5.dp, end = 10.dp, top = 4.dp, bottom = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                ) {
-                                    CompactArtworkBox(
-                                        artworkUrl = entity.artworkUrl,
-                                        contentDescription = entity.title,
-                                        shape = if (isArtist) CircleShape else CompactShapes.Small,
-                                        fallbackIcon = when (entity.entityType) {
-                                            EntityType.ARTIST -> Icons.Rounded.Mic
-                                            EntityType.ALBUM -> Icons.Rounded.Album
-                                            EntityType.PLAYLIST -> Icons.Rounded.QueueMusic
-                                            else -> Icons.Rounded.MusicNote
-                                        },
-                                        artPx = ROW_ART_PX,
-                                        modifier = Modifier.size(28.dp),
-                                    )
-                                    Text(
-                                        text = entity.title,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Box(
-                                        modifier = Modifier
-                                            .size(36.dp)
-                                            .clip(CircleShape)
-                                            .clickable { onHistoryRemove(entity) },
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.Close,
-                                            contentDescription = stringResource(R.string.recent_search_remove, entity.title),
-                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(16.dp),
-                                        )
-                                    }
-                                }
+                            visibleHistory.forEachIndexed { index, entity ->
+                                SearchRecentRow(
+                                    title = entity.title,
+                                    subtitle = entity.subtitle.takeIf { it.isNotBlank() && !entity.id.startsWith("q:") },
+                                    onClick = {
+                                        if (entity.id.startsWith("q:")) {
+                                            onSuggestionClick(entity.title)
+                                        } else {
+                                            onHistoryClick(entity)
+                                        }
+                                    },
+                                    onLongClick = { onHistoryRemove(entity) },
+                                    onRemove = { onHistoryRemove(entity) },
+                                    removeContentDescription = stringResource(R.string.recent_search_remove, entity.title),
+                                    showDivider = index < visibleHistory.lastIndex,
+                                )
                             }
                         }
                     }
@@ -640,7 +503,8 @@ fun CompactSearchScreen(
                                 if (aiEnabled) R.string.compact_search_ai_recommended
                                 else R.string.compact_home_recommendations,
                             ),
-                            leadingIcon = if (aiEnabled) Icons.Rounded.AutoAwesome else null,
+                            showChevron = true,
+                            onActionClick = { onSongClick(effectiveAiRecs, 0) },
                         )
                         Column(
                             modifier = Modifier
@@ -673,7 +537,7 @@ fun CompactSearchScreen(
                 ) {
                     CompactSectionHeader(title = stringResource(R.string.compact_search_browse_categories))
                     if (browseCategories.size >= 4) {
-                        MoodGenreTwoColumnGrid(
+                        SearchBrowseCategoriesGrid(
                             items = browseCategories,
                             onCategoryClick = onCategoryClick,
                         )
@@ -695,7 +559,7 @@ fun CompactSearchScreen(
                                     ) {
                                         row.forEach { spec ->
                                             val label = stringResource(spec.labelRes)
-                                            CompactCategoryTile(
+                                            SearchCategoryTile(
                                                 title = label,
                                                 artworkUrl = null,
                                                 fallbackColors = spec.colors,
@@ -737,24 +601,14 @@ fun CompactSearchScreen(
                                     modifier = Modifier.padding(bottom = CompactSpacing.GutterSm),
                                 ) {
                                     items(sectioned.suggestions, key = { "lib_sug:$it" }) { suggestion ->
-                                        Box(
-                                            modifier = Modifier
-                                                .clip(CompactShapes.Pill)
-                                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                                .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Pill)
-                                                .clickable {
-                                                    SearchHistory.recordLocalQuery(suggestion)
-                                                    onQueryChange(suggestion)
-                                                }
-                                                .padding(horizontal = 12.dp, vertical = 7.dp),
-                                        ) {
-                                            Text(
-                                                text = suggestion,
-                                                style = MaterialTheme.typography.labelMedium,
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                                maxLines = 1,
-                                            )
-                                        }
+                                        EditorialFilterChip(
+                                            label = suggestion,
+                                            selected = false,
+                                            onClick = {
+                                                SearchHistory.recordLocalQuery(suggestion)
+                                                onQueryChange(suggestion)
+                                            },
+                                        )
                                     }
                                 }
                             }
@@ -1095,11 +949,23 @@ fun CompactSearchScreen(
                                     val isCurrentRow = playingRowMatcher(trackList, currentSong)
                                     if (filter == SearchFilter.ALL) {
                                         val topTrack = rows.filterIsInstance<SearchResult.TopTrack>().firstOrNull()
+                                        val topBrowse = if (topTrack == null) rows.firstOrNull() as? SearchResult.Browse else null
                                         val songsSection = rows.filterIsInstance<SearchResult.Track>()
-                                        val artistsSection = rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.ARTIST }
-                                        val albumsSection = rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.ALBUM }
-                                        val playlistsSection = rows.filterIsInstance<SearchResult.Browse>().filter { it.item.type == BrowseType.PLAYLIST || it.item.type == BrowseType.OTHER }
+                                        val browseRows = rows.filterIsInstance<SearchResult.Browse>().filterNot { it === topBrowse }
+                                        val albumsSection = browseRows.filter { it.item.type == BrowseType.ALBUM }
+                                        val artistsSection = browseRows.filter { it.item.type == BrowseType.ARTIST }
+                                        val playlistsSection = browseRows.filter {
+                                            it.item.type == BrowseType.PLAYLIST || it.item.type == BrowseType.OTHER
+                                        }
 
+                                        if (topTrack != null || topBrowse != null) {
+                                            item(key = "search:all:top_hdr") {
+                                                CompactSectionHeader(
+                                                    title = stringResource(R.string.compact_search_top_result),
+                                                    modifier = Modifier.padding(top = CompactSpacing.GutterXs, bottom = CompactSpacing.GutterXs),
+                                                )
+                                            }
+                                        }
                                         if (topTrack != null) {
                                             item(key = "search:all:top:${topTrack.song.videoId}") {
                                                 CompactTopResultCard(
@@ -1109,34 +975,21 @@ fun CompactSearchScreen(
                                                     onLongPress = { onSongLongPress(topTrack.song) },
                                                 )
                                             }
-                                        }
-                                        if (artistsSection.isNotEmpty() && rows.firstOrNull() is SearchResult.Browse && (rows.first() as SearchResult.Browse).item.type == BrowseType.ARTIST) {
-                                            item(key = "search:all:artists_hdr_top") {
-                                                CompactSectionHeader(
-                                                    title = stringResource(R.string.compact_search_filter_artists),
-                                                    modifier = Modifier.padding(top = CompactSpacing.GutterSm, bottom = CompactSpacing.GutterXs),
+                                        } else if (topBrowse != null) {
+                                            item(key = "search:all:top_browse:${topBrowse.item.browseId}") {
+                                                CompactTopBrowseResultCard(
+                                                    item = topBrowse.item,
+                                                    onClick = { onBrowseClick(topBrowse.item) },
+                                                    onLongPress = { onBrowseLongPress(topBrowse.item) },
                                                 )
-                                            }
-                                            itemsIndexed(
-                                                items = artistsSection,
-                                                key = { idx, r -> "search:all:art_top:${r.item.browseId}:$idx" },
-                                            ) { idx, res ->
-                                                Column {
-                                                    CompactBrowseResultRow(
-                                                        item = res.item,
-                                                        onClick = { onBrowseClick(res.item) },
-                                                        onLongPress = { onBrowseLongPress(res.item) },
-                                                    )
-                                                    if (idx < artistsSection.lastIndex) {
-                                                        CompactHairlineDivider(startInset = CompactSpacing.TrackDividerInset)
-                                                    }
-                                                }
                                             }
                                         }
                                         if (songsSection.isNotEmpty()) {
                                             item(key = "search:all:songs_hdr") {
                                                 CompactSectionHeader(
                                                     title = stringResource(R.string.compact_search_filter_songs),
+                                                    showChevron = true,
+                                                    onActionClick = { onFilterChange(SearchFilter.SONGS) },
                                                     modifier = Modifier.padding(top = CompactSpacing.GutterSm, bottom = CompactSpacing.GutterXs),
                                                 )
                                             }
@@ -1160,33 +1013,12 @@ fun CompactSearchScreen(
                                                 }
                                             }
                                         }
-                                        if (artistsSection.isNotEmpty() && !(rows.firstOrNull() is SearchResult.Browse && (rows.first() as SearchResult.Browse).item.type == BrowseType.ARTIST)) {
-                                            item(key = "search:all:artists_hdr") {
-                                                CompactSectionHeader(
-                                                    title = stringResource(R.string.compact_search_filter_artists),
-                                                    modifier = Modifier.padding(top = CompactSpacing.GutterMd, bottom = CompactSpacing.GutterXs),
-                                                )
-                                            }
-                                            itemsIndexed(
-                                                items = artistsSection,
-                                                key = { idx, r -> "search:all:art:${r.item.browseId}:$idx" },
-                                            ) { idx, res ->
-                                                Column {
-                                                    CompactBrowseResultRow(
-                                                        item = res.item,
-                                                        onClick = { onBrowseClick(res.item) },
-                                                        onLongPress = { onBrowseLongPress(res.item) },
-                                                    )
-                                                    if (idx < artistsSection.lastIndex) {
-                                                        CompactHairlineDivider(startInset = CompactSpacing.TrackDividerInset)
-                                                    }
-                                                }
-                                            }
-                                        }
                                         if (albumsSection.isNotEmpty()) {
                                             item(key = "search:all:albums_hdr") {
                                                 CompactSectionHeader(
                                                     title = stringResource(R.string.compact_search_filter_albums),
+                                                    showChevron = true,
+                                                    onActionClick = { onFilterChange(SearchFilter.ALBUMS) },
                                                     modifier = Modifier.padding(top = CompactSpacing.GutterMd, bottom = CompactSpacing.GutterXs),
                                                 )
                                             }
@@ -1206,10 +1038,37 @@ fun CompactSearchScreen(
                                                 }
                                             }
                                         }
+                                        if (artistsSection.isNotEmpty()) {
+                                            item(key = "search:all:artists_hdr") {
+                                                CompactSectionHeader(
+                                                    title = stringResource(R.string.compact_search_filter_artists),
+                                                    showChevron = true,
+                                                    onActionClick = { onFilterChange(SearchFilter.ARTISTS) },
+                                                    modifier = Modifier.padding(top = CompactSpacing.GutterMd, bottom = CompactSpacing.GutterXs),
+                                                )
+                                            }
+                                            itemsIndexed(
+                                                items = artistsSection,
+                                                key = { idx, r -> "search:all:art:${r.item.browseId}:$idx" },
+                                            ) { idx, res ->
+                                                Column {
+                                                    CompactBrowseResultRow(
+                                                        item = res.item,
+                                                        onClick = { onBrowseClick(res.item) },
+                                                        onLongPress = { onBrowseLongPress(res.item) },
+                                                    )
+                                                    if (idx < artistsSection.lastIndex) {
+                                                        CompactHairlineDivider(startInset = CompactSpacing.TrackDividerInset)
+                                                    }
+                                                }
+                                            }
+                                        }
                                         if (playlistsSection.isNotEmpty()) {
                                             item(key = "search:all:playlists_hdr") {
                                                 CompactSectionHeader(
                                                     title = stringResource(R.string.compact_search_filter_playlists),
+                                                    showChevron = true,
+                                                    onActionClick = { onFilterChange(SearchFilter.PLAYLISTS) },
                                                     modifier = Modifier.padding(top = CompactSpacing.GutterMd, bottom = CompactSpacing.GutterXs),
                                                 )
                                             }
@@ -1284,7 +1143,7 @@ fun CompactSearchScreen(
                                                 contentAlignment = Alignment.Center,
                                             ) {
                                                 CircularProgressIndicator(
-                                                    color = AccentRed,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                     strokeWidth = 2.dp,
                                                     modifier = Modifier.size(22.dp),
                                                 )
@@ -1298,6 +1157,193 @@ fun CompactSearchScreen(
                 }
             }
         }
+    }
+}
+
+private val SearchCategoryFallbackGradients: List<List<Color>> = listOf(
+    listOf(Color(0xFF8C1630), Color(0xFF1E1117)),
+    listOf(Color(0xFF164A42), Color(0xFF0E1B19)),
+    listOf(Color(0xFF6E3414), Color(0xFF1C140F)),
+    listOf(Color(0xFF2B2E36), Color(0xFF141418)),
+    listOf(Color(0xFF6B1B2E), Color(0xFF1A1216)),
+    listOf(Color(0xFF123C4A), Color(0xFF0F181D)),
+)
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun SearchRecentRow(
+    title: String,
+    onClick: () -> Unit,
+    onRemove: () -> Unit,
+    removeContentDescription: String,
+    subtitle: String? = null,
+    onLongClick: (() -> Unit)? = null,
+    showDivider: Boolean = false,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 52.dp)
+                .then(
+                    if (onLongClick != null) {
+                        Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                    } else {
+                        Modifier.clickable(onClick = onClick)
+                    },
+                )
+                .padding(start = CompactSpacing.PageMargin, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.History,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp),
+            )
+            Spacer(Modifier.width(CompactSpacing.GutterMd))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            IconButton(
+                onClick = onRemove,
+                modifier = Modifier.size(48.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = removeContentDescription,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        }
+        if (showDivider) {
+            CompactHairlineDivider(startInset = 52.dp)
+        }
+    }
+}
+
+@Composable
+private fun SearchBrowseCategoriesGrid(
+    items: List<MoodGenre>,
+    onCategoryClick: (MoodGenre) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = CompactSpacing.PageMargin),
+    ) {
+        val columns = editorialAdaptiveColumns(maxWidth = maxWidth, compactColumns = 2, maxColumns = 4)
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+        ) {
+            items.chunked(columns).forEachIndexed { rowIndex, rowItems ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+                ) {
+                    rowItems.forEachIndexed { colIndex, mood ->
+                        val gradient = SearchCategoryFallbackGradients[(rowIndex * columns + colIndex) % SearchCategoryFallbackGradients.size]
+                        SearchCategoryTile(
+                            title = mood.title,
+                            artworkUrl = mood.thumbnailUrl,
+                            fallbackColors = gradient,
+                            stripeColor = mood.stripeColor,
+                            onClick = { onCategoryClick(mood) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    repeat(columns - rowItems.size) {
+                        Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchCategoryTile(
+    title: String,
+    artworkUrl: String?,
+    fallbackColors: List<Color>,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    stripeColor: Long? = null,
+) {
+    val shape = CompactShapes.Large
+    val request = rememberArtworkRequest(artworkUrl = artworkUrl, artPx = CARD_ART_PX)
+    val resolvedBackground = remember(fallbackColors, stripeColor) {
+        if (stripeColor != null) {
+            val accent = Color(stripeColor.toInt())
+            listOf(
+                Color(
+                    red = accent.red * 0.44f + 0.06f,
+                    green = accent.green * 0.44f + 0.06f,
+                    blue = accent.blue * 0.44f + 0.06f,
+                    alpha = 1f,
+                ),
+                Color(0xFF14151A),
+            )
+        } else {
+            fallbackColors
+        }
+    }
+    Box(
+        modifier = modifier
+            .height(104.dp)
+            .clip(shape)
+            .background(Brush.linearGradient(resolvedBackground))
+            .thumbnailBorder(shape)
+            .pressScale()
+            .clickable(onClick = onClick),
+    ) {
+        if (request != null) {
+            AsyncImage(
+                model = request,
+                contentDescription = title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.0f to Color.Black.copy(alpha = if (request != null) 0.14f else 0.06f),
+                        0.48f to Color.Black.copy(alpha = if (request != null) 0.34f else 0.16f),
+                        1.0f to Color.Black.copy(alpha = if (request != null) 0.80f else 0.62f),
+                    ),
+                ),
+        )
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = Color.White,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(horizontal = CompactSpacing.GutterMd, vertical = 10.dp),
+        )
     }
 }
 
@@ -1319,10 +1365,9 @@ private fun CompactTopResultCard(
     val cardElev = if (hasArtwork) palette.elevated else MaterialTheme.colorScheme.surfaceContainerHigh
     val titleColor = if (hasArtwork) palette.onBackground else MaterialTheme.colorScheme.onSurface
     val subtitleColor = if (hasArtwork) palette.onBackgroundVariant else MaterialTheme.colorScheme.onSurfaceVariant
-    val eyebrowColor = if (hasArtwork) palette.accent else AccentRed
     val borderStroke = if (hasArtwork) palette.divider else MaterialTheme.colorScheme.outlineVariant
 
-    Column(
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .padding(
@@ -1343,85 +1388,171 @@ private fun CompactTopResultCard(
                 onLongClick = onLongPress,
             )
             .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CompactSpacing.TrackTextGap),
     ) {
-        Text(
-            text = stringResource(R.string.compact_search_top_result).uppercase(),
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-            color = eyebrowColor,
+        CompactArtworkBox(
+            artworkUrl = song.thumbnailUrl,
+            contentDescription = song.title,
+            shape = CompactShapes.Medium,
+            artPx = CARD_ART_PX,
+            modifier = Modifier.size(72.dp),
         )
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(CompactSpacing.TrackTextGap),
-        ) {
-            CompactArtworkBox(
-                artworkUrl = song.thumbnailUrl,
-                contentDescription = song.title,
-                shape = CompactShapes.Medium,
-                artPx = CARD_ART_PX,
-                modifier = Modifier.size(72.dp),
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = song.title,
+                style = MaterialTheme.typography.titleLarge,
+                color = titleColor,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
             )
-            Column(modifier = Modifier.weight(1f)) {
+            val metaText = buildString {
+                if (song.artist.isNotBlank()) append(song.artist)
+                val duration = song.durationText?.takeIf { it.isNotBlank() }
+                if (duration != null) {
+                    if (isNotEmpty()) append(" · ")
+                    append(duration)
+                }
+            }
+            if (metaText.isNotBlank()) {
+                Spacer(Modifier.height(3.dp))
                 Text(
-                    text = song.title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = titleColor,
-                    maxLines = 2,
+                    text = metaText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = subtitleColor,
+                    maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                )
-                val metaText = buildString {
-                    if (song.artist.isNotBlank()) append(song.artist)
-                    val duration = song.durationText?.takeIf { it.isNotBlank() }
-                    if (duration != null) {
-                        if (isNotEmpty()) append(" · ")
-                        append(duration)
-                    }
-                }
-                if (metaText.isNotBlank()) {
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        text = metaText,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = subtitleColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .pressScale()
-                    .clip(CircleShape)
-                    .background(titleColor.copy(alpha = 0.12f))
-                    .clickable(onClick = onAddToPlaylist),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.PlaylistAdd,
-                    contentDescription = stringResource(R.string.add_to_playlist),
-                    tint = titleColor,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .pressScale()
-                    .clip(CircleShape)
-                    .background(AccentRed)
-                    .clickable(onClick = onPlay),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.PlayArrow,
-                    contentDescription = stringResource(R.string.play),
-                    tint = Color.White,
-                    modifier = Modifier.size(24.dp),
                 )
             }
         }
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .pressScale()
+                .clip(CircleShape)
+                .background(titleColor.copy(alpha = 0.12f))
+                .clickable(onClick = onAddToPlaylist),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.PlaylistAdd,
+                contentDescription = stringResource(R.string.add_to_playlist),
+                tint = titleColor,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .pressScale()
+                .clip(CircleShape)
+                .background(AccentRed)
+                .clickable(onClick = onPlay),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.PlayArrow,
+                contentDescription = stringResource(R.string.play),
+                tint = Color.White,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun CompactTopBrowseResultCard(
+    item: BrowseItem,
+    onClick: () -> Unit,
+    onLongPress: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val isArtist = item.type == BrowseType.ARTIST
+    val entityLabel = when (item.type) {
+        BrowseType.ARTIST -> stringResource(R.string.compact_entity_artist)
+        BrowseType.ALBUM -> stringResource(R.string.compact_entity_album)
+        BrowseType.PLAYLIST -> stringResource(R.string.compact_entity_playlist)
+        BrowseType.OTHER -> stringResource(R.string.compact_entity_track)
+    }
+    val palette = rememberArtworkPalette(
+        imageUrl = item.thumbnailUrl,
+        artPx = CARD_ART_PX,
+    )
+    val hasArtwork = !item.thumbnailUrl.isNullOrBlank()
+    val cardBg = if (hasArtwork) palette.background else MaterialTheme.colorScheme.surfaceContainerLow
+    val cardElev = if (hasArtwork) palette.elevated else MaterialTheme.colorScheme.surfaceContainerHigh
+    val titleColor = if (hasArtwork) palette.onBackground else MaterialTheme.colorScheme.onSurface
+    val subtitleColor = if (hasArtwork) palette.onBackgroundVariant else MaterialTheme.colorScheme.onSurfaceVariant
+    val borderStroke = if (hasArtwork) palette.divider else MaterialTheme.colorScheme.outlineVariant
+    val cleanedSubtitle = remember(item.subtitle, entityLabel) {
+        val trimmed = item.subtitle.trim()
+        when {
+            trimmed.isEmpty() -> ""
+            trimmed.equals(entityLabel, ignoreCase = true) -> ""
+            trimmed.startsWith("$entityLabel ·", ignoreCase = true) -> trimmed.substringAfter("·").trim()
+            trimmed.startsWith("$entityLabel •", ignoreCase = true) -> trimmed.substringAfter("•").trim()
+            else -> trimmed
+        }
+    }
+    val metaLine = listOfNotNull(
+        entityLabel,
+        cleanedSubtitle.takeIf(String::isNotBlank),
+    ).joinToString(" · ")
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(
+                start = CompactSpacing.PageMargin,
+                end = CompactSpacing.PageMargin,
+                bottom = CompactSpacing.GutterSm,
+            )
+            .clip(CompactShapes.ExtraLarge)
+            .background(Brush.horizontalGradient(listOf(cardElev, cardBg)))
+            .border(0.75.dp, borderStroke, CompactShapes.ExtraLarge)
+            .pressScale(pressedScale = 0.985f)
+            .combinedClickable(onClick = onClick, onLongClick = onLongPress)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(CompactSpacing.TrackTextGap),
+    ) {
+        CompactArtworkBox(
+            artworkUrl = item.thumbnailUrl,
+            contentDescription = item.title,
+            shape = if (isArtist) CircleShape else CompactShapes.Medium,
+            fallbackIcon = when (item.type) {
+                BrowseType.ARTIST -> Icons.Rounded.Mic
+                BrowseType.ALBUM -> Icons.Rounded.Album
+                BrowseType.PLAYLIST -> Icons.Rounded.QueueMusic
+                BrowseType.OTHER -> Icons.Rounded.MusicNote
+            },
+            artPx = CARD_ART_PX,
+            modifier = Modifier.size(72.dp),
+        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.title,
+                style = MaterialTheme.typography.titleLarge,
+                color = titleColor,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(3.dp))
+            Text(
+                text = metaLine,
+                style = MaterialTheme.typography.bodySmall,
+                color = subtitleColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(
+            imageVector = Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = subtitleColor,
+            modifier = Modifier.size(22.dp),
+        )
     }
 }
 
@@ -1492,19 +1623,13 @@ private fun CompactBrowseResultRow(
                 Box(
                     modifier = Modifier
                         .clip(CompactShapes.Small)
-                        .background(
-                            if (isArtist) {
-                                AccentRed.copy(alpha = 0.14f)
-                            } else {
-                                MaterialTheme.colorScheme.surfaceContainerHigh
-                            },
-                        )
+                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                         .padding(horizontal = 6.dp, vertical = 2.dp),
                 ) {
                     Text(
                         text = entityLabel,
                         style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = if (isArtist) AccentRed else MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                     )
                 }
