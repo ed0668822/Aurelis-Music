@@ -8,6 +8,7 @@ import com.music.aurelis.data.model.SearchFilter
 import com.music.aurelis.data.model.SearchResult
 import com.music.aurelis.data.model.QueueTier
 import com.music.aurelis.data.model.Song
+import com.music.aurelis.data.model.isLiveStream
 import com.music.aurelis.data.sources.SourceRegistry
 import com.music.aurelis.data.sources.TrackMatcher
 import com.music.aurelis.playback.QueueCoordinator.asQueueEntry
@@ -138,6 +139,7 @@ suspend fun loadAutoplayTracks(
     limit: Int = MAX_QUEUED_AUTOPLAY,
     rankCandidates: suspend (List<Song>) -> List<Song> = { it },
 ): Result<List<Song>> {
+    if (isLiveStream(seedSong)) return Result.success(emptyList())
     val seed = youtubeSeedFor(seedSong) ?: return Result.success(emptyList())
     // A music video plays on with music videos, as YouTube Music does — unless
     // they would only be converted again, when the station's songs are the answer.

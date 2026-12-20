@@ -25,6 +25,7 @@ import com.music.aurelis.data.settings.TrackAnalysisState
 import com.music.aurelis.data.settings.TransitionWindow
 import com.music.aurelis.data.lyrics.LyricLine
 import com.music.aurelis.data.model.QueueEntryIdentity
+import com.music.aurelis.data.model.isLiveStream
 import com.music.aurelis.intelligence.IntelligenceAutoMix
 import com.music.aurelis.intelligence.unified.Aui2AutoMixRecommendation
 import com.music.aurelis.intelligence.unified.Aui2SpecialistPipeline
@@ -1252,6 +1253,11 @@ class CrossfadeController(
             AppSettings.smartTransitionWindow.value = null
             return
         }
+        // Live broadcast streams have no finite end to transition out of.
+        if (player.currentMediaItem?.toSong()?.let(::isLiveStream) == true) {
+            AppSettings.smartTransitionWindow.value = null
+            return
+        }
         // Nothing to transition *into*, so any analysis state left over from the
         // previous pair is stale — the last track of a queue should not still be
         // claiming both songs are measured.
@@ -1631,8 +1637,9 @@ class CrossfadeController(
     private fun requestAnalysisAround(player: ExoPlayer, duration: Long) {
         val currentItem = player.currentMediaItem ?: return
         val nextIndex = player.nextMediaItemIndex
-        if (currentItem.isVideoOrigin) return
-        val nextItem = if (nextIndex == C.INDEX_UNSET) null else player.getMediaItemAt(nextIndex).takeUnless { it.isVideoOrigin }
+        if (currentItem.isVideoOrigin || isLiveStream(currentItem.toSong())) return
+        val nextItem = if (nextIndex == C.INDEX_UNSET) null else player.getMediaItemAt(nextIndex)
+            .takeUnless { it.isVideoOrigin || isLiveStream(it.toSong()) }
         val nextDuration = nextItem?.let { nextItemDurationMs(nextIndex, it) } ?: 0L
         // Near a transition, prioritize a playable cue for the incoming track.
         // Earlier in the song, a full analysis also prepares its eventual exit.

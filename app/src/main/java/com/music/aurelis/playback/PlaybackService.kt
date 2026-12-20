@@ -147,6 +147,7 @@ import com.music.aurelis.data.innertube.PlayerClient
 import com.music.aurelis.data.innertube.StreamResolver
 import com.music.aurelis.data.model.LikeStatus
 import com.music.aurelis.data.model.Song
+import com.music.aurelis.data.model.isLiveStream
 import com.music.aurelis.data.model.isUnresolvedSpotify
 import com.music.aurelis.data.scrobbling.LastFM
 import com.music.aurelis.data.scrobbling.ListenBrainzManager
@@ -335,9 +336,11 @@ private const val ALIGNMENT_HEAD_TIMEOUT_MS = 20_000L
 private const val ALIGNMENT_MEASURE_TIMEOUT_MS = 30_000L
 
 private fun Song.canStartStation(): Boolean =
-    !localUri.isNullOrBlank() ||
-        (videoId.isNotBlank() && !videoId.startsWith("content://") &&
-            !videoId.startsWith("file://"))
+    !isLiveStream(this) && (
+        !localUri.isNullOrBlank() ||
+            (videoId.isNotBlank() && !videoId.startsWith("content://") &&
+                !videoId.startsWith("file://"))
+        )
 
 /**
  * Background playback via Media3. A [MediaLibraryService] gives us the media
@@ -3652,6 +3655,7 @@ class PlaybackService : MediaLibraryService() {
             return
         }
         val current = exoPlayer.currentMediaItem?.toSong() ?: return
+        if (isLiveStream(current)) return
         if (AppSettings.dontRepeatSuggestions.value) sessionSongHistory += current
         // In a party the server's queue is the one being topped up, and this
         // player's copy of it lags behind by however long reconcile is held off

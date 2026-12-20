@@ -222,6 +222,7 @@ internal fun PlayerScrubber(
     transitionWindow: ClosedFloatingPointRange<Float>?,
     onScrub: (Float) -> Unit,
     onScrubFinished: () -> Unit,
+    isLive: Boolean = false,
     centerLabel: @Composable BoxScope.() -> Unit = {},
 ) {
     val shown = shown()
@@ -235,6 +236,45 @@ internal fun PlayerScrubber(
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
     // One clock for the bar and the "Mixing" label, so they breathe on the same beat.
     val mixPulse = rememberMixPulse({ mixBlend.value }, enabled = !reduceAnimation)
+    if (isLive) {
+        Column(Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 10.dp)
+                    .height(4.dp)
+                    .clip(CircleShape)
+                    .background(ink?.inactive ?: Color.White.copy(alpha = 0.26f)),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .offset(y = -SCRUBBER_LABEL_LIFT + 4.dp),
+            ) {
+                Row(
+                    modifier = Modifier.align(Alignment.CenterStart),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(6.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFFA2D48)),
+                    )
+                    Text(
+                        text = "LIVE",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = chromeWhite(0.92f),
+                    )
+                }
+                Box(modifier = Modifier.matchParentSize()) {
+                    centerLabel()
+                }
+            }
+        }
+        return
+    }
     Column(Modifier.fillMaxWidth()) {
         ThinSlider(
             value = shown,

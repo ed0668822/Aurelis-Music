@@ -230,6 +230,13 @@ data class Song(
  */
 fun Song.artworkAt(px: Int): String? = thumbnailUrl.artworkAt(px)
 
+/** True when [durationText] marks an unbounded live stream (e.g. `"LIVE"`). */
+fun isLiveStream(durationText: String?): Boolean =
+    durationText?.trim().equals("LIVE", ignoreCase = true)
+
+/** True when [song] represents an unbounded live broadcast stream. */
+fun isLiveStream(song: Song): Boolean = isLiveStream(song.durationText)
+
 /**
  * Whether a row is the track the player is on, for the now-playing highlight.
  *

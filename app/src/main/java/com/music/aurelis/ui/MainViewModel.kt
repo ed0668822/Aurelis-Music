@@ -65,6 +65,7 @@ import com.music.aurelis.data.model.SearchResult
 import com.music.aurelis.data.model.ShelfItem
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.model.SongMenu
+import com.music.aurelis.data.model.isLiveStream
 import com.music.aurelis.data.model.SubscriptionState
 import com.music.aurelis.data.model.UiState
 import com.music.aurelis.data.model.UserPlaylist
@@ -508,7 +509,20 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         durationMs: Long,
         album: String? = null,
         localUri: String? = null,
+        durationText: String? = null,
     ) {
+        val isRadioTrack = SourceRegistry.parseTrackKey(videoId)
+            ?.first
+            ?.let(SourceRegistry::config)
+            ?.kind == SourceKind.RADIO_BROWSER
+        if (isLiveStream(durationText) || isRadioTrack) {
+            lyricsJob?.cancel()
+            lyricsFor = null
+            _lyrics.value = null
+            _lyricsSource.value = null
+            _lyricsChecked.value = true
+            return
+        }
         val sources = if (AppSettings.syncedLyrics.value) {
             AppSettings.lyricsSources.value
         } else {

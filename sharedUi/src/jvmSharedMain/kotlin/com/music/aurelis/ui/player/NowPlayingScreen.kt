@@ -181,6 +181,7 @@ import com.music.aurelis.data.model.PlaybackSourceType
 import com.music.aurelis.data.model.PLAYER_ART_PX
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.model.QueueEntryIdentity
+import com.music.aurelis.data.model.isLiveStream
 import com.music.aurelis.playback.BACK_RESTARTS_AFTER_MS
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeInputScale
@@ -1042,6 +1043,7 @@ fun NowPlayingScreen(
     // refreshFrameEveryMs.
     val meshRefreshMs = MESH_REFRESH_MS.takeIf { tintsOffClip }
 
+    val liveStream = isLiveStream(song)
     val scrub = rememberPlayerScrub(song.videoId, position, durationMs)
     // Read by the scrubber itself — see [PlayerScrubber.shown].
     val shown: () -> Float = { scrub.shown(position.positionMs, durationMs) }
@@ -2117,6 +2119,7 @@ fun NowPlayingScreen(
                                 ?.let { it.start..it.end },
                             onScrub = onScrub,
                             onScrubFinished = onScrubFinished,
+                            isLive = liveStream,
                         ) {
                             PlaybackQualityLabel(
                                 song = song,
@@ -2292,7 +2295,7 @@ fun NowPlayingScreen(
                                     // the sleeve: the cover in the bar has none.
                                     .graphicsLayer { alpha = if (panelOpen) 0f else dockFade() },
                                 bestPart = {
-                                    if (!panelOpen && !controlsLocked) {
+                                    if (!panelOpen && !controlsLocked && !liveStream) {
                                         BestPartSeekPill(
                                             lines = lyrics,
                                             videoId = song.videoId,
@@ -2330,7 +2333,7 @@ fun NowPlayingScreen(
                                     onOpenArtist = onOpenArtist,
                                 )
                             },
-                            lyricStrip = if (syncedLyricsEnabled && !hideLyricsPreview) {
+                            lyricStrip = if (syncedLyricsEnabled && !hideLyricsPreview && !liveStream) {
                                 {
                                     CurrentLyricStrip(
                                         lines = lyricsTranslation.displayedLyrics,
@@ -2357,6 +2360,7 @@ fun NowPlayingScreen(
                                         ?.let { it.start..it.end },
                                     onScrub = onScrub,
                                     onScrubFinished = onScrubFinished,
+                                    isLive = liveStream,
                                 ) {
                                     PlaybackQualityLabel(
                                         song = song,
@@ -3704,7 +3708,7 @@ fun NowPlayingScreen(
                                                 if (spotifyCanvasPresentation) 1f - p() else bannerShown()
                                         },
                                     bestPart = {
-                                        if (!lyricsOpen && !queueOpen && !controlsLocked && !videoMode) {
+                                        if (!lyricsOpen && !queueOpen && !controlsLocked && !videoMode && !liveStream) {
                                             BestPartSeekPill(
                                                 lines = lyrics,
                                                 videoId = song.videoId,
@@ -4258,7 +4262,7 @@ fun NowPlayingScreen(
                             .height(lyricSlotHeight),
                         contentAlignment = Alignment.CenterStart,
                     ) {
-                    if (!lyricsOpen && syncedLyricsEnabled && !hideLyricsPreview) {
+                    if (!lyricsOpen && syncedLyricsEnabled && !hideLyricsPreview && !liveStream) {
                         CurrentLyricStrip(
                             lines = lyricsTranslation.displayedLyrics,
                             trackKey = song.videoId,
@@ -4274,7 +4278,7 @@ fun NowPlayingScreen(
                             onClick = openLyrics,
                         )
                     }
-                    if (!lyricsOpen && (!syncedLyricsEnabled || hideLyricsPreview)) {
+                    if (!lyricsOpen && (!syncedLyricsEnabled || hideLyricsPreview || liveStream)) {
                         Text(
                             text = "\u00A0",
                             style = MaterialTheme.typography.titleMedium,
@@ -4311,6 +4315,7 @@ fun NowPlayingScreen(
                             ?.let { it.start..it.end },
                         onScrub = onScrub,
                         onScrubFinished = onScrubFinished,
+                        isLive = liveStream,
                     ) {
                         PlaybackQualityLabel(
                             song = song,
