@@ -1908,18 +1908,23 @@ private fun AurelisApp(
      * destroy the queue already playing. Once ready, the whole old queue is
      * replaced in one Media3 operation.
      */
-    val startRadio: (Song) -> Unit = { song ->
+    var startingFeaturedRadio by remember { mutableStateOf(false) }
+    fun launchRadio(song: Song, onFinished: () -> Unit = {}) {
         val originalController = controller
-        if (originalController != null && !refusedByHost()) {
-            val request = ++playRequestGeneration
-            // Ignore AutoPlay's tail: it may legitimately grow while the
-            // request is in flight and does not mean the listener chose a
-            // different queue. A new album/song queue does.
-            val originalManualQueue = (0 until originalController.mediaItemCount)
-                .map { originalController.getMediaItemAt(it) }
-                .filterNot { it.fromAutoplay }
-                .map { it.mediaId }
-            scope.launch {
+        if (originalController == null || refusedByHost()) {
+            onFinished()
+            return
+        }
+        val request = ++playRequestGeneration
+        // Ignore AutoPlay's tail: it may legitimately grow while the
+        // request is in flight and does not mean the listener chose a
+        // different queue. A new album/song queue does.
+        val originalManualQueue = (0 until originalController.mediaItemCount)
+            .map { originalController.getMediaItemAt(it) }
+            .filterNot { it.fromAutoplay }
+            .map { it.mediaId }
+        scope.launch {
+            try {
                 val seed = song.copy(
                     radioName = song.title,
                     playbackSource = song.title,
@@ -1983,9 +1988,12 @@ private fun AurelisApp(
                     uiResources.getString(R.string.radio_started, song.title),
                     Toast.LENGTH_SHORT,
                 ).show()
+            } finally {
+                onFinished()
             }
         }
     }
+    val startRadio: (Song) -> Unit = { song -> launchRadio(song) }
     val playMood: (TopPickMood, String) -> Unit = { mood, label ->
         if (controller != null && !refusedByHost()) {
             val request = ++playRequestGeneration
@@ -3141,10 +3149,16 @@ private fun AurelisApp(
     // Home itself hands back to the system, which is what actually closes or
     // minimizes the app. The gesture and the bar's back button both come here,
     // so they can never disagree about what is on top.
+    val hasActiveSearch = query.isNotBlank() || results != null || addonResults != null
     val canGoBack = navigator.entries.isNotEmpty() || detailStack.isNotEmpty() ||
         selectedMoodGenre != null || selectedTab != TAB_HOME
     val goBack: () -> Unit = {
-        if (!navigator.pop() && !viewModel.closeMoodGenre()) selectedTab = TAB_HOME
+        navigator.handleBack(
+            searchTabIndex = TAB_SEARCH,
+            hasActiveSearch = hasActiveSearch,
+            closeMoodGenre = viewModel::closeMoodGenre,
+            clearSearch = { viewModel.onQueryChange("") },
+        )
     }
 
     // Unified persistent root canvas across all 3 themes (Dark, AMOLED, Light)
@@ -4056,7 +4070,13 @@ private fun AurelisApp(
                                     currentSong = player.song,
                                     isPlaying = player.isPlaying,
                                     listState = radioListState,
-                                    onPlayFeaturedSeed = { seed -> startRadio(seed) },
+                                    onPlayFeaturedSeed = { seed ->
+                                        if (!startingFeaturedRadio) {
+                                            startingFeaturedRadio = true
+                                            launchRadio(seed) { startingFeaturedRadio = false }
+                                        }
+                                    },
+                                    isStartingFeatured = startingFeaturedRadio,
                                     onPlayStation = { station ->
                                         playFrom(
                                             listOf(station),
@@ -6738,5 +6758,5 @@ internal const val TAB_HOME = 0
 private const val TAB_EXPLORE = 1
 private const val TAB_RADIO = 2
 internal const val TAB_LIBRARY = 3
-private const val TAB_SEARCH = 4
+internal const val TAB_SEARCH = 4
 

@@ -33,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Radio
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -128,6 +130,7 @@ fun CompactRadioScreen(
     pullState: PullToRefreshState,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
+    isStartingFeatured: Boolean = false,
 ) {
     val mixSections = remember(radioUi.mixes) {
         (radioUi.mixes as? UiState.Success)?.data?.let(::groupMixes)
@@ -168,6 +171,7 @@ fun CompactRadioScreen(
                     RadioFeaturedCard(
                         song = heroSong,
                         isLiveFallback = heroIsLive,
+                        isStarting = isStartingFeatured && !heroIsLive,
                         onPlay = {
                             if (heroIsLive) onPlayStation(heroSong) else onPlayFeaturedSeed(heroSong)
                         },
@@ -422,6 +426,7 @@ private fun RadioFeaturedCard(
     song: Song,
     isLiveFallback: Boolean,
     onPlay: () -> Unit,
+    isStarting: Boolean = false,
 ) {
     val palette = rememberArtworkPalette(imageUrl = song.thumbnailUrl, artPx = HEADER_ART_PX)
     val shape = CompactShapes.ExtraLarge
@@ -441,7 +446,7 @@ private fun RadioFeaturedCard(
             .background(Brush.linearGradient(listOf(surfaceTop, surfaceBottom)))
             .thumbnailBorder(shape)
             .pressScale(pressedScale = 0.99f)
-            .clickable(onClick = onPlay)
+            .clickable(enabled = !isStarting, onClick = onPlay)
             .semantics {
                 role = Role.Button
                 contentDescription = "$eyebrow: ${song.title}"
@@ -504,9 +509,10 @@ private fun RadioFeaturedCard(
                 Box(
                     modifier = Modifier
                         .heightIn(min = 48.dp)
+                        .alpha(if (isStarting) 0.85f else 1f)
                         .clip(CompactShapes.Pill)
                         .background(AccentRed)
-                        .clickable(onClick = onPlay)
+                        .clickable(enabled = !isStarting, onClick = onPlay)
                         .padding(horizontal = 18.dp)
                         .semantics {
                             role = Role.Button
@@ -518,12 +524,20 @@ private fun RadioFeaturedCard(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Icon(
-                            imageVector = Icons.Rounded.PlayArrow,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(18.dp),
-                        )
+                        if (isStarting) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                strokeWidth = 2.dp,
+                                color = Color.White,
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.PlayArrow,
+                                contentDescription = null,
+                                tint = Color.White,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                         Text(
                             text = stringResource(R.string.play),
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),

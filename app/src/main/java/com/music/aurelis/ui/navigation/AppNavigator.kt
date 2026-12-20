@@ -147,6 +147,30 @@ class AppNavigator(
         return true
     }
 
+    /**
+     * One step back across the app: popped route/detail first, then an open
+     * Explore mood/genre, then clearing an active search on the Search tab,
+     * and finally returning from any non-Home tab to [TAB_HOME].
+     */
+    fun handleBack(
+        searchTabIndex: Int,
+        hasActiveSearch: Boolean,
+        closeMoodGenre: () -> Boolean,
+        clearSearch: () -> Unit,
+    ): Boolean {
+        if (pop()) return true
+        if (closeMoodGenre()) return true
+        if (selectedTab.intValue == searchTabIndex && hasActiveSearch) {
+            clearSearch()
+            return true
+        }
+        if (selectedTab.intValue != TAB_HOME) {
+            selectedTab.intValue = TAB_HOME
+            return true
+        }
+        return false
+    }
+
     /** Back to the bare tab: every route and every release page closed. */
     fun clear() {
         stack.clear()
