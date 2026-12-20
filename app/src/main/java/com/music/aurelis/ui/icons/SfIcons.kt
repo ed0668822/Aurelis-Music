@@ -334,3 +334,6 @@ object SfIcons {
         }
     }
 }
+
+/** Broadcast radio glyph for the Radio tab in both Liquid Glass and fallback bars. */
+val AurelisIcons.TabRadio: ImageVector get() = SfIcons.Radio

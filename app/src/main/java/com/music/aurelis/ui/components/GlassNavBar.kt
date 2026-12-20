@@ -122,6 +122,8 @@ fun GlassNavBar(
     val selectedColor = AurelisPalette.Accent
     val unselectedColor = contentColor.copy(alpha = 0.65f)
     val haptics = rememberHaptics()
+    val compactIconOnly = isCompactIconOnlyNavBar(tabs.size)
+    val denseLabels = tabs.size >= 5
 
     // The tab content lambdas below are captured once per contentKey and held
     // until it changes, so a click handler that reached back to this call's
@@ -206,7 +208,7 @@ fun GlassNavBar(
         // inset the ripple.
         sizes = FloatingTabBarDefaults.sizes(
             tabBarContentPadding = PaddingValues(PILL_INSET),
-            tabExpandedContentPadding = PaddingValues(vertical = TAB_VERTICAL_PADDING),
+            tabExpandedContentPadding = PaddingValues(vertical = if (compactIconOnly) 10.dp else TAB_VERTICAL_PADDING),
             // Collapsed, Apple's row is narrower and more spaced: 48pt circles
             // 28pt in from the screen's sides, 14pt apart, centred on the line
             // the expanded bar's middle runs along.
@@ -219,8 +221,8 @@ fun GlassNavBar(
         ),
         // Held too: this is declared `Any?`, so a fresh list every pass is a
         // changed argument by identity and defeats skipping on its own.
-        contentKey = remember(selectedIndex, tabs, contentColor) {
-            listOf(selectedIndex, tabs, contentColor)
+        contentKey = remember(selectedIndex, tabs, contentColor, compactIconOnly, denseLabels) {
+            listOf(selectedIndex, tabs, contentColor, compactIconOnly, denseLabels)
         },
     ) {
         tabs.forEachIndexed { index, tab ->
@@ -241,17 +243,19 @@ fun GlassNavBar(
                     )
                 },
                 title = {
-                    Text(
-                        text = tab.label,
-                        style = tabLabelStyle(isSelected),
-                        color = tint,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        // The library's Tab stacks the glyph and the label
-                        // with nothing between them; the plain bar spaces
-                        // them, and this is where that gap goes.
-                        modifier = Modifier.padding(top = TAB_ICON_LABEL_GAP),
-                    )
+                    if (!compactIconOnly) {
+                        Text(
+                            text = tab.label,
+                            style = tabLabelStyle(isSelected, dense = denseLabels),
+                            color = tint,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            // The library's Tab stacks the glyph and the label
+                            // with nothing between them; the plain bar spaces
+                            // them, and this is where that gap goes.
+                            modifier = Modifier.padding(top = TAB_ICON_LABEL_GAP),
+                        )
+                    }
                 },
                 onClick = onClick,
             )

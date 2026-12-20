@@ -194,6 +194,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.withContext
 import com.music.aurelis.data.model.durationMillis
+import com.music.aurelis.data.model.isLiveStream
 import com.music.aurelis.data.scrobbling.LastFM
 import com.music.aurelis.data.scrobbling.ListenBrainzManager
 import com.music.aurelis.data.settings.AppSettings
@@ -223,6 +224,7 @@ import com.music.aurelis.ui.screens.CompactExploreScreen
 import com.music.aurelis.ui.screens.CompactHomeScreen
 import com.music.aurelis.ui.screens.CompactLibraryCategoryScreen
 import com.music.aurelis.ui.screens.CompactLibraryScreen
+import com.music.aurelis.ui.screens.CompactRadioScreen
 import com.music.aurelis.ui.screens.CompactSearchScreen
 import com.music.aurelis.ui.screens.EqualizerScreen
 import com.music.aurelis.ui.screens.HistoryScreen
@@ -351,6 +353,7 @@ import com.music.aurelis.ui.components.UpdateAvailableDialog
 import com.music.aurelis.ui.components.WebDavConflictAlert
 import com.music.aurelis.ui.components.FieldConfig
 import com.music.aurelis.ui.icons.AurelisIcons
+import com.music.aurelis.ui.icons.TabRadio
 import androidx.media3.common.Player
 import com.music.aurelis.data.YtMusicRepository
 import com.music.aurelis.data.TopPicks
@@ -653,6 +656,7 @@ private fun AurelisApp(
     var selectedTab by navigator.selectedTab
     LaunchedEffect(selectedTab) {
         if (selectedTab == TAB_EXPLORE) viewModel.onExploreShown()
+        if (selectedTab == TAB_RADIO) viewModel.onRadioShown()
     }
     /**
      * Whether the player's sheet is up. The player is always a full-screen
@@ -1387,6 +1391,7 @@ private fun AurelisApp(
 
     val homeListState = rememberLazyListState()
     val exploreListState = rememberLazyListState()
+    val radioListState = rememberLazyListState()
     val moodGenreListState = rememberLazyListState()
     val libraryListState = rememberLazyListState()
     // Keep the on-device category selected when opening an album or returning from another tab.
@@ -1399,6 +1404,7 @@ private fun AurelisApp(
     val currentListState = when (selectedTab) {
         TAB_HOME -> homeListState
         TAB_EXPLORE -> if (selectedMoodGenre == null) exploreListState else moodGenreListState
+        TAB_RADIO -> radioListState
         TAB_LIBRARY -> libraryListState
         else -> searchListState
     }
@@ -1407,12 +1413,14 @@ private fun AurelisApp(
     // line under the top bar, so the state has to be visible to both.
     val homePull = rememberPullToRefreshState()
     val explorePull = rememberPullToRefreshState()
+    val radioPull = rememberPullToRefreshState()
     val libraryPull = rememberPullToRefreshState()
     val refreshing by viewModel.refreshing.collectAsStateWithLifecycle()
     val currentFeed = when {
         route != null || detail != null -> null
         selectedTab == TAB_HOME -> MainViewModel.Feed.HOME
         selectedTab == TAB_EXPLORE -> MainViewModel.Feed.EXPLORE
+        selectedTab == TAB_RADIO -> MainViewModel.Feed.MIXES
         selectedTab == TAB_LIBRARY -> MainViewModel.Feed.LIBRARY
         else -> null
     }
@@ -1500,7 +1508,7 @@ private fun AurelisApp(
         MainViewModel.Feed.HOME -> homePull
         MainViewModel.Feed.EXPLORE -> explorePull
         MainViewModel.Feed.LIBRARY -> libraryPull
-        MainViewModel.Feed.MIXES -> null // Retained only for exhaustive Feed handling.
+        MainViewModel.Feed.MIXES -> radioPull
         null -> null
     }
     val scrolled by remember(currentListState) {
@@ -1579,6 +1587,7 @@ private fun AurelisApp(
     val homeLabel = stringResource(R.string.home)
     val playLabel = stringResource(R.string.play)
     val exploreLabel = stringResource(R.string.explore)
+    val radioLabel = stringResource(R.string.radio)
     val libraryLabel = stringResource(R.string.library)
     val searchLabel = stringResource(R.string.search)
     val historyLabel = stringResource(R.string.history)
@@ -1586,12 +1595,11 @@ private fun AurelisApp(
     val queueLabel = stringResource(R.string.queue)
     val sharedLinkLabel = stringResource(R.string.shared_link)
     val openedFileLabel = stringResource(R.string.opened_file)
-    // Four primary tabs only. YouTube radio remains accessible from track
-    // actions, but BitChord's separate Radio/Mixes screen is no longer a tab.
-    val tabs = remember(homeLabel, exploreLabel, libraryLabel, searchLabel) {
+    val tabs = remember(homeLabel, exploreLabel, radioLabel, libraryLabel, searchLabel) {
         listOf(
             BottomTab(homeLabel, AurelisIcons.Home),
             BottomTab(exploreLabel, AurelisIcons.TabExplore),
+            BottomTab(radioLabel, AurelisIcons.TabRadio),
             BottomTab(libraryLabel, AurelisIcons.TabLibrary),
             BottomTab(searchLabel, AurelisIcons.TabSearch),
         )
@@ -4030,6 +4038,61 @@ private fun AurelisApp(
                                 pullState = explorePull,
                                 contentPadding = listPadding,
                             )
+                            TAB_RADIO -> {
+                                val radioUi by viewModel.radioUi.collectAsStateWithLifecycle()
+                                val featuredSeedSong = remember(
+                                    player.song,
+                                    discovery.favoriteSongsForPicks,
+                                    replay.summary,
+                                ) {
+                                    player.song?.takeUnless { isLiveStream(it) }
+                                        ?: discovery.favoriteSongsForPicks.firstOrNull()
+                                        ?: replay.summary?.songs?.firstOrNull()?.song
+                                }
+                                CompactRadioScreen(
+                                    radioUi = radioUi,
+                                    signedIn = signedIn,
+                                    featuredSeedSong = featuredSeedSong,
+                                    currentSong = player.song,
+                                    isPlaying = player.isPlaying,
+                                    listState = radioListState,
+                                    onPlayFeaturedSeed = { seed -> startRadio(seed) },
+                                    onPlayStation = { station ->
+                                        playFrom(
+                                            listOf(station),
+                                            0,
+                                            QueueSource(radioLabel, PlaybackSourceType.BROWSE, "radio:live"),
+                                        )
+                                    },
+                                    onStationLongPress = openSongMenu,
+                                    onMixClick = { item ->
+                                        val song = shelfSong(item)
+                                        val browseId = item.browseId
+                                        when {
+                                            song != null -> playRadio(
+                                                song,
+                                                QueueSource(radioLabel, PlaybackSourceType.HOME),
+                                            )
+                                            browseId != null -> viewModel.openDetail(
+                                                browseId = browseId,
+                                                title = item.title,
+                                                subtitle = item.subtitle,
+                                                thumbnailUrl = item.thumbnailUrl,
+                                            )
+                                        }
+                                    },
+                                    onMixLongPress = onShelfLongPress,
+                                    onSelectGenre = viewModel::selectRadioGenre,
+                                    onOpenSources = { navigator.push(AppRoute.Sources) },
+                                    onSignIn = { webSession = WebSessionMode.SIGN_IN },
+                                    onRetryMixes = viewModel::loadMixes,
+                                    onRetryLive = viewModel::retryRadioLive,
+                                    refreshing = MainViewModel.Feed.MIXES in refreshing || radioUi.liveLoading,
+                                    onRefresh = viewModel::refreshRadio,
+                                    pullState = radioPull,
+                                    contentPadding = listPadding,
+                                )
+                            }
                             TAB_SEARCH -> {
                                 val addonConfigs by SourceRegistry.configs.collectAsStateWithLifecycle()
                                 CompactSearchScreen(
@@ -4354,7 +4417,7 @@ private fun AurelisApp(
                             detail != null && detailActiveShelf != null -> detailActiveShelf?.title.orEmpty()
                             detail != null -> detail.title
                             selectedMoodGenre != null -> selectedMoodGenre?.title.orEmpty()
-                            else -> tabs[selectedTab].let {
+                            else -> tabs.getOrElse(selectedTab) { tabs.first() }.let {
                                 if (it.label == "Play") stringResource(R.string.home) else it.label
                             }
                         }
@@ -6673,6 +6736,7 @@ private object PlayerSheetShape : Shape {
 
 internal const val TAB_HOME = 0
 private const val TAB_EXPLORE = 1
-internal const val TAB_LIBRARY = 2
-private const val TAB_SEARCH = 3
+private const val TAB_RADIO = 2
+internal const val TAB_LIBRARY = 3
+private const val TAB_SEARCH = 4
 

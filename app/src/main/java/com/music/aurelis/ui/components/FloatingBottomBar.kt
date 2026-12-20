@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -135,13 +137,26 @@ internal val TAB_ICON_LABEL_GAP = 1.dp
  */
 internal val TAB_ICON_SIZE = 28.dp
 
+/**
+ * Switches 5+ tab bars to a compact icon-only layout on narrow viewports with large font
+ * scales so labels never clip or collide, while preserving each tab's contentDescription
+ * and minimum 48 dp touch target.
+ */
+@Composable
+internal fun isCompactIconOnlyNavBar(tabCount: Int): Boolean {
+    if (tabCount < 5) return false
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val fontScale = LocalDensity.current.fontScale
+    return screenWidthDp < 360 || (screenWidthDp <= 380 && fontScale > 1.15f)
+}
+
 /** A tab's label: Apple's 10pt, letter-spaced as SF Pro Text sets it. */
 @Composable
-internal fun tabLabelStyle(selected: Boolean): TextStyle =
+internal fun tabLabelStyle(selected: Boolean, dense: Boolean = false): TextStyle =
     MaterialTheme.typography.labelSmall.copy(
-        fontSize = 11.sp,
+        fontSize = if (dense) 10.sp else 11.sp,
         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-        letterSpacing = 0.1.sp,
+        letterSpacing = if (dense) 0.sp else 0.1.sp,
     )
 
 /**
@@ -210,7 +225,10 @@ fun FloatingBottomBar(
     val currentSelectedIndex by rememberUpdatedState(selectedIndex)
 
     var rowSize by remember { mutableStateOf(IntSize.Zero) }
-    val gapPx = with(density) { 6.dp.toPx() }
+    val compactIconOnly = isCompactIconOnlyNavBar(tabs.size)
+    val denseLabels = tabs.size >= 5
+    val tabGap = if (tabs.size >= 5) 2.dp else 6.dp
+    val gapPx = with(density) { tabGap.toPx() }
     val n = tabs.size
 
     // With weight(1f) + spacedBy(gap):
@@ -347,7 +365,7 @@ fun FloatingBottomBar(
                         },
                     )
                 },
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(tabGap),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // A real glass pill samples whatever artwork is behind it, not the
@@ -365,6 +383,8 @@ fun FloatingBottomBar(
                     reduceMotion = reduceAnimation,
                     selectedTint = AurelisPalette.Accent,
                     unselectedTint = adaptiveTint?.copy(alpha = 0.65f),
+                    compactIconOnly = compactIconOnly,
+                    denseLabels = denseLabels,
                     onClick = { onTabSelected(index) },
                     modifier = Modifier.weight(1f),
                 )
@@ -384,6 +404,8 @@ private fun BottomBarItem(
     /** Overrides the theme's primary/onSurfaceVariant tint — see the glass branch above. */
     selectedTint: Color? = null,
     unselectedTint: Color? = null,
+    compactIconOnly: Boolean = false,
+    denseLabels: Boolean = false,
 ) {
     // The same spring the indicator rides, so the glyph arriving and the glass
     // arriving are one movement rather than two that nearly agree.
@@ -404,8 +426,10 @@ private fun BottomBarItem(
     )
 
     Column(
+        verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
+            .heightIn(min = 48.dp)
             .clip(RoundedCornerShape(percent = 50))
             .selectable(
                 selected = selected,
@@ -416,11 +440,11 @@ private fun BottomBarItem(
                 if (!selected) haptics.play(Haptic.Select)
                 onClick()
             }
-            .padding(vertical = TAB_VERTICAL_PADDING),
+            .padding(vertical = if (compactIconOnly) 10.dp else TAB_VERTICAL_PADDING),
     ) {
         Icon(
             imageVector = tab.icon,
-            contentDescription = null,
+            contentDescription = if (compactIconOnly) tab.label else null,
             tint = tint,
             modifier = Modifier
                 .size(TAB_ICON_SIZE)
@@ -429,13 +453,15 @@ private fun BottomBarItem(
                     scaleY = scale
                 },
         )
-        Spacer(Modifier.height(TAB_ICON_LABEL_GAP))
-        Text(
-            text = tab.label,
-            style = tabLabelStyle(selected),
-            color = tint,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        if (!compactIconOnly) {
+            Spacer(Modifier.height(TAB_ICON_LABEL_GAP))
+            Text(
+                text = tab.label,
+                style = tabLabelStyle(selected, dense = denseLabels),
+                color = tint,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
