@@ -46,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -161,6 +162,7 @@ fun ReplayScreen(
 
     var selectedTab by rememberSaveable { mutableStateOf(ReplayChartTab.SONGS) }
     var landed by rememberSaveable(landingPage, state.period) { mutableStateOf(false) }
+    val seenPeriods = remember { mutableStateMapOf<String, Boolean>() }
 
     LaunchedEffect(landingPage, state.period, summary == null) {
         if (landed) return@LaunchedEffect
@@ -278,7 +280,8 @@ fun ReplayScreen(
                 else -> {
                     val periodHeader = summary.localizedLabel(context)
                     val annual = summary.periodHighlights(periodLabel = periodHeader)
-                    val durationEquivalent = formatDurationEquivalent(context, summary.totalMs)
+                    val durationEquivalent = formatDurationEquivalentFromMinutes(context, summary.minutes)
+                    val periodSeenKey = "${state.period.name}:$periodHeader"
 
                     // 1. Dynamic Hero Card — 3 distinct period designs harmonized with lead artwork aura
                     item("period-hero") {
@@ -294,6 +297,8 @@ fun ReplayScreen(
                             periodAccent = periodAccent,
                             secondaryAccent = secondaryAccent,
                             motionEnabled = animatorsEnabled,
+                            alreadySeen = seenPeriods[periodSeenKey] == true,
+                            onRevealFinished = { seenPeriods[periodSeenKey] = true },
                             onOpenStory = { onOpenStory(ReplayStoryPage.INTRO) },
                             onShare = onShare,
                         )
@@ -591,19 +596,23 @@ private fun PeriodHeroCard(
     periodAccent: Color,
     secondaryAccent: Color,
     motionEnabled: Boolean,
+    alreadySeen: Boolean = false,
+    onRevealFinished: () -> Unit = {},
     onOpenStory: () -> Unit,
     onShare: () -> Unit,
 ) {
     val haptics = rememberHaptics()
-    val reveal = remember(period, headerLabel, annual.minutes, motionEnabled) {
-        Animatable(if (motionEnabled) 0f else 1f)
+    val shouldAnimate = shouldAnimateReplayReveal(motionEnabled, alreadySeen)
+    val reveal = remember(period, headerLabel) {
+        Animatable(if (shouldAnimate) 0f else 1f)
     }
-    LaunchedEffect(period, headerLabel, annual.minutes, motionEnabled) {
-        if (!motionEnabled) {
+    LaunchedEffect(period, headerLabel, motionEnabled) {
+        if (!shouldAnimateReplayReveal(motionEnabled, alreadySeen)) {
             reveal.snapTo(1f)
         } else {
             reveal.snapTo(0f)
-            reveal.animateTo(1f, tween(ReplayMotionMath.EMPHASIS_MS, easing = FastOutSlowInEasing))
+            reveal.animateTo(1f, tween(220, easing = FastOutSlowInEasing))
+            onRevealFinished()
         }
     }
 
@@ -1159,7 +1168,7 @@ private fun MilestonesSection(
             add(
                 ReplayMilestoneUi(
                     id = "minutes",
-                    badge = "${grouped(summary.minutes)}M",
+                    badge = formatMinutesMilestoneBadge(context, summary.minutes),
                     title = minutesTitle,
                     subtitle = formatListening(context, summary.totalMs),
                     progress = (summary.minutes.toFloat() / minTarget.toFloat()).coerceIn(0.18f, 1f),

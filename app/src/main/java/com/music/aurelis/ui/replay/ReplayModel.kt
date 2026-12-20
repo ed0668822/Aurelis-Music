@@ -6,6 +6,7 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -24,6 +25,32 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+internal data class ReplaySummaryKey(
+    val period: ReplayPeriod,
+    val month: YearMonth?,
+    val year: Int?,
+)
+
+internal fun summaryKeyFor(
+    period: ReplayPeriod,
+    selectedMonth: YearMonth,
+    selectedYear: Int,
+): ReplaySummaryKey = ReplaySummaryKey(
+    period = period,
+    month = if (period == ReplayPeriod.THIS_MONTH) selectedMonth else null,
+    year = if (period == ReplayPeriod.THIS_YEAR) selectedYear else null,
+)
+
+internal fun matchingSummaryForKey(
+    cache: Map<ReplaySummaryKey, ReplaySummary>,
+    key: ReplaySummaryKey,
+): ReplaySummary? = cache[key]?.takeIf {
+    it.period == key.period && it.targetMonth == key.month && it.targetYear == key.year
+}
+
+internal fun shouldAnimateReplayReveal(motionEnabled: Boolean, alreadySeen: Boolean): Boolean =
+    motionEnabled && !alreadySeen
 
 class ReplayState(
     val period: ReplayPeriod,
@@ -46,7 +73,9 @@ fun rememberReplayState(active: Boolean): Pair<ReplayState, (ReplayPeriod) -> Un
     val selectedMonth = remember(selectedMonthKey) {
         runCatching { YearMonth.parse(selectedMonthKey) }.getOrElse { YearMonth.now() }
     }
-    var summary by remember { mutableStateOf<ReplaySummary?>(null) }
+    val summariesByKey = remember { mutableStateMapOf<ReplaySummaryKey, ReplaySummary>() }
+    val currentKey = summaryKeyFor(period, selectedMonth, selectedYear)
+    val currentSummary = matchingSummaryForKey(summariesByKey, currentKey)
     var loading by remember { mutableStateOf(true) }
     var memberSince by remember { mutableStateOf<String?>(null) }
     var availableMonths by remember { mutableStateOf<List<YearMonth>>(listOf(YearMonth.now())) }
@@ -63,23 +92,29 @@ fun rememberReplayState(active: Boolean): Pair<ReplayState, (ReplayPeriod) -> Un
             "%02d/%02d".format(Locale.ROOT, it.monthValue, it.year % 100)
         }
     }
-    LaunchedEffect(period, selectedMonth, selectedYear, active) {
+    LaunchedEffect(currentKey, active) {
         if (!active) return@LaunchedEffect
-        loading = summary == null
-        val monthArg = if (period == ReplayPeriod.THIS_MONTH) selectedMonth else null
-        val yearArg = if (period == ReplayPeriod.THIS_YEAR) selectedYear else null
-        summary = ListeningStats.summary(period = period, month = monthArg, year = yearArg)
+        loading = matchingSummaryForKey(summariesByKey, currentKey) == null
+        summariesByKey[currentKey] = ListeningStats.summary(
+            period = currentKey.period,
+            month = currentKey.month,
+            year = currentKey.year,
+        )
         loading = false
 
         ArtistFacts.revision.drop(1).collectLatest {
             delay(SETTLE_MILLIS)
-            summary = ListeningStats.summary(period = period, month = monthArg, year = yearArg)
+            summariesByKey[currentKey] = ListeningStats.summary(
+                period = currentKey.period,
+                month = currentKey.month,
+                year = currentKey.year,
+            )
         }
     }
     return ReplayState(
         period = period,
-        summary = summary,
-        loading = loading,
+        summary = currentSummary,
+        loading = loading || (active && currentSummary == null),
         memberSince = memberSince,
         selectedMonth = selectedMonth,
         selectedYear = selectedYear,
@@ -310,34 +345,38 @@ private const val MINUTES_PER_DAY = 1_440L
 private const val MINUTES_PER_MONTH = 43_200L // 30-day month
 
 /**
- * Computes a human-readable duration equivalence for [totalMs]:
+ * Computes a human-readable duration equivalence for [totalMinutes]:
  * - `< 60 min` -> `null` (avoid repeating plain minutes)
  * - `60 min .. < 24 h` -> hours + minutes
  * - `>= 24 h .. < 30 days` -> days + hours
  * - `>= 30 days` -> 30-day months + remaining days
  */
-fun computeDurationEquivalent(totalMs: Long): DurationEquivalent? {
-    val totalMinutes = totalMs.coerceAtLeast(0L) / 60_000L
+fun computeDurationEquivalentFromMinutes(totalMinutes: Long): DurationEquivalent? {
+    val safeMinutes = totalMinutes.coerceAtLeast(0L)
     return when {
-        totalMinutes < MINUTES_PER_HOUR -> null
-        totalMinutes < MINUTES_PER_DAY -> DurationEquivalent.HoursMinutes(
-            hours = totalMinutes / MINUTES_PER_HOUR,
-            minutes = totalMinutes % MINUTES_PER_HOUR,
+        safeMinutes < MINUTES_PER_HOUR -> null
+        safeMinutes < MINUTES_PER_DAY -> DurationEquivalent.HoursMinutes(
+            hours = safeMinutes / MINUTES_PER_HOUR,
+            minutes = safeMinutes % MINUTES_PER_HOUR,
         )
-        totalMinutes < MINUTES_PER_MONTH -> DurationEquivalent.DaysHours(
-            days = totalMinutes / MINUTES_PER_DAY,
-            hours = (totalMinutes % MINUTES_PER_DAY) / MINUTES_PER_HOUR,
+        safeMinutes < MINUTES_PER_MONTH -> DurationEquivalent.DaysHours(
+            days = safeMinutes / MINUTES_PER_DAY,
+            hours = (safeMinutes % MINUTES_PER_DAY) / MINUTES_PER_HOUR,
         )
         else -> DurationEquivalent.MonthsDays(
-            months = totalMinutes / MINUTES_PER_MONTH,
-            days = (totalMinutes % MINUTES_PER_MONTH) / MINUTES_PER_DAY,
+            months = safeMinutes / MINUTES_PER_MONTH,
+            days = (safeMinutes % MINUTES_PER_MONTH) / MINUTES_PER_DAY,
         )
     }
 }
 
+/** Computes a human-readable duration equivalence for [totalMs] using whole minutes. */
+fun computeDurationEquivalent(totalMs: Long): DurationEquivalent? =
+    computeDurationEquivalentFromMinutes(totalMs.coerceAtLeast(0L) / 60_000L)
+
 /** Localized secondary duration line (e.g., "Equivalent to 5 h 22 min"), or null under 60 min. */
-fun formatDurationEquivalent(context: Context, ms: Long): String? =
-    when (val eq = computeDurationEquivalent(ms)) {
+fun formatDurationEquivalentFromMinutes(context: Context, totalMinutes: Long): String? =
+    when (val eq = computeDurationEquivalentFromMinutes(totalMinutes)) {
         null -> null
         is DurationEquivalent.HoursMinutes -> if (eq.minutes > 0L) {
             context.getString(R.string.replay_equiv_hours_minutes, eq.hours, eq.minutes)
@@ -357,6 +396,17 @@ fun formatDurationEquivalent(context: Context, ms: Long): String? =
             else -> context.getString(R.string.replay_equiv_months, eq.months)
         }
     }
+
+/** Localized secondary duration line (e.g., "Equivalent to 5 h 22 min"), or null under 60 min. */
+fun formatDurationEquivalent(context: Context, ms: Long): String? =
+    formatDurationEquivalentFromMinutes(context, ms.coerceAtLeast(0L) / 60_000L)
+
+internal fun formatMinutesMilestoneBadge(minutes: Long, templateWithZero: String): String =
+    templateWithZero.replaceFirst("0", grouped(minutes.coerceAtLeast(0L)))
+
+/** Localized milestone badge for listening minutes (e.g., "786 min"), avoiding ambiguous "M". */
+fun formatMinutesMilestoneBadge(context: Context, minutes: Long): String =
+    formatMinutesMilestoneBadge(minutes, context.getString(R.string.minutes_short, 0))
 
 fun formatListening(context: Context, ms: Long): String {
     val minutes = ms.coerceAtLeast(0L) / 60_000L
