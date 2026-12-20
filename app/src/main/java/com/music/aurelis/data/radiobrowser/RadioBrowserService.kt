@@ -16,6 +16,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import java.io.IOException
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 
@@ -67,6 +68,13 @@ object RadioBrowserService {
     private const val USER_AGENT = "AurelisMusic/1.0 (Android; RadioBrowser)"
     private const val TIMEOUT_SEC = 6L
     private const val CACHE_CAPACITY = 128
+    private const val LIST_CACHE_CAPACITY = 32
+    private const val LIST_CACHE_TTL_MS = 120_000L
+
+    private data class CachedStationList(
+        val stations: List<RadioStation>,
+        val fetchedAtMs: Long,
+    )
 
     private val MIRRORS = listOf(
         "https://de1.api.radio-browser.info",
@@ -99,6 +107,29 @@ object RadioBrowserService {
     private val stationCache = object : LinkedHashMap<String, RadioStation>(CACHE_CAPACITY, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, RadioStation>?): Boolean =
             size > CACHE_CAPACITY
+    }
+
+    private val listCache = object : LinkedHashMap<String, CachedStationList>(LIST_CACHE_CAPACITY, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CachedStationList>?): Boolean =
+            size > LIST_CACHE_CAPACITY
+    }
+
+    private fun cachedList(key: String): List<RadioStation>? {
+        val now = System.currentTimeMillis()
+        synchronized(listCache) {
+            val entry = listCache[key] ?: return null
+            if (now - entry.fetchedAtMs > LIST_CACHE_TTL_MS) {
+                listCache.remove(key)
+                return null
+            }
+            return entry.stations
+        }
+    }
+
+    private fun putCachedList(key: String, stations: List<RadioStation>) {
+        synchronized(listCache) {
+            listCache[key] = CachedStationList(stations, System.currentTimeMillis())
+        }
     }
 
     internal fun rankStations(stations: List<RadioStation>): List<RadioStation> =
@@ -177,6 +208,93 @@ object RadioBrowserService {
             }
         }
         emptyList()
+    }
+
+    suspend fun topStations(
+        limit: Int = 20,
+        forceRefresh: Boolean = false,
+    ): Result<List<RadioStation>> = withContext(Dispatchers.IO) {
+        val capped = limit.coerceIn(1, 50)
+        val cacheKey = "top:$capped"
+        if (!forceRefresh) {
+            cachedList(cacheKey)?.let { return@withContext Result.success(it.take(capped)) }
+        }
+        fetchStationList(
+            cacheKey = cacheKey,
+            limit = capped,
+            buildUrl = { mirror ->
+                "$mirror/json/stations/topvote/$capped".toHttpUrl().newBuilder()
+                    .addQueryParameter("hidebroken", "true")
+                    .build()
+            },
+        )
+    }
+
+    suspend fun stationsByTag(
+        tag: String,
+        limit: Int = 20,
+        forceRefresh: Boolean = false,
+    ): Result<List<RadioStation>> = withContext(Dispatchers.IO) {
+        val normalized = tag.trim().lowercase(Locale.ROOT)
+        if (normalized.isEmpty()) return@withContext Result.success(emptyList())
+        val capped = limit.coerceIn(1, 50)
+        val cacheKey = "tag:$normalized:$capped"
+        if (!forceRefresh) {
+            cachedList(cacheKey)?.let { return@withContext Result.success(it.take(capped)) }
+        }
+        fetchStationList(
+            cacheKey = cacheKey,
+            limit = capped,
+            buildUrl = { mirror ->
+                "$mirror/json/stations/search".toHttpUrl().newBuilder()
+                    .addQueryParameter("tag", normalized)
+                    .addQueryParameter("hidebroken", "true")
+                    .addQueryParameter("order", "votes")
+                    .addQueryParameter("reverse", "true")
+                    .addQueryParameter("limit", capped.toString())
+                    .build()
+            },
+        )
+    }
+
+    private fun fetchStationList(
+        cacheKey: String,
+        limit: Int,
+        buildUrl: (String) -> okhttp3.HttpUrl,
+    ): Result<List<RadioStation>> {
+        var lastError: Throwable? = null
+        for (mirror in orderedMirrors()) {
+            val request = Request.Builder()
+                .url(buildUrl(mirror))
+                .header("Accept", "application/json")
+                .header("User-Agent", USER_AGENT)
+                .get()
+                .build()
+            val parsed = runCatching {
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        TrackLog.w(TAG, "Radio Browser mirror $mirror returned HTTP ${response.code}")
+                        return@use null
+                    }
+                    val body = response.body?.string().orEmpty()
+                    if (body.isBlank()) emptyList()
+                    else rankStations(json.decodeFromString<List<RadioStation>>(body))
+                }
+            }.getOrElse { e ->
+                if (e is CancellationException) throw e
+                lastError = e
+                TrackLog.w(TAG, "Radio Browser mirror $mirror failed: ${e.message}")
+                null
+            }
+            if (parsed != null) {
+                lastHealthyMirror = mirror
+                val capped = parsed.take(limit)
+                cacheStations(capped)
+                putCachedList(cacheKey, capped)
+                return Result.success(capped)
+            }
+        }
+        return Result.failure(lastError ?: IOException("Radio Browser unreachable"))
     }
 
     suspend fun stationByUuid(uuid: String): RadioStation? = withContext(Dispatchers.IO) {

@@ -101,11 +101,15 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import com.music.aurelis.data.radio.RadioGenre
+import com.music.aurelis.data.radio.RadioUi
+import com.music.aurelis.data.radiobrowser.RadioBrowserService
 import com.music.aurelis.data.sources.AddonSource
 import com.music.aurelis.data.sources.SourceKind
 import com.music.aurelis.data.sources.SourceRegistry
 import com.music.aurelis.data.sources.SourceResolver
 import com.music.aurelis.data.sources.TrackMatcher
+import com.music.aurelis.data.sources.toRadioSong
 import com.music.aurelis.intelligence.IntelligenceBudget
 import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.intelligence.IntelligencePerformanceMode
@@ -2014,6 +2018,148 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             onFailure = { UiState.Error(it.friendly()) },
         )
         if (identity == listenerKey()) _mixes.value = state
+    }
+
+    private data class RadioLiveState(
+        val liveFeatured: List<Song> = emptyList(),
+        val liveByGenre: Map<RadioGenre, List<Song>> = emptyMap(),
+        val selectedGenre: RadioGenre? = null,
+        val liveLoading: Boolean = false,
+        val genreLoading: Boolean = false,
+        val error: String? = null,
+    )
+
+    private val _radioLive = MutableStateFlow(RadioLiveState())
+    private var radioFeaturedLoaded = false
+    private var radioFeaturedJob: Job? = null
+    private var radioGenreJob: Job? = null
+
+    val radioUi: StateFlow<RadioUi> = combine(
+        _mixes,
+        _radioLive,
+        online,
+        SourceRegistry.configs,
+    ) { mixesState, live, isOnline, configs ->
+        val enabled = configs.isEmpty() || configs.any { it.kind == SourceKind.RADIO_BROWSER && it.enabled }
+        RadioUi(
+            mixes = mixesState,
+            liveFeatured = live.liveFeatured,
+            liveByGenre = live.liveByGenre,
+            selectedGenre = live.selectedGenre,
+            isRadioBrowserEnabled = enabled,
+            liveLoading = live.liveLoading,
+            genreLoading = live.genreLoading,
+            error = live.error,
+            offline = !isOnline,
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RadioUi())
+
+    private fun activeRadioBrowserConfigId(): String? =
+        SourceRegistry.configs.value.firstOrNull { it.kind == SourceKind.RADIO_BROWSER && it.enabled }?.id
+
+    fun onRadioShown() {
+        onMixesShown()
+        val configId = activeRadioBrowserConfigId()
+        if (configId == null) {
+            _radioLive.update { it.copy(liveLoading = false, genreLoading = false, error = null) }
+            return
+        }
+        if (!online.value) {
+            _radioLive.update { it.copy(liveLoading = false, genreLoading = false) }
+            return
+        }
+        if (!radioFeaturedLoaded && radioFeaturedJob?.isActive != true) {
+            loadRadioFeatured(configId, forceRefresh = false)
+        }
+    }
+
+    fun refreshRadio() {
+        if (_signedIn.value && online.value) loadMixes()
+        val configId = activeRadioBrowserConfigId()
+        if (configId == null || !online.value) {
+            _radioLive.update { it.copy(liveLoading = false, genreLoading = false, error = null) }
+            return
+        }
+        loadRadioFeatured(configId, forceRefresh = true)
+        _radioLive.value.selectedGenre?.let { genre ->
+            loadRadioGenre(configId, genre, forceRefresh = true)
+        }
+    }
+
+    fun retryRadioLive() {
+        val configId = activeRadioBrowserConfigId() ?: return
+        if (!online.value) {
+            _radioLive.update { it.copy(liveLoading = false, genreLoading = false) }
+            return
+        }
+        loadRadioFeatured(configId, forceRefresh = true)
+        _radioLive.value.selectedGenre?.let { genre ->
+            loadRadioGenre(configId, genre, forceRefresh = true)
+        }
+    }
+
+    fun selectRadioGenre(genre: RadioGenre?) {
+        _radioLive.update { it.copy(selectedGenre = genre, error = if (genre == null) null else it.error) }
+        if (genre == null) {
+            radioGenreJob?.cancel()
+            _radioLive.update { it.copy(genreLoading = false) }
+            return
+        }
+        val configId = activeRadioBrowserConfigId() ?: return
+        if (!online.value) {
+            _radioLive.update { it.copy(genreLoading = false) }
+            return
+        }
+        if (_radioLive.value.liveByGenre[genre]?.isNotEmpty() == true) {
+            _radioLive.update { it.copy(genreLoading = false) }
+            return
+        }
+        loadRadioGenre(configId, genre, forceRefresh = false)
+    }
+
+    private fun loadRadioFeatured(configId: String, forceRefresh: Boolean) {
+        radioFeaturedJob?.cancel()
+        _radioLive.update { it.copy(liveLoading = true, error = null) }
+        radioFeaturedJob = viewModelScope.launch {
+            RadioBrowserService.topStations(limit = 20, forceRefresh = forceRefresh).fold(
+                onSuccess = { stations ->
+                    radioFeaturedLoaded = true
+                    val mapped = stations.map { it.toRadioSong(configId) }
+                    _radioLive.update {
+                        it.copy(liveFeatured = mapped, liveLoading = false, error = null)
+                    }
+                },
+                onFailure = { error ->
+                    _radioLive.update {
+                        it.copy(liveLoading = false, error = error.friendly())
+                    }
+                },
+            )
+        }
+    }
+
+    private fun loadRadioGenre(configId: String, genre: RadioGenre, forceRefresh: Boolean) {
+        radioGenreJob?.cancel()
+        _radioLive.update { it.copy(genreLoading = true, error = null) }
+        radioGenreJob = viewModelScope.launch {
+            RadioBrowserService.stationsByTag(genre.tag, limit = 20, forceRefresh = forceRefresh).fold(
+                onSuccess = { stations ->
+                    val mapped = stations.map { it.toRadioSong(configId) }
+                    _radioLive.update {
+                        it.copy(
+                            liveByGenre = it.liveByGenre + (genre to mapped),
+                            genreLoading = false,
+                            error = null,
+                        )
+                    }
+                },
+                onFailure = { error ->
+                    _radioLive.update {
+                        it.copy(genreLoading = false, error = error.friendly())
+                    }
+                },
+            )
+        }
     }
 
     fun loadExplore() {

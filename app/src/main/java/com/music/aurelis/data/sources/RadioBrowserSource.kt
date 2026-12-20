@@ -37,24 +37,7 @@ class RadioBrowserSource(
         TrackLog.d(TAG, "▶ RadioBrowser searchStations() query=\"$query\" limit=$limit")
         val stations = RadioBrowserService.searchStations(query, limit)
         TrackLog.d(TAG, "  ✓ RadioBrowser returned ${stations.size} live stations")
-        return stations.take(limit).map { station ->
-            val subtitle = buildList {
-                if (station.country.isNotBlank()) add(station.country)
-                station.normalizedCodec?.uppercase()?.let { codec ->
-                    if (station.isLossless) add("FLAC")
-                    else if (station.bitrate > 0) add("$codec ${station.bitrate}kbps")
-                    else add(codec)
-                }
-            }.joinToString(" · ").ifBlank { "Live Radio" }
-            Song(
-                videoId = SourceRegistry.trackKey(config.id, station.uuid),
-                title = station.name.trim(),
-                artist = subtitle,
-                thumbnailUrl = station.favicon.takeIf { it.startsWith("http") },
-                durationText = "LIVE",
-                sourceQuality = if (station.isLossless) ModuleSource.LOSSLESS else ModuleSource.HIGH,
-            )
-        }
+        return stations.take(limit).map { station -> station.toRadioSong(config.id) }
     }
 
     override suspend fun stream(trackId: String, request: StreamRequest): SourceStream? {
@@ -72,4 +55,23 @@ class RadioBrowserSource(
             format = format,
         )
     }
+}
+
+internal fun com.music.aurelis.data.radiobrowser.RadioStation.toRadioSong(configId: String): Song {
+    val subtitle = buildList {
+        if (country.isNotBlank()) add(country)
+        normalizedCodec?.uppercase()?.let { codec ->
+            if (isLossless) add("FLAC")
+            else if (bitrate > 0) add("$codec ${bitrate}kbps")
+            else add(codec)
+        }
+    }.joinToString(" · ").ifBlank { "Live Radio" }
+    return Song(
+        videoId = SourceRegistry.trackKey(configId, uuid),
+        title = name.trim(),
+        artist = subtitle,
+        thumbnailUrl = favicon.takeIf { it.startsWith("http") },
+        durationText = "LIVE",
+        sourceQuality = if (isLossless) ModuleSource.LOSSLESS else ModuleSource.HIGH,
+    )
 }
