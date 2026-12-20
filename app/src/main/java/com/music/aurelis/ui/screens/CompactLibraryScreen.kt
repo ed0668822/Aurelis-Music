@@ -873,6 +873,7 @@ fun CompactLibraryScreen(
                         actionLabel = stringResource(R.string.compact_see_all),
                         showChevron = true,
                         onActionClick = onOpenDownloads,
+                        large = false,
                     )
                     Spacer(Modifier.height(CompactSpacing.GutterSm))
                 }

@@ -8,11 +8,8 @@ import com.music.aurelis.R
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.ui.focus.onFocusChanged
-import com.music.aurelis.ui.components.compactTweenOrSnap
+import com.music.aurelis.ui.components.EditorialSearchField
 import com.music.aurelis.ui.components.pressScale
-import com.music.aurelis.ui.components.rememberReducedMotion
 import com.music.aurelis.ui.theme.AccentRed
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -54,13 +51,11 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import com.music.aurelis.data.model.LibraryState
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Person
@@ -97,11 +92,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -1239,22 +1232,6 @@ private fun DetailSearchField(
     // the keyboard is going to get — so it comes up with the field rather than
     // making the tap land twice. Once only: see [autoFocus]'s owner.
     val focus = remember { FocusRequester() }
-    val reducedMotion = rememberReducedMotion()
-    var isFocused by remember { mutableStateOf(false) }
-    val searchBorderColor by animateColorAsState(
-        targetValue = if (isFocused) AccentRed.copy(alpha = 0.85f) else palette.divider,
-        animationSpec = compactTweenOrSnap(180, reducedMotion),
-        label = "detailSearchBorder",
-    )
-    val fieldFill by animateColorAsState(
-        targetValue = if (isFocused) {
-            palette.onBackground.copy(alpha = 0.13f)
-        } else {
-            palette.onBackground.copy(alpha = 0.08f)
-        },
-        animationSpec = compactTweenOrSnap(180, reducedMotion),
-        label = "detailSearchFill",
-    )
     LaunchedEffect(autoFocus) {
         if (autoFocus) {
             focus.requestFocus()
@@ -1262,67 +1239,28 @@ private fun DetailSearchField(
         }
     }
 
-    Row(
+    EditorialSearchField(
+        query = query,
+        onQueryChange = onQueryChange,
+        placeholder = stringResource(R.string.search_this_list),
+        focusRequester = focus,
+        // Clearing and closing are the same gesture: an empty filter showing
+        // an unfiltered list is a row of furniture with nothing left to do.
+        onClear = { if (query.isEmpty()) onClose() else onQueryChange("") },
+        alwaysShowClearButton = true,
+        leadingIcon = AurelisIcons.Search,
+        clearContentDescription = stringResource(
+            if (query.isEmpty()) R.string.close_search else R.string.clear_search,
+        ),
+        unfocusedContainerColor = palette.onBackground.copy(alpha = 0.08f),
+        focusedContainerColor = palette.onBackground.copy(alpha = 0.14f),
+        contentColor = palette.onBackground,
+        placeholderColor = palette.onBackgroundVariant,
+        clearBadgeColor = Color.Transparent,
         modifier = Modifier
-            .fillMaxWidth()
             .padding(horizontal = HEADER_GUTTER)
-            .padding(bottom = 10.dp)
-            .height(48.dp)
-            .clip(PILL_SHAPE)
-            .background(fieldFill)
-            .border(if (isFocused) 1.dp else 0.75.dp, searchBorderColor, PILL_SHAPE)
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = AurelisIcons.Search,
-            contentDescription = null,
-            tint = palette.onBackgroundVariant,
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(Modifier.width(10.dp))
-        Box(Modifier.weight(1f)) {
-            if (query.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.search_this_list),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = palette.onBackgroundVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = palette.onBackground),
-                cursorBrush = SolidColor(AccentRed),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .focusRequester(focus)
-                    .onFocusChanged { isFocused = it.isFocused },
-            )
-        }
-        Box(
-            modifier = Modifier
-                .size(30.dp)
-                .clip(CircleShape)
-                // Clearing and closing are the same gesture: an empty filter
-                // showing an unfiltered list is a row of furniture with nothing
-                // left to do.
-                .clickable { if (query.isEmpty()) onClose() else onQueryChange("") },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.Close,
-                contentDescription = stringResource(
-                    if (query.isEmpty()) R.string.close_search else R.string.clear_search,
-                ),
-                tint = palette.onBackgroundVariant,
-                modifier = Modifier.size(17.dp),
-            )
-        }
-    }
+            .padding(bottom = 10.dp),
+    )
 }
 
 internal fun List<Song>.sortedForDetail(sort: SongSort): List<Song> = when (sort) {

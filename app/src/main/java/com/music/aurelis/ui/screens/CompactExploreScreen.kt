@@ -85,7 +85,6 @@ import com.music.aurelis.ui.components.isEditorialArtistShelf
 import com.music.aurelis.ui.components.pressScale
 import com.music.aurelis.ui.components.rememberArtworkRequest
 import com.music.aurelis.ui.components.thumbnailBorder
-import com.music.aurelis.ui.theme.AccentRed
 
 private enum class ExploreFilterChip(val labelRes: Int) {
     ALL(R.string.compact_explore_filter_all),
@@ -325,7 +324,7 @@ fun CompactExploreScreen(
                         Text(
                             text = eyebrowText.uppercase(),
                             style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                            color = AccentRed,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                         )
                         EditorialSpotlightCard(
@@ -350,7 +349,6 @@ fun CompactExploreScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm)) {
                         CompactSectionHeader(
                             title = topSongsLabel,
-                            actionLabel = stringResource(R.string.compact_explore_see_list),
                             showChevron = true,
                             onActionClick = {
                                 onShowAllShelf(

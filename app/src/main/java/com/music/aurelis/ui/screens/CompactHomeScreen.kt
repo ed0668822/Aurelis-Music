@@ -1098,7 +1098,6 @@ private fun CompactMixesReplaySection(
         CompactSectionHeader(
             title = title,
             leadingIcon = if (aiEnabled) Icons.Rounded.AutoAwesome else null,
-            actionLabel = stringResource(R.string.compact_see_all),
             showChevron = true,
             onActionClick = onMoodsShowAll,
         )

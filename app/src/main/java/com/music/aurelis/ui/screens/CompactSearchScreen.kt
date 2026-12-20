@@ -27,9 +27,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -52,22 +49,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -98,6 +89,7 @@ import com.music.aurelis.ui.components.CompactHairlineDivider
 import com.music.aurelis.ui.components.CompactOfflineBanner
 import com.music.aurelis.ui.components.CompactRowSkeletonList
 import com.music.aurelis.ui.components.EditorialFilterChip
+import com.music.aurelis.ui.components.EditorialSearchField
 import com.music.aurelis.ui.components.EditorialSegmentedControl
 import com.music.aurelis.ui.components.editorialAdaptiveColumns
 import com.music.aurelis.ui.components.rememberIsDeviceOnline
@@ -106,14 +98,10 @@ import com.music.aurelis.ui.components.CompactSectionHeader
 import com.music.aurelis.ui.components.CompactShapes
 import com.music.aurelis.ui.components.CompactSpacing
 import com.music.aurelis.ui.components.CompactTrackRow
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.ui.graphics.Brush
-import com.music.aurelis.ui.components.compactTweenOrSnap
 import com.music.aurelis.ui.components.pressScale
-import com.music.aurelis.ui.components.rememberReducedMotion
 import com.music.aurelis.ui.theme.AccentRed
 import com.music.aurelis.ui.theme.rememberArtworkPalette
-import androidx.compose.foundation.interaction.MutableInteractionSource
 
 private data class FallbackCategorySpec(
     val labelRes: Int,
@@ -239,7 +227,6 @@ fun CompactSearchScreen(
             preferredArtists = mergedArtists,
         )
     }
-    var searchFocused by remember { mutableStateOf(false) }
 
     LaunchedEffect(focusRequested) {
         if (focusRequested) {
@@ -302,110 +289,24 @@ fun CompactSearchScreen(
             ) {
                 CompactPageHeader(title = stringResource(R.string.search))
 
-                // Clean Apple Music iOS 26 editorial search field with animated AccentRed focus ring
-                val reducedMotion = rememberReducedMotion()
-                val borderColor by animateColorAsState(
-                    targetValue = if (searchFocused) AccentRed else MaterialTheme.colorScheme.outlineVariant,
-                    animationSpec = compactTweenOrSnap(180, reducedMotion),
-                    label = "searchBorderColor",
-                )
-                val searchBg by animateColorAsState(
-                    targetValue = if (searchFocused) {
-                        MaterialTheme.colorScheme.surfaceContainerHighest
-                    } else {
-                        MaterialTheme.colorScheme.surfaceContainerHigh
+                // Neutral rounded search field using shared EditorialTokens
+                EditorialSearchField(
+                    query = query,
+                    onQueryChange = onQueryChange,
+                    placeholder = searchPlaceholder,
+                    focusRequester = focusRequester,
+                    onSubmit = {
+                        keyboard?.hide()
+                        if (searchSource == SearchSource.LIBRARY && query.isNotBlank()) {
+                            SearchHistory.recordLocalQuery(query)
+                        }
+                        onSubmit()
                     },
-                    animationSpec = compactTweenOrSnap(180, reducedMotion),
-                    label = "searchBgColor",
+                    clearContentDescription = stringResource(R.string.clear_search),
+                    inputTestTag = "compact_search_input",
+                    clearTestTag = "compact_search_clear_button",
+                    modifier = Modifier.padding(horizontal = CompactSpacing.PageMargin),
                 )
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = CompactSpacing.PageMargin)
-                        .heightIn(min = 52.dp)
-                        .clip(CompactShapes.Large)
-                        .background(searchBg)
-                        .border(
-                            width = if (searchFocused) 1.25.dp else 0.5.dp,
-                            color = borderColor,
-                            shape = CompactShapes.Large,
-                        )
-                        .padding(horizontal = CompactSpacing.GutterMd, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.Search,
-                        contentDescription = null,
-                        tint = if (searchFocused) AccentRed else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Box(
-                        modifier = Modifier.weight(1f),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        if (query.isEmpty()) {
-                            Text(
-                                text = searchPlaceholder,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        BasicTextField(
-                            value = query,
-                            onValueChange = onQueryChange,
-                            singleLine = true,
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(
-                                color = MaterialTheme.colorScheme.onSurface,
-                            ),
-                            cursorBrush = SolidColor(AccentRed),
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(
-                                onSearch = {
-                                    keyboard?.hide()
-                                    if (searchSource == SearchSource.LIBRARY && query.isNotBlank()) {
-                                        SearchHistory.recordLocalQuery(query)
-                                    }
-                                    onSubmit()
-                                },
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .focusRequester(focusRequester)
-                                .onFocusChanged { searchFocused = it.isFocused }
-                                .testTag("compact_search_input"),
-                        )
-                    }
-                    if (query.isNotEmpty()) {
-                        Box(
-                            modifier = Modifier
-                                .size(44.dp)
-                                .clickable(
-                                    interactionSource = remember { MutableInteractionSource() },
-                                    indication = null,
-                                ) { onQueryChange("") }
-                                .testTag("compact_search_clear_button"),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(28.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = stringResource(R.string.clear_search),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                            }
-                        }
-                    }
-                }
 
                 // Clean editorial segmented source selector
                 val segmentedOptions = sourceOptions.map { source ->
