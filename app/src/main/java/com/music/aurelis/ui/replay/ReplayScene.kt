@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RadialGradient
 import android.graphics.RectF
@@ -21,6 +22,15 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
+
+/**
+ * Optional crossfade descriptor passed to [ReplayScene.draw] so the background aura smoothly
+ * blends from the current chapter's artwork palette into [targetPage]'s palette.
+ */
+internal data class ReplayAuraTransition(
+    val targetPage: ReplayStoryPage,
+    val progress: Float,
+)
 
 /**
  * Shareable Liquid Glass poster colorways for Chapter 10 (keeps existing enum names for API parity).
@@ -79,13 +89,12 @@ internal object ReplayThemeState {
 }
 
 /**
- * A single 9:16 Apple Music Replay + Liquid Glass Aurelis Replay scene, in logical 360 × 640 units.
+ * A single 9:16 Apple Music Replay + Spotify Wrapped fused Aurelis Replay scene, in logical 360 × 640 units.
  *
- * Uses deep obsidian + moving radial Liquid Glass orbs, frosted translucent cards with specular rims,
- * a continuous diagonal Liquid Glass light wave (zero blinking, zero vertical jump), and upper-safe-zone
- * anchored Top artworks.
+ * Uses deep obsidian + artwork-derived breathing aura masses, frosted translucent cards with specular rims,
+ * a calm specular light sheen, and upper-safe-zone anchored hero artworks.
  */
-private const val BEAT_PULSE_GAIN = 0.40f
+private const val BEAT_PULSE_GAIN = ReplayMotionMath.BEAT_PULSE_GAIN
 
 internal class ReplayScene(
     private val context: Context,
@@ -105,63 +114,88 @@ internal class ReplayScene(
 
     fun chapterPalette(page: ReplayStoryPage): ReplayDesign.ChapterPalette =
         palettes[page] ?: ReplayDesign.fallbackPalette(page, summary.period)
+
+    fun leadArtworkUrl(page: ReplayStoryPage): String? =
+        ReplayDesign.leadArtworkUrl(summary, page, insights)
+
     private val periodUpper = summary.localizedLabel(context).uppercase()
     private val label = "AURELIS REPLAY · $periodUpper"
 
-    // Liquid Glass Obsidian palette tokens (matching the interactive beta)
-    private val obsidian = 0xFF06070B.toInt()
-    private val pureWhite = Color.WHITE
-    private val cyanGlass = 0xFF38BDF8.toInt()
-    private val skyDeep = 0xFF0EA5E9.toInt()
-    private val indigoGlass = 0xFF6366F1.toInt()
-    private val crimsonGlass = 0xFFFF2D55.toInt()
-    private val roseGlass = 0xFFF43F5E.toInt()
-    private val violetGlass = 0xFF7C3AED.toInt()
-    private val lilacGlass = 0xFFA78BFA.toInt()
-    private val goldGlass = 0xFFFBBF24.toInt()
-    private val amberDeep = 0xFFD97706.toInt()
-    private val emeraldGlass = 0xFF34D399.toInt()
-    private val tealDeep = 0xFF10B981.toInt()
+    // Unified palette tokens from ReplayDesign
+    private val obsidian = ReplayDesign.OBSIDIAN
+    private val pureWhite = ReplayDesign.PURE_WHITE
+    private val cyanGlass = ReplayDesign.CYAN_GLASS
+    private val skyDeep = ReplayDesign.SKY_DEEP
+    private val indigoGlass = ReplayDesign.INDIGO_GLASS
+    private val crimsonGlass = ReplayDesign.CRIMSON_GLASS
+    private val roseGlass = ReplayDesign.ROSE_GLASS
+    private val violetGlass = ReplayDesign.VIOLET_GLASS
+    private val lilacGlass = ReplayDesign.LILAC_GLASS
+    private val goldGlass = ReplayDesign.GOLD_GLASS
+    private val amberDeep = ReplayDesign.AMBER_DEEP
+    private val emeraldGlass = ReplayDesign.EMERALD_GLASS
+    private val tealDeep = ReplayDesign.TEAL_DEEP
+
+    // Hoisted per-instance aura paints, matrices, and gradient caches (zero per-frame allocations)
+    private val auraPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val auraMatrix = Matrix()
+    private val auraStops = floatArrayOf(0f, 0.46f, 1f)
+    private val auraColorScratch = IntArray(3)
+    private val auraSlotColors = IntArray(4) { 0 }
+    private val auraSlotShaders = arrayOfNulls<RadialGradient>(4)
+    private val auraBlendedColors = IntArray(4)
+
+    private val vignettePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        shader = LinearGradient(
+            0f,
+            0f,
+            0f,
+            ReplayDesign.LOGICAL_HEIGHT,
+            intArrayOf(
+                ReplayMotionMath.withAlphaArgb(obsidian, 0x24),
+                ReplayMotionMath.withAlphaArgb(obsidian, 0x54),
+                ReplayMotionMath.withAlphaArgb(obsidian, 0xC4),
+            ),
+            floatArrayOf(0f, 0.56f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+    }
+
+    private val lightWavePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val lightWaveMatrix = Matrix()
+    private val lightWaveStops = floatArrayOf(0f, 0.42f, 0.58f, 1f)
+    private var lightWaveCachedAccent: Int = 0
+    private var lightWaveShader: LinearGradient? = null
 
     private val logo = context.getDrawable(R.drawable.ic_logo)?.mutate()?.apply { setTint(Color.WHITE) }
 
-    private fun periodAccentColor(): Int = when (summary.period) {
-        ReplayPeriod.THIS_MONTH -> cyanGlass
-        ReplayPeriod.ALL_TIME -> goldGlass
-        else -> crimsonGlass
-    }
-
-    fun accentColor(page: ReplayStoryPage): Int = when (page) {
-        ReplayStoryPage.INTRO -> periodAccentColor()
-        ReplayStoryPage.MINUTES -> cyanGlass
-        ReplayStoryPage.ARTISTS -> crimsonGlass
-        ReplayStoryPage.SONGS -> periodAccentColor()
-        ReplayStoryPage.ALBUMS -> goldGlass
-        ReplayStoryPage.GENRES -> lilacGlass
-        ReplayStoryPage.ANNUAL_MOMENTS -> emeraldGlass
-        ReplayStoryPage.AI_PERSONALITY -> lilacGlass
-        ReplayStoryPage.DISCOVERIES -> cyanGlass
-        ReplayStoryPage.SUMMARY -> ReplayThemeState.selectedSummaryTheme.accent
-        else -> periodAccentColor()
-    }
-
-    private fun chapterOrbColors(page: ReplayStoryPage, summaryTheme: ReplaySummaryTheme): IntArray = when (page) {
-        ReplayStoryPage.INTRO -> when (summary.period) {
-            ReplayPeriod.THIS_MONTH -> intArrayOf(skyDeep, indigoGlass, tealDeep)
-            ReplayPeriod.ALL_TIME -> intArrayOf(amberDeep, violetGlass, roseGlass)
-            else -> intArrayOf(crimsonGlass, violetGlass, amberDeep)
+    fun accentColor(page: ReplayStoryPage): Int =
+        if (page == ReplayStoryPage.SUMMARY) {
+            ReplayThemeState.selectedSummaryTheme.accent
+        } else {
+            chapterPalette(page).accent
         }
-        ReplayStoryPage.MINUTES -> intArrayOf(skyDeep, indigoGlass, emeraldGlass)
-        ReplayStoryPage.ARTISTS -> intArrayOf(crimsonGlass, violetGlass, roseGlass)
-        ReplayStoryPage.SONGS -> intArrayOf(indigoGlass, crimsonGlass, cyanGlass)
-        ReplayStoryPage.ALBUMS -> intArrayOf(amberDeep, roseGlass, indigoGlass)
-        ReplayStoryPage.GENRES -> intArrayOf(cyanGlass, violetGlass, roseGlass)
-        ReplayStoryPage.ANNUAL_MOMENTS -> intArrayOf(tealDeep, skyDeep, indigoGlass)
-        ReplayStoryPage.AI_PERSONALITY -> intArrayOf(violetGlass, roseGlass, cyanGlass)
-        ReplayStoryPage.DISCOVERIES -> intArrayOf(amberDeep, emeraldGlass, skyDeep)
-        ReplayStoryPage.SUMMARY -> intArrayOf(summaryTheme.accent, violetGlass, skyDeep)
-        else -> intArrayOf(crimsonGlass, violetGlass, cyanGlass)
+
+    private fun resolveAuraColors(
+        page: ReplayStoryPage,
+        summaryTheme: ReplaySummaryTheme,
+        out: IntArray,
+    ) {
+        if (page == ReplayStoryPage.SUMMARY) {
+            out[0] = summaryTheme.accent
+            out[1] = violetGlass
+            out[2] = skyDeep
+            out[3] = summaryTheme.accent
+        } else {
+            val p = chapterPalette(page)
+            out[0] = p.vibrant
+            out[1] = p.dominant
+            out[2] = p.muted
+            out[3] = p.accent
+        }
     }
+
+    private val auraTargetScratch = IntArray(4)
 
     fun bpmFor(track: ReplayTrack?): Double =
         (track?.song?.videoId?.let { insights.trackBpms[it] } ?: insights.meanBpm?.toDouble() ?: 118.0)
@@ -194,43 +228,53 @@ internal class ReplayScene(
         includeProgress: Boolean = true,
         includeBrand: Boolean = true,
         includeNowPlaying: Boolean = true,
-        @Suppress("UNUSED_PARAMETER") audioPositionMs: Long = -1L,
+        audioPositionMs: Long = -1L,
         summaryTheme: ReplaySummaryTheme = ReplayThemeState.selectedSummaryTheme,
+        transition: ReplayAuraTransition? = null,
     ) {
         layerAlpha = 1f
         type.alphaScale = 1f
         val time = if (motion) elapsedMs.coerceAtLeast(0L) else 1_800L
-        val accent = if (page == ReplayStoryPage.SUMMARY) summaryTheme.accent else accentColor(page)
+        val baseAccent = if (page == ReplayStoryPage.SUMMARY) summaryTheme.accent else accentColor(page)
+        val accent = if (transition != null && transition.progress > 0.001f) {
+            val targetAccent = if (transition.targetPage == ReplayStoryPage.SUMMARY) {
+                summaryTheme.accent
+            } else {
+                accentColor(transition.targetPage)
+            }
+            ReplayMotionMath.lerpArgb(baseAccent, targetAccent, transition.progress)
+        } else {
+            baseAccent
+        }
 
-        // Deep Obsidian Liquid Glass base
-        canvas.drawColor(if (page == ReplayStoryPage.SUMMARY) summaryTheme.bg else obsidian)
+        // Deep Obsidian base (crossfades smoothly into Summary colorway when transitioning)
+        val baseBg = if (page == ReplayStoryPage.SUMMARY) summaryTheme.bg else obsidian
+        val resolvedBg = if (transition != null && transition.progress > 0.001f) {
+            val targetBg = if (transition.targetPage == ReplayStoryPage.SUMMARY) summaryTheme.bg else obsidian
+            ReplayMotionMath.lerpArgb(baseBg, targetBg, transition.progress)
+        } else {
+            baseBg
+        }
+        canvas.drawColor(resolvedBg)
 
-        // Smooth breathing pulse for ambient orbs only (never jumps text/artworks)
-        var pulseBpm = bpmFor(track)
-        while (pulseBpm > 110.0) pulseBpm /= 2.0
-        val beatPeriodMs = 60_000.0 / pulseBpm
-        val beatRamp = easeOutCubic(time, 0, 900)
-        val beatWave = if (playing && motion) {
-            (0.5 - 0.5 * cos(2.0 * PI * time / beatPeriodMs)).toFloat() * BEAT_PULSE_GAIN * beatRamp
-        } else 0f
+        // Smooth breathing pulse for ambient aura & #1 highlight (deterministic)
+        val beatWave = ReplayMotionMath.beatPulse(time, bpmFor(track), playing, motion)
 
         // Uniform 1:1 logical scaling (360 x 640) anchored toward the upper safe zone so
         // Top artworks NEVER drop downward into the bottom Now Playing bar on tall 20:9 screens.
-        val scale = minOf(width / 360f, height / 640f)
-        val offsetX = (width - 360f * scale) / 2f
-        val offsetY = ((height - 640f * scale) * 0.24f).coerceAtLeast(0f)
+        val transform = ReplayDesign.stageTransform(width, height)
         val saved = canvas.save()
-        canvas.translate(offsetX, offsetY)
-        canvas.scale(scale, scale)
+        canvas.translate(transform.offsetX, transform.offsetY)
+        canvas.scale(transform.scale, transform.scale)
 
-        // Moving Liquid Glass multi-orb ambient mesh + continuous diagonal light wave
-        drawLiquidGlassOrbs(canvas, page, time, motion, beatWave, summaryTheme)
+        // Artwork-derived breathing multi-mass aura + calm specular sheen
+        drawAuraBackdrop(canvas, page, time, motion, beatWave, summaryTheme, transition)
         if (motion) {
             drawLiquidGlassLightWave(canvas, time, accent)
         }
 
         val body = canvas.save()
-        canvas.clipRect(0f, 56f, 360f, 568f)
+        canvas.clipRect(0f, ReplayDesign.BODY_TOP, ReplayDesign.LOGICAL_WIDTH, ReplayDesign.BODY_BOTTOM)
         when (page) {
             ReplayStoryPage.INTRO -> drawIntro(canvas, time, accent)
             ReplayStoryPage.MINUTES -> drawMinutes(canvas, time, accent)
@@ -261,61 +305,114 @@ internal class ReplayScene(
         elapsedMs: Long,
         @Suppress("UNUSED_PARAMETER") motion: Boolean,
     ) {
-        val scale = minOf(width / 360f, height / 640f)
-        val offsetX = (width - 360f * scale) / 2f
-        val offsetY = ((height - 640f * scale) * 0.24f).coerceAtLeast(0f)
+        val transform = ReplayDesign.stageTransform(width, height)
         val saved = canvas.save()
-        canvas.translate(offsetX, offsetY)
-        canvas.scale(scale, scale)
+        canvas.translate(transform.offsetX, transform.offsetY)
+        canvas.scale(transform.scale, transform.scale)
         val accent = accentColor(page)
         drawSegments(canvas, page, elapsedMs, accent)
         drawBrand(canvas, accent)
         canvas.restoreToCount(saved)
     }
 
-    // ── Living Liquid Glass Multi-Orb Backdrop ──────────────────────────────
+    // ── Living Artwork-Derived Aura Backdrop (Zero Per-Frame Allocations) ───
 
-    private fun drawLiquidGlassOrbs(
+    private fun drawAuraBackdrop(
         c: Canvas,
         page: ReplayStoryPage,
         time: Long,
         motion: Boolean,
         beatWave: Float,
         summaryTheme: ReplaySummaryTheme,
+        transition: ReplayAuraTransition?,
     ) {
-        val cols = chapterOrbColors(page, summaryTheme)
-        val t1 = if (motion) time / 2_600.0 else 0.4
-        val t2 = if (motion) time / 3_200.0 else 1.2
-        val t3 = if (motion) time / 3_800.0 else 2.1
+        resolveAuraColors(page, summaryTheme, auraBlendedColors)
+        if (transition != null && transition.progress > 0.001f) {
+            resolveAuraColors(transition.targetPage, summaryTheme, auraTargetScratch)
+            val blendT = ReplayMotionMath.clamp01(transition.progress)
+            for (i in 0 until 4) {
+                auraBlendedColors[i] = ReplayMotionMath.lerpArgb(auraBlendedColors[i], auraTargetScratch[i], blendT)
+            }
+        }
 
-        val orbs = listOf(
-            Triple(60f + (sin(t1) * 42f).toFloat(), 110f + (cos(t1) * 32f).toFloat(), 210f + beatWave * 16f),
-            Triple(310f + (cos(t2) * 38f).toFloat(), 270f + (sin(t2) * 44f).toFloat(), 195f + beatWave * 12f),
-            Triple(140f + (sin(t3) * 46f).toFloat(), 540f + (cos(t3) * 30f).toFloat(), 220f + beatWave * 14f),
+        // Slow, organic 8–14 second orbital periods (deterministic function of time)
+        val twoPi = 2.0 * PI
+        val p1 = if (motion) (time / ReplayDesign.AURA_PERIOD_1_MS) * twoPi else 0.55
+        val p2 = if (motion) (time / ReplayDesign.AURA_PERIOD_2_MS) * twoPi else 1.85
+        val p3 = if (motion) (time / ReplayDesign.AURA_PERIOD_3_MS) * twoPi else 3.10
+        val p4 = if (motion) (time / ReplayDesign.AURA_PERIOD_4_MS) * twoPi else 4.45
+
+        val alphaMod = (212f + beatWave * 42f).toInt().coerceIn(170, 255)
+
+        drawAuraBlob(
+            c = c,
+            slot = 0,
+            color = auraBlendedColors[0],
+            cx = 64f + (sin(p1) * 44f).toFloat(),
+            cy = 108f + (cos(p1) * 34f).toFloat(),
+            radius = 228f + beatWave * 22f,
+            alpha = alphaMod,
         )
-        val orbPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        orbs.forEachIndexed { idx, (cx, cy, r) ->
-            val col = cols[idx % cols.size]
-            orbPaint.shader = RadialGradient(
-                cx, cy, r,
-                intArrayOf(withAlpha(col, 0x99), withAlpha(col, 0x38), 0x00000000),
-                floatArrayOf(0f, 0.48f, 1f),
-                Shader.TileMode.CLAMP,
-            )
-            c.drawCircle(cx, cy, r, orbPaint)
-        }
-        orbPaint.shader = null
+        drawAuraBlob(
+            c = c,
+            slot = 1,
+            color = auraBlendedColors[1],
+            cx = 308f + (cos(p2) * 40f).toFloat(),
+            cy = 248f + (sin(p2) * 46f).toFloat(),
+            radius = 212f + beatWave * 18f,
+            alpha = (alphaMod * 0.92f).toInt(),
+        )
+        drawAuraBlob(
+            c = c,
+            slot = 2,
+            color = auraBlendedColors[2],
+            cx = 138f + (sin(p3) * 48f).toFloat(),
+            cy = 528f + (cos(p3) * 32f).toFloat(),
+            radius = 236f + beatWave * 20f,
+            alpha = (alphaMod * 0.88f).toInt(),
+        )
+        drawAuraBlob(
+            c = c,
+            slot = 3,
+            color = auraBlendedColors[3],
+            cx = 264f + (cos(p4) * 34f).toFloat(),
+            cy = 448f + (sin(p4) * 36f).toFloat(),
+            radius = 164f + beatWave * 16f,
+            alpha = (alphaMod * 0.62f).toInt(),
+        )
 
-        // Subtle dark obsidian vertical vignette for crisp typography contrast
-        val vignette = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            shader = LinearGradient(
-                0f, 0f, 0f, 640f,
-                intArrayOf(withAlpha(obsidian, 0x26), withAlpha(obsidian, 0x58), withAlpha(obsidian, 0xB8)),
-                floatArrayOf(0f, 0.55f, 1f),
-                Shader.TileMode.CLAMP,
-            )
+        auraPaint.shader = null
+        auraPaint.alpha = 255
+
+        // Hoisted obsidian vertical vignette for crisp WCAG contrast across all chapters
+        c.drawRect(0f, 0f, ReplayDesign.LOGICAL_WIDTH, ReplayDesign.LOGICAL_HEIGHT, vignettePaint)
+    }
+
+    private fun drawAuraBlob(
+        c: Canvas,
+        slot: Int,
+        color: Int,
+        cx: Float,
+        cy: Float,
+        radius: Float,
+        alpha: Int,
+    ) {
+        val opaque = color or 0xFF000000.toInt()
+        var shader = auraSlotShaders[slot]
+        if (shader == null || auraSlotColors[slot] != opaque) {
+            auraColorScratch[0] = ReplayMotionMath.withAlphaArgb(opaque, 0xA8)
+            auraColorScratch[1] = ReplayMotionMath.withAlphaArgb(opaque, 0x3A)
+            auraColorScratch[2] = 0x00000000
+            shader = RadialGradient(0f, 0f, 1f, auraColorScratch, auraStops, Shader.TileMode.CLAMP)
+            auraSlotShaders[slot] = shader
+            auraSlotColors[slot] = opaque
         }
-        c.drawRect(0f, 0f, 360f, 640f, vignette)
+        auraMatrix.setScale(radius, radius)
+        auraMatrix.postTranslate(cx, cy)
+        shader.setLocalMatrix(auraMatrix)
+        auraPaint.shader = shader
+        auraPaint.alpha = alpha
+        c.drawCircle(cx, cy, radius, auraPaint)
     }
 
     // ── 01 · Intro: Liquid Glass Period Edition ─────────────────────────────
@@ -1006,7 +1103,8 @@ internal class ReplayScene(
             if (part > 0f) {
                 rect(canvas, x, 12f, x + segment * part, 15.2f, 2f, pureWhite)
                 if (i == idx && part < 0.99f) {
-                    canvas.drawCircle(x + segment * part, 13.6f, 2.2f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent })
+                    reusableDotPaint.color = accent
+                    canvas.drawCircle(x + segment * part, 13.6f, 2.2f, reusableDotPaint)
                 }
             }
         }
@@ -1014,28 +1112,35 @@ internal class ReplayScene(
 
     /**
      * Smooth diagonal Liquid Glass light wave gliding continuously across the stage.
-     * Replaces flickering particles and blinking effects with a calm specular sheen.
+     * Uses a cached shader + translation matrix for zero per-frame allocations.
      */
     private fun drawLiquidGlassLightWave(c: Canvas, time: Long, accent: Int) {
-        val phase = ((time % 4_800L).toFloat() / 4_800f)
+        val phase = ((time % 6_400L).toFloat() / 6_400f)
         val sweepX = -220f + phase * 800f
-        val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        var shader = lightWaveShader
+        if (shader == null || lightWaveCachedAccent != accent) {
             shader = LinearGradient(
-                sweepX - 140f,
+                -140f,
                 0f,
-                sweepX + 140f,
-                640f,
+                140f,
+                ReplayDesign.LOGICAL_HEIGHT,
                 intArrayOf(
                     0x00FFFFFF,
-                    withAlpha(pureWhite, 0x16),
-                    withAlpha(accent, 0x1C),
+                    withAlpha(pureWhite, 0x14),
+                    withAlpha(accent, 0x1A),
                     0x00FFFFFF,
                 ),
-                floatArrayOf(0f, 0.42f, 0.58f, 1f),
+                lightWaveStops,
                 Shader.TileMode.CLAMP,
             )
+            lightWaveShader = shader
+            lightWaveCachedAccent = accent
         }
-        c.drawRect(0f, 0f, 360f, 640f, wavePaint)
+        lightWaveMatrix.setTranslate(sweepX, 0f)
+        shader.setLocalMatrix(lightWaveMatrix)
+        lightWavePaint.shader = shader
+        c.drawRect(0f, 0f, ReplayDesign.LOGICAL_WIDTH, ReplayDesign.LOGICAL_HEIGHT, lightWavePaint)
+        lightWavePaint.shader = null
     }
 
     private fun drawBrand(canvas: Canvas, accent: Int) {
@@ -1063,7 +1168,8 @@ internal class ReplayScene(
 
         val emblemCx = pillLeft + 14f
         val emblemCy = pillTop + pillH / 2f
-        canvas.drawCircle(emblemCx, emblemCy, 9.5f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = accent })
+        reusableDotPaint.color = accent
+        canvas.drawCircle(emblemCx, emblemCy, 9.5f, reusableDotPaint)
         logo?.apply {
             setTint(obsidian)
             alpha = 255
@@ -1087,9 +1193,9 @@ internal class ReplayScene(
         playing: Boolean,
         beatWave: Float,
     ) {
-        val enterP = easeOutCubic(time, 0, 380)
+        val enterP = easeOutCubic(time, 0, ReplayMotionMath.STANDARD_MS)
         withLayerAlpha(enterP) {
-            glassRect(c, 16f, 572f, 344f, 624f, 20f, withAlpha(obsidian, 0xAA), withAlpha(pureWhite, 0x34))
+            glassRect(c, 16f, 572f, 344f, 624f, ReplayDesign.RADIUS_CARD_SM, withAlpha(obsidian, 0xAA), withAlpha(pureWhite, 0x34))
             cover(c, track.song.thumbnailUrl, track.song.title, 24f, 580f, 36f)
             text(c, track.song.title, 70f, 594f, 12f, pureWhite, true, 218f)
             text(c, track.song.artist, 70f, 610f, 10f, withAlpha(pureWhite, 0xB8), false, 218f)
@@ -1106,14 +1212,11 @@ internal class ReplayScene(
     private fun tr(id: Int) = context.getString(id)
 
     private fun withAlpha(color: Int, alpha: Int): Int =
-        (color and 0x00FFFFFF) or ((alpha and 0xFF) shl 24)
+        ReplayMotionMath.withAlphaArgb(color, alpha)
 
     /** Smooth ease-out cubic: calm editorial deceleration without visual jump. */
-    private fun easeOutCubic(t: Long, delay: Int, duration: Int): Float {
-        val p = ((t - delay).toFloat() / duration).coerceIn(0f, 1f)
-        val inv = 1f - p
-        return 1f - inv * inv * inv
-    }
+    private fun easeOutCubic(t: Long, delay: Int, duration: Int): Float =
+        ReplayMotionMath.easeOutCubic(t, delay, duration)
 
     private var layerAlpha: Float = 1f
 
@@ -1138,6 +1241,23 @@ internal class ReplayScene(
     }
 
     private val reusableFillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val reusableDotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val reusableLinePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        strokeWidth = 1f
+    }
+    private val reusableVinylPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val reusableArcTrackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 6f
+    }
+    private val reusableArcPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 6f
+        strokeCap = Paint.Cap.ROUND
+    }
+    private val reusableFallbackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        strokeWidth = 1f
+    }
     private val reusableStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 1.2f
@@ -1149,31 +1269,44 @@ internal class ReplayScene(
     private val reusableShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = withAlpha(obsidian, 0x55)
     }
+    private val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val sheenMatrix = Matrix()
+    private val sheenUnitShader = LinearGradient(
+        0f,
+        0f,
+        0.65f,
+        1f,
+        intArrayOf(0x00FFFFFF, 0x36FFFFFF, 0x00FFFFFF),
+        floatArrayOf(0f, 0.5f, 1f),
+        Shader.TileMode.CLAMP,
+    )
     private val reusableRect = RectF()
+    private val reusableOval = RectF()
+    private val reusableBitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
     /** Liquid Glass Crystallize Reveal: smooth opacity reveal with zero vertical jump. */
     private inline fun enter(c: Canvas, time: Long, delay: Int, block: (Canvas) -> Unit) {
-        val p = easeOutCubic(time, delay, 620)
+        val p = easeOutCubic(time, delay, ReplayMotionMath.EMPHASIS_MS)
         if (p <= 0.001f) return
         withLayerAlpha(p) { block(c) }
     }
 
     /** Liquid Glass Soft Focus Reveal: smooth opacity focus with zero bounce or jump. */
     private inline fun enterPop(c: Canvas, time: Long, delay: Int, block: (Canvas) -> Unit) {
-        val p = easeOutCubic(time, delay, 580)
+        val p = easeOutCubic(time, delay, ReplayMotionMath.EMPHASIS_MS)
         if (p <= 0.001f) return
         withLayerAlpha(p) { block(c) }
     }
 
     /** Liquid Glass Calm Fade: smooth row reveal with zero horizontal or vertical jump. */
     private inline fun enterSlide(c: Canvas, time: Long, delay: Int, block: (Canvas) -> Unit) {
-        val p = easeOutCubic(time, delay, 540)
+        val p = easeOutCubic(time, delay, 500)
         if (p <= 0.001f) return
         withLayerAlpha(p) { block(c) }
     }
 
     private fun eyebrow(c: Canvas, value: String, x: Float, y: Float, color: Int) {
-        val paint = type.label(10f, color, 0.14f)
+        val paint = type.label(ReplayDesign.TYPE_EYEBROW, color, ReplayDesign.TYPE_EYEBROW_TRACKING)
         c.drawText(ellipsised(value.uppercase(), paint, 316f), x, y, paint)
     }
 
@@ -1269,15 +1402,12 @@ internal class ReplayScene(
         val image = url?.let { artwork[it] }
         drawArtwork(c, image, fallback, x, y, size, false, alpha = layerAlpha)
         if (image == null) {
-            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = faded(0x44FFFFFF)
-                style = Paint.Style.STROKE
-                strokeWidth = 1f
-            }
-            c.drawCircle(x + size / 2f, y + size / 2f, size * 0.36f, p)
-            c.drawCircle(x + size / 2f, y + size / 2f, size * 0.26f, p)
-            p.style = Paint.Style.FILL
-            c.drawCircle(x + size / 2f, y + size / 2f, size * 0.10f, p)
+            reusableFallbackPaint.color = faded(0x44FFFFFF)
+            reusableFallbackPaint.style = Paint.Style.STROKE
+            c.drawCircle(x + size / 2f, y + size / 2f, size * 0.36f, reusableFallbackPaint)
+            c.drawCircle(x + size / 2f, y + size / 2f, size * 0.26f, reusableFallbackPaint)
+            reusableFallbackPaint.style = Paint.Style.FILL
+            c.drawCircle(x + size / 2f, y + size / 2f, size * 0.10f, reusableFallbackPaint)
         }
     }
 
@@ -1293,7 +1423,7 @@ internal class ReplayScene(
         delay: Int,
         borderColor: Int = withAlpha(pureWhite, 0x55),
     ) {
-        val e = easeOutCubic(time, delay, 620)
+        val e = easeOutCubic(time, delay, ReplayMotionMath.EMPHASIS_MS)
         if (e <= 0.001f) return
         withLayerAlpha(e) {
             val saved = c.save()
@@ -1307,22 +1437,17 @@ internal class ReplayScene(
             c.drawRoundRect(reusableRect, radius, radius, reusableShadowPaint)
             cover(c, url, fallback, x, y, size)
 
-            // Liquid Glass specular light wave gliding across the artwork surface
-            val sheenPhase = ((time - delay).coerceAtLeast(0L) % 3_600L).toFloat() / 3_600f
+            // Zero-alloc specular light sheen gliding across the artwork surface
+            val sheenPhase = ((time - delay).coerceAtLeast(0L) % 4_200L).toFloat() / 4_200f
             val sheenX = x - size + sheenPhase * (size * 3f)
-            val sheenPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                shader = LinearGradient(
-                    sheenX,
-                    y,
-                    sheenX + size * 0.65f,
-                    y + size,
-                    intArrayOf(0x00FFFFFF, faded(withAlpha(pureWhite, 0x36)), 0x00FFFFFF),
-                    floatArrayOf(0f, 0.5f, 1f),
-                    Shader.TileMode.CLAMP,
-                )
-            }
+            sheenMatrix.setScale(size, size)
+            sheenMatrix.postTranslate(sheenX, y)
+            sheenUnitShader.setLocalMatrix(sheenMatrix)
+            sheenPaint.shader = sheenUnitShader
+            sheenPaint.alpha = (255f * layerAlpha).toInt().coerceIn(0, 255)
             reusableRect.set(x, y, x + size, y + size)
             c.drawRoundRect(reusableRect, radius, radius, sheenPaint)
+            sheenPaint.shader = null
             reusableCoverBorderPaint.color = faded(borderColor)
             c.drawRoundRect(reusableRect, radius, radius, reusableCoverBorderPaint)
             c.restoreToCount(saved)
