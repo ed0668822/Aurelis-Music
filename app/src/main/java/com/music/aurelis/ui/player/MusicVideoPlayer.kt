@@ -45,6 +45,7 @@ import com.music.aurelis.data.model.isLiveStream
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.playback.ChunkedDataSource
 import com.music.aurelis.playback.MusicOnlyPlayback
+import com.music.aurelis.playback.resolveVideoSyncPositionMs
 import com.music.aurelis.playback.toSong
 import com.music.aurelis.ui.rememberIsForeground
 import kotlinx.coroutines.CancellationException
@@ -496,20 +497,32 @@ object MusicVideoEngine {
         val exo = player ?: return
         if (loadedId == null || exo.playbackState == Player.STATE_IDLE || exo.playbackState == Player.STATE_ENDED) return
         val speed = audio.playbackParameters.speed
-        val audioPos = audio.currentPosition
+        val targetPos = resolveVideoSyncPositionMs(audio.currentPosition, exo.duration)
+        if (targetPos == null) {
+            exo.playWhenReady = false
+            setSpeed(exo, speed)
+            return
+        }
         val now = System.currentTimeMillis()
         if (!audio.isPlaying) {
             exo.playWhenReady = false
             setSpeed(exo, speed)
             // Paused: the exact frame, so a scrub shows where it lands.
-            if (abs(exo.currentPosition - audioPos) > 40L && now - lastSeekAt > 120L) seek(exo, audioPos)
+            if (abs(exo.currentPosition - targetPos) > 40L && now - lastSeekAt > 120L) seek(exo, targetPos)
             return
         }
         exo.playWhenReady = true
         if (exo.playbackState == Player.STATE_BUFFERING) return
-        val drift = exo.currentPosition - audioPos
+        val drift = exo.currentPosition - targetPos
         if (abs(drift) > SEEK_DRIFT_MS) {
-            if (now - lastSeekAt > SEEK_COOLDOWN_MS) seek(exo, audioPos + seekLeadMs)
+            if (now - lastSeekAt > SEEK_COOLDOWN_MS) {
+                val aimed = if (exo.duration != C.TIME_UNSET && exo.duration > 0L) {
+                    (targetPos + seekLeadMs).coerceAtMost((exo.duration - 1L).coerceAtLeast(0L))
+                } else {
+                    targetPos + seekLeadMs
+                }
+                seek(exo, aimed)
+            }
             return
         }
         // Catch up (or wait) over about a second, rather than jumping.

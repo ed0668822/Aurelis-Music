@@ -683,6 +683,9 @@ class PlaybackService : MediaLibraryService() {
     /** The platform audio session currently advertised to system audio tools. */
     private var advertisedAudioEffectSessionId: Int = C.AUDIO_SESSION_ID_UNSET
 
+    /** Pending one-shot clamp (mediaId -> requestedPosMs) for a version swap whose target duration was unknown at seek time. */
+    private var pendingVersionSwapClamp: Pair<String, Long>? = null
+
     /**
      * Whether the format currently arriving at the active player's decoder
      * is Dolby Atmos (E-AC-3 JOC). Widening a JOC stream would fight the
@@ -1148,6 +1151,7 @@ class PlaybackService : MediaLibraryService() {
                 swappingMediaId = null
                 return
             }
+            pendingVersionSwapClamp = null
 
             if (mediaItem != null && reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK) {
                 playbackHaptics.playPlayback(com.music.aurelis.ui.haptics.Haptic.TrackChange)
@@ -1210,6 +1214,24 @@ class PlaybackService : MediaLibraryService() {
             // The player this fired on, which is by definition the one the
             // session is currently pointed at.
             val exoPlayer = player ?: return
+            if (state == Player.STATE_READY) {
+                val pending = pendingVersionSwapClamp
+                if (pending != null) {
+                    val (expectedId, requestedPos) = pending
+                    if (exoPlayer.currentMediaItem?.mediaId == expectedId) {
+                        val targetDuration = exoPlayer.duration
+                        if (targetDuration != C.TIME_UNSET && targetDuration > 0L) {
+                            pendingVersionSwapClamp = null
+                            val clamped = clampVersionSwapPositionMs(requestedPos, targetDuration)
+                            if (clamped < requestedPos && exoPlayer.currentPosition > clamped) {
+                                exoPlayer.seekTo(clamped)
+                            }
+                        }
+                    } else {
+                        pendingVersionSwapClamp = null
+                    }
+                }
+            }
             if (state == Player.STATE_ENDED) {
                 SleepTimer.cancel()
                 // The queue ran dry, so no transition will ever close the last
@@ -2588,6 +2610,7 @@ class PlaybackService : MediaLibraryService() {
                 if (!canCrossfade || standbyPlayer == null) {
                     val pos = alignedPosition(activePlayer.currentPosition)
                     val wasPlaying = activePlayer.playWhenReady
+                    pendingVersionSwapClamp = mediaId to pos
                     activePlayer.replaceMediaItem(currentIndex, targetMediaItem)
                     activePlayer.seekTo(currentIndex, pos)
                     if (wasPlaying) activePlayer.play()
@@ -2652,6 +2675,7 @@ class PlaybackService : MediaLibraryService() {
                 standbyPlayer.volume = 1f
                 swappingMediaId = null
                 val pos = alignedPosition(activePlayer.currentPosition)
+                pendingVersionSwapClamp = mediaId to pos
                 activePlayer.replaceMediaItem(currentIndex, targetMediaItem)
                 activePlayer.seekTo(currentIndex, pos)
                 if (wasPlaying) activePlayer.play()
@@ -2667,7 +2691,11 @@ class PlaybackService : MediaLibraryService() {
             }
 
             // Sync playback position with exact live position right before starting playback on standby
-            standbyPlayer.seekTo(currentIndex, alignedPosition(activePlayer.currentPosition))
+            val syncedPos = clampVersionSwapPositionMs(
+                alignedPosition(activePlayer.currentPosition),
+                standbyPlayer.duration,
+            )
+            standbyPlayer.seekTo(currentIndex, syncedPos)
 
             val willPlay = wasPlaying && activePlayer.playWhenReady
             if (willPlay) {
@@ -3033,11 +3061,19 @@ class PlaybackService : MediaLibraryService() {
 
         if (targetVideoId == null || targetVideoId == song.videoId) return
 
-        val position = activePlayer.currentPosition
+        val position = activePlayer.currentPosition.coerceAtLeast(0L)
+        val knownTargetDurationMs = args.getLong("targetDurationMs", C.TIME_UNSET)
+        val initialPosition = clampVersionSwapPositionMs(position, knownTargetDurationMs)
         val wasPlaying = activePlayer.isPlaying
         // The new item has a different id, so the transition callback must be
         // told to treat it as the same listen, not a new track to record.
         swappingMediaId = targetVideoId
+        pendingVersionSwapClamp =
+            if (knownTargetDurationMs == C.TIME_UNSET || knownTargetDurationMs <= 0L) {
+                targetVideoId to initialPosition
+            } else {
+                null
+            }
         PlaybackTracker.onVersionSwapped(song.videoId, targetVideoId)
 
         // Create the target song with the appropriate flags
@@ -3048,7 +3084,7 @@ class PlaybackService : MediaLibraryService() {
         )
 
         activePlayer.replaceMediaItem(index, targetSong.toMediaItem())
-        activePlayer.seekTo(index, position)
+        activePlayer.seekTo(index, initialPosition)
         if (wasPlaying) activePlayer.play()
         refreshCustomLayouts()
     }
