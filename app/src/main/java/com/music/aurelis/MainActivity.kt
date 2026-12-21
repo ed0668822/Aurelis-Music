@@ -3294,6 +3294,34 @@ private fun AurelisApp(
                         imeBottom.getBottom(backdropDensity) > 0 || query.isNotBlank()
                     }.collect { backdropState.dimFactor = if (it) 1f else 0f }
                 }
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .nestedScroll(backdropState.connection)
+                        .hazeSource(hazeState)
+                        .then(
+                            if (glassActive) {
+                                Modifier
+                                    // Not under "reduce dynamic blur": nothing
+                                    // samples the layer then, and recording a
+                                    // whole page into one for no reader is the
+                                    // cost that setting exists to remove.
+                                    .then(
+                                        if (glassSamplesBackdrop) {
+                                            Modifier.layerBackdrop(appBackdrop)
+                                        } else {
+                                            Modifier
+                                        },
+                                    )
+                                    // Every page's scroll passes through here, so
+                                    // the glass bar collapses on all of them
+                                    // without each one having to know about it.
+                                    .nestedScroll(navBarScroll)
+                            } else {
+                                Modifier
+                            },
+                        ),
+                ) {
                 com.music.aurelis.ui.components.AurelisRedBackdrop(
                     state = backdropState,
                     modifier = Modifier.graphicsLayer { alpha = backdropAlpha },
@@ -3351,31 +3379,7 @@ private fun AurelisApp(
                             }
                         }
                     },
-                    modifier = Modifier
-                        .nestedScroll(backdropState.connection)
-                        .hazeSource(hazeState)
-                        .then(
-                            if (glassActive) {
-                                Modifier
-                                    // Not under "reduce dynamic blur": nothing
-                                    // samples the layer then, and recording a
-                                    // whole page into one for no reader is the
-                                    // cost that setting exists to remove.
-                                    .then(
-                                        if (glassSamplesBackdrop) {
-                                            Modifier.layerBackdrop(appBackdrop)
-                                        } else {
-                                            Modifier
-                                        },
-                                    )
-                                    // Every page's scroll passes through here, so
-                                    // the glass bar collapses on all of them
-                                    // without each one having to know about it.
-                                    .nestedScroll(navBarScroll)
-                            } else {
-                                Modifier
-                            },
-                        ),
+                    modifier = Modifier.fillMaxSize(),
                         // Pages inherit the persistent root canvas and ambient glow without
                         // painting a competing per-tab opaque background.
                     label = "content",
@@ -4402,6 +4406,7 @@ private fun AurelisApp(
                             pageStates.SaveableStateProvider(key, pageContent)
                         }
                     }
+                }
                 }
 
                 // The top-bar footprint is transparent on every page so the
