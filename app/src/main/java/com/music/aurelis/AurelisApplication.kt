@@ -195,6 +195,7 @@ class AurelisApplication : Application(), SingletonImageLoader.Factory, Configur
         // PlaybackService because the Replay page reads it from the UI side and
         // both live in this process — one owner, one directory.
         ListeningStats.init(this)
+        com.music.aurelis.data.presence.ListeningRankSync.init(this)
         // After AppSettings, whose switch decides whether half of it runs.
         ArtistFacts.init(this)
         // One cache directory can only be opened once per process, and
