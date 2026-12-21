@@ -3,11 +3,13 @@
 package com.music.aurelis.ui.screens
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,6 +21,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BluetoothAudio
@@ -66,13 +69,10 @@ import com.music.aurelis.intelligence.unified.Aui2RuntimeState
 import com.music.aurelis.ui.theme.AccentRed
 
 /**
- * Minimalist Anthropic-inspired control panel styled with the classic solid Settings theme.
+ * Compact unified control panel for Aurelis Intelligence styled with the exact solid Settings theme.
  *
- * Groups every real playback and on-device intelligence control into four quiet, scannable sections:
- * 1. AutoMix
- * 2. AutoPlay
- * 3. Engines & AI Models (with collapsible technical diagnostics)
- * 4. Features & Reset
+ * Consolidates AutoMix, AutoPlay, on-device AI engine/destinations, collapsible technical
+ * diagnostics, and Reset into a single solid Settings card matching SettingsSheet.kt.
  */
 @Composable
 internal fun AnthropicControlPanel(
@@ -101,8 +101,76 @@ internal fun AnthropicControlPanel(
     var showTechnicalDetails by rememberSaveable { mutableStateOf(false) }
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        // Intelligence: one compact group for the core switch and its destinations.
         ControlSection(title = stringResource(R.string.intelligence_title)) {
+            // ---- AutoMix ----
+            ControlSwitchRow(
+                icon = Icons.Rounded.Shuffle,
+                title = stringResource(R.string.smart_mix_title),
+                subtitle = stringResource(
+                    if (mixingEnabled) R.string.automix_enabled_subtitle else R.string.automix_disabled_subtitle,
+                ),
+                checked = mixingEnabled,
+                onCheckedChange = AppSettings::setSmartFadeEnabled,
+            )
+            AnimatedVisibility(
+                visible = mixingEnabled,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically(),
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    ControlHairline()
+                    ControlSwitchRow(
+                        icon = Icons.Rounded.Image,
+                        title = stringResource(R.string.automix_artwork_transition),
+                        checked = autoMixArtwork,
+                        onCheckedChange = AppSettings::setAutoMixArtworkEnabled,
+                    )
+                    ControlHairline()
+                    ControlSwitchRow(
+                        icon = Icons.Rounded.Tune,
+                        title = stringResource(R.string.automix_mini_artwork_transition),
+                        checked = autoMixMiniArtwork,
+                        onCheckedChange = AppSettings::setAutoMixMiniArtworkEnabled,
+                    )
+                }
+            }
+            ControlHairline()
+            ControlNavRow(
+                icon = Icons.Rounded.Speed,
+                title = stringResource(R.string.automix_performance),
+                subtitle = stringResource(R.string.automix_performance_subtitle),
+                trailingValue = automixPerformanceLabel,
+                onClick = onOpenAutomixPerformance,
+            )
+
+            // ---- AutoPlay ----
+            ControlHairline()
+            ControlSwitchRow(
+                icon = Icons.Rounded.PlaylistPlay,
+                title = stringResource(R.string.ai_panel_general_autoplay_title),
+                subtitle = stringResource(R.string.ai_panel_general_autoplay_subtitle),
+                checked = autoplayEnabled,
+                onCheckedChange = AppSettings::setAutoplay,
+            )
+            ControlHairline()
+            ControlSwitchRow(
+                icon = Icons.Rounded.FavoriteBorder,
+                title = stringResource(R.string.studio_panel_queue_tastes),
+                subtitle = stringResource(R.string.studio_panel_queue_note),
+                checked = autoplayTaste && !arm32Locked,
+                enabled = aiActive && autoplayEnabled,
+                onCheckedChange = AppSettings::setIntelligenceAutoplay,
+            )
+            ControlHairline()
+            ControlSwitchRow(
+                icon = Icons.Rounded.BluetoothAudio,
+                title = stringResource(R.string.auto_play_on_bluetooth_connection),
+                checked = autoPlayOnBt,
+                onCheckedChange = AppSettings::setAutoPlayOnBluetoothConnection,
+            )
+
+            // ---- AI Engine & Destinations ----
+            ControlHairline()
             ControlSwitchRow(
                 icon = Icons.Rounded.AutoAwesome,
                 title = stringResource(R.string.ai_panel_engine_model),
@@ -140,6 +208,8 @@ internal fun AnthropicControlPanel(
                 enabled = aiActive,
                 onCheckedChange = AppSettings::setIntelligenceOnlineDiscovery,
             )
+
+            // ---- Technical Diagnostics & Reset ----
             ControlHairline()
             ControlDisclosureRow(
                 icon = Icons.Rounded.Memory,
@@ -164,68 +234,7 @@ internal fun AnthropicControlPanel(
                     StreamIntelligenceStatusCard(reduceMotion = reduceMotion)
                 }
             }
-        }
-
-        // Playback controls share a single group to avoid splitting related options.
-        ControlSection(title = stringResource(R.string.studio_panel_playback)) {
-            ControlSwitchRow(
-                icon = Icons.Rounded.PlaylistPlay,
-                title = stringResource(R.string.ai_panel_general_autoplay_title),
-                subtitle = stringResource(R.string.ai_panel_general_autoplay_subtitle),
-                checked = autoplayEnabled,
-                onCheckedChange = AppSettings::setAutoplay,
-            )
             ControlHairline()
-            ControlSwitchRow(
-                icon = Icons.Rounded.FavoriteBorder,
-                title = stringResource(R.string.studio_panel_queue_tastes),
-                subtitle = stringResource(R.string.studio_panel_queue_note),
-                checked = autoplayTaste && !arm32Locked,
-                enabled = aiActive && autoplayEnabled,
-                onCheckedChange = AppSettings::setIntelligenceAutoplay,
-            )
-            ControlHairline()
-            ControlSwitchRow(
-                icon = Icons.Rounded.BluetoothAudio,
-                title = stringResource(R.string.auto_play_on_bluetooth_connection),
-                checked = autoPlayOnBt,
-                onCheckedChange = AppSettings::setAutoPlayOnBluetoothConnection,
-            )
-            ControlHairline()
-            ControlSwitchRow(
-                icon = Icons.Rounded.Shuffle,
-                title = stringResource(R.string.smart_mix_title),
-                checked = mixingEnabled,
-                onCheckedChange = AppSettings::setSmartFadeEnabled,
-            )
-            if (mixingEnabled) {
-                ControlHairline()
-                ControlSwitchRow(
-                    icon = Icons.Rounded.Image,
-                    title = stringResource(R.string.automix_artwork_transition),
-                    checked = autoMixArtwork,
-                    onCheckedChange = AppSettings::setAutoMixArtworkEnabled,
-                )
-                ControlHairline()
-                ControlSwitchRow(
-                    icon = Icons.Rounded.Tune,
-                    title = stringResource(R.string.automix_mini_artwork_transition),
-                    checked = autoMixMiniArtwork,
-                    onCheckedChange = AppSettings::setAutoMixMiniArtworkEnabled,
-                )
-            }
-            ControlHairline()
-            ControlNavRow(
-                icon = Icons.Rounded.Speed,
-                title = stringResource(R.string.automix_performance),
-                subtitle = stringResource(R.string.automix_performance_subtitle),
-                trailingValue = automixPerformanceLabel,
-                onClick = onOpenAutomixPerformance,
-            )
-        }
-
-        // Keep destructive actions visually separate from everyday controls.
-        ControlSection(title = stringResource(R.string.studio_panel_preferences)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -286,7 +295,7 @@ private fun ControlDisclosureRow(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurface,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(ICON_SIZE),
         )
         Text(
@@ -313,7 +322,13 @@ private fun ControlSection(
 ) {
     val studio = LocalStudioSettings.current
     val sheetStyle = LocalSettingsSheetStyle.current
-    val cardShape = if (sheetStyle) SettingsCardShape else GroupShape
+    val cardShape = if (studio) {
+        RoundedCornerShape(12.dp)
+    } else if (sheetStyle) {
+        SettingsCardShape
+    } else {
+        GroupShape
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -336,7 +351,15 @@ private fun ControlSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(cardShape)
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+                .background(MaterialTheme.colorScheme.surfaceVariant)
+                .then(
+                    if (studio) {
+                        Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, cardShape)
+                    } else {
+                        Modifier
+                    },
+                )
+                .animateContentSize(),
         ) {
             content()
         }
@@ -380,7 +403,7 @@ private fun ControlSwitchRow(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onBackground.copy(alpha = alpha),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = alpha),
             modifier = Modifier.size(ICON_SIZE),
         )
         Column(
@@ -427,16 +450,16 @@ private fun ControlNavRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
+            .heightIn(min = 48.dp)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = ROW_INSET, vertical = 12.dp),
+            .padding(horizontal = ROW_INSET, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(ICON_GAP),
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = MaterialTheme.colorScheme.onBackground,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(ICON_SIZE),
         )
         Column(
