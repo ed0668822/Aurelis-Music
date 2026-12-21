@@ -2579,7 +2579,6 @@
     <string name="replay_hub_hour_06">06h</string>
     <string name="replay_hub_hour_12">12h</string>
     <string name="replay_hub_hour_18">18h</string>
-    <string name="replay_hub_streak_short">%1$dD</string>
     <string name="replay_hub_title_plain">Replay</string>
     <string name="replay_hub_title_year">Replay \'%1$02d</string>
     <string name="replay_hub_show_less">Show less</string>

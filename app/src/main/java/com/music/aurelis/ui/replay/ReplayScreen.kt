@@ -268,10 +268,14 @@ fun ReplayScreen(
                         } else {
                             val fromIdx = CORE_REPLAY_PERIODS.indexOf(initialState.period)
                             val toIdx = CORE_REPLAY_PERIODS.indexOf(targetState.period)
+                            val fromYear = initialState.year
+                            val toYear = targetState.year
+                            val fromMonth = initialState.month
+                            val toMonth = targetState.month
                             val forward = when {
                                 fromIdx != toIdx -> toIdx > fromIdx
-                                initialState.year != null && targetState.year != null -> targetState.year >= initialState.year
-                                initialState.month != null && targetState.month != null -> targetState.month >= initialState.month
+                                fromYear != null && toYear != null -> toYear >= fromYear
+                                fromMonth != null && toMonth != null -> toMonth >= fromMonth
                                 else -> true
                             }
                             val dir = if (forward) 1 else -1
