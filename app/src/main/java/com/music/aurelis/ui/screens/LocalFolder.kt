@@ -122,6 +122,7 @@ import com.music.aurelis.ui.components.longPressMenuClickable
 import com.music.aurelis.ui.components.rememberRemoteArtworkUrl
 import com.music.aurelis.ui.components.thumbnailBorder
 import com.music.aurelis.ui.icons.AurelisIcons
+import com.music.aurelis.ui.theme.AccentRed
 import com.music.aurelis.ui.theme.ArtworkPalette
 import com.music.aurelis.ui.theme.rememberArtworkPalette
 import kotlinx.coroutines.Dispatchers
@@ -429,7 +430,8 @@ internal fun LazyListScope.localFolderItems(
                         isCurrent = isCurrentRow(song),
                         isPlaying = isCurrentRow(song) && isPlaying,
                         searchPlayingStyle = true,
-                        activeTint = palette.accent,
+                        activeTint = AccentRed,
+                        titleColor = palette.onBackground,
                         subtitleColor = palette.onBackgroundVariant,
                         rowBackground = sectionTint,
                         // Every row here is on the device already.

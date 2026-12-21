@@ -153,6 +153,7 @@ import com.music.aurelis.data.model.artworkAt
 import com.music.aurelis.data.model.durationMillis
 import com.music.aurelis.data.model.playingRowMatcher
 import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.ui.components.CategoryActionButton
 import com.music.aurelis.ui.components.DownloadedBadge
 import com.music.aurelis.ui.components.ExplicitSongTitle
 import com.music.aurelis.ui.components.LIBRARY_GRID_SPACING
@@ -175,6 +176,7 @@ import com.music.aurelis.ui.icons.AurelisIcons
 import com.music.aurelis.ui.graphics.FADE_CURVE_STOPS
 import com.music.aurelis.ui.graphics.smootherStep
 import com.music.aurelis.ui.player.CanvasArtworkPlayer
+import com.music.aurelis.ui.theme.AccentRed
 import com.music.aurelis.ui.theme.ArtworkPalette
 import com.music.aurelis.ui.theme.rememberArtworkPalette
 import kotlin.math.roundToInt
@@ -426,9 +428,22 @@ fun DetailScreen(
             if (signature != null) return@LaunchedEffect
         }
     }
-    val palette = rememberArtworkPalette(
-        imageUrl = appleArt?.heroUrl ?: page.thumbnailUrl,
-        keyColors = appleArt?.keyColors(),
+    val fullBleedArtwork by AppSettings.fullBleedDetailArtwork.collectAsStateWithLifecycle()
+    val rawPalette = rememberArtworkPalette(
+        imageUrl = if (fullBleedArtwork) (appleArt?.heroUrl ?: page.thumbnailUrl) else null,
+        keyColors = if (fullBleedArtwork) appleArt?.keyColors() else null,
+    )
+    val scheme = MaterialTheme.colorScheme
+    val isDarkTheme = srgbRelativeLuminance(scheme.background) < 0.5f
+    val palette = resolveDetailPalette(
+        raw = rawPalette,
+        fullBleedTinted = fullBleedArtwork,
+        isDarkTheme = isDarkTheme,
+        themeBackground = scheme.background,
+        themeSurfaceContainerHigh = scheme.surfaceContainerHigh,
+        themeOnBackground = scheme.onBackground,
+        themeOnSurfaceVariant = scheme.onSurfaceVariant,
+        themeOutlineVariant = scheme.outlineVariant,
     )
 
     // Narrowing the running order in place — the release equivalent of the
@@ -482,7 +497,6 @@ fun DetailScreen(
     // Albums only: a playlist's artwork is a collage and an artist page's is a
     // photograph, and neither is something a label publishes a canvas for.
     val canvasEnabled by AppSettings.animatedCanvas.collectAsStateWithLifecycle()
-    val fullBleedArtwork by AppSettings.fullBleedDetailArtwork.collectAsStateWithLifecycle()
     val prioritizeSpotifyCanvas by AppSettings.prioritizeSpotifyCanvas.collectAsStateWithLifecycle()
     // The credit line the header shows is the artist as far as the catalogue
     // services are concerned. A browse card's subtitle sometimes omits it, in
@@ -533,15 +547,15 @@ fun DetailScreen(
         if (targetShelf == null) {
             // An artist's photograph dissolves into [ArtworkPalette.wash]; a
             // release page extends its sleeve's colour across the full screen
-            // via a smooth atmospheric gradient from [ArtworkPalette.wash] into
-            // [ArtworkPalette.background], matching Apple Music iOS 26.4+.
-            val pageColor = if (isArtist) palette.wash else palette.background
+            // via a smooth atmospheric gradient when fullBleedArtwork is on,
+            // or stays on the neutral theme background when it is off.
+            val pageColor = if (isArtist && fullBleedArtwork) palette.wash else palette.background
             BoxWithConstraints(
                 Modifier
                     .fillMaxSize()
                     .background(pageColor)
                     .then(
-                        if (!isArtist) {
+                        if (!isArtist && fullBleedArtwork) {
                             Modifier.background(
                                 Brush.verticalGradient(
                                     0.00f to palette.wash,
@@ -604,6 +618,8 @@ fun DetailScreen(
                         palette = palette,
                         sleeveSize = sleeveSize,
                         fullBleed = fullBleedSleeve,
+                        fullBleedTinted = fullBleedArtwork,
+                        isDarkTheme = isDarkTheme,
                         canvas = canvas,
                         songs = songs,
                         onPlay = { onSongClick(songs, 0) },
@@ -815,7 +831,8 @@ fun DetailScreen(
                             downloadedTint = downloadedTint,
                             isCurrent = isCurrent,
                             isPlaying = isCurrent && isPlaying,
-                            activeTint = palette.accent,
+                            activeTint = AccentRed,
+                            titleColor = palette.onBackground,
                             searchPlayingStyle = true,
                         )
                         if (position < matches.lastIndex) {
@@ -942,6 +959,8 @@ private fun ReleaseHeader(
      * one. Everything under it is unchanged.
      */
     fullBleed: Boolean,
+    fullBleedTinted: Boolean,
+    isDarkTheme: Boolean,
     canvas: CanvasArtwork?,
     songs: List<Song>,
     onPlay: () -> Unit,
@@ -951,7 +970,11 @@ private fun ReleaseHeader(
     /** The Cached songs folder's: saves every track on it to Downloads. Null hides it. */
     onDownloadAll: (() -> Unit)? = null,
 ) {
-    val (credit, meta) = page.headerLines(songs.size, songs.playtime())
+    val (credit, meta) = page.headerLines(
+        trackCount = songs.size,
+        playtime = songs.playtime(),
+        hasMoreTracks = page.continuation != null,
+    )
     // Every row on a release carries the same credit — see [pageCredit] — so
     // the first one speaks for the whole page, the same source the rows'
     // own long-press "Open artist" already reads from.
@@ -1116,38 +1139,41 @@ private fun ReleaseHeader(
             // Only where YouTube said the release can be saved and the caller
             // is willing to take the write — see [onToggleLibrary].
             val library = page.library?.takeIf { onToggleLibrary != null }
+            val pillColors = detailActionPillColors(
+                pageBackground = palette.background,
+                pageWash = palette.wash,
+                isDarkTheme = isDarkTheme,
+                fullBleedTinted = fullBleedTinted,
+                themeContainer = MaterialTheme.colorScheme.surfaceContainerHigh,
+                themeBorder = MaterialTheme.colorScheme.outlineVariant,
+            )
+            val isLocalPage = page.browseId.startsWith("local:")
             Spacer(Modifier.height(20.dp))
             Row(
                 modifier = Modifier
                     .widthIn(max = RELEASE_ACTIONS_MAX_WIDTH)
                     .fillMaxWidth()
-                    .padding(horizontal = HEADER_GUTTER),
-                horizontalArrangement = Arrangement.spacedBy(RELEASE_ACTION_GAP),
+                    .padding(horizontal = PAGE_GUTTER),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                if (page.browseId.startsWith("local:")) {
-                    // Already on this device — a folder, a download, a local
-                    // playlist — so there is no library to add it to, and a
-                    // greyed-out plus would only promise one. Apple Music's
-                    // own pair for that case: Play and Shuffle, side by side.
-                    ActionPill(
-                        icon = AurelisIcons.Play,
-                        label = stringResource(R.string.play),
-                        onClick = onPlay,
-                        filled = true,
-                        palette = palette,
-                        size = RELEASE_SIDE_BUTTON,
-                        modifier = Modifier.weight(1f),
-                    )
-                    ActionPill(
-                        icon = AurelisIcons.Shuffle,
-                        label = stringResource(R.string.shuffle),
-                        onClick = onShuffle,
-                        filled = false,
-                        palette = palette,
-                        size = RELEASE_SIDE_BUTTON,
-                        modifier = Modifier.weight(1f),
-                    )
+                CategoryActionButton(
+                    label = stringResource(R.string.play),
+                    icon = AurelisIcons.Play,
+                    onClick = onPlay,
+                    containerColor = pillColors.container,
+                    borderColor = pillColors.border,
+                    modifier = Modifier.weight(1f),
+                )
+                CategoryActionButton(
+                    label = stringResource(R.string.shuffle),
+                    icon = AurelisIcons.Shuffle,
+                    onClick = onShuffle,
+                    containerColor = pillColors.container,
+                    borderColor = pillColors.border,
+                    modifier = Modifier.weight(1f),
+                )
+                if (isLocalPage) {
                     // The song cache's copies, saved to Downloads in one go —
                     // from disk, so it works offline. See [LocalFolder.onDownload].
                     onDownloadAll?.let {
@@ -1156,29 +1182,13 @@ private fun ReleaseHeader(
                             contentDescription = stringResource(R.string.download_all),
                             onClick = it,
                             palette = palette,
-                            size = RELEASE_SIDE_BUTTON,
+                            containerColor = pillColors.container,
+                            borderColor = pillColors.border,
+                            iconTint = AccentRed,
+                            size = 48.dp,
                         )
                     }
-                    return@Row
-                }
-                CircleIconButton(
-                    icon = AurelisIcons.Shuffle,
-                    contentDescription = stringResource(R.string.shuffle),
-                    onClick = onShuffle,
-                    palette = palette,
-                    haptic = Haptic.Resume,
-                    size = RELEASE_SIDE_BUTTON,
-                )
-                ActionPill(
-                    icon = AurelisIcons.Play,
-                    label = stringResource(R.string.play),
-                    onClick = onPlay,
-                    filled = true,
-                    palette = palette,
-                    size = RELEASE_SIDE_BUTTON,
-                    modifier = Modifier.weight(1f),
-                )
-                if (library != null) {
+                } else if (library != null) {
                     CircleIconButton(
                         // A tick, not a filled-in plus: the pair reads as
                         // "not yet / done", which is what the state is.
@@ -1190,19 +1200,23 @@ private fun ReleaseHeader(
                         },
                         onClick = { onToggleLibrary?.invoke() },
                         palette = palette,
-                        iconTint = if (library.saved) palette.accent else palette.onBackground,
+                        containerColor = pillColors.container,
+                        borderColor = pillColors.border,
+                        iconTint = if (library.saved) AccentRed else if (fullBleedTinted) Color.White else palette.onBackground,
                         haptic = if (library.saved) Haptic.ToggleOff else Haptic.ToggleOn,
-                        size = RELEASE_SIDE_BUTTON,
+                        size = 48.dp,
                     )
                 } else {
-                    // Shown but greyed out for a guest, rather than leaving a
-                    // hole beside Play.
+                    // Shown but greyed out for a guest, keeping the save affordance visible.
                     CircleIconButton(
                         icon = AurelisIcons.Plus,
                         contentDescription = stringResource(R.string.add_to_library),
                         onClick = {},
                         palette = palette,
-                        size = RELEASE_SIDE_BUTTON,
+                        containerColor = pillColors.container,
+                        borderColor = pillColors.border,
+                        iconTint = if (fullBleedTinted) Color.White else palette.onBackground,
+                        size = 48.dp,
                         enabled = false,
                     )
                 }
@@ -1671,65 +1685,6 @@ private fun ActionRow(
 }
 
 /**
- * A labelled pill in the release page's action row. [filled] is Play: Aurelis Crimson
- * with white content, filling whatever width the row leaves it. Otherwise it uses a
- * palette-derived tonal container legible over both light and dark artwork pages.
- */
-@Composable
-private fun ActionPill(
-    icon: ImageVector,
-    label: String,
-    onClick: () -> Unit,
-    filled: Boolean,
-    palette: ArtworkPalette,
-    modifier: Modifier = Modifier,
-    size: Dp = 50.dp,
-) {
-    // Resume rather than a flat tap: both start a queue, and the rising pair
-    // says so.
-    val haptics = rememberHaptics()
-    val content = if (filled) Color.White else palette.onBackground
-    Row(
-        modifier = modifier
-            .height(size)
-            .pressScale()
-            .clip(CircleShape)
-            .then(
-                if (filled) {
-                    Modifier
-                        .background(AccentRed)
-                        .border(0.75.dp, Color.White.copy(alpha = 0.16f), CircleShape)
-                } else {
-                    Modifier
-                        .background(palette.onBackground.copy(alpha = 0.10f), CircleShape)
-                        .border(0.75.dp, palette.divider, CircleShape)
-                },
-            )
-            .clickable {
-                haptics.play(Haptic.Resume)
-                onClick()
-            }
-            .padding(horizontal = 24.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = content,
-            modifier = Modifier.size(18.dp),
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.titleMedium,
-            color = content,
-            maxLines = 1,
-        )
-    }
-}
-
-/**
  * The artist page's Play: a filled circle with the triangle punched out of it,
  * so the page shows through, as Apple's does.
  */
@@ -1796,6 +1751,8 @@ private fun CircleIconButton(
     iconTint: Color = palette.onBackground,
     haptic: Haptic = Haptic.Tap,
     size: Dp = 50.dp,
+    containerColor: Color = palette.onBackground.copy(alpha = 0.10f),
+    borderColor: Color = palette.divider,
     /**
      * False greys the button out and stops it taking taps, for an action the
      * page offers but this user can't take — a guest's Add or Subscribe.
@@ -1810,8 +1767,8 @@ private fun CircleIconButton(
             .alpha(if (enabled) 1f else DISABLED_ACTION_ALPHA)
             .then(if (enabled) Modifier.pressScale() else Modifier)
             .clip(CircleShape)
-            .background(palette.onBackground.copy(alpha = 0.10f), CircleShape)
-            .border(0.75.dp, palette.divider, CircleShape)
+            .background(containerColor, CircleShape)
+            .border(0.75.dp, borderColor, CircleShape)
             .clickable(enabled = enabled) {
                 haptics.play(haptic)
                 onClick()
@@ -2111,14 +2068,33 @@ private fun CompactSongRow(
                     .thumbnailBorder(RoundedCornerShape(7.dp))
                     .background(palette.elevated),
             )
-            if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
+            if (isCurrent) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(Color.Black.copy(alpha = 0.45f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (isPlaying) {
+                        SearchPlayingBars()
+                    } else {
+                        Icon(
+                            imageVector = AurelisIcons.Play,
+                            contentDescription = stringResource(R.string.now_playing),
+                            tint = AccentRed,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             ExplicitSongTitle(
                 song = song,
                 style = MaterialTheme.typography.titleMedium,
-                color = if (isCurrent) palette.accent else palette.onBackground,
+                color = if (isCurrent) AccentRed else palette.onBackground,
             )
             Text(
                 text = song.artist,
@@ -2175,14 +2151,33 @@ private fun SuggestedSongRow(
                     .thumbnailBorder(RoundedCornerShape(8.dp))
                     .background(palette.elevated),
             )
-            if (isCurrent && isPlaying) SearchPlayingBars(Modifier.align(Alignment.Center))
+            if (isCurrent) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color.Black.copy(alpha = 0.45f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (isPlaying) {
+                        SearchPlayingBars()
+                    } else {
+                        Icon(
+                            imageVector = AurelisIcons.Play,
+                            contentDescription = stringResource(R.string.now_playing),
+                            tint = AccentRed,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                }
+            }
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             ExplicitSongTitle(
                 song = song,
                 style = MaterialTheme.typography.titleMedium,
-                color = if (isCurrent) palette.accent else palette.onBackground,
+                color = if (isCurrent) AccentRed else palette.onBackground,
             )
             Spacer(Modifier.height(2.dp))
             Text(
@@ -2479,7 +2474,11 @@ private fun ArtistShelfGridPage(
  * and a home card frequently knows neither.
  */
 @Composable
-private fun DetailPage.headerLines(trackCount: Int, playtime: String? = null): Pair<String, String> {
+private fun DetailPage.headerLines(
+    trackCount: Int,
+    playtime: String? = null,
+    hasMoreTracks: Boolean = false,
+): Pair<String, String> {
     val parts = subtitle.split("•", "·").map { it.trim() }.filter { it.isNotEmpty() }
     val year = parts.lastOrNull { it.length == 4 && it.all(Char::isDigit) }
     val kind = parts.firstOrNull { it.lowercase(Locale.ROOT) in KIND_WORDS }
@@ -2494,13 +2493,20 @@ private fun DetailPage.headerLines(trackCount: Int, playtime: String? = null): P
         LocalGroups.isDirectory(browseId) -> stringResource(R.string.folder)
         else -> null
     }
-    val meta = listOfNotNull(
-        (kind ?: localKind ?: type.localizedLabel())?.capitalizeWords(),
-        year,
-        trackCount.takeIf { it > 0 }?.let {
-            pluralStringResource(R.plurals.track_count_plural, it, it).capitalizeWords()
-        },
-        playtime,
+    val pluralLabel = trackCount.takeIf { it > 0 }?.let {
+        pluralStringResource(R.plurals.track_count_plural, it, it).capitalizeWords()
+    }.orEmpty()
+    val trackMeta = formatDetailTrackMeta(
+        trackCount = trackCount,
+        hasMoreTracks = hasMoreTracks,
+        pluralTrackLabel = pluralLabel,
+        playtime = playtime,
+    )
+    val meta = (
+        listOfNotNull(
+            (kind ?: localKind ?: type.localizedLabel())?.capitalizeWords(),
+            year,
+        ) + trackMeta
     ).joinToString(" · ")
     return credit to meta
 }

@@ -1081,16 +1081,17 @@ fun CategoryActionButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    borderColor: Color = MaterialTheme.colorScheme.outlineVariant,
 ) {
-    val bgColor = MaterialTheme.colorScheme.surfaceContainerHigh
     val contentColor = AccentRed
     Row(
         modifier = modifier
             .heightIn(min = 48.dp)
             .pressScale()
             .clip(CompactShapes.Pill)
-            .background(bgColor)
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Pill)
+            .background(containerColor)
+            .border(0.5.dp, borderColor, CompactShapes.Pill)
             .clickable(enabled = enabled, onClick = onClick)
             .alpha(if (enabled) 1f else 0.45f)
             .padding(horizontal = CompactSpacing.GutterMd, vertical = 10.dp),
