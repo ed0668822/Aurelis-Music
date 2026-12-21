@@ -1417,6 +1417,19 @@ class PlaybackService : MediaLibraryService() {
             )
         }
 
+        override fun onAudioSessionIdChanged(
+            eventTime: AnalyticsListener.EventTime,
+            audioSessionId: Int,
+        ) {
+            val activePlayer = player ?: return
+            if (audioSessionId != C.AUDIO_SESSION_ID_UNSET && audioSessionId > 0 &&
+                activePlayer.audioSessionId == audioSessionId
+            ) {
+                AppSettings.audioSessionId.value = audioSessionId
+            }
+            updateAudioEffectSession(activePlayer)
+        }
+
     }
 
     /**
@@ -1968,7 +1981,10 @@ class PlaybackService : MediaLibraryService() {
         audioManager?.registerAudioDeviceCallback(outputDeviceCallback, null)
         applyOutputRoute()
 
-        AppSettings.audioSessionId.value = exoPlayer.audioSessionId
+        if (exoPlayer.audioSessionId != C.AUDIO_SESSION_ID_UNSET && exoPlayer.audioSessionId > 0) {
+            AppSettings.audioSessionId.value = exoPlayer.audioSessionId
+        }
+        updateAudioEffectSession(exoPlayer)
         applySettings(exoPlayer)
         applySettings(sparePlayer)
         observeSettings()
@@ -2912,6 +2928,7 @@ class PlaybackService : MediaLibraryService() {
         crossfade?.listenTo(incoming)
         asiMedia3Bridge.attach(incoming)
         adoptFormatOf(incoming)
+        updateAudioEffectSession(incoming)
 
         mediaSession?.player = newSessionPlayer(incoming, requireNotNull(crossfade))
 
@@ -2957,6 +2974,7 @@ class PlaybackService : MediaLibraryService() {
         crossfade?.onSourceUpgraded()
         asiMedia3Bridge.attach(incoming)
         adoptFormatOf(incoming)
+        updateAudioEffectSession(incoming)
         incoming.audioFormat?.let { fmt ->
             activeTrackIsDolbyAtmos = NerdStats.isDolbyAtmosMime(fmt.sampleMimeType)
             applySpatialAudioEnabled()
@@ -4120,6 +4138,7 @@ class PlaybackService : MediaLibraryService() {
         incoming.addAnalyticsListener(formatListener)
         asiMedia3Bridge.attach(incoming)
         adoptFormatOf(incoming)
+        updateAudioEffectSession(incoming)
 
         mediaSession?.player = newSessionPlayer(incoming, requireNotNull(crossfade))
 
@@ -4170,10 +4189,11 @@ class PlaybackService : MediaLibraryService() {
      */
     private fun updateAudioEffectSession(activePlayer: ExoPlayer) {
         val sessionId = activePlayer.audioSessionId
-        val shouldAdvertise = activePlayer.playWhenReady &&
-            (activePlayer.playbackState == Player.STATE_BUFFERING ||
-                activePlayer.playbackState == Player.STATE_READY) &&
-            sessionId != C.AUDIO_SESSION_ID_UNSET && sessionId > 0
+        val validSession = sessionId != C.AUDIO_SESSION_ID_UNSET && sessionId > 0
+        if (validSession && AppSettings.audioSessionId.value != sessionId) {
+            AppSettings.audioSessionId.value = sessionId
+        }
+        val shouldAdvertise = validSession && !BitPerfectOutput.status.value.active
 
         if (!shouldAdvertise) {
             closeAudioEffectSession()
@@ -8032,6 +8052,7 @@ class PlaybackService : MediaLibraryService() {
         oldActive.removeListener(playbackListener)
         asiMedia3Bridge.detach()
         oldActive.removeAnalyticsListener(formatListener)
+        closeAudioEffectSession()
 
         configuredFloatOutput = enableFloat
         activeFilter = transitionFilterA
@@ -8055,7 +8076,13 @@ class PlaybackService : MediaLibraryService() {
         player = newActive
         spare = newSpare
         newSpare.audioSessionId = newActive.audioSessionId
-        AppSettings.audioSessionId.value = newActive.audioSessionId
+        AppSettings.audioSessionId.value =
+            if (newActive.audioSessionId != C.AUDIO_SESSION_ID_UNSET && newActive.audioSessionId > 0) {
+                newActive.audioSessionId
+            } else {
+                0
+            }
+        updateAudioEffectSession(newActive)
         applySettings(newActive)
         applySettings(newSpare)
         newActive.repeatMode = repeatMode
@@ -8223,6 +8250,12 @@ class PlaybackService : MediaLibraryService() {
         }
         scope.launch {
             AppSettings.bitPerfectMode.drop(1).collect { requestOutputReconfiguration(rebuild = true) }
+        }
+        scope.launch {
+            BitPerfectOutput.status
+                .map { it.active }
+                .distinctUntilChanged()
+                .collect { player?.let(::updateAudioEffectSession) }
         }
         scope.launch {
             AppSettings.usbAllowFixedVolume.drop(1).collect {

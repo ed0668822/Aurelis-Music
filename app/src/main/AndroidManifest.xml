@@ -11,6 +11,9 @@
          to Discord rather than requesting QUERY_ALL_PACKAGES. -->
     <queries>
         <package android:name="com.discord" />
+        <intent>
+            <action android:name="android.media.action.DISPLAY_AUDIO_EFFECT_CONTROL_PANEL" />
+        </intent>
     </queries>
     <!-- Tells Wi-Fi from mobile data, so the matching quality ceiling applies. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />

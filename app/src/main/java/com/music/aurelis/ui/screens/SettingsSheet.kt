@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
 import com.music.aurelis.ui.icons.SfIcons
 import com.music.aurelis.wear.WatchInstaller
+import android.content.ActivityNotFoundException
 import android.content.Context
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -95,6 +96,7 @@ import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import com.music.aurelis.data.lyrics.translationLanguageName
@@ -2850,18 +2852,53 @@ private fun AutomixPerformanceMode.localizedLabel(): String = stringResource(
 )
 
 /**
- * Hands the device's own effect panel this app's audio session.
- *
- * Shared with [EqualizerScreen], which offers the same escape hatch a second
- * time next to the equaliser it might be an alternative to.
+ * Builds the system audio effect control panel intent for this app's audio session.
+ * Only attaches [AudioEffect.EXTRA_AUDIO_SESSION] when a positive session ID is available.
  */
-internal fun openEqualizer(context: Context, sessionId: Int) {
-    val intent = Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).apply {
-        putExtra(AudioEffect.EXTRA_AUDIO_SESSION, sessionId)
+internal fun buildSystemEqualizerIntent(context: Context, sessionId: Int): Intent =
+    Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL).apply {
+        if (sessionId > 0) putExtra(AudioEffect.EXTRA_AUDIO_SESSION, sessionId)
         putExtra(AudioEffect.EXTRA_PACKAGE_NAME, context.packageName)
         putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
     }
-    runCatching { context.startActivity(intent) }.onFailure {
+
+/**
+ * Hands the device's own effect panel this app's audio session via an ActivityResultLauncher
+ * so callingPackage is preserved for OEM panels. Falls back to system sound settings when no
+ * effect panel is installed or launch is refused, and blocks launch while Bit-Perfect output
+ * is active (system effects are bypassed on that route).
+ */
+internal fun openEqualizer(
+    context: Context,
+    sessionId: Int,
+    launcher: ActivityResultLauncher<Intent>,
+) {
+    if (BitPerfectOutput.status.value.active) {
+        Toast.makeText(
+            context,
+            context.getString(R.string.bit_perfect_sheet_warning),
+            Toast.LENGTH_SHORT,
+        ).show()
+        return
+    }
+    val panelIntent = buildSystemEqualizerIntent(context, sessionId)
+    if (panelIntent.resolveActivity(context.packageManager) != null) {
+        val launched = try {
+            launcher.launch(panelIntent)
+            true
+        } catch (_: ActivityNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
+        if (launched) return
+    }
+    val fallback = Intent(Settings.ACTION_SOUND_SETTINGS)
+    try {
+        launcher.launch(fallback)
+    } catch (_: ActivityNotFoundException) {
+        Toast.makeText(context, context.getString(R.string.no_equalizer), Toast.LENGTH_SHORT).show()
+    } catch (_: SecurityException) {
         Toast.makeText(context, context.getString(R.string.no_equalizer), Toast.LENGTH_SHORT).show()
     }
 }

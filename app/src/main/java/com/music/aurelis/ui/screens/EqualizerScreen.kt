@@ -3,6 +3,8 @@
 package com.music.aurelis.ui.screens
 
 import com.music.aurelis.ui.icons.SfIcons
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -95,6 +97,9 @@ fun EqualizerScreen(
 ) {
     val context = LocalContext.current
     val sessionId by AppSettings.audioSessionId.collectAsStateWithLifecycle()
+    val equalizerLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) {}
     val enabled by AppSettings.equalizerEnabled.collectAsStateWithLifecycle()
     val mode by AppSettings.equalizerMode.collectAsStateWithLifecycle()
     val toneX by AppSettings.equalizerToneX.collectAsStateWithLifecycle()
@@ -265,7 +270,7 @@ fun EqualizerScreen(
                 icon = SfIcons.GraphicEq,
                 title = stringResource(R.string.system_equalizer),
                 subtitle = stringResource(R.string.system_equalizer_subtitle),
-                onClick = { openEqualizer(context, sessionId) },
+                onClick = { openEqualizer(context, sessionId, equalizerLauncher) },
             )
         }
 
