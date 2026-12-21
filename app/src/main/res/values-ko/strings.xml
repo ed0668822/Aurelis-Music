@@ -2110,6 +2110,19 @@
     <string name="replay_top_artist_period_kicker">1위 아티스트</string>
     <string name="replay_period_share_pct">감상 시간의 %1$d%%</string>
     <string name="compact_replay_strip_duration">%1$s · 아티스트 %2$d명</string>
+    <string name="replay_hub_local_badge" formatted="false">100% 로컬 · ≥25초</string>
+    <string name="replay_hub_hour_00">00시</string>
+    <string name="replay_hub_hour_06">06시</string>
+    <string name="replay_hub_hour_12">12시</string>
+    <string name="replay_hub_hour_18">18시</string>
+    <string name="replay_hub_title_plain">Replay</string>
+    <string name="replay_hub_title_year">Replay \'%1$02d</string>
+    <string name="replay_hub_show_less">간략히 보기</string>
+    <string name="replay_hub_less_than_min">&lt;1분</string>
+    <string name="replay_hub_busiest_day">가장 많이 들은 날</string>
+    <string name="replay_hub_clock_title">24시간 리듬</string>
+    <string name="replay_hub_repeat_plays">하루 %1$d회 재생</string>
+    <string name="replay_hub_loyal_days">%1$d일</string>
 
     <!-- From: strings_search_phase3.xml -->
     <string name="compact_search_local_recent">보관함 최근 검색</string>

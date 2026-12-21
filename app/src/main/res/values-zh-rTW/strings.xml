@@ -2223,6 +2223,19 @@
     <string name="replay_top_artist_period_kicker">第 1 名藝人</string>
     <string name="replay_period_share_pct">佔你收聽時長的 %1$d%%</string>
     <string name="compact_replay_strip_duration">%1$s · %2$d 位藝人</string>
+    <string name="replay_hub_local_badge" formatted="false">100% 本機 · ≥25秒</string>
+    <string name="replay_hub_hour_00">00時</string>
+    <string name="replay_hub_hour_06">06時</string>
+    <string name="replay_hub_hour_12">12時</string>
+    <string name="replay_hub_hour_18">18時</string>
+    <string name="replay_hub_title_plain">Replay</string>
+    <string name="replay_hub_title_year">Replay \'%1$02d</string>
+    <string name="replay_hub_show_less">收合</string>
+    <string name="replay_hub_less_than_min">&lt;1 分鐘</string>
+    <string name="replay_hub_busiest_day">聆聽最多的一天</string>
+    <string name="replay_hub_clock_title">24 小時節奏</string>
+    <string name="replay_hub_repeat_plays">單日播放 %1$d 次</string>
+    <string name="replay_hub_loyal_days">%1$d 天</string>
 
     <!-- From: strings_search_phase3.xml -->
     <string name="compact_search_local_recent">資料庫最近搜尋</string>

@@ -2311,6 +2311,19 @@
     <string name="replay_top_artist_period_kicker">Artysta nr 1</string>
     <string name="replay_period_share_pct">%1$d%% Twojego słuchania</string>
     <string name="compact_replay_strip_duration">%1$s · %2$d wykonawców</string>
+    <string name="replay_hub_local_badge" formatted="false">100% lokalnie · ≥25 s</string>
+    <string name="replay_hub_hour_00">00h</string>
+    <string name="replay_hub_hour_06">06h</string>
+    <string name="replay_hub_hour_12">12h</string>
+    <string name="replay_hub_hour_18">18h</string>
+    <string name="replay_hub_title_plain">Replay</string>
+    <string name="replay_hub_title_year">Replay \'%1$02d</string>
+    <string name="replay_hub_show_less">Pokaż mniej</string>
+    <string name="replay_hub_less_than_min">&lt;1 min</string>
+    <string name="replay_hub_busiest_day">Najaktywniejszy dzień</string>
+    <string name="replay_hub_clock_title">Rytm 24-godzinny</string>
+    <string name="replay_hub_repeat_plays">%1$d odtworzeń w jeden dzień</string>
+    <string name="replay_hub_loyal_days">%1$d dni</string>
 
     <!-- From: strings_search_phase3.xml -->
     <string name="compact_search_local_recent">Ostatnie w bibliotece</string>

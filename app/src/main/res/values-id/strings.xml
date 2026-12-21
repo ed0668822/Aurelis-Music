@@ -2233,6 +2233,19 @@
     <string name="replay_top_artist_period_kicker">Artis #1</string>
     <string name="replay_period_share_pct">%1$d%% dari waktu dengar Anda</string>
     <string name="compact_replay_strip_duration">%1$s · %2$d artis</string>
+    <string name="replay_hub_local_badge" formatted="false">100% lokal · ≥25 dtk</string>
+    <string name="replay_hub_hour_00">00.00</string>
+    <string name="replay_hub_hour_06">06.00</string>
+    <string name="replay_hub_hour_12">12.00</string>
+    <string name="replay_hub_hour_18">18.00</string>
+    <string name="replay_hub_title_plain">Replay</string>
+    <string name="replay_hub_title_year">Replay \'%1$02d</string>
+    <string name="replay_hub_show_less">Tampilkan lebih sedikit</string>
+    <string name="replay_hub_less_than_min">&lt;1 mnt</string>
+    <string name="replay_hub_busiest_day">Hari tersibuk</string>
+    <string name="replay_hub_clock_title">Ritme 24 jam</string>
+    <string name="replay_hub_repeat_plays">%1$d kali diputar dalam sehari</string>
+    <string name="replay_hub_loyal_days">%1$d hari</string>
 
     <!-- From: strings_search_phase3.xml -->
     <string name="compact_search_local_recent">Terbaru di perpustakaanmu</string>

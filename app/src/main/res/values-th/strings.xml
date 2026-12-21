@@ -2239,6 +2239,19 @@
     <string name="replay_top_artist_period_kicker">ศิลปินอันดับ 1</string>
     <string name="replay_period_share_pct">%1$d%% ของการฟังของคุณ</string>
     <string name="compact_replay_strip_duration">%1$s · %2$d ศิลปิน</string>
+    <string name="replay_hub_local_badge" formatted="false">ในเครื่อง 100% · ≥25วิ</string>
+    <string name="replay_hub_hour_00">00น.</string>
+    <string name="replay_hub_hour_06">06น.</string>
+    <string name="replay_hub_hour_12">12น.</string>
+    <string name="replay_hub_hour_18">18น.</string>
+    <string name="replay_hub_title_plain">Replay</string>
+    <string name="replay_hub_title_year">Replay \'%1$02d</string>
+    <string name="replay_hub_show_less">แสดงน้อยลง</string>
+    <string name="replay_hub_less_than_min">&lt;1 นาที</string>
+    <string name="replay_hub_busiest_day">วันที่ฟังมากที่สุด</string>
+    <string name="replay_hub_clock_title">จังหวะ 24 ชั่วโมง</string>
+    <string name="replay_hub_repeat_plays">เล่น %1$d ครั้งในหนึ่งวัน</string>
+    <string name="replay_hub_loyal_days">%1$d วัน</string>
 
     <!-- From: strings_search_phase3.xml -->
     <string name="compact_search_local_recent">ล่าสุดในคลังของคุณ</string>

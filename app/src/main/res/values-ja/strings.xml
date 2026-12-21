@@ -2234,6 +2234,19 @@
     <string name="replay_top_artist_period_kicker">1位のアーティスト</string>
     <string name="replay_period_share_pct">再生時間の%1$d%%</string>
     <string name="compact_replay_strip_duration">%1$s · %2$d人のアーティスト</string>
+    <string name="replay_hub_local_badge" formatted="false">100% ローカル · ≥25秒</string>
+    <string name="replay_hub_hour_00">00時</string>
+    <string name="replay_hub_hour_06">06時</string>
+    <string name="replay_hub_hour_12">12時</string>
+    <string name="replay_hub_hour_18">18時</string>
+    <string name="replay_hub_title_plain">Replay</string>
+    <string name="replay_hub_title_year">Replay \'%1$02d</string>
+    <string name="replay_hub_show_less">折りたたむ</string>
+    <string name="replay_hub_less_than_min">&lt;1分</string>
+    <string name="replay_hub_busiest_day">最も聴いた日</string>
+    <string name="replay_hub_clock_title">24時間のリズム</string>
+    <string name="replay_hub_repeat_plays">1日で%1$d回再生</string>
+    <string name="replay_hub_loyal_days">%1$d日間</string>
 
     <!-- From: strings_search_phase3.xml -->
     <string name="compact_search_local_recent">ライブラリの最近の検索</string>

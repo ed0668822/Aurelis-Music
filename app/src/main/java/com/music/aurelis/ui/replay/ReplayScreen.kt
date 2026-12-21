@@ -1142,16 +1142,52 @@ private fun MilestonesSection(
     @Suppress("UNUSED_PARAMETER") onMilestoneClick: () -> Unit,
 ) {
     val context = LocalContext.current
-    val cards = remember(summary, context) {
+    val annual = summary.annual
+    val streak = annual?.longestStreak ?: 0
+    val repeatCount = annual?.mostRepeatedCount ?: 0
+    val loyalDays = annual?.loyalArtistDays ?: 0
+    val streakLabel = stringResource(R.string.rewind_streak)
+    val streakValue = if (streak > 0) {
+        stringResource(R.string.rewind_days, grouped(streak.toLong()))
+    } else {
+        null
+    }
+    val busiestLabel = stringResource(R.string.replay_hub_busiest_day)
+    val firstSongLabel = stringResource(R.string.rewind_first_song)
+    val repeatLabel = stringResource(R.string.rewind_repeat)
+    val repeatDetail = if (repeatCount > 0) {
+        stringResource(R.string.replay_hub_repeat_plays, repeatCount)
+    } else {
+        null
+    }
+    val loyalLabel = stringResource(R.string.rewind_loyal_artist)
+    val loyalDetail = if (loyalDays > 0) {
+        stringResource(R.string.replay_hub_loyal_days, loyalDays)
+    } else {
+        null
+    }
+    val discoveredLabel = stringResource(R.string.rewind_discoveries)
+
+    val cards = remember(
+        summary,
+        context,
+        streakLabel,
+        streakValue,
+        busiestLabel,
+        firstSongLabel,
+        repeatLabel,
+        repeatDetail,
+        loyalLabel,
+        loyalDetail,
+        discoveredLabel,
+    ) {
         buildList {
-            val annual = summary.annual
-            val streak = annual?.longestStreak ?: 0
-            if (streak > 0) {
+            if (streakValue != null) {
                 add(
                     HubFactCard(
                         id = "streak",
-                        label = context.getString(R.string.rewind_streak),
-                        value = context.getString(R.string.rewind_days, grouped(streak.toLong())),
+                        label = streakLabel,
+                        value = streakValue,
                         detail = null,
                     ),
                 )
@@ -1161,7 +1197,7 @@ private fun MilestonesSection(
                 add(
                     HubFactCard(
                         id = "busiest",
-                        label = context.getString(R.string.replay_hub_busiest_day),
+                        label = busiestLabel,
                         value = formatDay(context, busiestDay),
                         detail = formatListening(context, summary.busiestDayMs),
                     ),
@@ -1172,33 +1208,31 @@ private fun MilestonesSection(
                 add(
                     HubFactCard(
                         id = "first-song",
-                        label = context.getString(R.string.rewind_first_song),
+                        label = firstSongLabel,
                         value = firstSong,
                         detail = null,
                     ),
                 )
             }
             val mostRepeated = annual?.mostRepeatedSong?.takeIf { it.isNotBlank() }
-            val repeatCount = annual?.mostRepeatedCount ?: 0
-            if (mostRepeated != null && repeatCount > 0) {
+            if (mostRepeated != null && repeatDetail != null) {
                 add(
                     HubFactCard(
                         id = "repeat",
-                        label = context.getString(R.string.rewind_repeat),
+                        label = repeatLabel,
                         value = mostRepeated,
-                        detail = context.getString(R.string.replay_hub_repeat_plays, repeatCount),
+                        detail = repeatDetail,
                     ),
                 )
             }
             val loyalArtist = annual?.loyalArtist?.takeIf { it.isNotBlank() }
-            val loyalDays = annual?.loyalArtistDays ?: 0
-            if (loyalArtist != null && loyalDays > 0) {
+            if (loyalArtist != null && loyalDetail != null) {
                 add(
                     HubFactCard(
                         id = "loyal",
-                        label = context.getString(R.string.rewind_loyal_artist),
+                        label = loyalLabel,
                         value = loyalArtist,
-                        detail = context.getString(R.string.replay_hub_loyal_days, loyalDays),
+                        detail = loyalDetail,
                     ),
                 )
             }
@@ -1207,7 +1241,7 @@ private fun MilestonesSection(
                 add(
                     HubFactCard(
                         id = "discovered",
-                        label = context.getString(R.string.rewind_discoveries),
+                        label = discoveredLabel,
                         value = grouped(discovered.toLong()),
                         detail = null,
                     ),

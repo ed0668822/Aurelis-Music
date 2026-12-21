@@ -2214,6 +2214,19 @@
     <string name="replay_top_artist_period_kicker">1 Numaralı Sanatçı</string>
     <string name="replay_period_share_pct">Dinlemenizin %%%1$d\'i</string>
     <string name="compact_replay_strip_duration">%1$s · %2$d sanatçı</string>
+    <string name="replay_hub_local_badge" formatted="false">%100 yerel · ≥25 sn</string>
+    <string name="replay_hub_hour_00">00s</string>
+    <string name="replay_hub_hour_06">06s</string>
+    <string name="replay_hub_hour_12">12s</string>
+    <string name="replay_hub_hour_18">18s</string>
+    <string name="replay_hub_title_plain">Replay</string>
+    <string name="replay_hub_title_year">Replay \'%1$02d</string>
+    <string name="replay_hub_show_less">Daha az göster</string>
+    <string name="replay_hub_less_than_min">&lt;1 dk</string>
+    <string name="replay_hub_busiest_day">En yoğun gün</string>
+    <string name="replay_hub_clock_title">24 saatlik ritim</string>
+    <string name="replay_hub_repeat_plays">Bir günde %1$d kez çalındı</string>
+    <string name="replay_hub_loyal_days">%1$d gün</string>
 
     <!-- From: strings_search_phase3.xml -->
     <string name="compact_search_local_recent">Kitaplığındaki son aramalar</string>
