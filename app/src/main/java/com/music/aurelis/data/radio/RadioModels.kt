@@ -18,4 +18,7 @@ data class RadioUi(
     val genreLoading: Boolean = false,
     val error: String? = null,
     val offline: Boolean = false,
+    val likedMixArtworks: List<String> = emptyList(),
+    val recentMixArtworks: List<String> = emptyList(),
+    val cachedMixArtworks: List<String> = emptyList(),
 )

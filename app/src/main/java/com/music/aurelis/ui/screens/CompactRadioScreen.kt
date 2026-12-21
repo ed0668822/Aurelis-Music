@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -41,15 +42,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.pullToRefresh
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -64,6 +67,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
 import com.music.aurelis.R
 import com.music.aurelis.data.model.CARD_ART_PX
 import com.music.aurelis.data.model.HEADER_ART_PX
@@ -74,6 +78,7 @@ import com.music.aurelis.data.radio.RadioGenre
 import com.music.aurelis.data.radio.RadioUi
 import com.music.aurelis.data.radio.groupMixes
 import com.music.aurelis.data.sources.ModuleSource
+import com.music.aurelis.ui.components.AmbientRedGlassBackdrop
 import com.music.aurelis.ui.components.CompactArtworkBox
 import com.music.aurelis.ui.components.CompactEmptyCard
 import com.music.aurelis.ui.components.CompactOfflineBanner
@@ -91,6 +96,7 @@ import com.music.aurelis.ui.components.rememberArtworkRequest
 import com.music.aurelis.ui.components.thumbnailBorder
 import com.music.aurelis.ui.theme.AccentRed
 import com.music.aurelis.ui.theme.rememberArtworkPalette
+import java.util.Locale
 import kotlin.math.abs
 
 private val StationFallbackSwatches = listOf(
@@ -131,9 +137,31 @@ fun CompactRadioScreen(
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier,
     isStartingFeatured: Boolean = false,
+    likedFallbackArtworks: List<String> = emptyList(),
+    replayFallbackArtworks: List<String> = emptyList(),
 ) {
     val mixSections = remember(radioUi.mixes) {
         (radioUi.mixes as? UiState.Success)?.data?.let(::groupMixes)
+    }
+    val englishKeyByMixId = remember(radioUi.mixes) {
+        (radioUi.mixes as? UiState.Success)?.data
+            ?.associate { (it.item.browseId ?: it.item.title) to it.englishTitle.trim().lowercase(Locale.ROOT) }
+            .orEmpty()
+    }
+    val likedPool = remember(likedFallbackArtworks, radioUi.likedMixArtworks) {
+        (likedFallbackArtworks + radioUi.likedMixArtworks)
+            .filter { it.isNotBlank() }
+            .distinct()
+    }
+    val replayPool = remember(replayFallbackArtworks, radioUi.recentMixArtworks) {
+        (replayFallbackArtworks + radioUi.recentMixArtworks)
+            .filter { it.isNotBlank() }
+            .distinct()
+    }
+    val cachedPool = remember(radioUi.cachedMixArtworks, replayPool, likedPool) {
+        (radioUi.cachedMixArtworks + replayPool + likedPool)
+            .filter { it.isNotBlank() }
+            .distinct()
     }
     val featuredLiveFallback = radioUi.liveFeatured.firstOrNull()
     val heroSong = featuredSeedSong ?: featuredLiveFallback
@@ -148,6 +176,11 @@ fun CompactRadioScreen(
                 onRefresh = onRefresh,
             ),
     ) {
+        AmbientRedGlassBackdrop(
+            listState = listState,
+            intensity = 0.70f,
+            modifier = Modifier.align(Alignment.TopCenter),
+        )
         LazyColumn(
             state = listState,
             contentPadding = contentPadding,
@@ -220,6 +253,16 @@ fun CompactRadioScreen(
                                     CompactSectionHeader(title = stringResource(R.string.radio_mixes_for_you))
                                     RadioMixTileGrid(
                                         items = stations,
+                                        fallbackArtworksFor = { item ->
+                                            val englishKey = englishKeyByMixId[item.browseId ?: item.title].orEmpty()
+                                            resolveMixFallbackArtworks(
+                                                item = item,
+                                                englishKey = englishKey,
+                                                likedPool = likedPool,
+                                                replayPool = replayPool,
+                                                cachedPool = cachedPool,
+                                            )
+                                        },
                                         onItemClick = onMixClick,
                                         onItemLongPress = onMixLongPress,
                                     )
@@ -554,6 +597,7 @@ private fun RadioFeaturedCard(
 @Composable
 private fun RadioMixTileGrid(
     items: List<ShelfItem>,
+    fallbackArtworksFor: (ShelfItem) -> List<String>,
     onItemClick: (ShelfItem) -> Unit,
     onItemLongPress: (ShelfItem) -> Unit,
 ) {
@@ -570,8 +614,12 @@ private fun RadioMixTileGrid(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     rowItems.forEach { item ->
+                        val fallbackArtworks = remember(item, fallbackArtworksFor) {
+                            fallbackArtworksFor(item)
+                        }
                         RadioMixStationTile(
                             item = item,
+                            fallbackArtworks = fallbackArtworks,
                             onClick = { onItemClick(item) },
                             onLongPress = { onItemLongPress(item) },
                             modifier = Modifier.weight(1f),
@@ -586,26 +634,73 @@ private fun RadioMixTileGrid(
     }
 }
 
+private fun resolveMixFallbackArtworks(
+    item: ShelfItem,
+    englishKey: String,
+    likedPool: List<String>,
+    replayPool: List<String>,
+    cachedPool: List<String>,
+): List<String> {
+    val normalizedKey = englishKey.trim().lowercase(Locale.ROOT)
+    val directPool = when (normalizedKey) {
+        "liked music" -> likedPool
+        "replay mix" -> replayPool
+        else -> emptyList()
+    }
+    if (directPool.isNotEmpty()) return directPool.take(4)
+    if (cachedPool.isEmpty()) return emptyList()
+    if (cachedPool.size <= 4) return cachedPool
+
+    val seed = normalizedKey.ifEmpty { item.browseId ?: item.title }
+    val start = (seed.hashCode() and 0x7fffffff) % cachedPool.size
+    return List(4) { idx -> cachedPool[(start + idx) % cachedPool.size] }.distinct()
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun RadioMixStationTile(
     item: ShelfItem,
+    fallbackArtworks: List<String>,
     onClick: () -> Unit,
     onLongPress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(12.dp)
-    val artRequest = rememberArtworkRequest(artworkUrl = item.thumbnailUrl, artPx = 96)
+    val artRequest = rememberArtworkRequest(artworkUrl = item.thumbnailUrl, artPx = CARD_ART_PX)
+    var primaryFailed by remember(item.thumbnailUrl) { mutableStateOf(false) }
+    var fallbackSingleFailed by remember(fallbackArtworks) { mutableStateOf(false) }
+    var collageFailedCount by remember(fallbackArtworks) { mutableIntStateOf(0) }
+
+    val usePrimary = artRequest != null && !primaryFailed
+    val useCollage = !usePrimary && fallbackArtworks.size >= 4 && collageFailedCount < 4
+    val singleFallbackUrl = if (!usePrimary && fallbackArtworks.size in 1..3 && !fallbackSingleFailed) {
+        fallbackArtworks.first()
+    } else {
+        null
+    }
+    val singleFallbackRequest = rememberArtworkRequest(artworkUrl = singleFallbackUrl, artPx = CARD_ART_PX)
+    val useSingleFallback = singleFallbackRequest != null && !fallbackSingleFailed
+    val showFallbackGlyph = !usePrimary && !useCollage && !useSingleFallback
+
     val fallbackBg = remember(item.title) {
         StationFallbackSwatches[abs(item.title.hashCode()) % StationFallbackSwatches.size]
     }
+    val fallbackBrush = remember(fallbackBg) {
+        Brush.verticalGradient(
+            listOf(
+                lerp(fallbackBg, Color.White, 0.08f),
+                lerp(fallbackBg, Color.Black, 0.42f),
+            ),
+        )
+    }
+
     Box(
         modifier = modifier
             .aspectRatio(1f)
             .heightIn(min = 48.dp)
             .clip(shape)
-            .background(fallbackBg)
-            .thumbnailBorder(shape)
+            .background(fallbackBrush)
+            .border(0.75.dp, Color.White.copy(alpha = 0.14f), shape)
             .pressScale()
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
             .semantics {
@@ -613,30 +708,48 @@ private fun RadioMixStationTile(
                 contentDescription = item.title
             },
     ) {
-        if (artRequest != null) {
-            AsyncImage(
-                model = artRequest,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        scaleX = 1.45f
-                        scaleY = 1.45f
-                    }
-                    .blur(20.dp),
-            )
+        when {
+            usePrimary -> {
+                AsyncImage(
+                    model = artRequest,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    onState = { state ->
+                        if (state is AsyncImagePainter.State.Error) {
+                            primaryFailed = true
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+
+            useCollage -> {
+                MixFallbackCollage(
+                    artworks = fallbackArtworks.take(4),
+                    onTileError = { collageFailedCount += 1 },
+                )
+            }
+
+            useSingleFallback -> {
+                AsyncImage(
+                    model = singleFallbackRequest,
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    onState = { state ->
+                        if (state is AsyncImagePainter.State.Error) {
+                            fallbackSingleFailed = true
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.24f)),
-        )
-        Column(modifier = Modifier.fillMaxSize()) {
+
+        if (showFallbackGlyph) {
             Box(
                 modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
+                    .fillMaxSize()
+                    .padding(bottom = 20.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
@@ -646,18 +759,72 @@ private fun RadioMixStationTile(
                     modifier = Modifier.size(width = 36.dp, height = 24.dp),
                 )
             }
-            Text(
-                text = item.title,
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = Color.White,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        }
+
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        0.42f to Color.Transparent,
+                        1.0f to Color.Black.copy(alpha = 0.72f),
+                    ),
+                ),
+        )
+
+        Text(
+            text = item.title,
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+            color = Color.White,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp)
+                .padding(bottom = 9.dp),
+        )
+    }
+}
+
+@Composable
+private fun MixFallbackCollage(
+    artworks: List<String>,
+    onTileError: () -> Unit,
+) {
+    val cellArtPx = (CARD_ART_PX / 2).coerceAtLeast(160)
+    Column(modifier = Modifier.fillMaxSize()) {
+        for (row in 0..1) {
+            Row(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp)
-                    .padding(bottom = 9.dp),
-            )
+                    .weight(1f)
+                    .fillMaxWidth(),
+            ) {
+                for (col in 0..1) {
+                    val url = artworks.getOrNull(row * 2 + col)
+                    val request = rememberArtworkRequest(artworkUrl = url, artPx = cellArtPx)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                    ) {
+                        if (request != null) {
+                            AsyncImage(
+                                model = request,
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                onState = { state ->
+                                    if (state is AsyncImagePainter.State.Error) {
+                                        onTileError()
+                                    }
+                                },
+                                modifier = Modifier.fillMaxSize(),
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

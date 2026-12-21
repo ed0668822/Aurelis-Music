@@ -4067,6 +4067,18 @@ private fun AurelisApp(
                                         ?: discovery.favoriteSongsForPicks.firstOrNull()
                                         ?: replay.summary?.songs?.firstOrNull()?.song
                                 }
+                                val radioLikedArtworks = remember(discovery.favoriteSongsForPicks) {
+                                    discovery.favoriteSongsForPicks
+                                        .mapNotNull { it.thumbnailUrl?.takeIf(String::isNotBlank) }
+                                        .distinct()
+                                        .take(8)
+                                }
+                                val radioReplayArtworks = remember(replay.summary) {
+                                    replay.summary?.songs.orEmpty()
+                                        .mapNotNull { it.song.thumbnailUrl?.takeIf(String::isNotBlank) }
+                                        .distinct()
+                                        .take(8)
+                                }
                                 CompactRadioScreen(
                                     radioUi = radioUi,
                                     signedIn = signedIn,
@@ -4074,6 +4086,8 @@ private fun AurelisApp(
                                     currentSong = player.song,
                                     isPlaying = player.isPlaying,
                                     listState = radioListState,
+                                    likedFallbackArtworks = radioLikedArtworks,
+                                    replayFallbackArtworks = radioReplayArtworks,
                                     onPlayFeaturedSeed = { seed ->
                                         if (!startingFeaturedRadio) {
                                             startingFeaturedRadio = true

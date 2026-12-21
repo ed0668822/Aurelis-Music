@@ -2048,12 +2048,53 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private var radioFeaturedJob: Job? = null
     private var radioGenreJob: Job? = null
 
+    private data class RadioArtworkPools(
+        val liked: List<String> = emptyList(),
+        val recent: List<String> = emptyList(),
+        val cached: List<String> = emptyList(),
+    )
+
+    private val radioArtworkPools = combine(
+        youtubeFavorites,
+        _history,
+        _home,
+        _homeNewReleases,
+    ) { favs, historyState, homeState, newReleaseShelves ->
+        val liked = favs
+            .mapNotNull { it.thumbnailUrl?.takeIf(String::isNotBlank) }
+            .distinct()
+            .take(12)
+        val recent = (historyState as? UiState.Success)?.data
+            ?.mapNotNull { it.thumbnailUrl?.takeIf(String::isNotBlank) }
+            ?.distinct()
+            ?.take(12)
+            .orEmpty()
+        val homeUrls = (homeState as? UiState.Success)?.data.orEmpty()
+            .asSequence()
+            .flatMap { it.items.asSequence() }
+            .mapNotNull { it.thumbnailUrl?.takeIf(String::isNotBlank) }
+        val releaseUrls = newReleaseShelves
+            .asSequence()
+            .flatMap { it.items.asSequence() }
+            .mapNotNull { it.thumbnailUrl?.takeIf(String::isNotBlank) }
+        val cached = (homeUrls + releaseUrls + recent.asSequence() + liked.asSequence())
+            .distinct()
+            .take(36)
+            .toList()
+        RadioArtworkPools(
+            liked = liked,
+            recent = recent,
+            cached = cached,
+        )
+    }
+
     val radioUi: StateFlow<RadioUi> = combine(
         _mixes,
         _radioLive,
         online,
         SourceRegistry.configs,
-    ) { mixesState, live, isOnline, configs ->
+        radioArtworkPools,
+    ) { mixesState, live, isOnline, configs, artworkPools ->
         val enabled = configs.isEmpty() || configs.any { it.kind == SourceKind.RADIO_BROWSER && it.enabled }
         RadioUi(
             mixes = mixesState,
@@ -2065,6 +2106,9 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             genreLoading = live.genreLoading,
             error = live.error,
             offline = !isOnline,
+            likedMixArtworks = artworkPools.liked,
+            recentMixArtworks = artworkPools.recent,
+            cachedMixArtworks = artworkPools.cached,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), RadioUi())
 
