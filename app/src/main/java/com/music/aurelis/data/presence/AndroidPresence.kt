@@ -80,7 +80,7 @@ internal object AndroidPresence {
         .connectionSpecs(listOf(ConnectionSpec.Builder(ConnectionSpec.MODERN_TLS)
             .tlsVersions(TlsVersion.TLS_1_3, TlsVersion.TLS_1_2).build())).build() }
 
-    private fun installationId(context: android.content.Context): String? = runCatching {
+    internal fun installationId(context: android.content.Context): String? = runCatching {
         val file = AtomicFile(File(context.noBackupFilesDir, "presence-installation-id"))
         val existing = runCatching { file.readFully().decodeToString() }.getOrNull()
         val valid = existing?.takeIf { runCatching { UUID.fromString(it).toString() == it && UUID.fromString(it).version() == 4 }.getOrDefault(false) }
