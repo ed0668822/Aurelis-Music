@@ -3,6 +3,7 @@
 package com.music.aurelis.data.stats
 
 import com.music.aurelis.data.YtMusicRepository
+import com.music.aurelis.data.presence.ListeningRankSync
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.model.durationMillis
 import kotlinx.coroutines.CoroutineScope
@@ -57,6 +58,7 @@ object ListeningRecorder {
     private var acousticCaptured = false
     private var lastAcousticAttempt = 0L
     private var samplesSinceFlush = 0
+    private var rankPendingMs = 0L
 
     /**
      * One tick of the player's sampler.
@@ -142,12 +144,15 @@ object ListeningRecorder {
         }
 
         ListeningStats.record(enriched(song), step, counts)
+        rankPendingMs = (rankPendingMs + step).coerceAtMost(Long.MAX_VALUE / 2)
 
         // Persist immediately when a play crosses the 15-25s threshold so offline
         // listening is never lost even if the process exits right after.
         if (counts || ++samplesSinceFlush >= FLUSH_EVERY) {
             samplesSinceFlush = 0
             ListeningStats.flush()
+            ListeningRankSync.recordListeningMs(rankPendingMs)
+            rankPendingMs = 0L
         }
     }
 
@@ -175,6 +180,9 @@ object ListeningRecorder {
     fun onPaused() {
         lastSampleAt = 0L
         ListeningStats.flush()
+        ListeningRankSync.recordListeningMs(rankPendingMs)
+        rankPendingMs = 0L
+        ListeningRankSync.flush()
     }
 
     @Synchronized
@@ -184,6 +192,9 @@ object ListeningRecorder {
         playedThisTrack = 0L
         playCounted = false
         samplesSinceFlush = 0
+        ListeningRankSync.recordListeningMs(rankPendingMs)
+        rankPendingMs = 0L
+        ListeningRankSync.flush()
         aiCounted = false
         aiCompleted = false
         aiListened = 0L
