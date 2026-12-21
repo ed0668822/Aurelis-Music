@@ -1333,12 +1333,6 @@
     </plurals>
     <string name="party_queue_full">Kolejka jest pełna (maksymalnie %d utworów na imprezie)</string>
 
-    <string name="paxsenix_api_key">Klucz API PaxSenix</string>
-
-    <string name="paxsenix_api_key_configured">Klucz API PaxSenix — skonfigurowany</string>
-
-    <string name="paxsenix_api_key_missing">Klucz API PaxSenix — opcjonalny, nieskonfigurowany</string>
-
 
 
 

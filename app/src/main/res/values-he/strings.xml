@@ -1307,12 +1307,6 @@
     </plurals>
     <string name="party_queue_full">התור מלא (עד %d שירים במסיבה)</string>
 
-    <string name="paxsenix_api_key">מפתח API של PaxSenix</string>
-
-    <string name="paxsenix_api_key_configured">מפתח API של PaxSenix — הוגדר</string>
-
-    <string name="paxsenix_api_key_missing">מפתח API של PaxSenix — לא חובה, טרם הוגדר</string>
-
 
 
 

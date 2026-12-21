@@ -73,7 +73,7 @@ Combina tu biblioteca local, streaming multi-proveedor, letras sincronizadas pal
 | :--- | :--- |
 | **Motor de Audio y DSP** | • Ecualizador de **7 bandas** con panel táctil dinámico (*Tone Pad*), balance estéreo y audio espacial.<br>• **AutoMix** con detección de BPM, envolvente energética y fundido cruzado inteligente (*Smart Crossfade*).<br>• Salto automático de silencios (*Skip Silence*), normalización y temporizador de apagado. |
 | **Biblioteca y Exploración** | • Organización por canciones, álbumes, artistas, carpetas, géneros y listas de reproducción.<br>• Detección de pistas duplicadas, respaldo/restauración e integración con archivos en la nube.<br>• Búsqueda híbrida instantánea ordenada por afinidad acústica e historial local. |
-| **Letras Sincronizadas** | • Letras sincronizadas por línea y palabra por palabra en tiempo real.<br>• Enrutamiento dinámico entre múltiples proveedores (**LyricsPlus**, **BetterLyrics**, **LRCLib**, **Musixmatch**, **Genius**, **KuGou**, **SimpMusic**, **Paxsenix**). |
+| **Letras Sincronizadas** | • Letras sincronizadas por línea y palabra por palabra en tiempo real.<br>• Enrutamiento dinámico entre múltiples proveedores (**LyricsPlus**, **BetterLyrics**, **LRCLib**, **Genius**, **KuGou**, **SimpMusic**). |
 | **Diseño y Experiencia** | • Interfaz moderna en **Jetpack Compose (Material 3)** con temas Claro, Oscuro y **AMOLED puro**.<br>• Efecto refractivo **Liquid Glass** (Android 12+) y carátulas reactivas al color de cada álbum. |
 
 ---

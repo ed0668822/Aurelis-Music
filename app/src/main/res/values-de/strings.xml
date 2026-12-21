@@ -1279,12 +1279,6 @@
     </plurals>
     <string name="party_queue_full">Warteschlange ist voll (maximal %d Songs in der Party)</string>
 
-    <string name="paxsenix_api_key">PaxSenix-API-Schlüssel</string>
-
-    <string name="paxsenix_api_key_configured">PaxSenix-API-Schlüssel — eingerichtet</string>
-
-    <string name="paxsenix_api_key_missing">PaxSenix-API-Schlüssel — optional, nicht eingerichtet</string>
-
 
 
 

@@ -1284,12 +1284,6 @@
     </plurals>
     <string name="party_queue_full">A fila está cheia (máximo de %d músicas na festa)</string>
 
-    <string name="paxsenix_api_key">Chave de API do PaxSenix</string>
-
-    <string name="paxsenix_api_key_configured">Chave de API do PaxSenix — configurada</string>
-
-    <string name="paxsenix_api_key_missing">Chave de API do PaxSenix — opcional, não configurada</string>
-
 
 
 

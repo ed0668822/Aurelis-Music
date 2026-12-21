@@ -1218,12 +1218,6 @@
     </plurals>
     <string name="party_queue_full">La coda è piena (massimo %d brani nel party)</string>
 
-    <string name="paxsenix_api_key">Chiave API di PaxSenix</string>
-
-    <string name="paxsenix_api_key_configured">Chiave API di PaxSenix — configurata</string>
-
-    <string name="paxsenix_api_key_missing">Chiave API di PaxSenix — facoltativa, non configurata</string>
-
 
 
 

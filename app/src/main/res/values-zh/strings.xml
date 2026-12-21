@@ -1255,12 +1255,6 @@
     </plurals>
     <string name="party_queue_full">队列已满（派对最多 %d 首歌曲）</string>
 
-    <string name="paxsenix_api_key">PaxSenix API 密钥</string>
-
-    <string name="paxsenix_api_key_configured">PaxSenix API 密钥 — 已配置</string>
-
-    <string name="paxsenix_api_key_missing">PaxSenix API key — optional， not configured</string>
-
 
 
 

@@ -1076,12 +1076,6 @@
     </plurals>
     <string name="party_queue_full">คิวเต็มแล้ว (ปาร์ตี้มีได้สูงสุด %d เพลง)</string>
 
-    <string name="paxsenix_api_key">คีย์ API ของ PaxSenix</string>
-
-    <string name="paxsenix_api_key_configured">ตั้งค่าคีย์ API ของ PaxSenix แล้ว</string>
-
-    <string name="paxsenix_api_key_missing">คีย์ API ของ PaxSenix — ไม่บังคับ ยังไม่ได้ตั้งค่า</string>
-
     <string name="addon_url_description">วาง URL ของส่วนเสริม โดยใช้ลิงก์หลักหรือ manifest.json ก็ได้ Aurelis จะตรวจสอบความสามารถในการค้นหาและสตรีม จากนั้นขอเพลงผ่าน HTTP</string>
 
     <string name="sort_date_added_oldest">วันที่เพิ่ม (เก่าที่สุดก่อน)</string>

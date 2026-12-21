@@ -40,6 +40,11 @@ class AuthStore(context: Context) {
         legacy.edit().remove(key).apply()
     }
 
+    internal fun clearServiceSecret(key: String, legacy: SharedPreferences) {
+        runCatching { prefs.edit().remove(key).apply() }
+        runCatching { legacy.edit().remove(key).apply() }
+    }
+
     var cookie: String?
         get() = prefs.getString(KEY_COOKIE, null)
         set(value) = prefs.edit().putString(KEY_COOKIE, value).apply()

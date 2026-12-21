@@ -1255,12 +1255,6 @@
     </plurals>
     <string name="party_queue_full">Antrean penuh (maksimal %d lagu di pesta)</string>
 
-    <string name="paxsenix_api_key">Kunci API PaxSenix</string>
-
-    <string name="paxsenix_api_key_configured">Kunci API PaxSenix — telah dikonfigurasi</string>
-
-    <string name="paxsenix_api_key_missing">Kunci API PaxSenix — opsional, belum dikonfigurasi</string>
-
 
 
 

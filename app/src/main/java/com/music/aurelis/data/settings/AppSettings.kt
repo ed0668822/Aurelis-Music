@@ -752,9 +752,6 @@ object AppSettings {
      */
     val prioritizeSyllableSync = MutableStateFlow(false)
 
-    /** User-issued credential required by api.paxsenix.org. */
-    val paxSenixApiKey = MutableStateFlow("")
-
     /**
      * Disk budget for cached audio. [AudioCache][com.music.aurelis.playback.AudioCache] evicts past it.
      * [UNLIMITED_CACHE_LIMIT_BYTES] means no ceiling of the app's own.
@@ -1290,8 +1287,7 @@ object AppSettings {
         lyricsSources.value = readLyricsSources()
         lyricsSourceOrder.value = readLyricsSourceOrder()
         prioritizeSyllableSync.value = prefs.getBoolean(KEY_PRIORITIZE_SYLLABLE_SYNC, false)
-        paxSenixApiKey.value = authStore.serviceSecret(KEY_PAXSENIX_API_KEY, prefs)
-        com.music.aurelis.data.lyrics.PaxSenix.setApiKey(paxSenixApiKey.value)
+        runCatching { authStore.clearServiceSecret(KEY_LEGACY_PAXSENIX_API_KEY, prefs) }
         audioCacheLimitBytes.value = clampCacheLimit(prefs.getLong(KEY_CACHE_LIMIT, DEFAULT_CACHE_LIMIT_BYTES))
         showCacheFolder.value = prefs.getBoolean(KEY_SHOW_CACHE_FOLDER, false)
         lastfmEnabled.value = prefs.getBoolean(KEY_LASTFM_ENABLED, false)
@@ -2023,7 +2019,10 @@ object AppSettings {
         val seen = prefs.getString(KEY_LYRICS_SOURCES_SEEN, null)
             ?.split(",")?.toSources()
             ?: LEGACY_SOURCES
-        return (chosen + LyricsSource.entries.filter { it !in seen }).filterNot { it.hidden }.toSet()
+        return (chosen + LyricsSource.entries.filter { it !in seen })
+            .filterNot { it.hidden }
+            .toSet()
+            .ifEmpty { LyricsSource.offered.toSet() }
     }
 
     private fun List<String>.toSources(): Set<LyricsSource> =
@@ -2036,12 +2035,10 @@ object AppSettings {
      */
     private val LEGACY_SOURCES = setOf(
         LyricsSource.LYRICS_PLUS,
-        LyricsSource.PAXSENIX,
         LyricsSource.BETTER_LYRICS,
         LyricsSource.SIMP_MUSIC,
         LyricsSource.KUGOU,
         LyricsSource.LRCLIB,
-        LyricsSource.MUSIXMATCH,
         LyricsSource.GENIUS,
     )
 
@@ -2068,13 +2065,6 @@ object AppSettings {
     fun setPrioritizeSyllableSync(value: Boolean) {
         prioritizeSyllableSync.value = value
         prefs.edit().putBoolean(KEY_PRIORITIZE_SYLLABLE_SYNC, value).apply()
-    }
-
-    fun setPaxSenixApiKey(value: String) {
-        val normalized = com.music.aurelis.data.lyrics.normalizePaxSenixApiKey(value)
-        paxSenixApiKey.value = normalized
-        authStore.setServiceSecret(KEY_PAXSENIX_API_KEY, normalized, prefs)
-        com.music.aurelis.data.lyrics.PaxSenix.setApiKey(normalized)
     }
 
     /**
@@ -2692,7 +2682,7 @@ object AppSettings {
         KEY_LASTFM_SECRET,
         KEY_LISTENBRAINZ_TOKEN,
         KEY_SPOTIFY_SPDC_TOKEN,
-        KEY_PAXSENIX_API_KEY,
+        KEY_LEGACY_PAXSENIX_API_KEY,
         // Connection details stay paired with this device's saved credentials.
         KEY_LASTFM_ENDPOINT,
         KEY_LASTFM_USERNAME,
@@ -2870,7 +2860,7 @@ object AppSettings {
     private const val KEY_LYRICS_SOURCES_SEEN = "lyrics_sources_seen"
     private const val KEY_LYRICS_SOURCE_ORDER = "lyrics_source_order"
     private const val KEY_PRIORITIZE_SYLLABLE_SYNC = "prioritize_syllable_sync"
-    private const val KEY_PAXSENIX_API_KEY = "paxsenix_api_key"
+    private const val KEY_LEGACY_PAXSENIX_API_KEY = "paxsenix_api_key"
     private const val KEY_REPLAY_GENRES = "replay_genres"
     private const val KEY_SHARE_USAGE_DATA = "share_usage_data"
     private const val KEY_SHARE_INTELLIGENCE_REPORTS = "share_intelligence_reports"

@@ -60,7 +60,7 @@ class LyricsIntelligenceTest {
     @Test
     fun comparableFuzzySourcesKeepTheirConfiguredPriority() {
         val a = lyrics(LyricsSource.LRCLIB, 2_000, 38_000, 85_000)
-        val b = a.copy(source = LyricsSource.MUSIXMATCH)
+        val b = a.copy(source = LyricsSource.KUGOU)
         assertEquals(b, LyricsIntelligence.best(listOf(a, b), duration, false, listOf(b.source, a.source)))
     }
 
@@ -102,10 +102,10 @@ class LyricsIntelligenceTest {
     fun availableRecordingMetadataOutweighsProviderOrderAndEarlierMisses() {
         val wrong = lyrics(LyricsSource.LRCLIB, 2_000, 38_000, 85_000)
             .copy(title = "Coração (Live)", artist = "Another artist", durationMs = 148_000)
-        val exact = wrong.copy(source = LyricsSource.MUSIXMATCH, title = "Coração", artist = "Artista",
+        val exact = wrong.copy(source = LyricsSource.KUGOU, title = "Coração", artist = "Artista",
             durationMs = duration)
         assertEquals(exact, LyricsIntelligence.best(listOf(wrong, exact), duration, false,
-            sourceOrder, "Coracao", "Artista", mapOf(LyricsSource.MUSIXMATCH to -8)))
+            sourceOrder, "Coracao", "Artista", mapOf(LyricsSource.KUGOU to -8)))
     }
 
     @Test

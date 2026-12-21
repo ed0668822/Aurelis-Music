@@ -1256,12 +1256,6 @@
     </plurals>
     <string name="party_queue_full">キューがいっぱいです（パーティーの上限は%d曲）</string>
 
-    <string name="paxsenix_api_key">PaxSenix APIキー</string>
-
-    <string name="paxsenix_api_key_configured">PaxSenix APIキー — 設定済み</string>
-
-    <string name="paxsenix_api_key_missing">PaxSenix API key — optional， not configured</string>
-
 
 
 
