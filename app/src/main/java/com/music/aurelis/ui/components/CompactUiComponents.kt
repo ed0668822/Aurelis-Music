@@ -545,8 +545,7 @@ fun CompactHeroPortraitCard(
                     modifier = Modifier
                         .size(38.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.24f))
-                        .border(0.5.dp, Color.White.copy(alpha = 0.26f), CircleShape),
+                        .background(AccentRed),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(

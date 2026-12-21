@@ -1118,7 +1118,7 @@ private fun CompactHomeBrandHeader(
                     Icon(
                         imageVector = Icons.Rounded.PlayArrow,
                         contentDescription = replayContentDescription,
-                        tint = MaterialTheme.colorScheme.onSurface,
+                        tint = AccentRed,
                         modifier = Modifier.size(14.dp),
                     )
                 }
@@ -1139,6 +1139,7 @@ private fun CompactHomeBrandHeader(
             EditorialTonalIconButton(
                 icon = Icons.Rounded.Tune,
                 contentDescription = stringResource(R.string.customize_home),
+                tint = AccentRed,
                 onClick = onCustomizeClick,
             )
         }
