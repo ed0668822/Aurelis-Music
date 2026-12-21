@@ -1072,7 +1072,9 @@ private fun CompactHomeBrandHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
-            modifier = Modifier.weight(1f),
+            modifier = Modifier
+                .weight(1f)
+                .padding(end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -1090,7 +1092,9 @@ private fun CompactHomeBrandHeader(
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .semantics { heading() },
             )
             if (hasReplayData) {
                 val shortYear = (currentYear % 100).toString().padStart(2, '0')

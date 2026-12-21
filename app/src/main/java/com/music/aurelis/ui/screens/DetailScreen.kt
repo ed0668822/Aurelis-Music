@@ -10,7 +10,6 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import com.music.aurelis.ui.components.EditorialSearchField
 import com.music.aurelis.ui.components.pressScale
-import com.music.aurelis.ui.theme.AccentRed
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
