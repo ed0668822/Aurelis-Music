@@ -32,6 +32,7 @@ internal object ReplayDesign {
     const val SKY_DEEP: Int = 0xFF0EA5E9.toInt()
     const val INDIGO_GLASS: Int = 0xFF6366F1.toInt()
     const val CRIMSON_GLASS: Int = 0xFFFF2D55.toInt()
+    const val APPLE_RED: Int = 0xFFFA2D48.toInt()
     const val ROSE_GLASS: Int = 0xFFF43F5E.toInt()
     const val VIOLET_GLASS: Int = 0xFF7C3AED.toInt()
     const val LILAC_GLASS: Int = 0xFFA78BFA.toInt()

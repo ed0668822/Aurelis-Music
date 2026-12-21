@@ -91,7 +91,6 @@ import kotlin.math.absoluteValue
 
 private val ObsidianBase = Color(ReplayDesign.OBSIDIAN)
 private val CrimsonGlass = Color(ReplayDesign.CRIMSON_GLASS)
-private val SoftCrimsonGlass = Color(0xFFFF647A)
 private val GoldGlass = Color(ReplayDesign.GOLD_GLASS)
 private val AmberDeep = Color(ReplayDesign.AMBER_DEEP)
 private val EmeraldGlass = Color(ReplayDesign.EMERALD_GLASS)
@@ -364,8 +363,8 @@ fun ReplayScreen(
 private fun Modifier.liquidGlassSurface(
     shape: RoundedCornerShape,
     strong: Boolean = false,
-    tintStart: Color = Color(0xFF1C1C1E).copy(alpha = if (strong) 0.80f else 0.68f),
-    tintEnd: Color = Color(0xFF121214).copy(alpha = if (strong) 0.68f else 0.52f),
+    tintStart: Color = ReplayHubTokens.SURFACE.copy(alpha = if (strong) 0.80f else 0.68f),
+    tintEnd: Color = ReplayHubTokens.BACKGROUND.copy(alpha = if (strong) 0.68f else 0.52f),
     @Suppress("UNUSED_PARAMETER") borderTop: Color = Color.Transparent,
     @Suppress("UNUSED_PARAMETER") borderBottom: Color = Color.Transparent,
 ): Modifier = this
@@ -407,9 +406,9 @@ private fun LiquidGlassHeader(
                         color = Color.White.copy(alpha = 0.62f),
                     )
                     Text(
-                        text = "100% LOCAL · ≥25s",
+                        text = stringResource(R.string.replay_hub_local_badge).uppercase(),
                         style = MaterialTheme.typography.labelSmall,
-                        fontSize = 9.sp,
+                        fontSize = ReplayHubTokens.MIN_TEXT_SIZE,
                         fontWeight = FontWeight.W700,
                         color = periodAccent,
                         modifier = Modifier
@@ -500,7 +499,7 @@ private fun PeriodPicker(selected: ReplayPeriod, onSelect: (ReplayPeriod) -> Uni
                 text = period.localizedTab(context),
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.W800,
-                color = if (active) Color(0xFF0A0A0C) else Color.White.copy(alpha = 0.72f),
+                color = if (active) ReplayHubTokens.BACKGROUND else ReplayHubTokens.TEXT_PRIMARY.copy(alpha = 0.72f),
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -540,7 +539,7 @@ private fun MonthSelectorRow(
                 maxLines = 1,
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(if (active) accent else Color(0xFF1C1C1E).copy(alpha = 0.72f))
+                    .background(if (active) accent else ReplayHubTokens.SURFACE.copy(alpha = 0.72f))
                     .clickable {
                         if (!active) haptics.play(Haptic.SnapDetent)
                         onSelect(month)
@@ -570,7 +569,7 @@ private fun YearSelectorRow(
                 maxLines = 1,
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(if (active) accent else Color(0xFF1C1C1E).copy(alpha = 0.72f))
+                    .background(if (active) accent else ReplayHubTokens.SURFACE.copy(alpha = 0.72f))
                     .clickable {
                         if (!active) haptics.play(Haptic.SnapDetent)
                         onSelect(year)
@@ -740,7 +739,7 @@ private fun PeriodHeroCard(
                             shape = heroShape,
                             strong = true,
                             tintStart = AmberDeep.copy(alpha = 0.24f),
-                            tintEnd = Color(0xFF10121E).copy(alpha = 0.82f),
+                            tintEnd = ReplayHubTokens.SURFACE.copy(alpha = 0.82f),
                             borderTop = GoldGlass.copy(alpha = 0.48f),
                             borderBottom = Color.White.copy(alpha = 0.08f),
                         )
@@ -757,7 +756,7 @@ private fun PeriodHeroCard(
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.W800,
                             letterSpacing = 1.2.sp,
-                            color = Color(0xFFFDE68A),
+                            color = GoldGlass,
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .background(GoldGlass.copy(alpha = 0.20f))
@@ -768,7 +767,7 @@ private fun PeriodHeroCard(
                                 text = memberSince,
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.W700,
-                                color = Color(0xFFFDE68A).copy(alpha = 0.80f),
+                                color = GoldGlass.copy(alpha = 0.80f),
                             )
                         }
                     }
@@ -799,7 +798,7 @@ private fun PeriodHeroCard(
                                 Text(
                                     text = durationEquivalent,
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = Color(0xFFFDE68A).copy(alpha = 0.85f),
+                                    color = GoldGlass.copy(alpha = 0.85f),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -836,7 +835,7 @@ private fun PeriodHeroCard(
                         primaryText = stringResource(R.string.rewind_open_story),
                         primaryBg = AmberDeep.copy(alpha = 0.34f),
                         primaryBorder = GoldGlass.copy(alpha = 0.50f),
-                        primaryTextColor = Color(0xFFFEF3C7),
+                        primaryTextColor = ReplayHubTokens.TEXT_PRIMARY,
                         ctaScale = ctaScale,
                         ctaInteraction = ctaInteraction,
                         onOpenStory = onOpenStory,
@@ -957,13 +956,14 @@ private fun PeriodHeroCard(
 
 @Composable
 private fun MonthlyPulseBars(summary: ReplaySummary, reveal: Float, accent: Color) {
-    val buckets = remember(summary) {
+    val context = LocalContext.current
+    val buckets = remember(summary, context) {
         val raw = summary.hourOfDay.chunked(6).mapIndexed { idx, chunk ->
             val label = when (idx) {
-                0 -> "00h"
-                1 -> "06h"
-                2 -> "12h"
-                else -> "18h"
+                0 -> context.getString(R.string.replay_hub_hour_00)
+                1 -> context.getString(R.string.replay_hub_hour_06)
+                2 -> context.getString(R.string.replay_hub_hour_12)
+                else -> context.getString(R.string.replay_hub_hour_18)
             }
             label to chunk.sum().toFloat()
         }
@@ -1016,7 +1016,7 @@ private fun MonthlyPulseBars(summary: ReplaySummary, reveal: Float, accent: Colo
                 Text(
                     text = lbl,
                     style = MaterialTheme.typography.labelSmall,
-                    fontSize = 9.sp,
+                    fontSize = ReplayHubTokens.MIN_TEXT_SIZE,
                     fontWeight = FontWeight.W700,
                     color = if (isPeak) accent else Color.White.copy(alpha = 0.65f),
                 )
@@ -1043,14 +1043,14 @@ private fun LegacyCounterTile(
             text = value,
             style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
             fontWeight = FontWeight.W900,
-            color = if (highlight) Color(0xFFFDE68A) else Color.White,
+            color = if (highlight) GoldGlass else ReplayHubTokens.TEXT_PRIMARY,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = label.uppercase(),
             style = MaterialTheme.typography.labelSmall,
-            fontSize = 9.sp,
+            fontSize = ReplayHubTokens.MIN_TEXT_SIZE,
             letterSpacing = 0.8.sp,
             color = Color.White.copy(alpha = 0.60f),
             maxLines = 1,
@@ -1182,14 +1182,14 @@ private fun MilestonesSection(
                     title = playsTitle,
                     subtitle = context.replayCount(summary.distinctSongs, R.plurals.replay_song_count),
                     progress = (summary.totalPlays / 100f).coerceIn(0.22f, 1f),
-                    color = SoftCrimsonGlass,
+                    color = ReplayHubTokens.ACCENT,
                 ),
             )
             if (streak > 1) {
                 add(
                     ReplayMilestoneUi(
                         id = "streak",
-                        badge = "${streak}D",
+                        badge = context.getString(R.string.replay_hub_streak_short, streak),
                         title = streakTitle,
                         subtitle = streakSubtitle,
                         progress = (streak / 30f).coerceIn(0.25f, 1f),
@@ -1242,9 +1242,9 @@ private fun MilestonesSection(
                         Text(
                             text = m.badge,
                             style = MaterialTheme.typography.labelSmall,
-                            fontSize = 9.sp,
+                            fontSize = ReplayHubTokens.MIN_TEXT_SIZE,
                             fontWeight = FontWeight.W900,
-                            color = Color(0xFF06070B),
+                            color = ObsidianBase,
                             modifier = Modifier
                                 .clip(CircleShape)
                                 .background(m.color)
@@ -1351,7 +1351,7 @@ private fun FavoritesLiquidSection(
             Row(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(Color(0xFF1C1C1E).copy(alpha = 0.72f))
+                    .background(ReplayHubTokens.SURFACE.copy(alpha = 0.72f))
                     .padding(3.dp),
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
@@ -1364,9 +1364,9 @@ private fun FavoritesLiquidSection(
                     Text(
                         text = label,
                         style = MaterialTheme.typography.labelSmall,
-                        fontSize = 10.sp,
+                        fontSize = ReplayHubTokens.MIN_TEXT_SIZE,
                         fontWeight = FontWeight.W800,
-                        color = if (active) Color(0xFF06070B) else Color.White.copy(alpha = 0.68f),
+                        color = if (active) ObsidianBase else ReplayHubTokens.TEXT_PRIMARY.copy(alpha = 0.68f),
                         maxLines = 1,
                         modifier = Modifier
                             .clip(CircleShape)
@@ -1442,7 +1442,7 @@ private fun FavoritesLiquidSection(
                         Text(
                             text = formatListening(LocalContext.current, item.ms),
                             style = MaterialTheme.typography.labelSmall,
-                            fontSize = 9.sp,
+                            fontSize = ReplayHubTokens.MIN_TEXT_SIZE,
                             color = Color.White.copy(alpha = 0.62f),
                             maxLines = 1,
                         )
@@ -1490,7 +1490,7 @@ private fun LiquidChartRow(
                         shape = rowShape,
                         strong = true,
                         tintStart = accent.copy(alpha = 0.22f),
-                        tintEnd = Color(0xFF1C1C1E).copy(alpha = 0.56f),
+                        tintEnd = ReplayHubTokens.SURFACE.copy(alpha = 0.56f),
                     )
                 } else {
                     Modifier.clip(RoundedCornerShape(14.dp))
@@ -1611,7 +1611,7 @@ private fun SoundProfileBento(
                 Text(
                     text = stringResource(R.string.replay_annual_personality).uppercase(),
                     style = MaterialTheme.typography.labelSmall,
-                    fontSize = 9.sp,
+                    fontSize = ReplayHubTokens.MIN_TEXT_SIZE,
                     letterSpacing = 0.9.sp,
                     color = Color.White.copy(alpha = 0.55f),
                     maxLines = 1,
@@ -1645,7 +1645,7 @@ private fun SoundProfileBento(
                 Text(
                     text = (if (streakDays > 1) stringResource(R.string.replay_active_streak) else stringResource(R.string.replay_stat_plays)).uppercase(),
                     style = MaterialTheme.typography.labelSmall,
-                    fontSize = 9.sp,
+                    fontSize = ReplayHubTokens.MIN_TEXT_SIZE,
                     letterSpacing = 0.9.sp,
                     color = Color.White.copy(alpha = 0.55f),
                     maxLines = 1,
@@ -1664,7 +1664,7 @@ private fun SoundProfileBento(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "100% Local · ≥25s",
+                    text = stringResource(R.string.replay_hub_local_badge),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.W700,
                     color = EmeraldGlass,
@@ -1685,7 +1685,7 @@ private fun SoundProfileBento(
                 Text(
                     text = stringResource(R.string.minutes_listened).uppercase(),
                     style = MaterialTheme.typography.labelSmall,
-                    fontSize = 9.sp,
+                    fontSize = ReplayHubTokens.MIN_TEXT_SIZE,
                     letterSpacing = 0.9.sp,
                     color = Color.White.copy(alpha = 0.55f),
                 )

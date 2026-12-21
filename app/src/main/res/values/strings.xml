@@ -2573,4 +2573,11 @@
     <string name="radio_sign_in_subtitle">Sign in to load your personalized mixes while live radio remains available below.</string>
     <string name="radio_badge_live">LIVE</string>
     <string name="radio_badge_flac">FLAC</string>
+
+    <string name="replay_hub_local_badge" formatted="false">100% Local · ≥25s</string>
+    <string name="replay_hub_hour_00">00h</string>
+    <string name="replay_hub_hour_06">06h</string>
+    <string name="replay_hub_hour_12">12h</string>
+    <string name="replay_hub_hour_18">18h</string>
+    <string name="replay_hub_streak_short">%1$dD</string>
 </resources>
