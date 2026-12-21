@@ -457,6 +457,23 @@ internal class ReplayScene(
 
         val incomingBg = wrappedChapterBg(page, summaryTheme)
         val ink = wrappedOnSolid(page)
+        if (motion && transition != null && transition.progress >= 0.999f) {
+            val targetBg = wrappedChapterBg(transition.targetPage, summaryTheme)
+            val targetInk = wrappedOnSolid(transition.targetPage)
+            canvas.drawColor(targetBg)
+            if (includeNowPlaying || includeProgress || includeBrand) {
+                val transform = ReplayDesign.stageTransform(width, height)
+                val chromeSaved = canvas.save()
+                canvas.translate(transform.offsetX, transform.offsetY)
+                canvas.scale(transform.scale, transform.scale)
+                val beatWave = ReplayMotionMath.beatPulse(time, bpmFor(track), playing, motion)
+                if (includeNowPlaying) track?.let { nowPlaying(canvas, it, accent, time, playing && motion, beatWave) }
+                if (includeProgress) drawSegments(canvas, transition.targetPage, elapsedMs, accent, targetInk)
+                if (includeBrand) drawBrand(canvas, accent, targetInk, targetBg, isSummary = transition.targetPage == ReplayStoryPage.SUMMARY)
+                canvas.restoreToCount(chromeSaved)
+            }
+            return
+        }
         val isWiping = motion && transition != null && transition.progress > 0.001f && transition.progress < 0.999f
 
         // Smooth breathing pulse for ambient aura & #1 highlight (deterministic)
