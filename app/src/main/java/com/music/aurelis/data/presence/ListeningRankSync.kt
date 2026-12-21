@@ -82,6 +82,10 @@ internal object ListeningRankSync {
                         reconcileAmbiguousRequest()
                         syncPending()
                         refreshRank()
+                    } else {
+                        pendingMs.set(0L)
+                        appContext.getSharedPreferences("aurelis_global_rank", Context.MODE_PRIVATE)
+                            .edit().putLong(PENDING_KEY, 0L).apply()
                     }
                     delay(SYNC_INTERVAL_MS)
                 }
@@ -124,7 +128,8 @@ internal object ListeningRankSync {
             return null
         }
         val now = android.os.SystemClock.elapsedRealtime()
-        if (cachedProfileId == profileId && now - accountIdentityCheckedAt < 15 * 60_000L) {
+        val identityCacheMs = if (cachedAccountIn != null) 15 * 60_000L else 60_000L
+        if (cachedProfileId == profileId && now - accountIdentityCheckedAt < identityCacheMs) {
             return cachedAccountIn
         }
         val derived = PrivateAccountIdentity.derive(client, profileId)
@@ -143,8 +148,9 @@ internal object ListeningRankSync {
         installation?.let { builder.header("X-Aurelis-Installation", it) }
         val profileId = localProfileId()
         if (profileId != null) {
+            val accountIn = accountPseudonym() ?: throw IllegalStateException("Private account identity is not available yet.")
             builder.header("X-Aurelis-Signed-In", "1")
-            accountPseudonym()?.let { builder.header("X-Aurelis-Account-IN", it) }
+                .header("X-Aurelis-Account-IN", accountIn)
         }
         return builder
     }
