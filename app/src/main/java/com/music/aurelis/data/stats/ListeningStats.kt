@@ -50,11 +50,13 @@ import java.util.Locale
  * question. Days are still counted, as a total per day inside the bucket, which
  * is enough for "your biggest day" without a file per day to get there.
  *
- * ## Nothing leaves the device
+ * ## Detailed history stays on the device
  *
- * There is no upload, no account and no id. [Backup] can write the whole thing
- * out as JSON because the user asked it to, and that is the only way any of this
- * goes anywhere.
+ * Track, artist, album, and day-level records remain local. Separately, when
+ * the existing usage-sharing setting is enabled, [ListeningRecorder] forwards
+ * only aggregated real listening time to the private global-rank service;
+ * no track metadata or listening history is included in that request.
+ * [Backup] can still export this complete local history as JSON on request.
  */
 object ListeningStats {
 
