@@ -38,6 +38,7 @@ internal object ListeningRankSync {
         val enrolled: Boolean,
         val rank: Int?,
         val totalParticipants: Int,
+        val totalSeconds: Long,
         val totalHours: Long,
         val topPercent: Double?,
         val updatedAt: String?,
@@ -157,6 +158,7 @@ internal object ListeningRankSync {
                 enrolled = json.optBoolean("enrolled"),
                 rank = if (json.isNull("rank")) null else json.optInt("rank"),
                 totalParticipants = json.optInt("totalParticipants").coerceAtLeast(0),
+                totalSeconds = json.optLong("totalSeconds").coerceAtLeast(0L),
                 totalHours = json.optJSONObject("breakdown")?.optLong("totalHours")
                     ?: (json.optLong("totalSeconds") / 3_600L),
                 topPercent = if (json.isNull("topPercent")) null else json.optDouble("topPercent"),
@@ -169,12 +171,10 @@ internal object ListeningRankSync {
         val baseline = ambiguousBaseline ?: return
         val delta = ambiguousDeltaSeconds
         val standing = readMyStanding() ?: return
-        val previous = myStanding.value?.totalHours
         // A fresh server read is used only to avoid blindly replaying a request
-        // whose response was lost. If the total moved, consume at most that delta.
-        if (previous != null && standing.totalHours > previous && delta > 0) {
-            val observedSeconds = ((standing.totalHours - previous) * 3_600L)
-                .coerceAtMost(delta.toLong())
+        // whose response was lost. Compare exact seconds, not rounded display hours.
+        if (standing.totalSeconds > baseline && delta > 0) {
+            val observedSeconds = (standing.totalSeconds - baseline).coerceAtMost(delta.toLong())
             if (observedSeconds > 0) subtractPending(observedSeconds * 1_000L)
         }
         ambiguousBaseline = null
@@ -217,6 +217,7 @@ internal object ListeningRankSync {
             enrolled = json.optBoolean("enrolled"),
             rank = if (json.isNull("rank")) null else json.optInt("rank"),
             totalParticipants = json.optInt("totalParticipants").coerceAtLeast(0),
+            totalSeconds = json.optLong("totalSeconds").coerceAtLeast(0L),
             totalHours = breakdown?.optLong("totalHours") ?: (json.optLong("totalSeconds") / 3_600L),
             topPercent = if (json.isNull("topPercent")) null else json.optDouble("topPercent"),
             updatedAt = json.optString("updatedAt").takeIf { it.isNotBlank() && it != "null" },
