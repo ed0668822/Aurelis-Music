@@ -1411,6 +1411,20 @@ private fun AurelisApp(
         TAB_LIBRARY -> libraryListState
         else -> searchListState
     }
+    var tabReselectToken by remember { mutableIntStateOf(0) }
+    LaunchedEffect(tabReselectToken) {
+        if (tabReselectToken == 0) return@LaunchedEffect
+        val listState = when (selectedTab) {
+            TAB_HOME -> homeListState
+            TAB_EXPLORE -> exploreListState
+            TAB_RADIO -> radioListState
+            TAB_LIBRARY -> libraryListState
+            else -> null
+        } ?: return@LaunchedEffect
+        if (listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0) {
+            listState.animateScrollToItem(0)
+        }
+    }
 
     // Pull-to-refresh: the drag lives with the feed, but the indicator is the
     // line under the top bar, so the state has to be visible to both.
@@ -4748,9 +4762,14 @@ private fun AurelisApp(
                 // A tab is a fresh start: everything pushed over the old one —
                 // routes and release pages alike — goes with it.
                 val onTabSelected: (Int) -> Unit = { index ->
+                    val wasAtTabRoot = index == selectedTab && route == null && detail == null && selectedMoodGenre == null
                     navigator.clear()
                     viewModel.closeMoodGenre()
                     selectedTab = index
+
+                    if (wasAtTabRoot && (index == TAB_HOME || index == TAB_EXPLORE || index == TAB_RADIO || index == TAB_LIBRARY)) {
+                        tabReselectToken++
+                    }
 
                     // Every search tab tap resets the field, focuses it, and opens
                     // the keyboard through SearchScreen's focus request.

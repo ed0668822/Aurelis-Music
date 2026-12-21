@@ -41,6 +41,7 @@ import com.music.aurelis.data.Http
 import com.music.aurelis.data.TrackLog
 import com.music.aurelis.data.innertube.InnerTubeXResolver
 import com.music.aurelis.data.model.Song
+import com.music.aurelis.data.model.isLiveStream
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.playback.ChunkedDataSource
 import com.music.aurelis.playback.MusicOnlyPlayback
@@ -329,7 +330,7 @@ object MusicVideoEngine {
     private fun wanted(): Song? {
         val song = controller?.currentMediaItem?.toSong() ?: return null
         return song.takeIf {
-            it.isVideo && it.videoId !in noPicture && MusicOnlyPlayback.showsPicture(it.videoId)
+            it.isVideo && !isLiveStream(it) && it.videoId !in noPicture && MusicOnlyPlayback.showsPicture(it.videoId)
         }
     }
 

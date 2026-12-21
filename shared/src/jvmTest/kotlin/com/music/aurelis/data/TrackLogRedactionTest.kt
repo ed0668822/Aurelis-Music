@@ -50,4 +50,21 @@ class TrackLogRedactionTest {
         assertTrue(line.contains("sig=<redacted>"))
         assertFalse(line.contains("TRACESECRET"))
     }
+
+    @Test
+    fun `short googlevideo params are redacted without touching similar keys`() {
+        val url = "https://rr1.googlevideo.com/videoplayback?id=abc123&ip=203.0.113.9&s=SIGVAL&n=THROTTLE&pos=42&reason=ok&status=200&duration=180"
+        val out = redactSensitive(url)
+        assertFalse(out.contains("203.0.113.9"))
+        assertFalse(out.contains("SIGVAL"))
+        assertFalse(out.contains("THROTTLE"))
+        assertTrue(out.contains("ip=<redacted>"))
+        assertTrue(out.contains("s=<redacted>"))
+        assertTrue(out.contains("n=<redacted>"))
+        assertTrue(out.contains("id=abc123"))
+        assertTrue(out.contains("pos=42"))
+        assertTrue(out.contains("reason=ok"))
+        assertTrue(out.contains("status=200"))
+        assertTrue(out.contains("duration=180"))
+    }
 }

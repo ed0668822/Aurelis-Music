@@ -73,7 +73,7 @@ internal fun redactSensitive(message: String): String {
  */
 private val REDACTIONS = listOf(
     Regex(
-        """(?i)([?&](?:access_token|token|sig|lsig|signature|api_?key|key|auth|proof|cookie|pot|session|secret|code|password)=)[^&\s]+""",
+        """(?i)([?&](?:access_token|token|sig|lsig|signature|s|n|ip|api_?key|key|auth|proof|cookie|pot|session|secret|code|password)=)[^&\s]+""",
     ),
     Regex("""(?i)(authorization:\s*(?:bearer|token|basic)\s+)[^\s,]+"""),
     Regex("""(?i)(x-aurelis-(?:token|proof):\s*)[^\s,]+"""),

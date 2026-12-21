@@ -8,9 +8,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
-import com.music.aurelis.data.Http
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -22,9 +22,11 @@ object ListenBrainzManager {
     private const val API_URL = "https://api.listenbrainz.org/1/submit-listens"
     private const val VALIDATE_URL = "https://api.listenbrainz.org/1/validate-token"
     private val client by lazy {
-        Http.client.newBuilder()
+        OkHttpClient.Builder()
             .followRedirects(false)
             .followSslRedirects(false)
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(10, TimeUnit.SECONDS)
             .callTimeout(12, TimeUnit.SECONDS)
             .build()
     }
