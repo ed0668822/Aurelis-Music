@@ -205,7 +205,7 @@ internal object ListeningRankSync {
             }
         } catch (_: Exception) {
             if (before != null) {
-                ambiguousBaseline = before.totalHours
+                ambiguousBaseline = before.totalSeconds
                 ambiguousDeltaSeconds = seconds
             }
         }
