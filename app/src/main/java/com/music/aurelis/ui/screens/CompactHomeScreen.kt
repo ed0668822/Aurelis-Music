@@ -97,7 +97,6 @@ import com.music.aurelis.intelligence.IntelligenceFeedRanker
 import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.intelligence.LocalMusicIntelligence
 import com.music.aurelis.intelligence.unified.Aui2SurfaceCoordinator
-import com.music.aurelis.ui.components.AmbientRedGlassBackdrop
 import com.music.aurelis.ui.components.AppleMusicTopSongsList
 import com.music.aurelis.ui.components.CompactEmptyCard
 import com.music.aurelis.ui.components.CompactHeroPortraitCard
@@ -723,10 +722,6 @@ fun CompactHomeScreen(
                     onRefresh = onRefresh,
                 ),
         ) {
-            AmbientRedGlassBackdrop(
-                listState = listState,
-                modifier = Modifier.align(Alignment.TopCenter),
-            )
             LazyColumn(
                 state = listState,
                 contentPadding = contentPadding,

@@ -59,6 +59,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -124,6 +125,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -3272,6 +3274,30 @@ private fun AurelisApp(
         ) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 val tabDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+                // One red backdrop behind Home, Explore, Library and Search: never
+                // recreated on tab switch, so nothing flickers. Scroll state is
+                // written by a nested-scroll connection and read only when drawing.
+                val backdropState = com.music.aurelis.ui.components.rememberMotionBackdropState()
+                val backdropOn = visibleEntry == null && detail == null &&
+                    (selectedTab == TAB_HOME || selectedTab == TAB_EXPLORE ||
+                        selectedTab == TAB_LIBRARY || selectedTab == TAB_SEARCH)
+                val backdropAlpha by animateFloatAsState(
+                    targetValue = if (backdropOn) 1f else 0f,
+                    animationSpec = tween(260),
+                    label = "redBackdropAlpha",
+                )
+                backdropState.activeTab = selectedTab
+                val imeBottom = WindowInsets.ime
+                val backdropDensity = LocalDensity.current
+                LaunchedEffect(backdropState) {
+                    snapshotFlow {
+                        imeBottom.getBottom(backdropDensity) > 0 || query.isNotBlank()
+                    }.collect { backdropState.dimFactor = if (it) 1f else 0f }
+                }
+                com.music.aurelis.ui.components.AurelisRedBackdrop(
+                    state = backdropState,
+                    modifier = Modifier.graphicsLayer { alpha = backdropAlpha },
+                )
                 AnimatedContent(
                     // Whatever is on top of the back stack — see [AppNavigator].
                     targetState = when {
@@ -3326,6 +3352,7 @@ private fun AurelisApp(
                         }
                     },
                     modifier = Modifier
+                        .nestedScroll(backdropState.connection)
                         .hazeSource(hazeState)
                         .then(
                             if (glassActive) {
