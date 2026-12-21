@@ -201,7 +201,15 @@ internal object ListeningRankSync {
         }.getOrNull() ?: return
         try {
             client.newCall(request).execute().use { response ->
-                if (!response.isSuccessful) return
+                if (!response.isSuccessful) {
+                    // A server error can happen after D1 committed but before the
+                    // standing response was assembled. Reconcile before retrying.
+                    if (response.code >= 500 && before != null) {
+                        ambiguousBaseline = before.totalSeconds
+                        ambiguousDeltaSeconds = seconds
+                    }
+                    return
+                }
                 val json = JSONObject(response.body?.string() ?: return)
                 val accepted = json.optInt("acceptedDeltaSeconds").coerceIn(0, seconds)
                 if (accepted > 0) subtractPending(accepted * 1_000L)
