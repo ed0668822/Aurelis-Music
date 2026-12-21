@@ -2580,4 +2580,12 @@
     <string name="replay_hub_hour_12">12h</string>
     <string name="replay_hub_hour_18">18h</string>
     <string name="replay_hub_streak_short">%1$dD</string>
+    <string name="replay_hub_title_plain">Replay</string>
+    <string name="replay_hub_title_year">Replay \'%1$02d</string>
+    <string name="replay_hub_show_less">Show less</string>
+    <string name="replay_hub_less_than_min">&lt;1 min</string>
+    <string name="replay_hub_busiest_day">Busiest day</string>
+    <string name="replay_hub_clock_title">24-hour rhythm</string>
+    <string name="replay_hub_repeat_plays">%1$d plays in one day</string>
+    <string name="replay_hub_loyal_days">%1$d days</string>
 </resources>
