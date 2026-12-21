@@ -32,6 +32,7 @@ internal object ReplayDesign {
     const val SKY_DEEP: Int = 0xFF0EA5E9.toInt()
     const val INDIGO_GLASS: Int = 0xFF6366F1.toInt()
     const val CRIMSON_GLASS: Int = 0xFFFF2D55.toInt()
+    const val APPLE_RED: Int = 0xFFFA2D48.toInt()
     const val ROSE_GLASS: Int = 0xFFF43F5E.toInt()
     const val VIOLET_GLASS: Int = 0xFF7C3AED.toInt()
     const val LILAC_GLASS: Int = 0xFFA78BFA.toInt()
@@ -158,6 +159,8 @@ internal object ReplayDesign {
     ): Map<ReplayStoryPage, ChapterPalette> {
         val byUrl = HashMap<String, ChapterPalette>()
         val result = HashMap<ReplayStoryPage, ChapterPalette>(ReplayStoryPage.ordered.size)
+        val hsl = FloatArray(3)
+        var prevSolidHue: Float? = null
         for (page in ReplayStoryPage.ordered) {
             val fallback = fallbackPalette(page, summary.period)
             if (page == ReplayStoryPage.SUMMARY) {
@@ -166,16 +169,69 @@ internal object ReplayDesign {
             }
             val url = leadArtworkUrl(summary, page, insights)
             val bitmap = url?.let { artwork[it] }
-            if (url == null || bitmap == null || bitmap.isRecycled) {
-                result[page] = fallback
-                continue
+            val basePalette = if (url == null || bitmap == null || bitmap.isRecycled) {
+                fallback
+            } else {
+                byUrl.getOrPut(url) {
+                    extractFromBitmap(bitmap, fallback)
+                }
             }
-            val extracted = byUrl.getOrPut(url) {
-                extractFromBitmap(bitmap, fallback)
+            val rawSolid = solidBackground(basePalette, fallback.vibrant)
+            val prevHue = prevSolidHue
+            val (finalPalette, finalHue) = if (prevHue != null) {
+                val (separatedSolid, nextHue) = ensureAdjacentHueSeparation(rawSolid, prevHue, hsl)
+                if (separatedSolid != rawSolid) {
+                    basePalette.copy(vibrant = separatedSolid) to nextHue
+                } else {
+                    basePalette to nextHue
+                }
+            } else {
+                ColorUtils.colorToHSL(rawSolid, hsl)
+                basePalette to hsl[0]
             }
-            result[page] = extracted
+            prevSolidHue = finalHue
+            result[page] = finalPalette
         }
         return result
+    }
+
+    /**
+     * Computes a saturated, Wrapped-style solid background color from [palette.vibrant].
+     * Grayscale artwork falls back to [fallbackArgb]'s hue so chapters stay colorful.
+     */
+    fun solidBackground(palette: ChapterPalette, fallbackArgb: Int = CRIMSON_GLASS): Int {
+        val hsl = FloatArray(3)
+        ColorUtils.colorToHSL(palette.vibrant, hsl)
+        if (hsl[1] < 0.12f) {
+            ColorUtils.colorToHSL(fallbackArgb, hsl)
+        }
+        hsl[1] = hsl[1].coerceIn(0.70f, 0.92f)
+        hsl[2] = hsl[2].coerceIn(0.38f, 0.50f)
+        return ColorUtils.HSLToColor(hsl)
+    }
+
+    /** Picks whichever of [PURE_WHITE] or [OBSIDIAN] achieves higher contrast on [bg]. */
+    fun onSolid(bg: Int): Int {
+        val cWhite = ReplayMotionMath.contrastRatio(PURE_WHITE, bg)
+        val cObsidian = ReplayMotionMath.contrastRatio(OBSIDIAN, bg)
+        return if (cWhite >= cObsidian) PURE_WHITE else OBSIDIAN
+    }
+
+    /** Deterministically rotates a solid chapter hue when it sits within 40° of [prevHue]. */
+    internal fun ensureAdjacentHueSeparation(
+        solidArgb: Int,
+        prevHue: Float,
+        hsl: FloatArray,
+    ): Pair<Int, Float> {
+        ColorUtils.colorToHSL(solidArgb, hsl)
+        val raw = ((hsl[0] - prevHue) % 360f + 360f) % 360f
+        val dist = minOf(raw, 360f - raw)
+        return if (dist < 40f) {
+            hsl[0] = (prevHue + 52f) % 360f
+            ColorUtils.HSLToColor(hsl) to hsl[0]
+        } else {
+            solidArgb to hsl[0]
+        }
     }
 
     private fun extractFromBitmap(bitmap: Bitmap, fallback: ChapterPalette): ChapterPalette {

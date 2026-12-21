@@ -7,6 +7,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.floor
+import kotlin.math.hypot
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sin
@@ -267,5 +268,17 @@ internal object ReplayMotionMath {
             }
         }
         return result
+    }
+
+    /** Radius of a centered circular wipe revealing the full `[width] × [height]` viewport. */
+    fun wipeRadius(progress: Float, width: Float, height: Float): Float =
+        hypot(width * 0.5f, height * 0.5f) * easeInOutCubic(progress)
+
+    /** Pure ease-out-back curve (~8% overshoot) strictly clamped to `[0, 1]` input. */
+    fun easeOutBack(t: Float): Float {
+        val u = clamp01(t) - 1f
+        val c1 = 1.5f
+        val c3 = c1 + 1f
+        return 1f + c3 * u * u * u + c1 * u * u
     }
 }
