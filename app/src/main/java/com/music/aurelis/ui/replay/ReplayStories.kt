@@ -157,6 +157,18 @@ fun ReplayStories(
     val context = LocalContext.current
     val uiResources = LocalResources.current
     val view = LocalView.current
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var isForeground by remember(lifecycle) {
+        mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, _ ->
+            isForeground = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    val effectivePaused = paused || !isForeground
     val haptics = rememberHaptics()
     val pages = remember(summary) { summary.replayPages() }
     val insights = remember(summary, context) { ReplayIntelligenceBridge.buildInsights(context, summary) }
@@ -235,7 +247,7 @@ fun ReplayStories(
         nextTrack = pages.getOrNull(showingIndex + 1)?.let { soundtrack[it] },
         hasSoundtrack = soundtrack.isNotEmpty(),
         enabled = soundEnabled,
-        paused = held || paused,
+        paused = held || effectivePaused,
         lastPage = showingIndex == pages.lastIndex,
         progress = progress,
         onState = { next ->
@@ -309,8 +321,8 @@ fun ReplayStories(
         lastCounterKey = null
         counterSettledPage = -1
     }
-    LaunchedEffect(current, timerPage, held, paused, pagerState.isScrollInProgress, motionEnabled) {
-        if (timerPage != current || held || paused || pagerState.isScrollInProgress || !motionEnabled) return@LaunchedEffect
+    LaunchedEffect(current, timerPage, held, effectivePaused, pagerState.isScrollInProgress, motionEnabled) {
+        if (timerPage != current || held || effectivePaused || pagerState.isScrollInProgress || !motionEnabled) return@LaunchedEffect
         val page = pages[current]
         if (page != ReplayStoryPage.MINUTES && page != ReplayStoryPage.GENRES && page != ReplayStoryPage.DISCOVERIES) {
             return@LaunchedEffect
@@ -394,11 +406,11 @@ fun ReplayStories(
         audioState.isAudible,
         audioState.track?.song?.videoId,
         held,
-        paused,
+        effectivePaused,
         pagerState.isScrollInProgress,
         motionEnabled,
     ) {
-        if (!audioState.isAudible || held || paused || pagerState.isScrollInProgress || !motionEnabled) {
+        if (!audioState.isAudible || held || effectivePaused || pagerState.isScrollInProgress || !motionEnabled) {
             return@LaunchedEffect
         }
         val barPeriodMs = (60_000.0 / scene.bpmFor(audioState.track)) * 4.0
@@ -420,8 +432,8 @@ fun ReplayStories(
         lastAiTypeTickMs = 0L
         aiPillsSnappedPage = -1
     }
-    LaunchedEffect(current, timerPage, held, paused, initialAudioGateCleared, motionEnabled) {
-        if (timerPage != current || !initialAudioGateCleared || held || paused || !motionEnabled) return@LaunchedEffect
+    LaunchedEffect(current, timerPage, held, effectivePaused, initialAudioGateCleared, motionEnabled) {
+        if (timerPage != current || !initialAudioGateCleared || held || effectivePaused || !motionEnabled) return@LaunchedEffect
         val page = pages[current]
         if (page != ReplayStoryPage.AI_PERSONALITY) return@LaunchedEffect
         androidx.compose.runtime.snapshotFlow { progress.value }.collect { prog ->
@@ -443,8 +455,8 @@ fun ReplayStories(
     val bgExport by ReplayBackgroundExporter.state.collectAsStateWithLifecycle()
     var finalInteracted by remember(summary) { mutableStateOf(false) }
 
-    LaunchedEffect(bgExport.shareIntent, paused) {
-        if (paused) return@LaunchedEffect
+    LaunchedEffect(bgExport.shareIntent, effectivePaused) {
+        if (effectivePaused) return@LaunchedEffect
         val intent = bgExport.shareIntent ?: return@LaunchedEffect
         ReplayBackgroundExporter.consumeShareIntent()
         haptics.play(Haptic.ExportComplete)
@@ -453,7 +465,7 @@ fun ReplayStories(
         )
     }
 
-    LaunchedEffect(current, held, paused, pagerState.isScrollInProgress, initialAudioGateCleared, bgExport.running, finalInteracted) {
+    LaunchedEffect(current, held, effectivePaused, pagerState.isScrollInProgress, initialAudioGateCleared, bgExport.running, finalInteracted) {
         if (!initialAudioGateCleared) {
             progress.snapTo(0f)
             return@LaunchedEffect
@@ -471,7 +483,7 @@ fun ReplayStories(
             }
         }
         val isSummaryPage = pages[current] == ReplayStoryPage.SUMMARY
-        if (held || paused || pagerState.isScrollInProgress || (isSummaryPage && (bgExport.running || finalInteracted))) {
+        if (held || effectivePaused || pagerState.isScrollInProgress || (isSummaryPage && (bgExport.running || finalInteracted))) {
             return@LaunchedEffect
         }
         val duration = pages[current].storyDurationMillis().toFloat()

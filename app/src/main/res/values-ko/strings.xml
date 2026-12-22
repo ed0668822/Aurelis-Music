@@ -2398,4 +2398,50 @@
     <string name="radio_sign_in_subtitle">로그인하여 맞춤 믹스를 불러오세요. 라이브 라디오는 아래에서 계속 이용할 수 있습니다.</string>
     <string name="radio_badge_live">LIVE</string>
     <string name="radio_badge_flac">FLAC</string>
+
+    <!-- From: strings_replay_v2.xml -->
+    <string name="replay_v2_period_month">월간</string>
+    <string name="replay_v2_period_year">연간</string>
+    <string name="replay_v2_period_all_time">전체 기간</string>
+    <string name="replay_v2_period_all_time_compact">전체</string>
+    <string name="replay_v2_local_badge" formatted="false">100% 로컬 · ≥25초</string>
+    <string name="replay_v2_cta_month">%1$s 스토리 보기</string>
+    <string name="replay_v2_cta_year">%1$d년 스토리 보기</string>
+    <string name="replay_v2_cta_all_time">전체 스토리 보기</string>
+    <string name="replay_v2_highlights_month">이달의 하이라이트</string>
+    <string name="replay_v2_highlights_year">올해의 하이라이트</string>
+    <string name="replay_v2_highlights_all_time">전체 기록</string>
+    <string name="replay_v2_top_month">이달의 톱 5</string>
+    <string name="replay_v2_top_year">%1$d년 톱 5</string>
+    <string name="replay_v2_top_all_time">전체 기간 톱 5</string>
+    <string name="replay_v2_summary_in_music">%1$s의 음악.</string>
+    <string name="replay_v2_songs_filled_month">이달을 채웠습니다.</string>
+    <string name="replay_v2_songs_filled_year">한 해를 채웠습니다.</string>
+    <string name="replay_v2_songs_filled_all_time">당신의 음악 기록을 만들었습니다.</string>
+    <string name="replay_v2_empty_title_month">이달의 음악 이야기가 오늘 시작됩니다</string>
+    <string name="replay_v2_empty_title_year">%1$d년 음악 이야기가 오늘 시작됩니다</string>
+    <string name="replay_v2_empty_title_all_time">당신의 음악 이야기가 오늘 시작됩니다</string>
+    <string name="replay_v2_empty_body" formatted="false">Aurelis는 25초 이상 재생을 100% 로컬로 집계합니다. 이 기간에 서로 다른 10곡을 들으면 Replay가 열립니다.</string>
+    <string name="replay_v2_back_to_home">홈으로 돌아가기</string>
+    <string name="replay_v2_moment_peak_week">최다 주</string>
+    <string name="replay_v2_moment_peak_month">최다 월</string>
+    <string name="replay_v2_moment_peak_year">최다 연도</string>
+    <string name="replay_v2_moment_peak_hour">피크 시간</string>
+    <string name="replay_v2_moment_songs">곡</string>
+    <string name="replay_v2_moment_artists">아티스트</string>
+    <string name="replay_v2_moment_top_day">최다 재생일</string>
+    <string name="replay_v2_moment_best_streak">최고 연속</string>
+    <string name="replay_v2_moment_record_streak">역대 연속</string>
+    <plurals name="replay_v2_songs_progress">
+        <item quantity="other">%1$d / %2$d곡</item>
+    </plurals>
+    <plurals name="replay_v2_songs_remaining">
+        <item quantity="other">Replay까지 %1$d곡 남음</item>
+    </plurals>
+    <plurals name="replay_v2_days_count">
+        <item quantity="other">%1$s일</item>
+    </plurals>
+    <plurals name="replay_v2_plays_count">
+        <item quantity="other">%1$s회 재생</item>
+    </plurals>
 </resources>

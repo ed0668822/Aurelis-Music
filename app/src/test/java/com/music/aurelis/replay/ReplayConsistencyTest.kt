@@ -5,11 +5,15 @@ package com.music.aurelis.replay
 import com.music.aurelis.data.stats.ReplayPeriod
 import com.music.aurelis.data.stats.ReplaySummary
 import com.music.aurelis.ui.replay.DurationEquivalent
+import com.music.aurelis.ui.replay.REPLAY_MIN_SONGS
 import com.music.aurelis.ui.replay.computeDurationEquivalent
 import com.music.aurelis.ui.replay.computeDurationEquivalentFromMinutes
 import com.music.aurelis.ui.replay.formatMinutesMilestoneBadge
+import com.music.aurelis.ui.replay.hasEnoughSongsForReplay
 import com.music.aurelis.ui.replay.matchingSummaryForKey
+import com.music.aurelis.ui.replay.normalizeForReplay
 import com.music.aurelis.ui.replay.periodHighlights
+import com.music.aurelis.ui.replay.replayRemainingSongs
 import com.music.aurelis.ui.replay.shouldAnimateReplayReveal
 import com.music.aurelis.ui.replay.summaryKeyFor
 import org.junit.Assert.assertEquals
@@ -26,11 +30,13 @@ class ReplayConsistencyTest {
         totalMs: Long,
         targetMonth: YearMonth? = if (period == ReplayPeriod.THIS_MONTH) YearMonth.of(2026, 12) else null,
         targetYear: Int? = if (period == ReplayPeriod.THIS_YEAR) 2026 else null,
+        distinctSongs: Int = 0,
+        totalPlays: Int = 10,
     ): ReplaySummary = ReplaySummary(
         period = period,
         label = period.name,
         totalMs = totalMs,
-        totalPlays = 10,
+        totalPlays = totalPlays,
         songs = emptyList(),
         artists = emptyList(),
         albums = emptyList(),
@@ -38,7 +44,7 @@ class ReplayConsistencyTest {
         hourOfDay = List(24) { 0L },
         busiestDay = null,
         busiestDayMs = 0L,
-        distinctSongs = 0,
+        distinctSongs = distinctSongs,
         distinctArtists = 0,
         distinctAlbums = 0,
         since = "2026-12",
@@ -120,5 +126,40 @@ class ReplayConsistencyTest {
         val yearly = summary(ReplayPeriod.THIS_YEAR, 786L * 60_000L)
         val lifetime = summary(ReplayPeriod.ALL_TIME, 1_900L * 60_000L)
         assertTrue(lifetime.minutes >= yearly.minutes && yearly.minutes >= monthly.minutes)
+    }
+
+    @Test
+    fun `this week normalizes to this month across replay helpers`() {
+        val month = YearMonth.of(2026, 12)
+        assertEquals(ReplayPeriod.THIS_MONTH, ReplayPeriod.THIS_WEEK.normalizeForReplay())
+        assertEquals(ReplayPeriod.THIS_MONTH, ReplayPeriod.THIS_MONTH.normalizeForReplay())
+        assertEquals(ReplayPeriod.THIS_YEAR, ReplayPeriod.THIS_YEAR.normalizeForReplay())
+        assertEquals(ReplayPeriod.ALL_TIME, ReplayPeriod.ALL_TIME.normalizeForReplay())
+
+        val weekKey = summaryKeyFor(ReplayPeriod.THIS_WEEK, month, 2026)
+        val monthKey = summaryKeyFor(ReplayPeriod.THIS_MONTH, month, 2026)
+        assertEquals(monthKey, weekKey)
+        assertEquals(ReplayPeriod.THIS_MONTH, weekKey.period)
+    }
+
+    @Test
+    fun `minimum ten distinct songs gates replay independently of total plays`() {
+        val nullSummary: ReplaySummary? = null
+        assertFalse(nullSummary.hasEnoughSongsForReplay())
+        assertFalse(summary(ReplayPeriod.THIS_MONTH, 120_000L, distinctSongs = 0, totalPlays = 50).hasEnoughSongsForReplay())
+        assertFalse(summary(ReplayPeriod.THIS_MONTH, 120_000L, distinctSongs = 1, totalPlays = 50).hasEnoughSongsForReplay())
+        assertFalse(summary(ReplayPeriod.THIS_MONTH, 120_000L, distinctSongs = 9, totalPlays = 90).hasEnoughSongsForReplay())
+        assertTrue(summary(ReplayPeriod.THIS_MONTH, 600_000L, distinctSongs = 10, totalPlays = 10).hasEnoughSongsForReplay())
+        assertTrue(summary(ReplayPeriod.ALL_TIME, 1_800_000L, distinctSongs = 25, totalPlays = 40).hasEnoughSongsForReplay())
+    }
+
+    @Test
+    fun `remaining songs count is clamped cleanly between zero and minimum threshold`() {
+        assertEquals(REPLAY_MIN_SONGS, replayRemainingSongs(-3))
+        assertEquals(REPLAY_MIN_SONGS, replayRemainingSongs(0))
+        assertEquals(6, replayRemainingSongs(4))
+        assertEquals(1, replayRemainingSongs(9))
+        assertEquals(0, replayRemainingSongs(10))
+        assertEquals(0, replayRemainingSongs(42))
     }
 }

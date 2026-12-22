@@ -2579,4 +2579,62 @@
     <string name="radio_sign_in_subtitle">Войдите, чтобы загрузить персональные миксы; прямой эфир доступен ниже.</string>
     <string name="radio_badge_live">LIVE</string>
     <string name="radio_badge_flac">FLAC</string>
+
+    <!-- From: strings_replay_v2.xml -->
+    <string name="replay_v2_period_month">Месяц</string>
+    <string name="replay_v2_period_year">Год</string>
+    <string name="replay_v2_period_all_time">Всё время</string>
+    <string name="replay_v2_period_all_time_compact">Всего</string>
+    <string name="replay_v2_local_badge" formatted="false">100% ЛОКАЛЬНО · ≥25 с</string>
+    <string name="replay_v2_cta_month">История за %1$s</string>
+    <string name="replay_v2_cta_year">История %1$d</string>
+    <string name="replay_v2_cta_all_time">Вся история</string>
+    <string name="replay_v2_highlights_month">Итоги месяца</string>
+    <string name="replay_v2_highlights_year">Итоги года</string>
+    <string name="replay_v2_highlights_all_time">Главные вехи</string>
+    <string name="replay_v2_top_month">Ваш топ-5 за месяц</string>
+    <string name="replay_v2_top_year">Ваш топ-5 за %1$d</string>
+    <string name="replay_v2_top_all_time">Ваш топ-5 за всё время</string>
+    <string name="replay_v2_summary_in_music">%1$s в музыке.</string>
+    <string name="replay_v2_songs_filled_month">заполнили месяц.</string>
+    <string name="replay_v2_songs_filled_year">заполнили год.</string>
+    <string name="replay_v2_songs_filled_all_time">сложили историю.</string>
+    <string name="replay_v2_empty_title_month">Музыкальный месяц начинается сегодня</string>
+    <string name="replay_v2_empty_title_year">Ваш %1$d год в музыке начинается сегодня</string>
+    <string name="replay_v2_empty_title_all_time">Ваша музыкальная история начинается сегодня</string>
+    <string name="replay_v2_empty_body" formatted="false">Aurelis считает прослушивания ≥25 с на 100% локально. Послушайте 10 разных треков за этот период, чтобы открыть Replay.</string>
+    <string name="replay_v2_back_to_home">На главную</string>
+    <string name="replay_v2_moment_peak_week">Пик недели</string>
+    <string name="replay_v2_moment_peak_month">Пик месяца</string>
+    <string name="replay_v2_moment_peak_year">Пик года</string>
+    <string name="replay_v2_moment_peak_hour">Пик час</string>
+    <string name="replay_v2_moment_songs">Треки</string>
+    <string name="replay_v2_moment_artists">Артисты</string>
+    <string name="replay_v2_moment_top_day">Рекорд дня</string>
+    <string name="replay_v2_moment_best_streak">Лучшая серия</string>
+    <string name="replay_v2_moment_record_streak">Рекорд серии</string>
+    <plurals name="replay_v2_songs_progress">
+        <item quantity="one">%1$d / %2$d трек</item>
+        <item quantity="few">%1$d / %2$d трека</item>
+        <item quantity="many">%1$d / %2$d треков</item>
+        <item quantity="other">%1$d / %2$d треков</item>
+    </plurals>
+    <plurals name="replay_v2_songs_remaining">
+        <item quantity="one">Ещё %1$d трек до Replay</item>
+        <item quantity="few">Ещё %1$d трека до Replay</item>
+        <item quantity="many">Ещё %1$d треков до Replay</item>
+        <item quantity="other">Ещё %1$d треков до Replay</item>
+    </plurals>
+    <plurals name="replay_v2_days_count">
+        <item quantity="one">%1$s день</item>
+        <item quantity="few">%1$s дня</item>
+        <item quantity="many">%1$s дней</item>
+        <item quantity="other">%1$s дней</item>
+    </plurals>
+    <plurals name="replay_v2_plays_count">
+        <item quantity="one">%1$s прослушивание</item>
+        <item quantity="few">%1$s прослушивания</item>
+        <item quantity="many">%1$s прослушиваний</item>
+        <item quantity="other">%1$s прослушиваний</item>
+    </plurals>
 </resources>

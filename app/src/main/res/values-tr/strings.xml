@@ -2502,4 +2502,54 @@
     <string name="radio_sign_in_subtitle">Kişisel karışımlarını yüklemek için giriş yap; canlı radyo aşağıda kullanılabilir.</string>
     <string name="radio_badge_live">LIVE</string>
     <string name="radio_badge_flac">FLAC</string>
+
+    <!-- From: strings_replay_v2.xml -->
+    <string name="replay_v2_period_month">Aylık</string>
+    <string name="replay_v2_period_year">Yıllık</string>
+    <string name="replay_v2_period_all_time">Tüm zamanlar</string>
+    <string name="replay_v2_period_all_time_compact">Tümü</string>
+    <string name="replay_v2_local_badge" formatted="false">100% YEREL · ≥25 sn</string>
+    <string name="replay_v2_cta_month">%1$s hikayesini oynat</string>
+    <string name="replay_v2_cta_year">%1$d hikayesini oynat</string>
+    <string name="replay_v2_cta_all_time">Tüm hikayeyi oynat</string>
+    <string name="replay_v2_highlights_month">Ayın öne çıkanları</string>
+    <string name="replay_v2_highlights_year">Yılın öne çıkanları</string>
+    <string name="replay_v2_highlights_all_time">Tüm zaman rekorları</string>
+    <string name="replay_v2_top_month">Ayın En İyi 5\'i</string>
+    <string name="replay_v2_top_year">%1$d En İyi 5</string>
+    <string name="replay_v2_top_all_time">Tüm Zamanların En İyi 5\'i</string>
+    <string name="replay_v2_summary_in_music">Müzikte %1$s.</string>
+    <string name="replay_v2_songs_filled_month">ayını doldurdu.</string>
+    <string name="replay_v2_songs_filled_year">yılını doldurdu.</string>
+    <string name="replay_v2_songs_filled_all_time">hikayeni şekillendirdi.</string>
+    <string name="replay_v2_empty_title_month">Müzik ayın bugün başlıyor</string>
+    <string name="replay_v2_empty_title_year">%1$d müzik yılın bugün başlıyor</string>
+    <string name="replay_v2_empty_title_all_time">Müzik hikayen bugün başlıyor</string>
+    <string name="replay_v2_empty_body" formatted="false">Aurelis ≥25 sn dinlemeleri 100% yerel sayar. Replay\'i açmak için bu dönemde 10 farklı şarkı dinle.</string>
+    <string name="replay_v2_back_to_home">Ana Sayfaya Dön</string>
+    <string name="replay_v2_moment_peak_week">Zirve hafta</string>
+    <string name="replay_v2_moment_peak_month">Zirve ay</string>
+    <string name="replay_v2_moment_peak_year">Zirve yıl</string>
+    <string name="replay_v2_moment_peak_hour">Zirve saat</string>
+    <string name="replay_v2_moment_songs">Şarkılar</string>
+    <string name="replay_v2_moment_artists">Sanatçılar</string>
+    <string name="replay_v2_moment_top_day">Rekor gün</string>
+    <string name="replay_v2_moment_best_streak">En iyi seri</string>
+    <string name="replay_v2_moment_record_streak">Rekor seri</string>
+    <plurals name="replay_v2_songs_progress">
+        <item quantity="one">%1$d / %2$d şarkı</item>
+        <item quantity="other">%1$d / %2$d şarkı</item>
+    </plurals>
+    <plurals name="replay_v2_songs_remaining">
+        <item quantity="one">Replay için %1$d şarkı kaldı</item>
+        <item quantity="other">Replay için %1$d şarkı kaldı</item>
+    </plurals>
+    <plurals name="replay_v2_days_count">
+        <item quantity="one">%1$s gün</item>
+        <item quantity="other">%1$s gün</item>
+    </plurals>
+    <plurals name="replay_v2_plays_count">
+        <item quantity="one">%1$s oynatma</item>
+        <item quantity="other">%1$s oynatma</item>
+    </plurals>
 </resources>

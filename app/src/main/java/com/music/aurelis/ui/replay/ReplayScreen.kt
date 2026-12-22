@@ -17,6 +17,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -32,8 +33,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -47,6 +50,7 @@ import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -64,10 +68,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -85,7 +91,6 @@ import com.music.aurelis.ui.components.CompactHairlineDivider
 import com.music.aurelis.ui.components.PAGE_GUTTER
 import com.music.aurelis.ui.haptics.Haptic
 import com.music.aurelis.ui.haptics.rememberHaptics
-import com.music.aurelis.ui.icons.AurelisIcons
 import com.music.aurelis.ui.player.MeshGradientBackground
 import com.music.aurelis.ui.player.rememberArtworkColors
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -150,6 +155,7 @@ fun ReplayScreen(
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     landingPage: ReplayStoryPage = ReplayStoryPage.INTRO,
+    onBackToHome: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val summary = state.summary
@@ -244,6 +250,7 @@ fun ReplayScreen(
                 ),
         )
 
+        val hasHostTopPadding = contentPadding.calculateTopPadding() > 0.dp
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
@@ -254,6 +261,7 @@ fun ReplayScreen(
                 LiquidGlassHeader(
                     state = state,
                     periodAccent = periodAccent,
+                    hasHostTopPadding = hasHostTopPadding,
                     onPeriodChange = onPeriodChange,
                     onShare = onShare,
                 )
@@ -298,7 +306,12 @@ fun ReplayScreen(
                             CircularProgressIndicator(color = ReplayHubTokens.ACCENT)
                         }
 
-                        activeSummary == null || activeSummary.isEmpty -> EmptyReplay(activeKey.period)
+                        activeSummary == null || !activeSummary.hasEnoughSongsForReplay() -> EmptyReplay(
+                            period = activeKey.period.normalizeForReplay(),
+                            selectedYear = activeKey.year ?: state.selectedYear,
+                            currentSongs = activeSummary?.distinctSongs ?: 0,
+                            onBackToHome = onBackToHome,
+                        )
 
                         else -> {
                             val periodHeader = activeSummary.localizedLabel(context)
@@ -331,6 +344,7 @@ fun ReplayScreen(
                                 )
 
                                 MilestonesSection(
+                                    period = activeKey.period.normalizeForReplay(),
                                     summary = activeSummary,
                                     periodAccent = periodAccent,
                                     onMilestoneClick = onShare,
@@ -407,6 +421,7 @@ private fun Modifier.liquidGlassSurface(
 private fun LiquidGlassHeader(
     state: ReplayState,
     periodAccent: Color,
+    hasHostTopPadding: Boolean,
     onPeriodChange: (ReplayPeriod) -> Unit,
     onShare: () -> Unit,
 ) {
@@ -421,9 +436,10 @@ private fun LiquidGlassHeader(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = PAGE_GUTTER + 4.dp),
+            .then(if (!hasHostTopPadding) Modifier.statusBarsPadding() else Modifier)
+            .padding(horizontal = PAGE_GUTTER + 4.dp)
+            .padding(top = 8.dp),
     ) {
-        Spacer(Modifier.height(42.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -431,7 +447,7 @@ private fun LiquidGlassHeader(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.replay_hub_local_badge).uppercase(),
+                    text = stringResource(R.string.replay_v2_local_badge).uppercase(),
                     style = MaterialTheme.typography.labelSmall.copy(
                         fontSize = ReplayHubTokens.MIN_TEXT_SIZE,
                         fontWeight = FontWeight.W700,
@@ -510,6 +526,8 @@ private val CORE_REPLAY_PERIODS = listOf(
 @Composable
 private fun PeriodPicker(selected: ReplayPeriod, onSelect: (ReplayPeriod) -> Unit) {
     val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val compactTabs = configuration.screenWidthDp < 360 || configuration.fontScale >= 1.35f
     val haptics = rememberHaptics()
     val pickerShape = RoundedCornerShape(ReplayHubTokens.RADIUS_MD)
     Row(
@@ -528,7 +546,7 @@ private fun PeriodPicker(selected: ReplayPeriod, onSelect: (ReplayPeriod) -> Uni
                 label = "periodChip",
             )
             Text(
-                text = period.localizedTab(context),
+                text = period.localizedTab(context, compact = compactTabs),
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontSize = 13.sp,
                     fontWeight = if (active) FontWeight.W700 else FontWeight.W500,
@@ -634,6 +652,8 @@ private fun PeriodHeroCard(
     onOpenStory: () -> Unit,
     onShare: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val storyCta = remember(summary, context) { summary.heroStoryCta(context) }
     val shouldAnimate = shouldAnimateReplayReveal(motionEnabled, alreadySeen)
     val reveal = remember(period, headerLabel) {
         Animatable(if (shouldAnimate) 0f else 1f)
@@ -762,7 +782,7 @@ private fun PeriodHeroCard(
                             overflow = TextOverflow.Ellipsis,
                         )
                         HeroActionButtons(
-                            primaryText = stringResource(R.string.rewind_open_story),
+                            primaryText = storyCta,
                             primaryBg = ReplayHubTokens.ACCENT,
                             primaryBorder = Color.Transparent,
                             primaryTextColor = ReplayHubTokens.TEXT_PRIMARY,
@@ -871,7 +891,7 @@ private fun PeriodHeroCard(
                         }
 
                         HeroActionButtons(
-                            primaryText = stringResource(R.string.rewind_open_story),
+                            primaryText = storyCta,
                             primaryBg = ReplayHubTokens.ACCENT,
                             primaryBorder = Color.Transparent,
                             primaryTextColor = ReplayHubTokens.TEXT_PRIMARY,
@@ -1007,7 +1027,7 @@ private fun PeriodHeroCard(
                         }
 
                         HeroActionButtons(
-                            primaryText = stringResource(R.string.rewind_open_story),
+                            primaryText = storyCta,
                             primaryBg = ReplayHubTokens.ACCENT,
                             primaryBorder = Color.Transparent,
                             primaryTextColor = ReplayHubTokens.TEXT_PRIMARY,
@@ -1137,6 +1157,7 @@ private fun HeroActionButtons(
 
 @Composable
 private fun MilestonesSection(
+    period: ReplayPeriod,
     summary: ReplaySummary,
     @Suppress("UNUSED_PARAMETER") periodAccent: Color,
     @Suppress("UNUSED_PARAMETER") onMilestoneClick: () -> Unit,
@@ -1253,7 +1274,7 @@ private fun MilestonesSection(
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            text = stringResource(R.string.rewind_year_highlights),
+            text = period.highlightsHeading(context),
             style = MaterialTheme.typography.titleLarge.copy(
                 fontSize = 20.sp,
                 fontWeight = FontWeight.W700,
@@ -1725,38 +1746,133 @@ private fun SoundProfileBento(
 }
 
 @Composable
-private fun EmptyReplay(period: ReplayPeriod) {
+private fun EmptyReplay(
+    period: ReplayPeriod,
+    selectedYear: Int,
+    currentSongs: Int,
+    onBackToHome: () -> Unit,
+) {
+    val context = LocalContext.current
+    val haptics = rememberHaptics()
+    val clampedSongs = currentSongs.coerceIn(0, REPLAY_MIN_SONGS)
+    val remaining = replayRemainingSongs(clampedSongs)
+    val progress = clampedSongs / REPLAY_MIN_SONGS.toFloat()
+    val accent = ReplayHubTokens.ACCENT
+
     Column(
-        Modifier
+        modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 36.dp, vertical = 56.dp),
+            .padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 20.dp)
+            .clip(RoundedCornerShape(ReplayHubTokens.RADIUS_XL))
+            .background(ReplayHubTokens.SURFACE)
+            .padding(horizontal = 24.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        Icon(
-            imageVector = AurelisIcons.Clock,
-            contentDescription = null,
-            tint = ReplayHubTokens.TEXT_SECONDARY,
-            modifier = Modifier.size(44.dp),
-        )
-        Spacer(Modifier.height(16.dp))
+        Canvas(modifier = Modifier.size(72.dp)) {
+            val strokePx = 2.dp.toPx()
+            val maxRadius = (size.minDimension - strokePx) / 2f
+            drawCircle(
+                color = accent.copy(alpha = 0.22f),
+                radius = maxRadius,
+                style = Stroke(width = strokePx),
+            )
+            drawCircle(
+                color = accent.copy(alpha = 0.48f),
+                radius = maxRadius * 0.68f,
+                style = Stroke(width = strokePx),
+            )
+            drawCircle(
+                color = accent.copy(alpha = 0.85f),
+                radius = maxRadius * 0.36f,
+                style = Stroke(width = strokePx),
+            )
+        }
+
         Text(
-            text = stringResource(R.string.not_enough_listening),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.W700,
+            text = period.emptyTitle(context, selectedYear),
+            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.W700),
             color = ReplayHubTokens.TEXT_PRIMARY,
             textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(8.dp))
+
         Text(
-            text = when (period) {
-                ReplayPeriod.THIS_WEEK -> stringResource(R.string.not_enough_this_week)
-                ReplayPeriod.THIS_MONTH -> stringResource(R.string.not_enough_this_month)
-                else -> stringResource(R.string.replay_empty_description)
-            },
+            text = stringResource(R.string.replay_v2_empty_body),
             style = MaterialTheme.typography.bodyMedium,
             color = ReplayHubTokens.TEXT_SECONDARY,
             textAlign = TextAlign.Center,
         )
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(ReplayHubTokens.RADIUS_LG))
+                .background(ReplayHubTokens.SURFACE_2)
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text(
+                text = pluralStringResource(
+                    R.plurals.replay_v2_songs_progress,
+                    REPLAY_MIN_SONGS,
+                    clampedSongs,
+                    REPLAY_MIN_SONGS,
+                ),
+                style = MaterialTheme.typography.titleMedium.copy(
+                    fontWeight = FontWeight.W700,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = ReplayHubTokens.TEXT_PRIMARY,
+                textAlign = TextAlign.Center,
+            )
+            LinearProgressIndicator(
+                progress = { progress },
+                color = accent,
+                trackColor = ReplayHubTokens.SEPARATOR,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .clip(CircleShape),
+            )
+            if (remaining > 0) {
+                Text(
+                    text = pluralStringResource(
+                        R.plurals.replay_v2_songs_remaining,
+                        remaining,
+                        remaining,
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ReplayHubTokens.TEXT_SECONDARY,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
+
+        Spacer(Modifier.height(2.dp))
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clip(CircleShape)
+                .background(accent)
+                .clickable {
+                    haptics.play(Haptic.Select)
+                    onBackToHome()
+                }
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = stringResource(R.string.replay_v2_back_to_home),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.W700),
+                color = ReplayHubTokens.TEXT_PRIMARY,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 

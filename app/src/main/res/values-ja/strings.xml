@@ -2522,4 +2522,50 @@
     <string name="radio_sign_in_subtitle">ログインするとパーソナライズされたミックスを読み込めます。ライブラジオは下で利用できます。</string>
     <string name="radio_badge_live">LIVE</string>
     <string name="radio_badge_flac">FLAC</string>
+
+    <!-- From: strings_replay_v2.xml -->
+    <string name="replay_v2_period_month">月間</string>
+    <string name="replay_v2_period_year">年間</string>
+    <string name="replay_v2_period_all_time">全期間</string>
+    <string name="replay_v2_period_all_time_compact">全期間</string>
+    <string name="replay_v2_local_badge" formatted="false">100% ローカル · ≥25秒</string>
+    <string name="replay_v2_cta_month">%1$sのストーリーを見る</string>
+    <string name="replay_v2_cta_year">%1$d年のストーリーを見る</string>
+    <string name="replay_v2_cta_all_time">全期間のストーリーを見る</string>
+    <string name="replay_v2_highlights_month">今月のハイライト</string>
+    <string name="replay_v2_highlights_year">今年のハイライト</string>
+    <string name="replay_v2_highlights_all_time">全期間の記録</string>
+    <string name="replay_v2_top_month">今月のトップ5</string>
+    <string name="replay_v2_top_year">%1$d年のトップ5</string>
+    <string name="replay_v2_top_all_time">全期間のトップ5</string>
+    <string name="replay_v2_summary_in_music">%1$sの音楽。</string>
+    <string name="replay_v2_songs_filled_month">が今月を彩りました。</string>
+    <string name="replay_v2_songs_filled_year">が一年を彩りました。</string>
+    <string name="replay_v2_songs_filled_all_time">があなたの音楽史を作りました。</string>
+    <string name="replay_v2_empty_title_month">今月の音楽ストーリーは今日から</string>
+    <string name="replay_v2_empty_title_year">%1$d年の音楽ストーリーは今日から</string>
+    <string name="replay_v2_empty_title_all_time">あなたの音楽史は今日から始まります</string>
+    <string name="replay_v2_empty_body" formatted="false">Aurelis は 25 秒以上の再生を 100% ローカルで集計します。Replay を開くにはこの期間で異なる 10 曲を再生してください。</string>
+    <string name="replay_v2_back_to_home">ホームに戻る</string>
+    <string name="replay_v2_moment_peak_week">ピーク週</string>
+    <string name="replay_v2_moment_peak_month">ピーク月</string>
+    <string name="replay_v2_moment_peak_year">ピーク年</string>
+    <string name="replay_v2_moment_peak_hour">ピーク時間</string>
+    <string name="replay_v2_moment_songs">曲数</string>
+    <string name="replay_v2_moment_artists">アーティスト</string>
+    <string name="replay_v2_moment_top_day">最多再生日</string>
+    <string name="replay_v2_moment_best_streak">最長連続</string>
+    <string name="replay_v2_moment_record_streak">過去最長連続</string>
+    <plurals name="replay_v2_songs_progress">
+        <item quantity="other">%1$d / %2$d 曲</item>
+    </plurals>
+    <plurals name="replay_v2_songs_remaining">
+        <item quantity="other">あと%1$d曲でReplayが開放されます</item>
+    </plurals>
+    <plurals name="replay_v2_days_count">
+        <item quantity="other">%1$s日間</item>
+    </plurals>
+    <plurals name="replay_v2_plays_count">
+        <item quantity="other">%1$s回再生</item>
+    </plurals>
 </resources>

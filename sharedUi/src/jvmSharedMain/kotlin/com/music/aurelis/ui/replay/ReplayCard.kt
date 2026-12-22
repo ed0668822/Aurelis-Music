@@ -111,6 +111,9 @@ fun ReplayCreditCard(
     memberSince: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    experienceHeader: String? = null,
+    memberSinceLabel: String? = null,
+    defaultHolderLabel: String? = null,
 ) {
     val palette = rememberArtworkColors(artworkUrl)
     val haptics = rememberHaptics()
@@ -178,7 +181,8 @@ fun ReplayCreditCard(
             // a card and an advert.
             Row(verticalAlignment = Alignment.Top) {
                 Text(
-                    text = stringResource(Res.string.your_listening_experience).uppercase(Locale.getDefault()),
+                    text = (experienceHeader ?: stringResource(Res.string.your_listening_experience))
+                        .uppercase(Locale.getDefault()),
                     style = MaterialTheme.typography.labelSmall,
                     fontWeight = FontWeight.W700,
                     letterSpacing = 1.4.sp,
@@ -224,7 +228,7 @@ fun ReplayCreditCard(
             Row(verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
                     Embossed(
-                        text = holder.ifBlank { stringResource(Res.string.default_replay_holder) }
+                        text = holder.ifBlank { defaultHolderLabel ?: stringResource(Res.string.default_replay_holder) }
                             .uppercase(Locale.getDefault()),
                         size = 13.sp,
                     )
@@ -242,7 +246,8 @@ fun ReplayCreditCard(
                     Spacer(Modifier.width(10.dp))
                     Column(horizontalAlignment = Alignment.End) {
                         Text(
-                            text = stringResource(Res.string.member_since).uppercase(Locale.getDefault()),
+                            text = (memberSinceLabel ?: stringResource(Res.string.member_since))
+                                .uppercase(Locale.getDefault()),
                             style = MaterialTheme.typography.labelSmall,
                             fontSize = 7.sp,
                             lineHeight = 8.sp,

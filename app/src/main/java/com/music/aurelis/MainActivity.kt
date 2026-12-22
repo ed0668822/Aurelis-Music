@@ -423,6 +423,7 @@ import com.music.aurelis.ui.replay.cards
 import com.music.aurelis.ui.replay.ReplayShareSheet
 import com.music.aurelis.ui.replay.ReplayStories
 import com.music.aurelis.ui.replay.ReplayStoryPage
+import com.music.aurelis.ui.replay.hasEnoughSongsForReplay
 import com.music.aurelis.ui.replay.rememberReplayState
 import com.music.aurelis.ui.theme.AurelisTheme
 import com.music.aurelis.ui.theme.LocalAurelisGlassTokens
@@ -3560,6 +3561,10 @@ private fun AurelisApp(
                                 contentPadding = listPadding,
                                 listState = replayListState,
                                 landingPage = replayLandingPage,
+                                onBackToHome = {
+                                    navigator.clear()
+                                    selectedTab = TAB_HOME
+                                },
                             )
                         } else if (pageRoute == AppRoute.Spotify) {
                             SpotifyLibraryScreen(
@@ -5510,7 +5515,7 @@ private fun AurelisApp(
         // row, and a story laid out inside it would run alongside the player
         // instead of over it.
         replayStory?.let { start ->
-            replay.summary?.takeUnless { it.isEmpty }?.let { summary ->
+            replay.summary?.takeIf { it.hasEnoughSongsForReplay() }?.let { summary ->
                 ReplayStories(
                     summary = summary,
                     start = start,
@@ -5527,7 +5532,7 @@ private fun AurelisApp(
 
         // ---- Share the Replay ----
         if (showReplayShare) {
-            replay.summary?.takeUnless { it.isEmpty }?.let { summary ->
+            replay.summary?.takeIf { it.hasEnoughSongsForReplay() }?.let { summary ->
                 ModalBottomSheet(
                     onDismissRequest = { showReplayShare = false },
                     // Straight to full height. The sheet is a picture and two

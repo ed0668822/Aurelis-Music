@@ -2521,4 +2521,50 @@
     <string name="radio_sign_in_subtitle">Masuk untuk memuat mix pribadimu sementara radio langsung tetap tersedia di bawah.</string>
     <string name="radio_badge_live">LIVE</string>
     <string name="radio_badge_flac">FLAC</string>
+
+    <!-- From: strings_replay_v2.xml -->
+    <string name="replay_v2_period_month">Bulanan</string>
+    <string name="replay_v2_period_year">Tahunan</string>
+    <string name="replay_v2_period_all_time">Sepanjang waktu</string>
+    <string name="replay_v2_period_all_time_compact">Semua</string>
+    <string name="replay_v2_local_badge" formatted="false">100% LOKAL · ≥25d</string>
+    <string name="replay_v2_cta_month">Putar cerita %1$s</string>
+    <string name="replay_v2_cta_year">Putar cerita %1$d</string>
+    <string name="replay_v2_cta_all_time">Putar cerita total</string>
+    <string name="replay_v2_highlights_month">Sorotan bulan ini</string>
+    <string name="replay_v2_highlights_year">Sorotan tahun ini</string>
+    <string name="replay_v2_highlights_all_time">Sorotan sepanjang waktu</string>
+    <string name="replay_v2_top_month">Top 5 bulan ini</string>
+    <string name="replay_v2_top_year">Top 5 %1$d Anda</string>
+    <string name="replay_v2_top_all_time">Top 5 sepanjang waktu</string>
+    <string name="replay_v2_summary_in_music">%1$s dalam musik.</string>
+    <string name="replay_v2_songs_filled_month">mengisi bulan Anda.</string>
+    <string name="replay_v2_songs_filled_year">mengisi tahun Anda.</string>
+    <string name="replay_v2_songs_filled_all_time">membentuk kisah Anda.</string>
+    <string name="replay_v2_empty_title_month">Bulan musik Anda dimulai hari ini</string>
+    <string name="replay_v2_empty_title_year">Tahun musik %1$d dimulai hari ini</string>
+    <string name="replay_v2_empty_title_all_time">Kisah musik Anda dimulai hari ini</string>
+    <string name="replay_v2_empty_body" formatted="false">Aurelis menghitung pemutaran ≥25 detik 100% lokal. Putar 10 lagu berbeda pada periode ini untuk membuka Replay.</string>
+    <string name="replay_v2_back_to_home">Kembali ke Beranda</string>
+    <string name="replay_v2_moment_peak_week">Minggu puncak</string>
+    <string name="replay_v2_moment_peak_month">Bulan puncak</string>
+    <string name="replay_v2_moment_peak_year">Tahun puncak</string>
+    <string name="replay_v2_moment_peak_hour">Jam puncak</string>
+    <string name="replay_v2_moment_songs">Lagu</string>
+    <string name="replay_v2_moment_artists">Artis</string>
+    <string name="replay_v2_moment_top_day">Hari puncak</string>
+    <string name="replay_v2_moment_best_streak">Rekor terbaik</string>
+    <string name="replay_v2_moment_record_streak">Rekor beruntun</string>
+    <plurals name="replay_v2_songs_progress">
+        <item quantity="other">%1$d / %2$d lagu</item>
+    </plurals>
+    <plurals name="replay_v2_songs_remaining">
+        <item quantity="other">%1$d lagu lagi untuk membuka Replay</item>
+    </plurals>
+    <plurals name="replay_v2_days_count">
+        <item quantity="other">%1$s hari</item>
+    </plurals>
+    <plurals name="replay_v2_plays_count">
+        <item quantity="other">%1$s putaran</item>
+    </plurals>
 </resources>

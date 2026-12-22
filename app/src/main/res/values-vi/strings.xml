@@ -2461,4 +2461,50 @@
     <string name="radio_sign_in_subtitle">Đăng nhập để tải bản phối cá nhân; radio trực tiếp vẫn khả dụng bên dưới.</string>
     <string name="radio_badge_live">LIVE</string>
     <string name="radio_badge_flac">FLAC</string>
+
+    <!-- From: strings_replay_v2.xml -->
+    <string name="replay_v2_period_month">Tháng</string>
+    <string name="replay_v2_period_year">Năm</string>
+    <string name="replay_v2_period_all_time">Mọi lúc</string>
+    <string name="replay_v2_period_all_time_compact">Tất cả</string>
+    <string name="replay_v2_local_badge" formatted="false">100% CỤC BỘ · ≥25g</string>
+    <string name="replay_v2_cta_month">Xem câu chuyện %1$s</string>
+    <string name="replay_v2_cta_year">Xem câu chuyện %1$d</string>
+    <string name="replay_v2_cta_all_time">Xem toàn bộ câu chuyện</string>
+    <string name="replay_v2_highlights_month">Điểm nhấn tháng</string>
+    <string name="replay_v2_highlights_year">Điểm nhấn năm</string>
+    <string name="replay_v2_highlights_all_time">Dấu mốc mọi lúc</string>
+    <string name="replay_v2_top_month">Top 5 tháng của bạn</string>
+    <string name="replay_v2_top_year">Top 5 năm %1$d</string>
+    <string name="replay_v2_top_all_time">Top 5 mọi lúc</string>
+    <string name="replay_v2_summary_in_music">%1$s trong âm nhạc.</string>
+    <string name="replay_v2_songs_filled_month">đã lấp đầy tháng của bạn.</string>
+    <string name="replay_v2_songs_filled_year">đã lấp đầy năm của bạn.</string>
+    <string name="replay_v2_songs_filled_all_time">đã tạo nên hành trình của bạn.</string>
+    <string name="replay_v2_empty_title_month">Tháng âm nhạc bắt đầu hôm nay</string>
+    <string name="replay_v2_empty_title_year">Năm âm nhạc %1$d bắt đầu hôm nay</string>
+    <string name="replay_v2_empty_title_all_time">Hành trình âm nhạc bắt đầu hôm nay</string>
+    <string name="replay_v2_empty_body" formatted="false">Aurelis đếm lượt nghe ≥25 giây 100% cục bộ. Nghe 10 bài hát khác nhau trong kỳ này để mở khóa Replay.</string>
+    <string name="replay_v2_back_to_home">Về Trang chủ</string>
+    <string name="replay_v2_moment_peak_week">Tuần cao điểm</string>
+    <string name="replay_v2_moment_peak_month">Tháng cao điểm</string>
+    <string name="replay_v2_moment_peak_year">Năm cao điểm</string>
+    <string name="replay_v2_moment_peak_hour">Giờ cao điểm</string>
+    <string name="replay_v2_moment_songs">Bài hát</string>
+    <string name="replay_v2_moment_artists">Nghệ sĩ</string>
+    <string name="replay_v2_moment_top_day">Ngày kỷ lục</string>
+    <string name="replay_v2_moment_best_streak">Chuỗi dài nhất</string>
+    <string name="replay_v2_moment_record_streak">Chuỗi kỷ lục</string>
+    <plurals name="replay_v2_songs_progress">
+        <item quantity="other">%1$d / %2$d bài hát</item>
+    </plurals>
+    <plurals name="replay_v2_songs_remaining">
+        <item quantity="other">Còn %1$d bài để mở Replay</item>
+    </plurals>
+    <plurals name="replay_v2_days_count">
+        <item quantity="other">%1$s ngày</item>
+    </plurals>
+    <plurals name="replay_v2_plays_count">
+        <item quantity="other">%1$s lượt nghe</item>
+    </plurals>
 </resources>

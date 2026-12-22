@@ -379,6 +379,9 @@ jobs:
       - name: Validate Studio translations
         run: python3 tools/verify_studio_locales.py
 
+      - name: Validate Replay translations
+        run: python3 tools/verify_replay_locales.py
+
       - name: Upload stability reports
         if: always()
         uses: actions/upload-artifact@v6

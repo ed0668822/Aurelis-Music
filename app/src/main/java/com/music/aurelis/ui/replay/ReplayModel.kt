@@ -17,6 +17,7 @@ import com.music.aurelis.data.stats.ReplayPeriod
 import com.music.aurelis.data.stats.ReplaySummary
 import com.music.aurelis.R
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
@@ -25,6 +26,20 @@ import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+
+internal const val REPLAY_MIN_SONGS: Int = 10
+
+@OptIn(ExperimentalCoroutinesApi::class)
+private val ReplayStatsDispatcher = Dispatchers.Default.limitedParallelism(2)
+
+internal fun ReplayPeriod.normalizeForReplay(): ReplayPeriod =
+    if (this == ReplayPeriod.THIS_WEEK) ReplayPeriod.THIS_MONTH else this
+
+internal fun ReplaySummary?.hasEnoughSongsForReplay(): Boolean =
+    this != null && distinctSongs >= REPLAY_MIN_SONGS
+
+internal fun replayRemainingSongs(distinctSongs: Int): Int =
+    (REPLAY_MIN_SONGS - distinctSongs.coerceAtLeast(0)).coerceAtLeast(0)
 
 internal data class ReplaySummaryKey(
     val period: ReplayPeriod,
@@ -36,11 +51,14 @@ internal fun summaryKeyFor(
     period: ReplayPeriod,
     selectedMonth: YearMonth,
     selectedYear: Int,
-): ReplaySummaryKey = ReplaySummaryKey(
-    period = period,
-    month = if (period == ReplayPeriod.THIS_MONTH) selectedMonth else null,
-    year = if (period == ReplayPeriod.THIS_YEAR) selectedYear else null,
-)
+): ReplaySummaryKey {
+    val effectivePeriod = period.normalizeForReplay()
+    return ReplaySummaryKey(
+        period = effectivePeriod,
+        month = if (effectivePeriod == ReplayPeriod.THIS_MONTH) selectedMonth else null,
+        year = if (effectivePeriod == ReplayPeriod.THIS_YEAR) selectedYear else null,
+    )
+}
 
 internal fun matchingSummaryForKey(
     cache: Map<ReplaySummaryKey, ReplaySummary>,
@@ -67,7 +85,13 @@ class ReplayState(
 
 @Composable
 fun rememberReplayState(active: Boolean): Pair<ReplayState, (ReplayPeriod) -> Unit> {
-    var period by rememberSaveable { mutableStateOf(ReplayPeriod.THIS_YEAR) }
+    var rawPeriod by rememberSaveable { mutableStateOf(ReplayPeriod.THIS_YEAR) }
+    val period = rawPeriod.normalizeForReplay()
+    LaunchedEffect(rawPeriod) {
+        if (rawPeriod == ReplayPeriod.THIS_WEEK) {
+            rawPeriod = ReplayPeriod.THIS_MONTH
+        }
+    }
     var selectedMonthKey by rememberSaveable { mutableStateOf(YearMonth.now().toString()) }
     var selectedYear by rememberSaveable { mutableStateOf(LocalDate.now().year) }
     val selectedMonth = remember(selectedMonthKey) {
@@ -83,7 +107,7 @@ fun rememberReplayState(active: Boolean): Pair<ReplayState, (ReplayPeriod) -> Un
 
     LaunchedEffect(active) {
         if (!active) return@LaunchedEffect
-        val storedMonths = withContext(Dispatchers.IO) { ListeningStats.months() }
+        val storedMonths = withContext(ReplayStatsDispatcher) { ListeningStats.months() }
         val nowMonth = YearMonth.now()
         val nowYear = LocalDate.now().year
         availableMonths = (storedMonths + nowMonth).distinct().sortedDescending()
@@ -95,20 +119,24 @@ fun rememberReplayState(active: Boolean): Pair<ReplayState, (ReplayPeriod) -> Un
     LaunchedEffect(currentKey, active) {
         if (!active) return@LaunchedEffect
         loading = matchingSummaryForKey(summariesByKey, currentKey) == null
-        summariesByKey[currentKey] = ListeningStats.summary(
-            period = currentKey.period,
-            month = currentKey.month,
-            year = currentKey.year,
-        )
-        loading = false
-
-        ArtistFacts.revision.drop(1).collectLatest {
-            delay(SETTLE_MILLIS)
-            summariesByKey[currentKey] = ListeningStats.summary(
+        summariesByKey[currentKey] = withContext(ReplayStatsDispatcher) {
+            ListeningStats.summary(
                 period = currentKey.period,
                 month = currentKey.month,
                 year = currentKey.year,
             )
+        }
+        loading = false
+
+        ArtistFacts.revision.drop(1).collectLatest {
+            delay(SETTLE_MILLIS)
+            summariesByKey[currentKey] = withContext(ReplayStatsDispatcher) {
+                ListeningStats.summary(
+                    period = currentKey.period,
+                    month = currentKey.month,
+                    year = currentKey.year,
+                )
+            }
         }
     }
     return ReplayState(
@@ -122,7 +150,7 @@ fun rememberReplayState(active: Boolean): Pair<ReplayState, (ReplayPeriod) -> Un
         availableYears = availableYears,
         onSelectMonth = { next -> selectedMonthKey = next.toString() },
         onSelectYear = { next -> selectedYear = next },
-    ) to { next: ReplayPeriod -> period = next }
+    ) to { next: ReplayPeriod -> rawPeriod = next.normalizeForReplay() }
 }
 
 private const val SETTLE_MILLIS = 1_200L
@@ -158,15 +186,22 @@ fun ReplaySummary.storyHeadline(
             context.getString(R.string.replay_minutes_end) to false,
         )
     }
-    ReplayStoryPage.SONGS -> runs(
-        context.getString(R.string.replay_songs_start) to false,
-        " " to false,
-        context.replayCount(totalPlays, R.plurals.replay_song_count) to true,
-        " " to false,
-        (if (period == ReplayPeriod.THIS_WEEK) context.getString(R.string.replay_songs_end_week) else context.getString(R.string.replay_songs_end)) to false,
-    )
+    ReplayStoryPage.SONGS -> {
+        val endingRes = when (period.normalizeForReplay()) {
+            ReplayPeriod.THIS_MONTH -> R.string.replay_v2_songs_filled_month
+            ReplayPeriod.THIS_YEAR -> R.string.replay_v2_songs_filled_year
+            else -> R.string.replay_v2_songs_filled_all_time
+        }
+        runs(
+            context.getString(R.string.replay_songs_start) to false,
+            " " to false,
+            context.replayCount(totalPlays, R.plurals.replay_song_count) to true,
+            " " to false,
+            context.getString(endingRes) to false,
+        )
+    }
     ReplayStoryPage.ARTISTS -> runs(
-        (if (period == ReplayPeriod.THIS_WEEK) context.getString(R.string.replay_artist_start_week) else context.getString(R.string.replay_artist_start)) to false,
+        context.getString(R.string.replay_artist_start) to false,
         " " to false,
         context.getString(R.string.replay_artist_focus) to true,
         " " to false,
@@ -198,35 +233,42 @@ fun ReplaySummary.storyHeadline(
     )
     ReplayStoryPage.ANNUAL_MONTHS_FIRST, ReplayStoryPage.ANNUAL_MONTHS_SECOND ->
         runs(context.getString(R.string.rewind_monthly_activity) to true)
-    ReplayStoryPage.ANNUAL_MOMENTS -> runs(context.getString(R.string.rewind_year_highlights) to true)
+    ReplayStoryPage.ANNUAL_MOMENTS -> runs(period.highlightsHeading(context) to true)
     ReplayStoryPage.AI_PERSONALITY -> runs(context.getString(R.string.replay_ai_archetype_kicker) to true)
     ReplayStoryPage.DISCOVERIES -> runs(context.getString(R.string.replay_discoveries_kicker) to true)
-    ReplayStoryPage.SUMMARY -> runs(
-        context.getString(R.string.replay_summary_start) to false,
-        " " to false,
-        if (period == ReplayPeriod.THIS_WEEK) context.getString(R.string.replay_summary_end_week) to true else label to true,
-        if (period == ReplayPeriod.THIS_WEEK) " in music." to false else " in music." to false,
-    )
+    ReplayStoryPage.SUMMARY -> {
+        val periodLabel = localizedLabel(context)
+        val formatted = context.getString(R.string.replay_v2_summary_in_music, periodLabel)
+        val labelIdx = formatted.indexOf(periodLabel)
+        if (labelIdx >= 0) {
+            runs(
+                formatted.substring(0, labelIdx) to false,
+                periodLabel to true,
+                formatted.substring(labelIdx + periodLabel.length) to false,
+            ).filter { it.text.isNotEmpty() }
+        } else {
+            runs(formatted to true)
+        }
+    }
 }
 
-fun ReplayPeriod.localizedChip(context: Context): String = when (this) {
-    ReplayPeriod.THIS_WEEK -> context.getString(R.string.replay_this_week)
+fun ReplayPeriod.localizedChip(context: Context): String = when (normalizeForReplay()) {
     ReplayPeriod.THIS_MONTH -> context.getString(R.string.this_month)
     ReplayPeriod.THIS_YEAR -> context.getString(R.string.this_year)
-    ReplayPeriod.ALL_TIME -> context.getString(R.string.all_time)
+    else -> context.getString(R.string.replay_v2_period_all_time)
 }
 
-fun ReplayPeriod.localizedTab(context: Context): String = when (this) {
-    ReplayPeriod.THIS_WEEK -> context.getString(R.string.replay_period_weekly)
-    ReplayPeriod.THIS_MONTH -> context.getString(R.string.replay_period_monthly)
-    ReplayPeriod.THIS_YEAR -> context.getString(R.string.replay_period_yearly)
-    ReplayPeriod.ALL_TIME -> context.getString(R.string.replay_period_lifetime)
+fun ReplayPeriod.localizedTab(context: Context, compact: Boolean = false): String = when (normalizeForReplay()) {
+    ReplayPeriod.THIS_MONTH -> context.getString(R.string.replay_v2_period_month)
+    ReplayPeriod.THIS_YEAR -> context.getString(R.string.replay_v2_period_year)
+    else -> context.getString(
+        if (compact) R.string.replay_v2_period_all_time_compact else R.string.replay_v2_period_all_time,
+    )
 }
 
 fun ReplaySummary.localizedLabel(context: Context): String {
     val locale = context.resources.configuration.locales[0]
-    return when (period) {
-        ReplayPeriod.THIS_WEEK -> context.getString(R.string.replay_this_week)
+    return when (period.normalizeForReplay()) {
         ReplayPeriod.THIS_MONTH -> {
             val ym = targetMonth ?: YearMonth.now()
             DateTimeFormatter.ofPattern("MMMM yyyy", locale)
@@ -234,21 +276,48 @@ fun ReplaySummary.localizedLabel(context: Context): String {
                 .replaceFirstChar { it.titlecase(locale) }
         }
         ReplayPeriod.THIS_YEAR -> (targetYear ?: LocalDate.now().year).toString()
-        ReplayPeriod.ALL_TIME -> context.getString(R.string.all_time)
+        else -> context.getString(R.string.replay_v2_period_all_time)
     }
 }
 
 fun ReplaySummary.shortPeriodTag(context: Context): String {
     val locale = context.resources.configuration.locales[0]
-    return when (period) {
+    return when (period.normalizeForReplay()) {
         ReplayPeriod.THIS_YEAR -> (targetYear ?: LocalDate.now().year).toString()
         ReplayPeriod.THIS_MONTH -> {
             val ym = targetMonth ?: YearMonth.now()
             DateTimeFormatter.ofPattern("MMM yyyy", locale).format(ym).uppercase(locale)
         }
-        ReplayPeriod.THIS_WEEK -> context.getString(R.string.replay_period_weekly).uppercase(locale)
-        ReplayPeriod.ALL_TIME -> context.getString(R.string.replay_period_lifetime).uppercase(locale)
+        else -> context.getString(R.string.replay_v2_period_all_time).uppercase(locale)
     }
+}
+
+internal fun ReplaySummary.heroStoryCta(context: Context): String {
+    val locale = context.resources.configuration.locales[0]
+    return when (period.normalizeForReplay()) {
+        ReplayPeriod.THIS_MONTH -> {
+            val ym = targetMonth ?: YearMonth.now()
+            val monthName = DateTimeFormatter.ofPattern("MMMM", locale).format(ym)
+            context.getString(R.string.replay_v2_cta_month, monthName)
+        }
+        ReplayPeriod.THIS_YEAR -> context.getString(
+            R.string.replay_v2_cta_year,
+            targetYear ?: LocalDate.now().year,
+        )
+        else -> context.getString(R.string.replay_v2_cta_all_time)
+    }
+}
+
+internal fun ReplayPeriod.highlightsHeading(context: Context): String = when (normalizeForReplay()) {
+    ReplayPeriod.THIS_MONTH -> context.getString(R.string.replay_v2_highlights_month)
+    ReplayPeriod.THIS_YEAR -> context.getString(R.string.replay_v2_highlights_year)
+    else -> context.getString(R.string.replay_v2_highlights_all_time)
+}
+
+internal fun ReplayPeriod.emptyTitle(context: Context, year: Int): String = when (normalizeForReplay()) {
+    ReplayPeriod.THIS_MONTH -> context.getString(R.string.replay_v2_empty_title_month)
+    ReplayPeriod.THIS_YEAR -> context.getString(R.string.replay_v2_empty_title_year, year)
+    else -> context.getString(R.string.replay_v2_empty_title_all_time)
 }
 
 fun ReplaySummary.storyArtwork(page: ReplayStoryPage): String? {
@@ -608,18 +677,32 @@ internal fun ReplaySummary.replayPages(): List<ReplayStoryPage> = ReplayStoryPag
 }
 
 internal fun ReplaySummary.replayMoments(context: Context): List<Pair<String, String>> = buildList {
+    val effectivePeriod = period.normalizeForReplay()
+    val locale = context.resources.configuration.locales[0]
     annual?.months?.maxByOrNull { it.milliseconds }?.let {
-        add(context.getString(R.string.replay2_top_month) to
-            it.month.format(DateTimeFormatter.ofPattern("LLLL", context.resources.configuration.locales[0])))
+        add(
+            context.getString(R.string.replay_v2_moment_peak_month) to
+                it.month.format(DateTimeFormatter.ofPattern("LLLL", locale)),
+        )
     }
-    peakHour?.let { add(context.getString(R.string.when_you_listen_the_most) to formatHour(context, it)) }
-    add(context.getString(R.string.replay2_distinct_songs) to grouped(distinctSongs.toLong()))
-    add(context.getString(R.string.replay2_distinct_artists) to grouped(distinctArtists.toLong()))
-    addAll(annualStoryRows(context, ReplayStoryPage.ANNUAL_MOMENTS).filter { (label, _) ->
-        label == context.getString(R.string.rewind_repeat) || label == context.getString(R.string.rewind_streak)
-    })
-    if (size < 6) busiestDay?.let {
-        add(context.getString(R.string.your_biggest_day, formatListening(context, busiestDayMs)) to formatDay(context, it))
+    peakHour?.let {
+        add(context.getString(R.string.replay_v2_moment_peak_hour) to formatHour(context, it))
+    }
+    add(context.getString(R.string.replay_v2_moment_songs) to grouped(distinctSongs.toLong()))
+    add(context.getString(R.string.replay_v2_moment_artists) to grouped(distinctArtists.toLong()))
+    busiestDay?.takeIf { it.isNotBlank() }?.let {
+        add(context.getString(R.string.replay_v2_moment_top_day) to formatDay(context, it))
+    }
+    annual?.takeIf { it.longestStreak > 1 }?.let { details ->
+        val streakLabel = if (effectivePeriod == ReplayPeriod.ALL_TIME) {
+            R.string.replay_v2_moment_record_streak
+        } else {
+            R.string.replay_v2_moment_best_streak
+        }
+        add(
+            context.getString(streakLabel) to
+                context.replayCount(details.longestStreak, R.plurals.replay_v2_days_count),
+        )
     }
 }.take(6)
 

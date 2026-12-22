@@ -2573,4 +2573,58 @@
     <string name="radio_sign_in_subtitle">התחבר כדי לטעון את המיקסים האישיים שלך; רדיו חי נשאר זמין למטה.</string>
     <string name="radio_badge_live">LIVE</string>
     <string name="radio_badge_flac">FLAC</string>
+
+    <!-- From: strings_replay_v2.xml -->
+    <string name="replay_v2_period_month">חודשי</string>
+    <string name="replay_v2_period_year">שנתי</string>
+    <string name="replay_v2_period_all_time">כל הזמנים</string>
+    <string name="replay_v2_period_all_time_compact">הכול</string>
+    <string name="replay_v2_local_badge" formatted="false">100% מקומי · ≥25 ש׳</string>
+    <string name="replay_v2_cta_month">צפה בסיפור %1$s</string>
+    <string name="replay_v2_cta_year">צפה בסיפור %1$d</string>
+    <string name="replay_v2_cta_all_time">צפה בסיפור המלא</string>
+    <string name="replay_v2_highlights_month">רגעי שיא חודשיים</string>
+    <string name="replay_v2_highlights_year">רגעי שיא שנתיים</string>
+    <string name="replay_v2_highlights_all_time">ציוני דרך</string>
+    <string name="replay_v2_top_month">5 הגדולים שלך החודש</string>
+    <string name="replay_v2_top_year">5 הגדולים שלך ב-%1$d</string>
+    <string name="replay_v2_top_all_time">5 הגדולים בכל הזמנים</string>
+    <string name="replay_v2_summary_in_music">%1$s במוזיקה.</string>
+    <string name="replay_v2_songs_filled_month">מילאו את החודש שלך.</string>
+    <string name="replay_v2_songs_filled_year">מילאו את השנה שלך.</string>
+    <string name="replay_v2_songs_filled_all_time">עיצבו את ההיסטוריה שלך.</string>
+    <string name="replay_v2_empty_title_month">החודש המוזיקלי שלך מתחיל היום</string>
+    <string name="replay_v2_empty_title_year">שנת %1$d המוזיקלית שלך מתחילה היום</string>
+    <string name="replay_v2_empty_title_all_time">הסיפור המוזיקלי שלך מתחיל היום</string>
+    <string name="replay_v2_empty_body" formatted="false">Aurelis סופרת השמעות של ≥25 שניות ב-100% מקומי. האזן ל-10 שירים שונים בתקופה זו כדי לפתוח את Replay.</string>
+    <string name="replay_v2_back_to_home">חזרה לבית</string>
+    <string name="replay_v2_moment_peak_week">שבוע שיא</string>
+    <string name="replay_v2_moment_peak_month">חודש שיא</string>
+    <string name="replay_v2_moment_peak_year">שנת שיא</string>
+    <string name="replay_v2_moment_peak_hour">שעת שיא</string>
+    <string name="replay_v2_moment_songs">שירים</string>
+    <string name="replay_v2_moment_artists">אמנים</string>
+    <string name="replay_v2_moment_top_day">יום שיא</string>
+    <string name="replay_v2_moment_best_streak">הרצף הטוב</string>
+    <string name="replay_v2_moment_record_streak">רצף שיא</string>
+    <plurals name="replay_v2_songs_progress">
+        <item quantity="one">%1$d / %2$d שיר</item>
+        <item quantity="two">%1$d / %2$d שירים</item>
+        <item quantity="other">%1$d / %2$d שירים</item>
+    </plurals>
+    <plurals name="replay_v2_songs_remaining">
+        <item quantity="one">עוד שיר %1$d לפתיחת Replay</item>
+        <item quantity="two">עוד %1$d שירים לפתיחת Replay</item>
+        <item quantity="other">עוד %1$d שירים לפתיחת Replay</item>
+    </plurals>
+    <plurals name="replay_v2_days_count">
+        <item quantity="one">יום %1$s</item>
+        <item quantity="two">%1$s ימים</item>
+        <item quantity="other">%1$s ימים</item>
+    </plurals>
+    <plurals name="replay_v2_plays_count">
+        <item quantity="one">השמעה %1$s</item>
+        <item quantity="two">%1$s השמעות</item>
+        <item quantity="other">%1$s השמעות</item>
+    </plurals>
 </resources>

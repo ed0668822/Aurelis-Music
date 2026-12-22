@@ -2527,4 +2527,50 @@
     <string name="radio_sign_in_subtitle">ลงชื่อเข้าใช้เพื่อโหลดมิกซ์ส่วนตัวของคุณ ส่วนวิทยุสดยังใช้งานได้ด้านล่าง</string>
     <string name="radio_badge_live">LIVE</string>
     <string name="radio_badge_flac">FLAC</string>
+
+    <!-- From: strings_replay_v2.xml -->
+    <string name="replay_v2_period_month">รายเดือน</string>
+    <string name="replay_v2_period_year">รายปี</string>
+    <string name="replay_v2_period_all_time">ตลอดเวลา</string>
+    <string name="replay_v2_period_all_time_compact">ทั้งหมด</string>
+    <string name="replay_v2_local_badge" formatted="false">100% ในเครื่อง · ≥25 วิ</string>
+    <string name="replay_v2_cta_month">เล่นเรื่องราว%1$s</string>
+    <string name="replay_v2_cta_year">เล่นเรื่องราว %1$d</string>
+    <string name="replay_v2_cta_all_time">เล่นเรื่องราวทั้งหมด</string>
+    <string name="replay_v2_highlights_month">ไฮไลต์ประจำเดือน</string>
+    <string name="replay_v2_highlights_year">ไฮไลต์ประจำปี</string>
+    <string name="replay_v2_highlights_all_time">สถิติตลอดเวลา</string>
+    <string name="replay_v2_top_month">ท็อป 5 ประจำเดือน</string>
+    <string name="replay_v2_top_year">ท็อป 5 ปี %1$d</string>
+    <string name="replay_v2_top_all_time">ท็อป 5 ตลอดเวลา</string>
+    <string name="replay_v2_summary_in_music">%1$s ในเสียงเพลง</string>
+    <string name="replay_v2_songs_filled_month">เติมเต็มเดือนของคุณ</string>
+    <string name="replay_v2_songs_filled_year">เติมเต็มปีของคุณ</string>
+    <string name="replay_v2_songs_filled_all_time">สร้างประวัติศาสตร์ของคุณ</string>
+    <string name="replay_v2_empty_title_month">เดือนแห่งดนตรีของคุณเริ่มวันนี้</string>
+    <string name="replay_v2_empty_title_year">ปี %1$d แห่งดนตรีของคุณเริ่มวันนี้</string>
+    <string name="replay_v2_empty_title_all_time">เรื่องราวดนตรีของคุณเริ่มวันนี้</string>
+    <string name="replay_v2_empty_body" formatted="false">Aurelis นับการเล่น ≥25 วินาทีแบบ 100% ในเครื่อง ฟังเพลงที่ต่างกัน 10 เพลงในช่วงนี้เพื่อปลดล็อก Replay</string>
+    <string name="replay_v2_back_to_home">กลับหน้าแรก</string>
+    <string name="replay_v2_moment_peak_week">สัปดาห์สูงสุด</string>
+    <string name="replay_v2_moment_peak_month">เดือนสูงสุด</string>
+    <string name="replay_v2_moment_peak_year">ปีสูงสุด</string>
+    <string name="replay_v2_moment_peak_hour">ชั่วโมงสูงสุด</string>
+    <string name="replay_v2_moment_songs">เพลง</string>
+    <string name="replay_v2_moment_artists">ศิลปิน</string>
+    <string name="replay_v2_moment_top_day">วันสถิติ</string>
+    <string name="replay_v2_moment_best_streak">ต่อเนื่องสูงสุด</string>
+    <string name="replay_v2_moment_record_streak">สถิติต่อเนื่อง</string>
+    <plurals name="replay_v2_songs_progress">
+        <item quantity="other">%1$d / %2$d เพลง</item>
+    </plurals>
+    <plurals name="replay_v2_songs_remaining">
+        <item quantity="other">อีก %1$d เพลงเพื่อปลดล็อก Replay</item>
+    </plurals>
+    <plurals name="replay_v2_days_count">
+        <item quantity="other">%1$s วัน</item>
+    </plurals>
+    <plurals name="replay_v2_plays_count">
+        <item quantity="other">%1$s ครั้ง</item>
+    </plurals>
 </resources>

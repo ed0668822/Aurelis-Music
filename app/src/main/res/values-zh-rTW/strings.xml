@@ -2511,4 +2511,50 @@
     <string name="radio_sign_in_subtitle">登入即可載入個人化合輯，下方直播電台仍可使用。</string>
     <string name="radio_badge_live">LIVE</string>
     <string name="radio_badge_flac">FLAC</string>
+
+    <!-- From: strings_replay_v2.xml -->
+    <string name="replay_v2_period_month">月度</string>
+    <string name="replay_v2_period_year">年度</string>
+    <string name="replay_v2_period_all_time">全部時間</string>
+    <string name="replay_v2_period_all_time_compact">全部</string>
+    <string name="replay_v2_local_badge" formatted="false">100% 本機 · ≥25秒</string>
+    <string name="replay_v2_cta_month">播放%1$s回顧</string>
+    <string name="replay_v2_cta_year">播放 %1$d 回顧</string>
+    <string name="replay_v2_cta_all_time">播放全部回顧</string>
+    <string name="replay_v2_highlights_month">本月亮點</string>
+    <string name="replay_v2_highlights_year">年度亮點</string>
+    <string name="replay_v2_highlights_all_time">歷史里程碑</string>
+    <string name="replay_v2_top_month">本月前五</string>
+    <string name="replay_v2_top_year">%1$d 年前五</string>
+    <string name="replay_v2_top_all_time">歷史前五</string>
+    <string name="replay_v2_summary_in_music">%1$s的音樂。</string>
+    <string name="replay_v2_songs_filled_month">陪伴了你的這個月。</string>
+    <string name="replay_v2_songs_filled_year">陪伴了你的這一年。</string>
+    <string name="replay_v2_songs_filled_all_time">譜寫了你的音樂歷程。</string>
+    <string name="replay_v2_empty_title_month">本月的音樂故事從今天開始</string>
+    <string name="replay_v2_empty_title_year">%1$d 年音樂故事從今天開始</string>
+    <string name="replay_v2_empty_title_all_time">你的音樂歷程從今天開始</string>
+    <string name="replay_v2_empty_body" formatted="false">Aurelis 僅在本機統計 ≥25 秒播放。在此時段收聽 10 首不同歌曲即可解鎖 Replay。</string>
+    <string name="replay_v2_back_to_home">返回首頁</string>
+    <string name="replay_v2_moment_peak_week">巔峰週</string>
+    <string name="replay_v2_moment_peak_month">巔峰月</string>
+    <string name="replay_v2_moment_peak_year">巔峰年</string>
+    <string name="replay_v2_moment_peak_hour">巔峰時段</string>
+    <string name="replay_v2_moment_songs">歌曲</string>
+    <string name="replay_v2_moment_artists">藝人</string>
+    <string name="replay_v2_moment_top_day">巔峰日</string>
+    <string name="replay_v2_moment_best_streak">最佳連續</string>
+    <string name="replay_v2_moment_record_streak">最長連續</string>
+    <plurals name="replay_v2_songs_progress">
+        <item quantity="other">%1$d / %2$d 首歌曲</item>
+    </plurals>
+    <plurals name="replay_v2_songs_remaining">
+        <item quantity="other">再聽 %1$d 首即可解鎖 Replay</item>
+    </plurals>
+    <plurals name="replay_v2_days_count">
+        <item quantity="other">%1$s 天</item>
+    </plurals>
+    <plurals name="replay_v2_plays_count">
+        <item quantity="other">%1$s 次播放</item>
+    </plurals>
 </resources>

@@ -29,6 +29,7 @@ fun ReplayScreen(
     modifier: Modifier = Modifier,
     listState: LazyListState = rememberLazyListState(),
     landingPage: ReplayStoryPage = ReplayStoryPage.INTRO,
+    onBackToHome: () -> Unit = {},
 ) = ReplayScreen(
     state = state,
     holder = holder,
@@ -42,4 +43,5 @@ fun ReplayScreen(
     modifier = modifier,
     listState = listState,
     landingPage = landingPage,
+    onBackToHome = onBackToHome,
 )

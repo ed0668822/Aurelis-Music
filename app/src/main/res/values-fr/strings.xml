@@ -2546,4 +2546,54 @@
     <string name="radio_sign_in_subtitle">Connectez-vous pour charger vos mix personnalisés. La radio en direct reste disponible ci-dessous.</string>
     <string name="radio_badge_live">LIVE</string>
     <string name="radio_badge_flac">FLAC</string>
+
+    <!-- From: strings_replay_v2.xml -->
+    <string name="replay_v2_period_month">Mois</string>
+    <string name="replay_v2_period_year">Année</string>
+    <string name="replay_v2_period_all_time">Tout le temps</string>
+    <string name="replay_v2_period_all_time_compact">Total</string>
+    <string name="replay_v2_local_badge" formatted="false">100% LOCAL · ≥25 s</string>
+    <string name="replay_v2_cta_month">Voir la story %1$s</string>
+    <string name="replay_v2_cta_year">Voir la story %1$d</string>
+    <string name="replay_v2_cta_all_time">Voir la story totale</string>
+    <string name="replay_v2_highlights_month">Temps forts du mois</string>
+    <string name="replay_v2_highlights_year">Temps forts de l\'année</string>
+    <string name="replay_v2_highlights_all_time">Repères de toujours</string>
+    <string name="replay_v2_top_month">Votre Top 5 du mois</string>
+    <string name="replay_v2_top_year">Votre Top 5 %1$d</string>
+    <string name="replay_v2_top_all_time">Votre Top 5 absolu</string>
+    <string name="replay_v2_summary_in_music">%1$s en musique.</string>
+    <string name="replay_v2_songs_filled_month">ont rythmé votre mois.</string>
+    <string name="replay_v2_songs_filled_year">ont rythmé votre année.</string>
+    <string name="replay_v2_songs_filled_all_time">ont marqué votre parcours.</string>
+    <string name="replay_v2_empty_title_month">Votre mois musical commence ici</string>
+    <string name="replay_v2_empty_title_year">Votre année %1$d commence ici</string>
+    <string name="replay_v2_empty_title_all_time">Votre histoire musicale commence ici</string>
+    <string name="replay_v2_empty_body" formatted="false">Aurelis compte les écoutes ≥25 s 100% en local. Écoutez 10 titres différents sur cette période pour débloquer Replay.</string>
+    <string name="replay_v2_back_to_home">Retour à l\'accueil</string>
+    <string name="replay_v2_moment_peak_week">Semaine pic</string>
+    <string name="replay_v2_moment_peak_month">Mois pic</string>
+    <string name="replay_v2_moment_peak_year">Année pic</string>
+    <string name="replay_v2_moment_peak_hour">Heure pic</string>
+    <string name="replay_v2_moment_songs">Titres</string>
+    <string name="replay_v2_moment_artists">Artistes</string>
+    <string name="replay_v2_moment_top_day">Jour record</string>
+    <string name="replay_v2_moment_best_streak">Meilleure série</string>
+    <string name="replay_v2_moment_record_streak">Série record</string>
+    <plurals name="replay_v2_songs_progress">
+        <item quantity="one">%1$d / %2$d titre</item>
+        <item quantity="other">%1$d / %2$d titres</item>
+    </plurals>
+    <plurals name="replay_v2_songs_remaining">
+        <item quantity="one">Encore %1$d titre pour Replay</item>
+        <item quantity="other">Encore %1$d titres pour Replay</item>
+    </plurals>
+    <plurals name="replay_v2_days_count">
+        <item quantity="one">%1$s jour</item>
+        <item quantity="other">%1$s jours</item>
+    </plurals>
+    <plurals name="replay_v2_plays_count">
+        <item quantity="one">%1$s écoute</item>
+        <item quantity="other">%1$s écoutes</item>
+    </plurals>
 </resources>

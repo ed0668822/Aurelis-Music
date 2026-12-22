@@ -2545,4 +2545,54 @@
     <string name="radio_sign_in_subtitle">अपने निजी मिक्स लोड करने के लिए साइन इन करें; नीचे लाइव रेडियो उपलब्ध रहेगा।</string>
     <string name="radio_badge_live">LIVE</string>
     <string name="radio_badge_flac">FLAC</string>
+
+    <!-- From: strings_replay_v2.xml -->
+    <string name="replay_v2_period_month">मासिक</string>
+    <string name="replay_v2_period_year">वार्षिक</string>
+    <string name="replay_v2_period_all_time">अब तक का</string>
+    <string name="replay_v2_period_all_time_compact">कुल</string>
+    <string name="replay_v2_local_badge" formatted="false">100% लोकल · ≥25s</string>
+    <string name="replay_v2_cta_month">%1$s की कहानी देखें</string>
+    <string name="replay_v2_cta_year">%1$d की कहानी देखें</string>
+    <string name="replay_v2_cta_all_time">पूरी कहानी देखें</string>
+    <string name="replay_v2_highlights_month">महीने की झलकियाँ</string>
+    <string name="replay_v2_highlights_year">साल की झलकियाँ</string>
+    <string name="replay_v2_highlights_all_time">अब तक की उपलब्धियाँ</string>
+    <string name="replay_v2_top_month">इस महीने के टॉप 5</string>
+    <string name="replay_v2_top_year">%1$d के टॉप 5</string>
+    <string name="replay_v2_top_all_time">अब तक के टॉप 5</string>
+    <string name="replay_v2_summary_in_music">%1$s संगीत में।</string>
+    <string name="replay_v2_songs_filled_month">ने आपका महीना सजाया।</string>
+    <string name="replay_v2_songs_filled_year">ने आपका साल सजाया।</string>
+    <string name="replay_v2_songs_filled_all_time">ने आपकी कहानी रची।</string>
+    <string name="replay_v2_empty_title_month">आपका संगीत महीना आज शुरू होता है</string>
+    <string name="replay_v2_empty_title_year">आपका संगीत वर्ष %1$d आज शुरू होता है</string>
+    <string name="replay_v2_empty_title_all_time">आपकी संगीत कहानी आज शुरू होती है</string>
+    <string name="replay_v2_empty_body" formatted="false">Aurelis ≥25s प्ले को 100% लोकल गिनता है। Replay अनलॉक करने के लिए इस अवधि में 10 अलग-अलग गाने सुनें।</string>
+    <string name="replay_v2_back_to_home">होम पर लौटें</string>
+    <string name="replay_v2_moment_peak_week">शीर्ष सप्ताह</string>
+    <string name="replay_v2_moment_peak_month">शीर्ष महीना</string>
+    <string name="replay_v2_moment_peak_year">शीर्ष वर्ष</string>
+    <string name="replay_v2_moment_peak_hour">शीर्ष समय</string>
+    <string name="replay_v2_moment_songs">गाने</string>
+    <string name="replay_v2_moment_artists">कलाकार</string>
+    <string name="replay_v2_moment_top_day">शीर्ष दिन</string>
+    <string name="replay_v2_moment_best_streak">सर्वश्रेष्ठ स्ट्रीक</string>
+    <string name="replay_v2_moment_record_streak">रिकॉर्ड स्ट्रीक</string>
+    <plurals name="replay_v2_songs_progress">
+        <item quantity="one">%1$d / %2$d गाना</item>
+        <item quantity="other">%1$d / %2$d गाने</item>
+    </plurals>
+    <plurals name="replay_v2_songs_remaining">
+        <item quantity="one">Replay के लिए %1$d और गाना</item>
+        <item quantity="other">Replay के लिए %1$d और गाने</item>
+    </plurals>
+    <plurals name="replay_v2_days_count">
+        <item quantity="one">%1$s दिन</item>
+        <item quantity="other">%1$s दिन</item>
+    </plurals>
+    <plurals name="replay_v2_plays_count">
+        <item quantity="one">%1$s प्ले</item>
+        <item quantity="other">%1$s प्ले</item>
+    </plurals>
 </resources>
