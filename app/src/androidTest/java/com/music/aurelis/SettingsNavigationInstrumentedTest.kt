@@ -577,8 +577,8 @@ class SettingsNavigationInstrumentedTest {
         }
     }
 
-    // Page through the panel with accessibility scroll actions until the row is in view. Injected
-    // swipes did not reliably move it on the software-rendered emulator before the search timed out.
+    // Walk the panel until the row is in view. Return to the top with accessibility actions, then
+    // drag in short steps: a full-page scroll action can jump over a row and leave it clipped.
     private fun pageToSwitch(label: String) {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         fun container() = findTagged(automation.rootInActiveWindow, "aurelis_studio_scroll")
@@ -590,7 +590,10 @@ class SettingsNavigationInstrumentedTest {
         }
         if (inView()) return
         for (step in 1..12) if (!page(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) break
-        for (step in 1..12) if (inView() || !page(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) break
+        for (step in 1..30) {
+            if (inView() || !swipeScroll(container(), forward = true, edgeLane = true, fraction = 0.2f)) break
+            SystemClock.sleep(220L)
+        }
     }
 
     private fun clickSwitchScrolling(label: String, expected: Boolean) {
