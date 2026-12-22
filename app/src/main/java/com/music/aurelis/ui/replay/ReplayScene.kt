@@ -216,14 +216,11 @@ internal class ReplayScene(
         if (page == ReplayStoryPage.SUMMARY) {
             summaryTheme.bg
         } else {
-            wrappedSolidByPage[page] ?: ReplayDesign.solidBackground(
-                chapterPalette(page),
-                ReplayDesign.fallbackPalette(page, summary.period).vibrant,
-            )
+            ReplayRedStyle.background(page)
         }
 
     private fun wrappedOnSolid(page: ReplayStoryPage): Int =
-        if (page == ReplayStoryPage.SUMMARY) pureWhite else wrappedOnSolidByPage[page] ?: pureWhite
+        pureWhite
 
     private data class WrappedKineticWord(
         val text: String,
@@ -513,8 +510,8 @@ internal class ReplayScene(
         when (page) {
             ReplayStoryPage.INTRO -> drawIntro(canvas, time, accent, ink)
             ReplayStoryPage.MINUTES -> drawMinutes(canvas, time, accent, ink)
-            ReplayStoryPage.ARTISTS -> drawArtists(canvas, time, accent, ink, incomingBg)
-            ReplayStoryPage.SONGS -> drawSongs(canvas, time, accent, beatWave, track, audioPositionMs, ink, incomingBg)
+            ReplayStoryPage.ARTISTS -> drawCountdown(canvas, time, tr(R.string.replay_top_artist_period_kicker).uppercase(), artists, ink)
+            ReplayStoryPage.SONGS -> drawCountdown(canvas, time, tr(R.string.replay_top_songs_kicker).uppercase() + " · " + periodUpper, songs, ink)
             ReplayStoryPage.ALBUMS -> drawAlbums(canvas, time, motion, visible, accent, ink)
             ReplayStoryPage.GENRES -> drawGenres(canvas, time, accent, ink)
             ReplayStoryPage.ANNUAL_MOMENTS -> drawEvolution(canvas, time, accent, beatWave, ink)
@@ -566,8 +563,8 @@ internal class ReplayScene(
             val top = if (periodUpper.length <= 5) 178f else 166f
             RectF(110f, top, 250f, top + 140f)
         }
-        ReplayStoryPage.ARTISTS -> RectF(94f, 126f, 266f, 298f)
-        ReplayStoryPage.SONGS -> RectF(36f, 164f, 126f, 254f)
+        ReplayStoryPage.ARTISTS -> RectF(80f, 96f, 280f, 296f)
+        ReplayStoryPage.SONGS -> RectF(80f, 96f, 280f, 296f)
         ReplayStoryPage.ALBUMS -> RectF(36f, 204f, 208f, 376f)
         ReplayStoryPage.DISCOVERIES -> RectF(38f, 280f, 150f, 392f)
         ReplayStoryPage.SUMMARY -> RectF(34f, 92f, 122f, 180f)
@@ -910,122 +907,68 @@ internal class ReplayScene(
     // ── 02 · Minutes: Rolling Odometer + Equivalence + Mini Cadence Bars ────
 
     private fun drawMinutes(c: Canvas, time: Long, @Suppress("UNUSED_PARAMETER") accent: Int, ink: Int = pureWhite) {
-        val cardFill = withAlpha(ink, 0x1F)
-        val cardBorder = withAlpha(ink, 0x38)
-        drawWrappedDecoration(
-            c = c,
-            time = time,
-            ink = ink,
-            starCx = 312f,
-            starCy = 98f,
-            starRadius = 26f,
-            circleCx = 36f,
-            circleCy = 526f,
-            circleRadius = 38f,
-        )
+        ReplayRedStyle.drawBurst(c, time, cx = 338f, cy = 92f)
+
+        val band = type.heading(58f, withAlpha(ink, 0x24))
+        val word = tr(R.string.minutes_listened).uppercase()
+        ReplayRedStyle.drawMarquee(c, word, band, baseline = 374f, timeMs = time, direction = -1)
+        ReplayRedStyle.drawMarquee(c, word, band, baseline = 434f, timeMs = time, direction = 1)
 
         enter(c, time, 0) { layer ->
             eyebrow(layer, tr(R.string.replay_activity_kicker) + " · " + periodUpper, 22f, 76f, withAlpha(ink, 0xC8))
         }
-        drawKineticTitle(c, wrappedMinutesTitleLayout, baseY = 108f, time = time, color = ink)
+        drawKineticTitle(c, wrappedMinutesTitleLayout, baseY = 112f, time = time, color = ink)
 
         val countProgress = ReplayMotionMath.counterProgress(
             elapsedMs = time,
             delayMs = ReplayMotionMath.MINUTES_COUNTER_DELAY_MS,
             durationMs = ReplayMotionMath.MINUTES_COUNTER_DURATION_MS,
         )
-
-        enterPop(c, time, ReplayMotionMath.STAGGER_MS) { layer ->
-            glassRect(
-                layer,
-                22f,
-                164f,
-                338f,
-                326f,
-                ReplayDesign.RADIUS_CARD_MD,
-                cardFill,
-                cardBorder,
-            )
-            eyebrow(layer, tr(R.string.minutes_listened), 38f, 190f, withAlpha(ink, 0xC8))
-
-            val equivText = formatDurationEquivalent(context, summary.totalMs)
-            val odoBaseline = if (equivText != null) 258f else 270f
+        val land = ReplayMotionMath.easeOutBack(ReplayMotionMath.clamp01((time - 120L) / 620f))
+        val saved = c.save()
+        val scale = 1.35f - 0.35f * land
+        c.scale(scale, scale, 22f, 260f)
+        enter(c, time, 120) { layer ->
             drawOdometerNumber(
                 c = layer,
                 targetValue = summary.minutes,
                 progress = countProgress,
-                x = 38f,
-                baselineY = odoBaseline,
-                maxWidth = 284f,
+                x = 22f,
+                baselineY = 262f,
+                maxWidth = 316f,
                 color = ink,
             )
-            if (equivText != null) {
-                text(layer, equivText, 38f, 288f, 13f, withAlpha(ink, 0xDF), true, 284f)
+        }
+        c.restoreToCount(saved)
+
+        enter(c, time, 700) { layer ->
+            formatDurationEquivalent(context, summary.totalMs)?.let {
+                text(layer, it, 22f, 294f, 15f, ink, true, 316f)
             }
-            val peakText = summary.peakHour?.let {
-                context.getString(R.string.listen_most_around, formatHour(context, it))
-            } ?: periodUpper
-            text(layer, peakText, 38f, 311f, 11f, ink, true, 284f)
+            summary.peakHour?.let {
+                val peak = context.getString(R.string.listen_most_around, formatHour(context, it))
+                text(layer, peak, 22f, 318f, 12f, withAlpha(ink, 0xD0), true, 316f)
+            }
         }
 
-        // 3 compact stat tiles synced to the same counter curve
-        val playsShown = ReplayMotionMath.counterValue(
-            summary.totalPlays.toLong(),
-            time,
-            ReplayMotionMath.MINUTES_COUNTER_DELAY_MS,
-            ReplayMotionMath.MINUTES_COUNTER_DURATION_MS,
+        val stats = listOf(
+            summary.totalPlays.toLong() to tr(R.string.replay_stat_plays),
+            summary.distinctSongs.toLong() to tr(R.string.songs),
+            summary.distinctArtists.toLong() to tr(R.string.artists),
         )
-        val songsShown = ReplayMotionMath.counterValue(
-            summary.distinctSongs.toLong(),
-            time,
-            ReplayMotionMath.MINUTES_COUNTER_DELAY_MS,
-            ReplayMotionMath.MINUTES_COUNTER_DURATION_MS,
-        )
-        val artistsShown = ReplayMotionMath.counterValue(
-            summary.distinctArtists.toLong(),
-            time,
-            ReplayMotionMath.MINUTES_COUNTER_DELAY_MS,
-            ReplayMotionMath.MINUTES_COUNTER_DURATION_MS,
-        )
-        val tileW = 98f
-        drawStatTile(c, time, 220, 22f, 342f, tileW, grouped(playsShown), tr(R.string.replay_stat_plays), ink, cardFill, cardBorder)
-        drawStatTile(c, time, 300, 22f + tileW + 11f, 342f, tileW, grouped(songsShown), tr(R.string.songs), ink, cardFill, cardBorder)
-        drawStatTile(c, time, 380, 22f + 2f * (tileW + 11f), 342f, tileW, grouped(artistsShown), tr(R.string.artists), ink, cardFill, cardBorder)
-
-        // Mini monthly / hourly cadence sparkline card at bottom
-        enter(c, time, 340) { layer ->
-            glassRect(
-                layer,
-                22f,
-                428f,
-                338f,
-                544f,
-                ReplayDesign.RADIUS_CARD_SM,
-                cardFill,
-                cardBorder,
+        stats.forEachIndexed { i, (value, label) ->
+            val x = 22f + i * 109f
+            val shown = ReplayMotionMath.counterValue(
+                value,
+                time,
+                ReplayMotionMath.MINUTES_COUNTER_DELAY_MS,
+                ReplayMotionMath.MINUTES_COUNTER_DURATION_MS,
             )
-            eyebrow(layer, periodUpper, 36f, 450f, withAlpha(ink, 0xBF))
-            drawCompactCadenceBars(layer, time, ink, left = 36f, right = 324f, bottom = 520f, maxH = 54f, ink = ink)
-        }
-    }
-
-    private fun drawStatTile(
-        c: Canvas,
-        time: Long,
-        delay: Int,
-        x: Float,
-        y: Float,
-        w: Float,
-        valueText: String,
-        labelText: String,
-        valueColor: Int,
-        cardFill: Int = withAlpha(pureWhite, 0x18),
-        cardBorder: Int = withAlpha(pureWhite, 0x32),
-    ) {
-        enter(c, time, delay) { layer ->
-            glassRect(layer, x, y, x + w, y + 72f, 18f, cardFill, cardBorder)
-            text(layer, valueText, x + 12f, y + 36f, 20f, valueColor, true, w - 24f)
-            text(layer, labelText.uppercase(), x + 12f, y + 58f, 8.5f, withAlpha(valueColor, 0xBF), true, w - 24f)
+            enter(c, time, 800 + i * 110) { layer ->
+                rect(layer, x, 462f, x + 98f, 465f, 1.5f, ink)
+                text(layer, grouped(shown), x, 498f, 26f, ink, true, 98f)
+                text(layer, label, x, 518f, 11f, withAlpha(ink, 0xC0), false, 98f)
+            }
         }
     }
 
@@ -1093,378 +1036,50 @@ internal class ReplayScene(
         c.restoreToCount(clipSaved)
     }
 
-    private fun drawCompactCadenceBars(
-        c: Canvas,
-        time: Long,
-        accent: Int,
-        left: Float,
-        right: Float,
-        bottom: Float,
-        maxH: Float,
-        ink: Int = pureWhite,
-    ) {
-        val series = cadenceSeries
-        if (series.isEmpty() || series.all { it.second <= 0f }) return
-        val maxVal = series.maxOfOrNull { it.second }?.coerceAtLeast(1f) ?: 1f
-        val peakIdx = series.indices.maxByOrNull { series[it].second } ?: 0
-        val count = series.size.coerceAtLeast(1)
-        val gap = 4f
-        val barW = ((right - left) - gap * (count - 1)) / count
-        for (idx in series.indices) {
-            val (lbl, v) = series[idx]
-            val x = left + idx * (barW + gap)
-            val norm = (v / maxVal).coerceIn(0.14f, 1f)
-            val grow = easeOutCubic(time, 380 + idx * 35, 560)
-            val isPeak = idx == peakIdx
-            val h = maxH * norm * grow
-            rect(c, x, bottom - h, x + barW, bottom, 3.5f, if (isPeak) accent else withAlpha(ink, 0x4E))
-            val lp = type.label(7.5f, if (isPeak) ink else withAlpha(ink, 0xA8), 0.04f).apply {
-                textAlign = Paint.Align.CENTER
-            }
-            c.drawText(lbl, x + barW / 2f, bottom + 13f, lp)
-        }
-    }
-
     // ── 03 · Artists: Apple Full-Height Portrait + Spotify 5-Card Fanned Deck ─
 
-    private fun drawArtists(
-        c: Canvas,
-        time: Long,
-        accent: Int,
-        ink: Int = pureWhite,
-        solidBg: Int = obsidian,
-    ) {
-        val lead = artists.firstOrNull() ?: return
-        val cardFill = withAlpha(ink, 0x1F)
-        val cardBorder = withAlpha(ink, 0x38)
+    private fun drawCountdown(c: Canvas, time: Long, kicker: String, rows: List<ReplayRow>, ink: Int) {
+        val lead = rows.firstOrNull() ?: return
+        ReplayRedStyle.drawBurst(c, time, cx = 22f, cy = 560f)
+        enter(c, time, 0) { layer -> eyebrow(layer, kicker, 22f, 76f, withAlpha(ink, 0xC8)) }
 
-        // Atmospheric softened artist portrait behind the card deck
-        val portraitReveal = easeOutCubic(time, 0, ReplayMotionMath.EMPHASIS_MS)
-        lead.artworkUrl?.let { url ->
-            artwork[url]?.let { bmp ->
-                if (!bmp.isRecycled && portraitReveal > 0.01f) {
-                    val saved = c.save()
-                    c.clipRect(0f, ReplayDesign.BODY_TOP, ReplayDesign.LOGICAL_WIDTH, 452f)
-                    val targetW = ReplayDesign.LOGICAL_WIDTH * 1.12f
-                    val scale = maxOf(targetW / bmp.width.toFloat(), 410f / bmp.height.toFloat())
-                    val drawW = bmp.width * scale
-                    val drawH = bmp.height * scale
-                    val dx = (ReplayDesign.LOGICAL_WIDTH - drawW) / 2f
-                    val dy = ReplayDesign.BODY_TOP - (drawH - 396f) * 0.25f
-                    reusableRect.set(dx, dy, dx + drawW, dy + drawH)
-                    reusableBitmapPaint.alpha = (portraitReveal * 48f).toInt().coerceIn(0, 255)
-                    c.drawBitmap(bmp, null, reusableRect, reusableBitmapPaint)
-                    reusableBitmapPaint.alpha = 255
-                    c.restoreToCount(saved)
-                }
+        // #5 to #2 arrive one by one, sliding in from the right.
+        rows.take(5).drop(1).asReversed().forEachIndexed { i, row ->
+            val delay = 150 + i * 250
+            val slide = 1f - easeOutCubic(time, delay, 460)
+            val y = 372f + (rows.take(5).indexOf(row) - 1) * 48f
+            val saved = c.save()
+            c.translate(360f * slide, 0f)
+            enter(c, time, delay) { layer ->
+                text(layer, rows.indexOf(row).plus(1).toString(), 24f, y + 28f, 24f, ink, true, 24f)
+                cover(layer, row.artworkUrl, row.title, 56f, y, 40f)
+                text(layer, row.title, 108f, y + 18f, 15f, ink, true, 230f)
+                row.subtitle?.let { text(layer, it, 108f, y + 35f, 11f, withAlpha(ink, 0xC0), false, 230f) }
             }
+            c.restoreToCount(saved)
         }
 
-        enterPop(c, time, 0) { layer ->
-            val kickerRes = if (summary.period == ReplayPeriod.THIS_YEAR) {
-                R.string.replay_top_artist_kicker
-            } else {
-                R.string.replay_top_artist_period_kicker
-            }
-            val kicker = tr(kickerRes).uppercase()
-            val kp = type.label(9.5f, ink, 0.12f).apply { textAlign = Paint.Align.CENTER }
-            val w = (kp.measureText(kicker) + 28f).coerceIn(108f, 268f)
-            val bx = (360f - w) / 2f
-            glassRect(layer, bx, 68f, bx + w, 92f, ReplayDesign.RADIUS_PILL, cardFill, cardBorder)
-            layer.drawText(ellipsised(kicker, kp, w - 20f), 180f, 83.5f, kp)
+        // #1 lands last, large and centred.
+        val land = ReplayMotionMath.easeOutBack(ReplayMotionMath.clamp01((time - 1_200L) / 560f))
+        val saved = c.save()
+        val scale = 0.6f + 0.4f * land
+        c.scale(scale, scale, 180f, 196f)
+        enter(c, time, 1_200) { layer ->
+            cover(layer, lead.artworkUrl, lead.title, 80f, 96f, 200f)
+            text(layer, "1", 24f, 296f, 96f, ink, true, 60f)
         }
-
-        // Countdown #5 -> #1 fanned deck preserving Z-order; #1 drawn last at scale 1.08
-        val deck = artists.take(5)
-        val count = deck.size
-        val deckConfigs = arrayOf(
-            // rankIndex -> [dx, dy, angleDeg, targetScale]
-            floatArrayOf(0f, 0f, 0f, 1.08f),       // #1 front hero
-            floatArrayOf(58f, 14f, 11f, 0.86f),    // #2 mid right
-            floatArrayOf(-58f, 14f, -11f, 0.86f),  // #3 mid left
-            floatArrayOf(96f, 28f, 19f, 0.76f),    // #4 far right
-            floatArrayOf(-96f, 28f, -19f, 0.76f),  // #5 far left
-        )
-        val cardW = 192f
-        val cardH = 262f
-        val baseLeft = (ReplayDesign.LOGICAL_WIDTH - cardW) / 2f
-        val baseTop = 116f
-
-        for (r in count downTo 1) {
-            val rankIdx = r - 1
-            val i = count - r
-            val row = deck[rankIdx]
-            val cfg = deckConfigs[rankIdx]
-            val p = ReplayMotionMath.staggerProgress(time, i, baseDelayMs = 100, stepMs = 320, durationMs = 480)
-            if (p <= 0.001f) continue
-            val isHero = r == 1
-            val cardAlpha = p * if (isHero) 1f else 0.94f
-            val tx = cfg[0] * p
-            val ty = cfg[1] * p + (1f - p) * 28f
-            val angle = cfg[2] * p
-            val sc = if (isHero) {
-                ReplayMotionMath.lerp(0.90f, 1.08f, p)
-            } else {
-                cfg[3] * (0.90f + 0.10f * p)
-            }
-
-            withLayerAlpha(cardAlpha) {
-                val saved = c.save()
-                val pivotX = baseLeft + cardW / 2f + tx
-                val pivotY = baseTop + cardH / 2f + ty
-                c.translate(tx, ty)
-                if (angle != 0f) c.rotate(angle, pivotX - tx, pivotY - ty)
-                if (sc != 1f) c.scale(sc, sc, pivotX - tx, pivotY - ty)
-
-                drawArtistDeckCard(
-                    c = c,
-                    row = row,
-                    rank = r,
-                    isHero = isHero,
-                    x = baseLeft,
-                    y = baseTop,
-                    w = cardW,
-                    h = cardH,
-                    accent = accent,
-                    ink = ink,
-                    solidBg = solidBg,
-                )
-                c.restoreToCount(saved)
+        c.restoreToCount(saved)
+        enter(c, time, 1_350) { layer ->
+            val title = type.heading(24f, ink).apply { textAlign = Paint.Align.CENTER }
+            layer.drawText(ellipsised(lead.title, title, 316f), 180f, 328f, title)
+            lead.subtitle?.let {
+                val sub = type.body(12f, withAlpha(ink, 0xC8)).apply { textAlign = Paint.Align.CENTER }
+                layer.drawText(ellipsised(it, sub, 316f), 180f, 348f, sub)
             }
         }
-
-        // Runner-up list (#2..#5) synced to the same #5 -> #1 countdown
-        val runners = deck.drop(1)
-        if (runners.isNotEmpty()) {
-            val colW = 152f
-            runners.forEachIndexed { idx, row ->
-                val rank = idx + 2
-                val countdownIdx = count - rank
-                val p = ReplayMotionMath.staggerProgress(time, countdownIdx, baseDelayMs = 100, stepMs = 320, durationMs = 480)
-                if (p > 0.001f) {
-                    val col = idx % 2
-                    val rowIdx = idx / 2
-                    val rx = 22f + col * (colW + 12f)
-                    val ry = 416f + rowIdx * 62f
-                    withLayerAlpha(p) {
-                        glassRect(c, rx, ry, rx + colW, ry + 52f, 16f, cardFill, cardBorder)
-                        cover(c, row.artworkUrl, row.title, rx + 8f, ry + 8f, 36f)
-                        text(c, "#$rank ${row.title}", rx + 50f, ry + 24f, 11f, ink, true, colW - 58f)
-                        text(c, formatListening(context, row.ms), rx + 50f, ry + 40f, 9.5f, withAlpha(ink, 0xBF), false, colW - 58f)
-                    }
-                }
-            }
-        }
-    }
-
-    private fun drawArtistDeckCard(
-        c: Canvas,
-        row: ReplayRow,
-        rank: Int,
-        isHero: Boolean,
-        x: Float,
-        y: Float,
-        w: Float,
-        h: Float,
-        accent: Int,
-        ink: Int = pureWhite,
-        solidBg: Int = obsidian,
-    ) {
-        val radius = ReplayDesign.RADIUS_CARD_MD
-        val fill = if (isHero) withAlpha(obsidian, 0xCC) else withAlpha(obsidian, 0xB8)
-        val border = if (isHero) withAlpha(accent, 0xAA) else withAlpha(pureWhite, 0x3A)
-        glassRect(c, x, y, x + w, y + h, radius, fill, border)
-
-        // Portrait artwork filling upper portion of card
-        val artMargin = 10f
-        val artSize = w - artMargin * 2f
-        cover(c, row.artworkUrl, row.title, x + artMargin, y + artMargin, artSize)
-
-        // Smooth bottom gradient scrim inside card for guaranteed text contrast
-        val scrimTop = y + artMargin + artSize * 0.52f
-        val scrimH = (y + h) - scrimTop
-        cardFooterMatrix.setScale(1f, scrimH)
-        cardFooterMatrix.postTranslate(x, scrimTop)
-        cardFooterScrimPaint.shader?.setLocalMatrix(cardFooterMatrix)
-        cardFooterScrimPaint.alpha = (255f * layerAlpha).toInt().coerceIn(0, 255)
-        reusableRect.set(x + 1f, scrimTop, x + w - 1f, y + h - 1f)
-        c.drawRoundRect(reusableRect, radius - 2f, radius - 2f, cardFooterScrimPaint)
-
-        // Rank badge top-left inside card (#1 chip uses onSolid bg + solidBg text)
-        val badgeText = "#$rank"
-        val bp = type.label(10f, if (isHero) solidBg else pureWhite, 0.06f).apply { textAlign = Paint.Align.CENTER }
-        val badgeW = 34f
-        rect(
-            c,
-            x + 16f,
-            y + 16f,
-            x + 16f + badgeW,
-            y + 36f,
-            10f,
-            if (isHero) ink else withAlpha(obsidian, 0xB8),
-        )
-        c.drawText(badgeText, x + 16f + badgeW / 2f, y + 29.5f, bp)
-
-        // Artist name & listening minutes on card footer
-        val nameY = y + h - 42f
-        text(c, row.title, x + 14f, nameY, if (isHero) 17.5f else 14f, pureWhite, true, w - 28f)
-        val listenTxt = formatListening(context, row.ms)
-        val sharePct = if (isHero && summary.totalMs > 0L) {
-            ((row.ms.toDouble() / summary.totalMs.toDouble()) * 100.0).roundToInt().coerceIn(1, 100)
-        } else 0
-        val meta = if (isHero && sharePct > 0) {
-            val shareRes = if (summary.period == ReplayPeriod.THIS_YEAR) {
-                R.string.replay_year_share_pct
-            } else {
-                R.string.replay_period_share_pct
-            }
-            "$listenTxt · ${context.getString(shareRes, sharePct)}"
-        } else {
-            listenTxt
-        }
-        text(c, meta, x + 14f, nameY + 20f, 10.5f, if (isHero) accent else withAlpha(pureWhite, 0xC4), true, w - 28f)
     }
 
     // ── 04 · Top 5 Songs: Beat-Pulsing #1 Hero + Live Audio Bar + Large Ranks ─
-
-    private fun drawSongs(
-        c: Canvas,
-        time: Long,
-        @Suppress("UNUSED_PARAMETER") accent: Int,
-        beatWave: Float,
-        track: ReplayTrack?,
-        audioPositionMs: Long,
-        ink: Int = pureWhite,
-        solidBg: Int = obsidian,
-    ) {
-        val cardFill = withAlpha(ink, 0x1F)
-        val cardBorder = withAlpha(ink, 0x38)
-
-        enter(c, time, 0) { layer ->
-            eyebrow(layer, tr(R.string.replay_top_songs_kicker) + " · " + periodUpper, 22f, 76f, withAlpha(ink, 0xC8))
-        }
-        drawKineticTitle(c, wrappedSongsTitleLayout, baseY = 108f, time = time, color = ink)
-
-        val count = minOf(5, songs.size)
-        val maxMs = (songs.firstOrNull()?.ms ?: 1L).coerceAtLeast(1L)
-
-        // Draw #5 -> #2 first so #1 renders on top during its countdown reveal
-        for (r in count downTo 2) {
-            val row = songs[r - 1]
-            val idx = r - 2
-            val i = count - r
-            val p = ReplayMotionMath.staggerProgress(time, i, baseDelayMs = 100, stepMs = 320, durationMs = 480)
-            if (p <= 0.001f) continue
-            withLayerAlpha(p) {
-                val y = 282f + idx * 67f
-                val cardH = 59f
-                glassRect(c, 22f, y, 338f, y + cardH, 18f, cardFill, cardBorder)
-
-                val rankPaint = type.heading(22f, ink).apply {
-                    textAlign = Paint.Align.CENTER
-                    fontFeatureSettings = "tnum"
-                }
-                c.drawText(r.toString(), 40f, y + 37f, rankPaint)
-
-                val artSize = 42f
-                cover(c, row.artworkUrl, row.title, 60f, y + (cardH - artSize) / 2f, artSize)
-
-                val textX = 112f
-                val maxTextW = 324f - textX
-                text(c, row.title, textX, y + 23f, 12.5f, ink, true, maxTextW)
-                val meta = listOfNotNull(
-                    row.subtitle,
-                    context.replayCount(row.plays, R.plurals.replay_play_count),
-                ).joinToString(" · ")
-                text(c, meta, textX, y + 39f, 9.8f, withAlpha(ink, 0xBF), false, maxTextW)
-
-                val barY = y + cardH - 11f
-                rect(c, textX, barY, 324f, barY + 3.5f, 2f, withAlpha(ink, 0x24))
-                val fraction = (row.ms.toDouble() / maxMs.toDouble()).toFloat().coerceIn(0.14f, 1f)
-                val fillW = (324f - textX) * fraction * p
-                rect(c, textX, barY, textX + fillW, barY + 3.5f, 2f, ink)
-            }
-        }
-
-        // #1 drawn last at scale 1.08 with chip bg = onSolid, text = solidBg
-        val lead = songs.firstOrNull()
-        if (lead != null && count >= 1) {
-            val heroIdx = count - 1
-            val p = ReplayMotionMath.staggerProgress(time, heroIdx, baseDelayMs = 100, stepMs = 320, durationMs = 480)
-            if (p > 0.001f) {
-                val left = 28f
-                val right = 332f
-                val y = 156f
-                val cardH = 116f
-                val scale = ReplayMotionMath.lerp(0.92f, 1.08f, p)
-                withLayerAlpha(p) {
-                    val saved = c.save()
-                    c.scale(scale, scale, (left + right) * 0.5f, y + cardH * 0.5f)
-                    glassRect(
-                        c,
-                        left,
-                        y,
-                        right,
-                        y + cardH,
-                        ReplayDesign.RADIUS_CARD_MD,
-                        cardFill,
-                        withAlpha(ink, 0x58),
-                    )
-
-                    val artSize = 86f
-                    val artX = left + 12f
-                    val artY = y + (cardH - artSize) / 2f
-                    val beatScale = 1f + beatWave * 0.045f
-                    val artSaved = c.save()
-                    if (beatScale != 1f) {
-                        c.scale(beatScale, beatScale, artX + artSize / 2f, artY + artSize / 2f)
-                    }
-                    cover(c, lead.artworkUrl, lead.title, artX, artY, artSize)
-                    reusableCoverBorderPaint.color = faded(withAlpha(ink, 0x66))
-                    reusableRect.set(artX, artY, artX + artSize, artY + artSize)
-                    c.drawRoundRect(reusableRect, artSize * 0.12f, artSize * 0.12f, reusableCoverBorderPaint)
-                    c.restoreToCount(artSaved)
-
-                    val textX = artX + artSize + 12f
-                    val barRight = right - 14f
-                    val maxTextW = barRight - textX
-                    rect(c, textX, y + 14f, textX + 34f, y + 32f, 9f, ink)
-                    val badgeP = type.label(9.5f, solidBg, 0.06f).apply { textAlign = Paint.Align.CENTER }
-                    c.drawText("#1", textX + 17f, y + 26.5f, badgeP)
-
-                    val playsText = context.replayCount(lead.plays, R.plurals.replay_play_count)
-                    text(c, playsText, textX + 42f, y + 26.5f, 10f, withAlpha(ink, 0xDF), true, maxTextW - 42f)
-
-                    text(c, lead.title, textX, y + 54f, 16f, ink, true, maxTextW)
-                    lead.subtitle?.let { artistName ->
-                        text(c, artistName, textX, y + 73f, 11.5f, withAlpha(ink, 0xDF), false, maxTextW)
-                    }
-
-                    val barY = y + cardH - 20f
-                    val barW = barRight - textX
-                    rect(c, textX, barY, barRight, barY + 5f, 2.5f, withAlpha(ink, 0x2A))
-                    val audioFrac = if (audioPositionMs >= 0L) {
-                        val startOffset = track?.startMs?.coerceAtLeast(0L) ?: 0L
-                        val previewElapsed = if (audioPositionMs >= startOffset) {
-                            audioPositionMs - startOffset
-                        } else {
-                            audioPositionMs
-                        }
-                        (previewElapsed.toFloat() / REPLAY_PREVIEW_WINDOW_MS.toFloat()).coerceIn(0.06f, 1f)
-                    } else {
-                        easeOutCubic(time, 220, 740).coerceIn(0.08f, 1f)
-                    }
-                    val fillW = barW * audioFrac
-                    rect(c, textX, barY, textX + fillW, barY + 5f, 2.5f, ink)
-                    if (fillW > 4f) {
-                        reusableDotPaint.color = faded(ink)
-                        c.drawCircle(textX + fillW, barY + 2.5f, 3.8f + 1.4f * beatWave, reusableDotPaint)
-                    }
-                    c.restoreToCount(saved)
-                }
-            }
-        }
-    }
 
     // ── 05 · Albums: Spotify Vinyl Crate (Stacked Sleeves + Sliding Disc) ───
 
