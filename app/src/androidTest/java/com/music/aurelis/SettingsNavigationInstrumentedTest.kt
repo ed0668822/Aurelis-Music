@@ -179,8 +179,10 @@ class SettingsNavigationInstrumentedTest {
                 // Exercise actual control panel switches, not just their presence or labels.
                 fun roundTrip(label: Int, current: () -> Boolean) {
                     val before = current()
+                    pageToSwitch(context.getString(label))
                     clickSwitchScrolling(context.getString(label), before)
                     awaitSwitchValue(context.getString(label), !before, current)
+                    pageToSwitch(context.getString(label))
                     clickSwitchScrolling(context.getString(label), !before)
                     awaitSwitchValue(context.getString(label), before, current)
                 }
@@ -573,6 +575,22 @@ class SettingsNavigationInstrumentedTest {
             isComfortablyVisible(container, target) && target != null &&
                 (target.performAction(AccessibilityNodeInfo.ACTION_CLICK) || touch(target))
         }
+    }
+
+    // Page through the panel with accessibility scroll actions until the row is in view. Injected
+    // swipes did not reliably move it on the software-rendered emulator before the search timed out.
+    private fun pageToSwitch(label: String) {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        fun container() = findTagged(automation.rootInActiveWindow, "aurelis_studio_scroll")
+        fun inView() = container().let { isComfortablyVisible(it, findClickable(it, label)) }
+        fun page(action: Int): Boolean {
+            val moved = findScrollContainer(container(), action)?.performAction(action) == true
+            if (moved) SystemClock.sleep(300L)
+            return moved
+        }
+        if (inView()) return
+        for (step in 1..12) if (!page(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) break
+        for (step in 1..12) if (inView() || !page(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) break
     }
 
     private fun clickSwitchScrolling(label: String, expected: Boolean) {
