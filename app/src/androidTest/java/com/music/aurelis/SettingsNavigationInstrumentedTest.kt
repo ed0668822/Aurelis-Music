@@ -405,9 +405,37 @@ class SettingsNavigationInstrumentedTest {
         val fromY = if (forward) bottomY else topY
         val toY = if (forward) topY else bottomY
         val downTime = SystemClock.uptimeMillis()
+        val pointerProperties = arrayOf(
+            MotionEvent.PointerProperties().apply {
+                id = 0
+                toolType = MotionEvent.TOOL_TYPE_FINGER
+            },
+        )
         fun inject(action: Int, y: Float): Boolean {
-            val event = MotionEvent.obtain(downTime, SystemClock.uptimeMillis(), action, x, y, 0)
-            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            val pointerCoords = arrayOf(
+                MotionEvent.PointerCoords().apply {
+                    this.x = x
+                    this.y = y
+                    pressure = 1.0f
+                    size = 1.0f
+                },
+            )
+            val event = MotionEvent.obtain(
+                downTime,
+                SystemClock.uptimeMillis(),
+                action,
+                1,
+                pointerProperties,
+                pointerCoords,
+                0,
+                0,
+                1f,
+                1f,
+                0,
+                0,
+                InputDevice.SOURCE_TOUCHSCREEN,
+                0,
+            )
             return try { automation.injectInputEvent(event, true) } finally { event.recycle() }
         }
         if (!inject(MotionEvent.ACTION_DOWN, fromY)) return false
@@ -428,6 +456,32 @@ class SettingsNavigationInstrumentedTest {
             inject(MotionEvent.ACTION_MOVE, toY)
         }
         return inject(MotionEvent.ACTION_UP, toY)
+    }
+
+    private fun shellSwipeScroll(
+        node: AccessibilityNodeInfo?,
+        forward: Boolean,
+        edgeLane: Boolean = false,
+        fraction: Float = 0.30f,
+    ): Boolean {
+        if (node == null) return false
+        val bounds = Rect()
+        node.getBoundsInScreen(bounds)
+        if (bounds.width() < 40 || bounds.height() < 120) return false
+        val x = (if (edgeLane) bounds.left + bounds.width() * 0.12f else bounds.exactCenterX()).toInt()
+        val span = fraction.coerceIn(0.18f, 0.45f)
+        val topY = (bounds.top + bounds.height() * (0.5f - span / 2f)).toInt()
+        val bottomY = (bounds.top + bounds.height() * (0.5f + span / 2f)).toInt()
+        val fromY = if (forward) bottomY else topY
+        val toY = if (forward) topY else bottomY
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        // Slow drag duration keeps release velocity low so Compose verticalScroll
+        // does not fling past rows positioned near the viewport seam.
+        val command = automation.executeShellCommand(
+            "input touchscreen swipe $x $fromY $x $toY 650",
+        )
+        ParcelFileDescriptor.AutoCloseInputStream(command).use { it.readBytes() }
+        return true
     }
 
     /** Retry only until the actual destination is visible, not until an action reports success. */
@@ -577,8 +631,8 @@ class SettingsNavigationInstrumentedTest {
         }
     }
 
-    // Page through the panel with accessibility scroll actions until the row is in view. Injected
-    // swipes did not reliably move it on the software-rendered emulator before the search timed out.
+    // Walk the panel until the row is in view. Return to the top with accessibility actions, then
+    // drag in short steps: a full-page scroll action can jump over a row and leave it clipped.
     private fun pageToSwitch(label: String) {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         fun container() = findTagged(automation.rootInActiveWindow, "aurelis_studio_scroll")
@@ -589,8 +643,32 @@ class SettingsNavigationInstrumentedTest {
             return moved
         }
         if (inView()) return
-        for (step in 1..12) if (!page(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) break
-        for (step in 1..12) if (inView() || !page(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) break
+        for (step in 1..12) {
+            if (!page(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) break
+            if (inView()) return
+        }
+        var stalledSteps = 0
+        for (step in 1..14) {
+            if (inView()) return
+            val current = container() ?: break
+            val before = scrollFingerprint(current)
+            swipeScroll(current, forward = true, edgeLane = stalledSteps > 0, fraction = 0.30f)
+            SystemClock.sleep(220L)
+            if (inView()) return
+            val afterInject = container()
+            if (scrollFingerprint(afterInject) != before) {
+                stalledSteps = 0
+                continue
+            }
+            shellSwipeScroll(afterInject ?: current, forward = true, edgeLane = stalledSteps > 0, fraction = 0.30f)
+            SystemClock.sleep(260L)
+            if (inView()) return
+            if (scrollFingerprint(container()) != before) {
+                stalledSteps = 0
+            } else if (++stalledSteps >= 2) {
+                break
+            }
+        }
     }
 
     private fun clickSwitchScrolling(label: String, expected: Boolean) {
@@ -815,6 +893,21 @@ class SettingsNavigationInstrumentedTest {
                     unchangedSteps = 0
                     continue
                 }
+                val movedByShell = shellSwipeScroll(
+                    afterGesture ?: container,
+                    forward,
+                    edgeLane = unchangedSteps > 0,
+                    fraction = swipeFraction,
+                )
+                if (movedByShell) {
+                    SystemClock.sleep(260L)
+                    val afterShell = findTagged(automation.rootInActiveWindow, tag)
+                    if (match(afterShell)) return
+                    if (scrollFingerprint(afterShell) != beforeFingerprint) {
+                        unchangedSteps = 0
+                        continue
+                    }
+                }
                 val action = if (forward) AccessibilityNodeInfo.ACTION_SCROLL_FORWARD else AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
                 val scroller = findScrollContainer(afterGesture ?: container, action)
                 val movedByAccessibility = scroller?.performAction(action) == true
@@ -827,7 +920,7 @@ class SettingsNavigationInstrumentedTest {
                         continue
                     }
                 }
-                if ((!movedByGesture && !movedByAccessibility) || ++unchangedSteps >= 2) {
+                if ((!movedByGesture && !movedByShell && !movedByAccessibility) || ++unchangedSteps >= 2) {
                     unchangedSteps = 0
                     if (!forward) {
                         forward = true
