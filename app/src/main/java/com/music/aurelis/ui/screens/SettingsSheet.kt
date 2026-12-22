@@ -675,17 +675,11 @@ fun SettingsScreen(
     LaunchedEffect(entrance) {
         if (!pageMotionReduced) entrance.animateTo(1f, tween(if (studioLayout) 220 else if (lightSettingsMotion) 150 else 240))
     }
-    val pageTitle = displayedDestination?.title ?: when (section) {
-        SettingsCategory.INTELLIGENCE -> R.string.studio_refine_overview
-        else -> section?.title ?: R.string.settings
-    }
+    val pageTitle = displayedDestination?.title ?: section?.title ?: R.string.settings
     SettingsPageLayout(
         studioLayout = studioLayout,
         studioNavigation = showIntelligenceNav,
-        intelligenceV3 = showIntelligenceNav || displayedDestination in setOf(
-            IntelligenceSettingsPage.UPCOMING, IntelligenceSettingsPage.MIXES,
-            IntelligenceSettingsPage.TASTES, IntelligenceSettingsPage.PREFERENCES,
-        ),
+        intelligenceV3 = false,
         title = stringResource(pageTitle),
         destinationKey = displayedDestination?.name ?: if (showIntelligenceNav) "studio-home" else null,
         root = section == null && displayedDestination == null,

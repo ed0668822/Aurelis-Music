@@ -270,7 +270,6 @@ internal fun SettingsPageLayout(
         CompositionLocalProvider(
             LocalSettingsSheetStyle provides true,
             LocalContentColor provides hubText,
-            LocalStudioSettings provides studioLayout,
         ) {
             Column(
                 modifier.fillMaxSize()

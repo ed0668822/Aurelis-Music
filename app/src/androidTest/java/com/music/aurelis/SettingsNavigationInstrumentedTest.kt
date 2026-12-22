@@ -135,7 +135,7 @@ class SettingsNavigationInstrumentedTest {
                 assertBundledArtifact()
                 navigate(avatarLabel) { findClickable(it, closeLabel) != null }
                 val context = instrumentation.targetContext
-                val overview = context.getString(R.string.studio_refine_overview)
+                val overview = context.getString(R.string.intelligence_title)
                 val upcoming = context.getString(R.string.studio_panel_upcoming)
                 // Settings search opens the matching screen and preserves the query on Back.
                 enterSearch(upcoming)
