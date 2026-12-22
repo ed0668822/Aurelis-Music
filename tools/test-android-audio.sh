@@ -23,6 +23,15 @@ capture_diagnostics() {
 trap capture_diagnostics EXIT
 
 timeout --kill-after=5s 30s adb wait-for-device
+
+# A slow software-rendered emulator can raise "Pixel Launcher isn't responding" over the app, which
+# hides it from the UI tests. Suppress system error dialogs (emulators only) and restart the launcher
+# to dismiss one that is already on screen.
+if [[ "$(timeout --kill-after=5s 10s adb get-serialno | tr -d '\r')" == emulator-* ]]; then
+  timeout --kill-after=5s 15s adb shell settings put global hide_error_dialogs 1
+  timeout --kill-after=5s 15s adb shell am force-stop com.google.android.apps.nexuslauncher || true
+fi
+
 timeout --kill-after=5s 15s adb shell rm -rf /data/local/tmp/aurelis-studio
 {
   timeout --kill-after=5s 15s adb shell getprop ro.product.model
