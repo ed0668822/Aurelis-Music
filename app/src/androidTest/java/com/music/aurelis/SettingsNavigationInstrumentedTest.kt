@@ -184,6 +184,10 @@ class SettingsNavigationInstrumentedTest {
                     clickSwitchScrolling(context.getString(label), !before)
                     awaitSwitchValue(context.getString(label), before, current)
                 }
+                // AutoMix is the first row, but the panel keeps the scroll offset left by the
+                // checks above. Start from the top so a slow emulator doesn't spend the search
+                // timeout scrolling down to the end before it turns back.
+                scrollStudioToTop()
                 roundTrip(R.string.smart_mix_title) { AppSettings.smartFadeEnabled.value }
                 assertEquals(oldAutoplay, AppSettings.autoplay.value)
                 if (oldAutoplay) {
@@ -572,6 +576,17 @@ class SettingsNavigationInstrumentedTest {
             val target = findClickable(container, label) ?: findTextNode(container, label)
             isComfortablyVisible(container, target) && target != null &&
                 (target.performAction(AccessibilityNodeInfo.ACTION_CLICK) || touch(target))
+        }
+    }
+
+    private fun scrollStudioToTop() {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        repeat(12) {
+            val container = findTagged(automation.rootInActiveWindow, "aurelis_studio_scroll")
+            val scroller = findScrollContainer(container, AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
+                ?: return
+            if (!scroller.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) return
+            SystemClock.sleep(300L)
         }
     }
 
