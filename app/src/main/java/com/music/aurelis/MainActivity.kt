@@ -957,7 +957,7 @@ private fun AurelisApp(
     }
 
     SystemBarIcons(
-        dark = !darkTheme && !showNowPlaying && route != AppRoute.Replay && replayStory == null && !onboardingVisible && !showDiwali,
+        dark = !darkTheme && !showNowPlaying && replayStory == null && !onboardingVisible && !showDiwali,
     )
 
     val homeState by viewModel.home.collectAsStateWithLifecycle()

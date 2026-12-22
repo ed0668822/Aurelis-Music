@@ -20,6 +20,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -91,14 +92,11 @@ import com.music.aurelis.ui.components.CompactHairlineDivider
 import com.music.aurelis.ui.components.PAGE_GUTTER
 import com.music.aurelis.ui.haptics.Haptic
 import com.music.aurelis.ui.haptics.rememberHaptics
-import com.music.aurelis.ui.player.MeshGradientBackground
 import com.music.aurelis.ui.player.rememberArtworkColors
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import java.time.LocalDate
 import kotlin.math.absoluteValue
-
-private val GoldGlass = Color(ReplayDesign.GOLD_GLASS)
 
 private enum class ReplayChartTab { SONGS, ARTISTS, ALBUMS }
 
@@ -115,30 +113,9 @@ private data class HubHeroCover(
 )
 
 /**
- * Ensures an artwork-extracted Compose color achieves crisp legibility against pure black
- * so the Replay Hub shares the same vibrant accent language as the stories.
- */
-private fun Color.tunedForReplayHub(fallback: Color): Color {
-    val argb = (
-        (0xFF shl 24) or
-            ((red * 255f).toInt().coerceIn(0, 255) shl 16) or
-            ((green * 255f).toInt().coerceIn(0, 255) shl 8) or
-            (blue * 255f).toInt().coerceIn(0, 255)
-        )
-    if (ReplayMotionMath.contrastRatio(argb, ReplayDesign.OBSIDIAN) >= 4.5) return this
-    val boosted = androidx.compose.ui.graphics.lerp(this, Color.White, 0.38f)
-    val boostedArgb = (
-        (0xFF shl 24) or
-            ((boosted.red * 255f).toInt().coerceIn(0, 255) shl 16) or
-            ((boosted.green * 255f).toInt().coerceIn(0, 255) shl 8) or
-            (boosted.blue * 255f).toInt().coerceIn(0, 255)
-        )
-    return if (ReplayMotionMath.contrastRatio(boostedArgb, ReplayDesign.OBSIDIAN) >= 4.5) boosted else fallback
-}
-
-/**
  * Aurelis Replay Hub — Apple Music Replay inspired overview with Month / Year / All-Time
- * selector, flat dark surfaces, expandable charts, genres, 24-hour rhythm, and monthly activity.
+ * selector, theme-adaptive Light/Dark/AMOLED surfaces, expandable charts, genres, 24-hour rhythm,
+ * and monthly activity.
  */
 @Composable
 fun ReplayScreen(
@@ -158,6 +135,7 @@ fun ReplayScreen(
     onBackToHome: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    val tokens = rememberReplayColorTokens()
     val summary = state.summary
     val leadArtwork = summary?.songs?.firstOrNull()?.song?.thumbnailUrl
         ?: summary?.artists?.firstOrNull()?.artworkUrl
@@ -187,36 +165,13 @@ fun ReplayScreen(
         if (summary != null) landed = true
     }
 
-    val fallbackPeriodAccent = when (state.period) {
-        ReplayPeriod.THIS_MONTH -> Color(ReplayDesign.CYAN_GLASS)
-        ReplayPeriod.ALL_TIME -> GoldGlass
-        else -> ReplayHubTokens.ACCENT
+    val targetAmbientHalo = remember(palette, leadArtwork, tokens) {
+        tokens.ambientHaloColor(palette.colors.firstOrNull().takeIf { leadArtwork != null })
     }
-    val rawArtworkAccent = remember(palette, state.period, leadArtwork) {
-        if (leadArtwork == null || palette.colors.isEmpty()) {
-            fallbackPeriodAccent
-        } else if (state.period == ReplayPeriod.ALL_TIME) {
-            androidx.compose.ui.graphics.lerp(palette.colors.first().tunedForReplayHub(GoldGlass), GoldGlass, 0.55f)
-        } else {
-            palette.colors.first().tunedForReplayHub(fallbackPeriodAccent)
-        }
-    }
-    val rawSecondaryAccent = remember(palette, fallbackPeriodAccent, leadArtwork) {
-        if (leadArtwork == null || palette.colors.size < 2) {
-            fallbackPeriodAccent
-        } else {
-            palette.colors[1].tunedForReplayHub(fallbackPeriodAccent)
-        }
-    }
-    val periodAccent by animateColorAsState(
-        targetValue = rawArtworkAccent,
+    val ambientHalo by animateColorAsState(
+        targetValue = targetAmbientHalo,
         animationSpec = tween(ReplayMotionMath.STANDARD_MS),
-        label = "replayHubAccent",
-    )
-    val secondaryAccent by animateColorAsState(
-        targetValue = rawSecondaryAccent,
-        animationSpec = tween(ReplayMotionMath.STANDARD_MS),
-        label = "replayHubSecondaryAccent",
+        label = "replayHubAmbientHalo",
     )
 
     val animatorsEnabled = remember { android.animation.ValueAnimator.areAnimatorsEnabled() }
@@ -224,28 +179,17 @@ fun ReplayScreen(
     Box(
         modifier
             .fillMaxSize()
-            .background(ReplayHubTokens.BACKGROUND),
+            .background(tokens.background),
     ) {
-        // Soft artwork aura retained at low opacity under a single top-down accent wash
-        Box(
-            Modifier
-                .fillMaxSize()
-                .graphicsLayer { alpha = 0.20f },
-        ) {
-            MeshGradientBackground(
-                palette = palette,
-                trackKey = activeArtworkUrl ?: leadArtwork,
-                animated = animatorsEnabled,
-            )
-        }
+        // Unified top 35% ambient halo derived from cover #1 across all three periods
         Box(
             Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0.0f to periodAccent.copy(alpha = 0.24f),
-                        0.42f to ReplayHubTokens.BACKGROUND,
-                        1.0f to ReplayHubTokens.BACKGROUND,
+                        0.0f to ambientHalo.copy(alpha = tokens.ambientHaloAlpha),
+                        0.35f to Color.Transparent,
+                        1.0f to Color.Transparent,
                     ),
                 ),
         )
@@ -260,7 +204,7 @@ fun ReplayScreen(
             item("heading") {
                 LiquidGlassHeader(
                     state = state,
-                    periodAccent = periodAccent,
+                    tokens = tokens,
                     hasHostTopPadding = hasHostTopPadding,
                     onPeriodChange = onPeriodChange,
                     onShare = onShare,
@@ -303,13 +247,14 @@ fun ReplayScreen(
                                 .padding(vertical = 72.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            CircularProgressIndicator(color = ReplayHubTokens.ACCENT)
+                            CircularProgressIndicator(color = tokens.accent)
                         }
 
                         activeSummary == null || !activeSummary.hasEnoughSongsForReplay() -> EmptyReplay(
                             period = activeKey.period.normalizeForReplay(),
                             selectedYear = activeKey.year ?: state.selectedYear,
                             currentSongs = activeSummary?.distinctSongs ?: 0,
+                            tokens = tokens,
                             onBackToHome = onBackToHome,
                         )
 
@@ -334,8 +279,7 @@ fun ReplayScreen(
                                         ?: activeSummary.artists.firstOrNull()?.artworkUrl
                                         ?: activeSummary.albums.firstOrNull()?.artworkUrl,
                                     secondArtworkUrl = secondArtwork,
-                                    periodAccent = periodAccent,
-                                    secondaryAccent = secondaryAccent,
+                                    tokens = tokens,
                                     motionEnabled = animatorsEnabled,
                                     alreadySeen = seenPeriods[periodSeenKey] == true,
                                     onRevealFinished = { seenPeriods[periodSeenKey] = true },
@@ -346,7 +290,7 @@ fun ReplayScreen(
                                 MilestonesSection(
                                     period = activeKey.period.normalizeForReplay(),
                                     summary = activeSummary,
-                                    periodAccent = periodAccent,
+                                    tokens = tokens,
                                     onMilestoneClick = onShare,
                                 )
 
@@ -354,7 +298,7 @@ fun ReplayScreen(
                                     period = activeKey.period,
                                     summary = activeSummary,
                                     selectedTab = selectedTab,
-                                    periodAccent = periodAccent,
+                                    tokens = tokens,
                                     onSelectTab = { selectedTab = it },
                                     onTapSong = { index ->
                                         activeSummary.songs.getOrNull(index)?.let { entry ->
@@ -378,7 +322,7 @@ fun ReplayScreen(
                                     summary = activeSummary,
                                     annual = annual,
                                     durationEquivalent = durationEquivalent,
-                                    periodAccent = periodAccent,
+                                    tokens = tokens,
                                     onOpenSummary = { onOpenStory(ReplayStoryPage.SUMMARY) },
                                 )
 
@@ -401,31 +345,18 @@ fun ReplayScreen(
     }
 }
 
-// ── Flat Surface Helper (signature preserved) ───────────────────────────────
-
-@Composable
-private fun Modifier.liquidGlassSurface(
-    shape: RoundedCornerShape,
-    @Suppress("UNUSED_PARAMETER") strong: Boolean = false,
-    @Suppress("UNUSED_PARAMETER") tintStart: Color = ReplayHubTokens.SURFACE,
-    @Suppress("UNUSED_PARAMETER") tintEnd: Color = ReplayHubTokens.SURFACE,
-    @Suppress("UNUSED_PARAMETER") borderTop: Color = Color.Transparent,
-    @Suppress("UNUSED_PARAMETER") borderBottom: Color = Color.Transparent,
-): Modifier = this
-    .clip(shape)
-    .background(ReplayHubTokens.SURFACE)
-
 // ── Header & Period Selector ────────────────────────────────────────────────
 
 @Composable
 private fun LiquidGlassHeader(
     state: ReplayState,
-    periodAccent: Color,
+    tokens: ReplayColorTokens,
     hasHostTopPadding: Boolean,
     onPeriodChange: (ReplayPeriod) -> Unit,
     onShare: () -> Unit,
 ) {
     val haptics = rememberHaptics()
+    val glassTier = rememberReplayGlassTier()
     val headerTitle = if (state.period == ReplayPeriod.THIS_YEAR) {
         val yr = state.summary?.targetYear ?: LocalDate.now().year
         stringResource(R.string.replay_hub_title_year, yr % 100)
@@ -453,10 +384,11 @@ private fun LiquidGlassHeader(
                         fontWeight = FontWeight.W700,
                         letterSpacing = 0.6.sp,
                     ),
-                    color = periodAccent,
+                    color = tokens.accent,
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(ReplayHubTokens.SURFACE_2)
+                        .background(tokens.surfaceContainerHigh)
+                        .border(1.dp, tokens.outlineVariant, CircleShape)
                         .padding(horizontal = 8.dp, vertical = 3.dp),
                 )
                 Spacer(Modifier.height(6.dp))
@@ -468,7 +400,7 @@ private fun LiquidGlassHeader(
                         letterSpacing = (-0.4).sp,
                         fontWeight = FontWeight.W700,
                     ),
-                    color = ReplayHubTokens.TEXT_PRIMARY,
+                    color = tokens.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -476,9 +408,8 @@ private fun LiquidGlassHeader(
 
             Box(
                 modifier = Modifier
-                    .size(42.dp)
-                    .clip(CircleShape)
-                    .background(ReplayHubTokens.SURFACE_2)
+                    .size(48.dp)
+                    .replayGlassSurface(CircleShape, tokens)
                     .clickable {
                         haptics.play(Haptic.Select)
                         onShare()
@@ -488,30 +419,30 @@ private fun LiquidGlassHeader(
                 Icon(
                     imageVector = Icons.Rounded.IosShare,
                     contentDescription = stringResource(R.string.share_my_replay),
-                    tint = ReplayHubTokens.TEXT_PRIMARY,
+                    tint = replayGlassContentColor(tokens, glassTier),
                     modifier = Modifier.size(18.dp),
                 )
             }
         }
 
         Spacer(Modifier.height(14.dp))
-        PeriodPicker(state.period, onPeriodChange)
+        PeriodPicker(state.period, tokens, onPeriodChange)
 
         if (state.period == ReplayPeriod.THIS_MONTH && state.availableMonths.size > 1) {
             Spacer(Modifier.height(10.dp))
             MonthSelectorRow(
                 months = state.availableMonths,
                 selected = state.selectedMonth,
+                tokens = tokens,
                 onSelect = state.onSelectMonth,
-                accent = periodAccent,
             )
         } else if (state.period == ReplayPeriod.THIS_YEAR && state.availableYears.size > 1) {
             Spacer(Modifier.height(10.dp))
             YearSelectorRow(
                 years = state.availableYears,
                 selected = state.selectedYear,
+                tokens = tokens,
                 onSelect = state.onSelectYear,
-                accent = periodAccent,
             )
         }
     }
@@ -524,41 +455,48 @@ private val CORE_REPLAY_PERIODS = listOf(
 )
 
 @Composable
-private fun PeriodPicker(selected: ReplayPeriod, onSelect: (ReplayPeriod) -> Unit) {
+private fun PeriodPicker(
+    selected: ReplayPeriod,
+    tokens: ReplayColorTokens,
+    onSelect: (ReplayPeriod) -> Unit,
+) {
     val context = LocalContext.current
     val configuration = LocalConfiguration.current
     val compactTabs = configuration.screenWidthDp < 360 || configuration.fontScale >= 1.35f
     val haptics = rememberHaptics()
+    val glassTier = rememberReplayGlassTier()
     val pickerShape = RoundedCornerShape(ReplayHubTokens.RADIUS_MD)
+    val activePillShape = RoundedCornerShape(ReplayHubTokens.RADIUS_SM)
     Row(
         Modifier
             .fillMaxWidth()
             .clip(pickerShape)
-            .background(ReplayHubTokens.SURFACE)
+            .background(tokens.surfaceContainerHigh)
+            .border(1.dp, tokens.outlineVariant, pickerShape)
             .padding(3.dp),
         horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         CORE_REPLAY_PERIODS.forEach { period ->
             val active = period == selected
-            val background by animateColorAsState(
-                targetValue = if (active) ReplayHubTokens.SURFACE_2 else Color.Transparent,
-                animationSpec = tween(180),
-                label = "periodChip",
-            )
             Text(
                 text = period.localizedTab(context, compact = compactTabs),
                 style = MaterialTheme.typography.labelMedium.copy(
                     fontSize = 13.sp,
                     fontWeight = if (active) FontWeight.W700 else FontWeight.W500,
                 ),
-                color = if (active) ReplayHubTokens.TEXT_PRIMARY else ReplayHubTokens.TEXT_SECONDARY,
+                color = if (active) replayGlassContentColor(tokens, glassTier) else tokens.onSurfaceVariant,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(ReplayHubTokens.RADIUS_SM))
-                    .background(background)
+                    .then(
+                        if (active) {
+                            Modifier.replayGlassSurface(activePillShape, tokens)
+                        } else {
+                            Modifier.clip(activePillShape)
+                        },
+                    )
                     .clickable {
                         if (!active) haptics.play(Haptic.SnapDetent)
                         onSelect(period)
@@ -573,8 +511,8 @@ private fun PeriodPicker(selected: ReplayPeriod, onSelect: (ReplayPeriod) -> Uni
 private fun MonthSelectorRow(
     months: List<java.time.YearMonth>,
     selected: java.time.YearMonth,
+    tokens: ReplayColorTokens,
     onSelect: (java.time.YearMonth) -> Unit,
-    accent: Color,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val formatter = remember(locale) { java.time.format.DateTimeFormatter.ofPattern("MMM yyyy", locale) }
@@ -587,11 +525,18 @@ private fun MonthSelectorRow(
                 text = label,
                 style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp),
                 fontWeight = if (active) FontWeight.W700 else FontWeight.W500,
-                color = if (active) ReplayHubTokens.TEXT_PRIMARY else ReplayHubTokens.TEXT_SECONDARY,
+                color = if (active) tokens.onCta else tokens.onSurfaceVariant,
                 maxLines = 1,
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(if (active) accent else ReplayHubTokens.SURFACE)
+                    .background(if (active) tokens.ctaContainer else tokens.surfaceContainer)
+                    .then(
+                        if (!active) {
+                            Modifier.border(1.dp, tokens.outlineVariant, CircleShape)
+                        } else {
+                            Modifier
+                        },
+                    )
                     .clickable {
                         if (!active) haptics.play(Haptic.SnapDetent)
                         onSelect(month)
@@ -606,8 +551,8 @@ private fun MonthSelectorRow(
 private fun YearSelectorRow(
     years: List<Int>,
     selected: Int,
+    tokens: ReplayColorTokens,
     onSelect: (Int) -> Unit,
-    accent: Color,
 ) {
     val haptics = rememberHaptics()
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -617,11 +562,18 @@ private fun YearSelectorRow(
                 text = year.toString(),
                 style = MaterialTheme.typography.labelMedium.copy(fontSize = 13.sp),
                 fontWeight = if (active) FontWeight.W700 else FontWeight.W500,
-                color = if (active) ReplayHubTokens.TEXT_PRIMARY else ReplayHubTokens.TEXT_SECONDARY,
+                color = if (active) tokens.onCta else tokens.onSurfaceVariant,
                 maxLines = 1,
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(if (active) accent else ReplayHubTokens.SURFACE)
+                    .background(if (active) tokens.ctaContainer else tokens.surfaceContainer)
+                    .then(
+                        if (!active) {
+                            Modifier.border(1.dp, tokens.outlineVariant, CircleShape)
+                        } else {
+                            Modifier
+                        },
+                    )
                     .clickable {
                         if (!active) haptics.play(Haptic.SnapDetent)
                         onSelect(year)
@@ -644,8 +596,7 @@ private fun PeriodHeroCard(
     memberSince: String?,
     leadArtworkUrl: String?,
     @Suppress("UNUSED_PARAMETER") secondArtworkUrl: String?,
-    periodAccent: Color,
-    @Suppress("UNUSED_PARAMETER") secondaryAccent: Color,
+    tokens: ReplayColorTokens,
     motionEnabled: Boolean,
     alreadySeen: Boolean = false,
     onRevealFinished: () -> Unit = {},
@@ -695,11 +646,7 @@ private fun PeriodHeroCard(
 
     val shownMinutes = scaled(annual.minutes, reveal.value)
     val heroShape = RoundedCornerShape(ReplayHubTokens.RADIUS_XL)
-    val scrimBrush = Brush.verticalGradient(
-        0.0f to ReplayHubTokens.BACKGROUND.copy(alpha = 0.28f),
-        0.45f to ReplayHubTokens.BACKGROUND.copy(alpha = 0.72f),
-        1.0f to ReplayHubTokens.BACKGROUND.copy(alpha = 0.94f),
-    )
+    val scrimBrush = remember(tokens) { tokens.heroScrimBrush() }
 
     Box(
         modifier = Modifier
@@ -709,12 +656,12 @@ private fun PeriodHeroCard(
     ) {
         when (period) {
             ReplayPeriod.THIS_MONTH -> {
-                // MENSUAL: Full-bleed cover capsule with dark scrim
+                // MENSUAL: Full-bleed cover capsule with contrast-verified multi-stop scrim
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(heroShape)
-                        .background(periodAccent),
+                        .background(tokens.heroFallbackSurface),
                 ) {
                     val cover = heroCovers.firstOrNull()
                     if (cover != null) {
@@ -743,10 +690,10 @@ private fun PeriodHeroCard(
                                 fontWeight = FontWeight.W700,
                                 letterSpacing = 1.0.sp,
                             ),
-                            color = ReplayHubTokens.TEXT_PRIMARY,
+                            color = tokens.onHeroPrimary,
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(ReplayHubTokens.BACKGROUND.copy(alpha = 0.45f))
+                                .background(tokens.heroPillScrim)
                                 .padding(horizontal = 10.dp, vertical = 4.dp),
                         )
                         Spacer(Modifier.height(36.dp))
@@ -763,13 +710,13 @@ private fun PeriodHeroCard(
                                     fontFeatureSettings = "tnum",
                                 ),
                                 fontWeight = FontWeight.ExtraBold,
-                                color = ReplayHubTokens.TEXT_PRIMARY,
+                                color = tokens.onHeroPrimary,
                             )
                             Text(
                                 text = stringResource(R.string.minutes),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.W600,
-                                color = ReplayHubTokens.TEXT_PRIMARY.copy(alpha = 0.78f),
+                                color = tokens.onHeroSecondary,
                                 modifier = Modifier.padding(bottom = 6.dp),
                             )
                         }
@@ -777,15 +724,13 @@ private fun PeriodHeroCard(
                             text = durationEquivalent
                                 ?: stringResource(R.string.replay_annual_unique_songs, annual.uniqueSongs),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = ReplayHubTokens.TEXT_PRIMARY.copy(alpha = 0.80f),
+                            color = tokens.onHeroSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         HeroActionButtons(
                             primaryText = storyCta,
-                            primaryBg = ReplayHubTokens.ACCENT,
-                            primaryBorder = Color.Transparent,
-                            primaryTextColor = ReplayHubTokens.TEXT_PRIMARY,
+                            tokens = tokens,
                             ctaScale = ctaScale,
                             ctaInteraction = ctaInteraction,
                             onOpenStory = onOpenStory,
@@ -796,12 +741,12 @@ private fun PeriodHeroCard(
             }
 
             ReplayPeriod.ALL_TIME -> {
-                // TODO EL TIEMPO: Full-bleed cover Hall of Fame plaque with dark scrim
+                // TODO EL TIEMPO: Full-bleed cover Hall of Fame plaque with contrast-verified scrim
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(heroShape)
-                        .background(periodAccent),
+                        .background(tokens.heroFallbackSurface),
                 ) {
                     val cover = heroCovers.firstOrNull()
                     if (cover != null) {
@@ -835,10 +780,10 @@ private fun PeriodHeroCard(
                                     fontWeight = FontWeight.W700,
                                     letterSpacing = 1.0.sp,
                                 ),
-                                color = GoldGlass,
+                                color = tokens.onHeroPrimary,
                                 modifier = Modifier
                                     .clip(CircleShape)
-                                    .background(ReplayHubTokens.BACKGROUND.copy(alpha = 0.50f))
+                                    .background(tokens.heroPillScrim)
                                     .padding(horizontal = 10.dp, vertical = 4.dp),
                             )
                             if (!memberSince.isNullOrBlank()) {
@@ -848,7 +793,7 @@ private fun PeriodHeroCard(
                                         fontSize = ReplayHubTokens.MIN_TEXT_SIZE,
                                         fontWeight = FontWeight.W600,
                                     ),
-                                    color = ReplayHubTokens.TEXT_PRIMARY.copy(alpha = 0.80f),
+                                    color = tokens.onHeroSecondary,
                                 )
                             }
                         }
@@ -860,7 +805,7 @@ private fun PeriodHeroCard(
                                 text = durationEquivalent,
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.W600,
-                                color = ReplayHubTokens.TEXT_PRIMARY.copy(alpha = 0.85f),
+                                color = tokens.onHeroSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -873,28 +818,26 @@ private fun PeriodHeroCard(
                             LegacyCounterTile(
                                 value = grouped(shownMinutes),
                                 label = stringResource(R.string.minutes),
-                                highlight = true,
+                                tokens = tokens,
                                 modifier = Modifier.weight(1f),
                             )
                             LegacyCounterTile(
                                 value = grouped(summary.distinctArtists.toLong()),
                                 label = stringResource(R.string.artists),
-                                highlight = false,
+                                tokens = tokens,
                                 modifier = Modifier.weight(1f),
                             )
                             LegacyCounterTile(
                                 value = grouped(summary.distinctSongs.toLong()),
                                 label = stringResource(R.string.songs),
-                                highlight = false,
+                                tokens = tokens,
                                 modifier = Modifier.weight(1f),
                             )
                         }
 
                         HeroActionButtons(
                             primaryText = storyCta,
-                            primaryBg = ReplayHubTokens.ACCENT,
-                            primaryBorder = Color.Transparent,
-                            primaryTextColor = ReplayHubTokens.TEXT_PRIMARY,
+                            tokens = tokens,
                             ctaScale = ctaScale,
                             ctaInteraction = ctaInteraction,
                             onOpenStory = onOpenStory,
@@ -905,12 +848,12 @@ private fun PeriodHeroCard(
             }
 
             else -> {
-                // ANUAL: Full-bleed 2×2 artwork mosaic with dark scrim
+                // ANUAL: Full-bleed 2×2 artwork mosaic with contrast-verified multi-stop scrim
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(heroShape)
-                        .background(periodAccent),
+                        .background(tokens.heroFallbackSurface),
                 ) {
                     if (heroCovers.isNotEmpty()) {
                         Column(modifier = Modifier.matchParentSize()) {
@@ -982,10 +925,10 @@ private fun PeriodHeroCard(
                                 fontWeight = FontWeight.W700,
                                 letterSpacing = 1.0.sp,
                             ),
-                            color = ReplayHubTokens.TEXT_PRIMARY,
+                            color = tokens.onHeroPrimary,
                             modifier = Modifier
                                 .clip(CircleShape)
-                                .background(ReplayHubTokens.BACKGROUND.copy(alpha = 0.45f))
+                                .background(tokens.heroPillScrim)
                                 .padding(horizontal = 10.dp, vertical = 4.dp),
                         )
 
@@ -997,7 +940,7 @@ private fun PeriodHeroCard(
                                     ?: stringResource(R.string.replay_annual_unique_songs, annual.uniqueSongs),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.W600,
-                                color = ReplayHubTokens.TEXT_PRIMARY.copy(alpha = 0.85f),
+                                color = tokens.onHeroSecondary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -1014,13 +957,13 @@ private fun PeriodHeroCard(
                                         fontFeatureSettings = "tnum",
                                     ),
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = ReplayHubTokens.TEXT_PRIMARY,
+                                    color = tokens.onHeroPrimary,
                                 )
                                 Text(
                                     text = stringResource(R.string.minutes),
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.W600,
-                                    color = ReplayHubTokens.TEXT_PRIMARY.copy(alpha = 0.78f),
+                                    color = tokens.onHeroSecondary,
                                     modifier = Modifier.padding(bottom = 6.dp),
                                 )
                             }
@@ -1028,9 +971,7 @@ private fun PeriodHeroCard(
 
                         HeroActionButtons(
                             primaryText = storyCta,
-                            primaryBg = ReplayHubTokens.ACCENT,
-                            primaryBorder = Color.Transparent,
-                            primaryTextColor = ReplayHubTokens.TEXT_PRIMARY,
+                            tokens = tokens,
                             ctaScale = ctaScale,
                             ctaInteraction = ctaInteraction,
                             onOpenStory = onOpenStory,
@@ -1047,13 +988,13 @@ private fun PeriodHeroCard(
 private fun LegacyCounterTile(
     value: String,
     label: String,
-    highlight: Boolean,
+    tokens: ReplayColorTokens,
     modifier: Modifier = Modifier,
 ) {
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(ReplayHubTokens.RADIUS_MD))
-            .background(ReplayHubTokens.BACKGROUND.copy(alpha = 0.45f))
+            .background(tokens.heroPillScrim)
             .padding(horizontal = 8.dp, vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -1061,7 +1002,7 @@ private fun LegacyCounterTile(
             text = value,
             style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"),
             fontWeight = FontWeight.W800,
-            color = if (highlight) GoldGlass else ReplayHubTokens.TEXT_PRIMARY,
+            color = tokens.onHeroPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -1071,7 +1012,7 @@ private fun LegacyCounterTile(
                 fontSize = ReplayHubTokens.MIN_TEXT_SIZE,
                 letterSpacing = 0.5.sp,
             ),
-            color = ReplayHubTokens.TEXT_SECONDARY,
+            color = tokens.onHeroSecondary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -1081,9 +1022,7 @@ private fun LegacyCounterTile(
 @Composable
 private fun HeroActionButtons(
     primaryText: String,
-    primaryBg: Color,
-    @Suppress("UNUSED_PARAMETER") primaryBorder: Color,
-    primaryTextColor: Color,
+    tokens: ReplayColorTokens,
     ctaScale: Float,
     ctaInteraction: MutableInteractionSource,
     onOpenStory: () -> Unit,
@@ -1098,12 +1037,13 @@ private fun HeroActionButtons(
         Row(
             modifier = Modifier
                 .weight(1f)
+                .heightIn(min = 48.dp)
                 .graphicsLayer {
                     scaleX = ctaScale
                     scaleY = ctaScale
                 }
                 .clip(CircleShape)
-                .background(primaryBg)
+                .background(tokens.ctaContainer)
                 .clickable(
                     interactionSource = ctaInteraction,
                     indication = null,
@@ -1119,7 +1059,7 @@ private fun HeroActionButtons(
             Icon(
                 imageVector = Icons.Rounded.PlayArrow,
                 contentDescription = null,
-                tint = primaryTextColor,
+                tint = tokens.onCta,
                 modifier = Modifier.size(18.dp),
             )
             Spacer(Modifier.width(6.dp))
@@ -1127,39 +1067,40 @@ private fun HeroActionButtons(
                 text = primaryText,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.W700,
-                color = primaryTextColor,
+                color = tokens.onCta,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
         Box(
             modifier = Modifier
+                .size(48.dp)
                 .clip(CircleShape)
-                .background(ReplayHubTokens.SURFACE_2)
+                .background(tokens.heroSecondaryButtonBg)
+                .border(1.dp, tokens.heroSecondaryButtonBorder, CircleShape)
                 .clickable {
                     haptics.play(Haptic.Select)
                     onShare()
-                }
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                },
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = Icons.Rounded.IosShare,
                 contentDescription = stringResource(R.string.share_my_replay),
-                tint = ReplayHubTokens.TEXT_PRIMARY,
+                tint = tokens.onHeroPrimary,
                 modifier = Modifier.size(18.dp),
             )
         }
     }
 }
 
-// ── Consolidated Fact Cards Strip (flat, non-clickable) ─────────────────────
+// ── Consolidated Fact Cards Strip (Layer 1 solid, non-clickable) ────────────
 
 @Composable
 private fun MilestonesSection(
     period: ReplayPeriod,
     summary: ReplaySummary,
-    @Suppress("UNUSED_PARAMETER") periodAccent: Color,
+    tokens: ReplayColorTokens,
     @Suppress("UNUSED_PARAMETER") onMilestoneClick: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -1279,7 +1220,7 @@ private fun MilestonesSection(
                 fontSize = 20.sp,
                 fontWeight = FontWeight.W700,
             ),
-            color = ReplayHubTokens.TEXT_PRIMARY,
+            color = tokens.onSurface,
             modifier = Modifier.padding(horizontal = PAGE_GUTTER + 4.dp),
         )
         LazyRow(
@@ -1290,8 +1231,7 @@ private fun MilestonesSection(
                 Column(
                     modifier = Modifier
                         .width(168.dp)
-                        .clip(RoundedCornerShape(ReplayHubTokens.RADIUS_LG))
-                        .background(ReplayHubTokens.SURFACE)
+                        .replaySolidCard(RoundedCornerShape(ReplayHubTokens.RADIUS_XL), tokens)
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
@@ -1301,7 +1241,7 @@ private fun MilestonesSection(
                             fontSize = ReplayHubTokens.MIN_TEXT_SIZE,
                             fontWeight = FontWeight.W600,
                         ),
-                        color = ReplayHubTokens.TEXT_SECONDARY,
+                        color = tokens.labelMuted,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -1312,7 +1252,7 @@ private fun MilestonesSection(
                             fontWeight = FontWeight.W700,
                             fontFeatureSettings = "tnum",
                         ),
-                        color = ReplayHubTokens.TEXT_PRIMARY,
+                        color = tokens.onSurface,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -1323,7 +1263,7 @@ private fun MilestonesSection(
                                 fontSize = 12.sp,
                                 fontFeatureSettings = "tnum",
                             ),
-                            color = ReplayHubTokens.TEXT_SECONDARY,
+                            color = tokens.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -1341,7 +1281,7 @@ private fun FavoritesLiquidSection(
     period: ReplayPeriod,
     summary: ReplaySummary,
     selectedTab: ReplayChartTab,
-    periodAccent: Color,
+    tokens: ReplayColorTokens,
     onSelectTab: (ReplayChartTab) -> Unit,
     onTapSong: (Int) -> Unit,
     onTapArtist: (Int) -> Unit,
@@ -1393,7 +1333,7 @@ private fun FavoritesLiquidSection(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.W700,
                 ),
-                color = ReplayHubTokens.TEXT_PRIMARY,
+                color = tokens.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -1402,7 +1342,8 @@ private fun FavoritesLiquidSection(
             Row(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(ReplayHubTokens.SURFACE)
+                    .background(tokens.surfaceContainerHigh)
+                    .border(1.dp, tokens.outlineVariant, CircleShape)
                     .padding(3.dp),
                 horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
@@ -1418,11 +1359,11 @@ private fun FavoritesLiquidSection(
                             fontSize = ReplayHubTokens.MIN_TEXT_SIZE,
                             fontWeight = FontWeight.W700,
                         ),
-                        color = if (active) ReplayHubTokens.TEXT_PRIMARY else ReplayHubTokens.TEXT_SECONDARY,
+                        color = if (active) tokens.onSurface else tokens.onSurfaceVariant,
                         maxLines = 1,
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(if (active) ReplayHubTokens.SURFACE_2 else Color.Transparent)
+                            .background(if (active) tokens.surfaceContainer else Color.Transparent)
                             .clickable {
                                 if (!active) haptics.play(Haptic.SnapDetent)
                                 onSelectTab(tab)
@@ -1446,8 +1387,11 @@ private fun FavoritesLiquidSection(
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(RoundedCornerShape(ReplayHubTokens.RADIUS_LG))
-                            .background(if (isCrown) ReplayHubTokens.SURFACE_2 else ReplayHubTokens.SURFACE)
+                            .replaySolidCard(
+                                shape = RoundedCornerShape(ReplayHubTokens.RADIUS_LG),
+                                tokens = tokens,
+                                elevated = isCrown,
+                            )
                             .clickable {
                                 haptics.play(Haptic.Tap)
                                 onRowTap(item.rank - 1)
@@ -1462,7 +1406,7 @@ private fun FavoritesLiquidSection(
                                 fontSize = ReplayHubTokens.MIN_TEXT_SIZE,
                                 fontWeight = FontWeight.W700,
                             ),
-                            color = if (isCrown) GoldGlass else ReplayHubTokens.TEXT_SECONDARY,
+                            color = if (isCrown) tokens.accent else tokens.onSurfaceVariant,
                         )
                         val artShape = if (circular) CircleShape else RoundedCornerShape(ReplayHubTokens.RADIUS_SM)
                         val artSize = if (isCrown) 56.dp else 44.dp
@@ -1482,7 +1426,7 @@ private fun FavoritesLiquidSection(
                             text = item.title,
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.W600,
-                            color = ReplayHubTokens.TEXT_PRIMARY,
+                            color = tokens.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center,
@@ -1492,7 +1436,7 @@ private fun FavoritesLiquidSection(
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontSize = ReplayHubTokens.MIN_TEXT_SIZE,
                             ),
-                            color = ReplayHubTokens.TEXT_SECONDARY,
+                            color = tokens.onSurfaceVariant,
                             maxLines = 1,
                         )
                     }
@@ -1503,14 +1447,13 @@ private fun FavoritesLiquidSection(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(ReplayHubTokens.RADIUS_LG))
-                .background(ReplayHubTokens.SURFACE),
+                .replaySolidCard(RoundedCornerShape(ReplayHubTokens.RADIUS_XL), tokens),
         ) {
             rows.forEachIndexed { idx, row ->
                 LiquidChartRow(
                     row = row,
                     circular = circular,
-                    accent = ReplayHubTokens.ACCENT.takeIf { row.rank == 1 } ?: periodAccent,
+                    tokens = tokens,
                     onClick = { onRowTap(row.rank - 1) },
                 )
                 if (idx < rows.lastIndex) {
@@ -1530,12 +1473,11 @@ private fun FavoritesLiquidSection(
                     fontSize = 15.sp,
                     fontWeight = FontWeight.W600,
                 ),
-                color = ReplayHubTokens.ACCENT,
+                color = tokens.accent,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(ReplayHubTokens.RADIUS_MD))
-                    .background(ReplayHubTokens.SURFACE)
+                    .replaySolidCard(RoundedCornerShape(ReplayHubTokens.RADIUS_MD), tokens)
                     .clickable {
                         haptics.play(Haptic.SnapDetent)
                         expanded = !expanded
@@ -1550,7 +1492,7 @@ private fun FavoritesLiquidSection(
 private fun LiquidChartRow(
     row: ReplayRow,
     circular: Boolean,
-    @Suppress("UNUSED_PARAMETER") accent: Color,
+    tokens: ReplayColorTokens,
     onClick: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -1581,7 +1523,7 @@ private fun LiquidChartRow(
                 fontWeight = FontWeight.W600,
                 fontFeatureSettings = "tnum",
             ),
-            color = if (isFirst) ReplayHubTokens.ACCENT else ReplayHubTokens.TEXT_SECONDARY,
+            color = if (isFirst) tokens.accent else tokens.onSurfaceVariant,
             textAlign = TextAlign.Center,
             maxLines = 1,
             softWrap = false,
@@ -1608,7 +1550,7 @@ private fun LiquidChartRow(
                     fontSize = 17.sp,
                     fontWeight = FontWeight.W600,
                 ),
-                color = ReplayHubTokens.TEXT_PRIMARY,
+                color = tokens.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1617,7 +1559,7 @@ private fun LiquidChartRow(
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontSize = 15.sp,
                 ),
-                color = ReplayHubTokens.TEXT_SECONDARY,
+                color = tokens.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1631,21 +1573,21 @@ private fun LiquidChartRow(
                     fontWeight = FontWeight.W600,
                     fontFeatureSettings = "tnum",
                 ),
-                color = ReplayHubTokens.TEXT_SECONDARY,
+                color = tokens.onSurfaceVariant,
                 maxLines = 1,
             )
         }
     }
 }
 
-// ── Flat AI Personality Section ─────────────────────────────────────────────
+// ── Sound Profile Section (Layer 1 solid) ───────────────────────────────────
 
 @Composable
 private fun SoundProfileBento(
     summary: ReplaySummary,
     annual: AnnualReplayHighlights,
     durationEquivalent: String?,
-    @Suppress("UNUSED_PARAMETER") periodAccent: Color,
+    tokens: ReplayColorTokens,
     onOpenSummary: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -1673,14 +1615,13 @@ private fun SoundProfileBento(
                 fontSize = 20.sp,
                 fontWeight = FontWeight.W700,
             ),
-            color = ReplayHubTokens.TEXT_PRIMARY,
+            color = tokens.onSurface,
         )
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(ReplayHubTokens.RADIUS_LG))
-                .background(ReplayHubTokens.SURFACE)
+                .replaySolidCard(RoundedCornerShape(ReplayHubTokens.RADIUS_XL), tokens)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -1691,7 +1632,7 @@ private fun SoundProfileBento(
                         fontSize = 18.sp,
                         fontWeight = FontWeight.W700,
                     ),
-                    color = ReplayHubTokens.TEXT_PRIMARY,
+                    color = tokens.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1705,7 +1646,7 @@ private fun SoundProfileBento(
                         fontSize = 14.sp,
                         fontFeatureSettings = "tnum",
                     ),
-                    color = ReplayHubTokens.TEXT_SECONDARY,
+                    color = tokens.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -1722,7 +1663,7 @@ private fun SoundProfileBento(
                         fontSize = ReplayHubTokens.MIN_TEXT_SIZE,
                         fontWeight = FontWeight.W600,
                     ),
-                    color = ReplayHubTokens.TEXT_SECONDARY,
+                    color = tokens.labelMuted,
                 )
                 Text(
                     text = stringResource(R.string.replay2_summary),
@@ -1730,10 +1671,10 @@ private fun SoundProfileBento(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.W700,
                     ),
-                    color = ReplayHubTokens.TEXT_PRIMARY,
+                    color = tokens.onCta,
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(ReplayHubTokens.ACCENT)
+                        .background(tokens.ctaContainer)
                         .clickable {
                             haptics.play(Haptic.Select)
                             onOpenSummary()
@@ -1750,6 +1691,7 @@ private fun EmptyReplay(
     period: ReplayPeriod,
     selectedYear: Int,
     currentSongs: Int,
+    tokens: ReplayColorTokens,
     onBackToHome: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -1757,14 +1699,12 @@ private fun EmptyReplay(
     val clampedSongs = currentSongs.coerceIn(0, REPLAY_MIN_SONGS)
     val remaining = replayRemainingSongs(clampedSongs)
     val progress = clampedSongs / REPLAY_MIN_SONGS.toFloat()
-    val accent = ReplayHubTokens.ACCENT
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 20.dp)
-            .clip(RoundedCornerShape(ReplayHubTokens.RADIUS_XL))
-            .background(ReplayHubTokens.SURFACE)
+            .replaySolidCard(RoundedCornerShape(ReplayHubTokens.RADIUS_HERO), tokens)
             .padding(horizontal = 24.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -1773,17 +1713,17 @@ private fun EmptyReplay(
             val strokePx = 2.dp.toPx()
             val maxRadius = (size.minDimension - strokePx) / 2f
             drawCircle(
-                color = accent.copy(alpha = 0.22f),
+                color = tokens.accent.copy(alpha = 0.22f),
                 radius = maxRadius,
                 style = Stroke(width = strokePx),
             )
             drawCircle(
-                color = accent.copy(alpha = 0.48f),
+                color = tokens.accent.copy(alpha = 0.48f),
                 radius = maxRadius * 0.68f,
                 style = Stroke(width = strokePx),
             )
             drawCircle(
-                color = accent.copy(alpha = 0.85f),
+                color = tokens.accent.copy(alpha = 0.85f),
                 radius = maxRadius * 0.36f,
                 style = Stroke(width = strokePx),
             )
@@ -1792,22 +1732,25 @@ private fun EmptyReplay(
         Text(
             text = period.emptyTitle(context, selectedYear),
             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.W700),
-            color = ReplayHubTokens.TEXT_PRIMARY,
+            color = tokens.onSurface,
             textAlign = TextAlign.Center,
         )
 
         Text(
             text = stringResource(R.string.replay_v2_empty_body),
             style = MaterialTheme.typography.bodyMedium,
-            color = ReplayHubTokens.TEXT_SECONDARY,
+            color = tokens.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(ReplayHubTokens.RADIUS_LG))
-                .background(ReplayHubTokens.SURFACE_2)
+                .replaySolidCard(
+                    shape = RoundedCornerShape(ReplayHubTokens.RADIUS_LG),
+                    tokens = tokens,
+                    elevated = true,
+                )
                 .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1823,13 +1766,13 @@ private fun EmptyReplay(
                     fontWeight = FontWeight.W700,
                     fontFeatureSettings = "tnum",
                 ),
-                color = ReplayHubTokens.TEXT_PRIMARY,
+                color = tokens.onSurface,
                 textAlign = TextAlign.Center,
             )
             LinearProgressIndicator(
                 progress = { progress },
-                color = accent,
-                trackColor = ReplayHubTokens.SEPARATOR,
+                color = tokens.ctaContainer,
+                trackColor = tokens.outlineVariant,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(8.dp)
@@ -1843,7 +1786,7 @@ private fun EmptyReplay(
                         remaining,
                     ),
                     style = MaterialTheme.typography.bodySmall,
-                    color = ReplayHubTokens.TEXT_SECONDARY,
+                    color = tokens.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -1856,7 +1799,7 @@ private fun EmptyReplay(
                 .fillMaxWidth()
                 .heightIn(min = 48.dp)
                 .clip(CircleShape)
-                .background(accent)
+                .background(tokens.ctaContainer)
                 .clickable {
                     haptics.play(Haptic.Select)
                     onBackToHome()
@@ -1867,7 +1810,7 @@ private fun EmptyReplay(
             Text(
                 text = stringResource(R.string.replay_v2_back_to_home),
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.W700),
-                color = ReplayHubTokens.TEXT_PRIMARY,
+                color = tokens.onCta,
                 textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

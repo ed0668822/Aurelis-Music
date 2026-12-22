@@ -114,6 +114,7 @@ import com.music.aurelis.data.model.ROW_ART_PX
 import com.music.aurelis.data.model.artworkAt
 import com.music.aurelis.data.stats.ReplaySummary
 import com.music.aurelis.playback.AudioCache
+import com.music.aurelis.ui.theme.LocalAmoledTheme
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -533,11 +534,15 @@ fun ReplayStories(
         animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow),
         label = "replayHoldScale",
     )
+    val amoled = LocalAmoledTheme.current
+    val storyTokens = remember(amoled) {
+        replayColorTokensFor(if (amoled) ReplayColorMode.AMOLED else ReplayColorMode.DARK)
+    }
     val periodTag = remember(summary, context) {
         summary.shortPeriodTag(context)
     }
 
-    Box(Modifier.fillMaxSize().background(Color(0xFF0A0A0C))) {
+    Box(Modifier.fillMaxSize().background(storyTokens.background)) {
         Box(
             Modifier
                 .fillMaxSize()
@@ -646,9 +651,7 @@ fun ReplayStories(
             ) {
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(999.dp))
-                        .background(Color(0xA606070B))
-                        .border(1.dp, activeAccent.copy(alpha = 0.36f), RoundedCornerShape(999.dp))
+                        .replayGlassSurface(RoundedCornerShape(999.dp), storyTokens)
                         .padding(start = 5.dp, end = 11.dp, top = 4.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -656,13 +659,13 @@ fun ReplayStories(
                         modifier = Modifier
                             .size(26.dp)
                             .clip(CircleShape)
-                            .background(activeAccent),
+                            .background(storyTokens.ctaContainer),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_logo),
                             contentDescription = null,
-                            tint = Color(0xFF06070B),
+                            tint = storyTokens.onCta,
                             // Exact 28:18 horizontal aspect ratio matching ic_logo.xml
                             modifier = Modifier.width(15.dp).height(10.dp),
                         )
@@ -670,7 +673,7 @@ fun ReplayStories(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.replay_brand_title),
-                        color = Color.White,
+                        color = storyTokens.glassOnSurface,
                         fontWeight = FontWeight.W800,
                         fontSize = 13.sp,
                         maxLines = 1,
@@ -685,7 +688,7 @@ fun ReplayStories(
                     ) {
                         Text(
                             text = periodTag,
-                            color = activeAccent,
+                            color = storyTokens.glassOnSurface,
                             fontWeight = FontWeight.W700,
                             fontSize = 10.sp,
                             maxLines = 1,
@@ -712,14 +715,13 @@ fun ReplayStories(
                         Box(
                             modifier = Modifier
                                 .size(34.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.14f)),
+                                .replayGlassSurface(CircleShape, storyTokens),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 imageVector = if (soundEnabled) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
                                 contentDescription = stringResource(if (soundEnabled) R.string.pause else R.string.play),
-                                tint = Color.White,
+                                tint = storyTokens.glassOnSurface,
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -739,14 +741,13 @@ fun ReplayStories(
                         Box(
                             modifier = Modifier
                                 .size(34.dp)
-                                .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.14f)),
+                                .replayGlassSurface(CircleShape, storyTokens),
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
                                 contentDescription = stringResource(R.string.close_replay),
-                                tint = Color.White,
+                                tint = storyTokens.glassOnSurface,
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -770,9 +771,7 @@ fun ReplayStories(
             if (pages[showingIndex] == ReplayStoryPage.SUMMARY) {
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(Color(0xC40E1018))
-                        .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(24.dp))
+                        .replayGlassSurface(RoundedCornerShape(24.dp), storyTokens)
                         .padding(horizontal = 14.dp, vertical = 7.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -809,9 +808,7 @@ fun ReplayStories(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(Color(0xB8111420))
-                        .border(1.dp, activeAccent.copy(alpha = 0.34f), RoundedCornerShape(18.dp)),
+                        .replayGlassSurface(RoundedCornerShape(18.dp), storyTokens),
                 ) {
                     AnimatedContent(
                         targetState = displayedTrack,
@@ -845,7 +842,7 @@ fun ReplayStories(
                             Column(Modifier.weight(1f)) {
                                 Text(
                                     text = track.song.title,
-                                    color = Color.White,
+                                    color = storyTokens.glassOnSurface,
                                     fontWeight = FontWeight.W700,
                                     fontSize = 13.sp,
                                     maxLines = 1,
@@ -854,7 +851,7 @@ fun ReplayStories(
                                 if (track.song.artist.isNotBlank()) {
                                     Text(
                                         text = track.song.artist,
-                                        color = Color(0xFFC4C5D8),
+                                        color = storyTokens.onSurfaceVariant,
                                         fontSize = 11.sp,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
@@ -899,9 +896,7 @@ fun ReplayStories(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(Color(0xD60E1018))
-                            .border(1.dp, activeAccent.copy(alpha = 0.45f), RoundedCornerShape(16.dp))
+                            .replayGlassSurface(RoundedCornerShape(16.dp), storyTokens)
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
@@ -912,7 +907,7 @@ fun ReplayStories(
                         ) {
                             Text(
                                 text = stringResource(R.string.replay_export_notification_running),
-                                color = Color.White,
+                                color = storyTokens.glassOnSurface,
                                 fontWeight = FontWeight.W700,
                                 fontSize = 12.sp,
                                 maxLines = 1,
@@ -922,20 +917,20 @@ fun ReplayStories(
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 text = stringResource(R.string.replay2_video_progress, bgExport.progress),
-                                color = activeAccent,
+                                color = storyTokens.glassOnSurface,
                                 fontWeight = FontWeight.W800,
                                 fontSize = 12.sp,
                             )
                         }
                         LinearProgressIndicator(
                             progress = { (bgExport.progress / 100f).coerceIn(0f, 1f) },
-                            color = activeAccent,
+                            color = storyTokens.ctaContainer,
                             trackColor = Color.White.copy(alpha = 0.16f),
                             modifier = Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)),
                         )
                         Text(
                             text = stringResource(R.string.replay_export_background_hint),
-                            color = Color.White.copy(alpha = 0.72f),
+                            color = storyTokens.onSurfaceVariant,
                             fontSize = 10.sp,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -982,13 +977,13 @@ fun ReplayStories(
                         Icon(
                             imageVector = Icons.Rounded.Image,
                             contentDescription = null,
-                            tint = Color(0xFF0C0E16),
+                            tint = Color(0xFF111114),
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = stringResource(R.string.replay_share_photo_action),
-                            color = Color(0xFF0C0E16),
+                            color = Color(0xFF111114),
                             fontWeight = FontWeight.W700,
                             fontSize = 13.sp,
                             maxLines = 1,
@@ -999,7 +994,7 @@ fun ReplayStories(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(24.dp))
-                            .background(activeAccent)
+                            .background(storyTokens.ctaContainer)
                             .clickable(enabled = !bgExport.running) {
                                 finalInteracted = true
                                 haptics.play(Haptic.Resume)
@@ -1020,13 +1015,13 @@ fun ReplayStories(
                         Icon(
                             imageVector = Icons.Rounded.Videocam,
                             contentDescription = null,
-                            tint = Color(0xFF0C0E16),
+                            tint = storyTokens.onCta,
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
                             text = stringResource(R.string.replay_share_video_action),
-                            color = Color(0xFF0C0E16),
+                            color = storyTokens.onCta,
                             fontWeight = FontWeight.W700,
                             fontSize = 13.sp,
                             maxLines = 1,
@@ -1036,9 +1031,7 @@ fun ReplayStories(
                     Box(
                         modifier = Modifier
                             .size(42.dp)
-                            .clip(CircleShape)
-                            .background(Color(0xC40E1018))
-                            .border(1.dp, Color.White.copy(alpha = 0.24f), CircleShape)
+                            .replayGlassSurface(CircleShape, storyTokens)
                             .clickable {
                                 finalInteracted = true
                                 haptics.play(Haptic.Tap)
@@ -1049,7 +1042,7 @@ fun ReplayStories(
                         Icon(
                             imageVector = Icons.Rounded.IosShare,
                             contentDescription = stringResource(R.string.share),
-                            tint = Color.White,
+                            tint = storyTokens.glassOnSurface,
                             modifier = Modifier.size(18.dp),
                         )
                     }
@@ -1070,13 +1063,13 @@ fun ReplayStories(
                     Icon(
                         imageVector = Icons.Rounded.IosShare,
                         contentDescription = null,
-                        tint = Color(0xFF0C0E16),
+                        tint = Color(0xFF111114),
                         modifier = Modifier.size(17.dp),
                     )
                     Spacer(Modifier.width(8.dp))
                     Text(
                         text = stringResource(R.string.share),
-                        color = Color(0xFF0C0E16),
+                        color = Color(0xFF111114),
                         fontWeight = FontWeight.W700,
                         fontSize = 14.sp,
                     )
@@ -1096,14 +1089,12 @@ fun ReplayStories(
         ) {
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(999.dp))
-                    .background(Color(0xCC0A0A0C))
-                    .border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(999.dp))
+                    .replayGlassSurface(RoundedCornerShape(999.dp), storyTokens)
                     .padding(horizontal = 14.dp, vertical = 5.dp),
             ) {
                 Text(
                     text = stringResource(R.string.replay_paused_hint),
-                    color = Color.White,
+                    color = storyTokens.glassOnSurface,
                     fontWeight = FontWeight.W600,
                     fontSize = 11.sp,
                 )
@@ -1120,7 +1111,7 @@ fun ReplayStories(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0xF50A0A0C))
+                    .background(storyTokens.background.copy(alpha = 0.96f))
                     .pointerInput(Unit) { detectTapGestures {} },
                 contentAlignment = Alignment.Center,
             ) {
@@ -1133,38 +1124,38 @@ fun ReplayStories(
                         modifier = Modifier
                             .size(68.dp)
                             .clip(RoundedCornerShape(22.dp))
-                            .background(Color(0xFFC8FF3D)),
+                            .background(storyTokens.ctaContainer),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_logo),
                             contentDescription = null,
-                            tint = Color(0xFF0A0A0C),
+                            tint = storyTokens.onCta,
                             modifier = Modifier.width(34.dp).height(22.dp),
                         )
                     }
                     Text(
                         text = stringResource(R.string.replay_brand_title).uppercase() + " · " + periodTag,
-                        color = Color(0xFFC8FF3D),
+                        color = storyTokens.accent,
                         fontWeight = FontWeight.W800,
                         fontSize = 11.sp,
                         letterSpacing = 1.6.sp,
                     )
                     Text(
                         text = stringResource(R.string.replay_audio_syncing),
-                        color = Color.White,
+                        color = storyTokens.onSurface,
                         fontWeight = FontWeight.W800,
                         fontSize = 18.sp,
                     )
                     Text(
                         text = stringResource(R.string.replay_audio_syncing_subtitle),
-                        color = Color.White.copy(alpha = 0.65f),
+                        color = storyTokens.onSurfaceVariant,
                         fontSize = 12.sp,
                     )
                     Spacer(Modifier.height(4.dp))
                     CircularProgressIndicator(
-                        color = Color(0xFFC8FF3D),
-                        trackColor = Color.White.copy(alpha = 0.14f),
+                        color = storyTokens.accent,
+                        trackColor = storyTokens.outlineVariant,
                         strokeWidth = 2.5.dp,
                         modifier = Modifier.size(26.dp),
                     )

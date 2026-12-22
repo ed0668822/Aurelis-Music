@@ -50,6 +50,7 @@ internal fun HubGenresSection(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val tokens = rememberReplayColorTokens()
     val topGenres = remember(summary) { summary.genres.filter { it.ms > 0L }.take(5) }
     val maxMs = topGenres.maxOfOrNull { it.ms } ?: 0L
     if (topGenres.isEmpty() || maxMs <= 0L) return
@@ -66,13 +67,12 @@ internal fun HubGenresSection(
                 fontSize = 20.sp,
                 fontWeight = FontWeight.W700,
             ),
-            color = ReplayHubTokens.TEXT_PRIMARY,
+            color = tokens.onSurface,
         )
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(ReplayHubTokens.RADIUS_LG))
-                .background(ReplayHubTokens.SURFACE)
+                .replaySolidCard(RoundedCornerShape(ReplayHubTokens.RADIUS_XL), tokens)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -90,7 +90,7 @@ internal fun HubGenresSection(
                                 fontSize = 15.sp,
                                 fontWeight = FontWeight.W600,
                             ),
-                            color = ReplayHubTokens.TEXT_PRIMARY,
+                            color = tokens.onSurface,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
@@ -101,7 +101,7 @@ internal fun HubGenresSection(
                                 fontSize = 13.sp,
                                 fontFeatureSettings = "tnum",
                             ),
-                            color = ReplayHubTokens.TEXT_SECONDARY,
+                            color = tokens.onSurfaceVariant,
                             maxLines = 1,
                         )
                     }
@@ -110,7 +110,7 @@ internal fun HubGenresSection(
                             .fillMaxWidth()
                             .height(6.dp)
                             .clip(CircleShape)
-                            .background(ReplayHubTokens.SURFACE_2),
+                            .background(tokens.surfaceContainerHigh),
                     ) {
                         Box(
                             modifier = Modifier
@@ -119,9 +119,9 @@ internal fun HubGenresSection(
                                 .clip(CircleShape)
                                 .background(
                                     if (index == 0) {
-                                        ReplayHubTokens.ACCENT
+                                        tokens.accent
                                     } else {
-                                        ReplayHubTokens.TEXT_PRIMARY.copy(alpha = 0.72f)
+                                        tokens.onSurface.copy(alpha = 0.55f)
                                     },
                                 ),
                         )
@@ -138,6 +138,7 @@ internal fun HubClockSection(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val tokens = rememberReplayColorTokens()
     val hours = summary.hourOfDay
     if (hours.size < 24) return
     val maxMs = hours.take(24).maxOrNull() ?: 0L
@@ -161,7 +162,7 @@ internal fun HubClockSection(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.W700,
                 ),
-                color = ReplayHubTokens.TEXT_PRIMARY,
+                color = tokens.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -174,15 +175,14 @@ internal fun HubClockSection(
                         fontWeight = FontWeight.W600,
                         fontFeatureSettings = "tnum",
                     ),
-                    color = ReplayHubTokens.ACCENT,
+                    color = tokens.accent,
                 )
             }
         }
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(ReplayHubTokens.RADIUS_LG))
-                .background(ReplayHubTokens.SURFACE)
+                .replaySolidCard(RoundedCornerShape(ReplayHubTokens.RADIUS_XL), tokens)
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -204,9 +204,9 @@ internal fun HubClockSection(
                             .clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp))
                             .background(
                                 if (h == peakHour) {
-                                    ReplayHubTokens.ACCENT
+                                    tokens.accent
                                 } else {
-                                    ReplayHubTokens.TEXT_PRIMARY.copy(alpha = 0.28f)
+                                    tokens.onSurface.copy(alpha = 0.24f)
                                 },
                             ),
                     )
@@ -223,22 +223,22 @@ internal fun HubClockSection(
                 Text(
                     text = stringResource(R.string.replay_hub_hour_00),
                     style = labelStyle,
-                    color = ReplayHubTokens.TEXT_SECONDARY,
+                    color = tokens.onSurfaceVariant,
                 )
                 Text(
                     text = stringResource(R.string.replay_hub_hour_06),
                     style = labelStyle,
-                    color = ReplayHubTokens.TEXT_SECONDARY,
+                    color = tokens.onSurfaceVariant,
                 )
                 Text(
                     text = stringResource(R.string.replay_hub_hour_12),
                     style = labelStyle,
-                    color = ReplayHubTokens.TEXT_SECONDARY,
+                    color = tokens.onSurfaceVariant,
                 )
                 Text(
                     text = stringResource(R.string.replay_hub_hour_18),
                     style = labelStyle,
-                    color = ReplayHubTokens.TEXT_SECONDARY,
+                    color = tokens.onSurfaceVariant,
                 )
             }
         }
@@ -253,6 +253,7 @@ internal fun HubMonthsSection(
 ) {
     if (period != ReplayPeriod.THIS_YEAR) return
     val annual = summary.annual ?: return
+    val tokens = rememberReplayColorTokens()
     val locale = LocalConfiguration.current.locales[0]
     val byMonth = remember(annual) {
         LongArray(12).also { arr ->
@@ -280,14 +281,13 @@ internal fun HubMonthsSection(
                 fontSize = 20.sp,
                 fontWeight = FontWeight.W700,
             ),
-            color = ReplayHubTokens.TEXT_PRIMARY,
+            color = tokens.onSurface,
         )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(136.dp)
-                .clip(RoundedCornerShape(ReplayHubTokens.RADIUS_LG))
-                .background(ReplayHubTokens.SURFACE)
+                .replaySolidCard(RoundedCornerShape(ReplayHubTokens.RADIUS_XL), tokens)
                 .padding(16.dp),
             horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.Bottom,
@@ -318,9 +318,9 @@ internal fun HubMonthsSection(
                                 .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
                                 .background(
                                     if (isPeak) {
-                                        ReplayHubTokens.ACCENT
+                                        tokens.accent
                                     } else {
-                                        ReplayHubTokens.TEXT_PRIMARY.copy(alpha = 0.28f)
+                                        tokens.onSurface.copy(alpha = 0.24f)
                                     },
                                 ),
                         )
@@ -332,7 +332,7 @@ internal fun HubMonthsSection(
                             fontSize = ReplayHubTokens.MIN_TEXT_SIZE,
                             fontWeight = if (isPeak) FontWeight.W700 else FontWeight.W500,
                         ),
-                        color = if (isPeak) ReplayHubTokens.ACCENT else ReplayHubTokens.TEXT_SECONDARY,
+                        color = if (isPeak) tokens.accent else tokens.onSurfaceVariant,
                         maxLines = 1,
                     )
                 }

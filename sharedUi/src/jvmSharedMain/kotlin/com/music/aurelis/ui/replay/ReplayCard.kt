@@ -309,7 +309,7 @@ fun RankBadge(rank: Int, accent: Color, modifier: Modifier = Modifier) {
             MaterialTheme.typography.titleMedium
         },
         fontWeight = FontWeight.W800,
-        color = if (rank == 1) accent else Color.White.copy(alpha = 0.45f),
+        color = if (rank == 1) accent else MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier.width(28.dp),
     )
 }
