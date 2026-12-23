@@ -111,9 +111,11 @@ class ReplayChaptersBFallbackTest {
         for (preset in ReplaySummaryPalettePreset.entries) {
             val inkOnBg = ReplayAdaptivePalette.contrastRatio(preset.inkArgb, preset.bgArgb)
             val inkOnCard = ReplayAdaptivePalette.contrastRatio(preset.inkArgb, preset.cardArgb)
+            val accentOnBg = ReplayAdaptivePalette.contrastRatio(preset.accentArgb, preset.bgArgb)
             val pillTextOnPill = ReplayAdaptivePalette.contrastRatio(preset.pillTextArgb, preset.pillArgb)
-            assertTrue("${preset.name} ink/bg contrast $inkOnBg < 4.5", inkOnBg >= 4.5)
+            assertTrue("${preset.name} ink/bg contrast $inkOnBg < 7.0", inkOnBg >= 7.0)
             assertTrue("${preset.name} ink/card contrast $inkOnCard < 4.5", inkOnCard >= 4.5)
+            assertTrue("${preset.name} accent/bg contrast $accentOnBg < 4.5", accentOnBg >= 4.5)
             assertTrue("${preset.name} pillText/pill contrast $pillTextOnPill < 4.5", pillTextOnPill >= 4.5)
         }
     }

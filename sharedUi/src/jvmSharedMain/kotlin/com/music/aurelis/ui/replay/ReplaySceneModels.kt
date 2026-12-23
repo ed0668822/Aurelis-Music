@@ -425,7 +425,7 @@ enum class ReplaySummaryPalettePreset(
         subArgb = 0xFFC8C9D2.toInt(),
         pillArgb = 0xFFF8F7F4.toInt(),
         pillTextArgb = 0xFF121218.toInt(),
-        accentArgb = 0xFF9E0B2B.toInt(),
+        accentArgb = 0xFFFF6B8A.toInt(),
         isLightSurface = false,
     ),
     IVORY_LIGHT(
