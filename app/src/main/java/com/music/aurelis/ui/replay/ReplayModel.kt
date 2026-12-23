@@ -4,6 +4,9 @@ package com.music.aurelis.ui.replay
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import com.music.aurelis.data.model.Song
+import com.music.aurelis.data.stats.RankedSong
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -732,4 +735,127 @@ internal fun ReplayStoryPage.replayAccentColor(): Long = when (this) {
     ReplayStoryPage.DISCOVERIES -> 0xFFC8FF3DL
     ReplayStoryPage.SUMMARY -> 0xFF3B66FFL
     else -> 0xFFB8C4FFL
+}
+
+internal enum class ReplayLensKind { DISCOVERY, LOYALTY, COMEBACK }
+
+@Immutable
+internal data class ReplayLensItem(
+    val kind: ReplayLensKind,
+    val badge: String,
+    val headline: String,
+    val detail: String,
+)
+
+internal fun isCompactAllTimeTab(widthDp: Float, fontScale: Float): Boolean =
+    widthDp < 360f || fontScale >= 1.35f
+
+internal fun shouldStackMilestones(fontScale: Float): Boolean =
+    fontScale >= 1.35f
+
+internal fun resolvePeriodAnchor(
+    period: ReplayPeriod,
+    selectedMonth: YearMonth,
+    selectedYear: Int,
+    availableMonths: List<YearMonth>,
+    availableYears: List<Int>,
+): ReplaySummaryKey {
+    val effective = period.normalizeForReplay()
+    return when (effective) {
+        ReplayPeriod.THIS_MONTH -> {
+            val anchorMonth = when {
+                availableMonths.isEmpty() -> selectedMonth
+                selectedMonth in availableMonths -> selectedMonth
+                else -> availableMonths.last()
+            }
+            ReplaySummaryKey(effective, month = anchorMonth, year = null)
+        }
+        ReplayPeriod.THIS_YEAR -> {
+            val anchorYear = when {
+                availableYears.isEmpty() -> selectedYear
+                selectedYear in availableYears -> selectedYear
+                else -> availableYears.last()
+            }
+            ReplaySummaryKey(effective, month = null, year = anchorYear)
+        }
+        else -> ReplaySummaryKey(ReplayPeriod.ALL_TIME, month = null, year = null)
+    }
+}
+
+internal fun RankedSong.toPlaylistSong(): Song = Song(
+    videoId = song.videoId,
+    title = song.title,
+    artist = song.artist,
+    thumbnailUrl = song.thumbnailUrl,
+    durationText = song.durationText,
+    artistId = song.artistId,
+    albumId = song.albumId,
+    albumName = song.albumName,
+    isVideo = song.isVideo,
+)
+
+internal fun ReplaySummary.toPlaylistSongs(limit: Int = 20): List<Song> =
+    songs
+        .asSequence()
+        .filter { it.song.videoId.isNotBlank() }
+        .take(limit)
+        .map { it.toPlaylistSong() }
+        .toList()
+
+internal fun ReplaySummary.playlistTitle(context: Context): String =
+    context.getString(R.string.replay_v2_playlist_title, localizedLabel(context))
+
+internal fun ReplaySummary.availableLensKinds(): List<ReplayLensKind> = buildList {
+    val details = annual ?: return@buildList
+    if ((details.discoveredArtists ?: 0) > 0) {
+        add(ReplayLensKind.DISCOVERY)
+    }
+    if (!details.loyalArtist.isNullOrBlank() && details.loyalArtistDays > 1) {
+        add(ReplayLensKind.LOYALTY)
+    }
+    if (details.comeback != null) {
+        add(ReplayLensKind.COMEBACK)
+    }
+}
+
+internal fun ReplaySummary.buildLenses(context: Context): List<ReplayLensItem> {
+    val details = annual ?: return emptyList()
+    return buildList {
+        val discovered = details.discoveredArtists ?: 0
+        if (discovered > 0) {
+            val countText = grouped(discovered.toLong())
+            add(
+                ReplayLensItem(
+                    kind = ReplayLensKind.DISCOVERY,
+                    badge = context.getString(R.string.replay_v2_lens_discovery),
+                    headline = context.replayCount(discovered, R.plurals.replay_v2_artists_count),
+                    detail = context.getString(R.string.replay_v2_lens_discovery_detail, countText),
+                ),
+            )
+        }
+        val loyalArtist = details.loyalArtist?.takeIf { it.isNotBlank() }
+        if (loyalArtist != null && details.loyalArtistDays > 1) {
+            val daysLabel = context.replayCount(details.loyalArtistDays, R.plurals.replay_v2_days_count)
+            add(
+                ReplayLensItem(
+                    kind = ReplayLensKind.LOYALTY,
+                    badge = context.getString(R.string.replay_v2_lens_loyalty),
+                    headline = loyalArtist,
+                    detail = context.getString(R.string.replay_v2_lens_loyalty_detail, daysLabel),
+                ),
+            )
+        }
+        val comeback = details.comeback
+        if (comeback != null) {
+            val daysLabel = context.replayCount(comeback.gapDays, R.plurals.replay_v2_days_count)
+            add(
+                ReplayLensItem(
+                    kind = ReplayLensKind.COMEBACK,
+                    badge = context.getString(R.string.replay_v2_lens_comeback),
+                    headline = comeback.title,
+                    detail = context.getString(R.string.replay_v2_lens_comeback_detail, daysLabel),
+                ),
+            )
+        }
+    }
 }

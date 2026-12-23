@@ -2568,4 +2568,33 @@
     <plurals name="replay_v2_plays_count">
         <item quantity="other">%1$s回再生</item>
     </plurals>
+    <string name="replay_v2_receipt_button">レシート</string>
+    <string name="replay_v2_receipt_title">ローカルレシート</string>
+    <string name="replay_v2_receipt_subtitle" formatted="false">100% ローカル · この端末で25秒以上の再生を記録</string>
+    <string name="replay_v2_receipt_sources_heading">再生元</string>
+    <string name="replay_v2_receipt_source_local">ローカルファイル</string>
+    <string name="replay_v2_receipt_source_streaming">ストリーミング</string>
+    <string name="replay_v2_receipt_since">%1$s から記録中</string>
+    <string name="replay_v2_receipt_close">閉じる</string>
+    <string name="replay_v2_musical_pulse">あなたの音楽パルス</string>
+    <string name="replay_v2_bpm_badge">%1$d BPM</string>
+    <string name="replay_v2_view_top_20">トップ20をすべて表示</string>
+    <string name="replay_v2_show_less">折りたたむ</string>
+    <string name="replay_v2_save_playlist">プレイリストとして保存</string>
+    <string name="replay_v2_playlist_saved">プレイリストを保存しました: %1$s</string>
+    <string name="replay_v2_playlist_title">Replay · %1$s</string>
+    <string name="replay_v2_lenses_heading">リスニングレンズ</string>
+    <string name="replay_v2_lens_discovery">発見</string>
+    <string name="replay_v2_lens_discovery_detail">この期間の新規アーティスト %1$s 組</string>
+    <string name="replay_v2_lens_loyalty">お気に入り度</string>
+    <string name="replay_v2_lens_loyalty_detail">%1$s 間再生</string>
+    <string name="replay_v2_lens_comeback">カムバック</string>
+    <string name="replay_v2_lens_comeback_detail">%1$s ぶりに再生</string>
+    <string name="replay_v2_moment_busiest_day_all_time">歴代最多再生日</string>
+    <plurals name="replay_v2_songs_count">
+        <item quantity="other">%1$s曲</item>
+    </plurals>
+    <plurals name="replay_v2_artists_count">
+        <item quantity="other">%1$sアーティスト</item>
+    </plurals>
 </resources>

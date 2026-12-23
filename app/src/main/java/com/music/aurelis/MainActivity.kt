@@ -362,6 +362,7 @@ import com.music.aurelis.data.TopPicks
 import com.music.aurelis.data.stats.ListeningStats
 import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.data.stats.ReplayPeriod
+import com.music.aurelis.ui.replay.hasEnoughSongsForReplay
 import com.music.aurelis.data.model.TopPickMood
 import com.music.aurelis.ui.screens.MoodGridPage
 import com.music.aurelis.ui.player.NowPlayingScreen
@@ -4536,6 +4537,25 @@ private fun AurelisApp(
                     modifier = Modifier.align(Alignment.TopCenter),
                     accessory = null,
                     actions = {
+                        if (route == AppRoute.Replay && replay.summary.hasEnoughSongsForReplay()) {
+                            IconButton(
+                                onClick = {
+                                    replaySharePage = null
+                                    showReplayShare = true
+                                },
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .clip(CircleShape)
+                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f)),
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.IosShare,
+                                    contentDescription = stringResource(R.string.share_my_replay),
+                                    tint = MaterialTheme.colorScheme.onSurface,
+                                    modifier = Modifier.size(18.dp),
+                                )
+                            }
+                        }
                         // This is intentionally scoped to Listen together: the
                         // round-trip time is meaningful while coordinating a
                         // party, but would be noise in the rest of the app.

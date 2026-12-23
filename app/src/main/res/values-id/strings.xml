@@ -2567,4 +2567,33 @@
     <plurals name="replay_v2_plays_count">
         <item quantity="other">%1$s putaran</item>
     </plurals>
+    <string name="replay_v2_receipt_button">Struk</string>
+    <string name="replay_v2_receipt_title">Struk Lokal</string>
+    <string name="replay_v2_receipt_subtitle" formatted="false">100% lokal · menghitung pemutaran ≥25 dtk di perangkat ini</string>
+    <string name="replay_v2_receipt_sources_heading">Sumber</string>
+    <string name="replay_v2_receipt_source_local">File lokal</string>
+    <string name="replay_v2_receipt_source_streaming">Streaming</string>
+    <string name="replay_v2_receipt_since">Tercatat sejak %1$s</string>
+    <string name="replay_v2_receipt_close">Tutup</string>
+    <string name="replay_v2_musical_pulse">Denyut musikmu</string>
+    <string name="replay_v2_bpm_badge">%1$d BPM</string>
+    <string name="replay_v2_view_top_20">Lihat Top 20 lengkap</string>
+    <string name="replay_v2_show_less">Tampilkan lebih sedikit</string>
+    <string name="replay_v2_save_playlist">Simpan sebagai playlist</string>
+    <string name="replay_v2_playlist_saved">Playlist tersimpan: %1$s</string>
+    <string name="replay_v2_playlist_title">Replay · %1$s</string>
+    <string name="replay_v2_lenses_heading">Lensa mendengarkan</string>
+    <string name="replay_v2_lens_discovery">Penemuan</string>
+    <string name="replay_v2_lens_discovery_detail">%1$s artis baru di periode ini</string>
+    <string name="replay_v2_lens_loyalty">Kesetiaan</string>
+    <string name="replay_v2_lens_loyalty_detail">Aktif selama %1$s</string>
+    <string name="replay_v2_lens_comeback">Kembali lagi</string>
+    <string name="replay_v2_lens_comeback_detail">Kembali setelah %1$s</string>
+    <string name="replay_v2_moment_busiest_day_all_time">Hari teraktif sepanjang masa</string>
+    <plurals name="replay_v2_songs_count">
+        <item quantity="other">%1$s lagu</item>
+    </plurals>
+    <plurals name="replay_v2_artists_count">
+        <item quantity="other">%1$s artis</item>
+    </plurals>
 </resources>
