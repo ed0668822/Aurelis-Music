@@ -2682,10 +2682,14 @@
     <string name="replay_v2_moment_busiest_day_all_time">Najbardziej aktywny dzień w historii</string>
     <plurals name="replay_v2_songs_count">
         <item quantity="one">%1$s utwór</item>
+        <item quantity="few">%1$s utwory</item>
+        <item quantity="many">%1$s utworów</item>
         <item quantity="other">%1$s utworów</item>
     </plurals>
     <plurals name="replay_v2_artists_count">
         <item quantity="one">%1$s artysta</item>
+        <item quantity="few">%1$s artyści</item>
+        <item quantity="many">%1$s artystów</item>
         <item quantity="other">%1$s artystów</item>
     </plurals>
 </resources>

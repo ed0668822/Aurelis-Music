@@ -2652,10 +2652,12 @@
     <string name="replay_v2_moment_busiest_day_all_time">יום השיא בכל הזמנים</string>
     <plurals name="replay_v2_songs_count">
         <item quantity="one">שיר %1$s</item>
+        <item quantity="two">%1$s שירים</item>
         <item quantity="other">%1$s שירים</item>
     </plurals>
     <plurals name="replay_v2_artists_count">
         <item quantity="one">אמן %1$s</item>
+        <item quantity="two">%1$s אמנים</item>
         <item quantity="other">%1$s אמנים</item>
     </plurals>
 </resources>

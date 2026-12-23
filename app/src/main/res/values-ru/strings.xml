@@ -2662,10 +2662,14 @@
     <string name="replay_v2_moment_busiest_day_all_time">Самый активный день за всё время</string>
     <plurals name="replay_v2_songs_count">
         <item quantity="one">%1$s трек</item>
+        <item quantity="few">%1$s трека</item>
+        <item quantity="many">%1$s треков</item>
         <item quantity="other">%1$s треков</item>
     </plurals>
     <plurals name="replay_v2_artists_count">
         <item quantity="one">%1$s исполнитель</item>
+        <item quantity="few">%1$s исполнителя</item>
+        <item quantity="many">%1$s исполнителей</item>
         <item quantity="other">%1$s исполнителей</item>
     </plurals>
 </resources>

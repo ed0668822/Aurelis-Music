@@ -843,6 +843,8 @@ internal fun ReplayTopChartSection(
             if (selectedTab == ReplayChartTab.SONGS && summary.songs.isNotEmpty()) {
                 val playlistSongs = remember(summary) { summary.toPlaylistSongs(TOP_EXPANDED_COUNT) }
                 if (playlistSongs.isNotEmpty()) {
+                    val playlistTitle = remember(summary, context) { summary.playlistTitle(context) }
+                    val playlistSavedMessage = stringResource(R.string.replay_v2_playlist_saved, playlistTitle)
                     Row(
                         modifier = Modifier
                             .weight(1f)
@@ -850,12 +852,11 @@ internal fun ReplayTopChartSection(
                             .replaySolidCard(CircleShape, tokens, elevated = playlistSaved)
                             .clickable {
                                 haptics.play(Haptic.Select)
-                                val title = summary.playlistTitle(context)
-                                LocalPlaylistStore.savePlaylist(title, playlistSongs)
+                                LocalPlaylistStore.savePlaylist(playlistTitle, playlistSongs)
                                 playlistSaved = true
                                 Toast.makeText(
                                     context,
-                                    context.getString(R.string.replay_v2_playlist_saved, title),
+                                    playlistSavedMessage,
                                     Toast.LENGTH_SHORT,
                                 ).show()
                             }

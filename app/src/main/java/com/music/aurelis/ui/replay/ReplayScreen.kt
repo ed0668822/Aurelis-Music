@@ -405,7 +405,7 @@ private fun ReplayHubHeader(
             )
 
             if (effectivePeriod == ReplayPeriod.THIS_MONTH && state.availableMonths.size > 1) {
-                val locale = context.resources.configuration.locales[0]
+                val locale = LocalConfiguration.current.locales[0]
                 val formatter = remember(locale) { DateTimeFormatter.ofPattern("MMM yyyy", locale) }
                 val currentLabel = remember(state.selectedMonth, formatter) {
                     formatter.format(state.selectedMonth).replaceFirstChar { it.titlecase(locale) }
