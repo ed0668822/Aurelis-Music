@@ -158,7 +158,7 @@ internal fun ReplayUnifiedHeroCard(
                         ) {
                             if (coverUrl != null) {
                                 AsyncImage(
-                                    model = artworkAt(coverUrl, 480),
+                                    model = coverUrl.artworkAt(480),
                                     contentDescription = null,
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize(),
@@ -242,7 +242,7 @@ internal fun ReplayUnifiedHeroCard(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = stringResource(R.string.minutes_listened_title),
+                    text = stringResource(R.string.minutes_listened),
                     style = MaterialTheme.typography.titleMedium.copy(
                         fontSize = 16.sp,
                         fontWeight = FontWeight.W600,
@@ -750,7 +750,7 @@ internal fun ReplayTopChartSection(
                     ) {
                         if (!row.artworkUrl.isNullOrBlank()) {
                             AsyncImage(
-                                model = artworkAt(row.artworkUrl, ROW_ART_PX),
+                                model = row.artworkUrl.artworkAt(ROW_ART_PX),
                                 contentDescription = row.title,
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize(),

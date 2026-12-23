@@ -123,7 +123,7 @@ internal fun ReplayReceiptSheet(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 ReceiptMetricRow(
-                    label = stringResource(R.string.minutes_listened_title),
+                    label = stringResource(R.string.minutes_listened),
                     value = formatListening(context, summary.totalMs),
                     tokens = tokens,
                 )
