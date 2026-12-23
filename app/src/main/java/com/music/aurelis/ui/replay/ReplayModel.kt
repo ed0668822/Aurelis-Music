@@ -653,19 +653,31 @@ internal fun ReplayStoryPage.durationMillis(): Long = when (this) {
     ReplayStoryPage.HABITS, ReplayStoryPage.ANNUAL_MONTHS_FIRST, ReplayStoryPage.ANNUAL_MONTHS_SECOND -> 4_200L
 }
 
-/** Comfortable interactive reading pace per story card (~7.5–9.5 s), independent of MP4 export. */
+/** Maps a legacy [ReplayStoryPage] to its canonical [ReplayChapterId]. */
+internal fun ReplayStoryPage.toChapterId(): ReplayChapterId = when (this) {
+    ReplayStoryPage.INTRO -> ReplayChapterId.INTRO
+    ReplayStoryPage.MINUTES -> ReplayChapterId.MINUTES
+    ReplayStoryPage.ARTISTS -> ReplayChapterId.ARTISTS
+    ReplayStoryPage.SONGS -> ReplayChapterId.SONGS
+    ReplayStoryPage.ALBUMS -> ReplayChapterId.ALBUMS
+    ReplayStoryPage.GENRES -> ReplayChapterId.GENRES
+    ReplayStoryPage.ANNUAL_MOMENTS,
+    ReplayStoryPage.HABITS,
+    ReplayStoryPage.ANNUAL_MONTHS_FIRST,
+    ReplayStoryPage.ANNUAL_MONTHS_SECOND,
+    -> ReplayChapterId.MOMENTS
+    ReplayStoryPage.AI_PERSONALITY -> ReplayChapterId.PERSONALITY
+    ReplayStoryPage.DISCOVERIES -> ReplayChapterId.DISCOVERIES
+    ReplayStoryPage.SUMMARY -> ReplayChapterId.SUMMARY
+}
+
+/** Deterministic settled hero timestamp for static poster export and preview thumbnails. */
+internal fun ReplayStoryPage.heroHoldMillis(): Long = toChapterId().heroHoldMillis()
+
+/** Interactive chapter duration per story card; Summary stays open until user dismisses it. */
 internal fun ReplayStoryPage.storyDurationMillis(): Long = when (this) {
-    ReplayStoryPage.INTRO -> 7_500L
-    ReplayStoryPage.MINUTES -> 8_000L
-    ReplayStoryPage.ARTISTS -> 8_500L
-    ReplayStoryPage.SONGS -> 9_500L
-    ReplayStoryPage.ALBUMS -> 8_000L
-    ReplayStoryPage.GENRES -> 8_500L
-    ReplayStoryPage.ANNUAL_MOMENTS -> 8_500L
-    ReplayStoryPage.AI_PERSONALITY -> 9_000L
-    ReplayStoryPage.DISCOVERIES -> 8_000L
     ReplayStoryPage.SUMMARY -> 60_000L
-    ReplayStoryPage.HABITS, ReplayStoryPage.ANNUAL_MONTHS_FIRST, ReplayStoryPage.ANNUAL_MONTHS_SECOND -> 8_200L
+    else -> toChapterId().durationMs
 }
 
 internal fun ReplaySummary.replayPages(): List<ReplayStoryPage> = ReplayStoryPage.ordered.filter {
