@@ -37,50 +37,24 @@ internal data class ReplayAuraTransition(
  * Shareable Liquid Glass poster colorways for Chapter 10 (keeps existing enum names for API parity).
  */
 enum class ReplaySummaryTheme(
-    val bg: Int,
-    val card: Int,
-    val ink: Int,
-    val sub: Int,
-    val pill: Int,
-    val pillText: Int,
-    val accent: Int,
+    val preset: ReplaySummaryPalettePreset,
+    val bg: Int = preset.bgArgb,
+    val card: Int = preset.cardArgb,
+    val ink: Int = preset.inkArgb,
+    val sub: Int = preset.subArgb,
+    val pill: Int = preset.pillArgb,
+    val pillText: Int = preset.pillTextArgb,
+    val accent: Int = preset.accentArgb,
+    val isLightSurface: Boolean = preset.isLightSurface,
 ) {
-    LIME(
-        bg = 0xFF06070B.toInt(),
-        card = 0x26FFFFFF,
-        ink = 0xFFFFFFFF.toInt(),
-        sub = 0xB8FFFFFF.toInt(),
-        pill = 0xFFFFFFFF.toInt(),
-        pillText = 0xFF06070B.toInt(),
-        accent = 0xFF38BDF8.toInt(),
-    ),
-    PINK(
-        bg = 0xFF14070C.toInt(),
-        card = 0x28FF2D55,
-        ink = 0xFFFFFFFF.toInt(),
-        sub = 0xCCFFFFFF.toInt(),
-        pill = 0xFFFFFFFF.toInt(),
-        pillText = 0xFF06070B.toInt(),
-        accent = 0xFFFF2D55.toInt(),
-    ),
-    CREAM(
-        bg = 0xFF120D06.toInt(),
-        card = 0x28D97706,
-        ink = 0xFFFFFFFF.toInt(),
-        sub = 0xCCFFFFFF.toInt(),
-        pill = 0xFFFBBF24.toInt(),
-        pillText = 0xFF06070B.toInt(),
-        accent = 0xFFFBBF24.toInt(),
-    ),
-    VIOLET(
-        bg = 0xFF0A0618.toInt(),
-        card = 0x287C3AED,
-        ink = 0xFFFFFFFF.toInt(),
-        sub = 0xCCFFFFFF.toInt(),
-        pill = 0xFFFFFFFF.toInt(),
-        pillText = 0xFF06070B.toInt(),
-        accent = 0xFFA78BFA.toInt(),
-    ),
+    /** Adaptativa: adapts to the user's top cover art palette with verified contrast. */
+    LIME(preset = ReplaySummaryPalettePreset.ADAPTIVE),
+    /** Marfil Claro: warm high-contrast ivory card. */
+    CREAM(preset = ReplaySummaryPalettePreset.IVORY_LIGHT),
+    /** Grafito Oscuro: deep graphite studio card. */
+    VIOLET(preset = ReplaySummaryPalettePreset.GRAPHITE_DARK),
+    /** Carmesí Clásico: signature Aurelis crimson poster. */
+    PINK(preset = ReplaySummaryPalettePreset.CLASSIC_CRIMSON),
 }
 
 /** Shared in-session poster colorway so live Replay, PNG poster, and MP4 export stay in sync. */
@@ -222,7 +196,11 @@ internal class ReplayScene(
         paletteOverride: ReplayAdaptivePalette? = null,
     ): Int =
         if (page == ReplayStoryPage.SUMMARY) {
-            summaryTheme.bg
+            if (summaryTheme == ReplaySummaryTheme.LIME) {
+                (paletteOverride ?: adaptivePalette(page)).baseBgArgb
+            } else {
+                summaryTheme.bg
+            }
         } else {
             (paletteOverride ?: adaptivePalette(page)).baseBgArgb
         }
@@ -491,6 +469,8 @@ internal class ReplayScene(
         audioFrame: ReplayAudioFrame = ReplayAudioFrame.NEUTRAL,
         palette: ReplayAdaptivePalette? = null,
         reducedMotion: Boolean = !motion,
+        selectedMomentBarIndex: Int = -1,
+        activeGenreCapsuleIndex: Int = -1,
     ) {
         layerAlpha = 1f
         type.alphaScale = 1f
@@ -570,12 +550,55 @@ internal class ReplayScene(
             ReplayStoryPage.ARTISTS -> drawChapterArtists(canvas, time, audioFrame, effectivePalette, effectiveReducedMotion)
             ReplayStoryPage.SONGS -> drawChapterSongs(canvas, time, audioFrame, effectivePalette, effectiveReducedMotion)
             ReplayStoryPage.ALBUMS -> drawChapterAlbums(canvas, time, audioFrame, effectivePalette, effectiveReducedMotion, visible)
-            ReplayStoryPage.GENRES -> drawChapterGenres(canvas, time, accent, ink)
-            ReplayStoryPage.ANNUAL_MOMENTS -> drawChapterEvolution(canvas, time, accent, beatWave, ink)
-            ReplayStoryPage.AI_PERSONALITY -> drawChapterAiPersonality(canvas, time, !effectiveReducedMotion, accent, beatWave, ink)
-            ReplayStoryPage.DISCOVERIES -> drawChapterDiscoveries(canvas, time, accent, ink, incomingBg)
-            ReplayStoryPage.SUMMARY -> drawChapterSummary(canvas, time, summaryTheme)
-            else -> drawChapterEvolution(canvas, time, accent, beatWave, ink)
+            ReplayStoryPage.GENRES -> drawChapterGenres(
+                c = canvas,
+                time = time,
+                audioFrame = audioFrame,
+                palette = effectivePalette,
+                reducedMotion = effectiveReducedMotion,
+                activeCapsuleIndex = activeGenreCapsuleIndex,
+            )
+            ReplayStoryPage.ANNUAL_MOMENTS -> drawChapterEvolution(
+                c = canvas,
+                time = time,
+                audioFrame = audioFrame,
+                palette = effectivePalette,
+                reducedMotion = effectiveReducedMotion,
+                beatWave = beatWave,
+                selectedBarIndex = selectedMomentBarIndex,
+            )
+            ReplayStoryPage.AI_PERSONALITY -> drawChapterAiPersonality(
+                c = canvas,
+                time = time,
+                audioFrame = audioFrame,
+                palette = effectivePalette,
+                reducedMotion = effectiveReducedMotion,
+                beatWave = beatWave,
+            )
+            ReplayStoryPage.DISCOVERIES -> drawChapterDiscoveries(
+                c = canvas,
+                time = time,
+                audioFrame = audioFrame,
+                palette = effectivePalette,
+                reducedMotion = effectiveReducedMotion,
+                solidBg = incomingBg,
+            )
+            ReplayStoryPage.SUMMARY -> drawChapterSummary(
+                c = canvas,
+                time = time,
+                th = summaryTheme,
+                adaptivePalette = effectivePalette,
+                reducedMotion = effectiveReducedMotion,
+            )
+            else -> drawChapterEvolution(
+                c = canvas,
+                time = time,
+                audioFrame = audioFrame,
+                palette = effectivePalette,
+                reducedMotion = effectiveReducedMotion,
+                beatWave = beatWave,
+                selectedBarIndex = selectedMomentBarIndex,
+            )
         }
         canvas.restoreToCount(body)
         canvas.restoreToCount(saved)
@@ -803,28 +826,78 @@ internal class ReplayScene(
     }
 
     internal val cadenceSeries: List<Pair<String, Float>> by lazy {
-        val locale = context.resources.configuration.locales[0]
+        val effectivePeriod = summary.period.normalizeForReplay()
         val months = summary.annual?.months.orEmpty()
-        when {
-            months.size > 12 -> {
-                val byYear = months.groupBy { it.month.year }
-                    .toSortedMap()
-                    .map { (yr, list) -> yr.toString() to list.sumOf { it.milliseconds }.toFloat() }
-                if (byYear.size >= 2) {
-                    byYear
+        when (effectivePeriod) {
+            ReplayPeriod.THIS_MONTH -> {
+                val labels = buildMomentsXAxisLabels(ReplayMomentsPeriodKind.MONTHLY)
+                val buckets = summary.hourOfDay.chunked(6)
+                labels.mapIndexed { idx, lbl ->
+                    val v = buckets.getOrNull(idx)?.sum()?.toFloat() ?: 0f
+                    lbl to v
+                }
+            }
+            ReplayPeriod.ALL_TIME -> {
+                val byYear = months.groupBy { it.month.year }.toSortedMap()
+                val labels = buildMomentsXAxisLabels(ReplayMomentsPeriodKind.ALL_TIME, byYear.keys.toList())
+                if (byYear.isNotEmpty()) {
+                    labels.map { yr ->
+                        val yrInt = yr.toIntOrNull()
+                        val total = yrInt?.let { byYear[it]?.sumOf { m -> m.milliseconds }?.toFloat() } ?: 0f
+                        yr to total
+                    }
                 } else {
-                    months.takeLast(12).map {
-                        val lbl = it.month.format(java.time.format.DateTimeFormatter.ofPattern("MMMMM", locale)).uppercase(locale)
-                        lbl to it.milliseconds.toFloat()
+                    val monthByNum = months.associateBy { it.month.monthValue }
+                    labels.mapIndexed { idx, lbl ->
+                        lbl to (monthByNum[idx + 1]?.milliseconds?.toFloat() ?: 0f)
                     }
                 }
             }
-            months.size >= 3 -> months.map {
-                val lbl = it.month.format(java.time.format.DateTimeFormatter.ofPattern("MMMMM", locale)).uppercase(locale)
-                lbl to it.milliseconds.toFloat()
+            else -> {
+                val labels = buildMomentsXAxisLabels(ReplayMomentsPeriodKind.YEARLY)
+                val monthByNum = months.associateBy { it.month.monthValue }
+                labels.mapIndexed { idx, lbl ->
+                    lbl to (monthByNum[idx + 1]?.milliseconds?.toFloat() ?: 0f)
+                }
             }
-            else -> summary.hourOfDay.chunked(3).mapIndexed { idx, chunk -> "${idx * 3}h" to chunk.sum().toFloat() }
         }
+    }
+
+    /** Count of valid genre tracks/plays used for Chapter 6 Horarios fallback (`< 2`). */
+    internal val validGenreTrackCount: Int by lazy {
+        summary.genres
+            .filter { it.title.isNotBlank() && it.ms > 0L }
+            .sumOf { it.plays.coerceAtLeast(1) }
+    }
+
+    /** Maps a screen tap to a Chapter 7 cadence bar index (`-1` if outside the chart). */
+    fun hitTestMomentBar(screenX: Float, screenY: Float, width: Float, height: Float): Int {
+        val series = cadenceSeries
+        if (series.isEmpty()) return -1
+        val transform = ReplayDesign.stageTransform(width, height)
+        if (transform.scale <= 0f) return -1
+        val lx = (screenX - transform.offsetX) / transform.scale
+        val ly = (screenY - transform.offsetY) / transform.scale
+        if (lx < 32f || lx > 328f || ly < 468f || ly > 544f) return -1
+        val frac = ((lx - 36f) / (324f - 36f)).coerceIn(0f, 0.9999f)
+        return (frac * series.size).toInt().coerceIn(0, series.lastIndex)
+    }
+
+    /** Maps a screen tap to a Chapter 6 genre capsule index (`0..3`, or `-1` if outside/fallback). */
+    fun hitTestGenreCapsule(screenX: Float, screenY: Float, width: Float, height: Float): Int {
+        if (shouldFallbackGenresToHours(validGenreTrackCount)) return -1
+        val count = genreShares.take(4).size
+        if (count == 0) return -1
+        val transform = ReplayDesign.stageTransform(width, height)
+        if (transform.scale <= 0f) return -1
+        val lx = (screenX - transform.offsetX) / transform.scale
+        val ly = (screenY - transform.offsetY) / transform.scale
+        if (lx < 22f || lx > 338f) return -1
+        for (i in 0 until count) {
+            val top = 192f + i * 74f
+            if (ly in top..(top + 60f)) return i
+        }
+        return -1
     }
 
     private val portraitScrimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

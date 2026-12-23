@@ -168,7 +168,7 @@ data class ReplayAdaptivePalette(
             return (0xFF shl 24) or (r shl 16) or (g shl 8) or b
         }
 
-        internal fun contrastRatio(fgArgb: Int, bgArgb: Int): Double {
+        fun contrastRatio(fgArgb: Int, bgArgb: Int): Double {
             fun lum(argb: Int): Double {
                 fun lin(ch: Int): Double {
                     val s = ch / 255.0
@@ -230,3 +230,232 @@ data class ReplaySceneFrameState(
     val palette: ReplayAdaptivePalette = ReplayAdaptivePalette.FALLBACK,
     val reducedMotion: Boolean = false,
 )
+
+/**
+ * Playback speed presets for live Replay story progression (`0.75×`, `1×`, `1.25×`).
+ */
+enum class ReplayPlaybackSpeed(
+    val multiplier: Float,
+    val label: String,
+) {
+    SLOW(multiplier = 0.75f, label = "0.75×"),
+    NORMAL(multiplier = 1.0f, label = "1×"),
+    FAST(multiplier = 1.25f, label = "1.25×");
+
+    fun next(): ReplayPlaybackSpeed = when (this) {
+        NORMAL -> FAST
+        FAST -> SLOW
+        SLOW -> NORMAL
+    }
+}
+
+/**
+ * Result of evaluating a horizontal tap zone on the Replay story stage.
+ */
+enum class ReplayStoryTapAction {
+    NEXT,
+    RESTART_CHAPTER,
+    PREVIOUS,
+}
+
+/**
+ * Resolves a Replay stage tap using the 35% left / 65% right ergonomic split.
+ * Tapping the left 35% restarts the current chapter when `elapsedMs > 1200`,
+ * or steps back to the previous chapter when `elapsedMs <= 1200`.
+ */
+fun resolveStoryTapAction(
+    fractionX: Float,
+    elapsedMs: Long,
+    backZoneFraction: Float = 0.35f,
+    restartThresholdMs: Long = 1_200L,
+): ReplayStoryTapAction = when {
+    fractionX >= backZoneFraction -> ReplayStoryTapAction.NEXT
+    elapsedMs > restartThresholdMs -> ReplayStoryTapAction.RESTART_CHAPTER
+    else -> ReplayStoryTapAction.PREVIOUS
+}
+
+/**
+ * Chapter 6 fallback rule: if fewer than 2 tracks carry a valid genre,
+ * show the hourly listening breakdown ("Horarios") instead of genre capsules.
+ */
+fun shouldFallbackGenresToHours(validGenreTrackCount: Int): Boolean = validGenreTrackCount < 2
+
+/**
+ * Period granularity used by Chapter 7's explicit X-axis generator.
+ */
+enum class ReplayMomentsPeriodKind {
+    MONTHLY,
+    YEARLY,
+    ALL_TIME,
+}
+
+private val YEARLY_MONTH_INITIALS_ES = listOf("E", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D")
+private val MONTHLY_WEEK_LABELS = listOf("S1", "S2", "S3", "S4")
+
+/**
+ * Builds explicit X-axis labels for Chapter 7:
+ * - Monthly: `S1`–`S4`
+ * - Yearly: `E`–`D` (12 month initials)
+ * - All Time: sorted real years when provided, falling back to `E`–`D` if empty.
+ */
+fun buildMomentsXAxisLabels(
+    period: ReplayMomentsPeriodKind,
+    years: List<Int> = emptyList(),
+): List<String> = when (period) {
+    ReplayMomentsPeriodKind.MONTHLY -> MONTHLY_WEEK_LABELS
+    ReplayMomentsPeriodKind.YEARLY -> YEARLY_MONTH_INITIALS_ES
+    ReplayMomentsPeriodKind.ALL_TIME -> {
+        val validYears = years.filter { it in 1970..2100 }.distinct().sorted()
+        if (validYears.isNotEmpty()) validYears.map { it.toString() } else YEARLY_MONTH_INITIALS_ES
+    }
+}
+
+/**
+ * Clamps a Chapter 7 receipt label to at most [maxChars] characters without ellipsis truncation.
+ */
+fun formatReceiptLabel(raw: String, maxChars: Int = 16): String {
+    val clean = raw.trim().replace(Regex("\s+"), " ")
+    if (clean.length <= maxChars) return clean
+    val slice = clean.substring(0, maxChars)
+    val lastSpace = slice.lastIndexOf(' ')
+    return if (lastSpace >= maxChars / 2) slice.substring(0, lastSpace).trimEnd() else slice.trimEnd()
+}
+
+/**
+ * Verifiable stat pill for Chapter 8 (Audio Twin / Personality).
+ */
+@Immutable
+data class ReplayPersonalityPill(
+    val text: String,
+    val kind: Kind,
+) {
+    enum class Kind {
+        BPM,
+        EXPLORATION,
+        PEAK_HOUR,
+        LOYALTY,
+    }
+}
+
+/**
+ * Builds up to 3 verifiable pills for Chapter 8.
+ * Never invents a BPM value: BPM is included strictly when `meanBpm != null && meanBpm > 0`.
+ */
+fun buildPersonalityPills(
+    meanBpm: Int?,
+    explorationPercent: Int,
+    distinctSongs: Int,
+    peakHourLabel: String?,
+    loyaltyLabel: String? = null,
+): List<ReplayPersonalityPill> = buildList {
+    if (meanBpm != null && meanBpm > 0) {
+        add(ReplayPersonalityPill("$meanBpm BPM", ReplayPersonalityPill.Kind.BPM))
+    }
+    if (explorationPercent > 0 && distinctSongs > 0) {
+        add(ReplayPersonalityPill("$explorationPercent%", ReplayPersonalityPill.Kind.EXPLORATION))
+    }
+    peakHourLabel?.trim()?.takeIf { it.isNotEmpty() }?.let {
+        add(ReplayPersonalityPill(it, ReplayPersonalityPill.Kind.PEAK_HOUR))
+    }
+    if (size < 3) {
+        loyaltyLabel?.trim()?.takeIf { it.isNotEmpty() }?.let {
+            add(ReplayPersonalityPill(it, ReplayPersonalityPill.Kind.LOYALTY))
+        }
+    }
+}.take(3)
+
+/**
+ * Secondary spotlight resolved for Chapter 9 (Discoveries):
+ * "El regreso" (`>= 60` days gap) or fallback to "Primera canción del periodo".
+ */
+@Immutable
+data class ReplayDiscoverySecondary(
+    val isComeback: Boolean,
+    val title: String,
+    val gapDays: Int? = null,
+)
+
+/**
+ * Resolves the Chapter 9 secondary card:
+ * prefers a comeback with `gapDays >= 60`, otherwise falls back to the first song of the period.
+ */
+fun resolveDiscoverySecondary(
+    comebackTitle: String?,
+    comebackGapDays: Int?,
+    firstSongTitle: String?,
+    minComebackGapDays: Int = 60,
+): ReplayDiscoverySecondary? {
+    val cleanComeback = comebackTitle?.trim()?.takeIf { it.isNotEmpty() }
+    if (cleanComeback != null && (comebackGapDays ?: 0) >= minComebackGapDays) {
+        return ReplayDiscoverySecondary(
+            isComeback = true,
+            title = cleanComeback,
+            gapDays = comebackGapDays,
+        )
+    }
+    val cleanFirst = firstSongTitle?.trim()?.takeIf { it.isNotEmpty() }
+    if (cleanFirst != null) {
+        return ReplayDiscoverySecondary(
+            isComeback = false,
+            title = cleanFirst,
+            gapDays = null,
+        )
+    }
+    return null
+}
+
+/**
+ * Four verified-contrast Summary Poster palettes for Chapter 10:
+ * Adaptativa, Marfil Claro, Grafito Oscuro, Carmesí Clásico.
+ */
+enum class ReplaySummaryPalettePreset(
+    val bgArgb: Int,
+    val cardArgb: Int,
+    val inkArgb: Int,
+    val subArgb: Int,
+    val pillArgb: Int,
+    val pillTextArgb: Int,
+    val accentArgb: Int,
+    val isLightSurface: Boolean,
+) {
+    ADAPTIVE(
+        bgArgb = 0xFF121218.toInt(),
+        cardArgb = 0xFF1E1F29.toInt(),
+        inkArgb = 0xFFF8F7F4.toInt(),
+        subArgb = 0xFFC8C9D2.toInt(),
+        pillArgb = 0xFFF8F7F4.toInt(),
+        pillTextArgb = 0xFF121218.toInt(),
+        accentArgb = 0xFF9E0B2B.toInt(),
+        isLightSurface = false,
+    ),
+    IVORY_LIGHT(
+        bgArgb = 0xFFF6F2E9.toInt(),
+        cardArgb = 0xFFEAE3D5.toInt(),
+        inkArgb = 0xFF16161B.toInt(),
+        subArgb = 0xFF47454D.toInt(),
+        pillArgb = 0xFF16161B.toInt(),
+        pillTextArgb = 0xFFF6F2E9.toInt(),
+        accentArgb = 0xFF9E0B2B.toInt(),
+        isLightSurface = true,
+    ),
+    GRAPHITE_DARK(
+        bgArgb = 0xFF121318.toInt(),
+        cardArgb = 0xFF1E2028.toInt(),
+        inkArgb = 0xFFF8F7F4.toInt(),
+        subArgb = 0xFFC5C6CE.toInt(),
+        pillArgb = 0xFFF8F7F4.toInt(),
+        pillTextArgb = 0xFF121318.toInt(),
+        accentArgb = 0xFF60A5FA.toInt(),
+        isLightSurface = false,
+    ),
+    CLASSIC_CRIMSON(
+        bgArgb = 0xFF7A0A22.toInt(),
+        cardArgb = 0xFF5D0719.toInt(),
+        inkArgb = 0xFFFFFFFF.toInt(),
+        subArgb = 0xFFEAD0D6.toInt(),
+        pillArgb = 0xFFFFFFFF.toInt(),
+        pillTextArgb = 0xFF5D0719.toInt(),
+        accentArgb = 0xFFFFB3C1.toInt(),
+        isLightSurface = false,
+    ),
+}

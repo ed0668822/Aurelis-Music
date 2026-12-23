@@ -683,7 +683,7 @@ internal fun ReplayStoryPage.storyDurationMillis(): Long = when (this) {
 internal fun ReplaySummary.replayPages(): List<ReplayStoryPage> = ReplayStoryPage.ordered.filter {
     when (it) {
         ReplayStoryPage.ALBUMS -> albums.isNotEmpty()
-        ReplayStoryPage.GENRES -> genres.isNotEmpty()
+        ReplayStoryPage.GENRES -> genres.isNotEmpty() || hourOfDay.any { it > 0L }
         ReplayStoryPage.ARTISTS -> artists.isNotEmpty()
         ReplayStoryPage.SONGS -> songs.isNotEmpty()
         ReplayStoryPage.DISCOVERIES -> distinctSongs > 0
