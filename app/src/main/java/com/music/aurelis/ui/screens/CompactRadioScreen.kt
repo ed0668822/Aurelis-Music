@@ -24,10 +24,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -36,6 +38,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -77,7 +80,6 @@ import com.music.aurelis.data.model.UiState
 import com.music.aurelis.data.radio.RadioGenre
 import com.music.aurelis.data.radio.RadioUi
 import com.music.aurelis.data.radio.groupMixes
-import com.music.aurelis.data.sources.ModuleSource
 import com.music.aurelis.ui.components.AmbientRedGlassBackdrop
 import com.music.aurelis.ui.components.CompactArtworkBox
 import com.music.aurelis.ui.components.CompactEmptyCard
@@ -89,7 +91,6 @@ import com.music.aurelis.ui.components.CompactShapes
 import com.music.aurelis.ui.components.CompactSkeletonRow
 import com.music.aurelis.ui.components.CompactSpacing
 import com.music.aurelis.ui.components.CompactSquareCard
-import com.music.aurelis.ui.components.EditorialChipRow
 import com.music.aurelis.ui.components.longPressMenuClickable
 import com.music.aurelis.ui.components.pressScale
 import com.music.aurelis.ui.components.rememberArtworkRequest
@@ -98,6 +99,8 @@ import com.music.aurelis.ui.theme.AccentRed
 import com.music.aurelis.ui.theme.rememberArtworkPalette
 import java.util.Locale
 import kotlin.math.abs
+
+private const val ON_AIR_COUNT = 6
 
 private val StationFallbackSwatches = listOf(
     Color(0xFF2F4858),
@@ -122,7 +125,7 @@ fun CompactRadioScreen(
     isPlaying: Boolean,
     listState: LazyListState,
     onPlayFeaturedSeed: (Song) -> Unit,
-    onPlayStation: (Song) -> Unit,
+    onPlayStation: (List<Song>, Int) -> Unit,
     onStationLongPress: (Song) -> Unit,
     onMixClick: (ShelfItem) -> Unit,
     onMixLongPress: (ShelfItem) -> Unit,
@@ -163,9 +166,8 @@ fun CompactRadioScreen(
             .filter { it.isNotBlank() }
             .distinct()
     }
-    val featuredLiveFallback = radioUi.liveFeatured.firstOrNull()
-    val heroSong = featuredSeedSong ?: featuredLiveFallback
-    val heroIsLive = featuredSeedSong == null && featuredLiveFallback != null
+    val liveStations = radioUi.liveFeatured
+    val onAirStations = if (radioUi.isRadioBrowserEnabled) liveStations.take(ON_AIR_COUNT) else emptyList()
 
     Box(
         modifier = modifier
@@ -199,15 +201,41 @@ fun CompactRadioScreen(
                 }
             }
 
-            if (heroSong != null) {
+            if (onAirStations.isNotEmpty()) {
+                item(key = "radio:on_air") {
+                    Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
+                        CompactSectionHeader(title = stringResource(R.string.radio_on_air))
+                        val onAirState = rememberLazyListState()
+                        LazyRow(
+                            state = onAirState,
+                            flingBehavior = rememberSnapFlingBehavior(lazyListState = onAirState),
+                            contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+                            horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+                        ) {
+                            itemsIndexed(
+                                items = onAirStations,
+                                key = { _, station -> "radio:on_air:${station.videoId}" },
+                            ) { index, station ->
+                                RadioOnAirCard(
+                                    station = station,
+                                    isCurrent = currentSong?.videoId == station.videoId,
+                                    isPlaying = isPlaying && currentSong?.videoId == station.videoId,
+                                    onClick = { onPlayStation(liveStations, index) },
+                                    onLongPress = { onStationLongPress(station) },
+                                    modifier = Modifier.widthIn(max = 420.dp).fillParentMaxWidth(0.84f),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (featuredSeedSong != null) {
                 item(key = "radio:featured") {
                     RadioFeaturedCard(
-                        song = heroSong,
-                        isLiveFallback = heroIsLive,
-                        isStarting = isStartingFeatured && !heroIsLive,
-                        onPlay = {
-                            if (heroIsLive) onPlayStation(heroSong) else onPlayFeaturedSeed(heroSong)
-                        },
+                        song = featuredSeedSong,
+                        isStarting = isStartingFeatured,
+                        onPlay = { onPlayFeaturedSeed(featuredSeedSong) },
                     )
                 }
             }
@@ -346,45 +374,37 @@ fun CompactRadioScreen(
                         }
 
                         else -> {
-                            CompactSectionHeader(
-                                title = stringResource(R.string.radio_popular_stations),
-                                large = false,
-                            )
-                            val popularState = rememberLazyListState()
-                            LazyRow(
-                                state = popularState,
-                                flingBehavior = rememberSnapFlingBehavior(lazyListState = popularState),
-                                contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-                                horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
-                            ) {
-                                items(
-                                    items = radioUi.liveFeatured,
-                                    key = { "radio:popular:${it.videoId}" },
-                                ) { station ->
-                                    RadioStationCard(
-                                        station = station,
-                                        isCurrent = currentSong?.videoId == station.videoId,
-                                        isPlaying = isPlaying && currentSong?.videoId == station.videoId,
-                                        onClick = { onPlayStation(station) },
-                                        onLongPress = { onStationLongPress(station) },
-                                    )
-                                }
+                            val popular = liveStations.drop(ON_AIR_COUNT)
+                            if (popular.isNotEmpty()) {
+                                CompactSectionHeader(
+                                    title = stringResource(R.string.radio_popular_stations),
+                                    large = false,
+                                )
+                                RadioStationList(
+                                    stations = popular,
+                                    currentSong = currentSong,
+                                    isPlaying = isPlaying,
+                                    onPlay = { index -> onPlayStation(liveStations, index + ON_AIR_COUNT) },
+                                    onLongPress = onStationLongPress,
+                                )
                             }
 
-                            EditorialChipRow(
-                                items = RadioGenre.entries,
-                                selected = radioUi.selectedGenre,
-                                onSelect = onSelectGenre,
-                                labelOf = { it.label },
-                                keyOf = { it.name },
+                            CompactSectionHeader(
+                                title = stringResource(R.string.radio_browse_genres),
+                                large = false,
+                            )
+                            val selectedGenre = radioUi.selectedGenre
+                            RadioGenreGrid(
+                                selected = selectedGenre,
+                                onSelect = { genre -> onSelectGenre(genre.takeUnless { it == selectedGenre }) },
                             )
 
-                            val selectedGenre = radioUi.selectedGenre
                             if (selectedGenre != null) {
                                 val genreStations = radioUi.liveByGenre[selectedGenre].orEmpty()
+                                CompactSectionHeader(title = selectedGenre.label, large = false)
                                 when {
                                     radioUi.genreLoading && genreStations.isEmpty() -> {
-                                        CompactSkeletonRow(cardWidth = 156.dp, count = 3)
+                                        CompactRowSkeletonList(count = 3)
                                     }
                                     genreStations.isEmpty() -> {
                                         CompactEmptyCard(
@@ -398,28 +418,13 @@ fun CompactRadioScreen(
                                             icon = Icons.Rounded.Radio,
                                         )
                                     }
-                                    else -> {
-                                        val genreState = rememberLazyListState()
-                                        LazyRow(
-                                            state = genreState,
-                                            flingBehavior = rememberSnapFlingBehavior(lazyListState = genreState),
-                                            contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-                                            horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
-                                        ) {
-                                            items(
-                                                items = genreStations,
-                                                key = { "radio:genre:${selectedGenre.name}:${it.videoId}" },
-                                            ) { station ->
-                                                RadioStationCard(
-                                                    station = station,
-                                                    isCurrent = currentSong?.videoId == station.videoId,
-                                                    isPlaying = isPlaying && currentSong?.videoId == station.videoId,
-                                                    onClick = { onPlayStation(station) },
-                                                    onLongPress = { onStationLongPress(station) },
-                                                )
-                                            }
-                                        }
-                                    }
+                                    else -> RadioStationList(
+                                        stations = genreStations,
+                                        currentSong = currentSong,
+                                        isPlaying = isPlaying,
+                                        onPlay = { index -> onPlayStation(genreStations, index) },
+                                        onLongPress = onStationLongPress,
+                                    )
                                 }
                             }
                         }
@@ -467,17 +472,13 @@ fun CompactRadioScreen(
 @Composable
 private fun RadioFeaturedCard(
     song: Song,
-    isLiveFallback: Boolean,
     onPlay: () -> Unit,
     isStarting: Boolean = false,
 ) {
     val palette = rememberArtworkPalette(imageUrl = song.thumbnailUrl, artPx = HEADER_ART_PX)
     val shape = CompactShapes.ExtraLarge
-    val eyebrow = stringResource(
-        if (isLiveFallback) R.string.radio_featured_live else R.string.radio_featured_for_you,
-    )
+    val eyebrow = stringResource(R.string.radio_featured_for_you)
     val playDescription = stringResource(R.string.start_radio)
-    val isLossless = song.sourceQuality == ModuleSource.LOSSLESS
     val surfaceTop = lerp(palette.wash, Color.Black, 0.22f)
     val surfaceBottom = lerp(palette.wash, Color.Black, 0.54f)
 
@@ -525,12 +526,6 @@ private fun RadioFeaturedCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (isLiveFallback) {
-                        RadioBadgePill(text = stringResource(R.string.radio_badge_live))
-                    }
-                    if (isLiveFallback && isLossless) {
-                        RadioBadgePill(text = stringResource(R.string.radio_badge_flac))
-                    }
                 }
                 Text(
                     text = song.title,
@@ -892,31 +887,20 @@ private fun RadioMixFeatureCard(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun RadioStationCard(
+private fun RadioOnAirCard(
     station: Song,
     isCurrent: Boolean,
     isPlaying: Boolean,
     onClick: () -> Unit,
     onLongPress: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    val shape = CompactShapes.Large
-    val artRequest = rememberArtworkRequest(artworkUrl = station.thumbnailUrl, artPx = CARD_ART_PX)
-    val monogramColor = remember(station.videoId, station.title) {
-        StationFallbackSwatches[abs((station.videoId + station.title).hashCode()) % StationFallbackSwatches.size]
-    }
-    val initial = remember(station.title) {
-        station.title.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "R"
-    }
-    val isLossless = station.sourceQuality == ModuleSource.LOSSLESS
+    val shape = CompactShapes.ExtraLarge
     val liveText = stringResource(R.string.radio_badge_live)
-    val flacText = stringResource(R.string.radio_badge_flac)
 
     Column(
-        modifier = Modifier
-            .width(156.dp)
-            .heightIn(min = 48.dp)
-            .clip(shape)
-            .pressScale()
+        modifier = modifier
+            .pressScale(pressedScale = 0.98f)
             .longPressMenuClickable(onClick = onClick, onLongClick = onLongPress)
             .testTag("radio_station_${station.videoId}")
             .semantics {
@@ -925,99 +909,194 @@ private fun RadioStationCard(
             },
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .clip(shape)
-                .background(monogramColor)
-                .then(
-                    if (isCurrent) {
-                        Modifier.border(1.5.dp, AccentRed, shape)
-                    } else {
-                        Modifier.thumbnailBorder(shape)
-                    },
-                ),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (artRequest != null) {
-                AsyncImage(
-                    model = artRequest,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            } else {
-                Text(
-                    text = initial,
-                    style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
-                    color = Color.White,
-                )
-            }
-            Row(
-                modifier = Modifier
-                    .align(Alignment.TopStart)
-                    .padding(8.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                RadioBadgePill(text = liveText)
-                if (isLossless) {
-                    RadioBadgePill(text = flacText)
-                }
-            }
-            if (isCurrent) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(8.dp)
-                        .size(28.dp)
-                        .clip(CircleShape)
-                        .background(AccentRed),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        imageVector = if (isPlaying) Icons.Rounded.Radio else Icons.Rounded.PlayArrow,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(16.dp),
-                    )
-                }
-            }
-        }
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column {
+            Text(
+                text = liveText.uppercase(),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = AccentRed,
+            )
             Text(
                 text = station.title,
-                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                color = if (isCurrent) AccentRed else MaterialTheme.colorScheme.onBackground,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = station.artist,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1.25f)
+                .clip(shape)
+                .background(stationColor(station))
+                .thumbnailBorder(shape),
+        ) {
+            StationArtwork(station, artPx = HEADER_ART_PX, modifier = Modifier.fillMaxSize())
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(14.dp)
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(if (isCurrent) AccentRed else Color.Black.copy(alpha = 0.60f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = if (isPlaying) Icons.Rounded.Radio else Icons.Rounded.PlayArrow,
+                    contentDescription = null,
+                    tint = Color.White,
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun RadioStationList(
+    stations: List<Song>,
+    currentSong: Song?,
+    isPlaying: Boolean,
+    onPlay: (Int) -> Unit,
+    onLongPress: (Song) -> Unit,
+) {
+    val liveText = stringResource(R.string.radio_badge_live)
+    Column(modifier = Modifier.padding(horizontal = CompactSpacing.PageMargin)) {
+        stations.forEachIndexed { index, station ->
+            val isCurrent = currentSong?.videoId == station.videoId
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .longPressMenuClickable(
+                        onClick = { onPlay(index) },
+                        onLongClick = { onLongPress(station) },
+                    )
+                    .testTag("radio_station_row_${station.videoId}")
+                    .semantics {
+                        role = Role.Button
+                        contentDescription = "${station.title}, ${station.artist}, $liveText"
+                    }
+                    .padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(56.dp)
+                        .clip(CompactShapes.Medium)
+                        .background(stationColor(station)),
+                ) {
+                    StationArtwork(station, artPx = CARD_ART_PX, modifier = Modifier.fillMaxSize())
+                }
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = station.title,
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                        color = if (isCurrent) AccentRed else MaterialTheme.colorScheme.onBackground,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = station.artist,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Icon(
+                    imageVector = if (isCurrent && isPlaying) Icons.Rounded.Radio else Icons.Rounded.PlayArrow,
+                    contentDescription = null,
+                    tint = if (isCurrent) AccentRed else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            if (index < stations.lastIndex) {
+                HorizontalDivider(
+                    modifier = Modifier.padding(start = 68.dp),
+                    thickness = 0.5.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                )
+            }
+        }
     }
 }
 
 @Composable
-private fun RadioBadgePill(text: String) {
-    Box(
-        modifier = Modifier
-            .clip(CompactShapes.Pill)
-            .background(Color.Black.copy(alpha = 0.62f))
-            .border(0.5.dp, Color.White.copy(alpha = 0.16f), CompactShapes.Pill)
-            .padding(horizontal = 7.dp, vertical = 2.dp),
+private fun RadioGenreGrid(
+    selected: RadioGenre?,
+    onSelect: (RadioGenre) -> Unit,
+) {
+    Column(
+        modifier = Modifier.padding(horizontal = CompactSpacing.PageMargin),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-            color = Color.White,
-            maxLines = 1,
-        )
+        RadioGenre.entries.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                row.forEach { genre ->
+                    val base = StationFallbackSwatches[genre.ordinal % StationFallbackSwatches.size]
+                    val shape = CompactShapes.Large
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .heightIn(min = 88.dp)
+                            .clip(shape)
+                            .background(
+                                Brush.linearGradient(
+                                    listOf(lerp(base, Color.White, 0.18f), lerp(base, Color.Black, 0.30f)),
+                                ),
+                            )
+                            .then(
+                                if (genre == selected) Modifier.border(2.dp, AccentRed, shape) else Modifier,
+                            )
+                            .pressScale()
+                            .clickable { onSelect(genre) }
+                            .semantics { role = Role.Button }
+                            .padding(12.dp),
+                        contentAlignment = Alignment.BottomStart,
+                    ) {
+                        Text(
+                            text = genre.label,
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                            color = Color.White,
+                        )
+                    }
+                }
+                repeat(2 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+private fun stationColor(station: Song): Color =
+    StationFallbackSwatches[abs((station.videoId + station.title).hashCode()) % StationFallbackSwatches.size]
+
+/** Station favicon over its initial, which stays visible when the favicon is missing. */
+@Composable
+private fun StationArtwork(station: Song, artPx: Int, modifier: Modifier = Modifier) {
+    val request = rememberArtworkRequest(artworkUrl = station.thumbnailUrl, artPx = artPx)
+    var failed by remember(station.thumbnailUrl) { mutableStateOf(false) }
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        if (request != null && !failed) {
+            AsyncImage(
+                model = request,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                onState = { state -> if (state is AsyncImagePainter.State.Error) failed = true },
+                modifier = Modifier.fillMaxSize(),
+            )
+        } else {
+            Text(
+                text = station.title.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "R",
+                style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Bold),
+                color = Color.White,
+            )
+        }
     }
 }

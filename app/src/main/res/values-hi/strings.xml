@@ -2537,6 +2537,8 @@
     <string name="radio_mixes_for_you">आपके लिए मिक्स</string>
     <string name="radio_your_mixes">आपके मिक्स</string>
     <string name="radio_popular_stations">लोकप्रिय स्टेशन</string>
+    <string name="radio_browse_genres">शैली के अनुसार देखें</string>
+    <string name="radio_on_air">LIVE</string>
     <string name="radio_live_title">लाइव रेडियो</string>
     <string name="radio_browser_disabled_title">Radio Browser बंद है</string>
     <string name="radio_browser_disabled_subtitle">लाइव इंटरनेट रेडियो सुनने के लिए स्रोत में Radio Browser चालू करें।</string>

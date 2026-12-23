@@ -2514,6 +2514,8 @@
     <string name="radio_mixes_for_you">あなたへのミックス</string>
     <string name="radio_your_mixes">あなたのミックス</string>
     <string name="radio_popular_stations">人気の放送局</string>
+    <string name="radio_browse_genres">ジャンルで探す</string>
+    <string name="radio_on_air">LIVE</string>
     <string name="radio_live_title">ライブラジオ</string>
     <string name="radio_browser_disabled_title">Radio Browser が無効です</string>
     <string name="radio_browser_disabled_subtitle">ソースで Radio Browser を有効にするとライブ放送を聴けます。</string>
