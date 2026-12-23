@@ -6,6 +6,7 @@ package com.music.aurelis.data.sources
 import com.music.aurelis.data.TrackLog
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.radiobrowser.RadioBrowserService
+import com.music.aurelis.playback.StreamContainer
 
 private const val TAG = "Aurelis Music"
 
@@ -48,6 +49,8 @@ class RadioBrowserSource(
         }
         val url = station.streamUrl
         if (url.isBlank()) return null
+        // Many HLS stations have no .m3u8 in their address, so say what it is.
+        if (station.hls == 1) StreamContainer.declare(url, "hls")
         val format = station.toStreamFormat()
         TrackLog.d(TAG, "  ✓ RadioBrowser '${station.name}' ${format.summary} ${url.take(96)}")
         return SourceStream(
@@ -70,7 +73,7 @@ internal fun com.music.aurelis.data.radiobrowser.RadioStation.toRadioSong(config
         videoId = SourceRegistry.trackKey(configId, uuid),
         title = name.trim(),
         artist = subtitle,
-        thumbnailUrl = favicon.takeIf { it.startsWith("http") },
+        thumbnailUrl = artworkUrl,
         durationText = "LIVE",
         sourceQuality = if (isLossless) ModuleSource.LOSSLESS else ModuleSource.HIGH,
     )
