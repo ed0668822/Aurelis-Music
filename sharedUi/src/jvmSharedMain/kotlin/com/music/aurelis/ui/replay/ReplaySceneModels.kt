@@ -314,7 +314,7 @@ fun buildMomentsXAxisLabels(
  * Clamps a Chapter 7 receipt label to at most [maxChars] characters without ellipsis truncation.
  */
 fun formatReceiptLabel(raw: String, maxChars: Int = 16): String {
-    val clean = raw.trim().replace(Regex("\s+"), " ")
+    val clean = raw.trim().replace(Regex("\\s+"), " ")
     if (clean.length <= maxChars) return clean
     val slice = clean.substring(0, maxChars)
     val lastSpace = slice.lastIndexOf(' ')
