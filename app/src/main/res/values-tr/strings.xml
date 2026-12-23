@@ -2552,4 +2552,35 @@
         <item quantity="one">%1$s oynatma</item>
         <item quantity="other">%1$s oynatma</item>
     </plurals>
+    <string name="replay_v2_receipt_button">Fiş</string>
+    <string name="replay_v2_receipt_title">Yerel Fiş</string>
+    <string name="replay_v2_receipt_subtitle" formatted="false">%100 yerel · bu cihazda ≥25 sn dinlemeleri sayar</string>
+    <string name="replay_v2_receipt_sources_heading">Kaynaklar</string>
+    <string name="replay_v2_receipt_source_local">Yerel dosyalar</string>
+    <string name="replay_v2_receipt_source_streaming">Yayın</string>
+    <string name="replay_v2_receipt_since">%1$s tarihinden beri</string>
+    <string name="replay_v2_receipt_close">Kapat</string>
+    <string name="replay_v2_musical_pulse">Müzik nabzın</string>
+    <string name="replay_v2_bpm_badge">%1$d BPM</string>
+    <string name="replay_v2_view_top_20">Tüm İlk 20\'yi gör</string>
+    <string name="replay_v2_show_less">Daha az göster</string>
+    <string name="replay_v2_save_playlist">Çalma listesi olarak kaydet</string>
+    <string name="replay_v2_playlist_saved">Çalma listesi kaydedildi: %1$s</string>
+    <string name="replay_v2_playlist_title">Replay · %1$s</string>
+    <string name="replay_v2_lenses_heading">Dinleme mercekleri</string>
+    <string name="replay_v2_lens_discovery">Keşif</string>
+    <string name="replay_v2_lens_discovery_detail">Bu dönemde %1$s yeni sanatçı</string>
+    <string name="replay_v2_lens_loyalty">Sadakat</string>
+    <string name="replay_v2_lens_loyalty_detail">%1$s boyunca aktif</string>
+    <string name="replay_v2_lens_comeback">Geri dönüş</string>
+    <string name="replay_v2_lens_comeback_detail">%1$s sonra geri döndü</string>
+    <string name="replay_v2_moment_busiest_day_all_time">Tüm zamanların en aktif günü</string>
+    <plurals name="replay_v2_songs_count">
+        <item quantity="one">%1$s şarkı</item>
+        <item quantity="other">%1$s şarkı</item>
+    </plurals>
+    <plurals name="replay_v2_artists_count">
+        <item quantity="one">%1$s sanatçı</item>
+        <item quantity="other">%1$s sanatçı</item>
+    </plurals>
 </resources>

@@ -2507,4 +2507,33 @@
     <plurals name="replay_v2_plays_count">
         <item quantity="other">%1$s lượt nghe</item>
     </plurals>
+    <string name="replay_v2_receipt_button">Biên lai</string>
+    <string name="replay_v2_receipt_title">Biên lai cục bộ</string>
+    <string name="replay_v2_receipt_subtitle" formatted="false">100% cục bộ · đếm lượt phát ≥25 giây trên thiết bị này</string>
+    <string name="replay_v2_receipt_sources_heading">Nguồn phát</string>
+    <string name="replay_v2_receipt_source_local">Tệp cục bộ</string>
+    <string name="replay_v2_receipt_source_streaming">Phát trực tuyến</string>
+    <string name="replay_v2_receipt_since">Ghi nhận từ %1$s</string>
+    <string name="replay_v2_receipt_close">Đóng</string>
+    <string name="replay_v2_musical_pulse">Nhịp điệu âm nhạc của bạn</string>
+    <string name="replay_v2_bpm_badge">%1$d BPM</string>
+    <string name="replay_v2_view_top_20">Xem toàn bộ Top 20</string>
+    <string name="replay_v2_show_less">Thu gọn</string>
+    <string name="replay_v2_save_playlist">Lưu thành danh sách phát</string>
+    <string name="replay_v2_playlist_saved">Đã lưu danh sách phát: %1$s</string>
+    <string name="replay_v2_playlist_title">Replay · %1$s</string>
+    <string name="replay_v2_lenses_heading">Góc nhìn nghe nhạc</string>
+    <string name="replay_v2_lens_discovery">Khám phá</string>
+    <string name="replay_v2_lens_discovery_detail">%1$s nghệ sĩ mới trong kỳ này</string>
+    <string name="replay_v2_lens_loyalty">Gắn bó</string>
+    <string name="replay_v2_lens_loyalty_detail">Nghe trong %1$s</string>
+    <string name="replay_v2_lens_comeback">Trở lại</string>
+    <string name="replay_v2_lens_comeback_detail">Nghe lại sau %1$s</string>
+    <string name="replay_v2_moment_busiest_day_all_time">Ngày nghe nhiều nhất lịch sử</string>
+    <plurals name="replay_v2_songs_count">
+        <item quantity="other">%1$s bài hát</item>
+    </plurals>
+    <plurals name="replay_v2_artists_count">
+        <item quantity="other">%1$s nghệ sĩ</item>
+    </plurals>
 </resources>
