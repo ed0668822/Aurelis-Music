@@ -38,15 +38,15 @@ internal fun ReplayScene.drawChapterGenres(
 
     val shareList = genreShares.take(4)
     val maxPct = shareList.maxOfOrNull { it.second }?.coerceAtLeast(1) ?: 1
-    val shapeColors = intArrayOf(accent, palette.glowArgb, roseGlass, emeraldGlass)
-    val energyBoost = if (reducedMotion) 0f else audioFrame.energy.coerceIn(0f, 1f) * 3f
+    val shapeColors = intArrayOf(accent, palette.secondaryAccentArgb, roseGlass, emeraldGlass)
+    val energyBoost = if (reducedMotion) 0f else audioFrame.rmsEnv.coerceIn(0f, 1f) * 3f
 
     shareList.forEachIndexed { i, (genreName, pct) ->
         val delayMs = ReplayMotionMath.GENRES_COUNTER_DELAY_MS + i * ReplayMotionMath.STAGGER_MS
         val springP = if (reducedMotion) {
             1f
         } else {
-            ReplaySpringMath.evalSpring((time - delayMs).coerceAtLeast(0L) / 1000f, ReplaySpringMath.SpringPreset.CRISP)
+            ReplaySpringMath.evalSpring((time - delayMs).coerceAtLeast(0L) / 1000f, ReplaySpringMath.GlassPill)
                 .coerceIn(0f, 1.06f)
         }
         val animP = if (reducedMotion) {
@@ -155,12 +155,12 @@ private fun ReplayScene.drawChapterHorariosFallback(
     }
     val maxBlock = blocks.maxOfOrNull { it.second }?.coerceAtLeast(1f) ?: 1f
     val peakBlockIdx = blocks.indices.maxByOrNull { blocks[it].second } ?: 0
-    val pulse = if (reducedMotion) 0f else audioFrame.energy.coerceIn(0f, 1f) * 6f
+    val pulse = if (reducedMotion) 0f else audioFrame.rmsEnv.coerceIn(0f, 1f) * 6f
 
     val cx = 180f
     val cy = 248f
     val baseR = 64f
-    val revealP = if (reducedMotion) 1f else ReplaySpringMath.evalSpring((time - 120L).coerceAtLeast(0L) / 1000f, ReplaySpringMath.SpringPreset.SMOOTH).coerceIn(0f, 1f)
+    val revealP = if (reducedMotion) 1f else ReplaySpringMath.evalSpring((time - 120L).coerceAtLeast(0L) / 1000f, ReplaySpringMath.ChapterHero).coerceIn(0f, 1f)
     withLayerAlpha(revealP) {
         reusableStrokePaint.color = faded(withAlpha(ink, 0x28))
         reusableStrokePaint.strokeWidth = 1.5f
@@ -316,7 +316,7 @@ internal fun ReplayScene.drawChapterEvolution(
             c = layer,
             time = time,
             accent = accent,
-            beatWave = if (reducedMotion) 0f else (beatWave + audioFrame.energy * 0.35f).coerceAtMost(1.2f),
+            beatWave = if (reducedMotion) 0f else (beatWave + audioFrame.rmsEnv * 0.35f).coerceAtMost(1.2f),
             reducedMotion = reducedMotion,
             left = 36f,
             right = 324f,
@@ -415,13 +415,13 @@ internal fun ReplayScene.drawChapterAiPersonality(
     val auraReveal = if (reducedMotion) {
         1f
     } else {
-        ReplaySpringMath.evalSpring((time - 40L).coerceAtLeast(0L) / 1000f, ReplaySpringMath.SpringPreset.SMOOTH)
+        ReplaySpringMath.evalSpring((time - 40L).coerceAtLeast(0L) / 1000f, ReplaySpringMath.ChapterHero)
             .coerceIn(0f, 1f)
     }
     withLayerAlpha(auraReveal) {
         val arcProgress = if (reducedMotion) 1f else easeOutCubic(time, 80, 1_000)
         val driftDeg = if (motion) sin(time / 2_800.0).toFloat() * 34f else 0f
-        val pulse = if (motion) beatWave + audioFrame.energy * 0.45f else 0f
+        val pulse = if (motion) beatWave + audioFrame.rmsEnv * 0.45f else 0f
         reusableArcTrackPaint.color = faded(withAlpha(ink, 0x28))
 
         drawAudioTwinRing(c, cx, cy, 64f + pulse * 2.2f, insights.explorationScore, arcProgress, -90f + driftDeg * 0.28f, ink)
@@ -596,8 +596,9 @@ internal fun ReplayScene.drawChapterDiscoveries(
     )
     enter(c, time, 320) { layer ->
         glassRect(layer, 22f, 434f, 338f, 530f, ReplayDesign.RADIUS_CARD_SM, cardFill, cardBorder)
-        if (secondary != null && secondary.isComeback && secondary.gapDays != null) {
-            val daysLabel = context.replayCount(secondary.gapDays, R.plurals.replay_v2_days_count)
+        val comebackGap = secondary?.gapDays
+        if (secondary != null && secondary.isComeback && comebackGap != null) {
+            val daysLabel = context.replayCount(comebackGap, R.plurals.replay_v2_days_count)
             val comebackDetail = context.getString(R.string.replay_v2_lens_comeback_detail, daysLabel)
             text(layer, tr(R.string.replay_v2_lens_comeback).uppercase(), 38f, 458f, 9.5f, palette.accentArgb, true, 284f)
             text(layer, secondary.title, 38f, 486f, 17f, ink, true, 284f)
@@ -632,7 +633,7 @@ internal fun ReplayScene.drawChapterSummary(
     reducedMotion: Boolean = false,
 ) {
     val isAdaptive = th == ReplaySummaryTheme.LIME
-    val cardColor = if (isAdaptive) withAlpha(adaptivePalette.surfaceArgb, 0xEC) else th.card
+    val cardColor = if (isAdaptive) adaptivePalette.cardFillArgb else th.card
     val inkColor = if (isAdaptive) adaptivePalette.inkArgb else th.ink
     val subColor = if (isAdaptive) withAlpha(adaptivePalette.inkArgb, 0xC8) else th.sub
     val pillColor = if (isAdaptive) adaptivePalette.inkArgb else th.pill
@@ -644,7 +645,7 @@ internal fun ReplayScene.drawChapterSummary(
     val entranceP = if (reducedMotion) {
         1f
     } else {
-        ReplaySpringMath.evalSpring((time - 40L).coerceAtLeast(0L) / 1000f, ReplaySpringMath.SpringPreset.SMOOTH)
+        ReplaySpringMath.evalSpring((time - 40L).coerceAtLeast(0L) / 1000f, ReplaySpringMath.ChapterHero)
             .coerceIn(0f, 1f)
     }
 
