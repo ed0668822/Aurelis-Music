@@ -2494,6 +2494,8 @@
     <string name="radio_mixes_for_you">Senin için karışımlar</string>
     <string name="radio_your_mixes">Karışımların</string>
     <string name="radio_popular_stations">Popüler istasyonlar</string>
+    <string name="radio_browse_genres">Türe göre göz at</string>
+    <string name="radio_on_air">LIVE</string>
     <string name="radio_live_title">Canlı Radyo</string>
     <string name="radio_browser_disabled_title">Radio Browser devre dışı</string>
     <string name="radio_browser_disabled_subtitle">Canlı radyo istasyonlarını dinlemek için Kaynaklar bölümünde Radio Browser\'ı etkinleştirin.</string>

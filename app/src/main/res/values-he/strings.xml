@@ -2565,6 +2565,8 @@
     <string name="radio_mixes_for_you">מיקסים בשבילך</string>
     <string name="radio_your_mixes">המיקסים שלך</string>
     <string name="radio_popular_stations">תחנות פופולריות</string>
+    <string name="radio_browse_genres">עיון לפי ז׳אנר</string>
+    <string name="radio_on_air">LIVE</string>
     <string name="radio_live_title">רדיו חי</string>
     <string name="radio_browser_disabled_title">Radio Browser מושבת</string>
     <string name="radio_browser_disabled_subtitle">הפעל את Radio Browser במקורות כדי להאזין לתחנות רדיו חיות.</string>

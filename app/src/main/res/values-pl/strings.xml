@@ -2591,6 +2591,8 @@
     <string name="radio_mixes_for_you">Miksy dla ciebie</string>
     <string name="radio_your_mixes">Twoje miksy</string>
     <string name="radio_popular_stations">Popularne stacje</string>
+    <string name="radio_browse_genres">Przeglądaj według gatunku</string>
+    <string name="radio_on_air">LIVE</string>
     <string name="radio_live_title">Radio na żywo</string>
     <string name="radio_browser_disabled_title">Radio Browser jest wyłączony</string>
     <string name="radio_browser_disabled_subtitle">Włącz Radio Browser w Źródłach, aby słuchać stacji na żywo.</string>

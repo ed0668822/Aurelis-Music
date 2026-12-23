@@ -2571,6 +2571,8 @@
     <string name="radio_mixes_for_you">Миксы для вас</string>
     <string name="radio_your_mixes">Ваши миксы</string>
     <string name="radio_popular_stations">Популярные станции</string>
+    <string name="radio_browse_genres">По жанрам</string>
+    <string name="radio_on_air">LIVE</string>
     <string name="radio_live_title">Прямой эфир</string>
     <string name="radio_browser_disabled_title">Radio Browser отключён</string>
     <string name="radio_browser_disabled_subtitle">Включите Radio Browser в разделе «Источники», чтобы слушать онлайн-радио.</string>

@@ -2542,6 +2542,8 @@
     <string name="radio_mixes_for_you">Mixes para você</string>
     <string name="radio_your_mixes">Seus mixes</string>
     <string name="radio_popular_stations">Estações populares</string>
+    <string name="radio_browse_genres">Explorar por gênero</string>
+    <string name="radio_on_air">LIVE</string>
     <string name="radio_live_title">Rádio ao vivo</string>
     <string name="radio_browser_disabled_title">Radio Browser está desativado</string>
     <string name="radio_browser_disabled_subtitle">Ative o Radio Browser em Fontes para ouvir estações de rádio ao vivo.</string>

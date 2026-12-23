@@ -4145,10 +4145,10 @@ private fun AurelisApp(
                                         }
                                     },
                                     isStartingFeatured = startingFeaturedRadio,
-                                    onPlayStation = { station ->
+                                    onPlayStation = { stations, index ->
                                         playFrom(
-                                            listOf(station),
-                                            0,
+                                            stations,
+                                            index,
                                             QueueSource(radioLabel, PlaybackSourceType.BROWSE, "radio:live"),
                                         )
                                     },

@@ -2488,6 +2488,8 @@
     <string name="radio_mixes_for_you">為你推薦的合輯</string>
     <string name="radio_your_mixes">你的合輯</string>
     <string name="radio_popular_stations">熱門電台</string>
+    <string name="radio_browse_genres">依類型瀏覽</string>
+    <string name="radio_on_air">LIVE</string>
     <string name="radio_live_title">直播電台</string>
     <string name="radio_browser_disabled_title">Radio Browser 已停用</string>
     <string name="radio_browser_disabled_subtitle">在來源中啟用 Radio Browser 即可收聽直播網路電台。</string>

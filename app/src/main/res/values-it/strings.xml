@@ -2476,6 +2476,8 @@
     <string name="radio_mixes_for_you">Mix per te</string>
     <string name="radio_your_mixes">I tuoi mix</string>
     <string name="radio_popular_stations">Stazioni popolari</string>
+    <string name="radio_browse_genres">Sfoglia per genere</string>
+    <string name="radio_on_air">LIVE</string>
     <string name="radio_live_title">Radio in diretta</string>
     <string name="radio_browser_disabled_title">Radio Browser è disattivato</string>
     <string name="radio_browser_disabled_subtitle">Attiva Radio Browser in Fonti per ascoltare le radio internet in diretta.</string>

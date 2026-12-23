@@ -2578,6 +2578,8 @@
     <string name="radio_mixes_for_you">Mixes for you</string>
     <string name="radio_your_mixes">Your mixes</string>
     <string name="radio_popular_stations">Popular stations</string>
+    <string name="radio_browse_genres">Browse by genre</string>
+    <string name="radio_on_air">On air</string>
     <string name="radio_live_title">Live Radio</string>
     <string name="radio_browser_disabled_title">Radio Browser is disabled</string>
     <string name="radio_browser_disabled_subtitle">Enable Radio Browser in Sources to stream live internet radio stations.</string>
