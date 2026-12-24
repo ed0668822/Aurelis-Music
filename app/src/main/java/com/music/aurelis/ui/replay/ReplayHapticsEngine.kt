@@ -219,11 +219,23 @@ internal class ReplayHapticsEngine(context: Context) {
             try {
                 val composition = VibrationEffect.startComposition()
                 for (step in plan.steps) {
-                    composition.addPrimitive(
-                        step.primitiveId,
-                        step.scale.coerceIn(0f, 1f),
-                        step.delayMs.coerceAtLeast(0),
-                    )
+                    val scale = step.scale.coerceIn(0f, 1f)
+                    val delay = step.delayMs.coerceAtLeast(0)
+                    when (step.primitiveId) {
+                        ReplayHapticsPlanner.PRIMITIVE_CLICK ->
+                            composition.addPrimitive(VibrationEffect.Composition.PRIMITIVE_CLICK, scale, delay)
+                        ReplayHapticsPlanner.PRIMITIVE_TICK ->
+                            composition.addPrimitive(VibrationEffect.Composition.PRIMITIVE_TICK, scale, delay)
+                        ReplayHapticsPlanner.PRIMITIVE_THUD -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            composition.addPrimitive(VibrationEffect.Composition.PRIMITIVE_THUD, scale, delay)
+                        }
+                        ReplayHapticsPlanner.PRIMITIVE_SPIN -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            composition.addPrimitive(VibrationEffect.Composition.PRIMITIVE_SPIN, scale, delay)
+                        }
+                        ReplayHapticsPlanner.PRIMITIVE_LOW_TICK -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                            composition.addPrimitive(VibrationEffect.Composition.PRIMITIVE_LOW_TICK, scale, delay)
+                        }
+                    }
                 }
                 vib.vibrate(composition.compose())
                 lastPlayedElapsedMs = now
@@ -259,15 +271,24 @@ internal class ReplayHapticsEngine(context: Context) {
         private fun probeSupportedPrimitives(vibrator: Vibrator?): Set<Int> {
             if (vibrator == null || Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return emptySet()
             return try {
-                val candidates = ReplayHapticsPlanner.ALL_CANDIDATE_PRIMITIVES
-                val results = vibrator.arePrimitivesSupported(*candidates)
-                buildSet {
-                    for (i in candidates.indices) {
-                        if (i < results.size && results[i]) {
-                            add(candidates[i])
-                        }
-                    }
+                val supported = mutableSetOf<Int>()
+                val baseResults = vibrator.arePrimitivesSupported(
+                    VibrationEffect.Composition.PRIMITIVE_CLICK,
+                    VibrationEffect.Composition.PRIMITIVE_TICK,
+                )
+                if (baseResults.getOrNull(0) == true) supported.add(ReplayHapticsPlanner.PRIMITIVE_CLICK)
+                if (baseResults.getOrNull(1) == true) supported.add(ReplayHapticsPlanner.PRIMITIVE_TICK)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    val richResults = vibrator.arePrimitivesSupported(
+                        VibrationEffect.Composition.PRIMITIVE_THUD,
+                        VibrationEffect.Composition.PRIMITIVE_SPIN,
+                        VibrationEffect.Composition.PRIMITIVE_LOW_TICK,
+                    )
+                    if (richResults.getOrNull(0) == true) supported.add(ReplayHapticsPlanner.PRIMITIVE_THUD)
+                    if (richResults.getOrNull(1) == true) supported.add(ReplayHapticsPlanner.PRIMITIVE_SPIN)
+                    if (richResults.getOrNull(2) == true) supported.add(ReplayHapticsPlanner.PRIMITIVE_LOW_TICK)
                 }
+                supported
             } catch (_: Exception) {
                 emptySet()
             }
