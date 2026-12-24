@@ -1,0 +1,25 @@
+# Curated ART Baseline Profile for Aurelis Music cold start & 120Hz Compose navigation
+# Hot startup entrypoints
+HSPLcom/music/aurelis/AurelisApplication;->**(**)**
+HSPLcom/music/aurelis/MainActivity;->**(**)**
+HSPLcom/music/aurelis/StartupCoordinator;->**(**)**
+HSPLcom/music/aurelis/data/settings/AppSettings;->**(**)**
+HSPLcom/music/aurelis/auth/AuthStore;->**(**)**
+
+# Core UI navigation, motion, and Home/Library first-frame classes
+HSPLcom/music/aurelis/ui/navigation/**;->**(**)**
+HSPLcom/music/aurelis/ui/components/CompactMotion**;->**(**)**
+HSPLcom/music/aurelis/ui/theme/**;->**(**)**
+HSPLcom/music/aurelis/ui/performance/**;->**(**)**
+
+# Jetpack Compose runtime, UI, animation & foundation hot paths
+HSPLandroidx/compose/runtime/**;->**(**)**
+HSPLandroidx/compose/ui/**;->**(**)**
+HSPLandroidx/compose/foundation/**;->**(**)**
+HSPLandroidx/compose/animation/**;->**(**)**
+HSPLandroidx/compose/material3/**;->**(**)**
+
+# Coil 3 image loading & Media3 playback startup paths
+HSPLcoil3/**;->**(**)**
+HSPLandroidx/media3/exoplayer/**;->**(**)**
+HSPLandroidx/media3/datasource/**;->**(**)**

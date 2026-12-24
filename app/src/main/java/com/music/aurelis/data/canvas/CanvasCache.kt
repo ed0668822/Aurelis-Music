@@ -16,53 +16,56 @@ import java.io.File
  * alongside a track, played over the cover art by
  * [CanvasArtworkPlayer][com.music.aurelis.ui.player.CanvasArtworkPlayer].
  *
- * Without this, that player fetched a clip straight off the network through
- * a bare OkHttp data source, repeating for as long as the track playing over
- * it does ([androidx.media3.common.Player.REPEAT_MODE_ONE]). ExoPlayer frees
- * a sample's buffer as soon as the renderer has consumed it — there is no
- * back buffer configured, nor should there be one sized for an entire clip —
- * so once a loop finishes, nothing of it is left in memory to loop back to,
- * and reaching position zero again means the data source is asked for those
- * bytes again. A five-second clip behind a four-minute track loops around
- * fifty times, which without this cache was fifty downloads of the same few
- * seconds of video rather than one: the "40MB for one song" and multi-
- * gigabyte-day reports trace to exactly this repeat, not to audio bitrate.
- *
- * Wrapping the upstream in [CacheDataSource] means only the first loop of a
- * clip ever reaches the network; every loop after it, and every replay of
- * the same track later in the session, is served from disk instead.
+ * Initialized lazily or on a background startup thread so opening the
+ * underlying [SimpleCache] SQLite index never blocks the cold-start main
+ * thread. If playback requests a canvas before background startup completes,
+ * [ensureCache] initializes it safely under a lock.
  */
 @UnstableApi
 object CanvasCache {
 
-    /**
-     * Small on purpose — a clip is a few seconds of video, not a song, and
-     * this only needs to outlive one player screen's worth of looping, not
-     * a library. [SimpleCache]'s own evictor reclaims the rest.
-     */
     private const val CACHE_LIMIT_BYTES = 150L * 1024 * 1024
 
-    private lateinit var cache: SimpleCache
+    @Volatile
+    private var appContext: Context? = null
 
-    /** Opened once per process, alongside [com.music.aurelis.playback.AudioCache.init]. */
+    @Volatile
+    private var cache: SimpleCache? = null
+
+    /** Captures application context without performing disk I/O. */
+    fun prepare(context: Context) {
+        appContext = context.applicationContext
+    }
+
+    /** Opened once per process; safe to call from a background startup thread. */
     fun init(context: Context) {
-        cache = SimpleCache(
-            File(context.cacheDir, "canvas"),
-            LeastRecentlyUsedCacheEvictor(CACHE_LIMIT_BYTES),
-            StandaloneDatabaseProvider(context),
-        )
+        val app = context.applicationContext
+        appContext = app
+        ensureCache(app)
+    }
+
+    private fun ensureCache(context: Context?): SimpleCache? {
+        cache?.let { return it }
+        val app = context ?: appContext ?: return null
+        return synchronized(this) {
+            cache ?: SimpleCache(
+                File(app.cacheDir, "canvas"),
+                LeastRecentlyUsedCacheEvictor(CACHE_LIMIT_BYTES),
+                StandaloneDatabaseProvider(app),
+            ).also { cache = it }
+        }
     }
 
     /**
      * [upstream] wrapped so a clip already on disk never touches the
-     * network again — see the class doc for why that is the whole point.
-     * A cache write that fails (full disk, evicted mid-write) drops back to
-     * plain streaming rather than surfacing as a playback error, the same
-     * choice [com.music.aurelis.playback.AudioCache] makes for audio.
+     * network again. Falls back cleanly to [upstream] if the cache cannot
+     * be opened yet.
      */
-    fun dataSourceFactory(upstream: DataSource.Factory): DataSource.Factory =
-        CacheDataSource.Factory()
-            .setCache(cache)
+    fun dataSourceFactory(upstream: DataSource.Factory): DataSource.Factory {
+        val activeCache = ensureCache(appContext) ?: return upstream
+        return CacheDataSource.Factory()
+            .setCache(activeCache)
             .setUpstreamDataSourceFactory(upstream)
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+    }
 }

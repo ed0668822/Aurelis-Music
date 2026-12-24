@@ -25,6 +25,12 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
+import android.view.animation.PathInterpolator
+import androidx.compose.runtime.withFrameNanos
+import androidx.core.animation.doOnEnd
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.content.ContextCompat
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
@@ -466,13 +472,41 @@ class MainActivity : AppCompatActivity() {
     private val homeLaunches = homeLaunchRequests.receiveAsFlow()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        val splashScreen = installSplashScreen()
+        splashScreen.setOnExitAnimationListener { splashViewProvider ->
+            if (AppSettings.reduceAnimation.value) {
+                splashViewProvider.remove()
+                return@setOnExitAnimationListener
+            }
+            val splashView = splashViewProvider.view
+            val iconView = runCatching { splashViewProvider.iconView }.getOrNull()
+            // Smooth iOS-calibrated ease-out exit (220ms) directly into the first frame.
+            val iosEaseOut = PathInterpolator(0.22f, 0.85f, 0.25f, 1f)
+            val fadeOut = ObjectAnimator.ofFloat(splashView, View.ALPHA, 1f, 0f)
+            val animators = buildList {
+                add(fadeOut)
+                if (iconView != null) {
+                    add(ObjectAnimator.ofFloat(iconView, View.SCALE_X, 1f, 1.06f))
+                    add(ObjectAnimator.ofFloat(iconView, View.SCALE_Y, 1f, 1.06f))
+                }
+            }
+            AnimatorSet().apply {
+                duration = 220L
+                interpolator = iosEaseOut
+                playTogether(animators)
+                doOnEnd { splashViewProvider.remove() }
+                start()
+            }
+        }
         super.onCreate(savedInstanceState)
-        // Required by the official SDK on Android. No-op if its AAR is absent.
-        DiscordSocialPresence.registerEngineActivity(this)
-        DiscordOAuth.initialize(this)
-        DiscordOAuth.handleRedirect(this, intent)
-        GoogleDriveAuthManager.initialize(this)
-        GoogleDriveAuthManager.handleRedirect(this, intent)
+        val hasOAuthRedirect = intent?.data != null
+        if (hasOAuthRedirect) {
+            DiscordSocialPresence.registerEngineActivity(this)
+            DiscordOAuth.initialize(this)
+            DiscordOAuth.handleRedirect(this, intent)
+            GoogleDriveAuthManager.initialize(this)
+            GoogleDriveAuthManager.handleRedirect(this, intent)
+        }
         enableEdgeToEdge()
         // Before the composition, so a cold launch from a widget's artwork has
         // the request already standing by the time AurelisApp first reads it.
@@ -491,6 +525,18 @@ class MainActivity : AppCompatActivity() {
             val composeView = LocalView.current
             LaunchedEffect(highPerformance, performanceRefreshRate, composeView) {
                 applyPerformanceMode(highPerformance, performanceRefreshRate, composeView)
+            }
+            LaunchedEffect(Unit) {
+                // Wait for the first Compose frame to commit before releasing Tier 3
+                // background startup and signaling TTFD to ART/Startup Profiles.
+                withFrameNanos { }
+                runCatching { reportFullyDrawn() }
+                StartupCoordinator.onFirstFrameDrawn()
+                if (!hasOAuthRedirect) {
+                    DiscordSocialPresence.registerEngineActivity(this@MainActivity)
+                    DiscordOAuth.initialize(this@MainActivity)
+                    GoogleDriveAuthManager.initialize(this@MainActivity)
+                }
             }
             val darkTheme = when (theme) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()

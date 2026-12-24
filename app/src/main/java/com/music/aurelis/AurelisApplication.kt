@@ -56,7 +56,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
-import kotlin.concurrent.thread
 
 class AurelisApplication : Application(), SingletonImageLoader.Factory, Configuration.Provider {
 
@@ -120,21 +119,14 @@ class AurelisApplication : Application(), SingletonImageLoader.Factory, Configur
         // PlaybackService shares this process, so seeding the cookie here means
         // stream resolution is authenticated from the first play onwards.
         authStore = AuthStore(this)
-        // Opened off the main thread, alongside everything below: none of these
-        // reads a setting or the session, and between them they are the slowest
-        // opens at startup — SourceRegistry's encrypted store most of all.
-        // Started only once [AuthStore] exists, because both encrypted stores
-        // share one keystore master key and a first launch must not have two
-        // threads racing to create it. Joined before onCreate returns, so
-        // nothing that runs after startup can see any of them half open.
-        val backgroundInit = thread(name = "startup-init") {
+        // Tier 2 (parallel core I/O): started right after [AuthStore] so the two
+        // encrypted stores never race to create the Keystore master key, and
+        // never joined on the main thread so frame 1 paints without stalling on
+        // disk or Keystore I/O.
+        CanvasCache.prepare(this)
+        StartupCoordinator.startCoreIo {
             SourceRegistry.init(this)
             AndroidStreamHooks.initInnerTubeX(this)
-            // Its own directory: canvas clips are looping video, not audio, and
-            // belong in a cache AudioCache's own limit and eviction policy were
-            // never sized for. See CanvasCache's doc for why this one exists at
-            // all — it is the fix for canvas clips re-fetching the same few
-            // seconds of video from the network on every loop.
             CanvasCache.init(this)
         }
         // Migration-safe: an old single cookie becomes the first encrypted
@@ -160,72 +152,45 @@ class AurelisApplication : Application(), SingletonImageLoader.Factory, Configur
         }
         AppSettings.init(this, authStore)
         com.music.aurelis.playback.karaoke.KaraokeDevice.install(this)
-        // A single unified facade coordinates AIP verification, ONNX readiness, ASI wrapping and opt-out.
-        com.music.aurelis.intelligence.unified.AurelisUnifiedIntelligence.startApplication(this)
-        // Restores the addon token, so the first search after a process restart
-        // doesn't have to attest the device again.
-        com.music.aurelis.data.sources.addon.AddonAuth.init(this)
-        CoroutineScope(Dispatchers.Default).launch {
-            AppSettings.intelligencePerformance.collect {
-                com.music.aurelis.intelligence.unified.AurelisUnifiedIntelligence.updateResources(this@AurelisApplication)
-            }
-        }
-        // Before anything resolves a track: an addon with `checkValidLossless`
-        // is gated on this, and the gate reads "no" until it has looked.
-        com.music.aurelis.playback.audio.LosslessOutput.init(this)
-        // Restores a party this device is still a member of, so a process death
-        // mid-session is something the rest of the party never sees. The socket
-        // and the clock offset are not restored — both are re-established on
-        // the next connect, which is the only way to be sure they are current.
+        // Lightweight local stores referenced synchronously during initial
+        // composition or queue restoration stay in Tier 1.
         ListenTogether.init(this)
         SearchHistory.init(this)
         LastPlayed.init(this)
         BoundedContextPersistence.init(this)
         com.music.aurelis.playback.PartyPersonalQueueStash.init(this)
-        // Which tracks the listener has reverted to YouTube's own upload. Read
-        // by [Song.toMediaItem], so it has to be open before the restart
-        // snapshot below is turned back into queue items.
         OriginalVersion.init(this)
-        // What's already saved to Downloads, so the song menu can say so
-        // without a media-store query per row.
         Downloads.init(this)
-        // After both of the things a check reads: the setting and the record.
-        PlaylistSync.init(this)
-        // The device's own listening record. Opened here rather than in
-        // PlaybackService because the Replay page reads it from the UI side and
-        // both live in this process — one owner, one directory.
         ListeningStats.init(this)
         com.music.aurelis.data.presence.ListeningRankSync.init(this)
-        // After AppSettings, whose switch decides whether half of it runs.
         ArtistFacts.init(this)
-        // One cache directory can only be opened once per process, and
-        // PlaybackService shares this one — so it's opened here, not there.
         AudioCache.init(this)
-        // The offscreen WebView that mints a Spotify access token from the
-        // listener's own session cookie needs a Context, and nothing in the
-        // suspend call chain that reaches it (a track's canvas lookup) has
-        // one to hand — see SpotifyToken's doc for why.
-        SpotifyToken.init(this)
-        // A sideloaded update is just a new APK over the old one, so app data —
-        // including whatever the old build left in the image cache — survives
-        // it untouched. Wipe that on the first launch of a higher versionCode so
-        // a format change between builds can't serve stale bytes.
-        //
-        // The song cache is deliberately *not* wiped here any more. It is the
-        // Cached songs folder and what plays offline, and clearing it on every
-        // update is what made the whole folder disappear overnight whenever a
-        // new build was installed. A build that really does change its keys or
-        // its bytes says so through AudioCache's own cache format instead.
-        if (AppSettings.consumeVersionUpdate(BuildConfig.VERSION_CODE)) {
-            SingletonImageLoader.get(this).let { loader ->
-                loader.memoryCache?.clear()
-                loader.diskCache?.clear()
+        val clearImageCacheAfterUpdate = AppSettings.consumeVersionUpdate(BuildConfig.VERSION_CODE)
+
+        // Tier 3 (deferred post-first-frame, with a bounded fallback for headless
+        // service launches): heavy subsystems that do not gate frame 1.
+        StartupCoordinator.registerDeferredStartup {
+            com.music.aurelis.data.sources.addon.AddonAuth.init(this@AurelisApplication)
+            com.music.aurelis.playback.audio.LosslessOutput.init(this@AurelisApplication)
+            PlaylistSync.init(this@AurelisApplication)
+            SpotifyToken.init(this@AurelisApplication)
+            initLastfm()
+            com.music.aurelis.data.presence.AndroidPresence.install(this@AurelisApplication)
+            com.music.aurelis.intelligence.unified.AurelisUnifiedIntelligence.startApplication(this@AurelisApplication)
+            CoroutineScope(Dispatchers.Default).launch {
+                AppSettings.intelligencePerformance.collect {
+                    com.music.aurelis.intelligence.unified.AurelisUnifiedIntelligence.updateResources(this@AurelisApplication)
+                }
+            }
+            if (clearImageCacheAfterUpdate) {
+                runCatching {
+                    SingletonImageLoader.get(this@AurelisApplication).let { loader ->
+                        loader.memoryCache?.clear()
+                        loader.diskCache?.clear()
+                    }
+                }
             }
         }
-        // Initialize LastFM with saved settings if available
-        initLastfm()
-        com.music.aurelis.data.presence.AndroidPresence.install(this@AurelisApplication)
-        backgroundInit.join()
     }
 
     override fun onTrimMemory(level: Int) {
