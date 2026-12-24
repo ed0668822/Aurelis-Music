@@ -8,6 +8,22 @@ import android.os.Looper
 import android.provider.Settings
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.Animatable
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
+import androidx.compose.ui.node.LayoutModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.PointerInputModifierNode
+import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.platform.InspectorInfo
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -124,35 +140,93 @@ fun <T> compactTweenOrSnap(
 fun Modifier.pressScale(
     enabled: Boolean = true,
     pressedScale: Float = 0.965f,
-): Modifier = composed {
-    if (!enabled) return@composed this
-    val reducedMotion = rememberReducedMotion()
-    var pressed by remember { mutableStateOf(false) }
-    val scale by animateFloatAsState(
-        targetValue = if (pressed && !reducedMotion) pressedScale else 1f,
-        animationSpec = if (reducedMotion) {
-            snap()
-        } else {
-            spring(dampingRatio = 0.78f, stiffness = 700f)
-        },
-        label = "compactPressScale",
-    )
+): Modifier = if (!enabled) {
     this
-        .pointerInput(enabled, reducedMotion) {
-            if (!enabled || reducedMotion) return@pointerInput
-            awaitPointerEventScope {
-                while (true) {
-                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    pressed = true
-                    waitForUpOrCancellation(pass = PointerEventPass.Initial)
-                    pressed = false
-                }
+} else {
+    this.then(PressScaleElement(pressedScale = pressedScale))
+}
+
+private data class PressScaleElement(
+    val pressedScale: Float,
+) : ModifierNodeElement<PressScaleNode>() {
+    override fun create(): PressScaleNode = PressScaleNode(pressedScale)
+
+    override fun update(node: PressScaleNode) {
+        node.pressedScale = pressedScale
+    }
+
+    override fun InspectorInfo.inspectableProperties() {
+        name = "pressScale"
+        properties["pressedScale"] = pressedScale
+    }
+}
+
+/**
+ * Zero-composition [Modifier.Node] implementation of tactile press feedback.
+ *
+ * Reads [LocalReducedMotion] without allocating a per-card composition scope or
+ * registering duplicate `ContentObserver`s, and applies scale purely inside
+ * `placeWithLayer` (GPU draw phase) for locked 120Hz scrolling.
+ */
+private class PressScaleNode(
+    var pressedScale: Float,
+) : Modifier.Node(),
+    PointerInputModifierNode,
+    LayoutModifierNode,
+    CompositionLocalConsumerModifierNode {
+
+    private val scaleAnim = Animatable(1f)
+    private var animJob: Job? = null
+
+    private fun animateTo(target: Float) {
+        val reducedMotion = currentValueOf(LocalReducedMotion)
+        animJob?.cancel()
+        animJob = coroutineScope.launch {
+            if (reducedMotion) {
+                scaleAnim.snapTo(1f)
+            } else {
+                scaleAnim.animateTo(target, AurelisMotion.MicroSpring)
             }
         }
-        .graphicsLayer {
-            scaleX = scale
-            scaleY = scale
+    }
+
+    override fun onPointerEvent(
+        pointerEvent: PointerEvent,
+        pass: PointerEventPass,
+        bounds: IntSize,
+    ) {
+        if (pass != PointerEventPass.Initial) return
+        val changes = pointerEvent.changes
+        if (changes.any { it.changedToDownIgnoreConsumed() }) {
+            if (!currentValueOf(LocalReducedMotion)) {
+                animateTo(pressedScale)
+            }
+        } else if (changes.all { !it.pressed } || changes.any { it.changedToUpIgnoreConsumed() }) {
+            if (scaleAnim.targetValue != 1f || scaleAnim.value != 1f) {
+                animateTo(1f)
+            }
         }
+    }
+
+    override fun onCancelPointerInput() {
+        if (scaleAnim.targetValue != 1f || scaleAnim.value != 1f) {
+            animateTo(1f)
+        }
+    }
+
+    override fun MeasureScope.measure(
+        measurable: Measurable,
+        constraints: Constraints,
+    ): MeasureResult {
+        val placeable = measurable.measure(constraints)
+        return layout(placeable.width, placeable.height) {
+            placeable.placeWithLayer(0, 0) {
+                val s = scaleAnim.value
+                scaleX = s
+                scaleY = s
+            }
+        }
+    }
 }
 
 /**
@@ -193,7 +267,7 @@ fun ProvideSharedShimmerClock(
     active: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val reducedMotion = rememberReducedMotion()
+    val reducedMotion = LocalReducedMotion.current
     val progressState: State<Float>? = if (active && !reducedMotion) {
         val transition = rememberInfiniteTransition(label = "sharedLiquidGlassShimmer")
         transition.animateFloat(
@@ -224,7 +298,7 @@ fun Modifier.liquidGlassShimmer(
     enabled: Boolean = true,
 ): Modifier = composed {
     if (!enabled) return@composed this
-    val reducedMotion = rememberReducedMotion()
+    val reducedMotion = LocalReducedMotion.current
     val sharedState = LocalShimmerProgress.current
     val progressState: State<Float>? = when {
         reducedMotion -> null

@@ -106,6 +106,7 @@ import com.music.aurelis.ui.components.EditorialTonalIconButton
 import com.music.aurelis.ui.components.editorialAdaptiveColumns
 import com.music.aurelis.ui.components.isEditorialArtistShelf
 import com.music.aurelis.ui.components.pressScale
+import com.music.aurelis.ui.components.aurelisSharedArt
 import com.music.aurelis.ui.components.thumbnailBorder
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -1230,7 +1231,9 @@ private fun CompactSpeedDialSection(
                                     model = item.thumbnailUrl?.artworkAt(CARD_ART_PX),
                                     contentDescription = item.title,
                                     contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize(),
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .aurelisSharedArt(item.browseId),
                                 )
                                 Box(
                                     modifier = Modifier

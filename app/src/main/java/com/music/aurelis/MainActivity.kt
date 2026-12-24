@@ -24,6 +24,10 @@ import androidx.activity.BackEventCompat
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
 import com.music.aurelis.ui.components.AurelisMotion
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import com.music.aurelis.ui.components.LocalAnimatedVisibilityScope
+import com.music.aurelis.ui.components.LocalSharedTransitionScope
 import kotlinx.coroutines.CancellationException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -3404,6 +3408,8 @@ private fun AurelisApp(
                     state = backdropState,
                     modifier = Modifier.graphicsLayer { alpha = backdropAlpha },
                 )
+                @OptIn(ExperimentalSharedTransitionApi::class)
+                SharedTransitionLayout {
                 AnimatedContent(
                     // Whatever is on top of the back stack — see [AppNavigator].
                     targetState = when {
@@ -3471,6 +3477,10 @@ private fun AurelisApp(
                         // painting a competing per-tab opaque background.
                     label = "content",
                 ) { destination ->
+                    CompositionLocalProvider(
+                        LocalSharedTransitionScope provides this@SharedTransitionLayout,
+                        LocalAnimatedVisibilityScope provides this@AnimatedContent,
+                    ) {
                     // Every branch below reads `destination` rather than the
                     // stack that produced it. The two are the same thing only
                     // for the page being entered: the one on its way out is
@@ -4497,6 +4507,8 @@ private fun AurelisApp(
                             pageStates.SaveableStateProvider(key, pageContent)
                         }
                     }
+                    }
+                }
                 }
                 }
 
