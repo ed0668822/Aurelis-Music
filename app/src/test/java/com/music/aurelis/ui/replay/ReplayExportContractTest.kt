@@ -124,7 +124,7 @@ class ReplayExportContractTest {
         val summary = sampleSummary("s1", "s2", "s3")
         val localLibrary = buildMatchingLocalLibrary(
             summary = summary,
-            localSongs = listOf(song("local_1", title = "Track s1", artist = "Artist s1")),
+            librarySongs = listOf(song("local_1", title = "Track s1", artist = "Artist s1")),
         )
         assertTrue(localLibrary.containsKey("s1"))
 
