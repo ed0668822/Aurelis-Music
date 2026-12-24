@@ -48,4 +48,46 @@ internal object ReplayRedStyle {
         }
         c.restoreToCount(saved)
     }
+
+    private const val INK = 0xFFF8F7F4.toInt()
+
+    /**
+     * Wrapped-style solid color block per chapter, kept inside the Apple Music red family.
+     * Every background keeps at least 4.5:1 contrast against [INK].
+     */
+    fun palette(page: ReplayStoryPage): ReplayAdaptivePalette {
+        val bg = background(page)
+        return ReplayAdaptivePalette(
+            baseBgArgb = bg,
+            accentArgb = 0xFFFFE3E6.toInt(),
+            inkArgb = INK,
+            secondaryAccentArgb = 0xFFFF5C72.toInt(),
+            mutedArgb = 0xFF310009.toInt(),
+            cardFillArgb = 0x29000000,
+            cardBorderArgb = 0x36F8F7F4,
+        )
+    }
+
+    private val sweep = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val sweepColors = intArrayOf(
+        0xFFFF5C72.toInt(), 0xFFFA2D48.toInt(), 0xFF95032C.toInt(), 0xFF310009.toInt(),
+    )
+    const val SWEEP_MS = 760L
+
+    /** Chapter entrance: four tilted color blocks slide off the stage in a staggered cascade. */
+    fun drawSweep(c: Canvas, timeMs: Long) {
+        if (timeMs >= SWEEP_MS) return
+        val saved = c.save()
+        c.rotate(-9f, 180f, 320f)
+        for (i in sweepColors.indices) {
+            val p = ReplayMotionMath.easeOutCubic(timeMs, i * 70, 520)
+            val top = -80f + i * 200f
+            val dir = if (i % 2 == 0) 1f else -1f
+            val x = dir * p * 620f
+            if (p >= 0.999f) continue
+            sweep.color = sweepColors[i]
+            c.drawRect(-120f + x, top, 480f + x, top + 201f, sweep)
+        }
+        c.restoreToCount(saved)
+    }
 }

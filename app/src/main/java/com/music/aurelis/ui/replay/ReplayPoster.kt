@@ -233,7 +233,8 @@ internal class Fonts(context: Context) {
     /** Optional opacity multiplier applied to every created text paint without allocating saveLayer buffers. */
     var alphaScale: Float = 1f
 
-    fun heading(size: Float, color: Int) = paint(heavy, size, color)
+    fun heading(size: Float, color: Int) =
+        paint(heavy, size, color).apply { letterSpacing = HEADING_TRACKING }
 
     fun body(size: Float, color: Int, bold: Boolean = false) =
         paint(if (bold) semibold else regular, size, color)
@@ -264,6 +265,8 @@ internal suspend fun loadBitmap(context: Context, url: String): Bitmap? = runCat
         .build()
     (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()
 }.getOrNull()
+
+private const val HEADING_TRACKING = -0.025f
 
 internal const val POSTER_W = 1080
 internal const val POSTER_H = 1920

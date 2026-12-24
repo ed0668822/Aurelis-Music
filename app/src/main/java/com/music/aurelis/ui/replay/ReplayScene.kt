@@ -92,7 +92,7 @@ internal class ReplayScene(
         palettes[page] ?: ReplayDesign.fallbackPalette(page, summary.period)
 
     fun adaptivePalette(page: ReplayStoryPage): ReplayAdaptivePalette =
-        adaptivePalettes[page] ?: ReplayAdaptivePalette.FALLBACK
+        adaptivePalettes[page] ?: ReplayRedStyle.palette(page)
 
     fun leadArtworkUrl(page: ReplayStoryPage): String? =
         ReplayDesign.leadArtworkUrl(summary, page, insights)
@@ -371,11 +371,10 @@ internal class ReplayScene(
             out[2] = skyDeep
             out[3] = summaryTheme.accent
         } else {
-            val p = chapterPalette(page)
-            out[0] = p.vibrant
-            out[1] = p.dominant
-            out[2] = p.muted
-            out[3] = p.accent
+            out[0] = 0xFFFA2D48.toInt()
+            out[1] = 0xFFFF5C72.toInt()
+            out[2] = 0xFF310009.toInt()
+            out[3] = 0xFFD91438.toInt()
         }
     }
 
@@ -601,6 +600,7 @@ internal class ReplayScene(
             )
         }
         canvas.restoreToCount(body)
+        if (!effectiveReducedMotion) ReplayRedStyle.drawSweep(canvas, elapsedMs)
         canvas.restoreToCount(saved)
 
         if (wipeSaved >= 0) {
@@ -1422,7 +1422,7 @@ internal suspend fun loadReplayScene(
     }.mapValues { it.value.await() }
     val (palettes, adaptivePalettes) = kotlinx.coroutines.withContext(Dispatchers.Default) {
         ReplayDesign.extractChapterPalettes(summary, artwork, insights) to
-            ReplayDesign.buildAdaptivePalettes(summary, artwork)
+            ReplayDesign.buildAdaptivePalettes()
     }
     ReplayScene(context, summary, artwork, holder, insights, palettes, adaptivePalettes)
 }

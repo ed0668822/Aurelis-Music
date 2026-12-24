@@ -50,6 +50,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -77,6 +78,12 @@ internal enum class ReplayChartTab { SONGS, ARTISTS, ALBUMS }
 private const val HERO_MOSAIC_SLOTS = 4
 private const val TOP_COLLAPSED_COUNT = 5
 private const val TOP_EXPANDED_COUNT = 20
+
+/** Apple Music red wash over the cover mosaic; opaque enough for white text on any artwork. */
+private val ReplayHeroBrush = Brush.linearGradient(
+    listOf(Color(0xD6D91438), Color(0xE08E0722), Color(0xF0310009)),
+)
+private val ReplayHeroCtaInk = Color(0xFFB80F2C)
 
 @Composable
 internal fun ReplayUnifiedHeroCard(
@@ -177,7 +184,7 @@ internal fun ReplayUnifiedHeroCard(
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .background(tokens.heroScrimBrush()),
+                .background(ReplayHeroBrush),
         )
 
         Column(
@@ -234,10 +241,10 @@ internal fun ReplayUnifiedHeroCard(
                 Text(
                     text = grouped(animatedMinutes.value.roundToLong().coerceAtLeast(0L)),
                     style = MaterialTheme.typography.displayLarge.copy(
-                        fontSize = 56.sp,
-                        lineHeight = 60.sp,
-                        fontWeight = FontWeight.W800,
-                        letterSpacing = (-1.2).sp,
+                        fontSize = 72.sp,
+                        lineHeight = 74.sp,
+                        fontWeight = FontWeight.W900,
+                        letterSpacing = (-2.4).sp,
                         fontFeatureSettings = "tnum",
                     ),
                     color = tokens.onHeroPrimary,
@@ -292,7 +299,7 @@ internal fun ReplayUnifiedHeroCard(
                         .weight(1f)
                         .heightIn(min = 48.dp)
                         .clip(CircleShape)
-                        .background(tokens.ctaContainer)
+                        .background(Color.White)
                         .clickable {
                             haptics.play(Haptic.Select)
                             onOpenStory()
@@ -304,7 +311,7 @@ internal fun ReplayUnifiedHeroCard(
                     Icon(
                         imageVector = Icons.Rounded.PlayArrow,
                         contentDescription = null,
-                        tint = tokens.onCta,
+                        tint = ReplayHeroCtaInk,
                         modifier = Modifier.size(20.dp),
                     )
                     Spacer(Modifier.width(6.dp))
@@ -314,7 +321,7 @@ internal fun ReplayUnifiedHeroCard(
                             fontSize = 14.sp,
                             fontWeight = FontWeight.W700,
                         ),
-                        color = tokens.onCta,
+                        color = ReplayHeroCtaInk,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

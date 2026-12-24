@@ -289,53 +289,7 @@ internal object ReplayDesign {
         return ColorUtils.HSLToColor(hsl)
     }
 
-    /**
-     * Extracts up to 3 vibrant/dominant ARGB swatches from the user's top 3 covers
-     * (songs, artists, and albums prioritized in order).
-     */
-    fun extractTopCoverSwatches(
-        summary: ReplaySummary,
-        artwork: Map<String, Bitmap?>,
-    ): List<Int> {
-        val candidateUrls = buildList {
-            summary.songs.take(3).mapNotNullTo(this) { it.song.thumbnailUrl }
-            summary.artists.take(3).mapNotNullTo(this) { it.artworkUrl }
-            summary.albums.take(3).mapNotNullTo(this) { it.artworkUrl }
-        }.distinct()
-
-        val swatches = ArrayList<Int>(3)
-        for (url in candidateUrls) {
-            if (swatches.size >= 3) break
-            val bitmap = artwork[url] ?: continue
-            if (bitmap.isRecycled) continue
-            val extracted = runCatching {
-                val p = Palette.from(bitmap).maximumColorCount(16).generate()
-                p.vibrantSwatch?.rgb
-                    ?: p.lightVibrantSwatch?.rgb
-                    ?: p.dominantSwatch?.rgb
-                    ?: p.mutedSwatch?.rgb
-            }.getOrNull()
-            if (extracted != null) {
-                swatches += extracted
-            }
-        }
-        return swatches
-    }
-
-    /**
-     * Builds per-chapter adaptive palettes derived from the user's top 3 covers,
-     * falling back to `#121218` / `#9E0B2B` / `#F8F7F4` when no artwork swatches are available.
-     */
-    fun buildAdaptivePalettes(
-        summary: ReplaySummary,
-        artwork: Map<String, Bitmap?>,
-    ): Map<ReplayStoryPage, ReplayAdaptivePalette> {
-        val topSwatches = extractTopCoverSwatches(summary, artwork)
-        val result = HashMap<ReplayStoryPage, ReplayAdaptivePalette>(ReplayStoryPage.ordered.size)
-        for (page in ReplayStoryPage.ordered) {
-            val idx = (page.toChapterId().chapterNumber - 1).coerceAtLeast(0)
-            result[page] = ReplayAdaptivePalette.fromCoverSwatches(topSwatches, chapterIndex = idx)
-        }
-        return result
-    }
+    /** Chapter palettes for the stories: fixed Apple Music reds, independent of cover art. */
+    fun buildAdaptivePalettes(): Map<ReplayStoryPage, ReplayAdaptivePalette> =
+        ReplayStoryPage.ordered.associateWith(ReplayRedStyle::palette)
 }
