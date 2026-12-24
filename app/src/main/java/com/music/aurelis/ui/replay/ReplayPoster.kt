@@ -27,6 +27,7 @@ import com.music.aurelis.data.model.artworkAt
 import com.music.aurelis.data.stats.ReplaySummary
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.Locale
 
 /**
  * The Replay as one picture, drawn to a bitmap you can send (1080 × 1920, 9:16).
@@ -46,20 +47,39 @@ suspend fun renderReplayPoster(
         ReplayStoryPage.HABITS, ReplayStoryPage.ANNUAL_MONTHS_FIRST, ReplayStoryPage.ANNUAL_MONTHS_SECOND -> ReplayStoryPage.ANNUAL_MOMENTS
         else -> page
     }
+    val footerText = replayPosterFooterLabel(summary.localizedLabel(context))
+    val posterFonts = Fonts(context)
     return withContext(Dispatchers.Default) {
-        Bitmap.createBitmap(POSTER_W, POSTER_H, Bitmap.Config.ARGB_8888).also {
+        Bitmap.createBitmap(POSTER_W, POSTER_H, Bitmap.Config.ARGB_8888).also { bitmap ->
+            val canvas = Canvas(bitmap)
             scene.draw(
-                Canvas(it),
-                POSTER_W.toFloat(),
-                POSTER_H.toFloat(),
-                selected,
-                selected.durationMillis(),
+                canvas = canvas,
+                width = POSTER_W.toFloat(),
+                height = POSTER_H.toFloat(),
+                page = selected,
+                elapsedMs = selected.heroHoldMillis(),
                 motion = false,
                 includeProgress = false,
+                includeBrand = false,
+                includeNowPlaying = false,
                 summaryTheme = summaryTheme,
+                reducedMotion = true,
             )
+            drawPosterFooter(canvas, posterFonts, footerText)
         }
     }
+}
+
+internal fun replayPosterFooterLabel(periodLabel: String): String {
+    val normalized = periodLabel.trim().uppercase(Locale.ROOT)
+    return if (normalized.isEmpty()) "AURELIS" else "AURELIS · $normalized"
+}
+
+private fun drawPosterFooter(canvas: Canvas, fonts: Fonts, label: String) {
+    val paint = fonts.label(24f, 0xCCFFFFFF.toInt(), tracking = 0.16f).apply {
+        textAlign = Paint.Align.CENTER
+    }
+    canvas.drawText(label, POSTER_W / 2f, POSTER_H - 52f, paint)
 }
 
 // ── Background ──────────────────────────────────────────────────────────────
@@ -245,7 +265,7 @@ internal suspend fun loadBitmap(context: Context, url: String): Bitmap? = runCat
     (SingletonImageLoader.get(context).execute(request) as? SuccessResult)?.image?.toBitmap()
 }.getOrNull()
 
-private const val POSTER_W = 1080
-private const val POSTER_H = 1920
+internal const val POSTER_W = 1080
+internal const val POSTER_H = 1920
 private const val LOGO_W = 66f
 private const val LOGO_H = 44f

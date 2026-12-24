@@ -1,8 +1,21 @@
+// SPDX-FileCopyrightText: 2026 Aurelis
+// SPDX-License-Identifier: LGPL-3.0-or-later
+
 package com.music.aurelis.data.stats
 
+import com.music.aurelis.ui.replay.ReplayLensKind
+import com.music.aurelis.ui.replay.availableLensKinds
+import com.music.aurelis.ui.replay.isCompactAllTimeTab
+import com.music.aurelis.ui.replay.normalizeForReplay
+import com.music.aurelis.ui.replay.resolvePeriodAnchor
+import com.music.aurelis.ui.replay.shouldStackMilestones
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.YearMonth
 
 class AnnualListeningDetailsTest {
     @Test
@@ -18,8 +31,12 @@ class AnnualListeningDetailsTest {
         val february = StoredBucket(
             month = "2026-02",
             tracks = listOf(
-                TrackEntry("two", title = "Repeat", ms = 180_000,
-                    days = mutableMapOf("2026-02-01" to DayStats(180_000, 4))),
+                TrackEntry(
+                    "two",
+                    title = "Repeat",
+                    ms = 180_000,
+                    days = mutableMapOf("2026-02-01" to DayStats(180_000, 4)),
+                ),
             ),
             artists = listOf(
                 NameEntry(name = "Returning", ms = 70_000, days = mutableMapOf("2026-02-01" to DayStats(70_000, 1))),
@@ -38,23 +55,188 @@ class AnnualListeningDetailsTest {
         assertEquals(2, result.loyalArtistDays)
         assertEquals(1, result.discoveredArtists)
         assertEquals(3, result.longestStreak)
+        assertNull(result.comeback)
     }
 
     @Test
     fun leavesUnsupportedHighlightsOutOfLegacyHistory() {
-        val result = requireNotNull(annualListeningDetails(
-            listOf(StoredBucket(
-                month = "2026-01",
-                tracks = listOf(TrackEntry("one", title = "Old track", ms = 45_000, plays = 7)),
-                days = mapOf(10 to 45_000),
-            )),
-            earlierArtists = emptySet(),
-        ))
+        val result = requireNotNull(
+            annualListeningDetails(
+                listOf(
+                    StoredBucket(
+                        month = "2026-01",
+                        tracks = listOf(TrackEntry("one", title = "Old track", ms = 45_000, plays = 7)),
+                        days = mapOf(10 to 45_000),
+                    ),
+                ),
+                earlierArtists = emptySet(),
+            ),
+        )
 
         assertNull(result.firstSong)
         assertNull(result.mostRepeatedSong)
         assertNull(result.loyalArtist)
         assertNull(result.discoveredArtists)
+        assertNull(result.comeback)
         assertEquals(1, result.longestStreak)
+    }
+
+    @Test
+    fun separatesLocalAndStreamingSourcesAndIgnoresSkips() {
+        val tracks = listOf(
+            TrackEntry(id = "local:101", title = "Local Song", artist = "Indie", ms = 240_000, plays = 2),
+            TrackEntry(id = "custom_flag", title = "Device Song", artist = "Indie", ms = 120_000, plays = 1, local = true),
+            TrackEntry(id = "yt_abc123", title = "Streamed Hit", artist = "Pop", ms = 300_000, plays = 3),
+            TrackEntry(id = "yt_skip", title = "Short Skip", artist = "Pop", ms = 12_000, plays = 0),
+        )
+
+        val breakdown = computeSourceBreakdown(tracks)
+
+        assertEquals(360_000L, breakdown.localMs)
+        assertEquals(3, breakdown.localPlays)
+        assertEquals(2, breakdown.localTracks)
+        assertEquals(300_000L, breakdown.streamingMs)
+        assertEquals(3, breakdown.streamingPlays)
+        assertEquals(1, breakdown.streamingTracks)
+        assertTrue(breakdown.hasLocal)
+        assertTrue(breakdown.hasStreaming)
+        assertEquals(660_000L, breakdown.totalMs)
+        assertEquals(6, breakdown.totalPlays)
+    }
+
+    @Test
+    fun detectsComebackAcrossPeriodsOnlyAtSixtyDaysOrMore() {
+        val earlier = StoredBucket(
+            month = "2026-01",
+            tracks = listOf(
+                TrackEntry(
+                    id = "comeback_song",
+                    title = "Old Favorite",
+                    artist = "Synth",
+                    ms = 200_000,
+                    plays = 1,
+                    days = mutableMapOf("2026-01-01" to DayStats(200_000, 1)),
+                ),
+                TrackEntry(
+                    id = "too_recent",
+                    title = "Recent Song",
+                    artist = "Synth",
+                    ms = 200_000,
+                    plays = 1,
+                    days = mutableMapOf("2026-02-20" to DayStats(200_000, 1)),
+                ),
+            ),
+            days = mapOf(1 to 200_000),
+        )
+        val current = StoredBucket(
+            month = "2026-03",
+            tracks = listOf(
+                TrackEntry(
+                    id = "comeback_song",
+                    title = "Old Favorite",
+                    artist = "Synth",
+                    ms = 210_000,
+                    plays = 1,
+                    days = mutableMapOf("2026-03-10" to DayStats(210_000, 1)),
+                ),
+                TrackEntry(
+                    id = "too_recent",
+                    title = "Recent Song",
+                    artist = "Synth",
+                    ms = 210_000,
+                    plays = 1,
+                    days = mutableMapOf("2026-03-10" to DayStats(210_000, 1)),
+                ),
+            ),
+            artists = listOf(
+                NameEntry(name = "Synth", ms = 420_000, plays = 2, days = mutableMapOf("2026-03-10" to DayStats(420_000, 2))),
+                NameEntry(name = "Fresh Artist", ms = 180_000, plays = 1, days = mutableMapOf("2026-03-10" to DayStats(180_000, 1))),
+            ),
+            days = mapOf(10 to 600_000),
+        )
+
+        val details = requireNotNull(
+            annualListeningDetails(
+                buckets = listOf(current),
+                earlierArtists = setOf("synth"),
+                earlierBuckets = listOf(earlier),
+            ),
+        )
+
+        val comeback = details.comeback
+        assertNotNull(comeback)
+        assertEquals("Old Favorite", comeback?.title)
+        assertEquals(68, comeback?.gapDays)
+
+        val summary = ReplaySummary(
+            period = ReplayPeriod.THIS_MONTH,
+            label = "March 2026",
+            totalMs = 600_000,
+            totalPlays = 3,
+            songs = emptyList(),
+            artists = emptyList(),
+            albums = emptyList(),
+            genres = emptyList(),
+            hourOfDay = List(24) { 0L },
+            busiestDay = "2026-03-10",
+            busiestDayMs = 600_000,
+            distinctSongs = 10,
+            distinctArtists = 2,
+            distinctAlbums = 1,
+            since = "2026-01",
+            annual = details,
+            targetMonth = YearMonth.of(2026, 3),
+        )
+        assertEquals(
+            listOf(ReplayLensKind.DISCOVERY, ReplayLensKind.COMEBACK),
+            summary.availableLensKinds(),
+        )
+    }
+
+    @Test
+    fun resolvesPeriodAnchorsAndAdaptiveThresholds() {
+        val months = listOf(YearMonth.of(2026, 1), YearMonth.of(2026, 3))
+        val years = listOf(2025, 2026)
+
+        assertEquals(ReplayPeriod.THIS_MONTH, ReplayPeriod.THIS_WEEK.normalizeForReplay())
+
+        val weekAnchor = resolvePeriodAnchor(
+            period = ReplayPeriod.THIS_WEEK,
+            selectedMonth = YearMonth.of(2026, 2),
+            selectedYear = 2026,
+            availableMonths = months,
+            availableYears = years,
+        )
+        assertEquals(ReplayPeriod.THIS_MONTH, weekAnchor.period)
+        assertEquals(YearMonth.of(2026, 3), weekAnchor.month)
+        assertNull(weekAnchor.year)
+
+        val yearAnchor = resolvePeriodAnchor(
+            period = ReplayPeriod.THIS_YEAR,
+            selectedMonth = YearMonth.of(2026, 1),
+            selectedYear = 2024,
+            availableMonths = months,
+            availableYears = years,
+        )
+        assertEquals(ReplayPeriod.THIS_YEAR, yearAnchor.period)
+        assertEquals(2026, yearAnchor.year)
+        assertNull(yearAnchor.month)
+
+        val allTimeAnchor = resolvePeriodAnchor(
+            period = ReplayPeriod.ALL_TIME,
+            selectedMonth = YearMonth.of(2026, 1),
+            selectedYear = 2026,
+            availableMonths = months,
+            availableYears = years,
+        )
+        assertEquals(ReplayPeriod.ALL_TIME, allTimeAnchor.period)
+        assertNull(allTimeAnchor.month)
+        assertNull(allTimeAnchor.year)
+
+        assertTrue(isCompactAllTimeTab(widthDp = 359f, fontScale = 1.0f))
+        assertTrue(isCompactAllTimeTab(widthDp = 412f, fontScale = 1.35f))
+        assertFalse(isCompactAllTimeTab(widthDp = 360f, fontScale = 1.0f))
+        assertTrue(shouldStackMilestones(fontScale = 1.35f))
+        assertFalse(shouldStackMilestones(fontScale = 1.2f))
     }
 }

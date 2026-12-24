@@ -2569,4 +2569,33 @@
     <plurals name="replay_v2_plays_count">
         <item quantity="other">%1$s 次播放</item>
     </plurals>
+    <string name="replay_v2_receipt_button">收据</string>
+    <string name="replay_v2_receipt_title">本地收据</string>
+    <string name="replay_v2_receipt_subtitle" formatted="false">100% 本地 · 统计本机 ≥25 秒的播放</string>
+    <string name="replay_v2_receipt_sources_heading">来源</string>
+    <string name="replay_v2_receipt_source_local">本地文件</string>
+    <string name="replay_v2_receipt_source_streaming">流媒体</string>
+    <string name="replay_v2_receipt_since">记录始于 %1$s</string>
+    <string name="replay_v2_receipt_close">关闭</string>
+    <string name="replay_v2_musical_pulse">你的音乐脉搏</string>
+    <string name="replay_v2_bpm_badge">%1$d BPM</string>
+    <string name="replay_v2_view_top_20">查看完整 Top 20</string>
+    <string name="replay_v2_show_less">收起</string>
+    <string name="replay_v2_save_playlist">保存为歌单</string>
+    <string name="replay_v2_playlist_saved">已保存歌单：%1$s</string>
+    <string name="replay_v2_playlist_title">Replay · %1$s</string>
+    <string name="replay_v2_lenses_heading">聆听视角</string>
+    <string name="replay_v2_lens_discovery">新发现</string>
+    <string name="replay_v2_lens_discovery_detail">本期新增 %1$s 位艺人</string>
+    <string name="replay_v2_lens_loyalty">偏爱</string>
+    <string name="replay_v2_lens_loyalty_detail">活跃 %1$s</string>
+    <string name="replay_v2_lens_comeback">重逢</string>
+    <string name="replay_v2_lens_comeback_detail">阔别 %1$s 后回归</string>
+    <string name="replay_v2_moment_busiest_day_all_time">历史最活跃一天</string>
+    <plurals name="replay_v2_songs_count">
+        <item quantity="other">%1$s 首歌曲</item>
+    </plurals>
+    <plurals name="replay_v2_artists_count">
+        <item quantity="other">%1$s 位艺人</item>
+    </plurals>
 </resources>

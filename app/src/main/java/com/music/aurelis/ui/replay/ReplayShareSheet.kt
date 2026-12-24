@@ -114,6 +114,9 @@ fun ReplayShareSheet(
     val exportProgress = bgExport.progress
     val exportFailed = bgExport.failed
     var includeAudioInVideo by remember { mutableStateOf(true) }
+    var selectedQuality by remember { mutableStateOf(ReplayExportQuality.STANDARD_720P) }
+    var selectedMode by remember { mutableStateOf(ReplayExportMode.REEL_45S) }
+    val silentVideoNotice = bgExport.silentVideoNotice
     var pendingShare by remember { mutableStateOf<Intent?>(null) }
     var coverage by remember { mutableStateOf(0 to 0) }
 
@@ -143,6 +146,8 @@ fun ReplayShareSheet(
             holder = holder,
             summaryTheme = selectedTheme,
             includeAudio = includeAudioInVideo,
+            quality = selectedQuality,
+            mode = selectedMode,
         )
     }
 
@@ -156,6 +161,8 @@ fun ReplayShareSheet(
             summaryTheme = selectedTheme,
             includeAudio = includeAudioInVideo,
             withSummary = withSummary,
+            quality = selectedQuality,
+            mode = selectedMode,
         )
     }
 
@@ -163,7 +170,15 @@ fun ReplayShareSheet(
         AlertDialog(
             onDismissRequest = { pendingShare = null },
             title = { Text(stringResource(R.string.replay2_video_audio_title)) },
-            text = { Text(stringResource(R.string.replay2_partial_audio, coverage.first, coverage.second)) },
+            text = {
+                Text(
+                    if (coverage.first <= 0) {
+                        stringResource(R.string.replay2_video_audio_description)
+                    } else {
+                        stringResource(R.string.replay2_partial_audio, coverage.first, coverage.second)
+                    },
+                )
+            },
             confirmButton = {
                 TextButton(onClick = { pendingShare = null; sendReplay(intent) }) {
                     Text(stringResource(R.string.share))
@@ -356,8 +371,9 @@ fun ReplayShareSheet(
         // Live background export progress card (visible across both tabs while exporting)
         if (exporting) {
             val stageText = when {
-                exportProgress < 12 -> stringResource(R.string.replay_export_stage_audio)
-                exportProgress < 95 -> stringResource(R.string.replay_export_stage_video, REPLAY_EXPORT_FPS)
+                exportProgress < REPLAY_EXPORT_RENDER_PROGRESS_MAX ->
+                    stringResource(R.string.replay_export_stage_video, selectedQuality.fps)
+                exportProgress < 95 -> stringResource(R.string.replay_export_stage_audio)
                 else -> stringResource(R.string.replay_export_stage_mux)
             }
             Column(
@@ -391,11 +407,27 @@ fun ReplayShareSheet(
                     progress = { (exportProgress / 100f).coerceIn(0f, 1f) },
                     modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
                 )
-                Text(
-                    text = stringResource(R.string.replay_export_background_hint),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelSmall,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(R.string.replay_export_background_hint),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelSmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(
+                        onClick = { ReplayBackgroundExporter.cancelExport(context) },
+                    ) {
+                        Text(
+                            text = stringResource(R.string.cancel),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
             }
             Spacer(Modifier.height(14.dp))
         }
@@ -437,32 +469,78 @@ fun ReplayShareSheet(
                 }
             }
         } else {
-            // Video options & background export actions
+            // Video options: quality (720p / 1080p), duration (~15s / ~45s), audio toggle
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
-                        .border(
-                            width = 1.dp,
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
-                            shape = RoundedCornerShape(12.dp),
+                ReplayExportQuality.entries.forEach { qualityOption ->
+                    val active = selectedQuality == qualityOption
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                                else MaterialTheme.colorScheme.surfaceVariant,
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+                                else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                                shape = RoundedCornerShape(12.dp),
+                            )
+                            .clickable(enabled = !exporting) {
+                                if (selectedQuality != qualityOption) {
+                                    selectedQuality = qualityOption
+                                    haptics.play(Haptic.Tick)
+                                }
+                            }
+                            .padding(vertical = 10.dp, horizontal = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "${qualityOption.shortLabel} · 30fps",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.W700,
+                            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
                         )
-                        .padding(vertical = 9.dp, horizontal = 10.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(R.string.replay_export_fps_30_fixed),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.W700,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                    )
+                    }
+                }
+                ReplayExportMode.entries.forEach { modeOption ->
+                    val active = selectedMode == modeOption
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(
+                                if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                                else MaterialTheme.colorScheme.surfaceVariant,
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = if (active) MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)
+                                else MaterialTheme.colorScheme.outline.copy(alpha = 0.25f),
+                                shape = RoundedCornerShape(12.dp),
+                            )
+                            .clickable(enabled = !exporting) {
+                                if (selectedMode != modeOption) {
+                                    selectedMode = modeOption
+                                    haptics.play(Haptic.Tick)
+                                }
+                            }
+                            .padding(vertical = 10.dp, horizontal = 10.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = modeOption.shortLabel,
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.W700,
+                            color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                    }
                 }
                 Box(
                     modifier = Modifier
@@ -519,6 +597,14 @@ fun ReplayShareSheet(
                     modifier = Modifier.weight(1f),
                 ) { shareVideo(withSummary = true) }
             }
+        }
+        if (silentVideoNotice && !exporting) {
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.replay2_video_audio_description),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
         if (exportFailed) {
             Spacer(Modifier.height(8.dp))

@@ -1,4 +1,5 @@
-// SPDX-FileCopyrightText: © 2026 Aurelis
+// SPDX-FileCopyrightText: 2026 Aurelis
+// SPDX-License-Identifier: LGPL-3.0-or-later
 @file:androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 
 package com.music.aurelis.ui.replay
@@ -6,7 +7,6 @@ package com.music.aurelis.ui.replay
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Paint
 import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaExtractor
@@ -25,8 +25,8 @@ import android.os.SystemClock
 import android.view.Surface
 import androidx.core.content.FileProvider
 import com.music.aurelis.data.LocalMediaRepository
-import com.music.aurelis.playback.AudioCache
 import com.music.aurelis.data.stats.ReplaySummary
+import com.music.aurelis.playback.AudioCache
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -39,22 +39,104 @@ import java.util.UUID
 internal const val REPLAY_EXPORT_WIDTH = 1080
 internal const val REPLAY_EXPORT_HEIGHT = 1920
 internal const val REPLAY_EXPORT_FPS = 30
+internal const val REPLAY_EXPORT_RENDER_PROGRESS_MAX = 70
 private const val VIDEO_MIME = "video/avc"
 private const val TRANSITION_MS = 650L
 
-internal enum class ReplayExportQuality(val fps: Int, val bitRate: Int) {
-    FAST_30(fps = REPLAY_EXPORT_FPS, bitRate = 10_000_000),
+internal enum class ReplayExportQuality(
+    val width: Int,
+    val height: Int,
+    val fps: Int,
+    val bitRate: Int,
+    val shortLabel: String,
+) {
+    STANDARD_720P(
+        width = 720,
+        height = 1280,
+        fps = REPLAY_EXPORT_FPS,
+        bitRate = 3_500_000,
+        shortLabel = "720p",
+    ),
+    HIGH_1080P(
+        width = REPLAY_EXPORT_WIDTH,
+        height = REPLAY_EXPORT_HEIGHT,
+        fps = REPLAY_EXPORT_FPS,
+        bitRate = 6_000_000,
+        shortLabel = "1080p",
+    ),
 }
 
-internal data class ReplayExportResult(val uri: Uri, val audibleSections: Int, val totalSections: Int)
+internal enum class ReplayExportMode(
+    val targetDurationMs: Long,
+    val shortLabel: String,
+) {
+    SUMMARY_15S(targetDurationMs = 15_000L, shortLabel = "15s"),
+    REEL_45S(targetDurationMs = 45_000L, shortLabel = "45s"),
+}
+
+internal data class ReplayExportResult(
+    val uri: Uri,
+    val audibleSections: Int,
+    val totalSections: Int,
+    val silentVideo: Boolean = audibleSections <= 0,
+)
 
 internal fun ReplayStoryPage.exportFrameCount(fps: Int = REPLAY_EXPORT_FPS): Int =
     (durationMillis() * fps / 1000L).toInt()
 
+internal fun selectReplayExportPages(
+    availablePages: List<ReplayStoryPage>,
+    mode: ReplayExportMode,
+): List<ReplayStoryPage> {
+    if (availablePages.isEmpty() || mode == ReplayExportMode.REEL_45S) return availablePages
+    val preferred = listOf(
+        ReplayStoryPage.ARTISTS,
+        ReplayStoryPage.SONGS,
+        ReplayStoryPage.SUMMARY,
+    ).filter { it in availablePages }
+    return if (preferred.size >= 2) preferred else availablePages.take(3)
+}
+
+internal fun replayExportTotalDurationMs(
+    pages: List<ReplayStoryPage>,
+    mode: ReplayExportMode = ReplayExportMode.REEL_45S,
+): Long = selectReplayExportPages(pages, mode).sumOf { it.durationMillis() }
+
+internal fun replayExportPresentationTimeNs(
+    frameIndex: Int,
+    fps: Int = REPLAY_EXPORT_FPS,
+): Long = frameIndex.coerceAtLeast(0).toLong() * 1_000_000_000L / fps.coerceAtLeast(1)
+
+internal fun replayExportPresentationTimeUs(
+    frameIndex: Int,
+    fps: Int = REPLAY_EXPORT_FPS,
+): Long = frameIndex.coerceAtLeast(0).toLong() * 1_000_000L / fps.coerceAtLeast(1)
+
+internal fun replayRenderProgressPercent(doneFrames: Int, totalFrames: Int): Int {
+    if (totalFrames <= 0) return REPLAY_EXPORT_RENDER_PROGRESS_MAX
+    val clampedDone = doneFrames.coerceIn(0, totalFrames)
+    return ((clampedDone * REPLAY_EXPORT_RENDER_PROGRESS_MAX) / totalFrames)
+        .coerceIn(0, REPLAY_EXPORT_RENDER_PROGRESS_MAX)
+}
+
+internal fun replayAudioProgressPercent(audioStagePercent: Int): Int {
+    val clamped = audioStagePercent.coerceIn(0, 100)
+    return (REPLAY_EXPORT_RENDER_PROGRESS_MAX + (clamped * (100 - REPLAY_EXPORT_RENDER_PROGRESS_MAX)) / 100)
+        .coerceIn(REPLAY_EXPORT_RENDER_PROGRESS_MAX, 100)
+}
+
+internal fun shouldShowSilentVideoNotice(
+    includeAudioRequested: Boolean,
+    audibleSections: Int,
+): Boolean = includeAudioRequested && audibleSections <= 0
+
+internal fun isAuthorizedLocalExportScheme(scheme: String?): Boolean =
+    scheme in setOf("content", "file", "aurelis")
+
 /**
- * Export is a deterministic render, not screen recording. Every available
- * section is rendered from its own clock, at 30 frames per second, in order.
- * The encoder never depends on the pager or on user interaction with a story.
+ * Export is a deterministic render, not screen recording. Every selected
+ * chapter is rendered from its own clock at 30 fps onto a single reused Bitmap.
+ * Progress maps 0..70% to video rendering and 70..100% to local/cached audio + muxing.
  */
 internal suspend fun exportReplayVideo(
     context: Context,
@@ -62,7 +144,8 @@ internal suspend fun exportReplayVideo(
     includeAuthorizedLocalAudio: Boolean,
     holder: String = "",
     summaryTheme: ReplaySummaryTheme = ReplayThemeState.selectedSummaryTheme,
-    quality: ReplayExportQuality = ReplayExportQuality.FAST_30,
+    quality: ReplayExportQuality = ReplayExportQuality.STANDARD_720P,
+    mode: ReplayExportMode = ReplayExportMode.REEL_45S,
     onProgress: (Int) -> Unit,
 ): ReplayExportResult = withContext(Dispatchers.IO) {
     val jobContext = coroutineContext
@@ -78,7 +161,7 @@ internal suspend fun exportReplayVideo(
     val audio = File(work, "audio.m4a")
     try {
         val scene = loadReplayScene(app, summary, holder)
-        val pages = scene.pages
+        val exportPages = selectReplayExportPages(scene.pages, mode)
         val tracks = if (includeAuthorizedLocalAudio) {
             val librarySongs = try {
                 LocalMediaRepository.getLocalMusic(app)
@@ -97,7 +180,7 @@ internal suspend fun exportReplayVideo(
             val matchingLibrary = buildMatchingLocalLibrary(summary, librarySongs)
             val selected = replaySoundtrack(
                 summary = summary,
-                pages = pages,
+                pages = exportPages,
                 library = matchingLibrary,
                 cachedSources = cachedSources,
                 aiPreferredTrackId = scene.insights.preferredTrackId,
@@ -108,21 +191,25 @@ internal suspend fun exportReplayVideo(
                 track.copy(song = matchingLibrary[track.song.videoId] ?: track.song)
             }
             val playable = ReplayBestPart.resolveTracks(resolvedTracks, localIds).filterValues { track ->
-                val scheme = Uri.parse(track.uri).scheme
-                scheme in setOf("content", "file", "aurelis")
+                isAuthorizedLocalExportScheme(Uri.parse(track.uri).scheme)
             }
-            // Guarantee continuous audio across every exported chapter whenever at least one
-            // local or cached recording is available on device.
-            fillExportAudioGaps(pages, playable)
-        } else emptyMap()
-        val audible = if (tracks.isNotEmpty()) {
-            encodeReplaySoundtrack(app, pages, tracks, audio, work, checkCancelled, onProgress)
-        } else emptyMap()
+            fillExportAudioGaps(exportPages, playable)
+        } else {
+            emptyMap()
+        }
         checkCancelled()
-        onProgress(12)
+        onProgress(0)
         try {
-            encodeReplayFrames(scene, audible, summaryTheme, quality, video, checkCancelled) { done, total ->
-                onProgress(12 + (done * 83) / total.coerceAtLeast(1))
+            encodeReplayFrames(
+                scene = scene,
+                exportPages = exportPages,
+                soundtrack = tracks,
+                summaryTheme = summaryTheme,
+                quality = quality,
+                output = video,
+                checkCancelled = checkCancelled,
+            ) { done, total ->
+                onProgress(replayRenderProgressPercent(done, total))
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
@@ -130,8 +217,25 @@ internal suspend fun exportReplayVideo(
             throw IllegalStateException("Replay video encoding failed", failure)
         }
         checkCancelled()
+        onProgress(REPLAY_EXPORT_RENDER_PROGRESS_MAX)
+        val audible = if (tracks.isNotEmpty()) {
+            encodeReplaySoundtrack(
+                context = app,
+                pages = exportPages,
+                tracks = tracks,
+                output = audio,
+                workDir = work,
+                checkCancelled = checkCancelled,
+            ) { rawAudioStep ->
+                onProgress(replayAudioProgressPercent((rawAudioStep * 9).coerceIn(0, 90)))
+            }
+        } else {
+            emptyMap()
+        }
+        checkCancelled()
         if (audible.isNotEmpty() && audio.isFile) {
-            muxReplayTracks(video, audio, output, pages.sumOf { it.durationMillis() } * 1000L, checkCancelled)
+            onProgress(replayAudioProgressPercent(95))
+            muxReplayTracks(video, audio, output, exportPages.sumOf { it.durationMillis() } * 1000L, checkCancelled)
         } else {
             video.copyTo(output, overwrite = false)
         }
@@ -139,7 +243,12 @@ internal suspend fun exportReplayVideo(
         checkCancelled()
         val uri = FileProvider.getUriForFile(app, app.packageName + ".fileprovider", output)
         onProgress(100)
-        ReplayExportResult(uri, audible.size, pages.size)
+        ReplayExportResult(
+            uri = uri,
+            audibleSections = audible.size,
+            totalSections = exportPages.size,
+            silentVideo = audible.isEmpty(),
+        )
     } catch (failure: Throwable) {
         output.delete()
         throw failure
@@ -150,6 +259,7 @@ internal suspend fun exportReplayVideo(
 
 private fun encodeReplayFrames(
     scene: ReplayScene,
+    exportPages: List<ReplayStoryPage>,
     soundtrack: Map<ReplayStoryPage, ReplayTrack>,
     summaryTheme: ReplaySummaryTheme,
     quality: ReplayExportQuality,
@@ -162,12 +272,12 @@ private fun encodeReplayFrames(
     var inputSurface: Surface? = null
     var egl: ReplayEncoderEgl? = null
     var frame: Bitmap? = null
-    var previous: Bitmap? = null
-    var composite: Bitmap? = null
     var muxerStarted = false
     try {
         val fps = quality.fps
-        val format = MediaFormat.createVideoFormat(VIDEO_MIME, REPLAY_EXPORT_WIDTH, REPLAY_EXPORT_HEIGHT).apply {
+        val width = quality.width
+        val height = quality.height
+        val format = MediaFormat.createVideoFormat(VIDEO_MIME, width, height).apply {
             setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
             setInteger(MediaFormat.KEY_BIT_RATE, quality.bitRate)
             setInteger(MediaFormat.KEY_FRAME_RATE, fps)
@@ -181,26 +291,17 @@ private fun encodeReplayFrames(
         muxer = target
         val renderer = ReplayEncoderEgl(surface)
         egl = renderer
-        val currentImage = Bitmap.createBitmap(REPLAY_EXPORT_WIDTH, REPLAY_EXPORT_HEIGHT, Bitmap.Config.ARGB_8888)
-        val previousImage = Bitmap.createBitmap(REPLAY_EXPORT_WIDTH, REPLAY_EXPORT_HEIGHT, Bitmap.Config.ARGB_8888)
-        val mixedImage = Bitmap.createBitmap(REPLAY_EXPORT_WIDTH, REPLAY_EXPORT_HEIGHT, Bitmap.Config.ARGB_8888)
-        frame = currentImage
-        previous = previousImage
-        composite = mixedImage
-        val currentCanvas = Canvas(currentImage)
-        val previousCanvas = Canvas(previousImage)
-        val mixedCanvas = Canvas(mixedImage)
-        val blend = Paint(Paint.FILTER_BITMAP_FLAG)
+        val reusedBitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        frame = reusedBitmap
+        val frameCanvas = Canvas(reusedBitmap)
         val info = MediaCodec.BufferInfo()
         var track = -1
         var written = 0
-        val total = scene.pages.sumOf { it.exportFrameCount(fps) }
+        val total = exportPages.sumOf { it.exportFrameCount(fps) }
 
-        // Map each page to its continuous audio segment start offset so beat-synced visuals
-        // inside the exported MP4 align frame-for-frame with the mixed AAC audio track.
-        val segmentStartByPage = HashMap<ReplayStoryPage, Long>(scene.pages.size)
+        val segmentStartByPage = HashMap<ReplayStoryPage, Long>(exportPages.size)
         var pageOffsetMs = 0L
-        val segments = replayAudioSegments(scene.pages, soundtrack)
+        val segments = replayAudioSegments(exportPages, soundtrack)
         segments.forEach { seg ->
             seg.pages.forEach { p -> segmentStartByPage[p] = seg.startMs }
         }
@@ -240,7 +341,7 @@ private fun encodeReplayFrames(
                 }
             }
         }
-        scene.pages.forEachIndexed { index, page ->
+        exportPages.forEachIndexed { index, page ->
             val pageTrack = soundtrack[page]
             val segStartMs = segmentStartByPage[page] ?: pageOffsetMs
             val pageCount = page.exportFrameCount(fps)
@@ -250,83 +351,55 @@ private fun encodeReplayFrames(
                 val globalMs = pageOffsetMs + elapsed
                 val audioPosMs = if (pageTrack != null) {
                     pageTrack.startMs.coerceAtLeast(0L) + (globalMs - segStartMs).coerceAtLeast(0L)
-                } else -1L
+                } else {
+                    -1L
+                }
                 val inTransition = index > 0 && elapsed < TRANSITION_MS
                 val transProgress = if (inTransition) {
                     (elapsed.toFloat() / TRANSITION_MS).coerceIn(0f, 1f)
-                } else 1f
+                } else {
+                    1f
+                }
                 val auraTransition = if (inTransition) {
                     ReplayAuraTransition(
-                        targetPage = scene.pages[index - 1],
+                        targetPage = exportPages[index - 1],
                         progress = 1f - ReplayMotionMath.easeInOutCubic(transProgress),
                     )
-                } else null
+                } else {
+                    null
+                }
                 scene.draw(
-                    canvas = currentCanvas,
-                    width = REPLAY_EXPORT_WIDTH.toFloat(),
-                    height = REPLAY_EXPORT_HEIGHT.toFloat(),
+                    canvas = frameCanvas,
+                    width = width.toFloat(),
+                    height = height.toFloat(),
                     page = page,
                     elapsedMs = elapsed,
                     track = pageTrack,
                     playing = pageTrack != null,
+                    includeProgress = false,
+                    includeBrand = true,
+                    includeNowPlaying = pageTrack != null,
                     audioPositionMs = audioPosMs,
                     summaryTheme = summaryTheme,
                     transition = auraTransition,
                     visible = true,
                 )
-                val rendered = if (inTransition) {
-                    val eased = ReplayMotionMath.easeInOutCubic(transProgress)
-                    val cx = REPLAY_EXPORT_WIDTH / 2f
-                    val cy = REPLAY_EXPORT_HEIGHT / 2f
-                    // Editorial minimal-displacement crossfade + cover match cut mirroring live Replay
-                    mixedCanvas.drawColor(ReplayDesign.OBSIDIAN)
-                    val outSave = mixedCanvas.save()
-                    val outScale = 1f - 0.028f * eased
-                    mixedCanvas.translate(-REPLAY_EXPORT_WIDTH * 0.045f * eased, 0f)
-                    mixedCanvas.scale(outScale, outScale, cx, cy)
-                    blend.alpha = ((1f - eased * 0.85f) * 255f).toInt().coerceIn(0, 255)
-                    mixedCanvas.drawBitmap(previousImage, 0f, 0f, blend)
-                    mixedCanvas.restoreToCount(outSave)
-
-                    val inSave = mixedCanvas.save()
-                    val inScale = 1.024f - 0.024f * eased
-                    mixedCanvas.translate(REPLAY_EXPORT_WIDTH * 0.055f * (1f - eased), 0f)
-                    mixedCanvas.scale(inScale, inScale, cx, cy)
-                    blend.alpha = (255f * eased).toInt().coerceIn(0, 255)
-                    mixedCanvas.drawBitmap(currentImage, 0f, 0f, blend)
-                    mixedCanvas.restoreToCount(inSave)
-                    blend.alpha = 255
-
+                if (inTransition) {
                     scene.drawMatchCutOverlay(
-                        canvas = mixedCanvas,
-                        width = REPLAY_EXPORT_WIDTH.toFloat(),
-                        height = REPLAY_EXPORT_HEIGHT.toFloat(),
-                        fromPage = scene.pages[index - 1],
+                        canvas = frameCanvas,
+                        width = width.toFloat(),
+                        height = height.toFloat(),
+                        fromPage = exportPages[index - 1],
                         toPage = page,
                         progress = transProgress,
                     )
-                    mixedImage
-                } else currentImage
+                }
                 drain(false)
-                renderer.draw(rendered, written * 1_000_000_000L / fps)
+                renderer.draw(reusedBitmap, replayExportPresentationTimeNs(written, fps))
                 written++
                 drain(false)
                 if (written % fps == 0 || written == total) onProgress(written, total)
             }
-            val endAudioPosMs = if (pageTrack != null) {
-                pageTrack.startMs.coerceAtLeast(0L) + (pageOffsetMs + page.durationMillis() - segStartMs).coerceAtLeast(0L)
-            } else -1L
-            scene.draw(
-                canvas = previousCanvas,
-                width = REPLAY_EXPORT_WIDTH.toFloat(),
-                height = REPLAY_EXPORT_HEIGHT.toFloat(),
-                page = page,
-                elapsedMs = page.durationMillis(),
-                track = pageTrack,
-                playing = pageTrack != null,
-                audioPositionMs = endAudioPosMs,
-                summaryTheme = summaryTheme,
-            )
             pageOffsetMs += page.durationMillis()
         }
         check(written == total)
@@ -343,8 +416,6 @@ private fun encodeReplayFrames(
         if (muxerStarted) runCatching { muxer?.stop() }
         runCatching { muxer?.release() }
         frame?.recycle()
-        previous?.recycle()
-        composite?.recycle()
     }
 }
 
@@ -418,7 +489,7 @@ private class ReplayEncoderEgl(private val target: Surface) : AutoCloseable {
     }
 
     fun draw(bitmap: Bitmap, ptsNs: Long) {
-        GLES20.glViewport(0,0,REPLAY_EXPORT_WIDTH,REPLAY_EXPORT_HEIGHT)
+        GLES20.glViewport(0, 0, bitmap.width, bitmap.height)
         GLES20.glUseProgram(program)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
         GLES20.glBindTexture(GLES20.GL_TEXTURE_2D,texture)

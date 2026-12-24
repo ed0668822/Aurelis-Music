@@ -2602,4 +2602,35 @@
         <item quantity="one">%1$s reprodução</item>
         <item quantity="other">%1$s reproduções</item>
     </plurals>
+    <string name="replay_v2_receipt_button">Recibo</string>
+    <string name="replay_v2_receipt_title">Recibo local</string>
+    <string name="replay_v2_receipt_subtitle" formatted="false">100% local · conta reproduções ≥25 s neste dispositivo</string>
+    <string name="replay_v2_receipt_sources_heading">Fontes</string>
+    <string name="replay_v2_receipt_source_local">Arquivos locais</string>
+    <string name="replay_v2_receipt_source_streaming">Streaming</string>
+    <string name="replay_v2_receipt_since">Registrando desde %1$s</string>
+    <string name="replay_v2_receipt_close">Fechar</string>
+    <string name="replay_v2_musical_pulse">Seu pulso musical</string>
+    <string name="replay_v2_bpm_badge">%1$d BPM</string>
+    <string name="replay_v2_view_top_20">Ver Top 20 completo</string>
+    <string name="replay_v2_show_less">Ver menos</string>
+    <string name="replay_v2_save_playlist">Salvar como playlist</string>
+    <string name="replay_v2_playlist_saved">Playlist salva: %1$s</string>
+    <string name="replay_v2_playlist_title">Replay · %1$s</string>
+    <string name="replay_v2_lenses_heading">Lentes de escuta</string>
+    <string name="replay_v2_lens_discovery">Descoberta</string>
+    <string name="replay_v2_lens_discovery_detail">%1$s novos artistas neste período</string>
+    <string name="replay_v2_lens_loyalty">Fidelidade</string>
+    <string name="replay_v2_lens_loyalty_detail">Ativo por %1$s</string>
+    <string name="replay_v2_lens_comeback">Retorno</string>
+    <string name="replay_v2_lens_comeback_detail">De volta após %1$s</string>
+    <string name="replay_v2_moment_busiest_day_all_time">Dia mais ativo histórico</string>
+    <plurals name="replay_v2_songs_count">
+        <item quantity="one">%1$s música</item>
+        <item quantity="other">%1$s músicas</item>
+    </plurals>
+    <plurals name="replay_v2_artists_count">
+        <item quantity="one">%1$s artista</item>
+        <item quantity="other">%1$s artistas</item>
+    </plurals>
 </resources>

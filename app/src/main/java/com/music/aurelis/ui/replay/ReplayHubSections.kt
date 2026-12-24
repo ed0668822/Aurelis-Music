@@ -22,6 +22,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -68,6 +71,7 @@ internal fun HubGenresSection(
                 fontWeight = FontWeight.W700,
             ),
             color = tokens.onSurface,
+            modifier = Modifier.semantics { heading() },
         )
         Column(
             modifier = Modifier
@@ -78,7 +82,10 @@ internal fun HubGenresSection(
         ) {
             topGenres.forEachIndexed { index, genre ->
                 val fraction = (genre.ms.toFloat() / maxMs.toFloat()).coerceIn(0f, 1f)
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(
+                    modifier = Modifier.semantics(mergeDescendants = true) {},
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -110,7 +117,8 @@ internal fun HubGenresSection(
                             .fillMaxWidth()
                             .height(6.dp)
                             .clip(CircleShape)
-                            .background(tokens.surfaceContainerHigh),
+                            .background(tokens.surfaceContainerHigh)
+                            .clearAndSetSemantics {},
                     ) {
                         Box(
                             modifier = Modifier
@@ -163,9 +171,11 @@ internal fun HubClockSection(
                     fontWeight = FontWeight.W700,
                 ),
                 color = tokens.onSurface,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
             )
             peakHour?.let { hour ->
                 Text(
@@ -189,7 +199,8 @@ internal fun HubClockSection(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(88.dp),
+                    .height(88.dp)
+                    .clearAndSetSemantics {},
                 horizontalArrangement = Arrangement.spacedBy(3.dp),
                 verticalAlignment = Alignment.Bottom,
             ) {

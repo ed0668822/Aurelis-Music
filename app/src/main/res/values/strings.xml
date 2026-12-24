@@ -2638,4 +2638,35 @@
         <item quantity="one">%1$s play</item>
         <item quantity="other">%1$s plays</item>
     </plurals>
+    <string name="replay_v2_receipt_button">Receipt</string>
+    <string name="replay_v2_receipt_title">Local Receipt</string>
+    <string name="replay_v2_receipt_subtitle" formatted="false">100% local · counts plays ≥25s on this device</string>
+    <string name="replay_v2_receipt_sources_heading">Sources</string>
+    <string name="replay_v2_receipt_source_local">Local files</string>
+    <string name="replay_v2_receipt_source_streaming">Streaming</string>
+    <string name="replay_v2_receipt_since">Tracking since %1$s</string>
+    <string name="replay_v2_receipt_close">Close</string>
+    <string name="replay_v2_musical_pulse">Your musical pulse</string>
+    <string name="replay_v2_bpm_badge">%1$d BPM</string>
+    <string name="replay_v2_view_top_20">View full Top 20</string>
+    <string name="replay_v2_show_less">Show less</string>
+    <string name="replay_v2_save_playlist">Save as playlist</string>
+    <string name="replay_v2_playlist_saved">Playlist saved: %1$s</string>
+    <string name="replay_v2_playlist_title">Replay · %1$s</string>
+    <string name="replay_v2_lenses_heading">Listening lenses</string>
+    <string name="replay_v2_lens_discovery">Discovery</string>
+    <string name="replay_v2_lens_discovery_detail">%1$s new artists in this period</string>
+    <string name="replay_v2_lens_loyalty">Loyalty</string>
+    <string name="replay_v2_lens_loyalty_detail">Active on %1$s</string>
+    <string name="replay_v2_lens_comeback">Comeback</string>
+    <string name="replay_v2_lens_comeback_detail">Back after %1$s</string>
+    <string name="replay_v2_moment_busiest_day_all_time">Historic top day</string>
+    <plurals name="replay_v2_songs_count">
+        <item quantity="one">%1$s song</item>
+        <item quantity="other">%1$s songs</item>
+    </plurals>
+    <plurals name="replay_v2_artists_count">
+        <item quantity="one">%1$s artist</item>
+        <item quantity="other">%1$s artists</item>
+    </plurals>
 </resources>

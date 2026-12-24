@@ -236,8 +236,10 @@ object ListeningStats {
                     artistId = song.artistId,
                     art = song.thumbnailUrl,
                     first = now,
+                    local = song.localUri != null || song.videoId.startsWith("local:"),
                 )
             }
+            if (song.localUri != null || song.videoId.startsWith("local:")) track.local = true
             track.ms += playedMs
             track.last = now
             // Filled in as it becomes known: a track queued from search reaches
@@ -455,26 +457,26 @@ object ListeningStats {
                 val selected = targetMonth!!
                 val buckets = listOfNotNull(read(selected.toString()))
                 buckets.forEach(merged::add)
-                val earlierArtists = allMonths.asSequence().filter { it < selected }
-                    .mapNotNull { read(it.toString()) }
+                val earlierBuckets = allMonths.filter { it < selected }.mapNotNull { read(it.toString()) }
+                val earlierArtists = earlierBuckets.asSequence()
                     .flatMap { it.artists.asSequence() }.mapNotNull { primaryArtist(it.name) }
                     .map { it.lowercase(Locale.ROOT) }.toSet()
-                annual = annualListeningDetails(buckets, earlierArtists)
+                annual = annualListeningDetails(buckets, earlierArtists, earlierBuckets)
             }
             ReplayPeriod.THIS_YEAR -> {
                 val selected = targetYear!!
                 val buckets = allMonths.filter { it.year == selected }.mapNotNull { read(it.toString()) }
                 buckets.forEach(merged::add)
-                val earlierArtists = allMonths.asSequence().filter { it.year < selected }
-                    .mapNotNull { read(it.toString()) }
+                val earlierBuckets = allMonths.filter { it.year < selected }.mapNotNull { read(it.toString()) }
+                val earlierArtists = earlierBuckets.asSequence()
                     .flatMap { it.artists.asSequence() }.mapNotNull { primaryArtist(it.name) }
                     .map { it.lowercase(Locale.ROOT) }.toSet()
-                annual = annualListeningDetails(buckets, earlierArtists)
+                annual = annualListeningDetails(buckets, earlierArtists, earlierBuckets)
             }
             ReplayPeriod.ALL_TIME -> {
                 val buckets = allMonths.mapNotNull { read(it.toString()) }
                 buckets.forEach(merged::add)
-                annual = annualListeningDetails(buckets, emptySet())
+                annual = annualListeningDetails(buckets, emptySet(), emptyList())
             }
         }
         merged.toSummary(
@@ -902,6 +904,37 @@ object ListeningStats {
                 ReplayPeriod.THIS_YEAR -> (targetYear ?: today.year).toString()
                 else -> period.label(today)
             }
+            val sourceBreakdown = if (weekRange != null) {
+                var localMs = 0L
+                var localPlays = 0
+                var localTracks = 0
+                var streamingMs = 0L
+                var streamingPlays = 0
+                var streamingTracks = 0
+                for (entry in tracks.values) {
+                    val (ms, plays) = entry.weekRange(weekRange)
+                    if (ms <= 0L || plays <= 0) continue
+                    if (isLocalTrackEntry(entry)) {
+                        localMs += ms
+                        localPlays += plays
+                        localTracks++
+                    } else {
+                        streamingMs += ms
+                        streamingPlays += plays
+                        streamingTracks++
+                    }
+                }
+                ReplaySourceBreakdown(
+                    localMs = localMs,
+                    localPlays = localPlays,
+                    localTracks = localTracks,
+                    streamingMs = streamingMs,
+                    streamingPlays = streamingPlays,
+                    streamingTracks = streamingTracks,
+                )
+            } else {
+                computeSourceBreakdown(tracks.values)
+            }
             return ReplaySummary(
                 period = period,
                 label = resolvedLabel,
@@ -920,6 +953,7 @@ object ListeningStats {
                 since = earliest,
                 targetMonth = targetMonth,
                 targetYear = targetYear,
+                sourceBreakdown = sourceBreakdown,
             )
         }
     }
@@ -1034,9 +1068,12 @@ data class TrackEntry(
     val first: Long? = null,
     /** Per-day breakdown for weekly queries. Key: "YYYY-MM-DD". */
     var days: MutableMap<String, DayStats> = mutableMapOf(),
+    /** Whether this track was played from a local device file. */
+    var local: Boolean = false,
 ) {
     fun absorb(other: TrackEntry) {
         ms += other.ms
+        if (other.local) local = true
         plays += other.plays
         last = maxOf(last, other.last)
         if (album == null) album = other.album
@@ -1246,6 +1283,8 @@ data class ReplaySummary(
     val targetMonth: YearMonth? = null,
     /** Explicit calendar year when [period] is [ReplayPeriod.THIS_YEAR]. */
     val targetYear: Int? = null,
+    /** Local vs. streaming breakdown for the local receipt sheet. */
+    val sourceBreakdown: ReplaySourceBreakdown = ReplaySourceBreakdown(),
 ) {
     val minutes: Long get() = totalMs / 60_000
     val hours: Long get() = totalMs / 3_600_000

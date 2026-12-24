@@ -2575,4 +2575,33 @@
     <plurals name="replay_v2_plays_count">
         <item quantity="other">%1$s ครั้ง</item>
     </plurals>
+    <string name="replay_v2_receipt_button">ใบสรุป</string>
+    <string name="replay_v2_receipt_title">ใบสรุปบนเครื่อง</string>
+    <string name="replay_v2_receipt_subtitle" formatted="false">100% บนเครื่อง · นับการเล่น ≥25 วินาทีบนอุปกรณ์นี้</string>
+    <string name="replay_v2_receipt_sources_heading">แหล่งที่มา</string>
+    <string name="replay_v2_receipt_source_local">ไฟล์ในเครื่อง</string>
+    <string name="replay_v2_receipt_source_streaming">สตรีมมิง</string>
+    <string name="replay_v2_receipt_since">บันทึกตั้งแต่ %1$s</string>
+    <string name="replay_v2_receipt_close">ปิด</string>
+    <string name="replay_v2_musical_pulse">จังหวะดนตรีของคุณ</string>
+    <string name="replay_v2_bpm_badge">%1$d BPM</string>
+    <string name="replay_v2_view_top_20">ดูท็อป 20 ทั้งหมด</string>
+    <string name="replay_v2_show_less">แสดงน้อยลง</string>
+    <string name="replay_v2_save_playlist">บันทึกเป็นเพลย์ลิสต์</string>
+    <string name="replay_v2_playlist_saved">บันทึกเพลย์ลิสต์แล้ว: %1$s</string>
+    <string name="replay_v2_playlist_title">Replay · %1$s</string>
+    <string name="replay_v2_lenses_heading">มุมมองการฟัง</string>
+    <string name="replay_v2_lens_discovery">การค้นพบ</string>
+    <string name="replay_v2_lens_discovery_detail">ศิลปินใหม่ %1$s รายในช่วงนี้</string>
+    <string name="replay_v2_lens_loyalty">ความผูกพัน</string>
+    <string name="replay_v2_lens_loyalty_detail">ฟังต่อเนื่อง %1$s</string>
+    <string name="replay_v2_lens_comeback">กลับมาฟังอีกครั้ง</string>
+    <string name="replay_v2_lens_comeback_detail">กลับมาหลังผ่านไป %1$s</string>
+    <string name="replay_v2_moment_busiest_day_all_time">วันที่ฟังมากที่สุดตลอดกาล</string>
+    <plurals name="replay_v2_songs_count">
+        <item quantity="other">%1$s เพลง</item>
+    </plurals>
+    <plurals name="replay_v2_artists_count">
+        <item quantity="other">%1$s ศิลปิน</item>
+    </plurals>
 </resources>
