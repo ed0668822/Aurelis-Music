@@ -2453,6 +2453,8 @@
     <string name="radio_mixes_for_you">Bản phối cho bạn</string>
     <string name="radio_your_mixes">Bản phối của bạn</string>
     <string name="radio_popular_stations">Đài phổ biến</string>
+    <string name="radio_browse_genres">Duyệt theo thể loại</string>
+    <string name="radio_on_air">LIVE</string>
     <string name="radio_live_title">Radio trực tiếp</string>
     <string name="radio_browser_disabled_title">Radio Browser đã bị tắt</string>
     <string name="radio_browser_disabled_subtitle">Bật Radio Browser trong mục Nguồn để nghe các đài phát thanh trực tiếp.</string>

@@ -2513,6 +2513,8 @@
     <string name="radio_mixes_for_you">为你推荐的合辑</string>
     <string name="radio_your_mixes">你的合辑</string>
     <string name="radio_popular_stations">热门电台</string>
+    <string name="radio_browse_genres">按类型浏览</string>
+    <string name="radio_on_air">LIVE</string>
     <string name="radio_live_title">直播电台</string>
     <string name="radio_browser_disabled_title">Radio Browser 已停用</string>
     <string name="radio_browser_disabled_subtitle">在来源中启用 Radio Browser 即可收听直播网络电台。</string>

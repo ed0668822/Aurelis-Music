@@ -2519,6 +2519,8 @@
     <string name="radio_mixes_for_you">มิกซ์สำหรับคุณ</string>
     <string name="radio_your_mixes">มิกซ์ของคุณ</string>
     <string name="radio_popular_stations">สถานียอดนิยม</string>
+    <string name="radio_browse_genres">เลือกดูตามแนวเพลง</string>
+    <string name="radio_on_air">LIVE</string>
     <string name="radio_live_title">วิทยุสด</string>
     <string name="radio_browser_disabled_title">ปิดใช้งาน Radio Browser อยู่</string>
     <string name="radio_browser_disabled_subtitle">เปิดใช้งาน Radio Browser ในแหล่งที่มาเพื่อฟังวิทยุสดออนไลน์</string>

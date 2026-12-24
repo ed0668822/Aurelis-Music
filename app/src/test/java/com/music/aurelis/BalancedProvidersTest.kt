@@ -231,6 +231,22 @@ class BalancedProvidersTest {
     }
 
     @Test
+    fun `radio browser shelves keep vote order and drop unplayable or artless stations`() {
+        fun station(id: String, url: String = "https://radio.example/$id", icon: String = "https://radio.example/$id.png") =
+            RadioStation(uuid = id, name = id, urlResolved = url, favicon = icon)
+
+        val good = (1..6).map { station("s$it") }
+        val bad = listOf(
+            station("cleartext", url = "http://radio.example/live"),
+            station("playlist", url = "https://radio.example/list.pls"),
+            station("no-art", icon = ""),
+        )
+
+        assertEquals(good.map { it.uuid }, RadioBrowserService.curateStations(bad + good).map { it.uuid })
+        assertEquals("https://radio.example/a.png", station("a", icon = "http://radio.example/a.png").artworkUrl)
+    }
+
+    @Test
     fun `opensubsonic parses credentials redacts URL and streams raw lossless over mock server`() = runBlocking {
         val server = MockWebServer().apply { start() }
         try {

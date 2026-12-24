@@ -2670,6 +2670,8 @@
     <string name="radio_mixes_for_you">Mixes para ti</string>
     <string name="radio_your_mixes">Tus mixes</string>
     <string name="radio_popular_stations">Emisoras populares</string>
+    <string name="radio_browse_genres">Explorar por género</string>
+    <string name="radio_on_air">En directo</string>
     <string name="radio_live_title">Radio en vivo</string>
     <string name="radio_browser_disabled_title">Radio Browser está desactivado</string>
     <string name="radio_browser_disabled_subtitle">Activa Radio Browser en Fuentes para escuchar emisoras de radio en vivo.</string>

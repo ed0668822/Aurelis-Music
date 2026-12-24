@@ -2390,6 +2390,8 @@
     <string name="radio_mixes_for_you">나를 위한 믹스</string>
     <string name="radio_your_mixes">내 믹스</string>
     <string name="radio_popular_stations">인기 방송국</string>
+    <string name="radio_browse_genres">장르별 둘러보기</string>
+    <string name="radio_on_air">LIVE</string>
     <string name="radio_live_title">라이브 라디오</string>
     <string name="radio_browser_disabled_title">Radio Browser가 비활성화됨</string>
     <string name="radio_browser_disabled_subtitle">소스에서 Radio Browser를 활성화하여 라이브 라디오를 들으세요.</string>

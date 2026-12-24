@@ -34,8 +34,41 @@ data class RadioStation(
     @SerialName("lastcheckok") val lastCheckOk: Int = 1,
     val hls: Int = 0,
 ) {
+    /** The app blocks cleartext traffic, so an https address wins whenever there is one. */
     val streamUrl: String
-        get() = urlResolved.trim().ifBlank { url.trim() }
+        get() {
+            val candidates = listOf(urlResolved.trim(), url.trim()).filter { it.isNotBlank() }
+            return candidates.firstOrNull { it.startsWith("https://", ignoreCase = true) }
+                ?: candidates.firstOrNull().orEmpty()
+        }
+
+    /** Favicon the app can actually load: https (upgraded if needed) and not SVG. */
+    val artworkUrl: String?
+        get() {
+            val raw = favicon.trim()
+            val secure = when {
+                raw.startsWith("https://", ignoreCase = true) -> raw
+                raw.startsWith("http://", ignoreCase = true) -> "https://" + raw.substring(7)
+                else -> return null
+            }
+            val parsed = secure.toHttpUrlOrNull() ?: return null
+            return secure.takeUnless { parsed.encodedPath.endsWith(".svg", ignoreCase = true) }
+        }
+
+    /** False for streams the player cannot open: cleartext, playlist files and video channels. */
+    val isPlayable: Boolean
+        get() {
+            val parsed = streamUrl.toHttpUrlOrNull() ?: return false
+            val path = parsed.encodedPath.lowercase(Locale.ROOT)
+            return parsed.isHttps &&
+                PLAYLIST_EXTENSIONS.none { path.endsWith(it) } &&
+                VIDEO_CODECS.none { it in codec.uppercase(Locale.ROOT) }
+        }
+
+    private companion object {
+        val PLAYLIST_EXTENSIONS = listOf(".pls", ".m3u", ".asx", ".xspf")
+        val VIDEO_CODECS = listOf("H.264", "H.265", "H264", "HEVC", "VP8", "VP9", "AV1")
+    }
 
     val normalizedCodec: String?
         get() {
@@ -70,6 +103,8 @@ object RadioBrowserService {
     private const val CACHE_CAPACITY = 128
     private const val LIST_CACHE_CAPACITY = 32
     private const val LIST_CACHE_TTL_MS = 120_000L
+    private const val MIN_WITH_ARTWORK = 6
+    private const val OVERFETCH_LIMIT = 100
 
     private data class CachedStationList(
         val stations: List<RadioStation>,
@@ -132,14 +167,28 @@ object RadioBrowserService {
         }
     }
 
+    private fun playable(stations: List<RadioStation>): List<RadioStation> =
+        stations.filter { station ->
+            station.uuid.isNotBlank() &&
+                station.name.isNotBlank() &&
+                station.lastCheckOk == 1 &&
+                station.isPlayable
+        }
+
+    /**
+     * Directory order (votes) for the browse shelves, without repeated entries.
+     * Stations with no logo are left out when enough have one, and go last otherwise.
+     */
+    internal fun curateStations(stations: List<RadioStation>): List<RadioStation> {
+        val unique = playable(stations)
+            .distinctBy { it.streamUrl }
+            .distinctBy { it.name.trim().lowercase(Locale.ROOT) }
+        val (withArt, withoutArt) = unique.partition { it.artworkUrl != null }
+        return if (withArt.size >= MIN_WITH_ARTWORK) withArt else withArt + withoutArt
+    }
+
     internal fun rankStations(stations: List<RadioStation>): List<RadioStation> =
-        stations
-            .filter { station ->
-                station.uuid.isNotBlank() &&
-                    station.name.isNotBlank() &&
-                    station.lastCheckOk == 1 &&
-                    station.streamUrl.toHttpUrlOrNull() != null
-            }
+        playable(stations)
             .sortedWith(
                 compareByDescending<RadioStation> { it.isLossless }
                     .thenByDescending { it.bitrate }
@@ -162,22 +211,12 @@ object RadioBrowserService {
 
         for (mirror in orderedMirrors()) {
             val url = when {
-                wantFlacOnly -> "$mirror/json/stations/search".toHttpUrl().newBuilder()
+                wantFlacOnly -> stationSearch(mirror, order = "votes", limit = capped)
                     .addQueryParameter("codec", "FLAC")
-                    .addQueryParameter("hidebroken", "true")
-                    .addQueryParameter("order", "votes")
-                    .addQueryParameter("reverse", "true")
-                    .addQueryParameter("limit", capped.toString())
                     .build()
-                wantTop -> "$mirror/json/stations/topclick/$capped".toHttpUrl().newBuilder()
-                    .addQueryParameter("hidebroken", "true")
-                    .build()
-                else -> "$mirror/json/stations/search".toHttpUrl().newBuilder()
+                wantTop -> stationSearch(mirror, order = "clickcount", limit = capped).build()
+                else -> stationSearch(mirror, order = "bitrate", limit = capped)
                     .addQueryParameter("name", trimmed)
-                    .addQueryParameter("hidebroken", "true")
-                    .addQueryParameter("order", "bitrate")
-                    .addQueryParameter("reverse", "true")
-                    .addQueryParameter("limit", capped.toString())
                     .build()
             }
             val request = Request.Builder()
@@ -222,11 +261,7 @@ object RadioBrowserService {
         fetchStationList(
             cacheKey = cacheKey,
             limit = capped,
-            buildUrl = { mirror ->
-                "$mirror/json/stations/topvote/$capped".toHttpUrl().newBuilder()
-                    .addQueryParameter("hidebroken", "true")
-                    .build()
-            },
+            buildUrl = { mirror -> stationSearch(mirror, order = "votes", limit = OVERFETCH_LIMIT).build() },
         )
     }
 
@@ -246,16 +281,20 @@ object RadioBrowserService {
             cacheKey = cacheKey,
             limit = capped,
             buildUrl = { mirror ->
-                "$mirror/json/stations/search".toHttpUrl().newBuilder()
+                stationSearch(mirror, order = "votes", limit = OVERFETCH_LIMIT)
                     .addQueryParameter("tag", normalized)
-                    .addQueryParameter("hidebroken", "true")
-                    .addQueryParameter("order", "votes")
-                    .addQueryParameter("reverse", "true")
-                    .addQueryParameter("limit", capped.toString())
                     .build()
             },
         )
     }
+
+    private fun stationSearch(mirror: String, order: String, limit: Int) =
+        "$mirror/json/stations/search".toHttpUrl().newBuilder()
+            .addQueryParameter("hidebroken", "true")
+            .addQueryParameter("is_https", "true")
+            .addQueryParameter("order", order)
+            .addQueryParameter("reverse", "true")
+            .addQueryParameter("limit", limit.toString())
 
     private fun fetchStationList(
         cacheKey: String,
@@ -278,7 +317,7 @@ object RadioBrowserService {
                     }
                     val body = response.body?.string().orEmpty()
                     if (body.isBlank()) emptyList()
-                    else rankStations(json.decodeFromString<List<RadioStation>>(body))
+                    else curateStations(json.decodeFromString<List<RadioStation>>(body))
                 }
             }.getOrElse { e ->
                 if (e is CancellationException) throw e

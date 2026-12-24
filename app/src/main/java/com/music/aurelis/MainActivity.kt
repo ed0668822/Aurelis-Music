@@ -962,11 +962,14 @@ private fun AurelisApp(
     )
 
     val homeState by viewModel.home.collectAsStateWithLifecycle()
-    val homeNewReleases by viewModel.homeNewReleases.collectAsStateWithLifecycle()
+    val allNewReleases by viewModel.homeNewReleases.collectAsStateWithLifecycle()
     val hideRecents by AppSettings.hideRecents.collectAsStateWithLifecycle()
     val hideHomeVideos by AppSettings.hideHomeVideos.collectAsStateWithLifecycle()
     val hideTopPicks by AppSettings.hideTopPicks.collectAsStateWithLifecycle()
     val hideHomeMoods by AppSettings.hideHomeMoods.collectAsStateWithLifecycle()
+    val homeNewReleases = remember(allNewReleases, hideHomeVideos) {
+        if (hideHomeVideos) allNewReleases.withoutVideos() else allNewReleases
+    }
     val visibleHomeState = remember(homeState, hideHomeVideos, hideRecents) {
         val loaded = homeState as? UiState.Success
         if (loaded != null && (hideHomeVideos || hideRecents)) {
@@ -4146,10 +4149,10 @@ private fun AurelisApp(
                                         }
                                     },
                                     isStartingFeatured = startingFeaturedRadio,
-                                    onPlayStation = { station ->
+                                    onPlayStation = { stations, index ->
                                         playFrom(
-                                            listOf(station),
-                                            0,
+                                            stations,
+                                            index,
                                             QueueSource(radioLabel, PlaybackSourceType.BROWSE, "radio:live"),
                                         )
                                     },

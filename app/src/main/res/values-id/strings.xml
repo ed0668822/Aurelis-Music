@@ -2513,6 +2513,8 @@
     <string name="radio_mixes_for_you">Mix untukmu</string>
     <string name="radio_your_mixes">Mix milikmu</string>
     <string name="radio_popular_stations">Stasiun populer</string>
+    <string name="radio_browse_genres">Jelajahi per genre</string>
+    <string name="radio_on_air">LIVE</string>
     <string name="radio_live_title">Radio Langsung</string>
     <string name="radio_browser_disabled_title">Radio Browser dinonaktifkan</string>
     <string name="radio_browser_disabled_subtitle">Aktifkan Radio Browser di Sumber untuk memutar stasiun radio langsung.</string>
