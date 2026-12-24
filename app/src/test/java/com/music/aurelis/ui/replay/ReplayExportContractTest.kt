@@ -16,7 +16,7 @@ class ReplayExportContractTest {
     private val allPages = ReplayStoryPage.ordered
 
     private fun song(id: String, title: String = "Track $id", artist: String = "Artist $id") =
-        Song(videoId = id, title = title, artist = artist, duration = "3:30", thumbnailUrl = null)
+        Song(videoId = id, title = title, artist = artist, thumbnailUrl = null)
 
     private fun sampleSummary(vararg ids: String) = ReplaySummary(
         period = ReplayPeriod.THIS_YEAR,
@@ -124,7 +124,7 @@ class ReplayExportContractTest {
         val summary = sampleSummary("s1", "s2", "s3")
         val localLibrary = buildMatchingLocalLibrary(
             summary = summary,
-            librarySongs = listOf(song("local_1", title = "Track s1", artist = "Artist s1")),
+            librarySongs = listOf(song("s1", title = "Track s1", artist = "Artist s1")),
         )
         assertTrue(localLibrary.containsKey("s1"))
 
