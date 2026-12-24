@@ -3,6 +3,8 @@
 
 package com.music.aurelis.ui.replay
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -150,35 +152,13 @@ fun ReplayScreen(
         if (summary != null) landed = true
     }
 
-    val targetAmbientHalo = remember(palette, leadArtwork, tokens) {
-        tokens.ambientHaloColor(palette.colors.firstOrNull().takeIf { leadArtwork != null })
-    }
-    val ambientHalo by animateColorAsState(
-        targetValue = targetAmbientHalo,
-        animationSpec = tween(ReplayMotionMath.STANDARD_MS),
-        label = "replayHubAmbientHalo",
-    )
-
     val animatorsEnabled = remember { android.animation.ValueAnimator.areAnimatorsEnabled() }
 
     Box(
         modifier
             .fillMaxSize()
-            .background(tokens.background),
+            .background(MaterialTheme.colorScheme.background),
     ) {
-        // Unified top 35% ambient halo derived from cover #1 across all three periods
-        Box(
-            Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0.0f to ambientHalo.copy(alpha = tokens.ambientHaloAlpha),
-                        0.35f to Color.Transparent,
-                        1.0f to Color.Transparent,
-                    ),
-                ),
-        )
-
         val hasHostTopPadding = contentPadding.calculateTopPadding() > 0.dp
         LazyColumn(
             state = listState,
@@ -199,8 +179,8 @@ fun ReplayScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(tokens.background.copy(alpha = 0.92f))
-                        .padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 6.dp),
+                        .background(MaterialTheme.colorScheme.background.copy(alpha = 0.94f))
+                        .padding(horizontal = PAGE_GUTTER, vertical = 6.dp),
                 ) {
                     PeriodPicker(
                         selected = state.period,
@@ -259,63 +239,77 @@ fun ReplayScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(20.dp),
                             ) {
-                                ReplayUnifiedHeroCard(
-                                    summary = activeSummary,
-                                    durationEquivalent = durationEquivalent,
-                                    tokens = tokens,
-                                    motionEnabled = animatorsEnabled,
-                                    alreadySeen = seenPeriods[periodSeenKey] == true,
-                                    onRevealFinished = { seenPeriods[periodSeenKey] = true },
-                                    onOpenStory = { onOpenStory(ReplayStoryPage.INTRO) },
-                                    onOpenReceipt = { showReceiptSheet = true },
-                                    onShare = onShare,
-                                )
+                                ReplayRise(0, animatorsEnabled) {
+                                    ReplayUnifiedHeroCard(
+                                        summary = activeSummary,
+                                        durationEquivalent = durationEquivalent,
+                                        tokens = tokens,
+                                        motionEnabled = animatorsEnabled,
+                                        alreadySeen = seenPeriods[periodSeenKey] == true,
+                                        onRevealFinished = { seenPeriods[periodSeenKey] = true },
+                                        onOpenStory = { onOpenStory(ReplayStoryPage.INTRO) },
+                                        onOpenReceipt = { showReceiptSheet = true },
+                                        onShare = onShare,
+                                    )
+                                }
 
-                                ReplayMilestonesRow(
-                                    period = activeKey.period.normalizeForReplay(),
-                                    summary = activeSummary,
-                                    tokens = tokens,
-                                )
+                                ReplayRise(1, animatorsEnabled) {
+                                    ReplayTopChartSection(
+                                        period = activeKey.period,
+                                        summary = activeSummary,
+                                        selectedTab = selectedTab,
+                                        tokens = tokens,
+                                        onSelectTab = { selectedTab = it },
+                                        onTapSong = { index ->
+                                            activeSummary.songs.getOrNull(index)?.let { entry ->
+                                                activeArtworkUrl = entry.song.thumbnailUrl ?: activeArtworkUrl
+                                                onPlaySong(entry.song)
+                                            }
+                                        },
+                                        onTapArtist = { index ->
+                                            val artist = activeSummary.artists.getOrNull(index) ?: return@ReplayTopChartSection
+                                            activeArtworkUrl = artist.artworkUrl ?: activeArtworkUrl
+                                            onOpenArtist(artist.browseId, artist.title)
+                                        },
+                                        onTapAlbum = { index ->
+                                            val album = activeSummary.albums.getOrNull(index) ?: return@ReplayTopChartSection
+                                            activeArtworkUrl = album.artworkUrl ?: activeArtworkUrl
+                                            onOpenAlbum(album.browseId, album.title, album.subtitle, album.artworkUrl)
+                                        },
+                                    )
+                                }
 
-                                ReplayMusicalPulseCard(
-                                    summary = activeSummary,
-                                    durationEquivalent = durationEquivalent,
-                                    tokens = tokens,
-                                    onOpenSummary = { onOpenStory(ReplayStoryPage.SUMMARY) },
-                                )
+                                ReplayRise(2, animatorsEnabled) {
+                                    ReplayMilestonesRow(
+                                        period = activeKey.period.normalizeForReplay(),
+                                        summary = activeSummary,
+                                        tokens = tokens,
+                                    )
+                                }
 
-                                ReplayTopChartSection(
-                                    period = activeKey.period,
-                                    summary = activeSummary,
-                                    selectedTab = selectedTab,
-                                    tokens = tokens,
-                                    onSelectTab = { selectedTab = it },
-                                    onTapSong = { index ->
-                                        activeSummary.songs.getOrNull(index)?.let { entry ->
-                                            activeArtworkUrl = entry.song.thumbnailUrl ?: activeArtworkUrl
-                                            onPlaySong(entry.song)
-                                        }
-                                    },
-                                    onTapArtist = { index ->
-                                        val artist = activeSummary.artists.getOrNull(index) ?: return@ReplayTopChartSection
-                                        activeArtworkUrl = artist.artworkUrl ?: activeArtworkUrl
-                                        onOpenArtist(artist.browseId, artist.title)
-                                    },
-                                    onTapAlbum = { index ->
-                                        val album = activeSummary.albums.getOrNull(index) ?: return@ReplayTopChartSection
-                                        activeArtworkUrl = album.artworkUrl ?: activeArtworkUrl
-                                        onOpenAlbum(album.browseId, album.title, album.subtitle, album.artworkUrl)
-                                    },
-                                )
+                                ReplayRise(3, animatorsEnabled) {
+                                    ReplayMusicalPulseCard(
+                                        summary = activeSummary,
+                                        durationEquivalent = durationEquivalent,
+                                        tokens = tokens,
+                                        onOpenSummary = { onOpenStory(ReplayStoryPage.SUMMARY) },
+                                    )
+                                }
 
-                                ReplayLensesRow(
-                                    summary = activeSummary,
-                                    tokens = tokens,
-                                )
+                                ReplayRise(4, animatorsEnabled) {
+                                    ReplayLensesRow(
+                                        summary = activeSummary,
+                                        tokens = tokens,
+                                    )
+                                }
 
-                                HubGenresSection(summary = activeSummary)
+                                ReplayRise(5, animatorsEnabled) {
+                                    HubGenresSection(summary = activeSummary)
+                                }
 
-                                HubClockSection(summary = activeSummary)
+                                ReplayRise(6, animatorsEnabled) {
+                                    HubClockSection(summary = activeSummary)
+                                }
 
                                 Spacer(Modifier.height(12.dp))
                             }
@@ -358,37 +352,10 @@ private fun ReplayHubHeader(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (!hasHostTopPadding) Modifier.statusBarsPadding() else Modifier)
-            .padding(horizontal = PAGE_GUTTER + 4.dp)
+            .padding(horizontal = PAGE_GUTTER)
             .padding(top = 8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(
-            modifier = Modifier
-                .heightIn(min = 48.dp)
-                .clip(CircleShape)
-                .background(tokens.surfaceContainerHigh)
-                .border(1.dp, tokens.outlineVariant, CircleShape)
-                .clickable(enabled = state.summary != null) {
-                    haptics.play(Haptic.Select)
-                    onOpenReceipt()
-                }
-                .padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Text(
-                text = "${stringResource(R.string.replay_v2_local_badge).uppercase()} ⓘ",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = ReplayHubTokens.MIN_TEXT_SIZE,
-                    fontWeight = FontWeight.W700,
-                    letterSpacing = 0.6.sp,
-                ),
-                color = tokens.accent,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -396,13 +363,8 @@ private fun ReplayHubHeader(
         ) {
             Text(
                 text = headerTitle,
-                style = MaterialTheme.typography.displaySmall.copy(
-                    fontSize = 34.sp,
-                    lineHeight = 40.sp,
-                    letterSpacing = (-0.4).sp,
-                    fontWeight = FontWeight.W700,
-                ),
-                color = tokens.onSurface,
+                style = MaterialTheme.typography.headlineLarge,
+                color = MaterialTheme.colorScheme.onBackground,
                 modifier = Modifier
                     .weight(1f)
                     .semantics { heading() },
@@ -432,6 +394,32 @@ private fun ReplayHubHeader(
                     onSelect = state.onSelectYear,
                 )
             }
+        }
+
+        Row(
+            modifier = Modifier
+                .heightIn(min = 32.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
+                .clickable(enabled = state.summary != null) {
+                    haptics.play(Haptic.Select)
+                    onOpenReceipt()
+                }
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text(
+                text = "${stringResource(R.string.replay_v2_local_badge).uppercase()} ⓘ",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = ReplayHubTokens.MIN_TEXT_SIZE,
+                    fontWeight = FontWeight.W700,
+                    letterSpacing = 0.6.sp,
+                ),
+                color = tokens.accent,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
@@ -522,9 +510,8 @@ private fun PeriodPicker(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .replayGlassSurface(CircleShape, tokens)
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             CORE_REPLAY_PERIODS.forEach { period ->
                 val active = period == activePeriod
@@ -535,9 +522,9 @@ private fun PeriodPicker(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 48.dp)
+                        .heightIn(min = 40.dp)
                         .clip(CircleShape)
-                        .background(if (active) tokens.ctaContainer else Color.Transparent)
+                        .background(if (active) tokens.ctaContainer else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f))
                         .clickable {
                             if (!active) {
                                 haptics.play(Haptic.Select)
@@ -553,7 +540,7 @@ private fun PeriodPicker(
                             fontSize = 13.sp,
                             fontWeight = if (active) FontWeight.W700 else FontWeight.W500,
                         ),
-                        color = if (active) tokens.onCta else replayGlassContentColor(tokens),
+                        color = if (active) tokens.onCta else MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -582,7 +569,7 @@ private fun EmptyReplay(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = PAGE_GUTTER + 4.dp, vertical = 20.dp)
+            .padding(horizontal = PAGE_GUTTER, vertical = 20.dp)
             .replaySolidCard(RoundedCornerShape(ReplayHubTokens.RADIUS_HERO), tokens)
             .padding(horizontal = 24.dp, vertical = 32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -704,7 +691,7 @@ internal fun ReplayCardRow(
     memberSince: String?,
     onCardClick: (ReplayStoryPage) -> Unit,
     modifier: Modifier = Modifier,
-    contentPadding: PaddingValues = PaddingValues(horizontal = PAGE_GUTTER + 4.dp),
+    contentPadding: PaddingValues = PaddingValues(horizontal = PAGE_GUTTER),
 ) {
     val rowState = rememberLazyListState()
     val haptics = rememberHaptics()
@@ -756,5 +743,25 @@ internal fun ReplayCardRow(
                     },
             )
         }
+    }
+}
+
+/** Sections rise into place one after another the first time they appear. */
+@Composable
+private fun ReplayRise(index: Int, enabled: Boolean, content: @Composable () -> Unit) {
+    val progress = remember { Animatable(if (enabled) 0f else 1f) }
+    LaunchedEffect(Unit) {
+        progress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 460, delayMillis = index * 70, easing = FastOutSlowInEasing),
+        )
+    }
+    Box(
+        Modifier.graphicsLayer {
+            alpha = progress.value
+            translationY = (1f - progress.value) * 28.dp.toPx()
+        },
+    ) {
+        content()
     }
 }

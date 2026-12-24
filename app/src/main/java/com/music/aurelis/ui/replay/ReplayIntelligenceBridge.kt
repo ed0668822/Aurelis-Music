@@ -34,10 +34,6 @@ internal data class ReplayIntelligenceInsights(
     val preferredTrackId: String?,
     val topGenresWithShare: List<Pair<String, Int>>,
     val trackBpms: Map<String, Double> = emptyMap(),
-    val rhythmScore: Float = 0.65f,
-    val explorationScore: Float = 0.60f,
-    val intensityScore: Float = 0.70f,
-    val explorationPercent: Int = 60,
     val peakHourLabel: String? = null,
 )
 
@@ -87,7 +83,16 @@ internal object ReplayIntelligenceBridge {
         val styleBlend = styleNames.joinToString(" & ").ifBlank {
             context.getString(R.string.replay_ai_default_sound)
         }
-        val bpm: Int? = taste?.meanBpm
+        // BPM only from songs played in this period, weighted by plays; hidden below three measured songs.
+        val measured = summary.songs.mapNotNull { entry ->
+            memSnapshot?.tracks?.get(entry.song.videoId)?.acoustic?.bpm
+                ?.takeIf { it.isFinite() && it in 45.0..230.0 }
+                ?.let { it.toDouble() to entry.plays }
+        }
+        val measuredPlays = measured.sumOf { it.second }
+        val bpm: Int? = if (measured.size >= 3 && measuredPlays > 0) {
+            (measured.sumOf { it.first * it.second } / measuredPlays).roundToInt()
+        } else null
         val narrative = when {
             peakText != null && bpm != null -> {
                 val bpmInt: Int = bpm
@@ -106,7 +111,7 @@ internal object ReplayIntelligenceBridge {
             else -> context.getString(R.string.replay_ai_narrative_general, styleBlend)
         }
 
-        val acousticCount = taste?.acousticTracks ?: 0
+        val acousticCount = measured.size
         val aiStatusLine = when {
             bpm != null && acousticCount > 0 -> {
                 val bpmInt: Int = bpm
@@ -122,22 +127,18 @@ internal object ReplayIntelligenceBridge {
         }
 
         val preferredSet = taste?.preferred.orEmpty().map { it.lowercase() }.toSet()
-        val discoveryCandidate = summary.songs
-            .mapIndexed { idx, entry -> (idx + 1) to entry }
-            .drop(1)
-            .firstOrNull { (_, entry) ->
-                entry.song.artist.lowercase() in preferredSet
-            }
-            ?: summary.songs.mapIndexed { idx, entry -> (idx + 1) to entry }.drop(1).firstOrNull()
-            ?: summary.songs.firstOrNull()?.let { 1 to it }
+        // A real, verifiable spotlight: the song with the most plays in the period.
+        val mostRepeated = summary.songs.withIndex().maxByOrNull { it.value.plays }
+            ?.let { (it.index + 1) to it.value }
 
         val preferredTrackId = summary.songs.firstOrNull { entry ->
             entry.song.artist.lowercase() in preferredSet &&
                 entry.song.videoId != summary.songs.firstOrNull()?.song?.videoId
-        }?.song?.videoId ?: discoveryCandidate?.second?.song?.videoId
+        }?.song?.videoId ?: mostRepeated?.second?.song?.videoId
 
         val genrePool = summary.genres.take(4)
-        val totalGenreMs = genrePool.sumOf { it.ms.coerceAtLeast(1L) }.coerceAtLeast(1L)
+        // Share of all genre-tagged listening, not only of the four shown.
+        val totalGenreMs = summary.genres.sumOf { it.ms.coerceAtLeast(1L) }.coerceAtLeast(1L)
         val topGenresWithShare = if (genrePool.isNotEmpty()) {
             genrePool.map { entry ->
                 val pct = ((entry.ms.coerceAtLeast(1L).toDouble() / totalGenreMs.toDouble()) * 100.0)
@@ -157,14 +158,6 @@ internal object ReplayIntelligenceBridge {
                 }
             }
         }
-        val rhythmScore = ((bpm ?: 118) - 65f).div(95f).coerceIn(0.28f, 0.96f)
-        val rawExploration = if (summary.totalPlays > 0) {
-            (summary.distinctSongs.toFloat() / summary.totalPlays.toFloat()) * 1.45f
-        } else 0.55f
-        val explorationScore = rawExploration.coerceIn(0.22f, 0.96f)
-        val explorationPercent = (explorationScore * 100f).roundToInt().coerceIn(15, 98)
-        val intensityScore = (summary.minutes.toFloat() / 6_000f).coerceIn(0.32f, 0.96f)
-
         return ReplayIntelligenceInsights(
             archetypeTitle = archetypeTitle,
             archetypeNarrative = narrative,
@@ -172,15 +165,11 @@ internal object ReplayIntelligenceBridge {
             meanBpm = bpm,
             acousticTracks = acousticCount,
             preferredArtists = taste?.preferred.orEmpty(),
-            keyDiscovery = discoveryCandidate?.second,
-            keyDiscoveryRank = discoveryCandidate?.first,
+            keyDiscovery = mostRepeated?.second,
+            keyDiscoveryRank = mostRepeated?.first,
             preferredTrackId = preferredTrackId,
             topGenresWithShare = topGenresWithShare,
             trackBpms = trackBpms,
-            rhythmScore = rhythmScore,
-            explorationScore = explorationScore,
-            intensityScore = intensityScore,
-            explorationPercent = explorationPercent,
             peakHourLabel = peakText,
         )
     }

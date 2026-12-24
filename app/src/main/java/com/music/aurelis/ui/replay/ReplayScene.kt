@@ -998,7 +998,7 @@ internal class ReplayScene(
     internal val genreShares: List<Pair<String, Int>> by lazy {
         insights.topGenresWithShare.ifEmpty {
             val topGenres = genres.take(4).filter { it.ms > 0L }
-            val totalGenreMs = topGenres.sumOf { it.ms }
+            val totalGenreMs = genres.sumOf { it.ms.coerceAtLeast(0L) }
             if (totalGenreMs > 0L) {
                 topGenres.map { row ->
                     val pct = ((row.ms.toDouble() / totalGenreMs.toDouble()) * 100.0).roundToInt().coerceIn(1, 100)

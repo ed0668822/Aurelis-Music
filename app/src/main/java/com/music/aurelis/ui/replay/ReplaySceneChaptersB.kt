@@ -424,9 +424,9 @@ internal fun ReplayScene.drawChapterAiPersonality(
         val pulse = if (motion) beatWave + audioFrame.rmsEnv * 0.45f else 0f
         reusableArcTrackPaint.color = faded(withAlpha(ink, 0x28))
 
-        drawAudioTwinRing(c, cx, cy, 64f + pulse * 2.2f, insights.explorationScore, arcProgress, -90f + driftDeg * 0.28f, ink)
-        drawAudioTwinRing(c, cx, cy, 48f + pulse * 2.6f, insights.rhythmScore, arcProgress, -45f - driftDeg * 0.22f, withAlpha(ink, 0xB8))
-        drawAudioTwinRing(c, cx, cy, 32f + pulse * 3.0f, insights.intensityScore, arcProgress, 0f + driftDeg * 0.24f, accent)
+        drawAudioTwinRing(c, cx, cy, 64f + pulse * 2.2f, 0.82f, arcProgress, -90f + driftDeg * 0.28f, ink)
+        drawAudioTwinRing(c, cx, cy, 48f + pulse * 2.6f, 0.68f, arcProgress, -45f - driftDeg * 0.22f, withAlpha(ink, 0xB8))
+        drawAudioTwinRing(c, cx, cy, 32f + pulse * 3.0f, 0.55f, arcProgress, 0f + driftDeg * 0.24f, accent)
 
         val coreR = 13f + 3.5f * pulse
         reusableDotPaint.color = faded(ink)
@@ -438,10 +438,9 @@ internal fun ReplayScene.drawChapterAiPersonality(
     val shownTitle = if (titleP >= 1f) fullTitle else fullTitle.take((fullTitle.length * titleP).toInt().coerceAtLeast(1))
     val narrativeFull = insights.archetypeNarrative
     val narrP = if (motion) ((time - 960L).toFloat() / 3_400f).coerceIn(0f, 1f) else 1f
-    val isWriting = motion && narrP < 1f
 
     enterPop(c, time, 120) { layer ->
-        val kickerText = if (isWriting) tr(R.string.replay_ai_writing_kicker) else tr(R.string.replay_ai_archetype_kicker)
+        val kickerText = tr(R.string.replay_ai_archetype_kicker)
         val kp = type.label(9.5f, withAlpha(ink, 0xCC), 0.14f).apply { textAlign = Paint.Align.CENTER }
         layer.drawText(kickerText.uppercase(), 180f, 286f, kp)
         val tp = type.heading(26f, ink).apply { textAlign = Paint.Align.CENTER }
@@ -450,7 +449,7 @@ internal fun ReplayScene.drawChapterAiPersonality(
 
     val pills = buildPersonalityPills(
         meanBpm = insights.meanBpm,
-        explorationPercent = insights.explorationPercent,
+        explorationPercent = 0, // no measured value to show
         distinctSongs = summary.distinctSongs,
         peakHourLabel = insights.peakHourLabel,
         loyaltyLabel = if (summary.distinctArtists > 0) {
@@ -474,13 +473,7 @@ internal fun ReplayScene.drawChapterAiPersonality(
         glassRect(layer, 22f, 384f, 338f, 544f, ReplayDesign.RADIUS_CARD_SM, cardFill, cardBorder)
 
         val headerPaint = type.label(9f, withAlpha(ink, 0xDF), 0.08f)
-        layer.drawText(tr(R.string.replay_ai_live_header), 36f, 406f, headerPaint)
-        val statusBadge = if (isWriting) tr(R.string.replay_ai_generating_badge) else tr(R.string.replay_ai_done_badge)
-        val badgePaint = type.label(9f, if (isWriting) withAlpha(ink, 0x88) else ink, 0.06f).apply {
-            textAlign = Paint.Align.RIGHT
-        }
-        layer.drawText(statusBadge, 324f, 406f, badgePaint)
-
+        layer.drawText(tr(R.string.replay_ai_summary_header), 36f, 406f, headerPaint)
         reusableLinePaint.color = faded(withAlpha(ink, 0x28))
         reusableLinePaint.strokeWidth = 1f
         layer.drawLine(36f, 416f, 324f, 416f, reusableLinePaint)
@@ -564,7 +557,7 @@ internal fun ReplayScene.drawChapterDiscoveries(
     if (discovery != null) {
         enterPop(c, time, 180) { layer ->
             glassRect(layer, 22f, 220f, 338f, 414f, ReplayDesign.RADIUS_CARD_MD, cardFill, cardBorder)
-            val badge = tr(R.string.replay_key_discovery_badge).uppercase()
+            val badge = tr(R.string.replay_most_repeated_badge).uppercase()
             val bw = (type.label(9f, solidBg, 0.08f).measureText(badge) + 20f).coerceIn(88f, 200f)
             rect(layer, 38f, 238f, 38f + bw, 260f, 11f, ink)
             text(layer, badge, 48f, 252.5f, 9f, solidBg, true, bw - 20f)
@@ -584,7 +577,7 @@ internal fun ReplayScene.drawChapterDiscoveries(
             text(layer, discovery.song.title, 164f, 316f, 17f, ink, true, 160f)
             text(layer, discovery.song.artist, 164f, 340f, 12.5f, withAlpha(ink, 0xC8), false, 160f)
             val rankTag = insights.keyDiscoveryRank?.let { " · #$it" }.orEmpty()
-            text(layer, formatListening(context, discovery.ms) + rankTag, 164f, 370f, 12f, ink, true, 160f)
+            text(layer, context.replayCount(discovery.plays, R.plurals.replay_v2_plays_count) + rankTag, 164f, 370f, 12f, ink, true, 160f)
         }
     }
 
@@ -608,10 +601,14 @@ internal fun ReplayScene.drawChapterDiscoveries(
             text(layer, secondary.title, 38f, 492f, 17.5f, ink, true, 284f)
             text(layer, periodUpper, 38f, 514f, 10f, withAlpha(ink, 0xA8), true, 284f)
         } else {
-            text(layer, tr(R.string.replay_new_voices_label).uppercase(), 38f, 462f, 9.5f, withAlpha(ink, 0xBF), true, 284f)
+            val newArtists = summary.annual?.discoveredArtists ?: 0
+            text(layer, tr(if (newArtists > 0) R.string.replay_new_voices_label else R.string.replay_period_artists_label).uppercase(), 38f, 462f, 9.5f, withAlpha(ink, 0xBF), true, 284f)
             text(
                 layer,
-                context.replayCount(summary.distinctArtists, R.plurals.replay_artist_count),
+                context.replayCount(
+                    if (newArtists > 0) newArtists else summary.distinctArtists,
+                    R.plurals.replay_artist_count,
+                ),
                 38f,
                 498f,
                 21f,

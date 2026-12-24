@@ -234,7 +234,6 @@ internal fun Modifier.replaySolidCard(
 ): Modifier = this
     .clip(shape)
     .background(if (elevated) tokens.surfaceContainerHigh else tokens.surfaceContainer)
-    .border(1.dp, tokens.outlineVariant, shape)
 
 /**
  * Pure Porter-Duff src-over compositing of [foregroundArgb] onto an opaque [backgroundArgb].

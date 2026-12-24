@@ -2669,4 +2669,8 @@
         <item quantity="one">%1$s artist</item>
         <item quantity="other">%1$s artists</item>
     </plurals>
+    <string tools:ignore="MissingTranslation" name="replay_ai_summary_header">Summary · AUI 2.0</string>
+    <string tools:ignore="MissingTranslation" name="replay_most_repeated_badge">Most repeated</string>
+    <string tools:ignore="MissingTranslation" name="replay_period_artists_label">Artists in this period</string>
+    <string tools:ignore="MissingTranslation" name="replay_open_summary">See summary</string>
 </resources>

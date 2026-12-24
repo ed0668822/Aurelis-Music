@@ -2761,4 +2761,8 @@
         <item quantity="one">%1$s artista</item>
         <item quantity="other">%1$s artistas</item>
     </plurals>
+    <string name="replay_ai_summary_header">Resumen · AUI 2.0</string>
+    <string name="replay_most_repeated_badge">La más repetida</string>
+    <string name="replay_period_artists_label">Artistas del periodo</string>
+    <string name="replay_open_summary">Ver resumen</string>
 </resources>

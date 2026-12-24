@@ -3,6 +3,11 @@
 
 package com.music.aurelis.ui.replay
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.RepeatMode
 import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -138,15 +143,31 @@ internal fun ReplayUnifiedHeroCard(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = PAGE_GUTTER + 4.dp)
+            .padding(horizontal = PAGE_GUTTER)
             .clip(outerShape)
             .background(tokens.heroFallbackSurface)
             .border(1.dp, tokens.outlineVariant, outerShape),
     ) {
+        val mosaicZoom = if (motionEnabled) {
+            rememberInfiniteTransition(label = "heroMosaic").animateFloat(
+                initialValue = 1f,
+                targetValue = 1.12f,
+                animationSpec = infiniteRepeatable(tween(9_000, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                label = "heroMosaicZoom",
+            )
+        } else {
+            null
+        }
+
         // Concentric 2x2 cover mosaic (28 dp outer -> 16 dp inner tile radius)
         Column(
             modifier = Modifier
                 .matchParentSize()
+                .graphicsLayer {
+                    val zoom = mosaicZoom?.value ?: 1f
+                    scaleX = zoom
+                    scaleY = zoom
+                }
                 .padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -387,7 +408,7 @@ internal fun ReplayMilestonesRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = PAGE_GUTTER + 4.dp),
+            .padding(horizontal = PAGE_GUTTER),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
@@ -516,7 +537,7 @@ internal fun ReplayMusicalPulseCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = PAGE_GUTTER + 4.dp),
+            .padding(horizontal = PAGE_GUTTER),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
@@ -597,7 +618,7 @@ internal fun ReplayMusicalPulseCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = stringResource(R.string.replay2_summary),
+                    text = stringResource(R.string.replay_open_summary),
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontSize = 13.sp,
                         fontWeight = FontWeight.W700,
@@ -659,7 +680,7 @@ internal fun ReplayTopChartSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = PAGE_GUTTER + 4.dp),
+            .padding(horizontal = PAGE_GUTTER),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
@@ -922,12 +943,12 @@ internal fun ReplayLensesRow(
             ),
             color = tokens.onSurface,
             modifier = Modifier
-                .padding(horizontal = PAGE_GUTTER + 4.dp)
+                .padding(horizontal = PAGE_GUTTER)
                 .semantics { heading() },
         )
 
         LazyRow(
-            contentPadding = PaddingValues(horizontal = PAGE_GUTTER + 4.dp),
+            contentPadding = PaddingValues(horizontal = PAGE_GUTTER),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             items(lenses, key = { it.kind.name }) { lens ->
@@ -982,7 +1003,7 @@ internal fun ReplayHubSkeleton(tokens: ReplayColorTokens) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = PAGE_GUTTER + 4.dp),
+            .padding(horizontal = PAGE_GUTTER),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
         // Hero placeholder (28 dp radius)

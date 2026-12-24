@@ -61,7 +61,7 @@ internal fun HubGenresSection(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = PAGE_GUTTER + 4.dp),
+            .padding(horizontal = PAGE_GUTTER),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(
@@ -156,7 +156,7 @@ internal fun HubClockSection(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = PAGE_GUTTER + 4.dp),
+            .padding(horizontal = PAGE_GUTTER),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(
@@ -283,7 +283,7 @@ internal fun HubMonthsSection(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = PAGE_GUTTER + 4.dp),
+            .padding(horizontal = PAGE_GUTTER),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Text(

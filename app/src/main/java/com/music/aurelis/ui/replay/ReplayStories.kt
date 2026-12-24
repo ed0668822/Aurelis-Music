@@ -416,7 +416,7 @@ fun ReplayStories(
     // Counter-change tactile haptics: fires crisp ticks whenever animated chapter numbers
     // roll up (Minutes, Genres %, Discoveries count) and a SnapDetent when they lock in.
     val leadGenreShare = remember(summary) {
-        val totalGenreMs = summary.genres.take(5).sumOf { it.ms }.coerceAtLeast(1L)
+        val totalGenreMs = summary.genres.sumOf { it.ms }.coerceAtLeast(1L)
         val firstMs = summary.genres.firstOrNull()?.ms ?: 0L
         ((firstMs * 100.0) / totalGenreMs).roundToInt().coerceIn(0, 100)
     }
