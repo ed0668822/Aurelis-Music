@@ -463,10 +463,10 @@ fun CompactLibraryScreen(
         links,
     ) {
         buildList {
-            add(LibraryCategoryRowEntry(playlistsLabel, Icons.Rounded.QueueMusic, bentoPlaylistCount) { onOpenCategory(LibraryCategoryKind.PLAYLISTS) })
-            add(LibraryCategoryRowEntry(artistsLabel, Icons.Rounded.Mic, bentoArtistCount) { onOpenCategory(LibraryCategoryKind.ARTISTS) })
-            add(LibraryCategoryRowEntry(albumsLabel, Icons.Rounded.Album, bentoAlbumCount) { onOpenCategory(LibraryCategoryKind.ALBUMS) })
-            add(LibraryCategoryRowEntry(songsLabel, Icons.Rounded.MusicNote, allLibrarySongs.size) { onOpenCategory(LibraryCategoryKind.SONGS) })
+            add(LibraryCategoryRowEntry(playlistsLabel, Icons.Rounded.QueueMusic, bentoPlaylistCount, onClick = { onOpenCategory(LibraryCategoryKind.PLAYLISTS) }))
+            add(LibraryCategoryRowEntry(artistsLabel, Icons.Rounded.Mic, bentoArtistCount, onClick = { onOpenCategory(LibraryCategoryKind.ARTISTS) }))
+            add(LibraryCategoryRowEntry(albumsLabel, Icons.Rounded.Album, bentoAlbumCount, onClick = { onOpenCategory(LibraryCategoryKind.ALBUMS) }))
+            add(LibraryCategoryRowEntry(songsLabel, Icons.Rounded.MusicNote, allLibrarySongs.size, onClick = { onOpenCategory(LibraryCategoryKind.SONGS) }))
             add(
                 LibraryCategoryRowEntry(
                     downloadsLabel,
@@ -477,7 +477,7 @@ fun CompactLibraryScreen(
                 ),
             )
             links.forEach { link ->
-                add(LibraryCategoryRowEntry(link.item.title, link.icon, 0) { onShelfItemClick(link.item) })
+                add(LibraryCategoryRowEntry(link.item.title, link.icon, 0, onClick = { onShelfItemClick(link.item) }))
             }
         }
     }
