@@ -106,7 +106,10 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import coil3.compose.AsyncImage
 import com.music.aurelis.R
@@ -131,6 +134,7 @@ private data class ReplayAudioState(
     val isAudible: Boolean = false,
     val ready: Boolean = true,
     val audioPositionMs: Long = -1L,
+    val audioFrame: ReplayAudioFrame = ReplayAudioFrame.NEUTRAL,
 )
 
 private data class ReplaySoundtrackState(
@@ -172,6 +176,7 @@ fun ReplayStories(
     }
     val effectivePaused = paused || !isForeground
     val haptics = rememberHaptics()
+    val replayHaptics = remember(context) { ReplayHapticsEngine(context) }
     val pages = remember(summary) { summary.replayPages() }
     val insights = remember(summary, context) { ReplayIntelligenceBridge.buildInsights(context, summary) }
     var scene by remember(summary, context, holder, insights) {
@@ -272,17 +277,29 @@ fun ReplayStories(
     // during draw / snapshotFlow, so it never recomposes the whole Replay (that
     // recomposition storm was one of the sources of visible stutter).
     val audioPosition = remember { mutableStateOf(-1L) }
+    val audioFrameState = remember { mutableStateOf(ReplayAudioFrame.NEUTRAL) }
     var initialAudioGateCleared by remember(summary) { mutableStateOf(false) }
+    val activeGenrePreviewTrack = remember(activeGenreCapsuleIndex, pages, showingIndex, soundtrack) {
+        if (activeGenreCapsuleIndex >= 0 && pages.getOrNull(showingIndex) == ReplayStoryPage.GENRES) {
+            val pool = soundtrack.values.distinctBy { it.uri }
+            if (pool.isNotEmpty()) pool[activeGenreCapsuleIndex % pool.size] else null
+        } else {
+            null
+        }
+    }
+    val effectiveTrack = activeGenrePreviewTrack ?: soundtrack[pages[showingIndex]]
     ReplayStoryAudio(
-        track = soundtrack[pages[showingIndex]],
+        track = effectiveTrack,
         nextTrack = pages.getOrNull(showingIndex + 1)?.let { soundtrack[it] },
         hasSoundtrack = soundtrack.isNotEmpty(),
         enabled = soundEnabled,
         paused = held || effectivePaused,
         lastPage = showingIndex == pages.lastIndex,
         progress = progress,
+        bpmProvider = { scene.bpmFor(effectiveTrack) },
         onState = { next ->
             audioPosition.value = next.audioPositionMs
+            audioFrameState.value = next.audioFrame
             val prev = audioState
             if (prev.track != next.track ||
                 prev.isAudible != next.isAudible ||
@@ -330,9 +347,9 @@ fun ReplayStories(
                     ReplayStoryPage.SUMMARY,
                 )
             ) {
-                haptics.play(Haptic.ChapterDrop)
+                replayHaptics.play(if (page == ReplayStoryPage.SUMMARY) ReplayHapticCue.SUMMARY_REVEAL else ReplayHapticCue.CHAPTER_ENTER, reducedMotion = !motionEnabled)
             } else {
-                haptics.play(Haptic.SnapDetent)
+                replayHaptics.play(ReplayHapticCue.CHAPTER_ENTER, reducedMotion = !motionEnabled)
             }
         }
         lastHapticPage = current
@@ -420,11 +437,11 @@ fun ReplayStories(
                 if (settled) {
                     if (counterSettledPage != current) {
                         counterSettledPage = current
-                        haptics.play(Haptic.SnapDetent)
+                        replayHaptics.play(ReplayHapticCue.COUNTER_SETTLE, reducedMotion = !motionEnabled)
                     }
                 } else if (lastCounterKey != null && lastCounterKey != key && now - lastCounterTickMs >= COUNTER_HAPTIC_MIN_MS) {
                     lastCounterTickMs = now
-                    haptics.play(Haptic.Tick)
+                    replayHaptics.play(ReplayHapticCue.COUNTER_TICK, reducedMotion = !motionEnabled)
                 }
                 lastCounterKey = key
             }
@@ -450,7 +467,7 @@ fun ReplayStories(
             val barIndex = (pos / barPeriodMs).toLong()
             val key = audioState.track?.song?.videoId to barIndex
             if (lastDownbeatKey != null && lastDownbeatKey != key) {
-                haptics.play(Haptic.BeatPulse)
+                replayHaptics.play(ReplayHapticCue.BEAT_DOWNBEAT, reducedMotion = !motionEnabled)
             }
             lastDownbeatKey = key
         }
@@ -490,7 +507,7 @@ fun ReplayStories(
         if (effectivePaused) return@LaunchedEffect
         val intent = bgExport.shareIntent ?: return@LaunchedEffect
         ReplayBackgroundExporter.consumeShareIntent()
-        haptics.play(Haptic.ExportComplete)
+        replayHaptics.play(ReplayHapticCue.EXPORT_DONE, reducedMotion = !motionEnabled)
         context.startActivity(
             Intent.createChooser(intent, uiResources.getString(R.string.share_your_replay)),
         )
@@ -591,7 +608,7 @@ fun ReplayStories(
                 onHold = { isHolding ->
                     if (initialAudioGateCleared) {
                         if (isHolding != held) {
-                            haptics.play(if (isHolding) Haptic.HoldPause else Haptic.Tick)
+                            replayHaptics.play(if (isHolding) ReplayHapticCue.HOLD_PAUSE else ReplayHapticCue.TAP_STEP, reducedMotion = !motionEnabled)
                         }
                         held = isHolding
                     }
@@ -604,6 +621,7 @@ fun ReplayStories(
                 soundtrack = soundtrack,
                 audioPlayingProvider = { audioState.isAudible },
                 audioPositionMsProvider = { audioPosition.value },
+                audioFrameProvider = { audioFrameState.value },
                 summaryTheme = selectedSummaryTheme,
                 scene = scene,
                 isPaused = held || effectivePaused,
@@ -614,7 +632,7 @@ fun ReplayStories(
                     selectedMomentBarIndex = if (selectedMomentBarIndex == barIdx) -1 else barIdx
                 },
                 onSelectGenreCapsule = { capsuleIdx ->
-                    haptics.play(Haptic.Tick)
+                    replayHaptics.play(ReplayHapticCue.GENRE_PREVIEW, reducedMotion = !motionEnabled)
                     activeGenreCapsuleIndex = if (activeGenreCapsuleIndex == capsuleIdx) -1 else capsuleIdx
                 },
                 onVerticalDragDelta = { delta ->
@@ -1302,7 +1320,10 @@ private fun rememberReplaySoundtrack(
  * card's equal-power fade-in instead of the music cutting from one song to the other.
  */
 private class ReplayDecks(context: Context) {
-    private class Deck(val player: ExoPlayer) {
+    private class Deck(
+        val player: ExoPlayer,
+        val envelope: ReplayAudioEnvelopeProcessor,
+    ) {
         var gain = 0f
         var track: ReplayTrack? = null
         var uri: String? = null
@@ -1317,9 +1338,24 @@ private class ReplayDecks(context: Context) {
     private val deckB = newDeck(context)
     private var front = deckA
     private var released = false
+    private var pauseDuckFraction = 0f
+    private var lastTickElapsedMs = SystemClock.elapsedRealtime()
 
     private fun newDeck(context: Context): Deck {
-        val player = ExoPlayer.Builder(context.applicationContext)
+        val appContext = context.applicationContext
+        val envelope = ReplayAudioEnvelopeProcessor()
+        val renderersFactory = object : DefaultRenderersFactory(appContext) {
+            override fun buildAudioSink(
+                context: Context,
+                enableFloatOutput: Boolean,
+                enableAudioTrackPlaybackParams: Boolean,
+            ): AudioSink = DefaultAudioSink.Builder(context)
+                .setEnableFloatOutput(enableFloatOutput)
+                .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                .setAudioProcessors(arrayOf(envelope))
+                .build()
+        }
+        val player = ExoPlayer.Builder(appContext, renderersFactory)
             .setMediaSourceFactory(sourceFactory)
             .build()
         player.setAudioAttributes(
@@ -1330,7 +1366,7 @@ private class ReplayDecks(context: Context) {
         player.setHandleAudioBecomingNoisy(true)
         player.repeatMode = Player.REPEAT_MODE_ONE
         player.volume = 0f
-        val deck = Deck(player)
+        val deck = Deck(player, envelope)
         player.addListener(object : Player.Listener {
             override fun onPlaybackStateChanged(playbackState: Int) {
                 if (playbackState == Player.STATE_READY && deck.startPending) {
@@ -1357,6 +1393,7 @@ private class ReplayDecks(context: Context) {
         deck.player.volume = 0f
         deck.player.stop()
         deck.player.clearMediaItems()
+        deck.envelope.flush()
         deck.gain = 0f
         deck.track = track
         deck.uri = uri
@@ -1390,10 +1427,25 @@ private class ReplayDecks(context: Context) {
         front = incoming
     }
 
-    fun tick(allowed: Boolean, ending: Float): ReplayAudioState {
+    fun tick(focused: Boolean, paused: Boolean, ending: Float, bpm: Double): ReplayAudioState {
         if (released) return ReplayAudioState()
-        step(deckA, deckA === front, allowed, ending)
-        step(deckB, deckB === front, allowed, ending)
+        val now = SystemClock.elapsedRealtime()
+        val dtMs = (now - lastTickElapsedMs).coerceIn(1L, 80L).toFloat()
+        lastTickElapsedMs = now
+
+        val crossfadeStep = dtMs / ReplayAudioEnvelopeMath.CROSSFADE_DURATION_MS
+        val duckStep = dtMs / ReplayAudioEnvelopeMath.PAUSE_DUCK_DURATION_MS
+        pauseDuckFraction = when {
+            !focused -> 1f
+            paused -> (pauseDuckFraction + duckStep).coerceAtMost(1f)
+            else -> (pauseDuckFraction - duckStep).coerceAtLeast(0f)
+        }
+        val duckGain = ReplayAudioEnvelopeMath.pauseDuckMultiplier(pauseDuckFraction)
+        val allowPlay = focused && (!paused || pauseDuckFraction < 1f)
+
+        step(deckA, deckA === front, focused, allowPlay, crossfadeStep, duckGain, ending)
+        step(deckB, deckB === front, focused, allowPlay, crossfadeStep, duckGain, ending)
+
         val frontAudible = front.uri != null && front.player.isPlaying && front.player.volume > 0.02f
         val otherDeck = other()
         val otherAudible = !otherDeck.preloaded && otherDeck.uri != null && otherDeck.player.isPlaying && otherDeck.player.volume > 0.02f
@@ -1407,44 +1459,56 @@ private class ReplayDecks(context: Context) {
         val fraction = (elapsedInPreview.toFloat() / REPLAY_PREVIEW_WINDOW_MS.toFloat()).coerceIn(0f, 1f)
         val audible = frontAudible || otherAudible
         val frontReady = front.uri == null || (!front.startPending && front.player.playbackState == Player.STATE_READY)
+        val frame = activeDeck.envelope.snapshotFrame(
+            playing = audible && !paused,
+            audioPositionMs = pos,
+            bpm = bpm,
+        )
         return ReplayAudioState(
             track = activeDeck.track,
             progressFraction = fraction,
             isAudible = audible,
             ready = frontReady,
             audioPositionMs = if (audible) pos else -1L,
+            audioFrame = frame,
         )
     }
 
-    private fun equalPower(linear: Float): Float =
-        sin(linear.coerceIn(0f, 1f).toDouble() * (PI / 2.0)).toFloat()
-
-    private fun step(deck: Deck, isFront: Boolean, allowed: Boolean, ending: Float) {
+    private fun step(
+        deck: Deck,
+        isFront: Boolean,
+        focused: Boolean,
+        allowPlay: Boolean,
+        crossfadeStep: Float,
+        duckGain: Float,
+        ending: Float,
+    ) {
         val player = deck.player
         if (isFront) {
-            val play = deck.uri != null && allowed && !deck.startPending
+            val play = deck.uri != null && allowPlay && !deck.startPending
             if (player.playWhenReady != play) player.playWhenReady = play
             deck.gain = when {
-                !allowed -> 0f
-                player.isPlaying -> (deck.gain + FADE_IN_STEP).coerceAtMost(1f)
+                !focused -> 0f
+                player.isPlaying -> (deck.gain + crossfadeStep).coerceAtMost(1f)
                 else -> deck.gain
             }
-            player.volume = MAX_VOLUME * equalPower(deck.gain) * ending
+            player.volume = MAX_VOLUME * ReplayAudioEnvelopeMath.equalPowerIn(deck.gain) * duckGain * ending
         } else {
             if (deck.preloaded) return
-            if (!allowed) {
+            if (!focused) {
                 deck.gain = 0f
                 player.playWhenReady = false
             } else if (front.uri == null || front.player.isPlaying || front.player.playerError != null) {
-                deck.gain = (deck.gain - FADE_OUT_STEP).coerceAtLeast(0f)
-            } else if (deck.gain > 0f) {
+                deck.gain = (deck.gain - crossfadeStep).coerceAtLeast(0f)
+            } else if (deck.gain > 0f && allowPlay) {
                 player.playWhenReady = true
             }
-            player.volume = MAX_VOLUME * equalPower(deck.gain)
+            player.volume = MAX_VOLUME * ReplayAudioEnvelopeMath.equalPowerIn(deck.gain) * duckGain
             if (deck.gain == 0f && deck.uri != null) {
                 player.playWhenReady = false
                 player.stop()
                 player.clearMediaItems()
+                deck.envelope.flush()
                 deck.track = null
                 deck.uri = null
                 deck.startPending = false
@@ -1455,14 +1519,16 @@ private class ReplayDecks(context: Context) {
     fun release() {
         if (released) return
         released = true
+        deckA.player.volume = 0f
+        deckB.player.volume = 0f
+        deckA.envelope.reset()
+        deckB.envelope.reset()
         deckA.player.release()
         deckB.player.release()
     }
 }
 
 private const val MAX_VOLUME = 0.88f
-private const val FADE_IN_STEP = 0.055f
-private const val FADE_OUT_STEP = 0.045f
 private const val COUNTER_HAPTIC_MIN_MS = 55L
 private const val AI_TYPE_HAPTIC_MIN_MS = 140L
 private const val INITIAL_AUDIO_GATE_TIMEOUT_MS = 4_500L
@@ -1477,6 +1543,7 @@ private fun ReplayStoryAudio(
     paused: Boolean,
     lastPage: Boolean,
     progress: Animatable<Float, *>,
+    bpmProvider: () -> Double,
     onState: (ReplayAudioState) -> Unit,
 ) {
     val context = LocalContext.current
@@ -1540,7 +1607,12 @@ private fun ReplayStoryAudio(
         try {
             while (isActive) {
                 val ending = if (lastPage) ((1f - progress.value) / 0.045f).coerceIn(0f, 1f) else 1f
-                val state = mixer.tick(allowed, ending)
+                val state = mixer.tick(
+                    focused = focused,
+                    paused = paused,
+                    ending = ending,
+                    bpm = bpmProvider(),
+                )
                 if (allowed) mixer.preload(nextTrack)
                 onState(state)
                 delay(24)
@@ -1565,6 +1637,7 @@ private fun Stage(
     soundtrack: Map<ReplayStoryPage, ReplayTrack>,
     audioPlayingProvider: () -> Boolean,
     audioPositionMsProvider: () -> Long,
+    audioFrameProvider: () -> ReplayAudioFrame,
     summaryTheme: ReplaySummaryTheme,
     scene: ReplayScene,
     isPaused: Boolean = false,
@@ -1705,6 +1778,7 @@ private fun Stage(
                         summaryTheme = summaryTheme,
                         transition = auraTransition,
                         visible = index == current,
+                        audioFrame = if (index == current) audioFrameProvider() else ReplayAudioFrame.NEUTRAL,
                         selectedMomentBarIndex = if (index == current) selectedMomentBarIndex else -1,
                         activeGenreCapsuleIndex = if (index == current) activeGenreCapsuleIndex else -1,
                     )
