@@ -6,9 +6,13 @@ HSPLcom/music/aurelis/StartupCoordinator;->**(**)**
 HSPLcom/music/aurelis/data/settings/AppSettings;->**(**)**
 HSPLcom/music/aurelis/auth/AuthStore;->**(**)**
 
-# Core UI navigation, motion, and Home/Library first-frame classes
+# Core UI navigation, iOS motion engine, shared transitions, and first-frame classes
 HSPLcom/music/aurelis/ui/navigation/**;->**(**)**
+HSPLcom/music/aurelis/ui/components/AurelisMotion**;->**(**)**
+HSPLcom/music/aurelis/ui/components/AurelisSharedMotion**;->**(**)**
 HSPLcom/music/aurelis/ui/components/CompactMotion**;->**(**)**
+HSPLcom/music/aurelis/ui/components/PressScaleNode;->**(**)**
+HSPLcom/music/aurelis/ui/components/PressScaleElement;->**(**)**
 HSPLcom/music/aurelis/ui/theme/**;->**(**)**
 HSPLcom/music/aurelis/ui/performance/**;->**(**)**
 

@@ -527,13 +527,17 @@ class MainActivity : AppCompatActivity() {
             val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
             val amoledPalette by AppSettings.amoledPalette.collectAsStateWithLifecycle()
             val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
-            val highPerformance by AppSettings.highPerformanceMode.collectAsStateWithLifecycle()
             val liquidGlassEnabled by AppSettings.liquidGlass.collectAsStateWithLifecycle()
             val iosOverscrollFactory = rememberIosOverscrollFactory()
-            val performanceRefreshRate by AppSettings.performanceRefreshRate.collectAsStateWithLifecycle()
-            val composeView = LocalView.current
-            LaunchedEffect(highPerformance, performanceRefreshRate, composeView) {
-                applyPerformanceMode(highPerformance, performanceRefreshRate, composeView)
+            // Isolate refresh-rate/performance settings in their own recomposition scope
+            // so changing them never invalidates AurelisTheme or AurelisApp at root.
+            Isolated {
+                val highPerformance by AppSettings.highPerformanceMode.collectAsStateWithLifecycle()
+                val performanceRefreshRate by AppSettings.performanceRefreshRate.collectAsStateWithLifecycle()
+                val composeView = LocalView.current
+                LaunchedEffect(highPerformance, performanceRefreshRate, composeView) {
+                    applyPerformanceMode(highPerformance, performanceRefreshRate, composeView)
+                }
             }
             LaunchedEffect(Unit) {
                 // Wait for the first Compose frame to commit before releasing Tier 3
