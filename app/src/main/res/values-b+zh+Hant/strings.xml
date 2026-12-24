@@ -2573,4 +2573,8 @@
     <plurals name="replay_v2_artists_count">
         <item quantity="other">%1$s 位藝人</item>
     </plurals>
+    <string name="replay_ai_summary_header">摘要 · AUI 2.0</string>
+    <string name="replay_most_repeated_badge">播放最多</string>
+    <string name="replay_period_artists_label">本期歌手</string>
+    <string name="replay_open_summary">查看摘要</string>
 </resources>

@@ -2599,4 +2599,8 @@
     <plurals name="replay_v2_artists_count">
         <item quantity="other">%1$sアーティスト</item>
     </plurals>
+    <string name="replay_ai_summary_header">まとめ · AUI 2.0</string>
+    <string name="replay_most_repeated_badge">いちばん再生した曲</string>
+    <string name="replay_period_artists_label">この期間のアーティスト</string>
+    <string name="replay_open_summary">まとめを見る</string>
 </resources>

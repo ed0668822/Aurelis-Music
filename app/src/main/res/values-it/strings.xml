@@ -2567,4 +2567,8 @@
         <item quantity="one">%1$s artista</item>
         <item quantity="other">%1$s artisti</item>
     </plurals>
+    <string name="replay_ai_summary_header">Riepilogo · AUI 2.0</string>
+    <string name="replay_most_repeated_badge">La più ascoltata</string>
+    <string name="replay_period_artists_label">Artisti del periodo</string>
+    <string name="replay_open_summary">Vedi riepilogo</string>
 </resources>

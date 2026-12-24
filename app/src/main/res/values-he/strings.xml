@@ -2662,4 +2662,8 @@
         <item quantity="two">%1$s אמנים</item>
         <item quantity="other">%1$s אמנים</item>
     </plurals>
+    <string name="replay_ai_summary_header">סיכום · AUI 2.0</string>
+    <string name="replay_most_repeated_badge">הכי מושמע</string>
+    <string name="replay_period_artists_label">האמנים בתקופה</string>
+    <string name="replay_open_summary">הצגת הסיכום</string>
 </resources>

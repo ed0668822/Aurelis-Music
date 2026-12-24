@@ -2598,4 +2598,8 @@
     <plurals name="replay_v2_artists_count">
         <item quantity="other">%1$s artis</item>
     </plurals>
+    <string name="replay_ai_summary_header">Ringkasan · AUI 2.0</string>
+    <string name="replay_most_repeated_badge">Paling sering diputar</string>
+    <string name="replay_period_artists_label">Artis pada periode ini</string>
+    <string name="replay_open_summary">Lihat ringkasan</string>
 </resources>

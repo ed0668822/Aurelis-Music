@@ -2475,4 +2475,8 @@
     <plurals name="replay_v2_artists_count">
         <item quantity="other">%1$s아티스트</item>
     </plurals>
+    <string name="replay_ai_summary_header">요약 · AUI 2.0</string>
+    <string name="replay_most_repeated_badge">가장 많이 재생</string>
+    <string name="replay_period_artists_label">이 기간의 아티스트</string>
+    <string name="replay_open_summary">요약 보기</string>
 </resources>

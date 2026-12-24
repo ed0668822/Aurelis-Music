@@ -2628,4 +2628,8 @@
         <item quantity="one">%1$s Künstler</item>
         <item quantity="other">%1$s Künstler</item>
     </plurals>
+    <string name="replay_ai_summary_header">Zusammenfassung · AUI 2.0</string>
+    <string name="replay_most_repeated_badge">Am häufigsten gehört</string>
+    <string name="replay_period_artists_label">Künstler im Zeitraum</string>
+    <string name="replay_open_summary">Zusammenfassung ansehen</string>
 </resources>

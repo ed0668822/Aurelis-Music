@@ -2585,4 +2585,8 @@
         <item quantity="one">%1$s sanatçı</item>
         <item quantity="other">%1$s sanatçı</item>
     </plurals>
+    <string name="replay_ai_summary_header">Özet · AUI 2.0</string>
+    <string name="replay_most_repeated_badge">En çok çalınan</string>
+    <string name="replay_period_artists_label">Dönemin sanatçıları</string>
+    <string name="replay_open_summary">Özeti gör</string>
 </resources>

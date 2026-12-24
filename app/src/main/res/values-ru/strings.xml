@@ -2674,4 +2674,8 @@
         <item quantity="many">%1$s исполнителей</item>
         <item quantity="other">%1$s исполнителей</item>
     </plurals>
+    <string name="replay_ai_summary_header">Сводка · AUI 2.0</string>
+    <string name="replay_most_repeated_badge">Чаще всего</string>
+    <string name="replay_period_artists_label">Исполнители за период</string>
+    <string name="replay_open_summary">Открыть сводку</string>
 </resources>

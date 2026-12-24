@@ -2604,4 +2604,8 @@
     <plurals name="replay_v2_artists_count">
         <item quantity="other">%1$s ศิลปิน</item>
     </plurals>
+    <string name="replay_ai_summary_header">สรุป · AUI 2.0</string>
+    <string name="replay_most_repeated_badge">เล่นบ่อยที่สุด</string>
+    <string name="replay_period_artists_label">ศิลปินในช่วงนี้</string>
+    <string name="replay_open_summary">ดูสรุป</string>
 </resources>

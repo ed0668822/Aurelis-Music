@@ -2538,4 +2538,8 @@
     <plurals name="replay_v2_artists_count">
         <item quantity="other">%1$s nghệ sĩ</item>
     </plurals>
+    <string name="replay_ai_summary_header">Tóm tắt · AUI 2.0</string>
+    <string name="replay_most_repeated_badge">Nghe nhiều nhất</string>
+    <string name="replay_period_artists_label">Nghệ sĩ trong kỳ</string>
+    <string name="replay_open_summary">Xem tóm tắt</string>
 </resources>

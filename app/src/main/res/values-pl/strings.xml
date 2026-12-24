@@ -2694,4 +2694,8 @@
         <item quantity="many">%1$s artystów</item>
         <item quantity="other">%1$s artystów</item>
     </plurals>
+    <string name="replay_ai_summary_header">Podsumowanie · AUI 2.0</string>
+    <string name="replay_most_repeated_badge">Najczęściej słuchane</string>
+    <string name="replay_period_artists_label">Wykonawcy w tym okresie</string>
+    <string name="replay_open_summary">Zobacz podsumowanie</string>
 </resources>
