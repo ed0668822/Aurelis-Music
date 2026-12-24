@@ -20,6 +20,11 @@ import android.view.KeyEvent
 import android.view.View
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.BackEventCompat
+import androidx.activity.compose.PredictiveBackHandler
+import androidx.compose.animation.core.Animatable
+import com.music.aurelis.ui.components.AurelisMotion
+import kotlinx.coroutines.CancellationException
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -3293,7 +3298,29 @@ private fun AurelisApp(
         // drawn over a page, then the alerts drawn over everything. Each sheet
         // and dialog further down registers its own handler as it opens, and
         // so outranks all of these while it is up.
-        BackHandler(enabled = canGoBack, onBack = goBack)
+        val predictiveBackProgress = remember { Animatable(0f) }
+        var predictiveBackSwipeEdge by remember { mutableIntStateOf(BackEventCompat.EDGE_LEFT) }
+        PredictiveBackHandler(enabled = canGoBack) { progressFlow ->
+            try {
+                progressFlow.collect { backEvent ->
+                    if (!reducePlayerMotion) {
+                        predictiveBackSwipeEdge = backEvent.swipeEdge
+                        predictiveBackProgress.snapTo(backEvent.progress)
+                    }
+                }
+                predictiveBackProgress.snapTo(0f)
+                goBack()
+            } catch (_: CancellationException) {
+                if (reducePlayerMotion) {
+                    predictiveBackProgress.snapTo(0f)
+                } else {
+                    predictiveBackProgress.animateTo(
+                        targetValue = 0f,
+                        animationSpec = AurelisMotion.NavigationCancelSpring,
+                    )
+                }
+            }
+        }
         // Replay's stories and its share sheet are drawn over everything, and
         // unwind in the order they were opened. Only while there is a summary
         // to draw them from — otherwise back would spend a step closing
@@ -3397,40 +3424,49 @@ private fun AurelisApp(
                             (target.isShowAll() && initial == libraryTab)
                         val from = (initial as? AppDestination.Route)?.entry?.route
                         val to = (target as? AppDestination.Route)?.entry?.route
-                        val ease = CubicBezierEasing(0.22f, 0.85f, 0.25f, 1f)
                         val returning = target is AppDestination.Tab ||
                             (initial is AppDestination.Route && navigator.entries.none { it.id == initial.entry.id })
                         when {
                             reducePlayerMotion || libraryShowAllSwap ->
                                 EnterTransition.None togetherWith ExitTransition.None
-                            initial is AppDestination.Tab && target is AppDestination.Tab -> {
-                                // Smooth iOS-style crossfade over the persistent root canvas so tab
-                                // switches feel seamless with zero opaque background slide clash.
-                                fadeIn(tween(220, easing = ease)) togetherWith
-                                    fadeOut(tween(180, easing = ease))
-                            }
+                            initial is AppDestination.Tab && target is AppDestination.Tab ->
+                                AurelisMotion.iosTabCrossfadeTransition(reducedMotion = false)
                             from == null && to == AppRoute.Settings ->
-                                (slideInVertically(tween(500, easing = ease)) { it } +
-                                    fadeIn(tween(400, easing = ease))) togetherWith
-                                    (scaleOut(tween(500, easing = ease), targetScale = 0.92f) +
-                                        fadeOut(tween(500, easing = ease)))
+                                AurelisMotion.iosModalEnterTransition(reducedMotion = false)
                             from == AppRoute.Settings && to == null ->
-                                ((scaleIn(tween(460, easing = ease), initialScale = 0.92f) +
-                                    fadeIn(tween(460, easing = ease))) togetherWith
-                                    slideOutVertically(tween(460, easing = ease)) { it })
-                                    .apply { targetContentZIndex = -1f }
-                            else -> {
-                                val direction = if (returning) -tabDirection else tabDirection
-                                (slideInHorizontally(tween(450, easing = ease)) { direction * it / 2 } +
-                                    fadeIn(tween(360, easing = ease)) +
-                                    scaleIn(tween(450, easing = ease), initialScale = 0.96f)) togetherWith
-                                    (slideOutHorizontally(tween(420, easing = ease)) { -direction * it / 4 } +
-                                        fadeOut(tween(420, easing = ease)) +
-                                        scaleOut(tween(420, easing = ease), targetScale = 0.96f))
-                            }
+                                AurelisMotion.iosModalExitTransition(reducedMotion = false)
+                            returning ->
+                                AurelisMotion.iosPopTransition(
+                                    direction = tabDirection,
+                                    reducedMotion = false,
+                                )
+                            else ->
+                                AurelisMotion.iosPushTransition(
+                                    direction = tabDirection,
+                                    reducedMotion = false,
+                                )
                         }
                     },
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            val progress = predictiveBackProgress.value
+                            if (progress > 0.001f && !reducePlayerMotion) {
+                                val fromRightEdge = predictiveBackSwipeEdge == BackEventCompat.EDGE_RIGHT
+                                val scale = AurelisMotion.predictiveBackScale(progress)
+                                translationX = AurelisMotion.predictiveBackOffsetX(
+                                    progress = progress,
+                                    widthPx = size.width,
+                                    fromRightEdge = fromRightEdge,
+                                )
+                                scaleX = scale
+                                scaleY = scale
+                                clip = true
+                                shape = RoundedCornerShape(
+                                    AurelisMotion.predictiveBackCornerDp(progress).dp,
+                                )
+                            }
+                        },
                         // Pages inherit the persistent root canvas and ambient glow without
                         // painting a competing per-tab opaque background.
                     label = "content",
