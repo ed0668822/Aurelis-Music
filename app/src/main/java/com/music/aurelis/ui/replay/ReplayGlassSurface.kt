@@ -64,8 +64,10 @@ internal fun resolveReplayGlassTier(
     glassPerformanceMode: Boolean,
     thermalThrottled: Boolean,
     deterministicExport: Boolean = false,
+    powerSaveMode: Boolean = false,
 ): ReplayGlassTier = when {
     deterministicExport ||
+        powerSaveMode ||
         reduceDynamicBlur ||
         !liquidGlassEnabled ||
         !crossWindowBlurEnabled ||
@@ -96,6 +98,11 @@ private fun isThermallyThrottled(context: Context): Boolean =
         false
     }
 
+private fun isPowerSaveModeEnabled(context: Context): Boolean =
+    runCatching {
+        context.getSystemService(PowerManager::class.java)?.isPowerSaveMode == true
+    }.getOrDefault(false)
+
 @Composable
 internal fun rememberReplayGlassTier(forceOpaque: Boolean = false): ReplayGlassTier {
     val context = LocalContext.current
@@ -110,6 +117,7 @@ internal fun rememberReplayGlassTier(forceOpaque: Boolean = false): ReplayGlassT
         glassPerformanceMode = glassPerformance,
         thermalThrottled = isThermallyThrottled(context),
         deterministicExport = forceOpaque,
+        powerSaveMode = isPowerSaveModeEnabled(context),
     )
 }
 

@@ -459,3 +459,104 @@ enum class ReplaySummaryPalettePreset(
         isLightSurface = false,
     ),
 }
+
+/**
+ * Accessible chapter narrative shared identically between the Story Canvas semantics
+ * and the native scrollable Reading Mode sheet.
+ */
+@Immutable
+data class ReplayChapterNarrative(
+    val chapterId: ReplayChapterId,
+    val chapterIndex: Int,
+    val totalChapters: Int,
+    val title: String,
+    val headline: String,
+    val details: List<String> = emptyList(),
+) {
+    fun toSpokenDescription(): String = buildString {
+        append("Capítulo ")
+        append(chapterIndex.coerceAtLeast(1))
+        append(" de ")
+        append(totalChapters.coerceAtLeast(1))
+        if (title.isNotBlank()) {
+            append(": ")
+            append(title.trim())
+        }
+        if (headline.isNotBlank()) {
+            append(". ")
+            append(headline.trim())
+        }
+        details.filter { it.isNotBlank() }.forEach { line ->
+            append(". ")
+            append(line.trim())
+        }
+    }
+}
+
+fun buildChapterNarrative(
+    chapterId: ReplayChapterId,
+    chapterIndex: Int,
+    totalChapters: Int,
+    title: String,
+    headline: String,
+    details: List<String> = emptyList(),
+): ReplayChapterNarrative = ReplayChapterNarrative(
+    chapterId = chapterId,
+    chapterIndex = chapterIndex.coerceAtLeast(1),
+    totalChapters = totalChapters.coerceAtLeast(1),
+    title = title.trim(),
+    headline = headline.trim(),
+    details = details.map { it.trim() }.filter { it.isNotEmpty() },
+)
+
+/**
+ * Pure reduced-motion policy resolving user preference and system animation scales.
+ */
+@Immutable
+data class ReplayMotionPolicy(
+    val reducedMotion: Boolean,
+    val autoAdvanceEnabled: Boolean,
+    val enableParallaxAndRotation: Boolean,
+    val transitionDurationMs: Int,
+    val showExplicitNavButtons: Boolean,
+)
+
+fun resolveReplayMotionPolicy(
+    reduceMotionPreference: Boolean,
+    animatorDurationScale: Float = 1f,
+    transitionAnimationScale: Float = 1f,
+): ReplayMotionPolicy {
+    val reduced = reduceMotionPreference ||
+        animatorDurationScale <= 0f ||
+        transitionAnimationScale <= 0f
+    return ReplayMotionPolicy(
+        reducedMotion = reduced,
+        autoAdvanceEnabled = !reduced,
+        enableParallaxAndRotation = !reduced,
+        transitionDurationMs = if (reduced) 180 else 360,
+        showExplicitNavButtons = reduced,
+    )
+}
+
+/**
+ * Pure thermal and battery-saver degradation policy for glass and secondary animations.
+ */
+@Immutable
+data class ReplayThermalPolicy(
+    val degradeGlass: Boolean,
+    val disableSecondaryAnimation: Boolean,
+    val isThrottled: Boolean,
+)
+
+fun resolveReplayThermalPolicy(
+    thermalStatus: Int,
+    isPowerSaveMode: Boolean,
+    moderateThreshold: Int = 2,
+): ReplayThermalPolicy {
+    val throttled = thermalStatus >= moderateThreshold || isPowerSaveMode
+    return ReplayThermalPolicy(
+        degradeGlass = throttled,
+        disableSecondaryAnimation = throttled,
+        isThrottled = throttled,
+    )
+}

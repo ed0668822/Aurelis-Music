@@ -61,6 +61,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -362,6 +364,7 @@ private fun ReplayHubHeader(
     ) {
         Row(
             modifier = Modifier
+                .heightIn(min = 48.dp)
                 .clip(CircleShape)
                 .background(tokens.surfaceContainerHigh)
                 .border(1.dp, tokens.outlineVariant, CircleShape)
@@ -369,7 +372,7 @@ private fun ReplayHubHeader(
                     haptics.play(Haptic.Select)
                     onOpenReceipt()
                 }
-                .padding(horizontal = 10.dp, vertical = 4.dp),
+                .padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -400,8 +403,10 @@ private fun ReplayHubHeader(
                     fontWeight = FontWeight.W700,
                 ),
                 color = tokens.onSurface,
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
 
@@ -530,7 +535,7 @@ private fun PeriodPicker(
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(min = 40.dp)
+                        .heightIn(min = 48.dp)
                         .clip(CircleShape)
                         .background(if (active) tokens.ctaContainer else Color.Transparent)
                         .clickable {

@@ -91,6 +91,21 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.MenuBook
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -159,8 +174,46 @@ fun ReplayStories(
     reduceMotion: Boolean = false,
     holder: String = "",
 ) {
-    val motionEnabled = !reduceMotion && ValueAnimator.areAnimatorsEnabled()
     val context = LocalContext.current
+    val animatorScale = remember(context) {
+        runCatching {
+            Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        }.getOrDefault(if (ValueAnimator.areAnimatorsEnabled()) 1f else 0f)
+    }
+    val transitionScale = remember(context) {
+        runCatching {
+            Settings.Global.getFloat(context.contentResolver, Settings.Global.TRANSITION_ANIMATION_SCALE, 1f)
+        }.getOrDefault(1f)
+    }
+    val motionPolicy = remember(reduceMotion, animatorScale, transitionScale) {
+        resolveReplayMotionPolicy(
+            reduceMotionPreference = reduceMotion || !ValueAnimator.areAnimatorsEnabled(),
+            animatorDurationScale = animatorScale,
+            transitionAnimationScale = transitionScale,
+        )
+    }
+    val thermalPolicy = remember(context) {
+        val pm = context.getSystemService(PowerManager::class.java)
+        val thermalStatus = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            runCatching { pm?.currentThermalStatus ?: PowerManager.THERMAL_STATUS_NONE }
+                .getOrDefault(PowerManager.THERMAL_STATUS_NONE)
+        } else {
+            0
+        }
+        val powerSave = runCatching { pm?.isPowerSaveMode == true }.getOrDefault(false)
+        resolveReplayThermalPolicy(
+            thermalStatus = thermalStatus,
+            isPowerSaveMode = powerSave,
+            moderateThreshold = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                PowerManager.THERMAL_STATUS_MODERATE
+            } else {
+                2
+            },
+        )
+    }
+    val motionEnabled = !motionPolicy.reducedMotion
+    val secondaryAnimationEnabled = motionEnabled && !thermalPolicy.disableSecondaryAnimation
+    var showReadingMode by remember { mutableStateOf(false) }
     val uiResources = LocalResources.current
     val view = LocalView.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -174,7 +227,7 @@ fun ReplayStories(
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
-    val effectivePaused = paused || !isForeground
+    val effectivePaused = paused || !isForeground || showReadingMode
     val haptics = rememberHaptics()
     val replayHaptics = remember(context) { ReplayHapticsEngine(context) }
     val pages = remember(summary) { summary.replayPages() }
@@ -213,7 +266,12 @@ fun ReplayStories(
             if (animate && motionEnabled) {
                 pagerState.animateScrollToPage(
                     page = next,
-                    animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing),
+                    animationSpec = tween(durationMillis = motionPolicy.transitionDurationMs, easing = FastOutSlowInEasing),
+                )
+            } else if (animate) {
+                pagerState.animateScrollToPage(
+                    page = next,
+                    animationSpec = spring(dampingRatio = 1f, stiffness = 500f),
                 )
             } else {
                 pagerState.scrollToPage(next)
@@ -531,7 +589,7 @@ fun ReplayStories(
             }
         }
         val isSummaryPage = pages[current] == ReplayStoryPage.SUMMARY
-        if (held || effectivePaused || pagerState.isScrollInProgress || (isSummaryPage && (bgExport.running || finalInteracted))) {
+        if (!motionPolicy.autoAdvanceEnabled || held || effectivePaused || pagerState.isScrollInProgress || (isSummaryPage && (bgExport.running || finalInteracted))) {
             return@LaunchedEffect
         }
         val duration = pages[current].storyDurationMillis().toFloat()
@@ -616,7 +674,26 @@ fun ReplayStories(
                 onStep = { forward ->
                     if (initialAudioGateCleared) step(forward)
                 },
-                motionEnabled = motionEnabled,
+                motionEnabled = secondaryAnimationEnabled,
+                reducedMotion = motionPolicy.reducedMotion,
+                enableParallaxAndRotation = motionPolicy.enableParallaxAndRotation,
+                summary = summary,
+                onTogglePause = { held = !held },
+                onSaveImage = { onShare(pages[current]) },
+                onExportVideo = {
+                    if (!bgExport.running) {
+                        ReplayBackgroundExporter.startShareVideo(
+                            context = context,
+                            summary = summary,
+                            holder = holder,
+                            memberSince = null,
+                            summaryTheme = selectedSummaryTheme,
+                            includeAudio = soundEnabled,
+                            withSummary = false,
+                        )
+                    }
+                },
+                onOpenReadingMode = { showReadingMode = true },
                 showingIndex = showingIndex,
                 soundtrack = soundtrack,
                 audioPlayingProvider = { audioState.isAudible },
@@ -770,6 +847,32 @@ fun ReplayStories(
                     horizontalArrangement = Arrangement.spacedBy(2.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    Box(
+                        modifier = Modifier
+                            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                            ) {
+                                haptics.play(Haptic.Tap)
+                                showReadingMode = true
+                            },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .replayGlassSurface(CircleShape, storyTokens),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.MenuBook,
+                                contentDescription = "Modo lectura",
+                                tint = storyTokens.glassOnSurface,
+                                modifier = Modifier.size(17.dp),
+                            )
+                        }
+                    }
                     Box(
                         modifier = Modifier
                             .height(44.dp)
@@ -1147,30 +1250,68 @@ fun ReplayStories(
                 }
             } else {
                 Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(Color.White)
-                        .clickable {
-                            haptics.play(Haptic.Tap)
-                            onShare(pages[current])
-                        }
-                        .padding(horizontal = 24.dp, vertical = 11.dp),
-                    horizontalArrangement = Arrangement.Center,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.IosShare,
-                        contentDescription = null,
-                        tint = Color(0xFF111114),
-                        modifier = Modifier.size(17.dp),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.share),
-                        color = Color(0xFF111114),
-                        fontWeight = FontWeight.W700,
-                        fontSize = 14.sp,
-                    )
+                    if (motionPolicy.showExplicitNavButtons) {
+                        Box(
+                            modifier = Modifier
+                                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                .replayGlassSurface(CircleShape, storyTokens)
+                                .clickable(enabled = current > 0) { step(false) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ChevronLeft,
+                                contentDescription = "Anterior",
+                                tint = storyTokens.glassOnSurface.copy(alpha = if (current > 0) 1f else 0.35f),
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(Color.White)
+                            .clickable {
+                                haptics.play(Haptic.Tap)
+                                onShare(pages[current])
+                            }
+                            .padding(horizontal = 24.dp, vertical = 11.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.IosShare,
+                            contentDescription = null,
+                            tint = Color(0xFF111114),
+                            modifier = Modifier.size(17.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.share),
+                            color = Color(0xFF111114),
+                            fontWeight = FontWeight.W700,
+                            fontSize = 14.sp,
+                        )
+                    }
+                    if (motionPolicy.showExplicitNavButtons) {
+                        Box(
+                            modifier = Modifier
+                                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                .replayGlassSurface(CircleShape, storyTokens)
+                                .clickable(enabled = current < pages.lastIndex) { step(true) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ChevronRight,
+                                contentDescription = "Siguiente",
+                                tint = storyTokens.glassOnSurface.copy(alpha = if (current < pages.lastIndex) 1f else 0.35f),
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -1197,6 +1338,27 @@ fun ReplayStories(
                     fontSize = 11.sp,
                 )
             }
+        }
+
+        if (showReadingMode) {
+            val narratives = remember(pages, scene, summary, context) {
+                pages.mapIndexed { idx, p ->
+                    buildChapterNarrative(
+                        chapterId = p.toChapterId(),
+                        chapterIndex = idx + 1,
+                        totalChapters = pages.size,
+                        title = summary.localizedLabel(context),
+                        headline = scene.description(p),
+                    )
+                }
+            }
+            ReplayReadingModeSheet(
+                periodLabel = summary.localizedLabel(context),
+                narratives = narratives,
+                currentChapterIndex = current,
+                onSelectChapter = { idx -> goTo(idx, animate = true) },
+                onDismiss = { showReadingMode = false },
+            )
         }
 
         // Audio-Gated Pre-roll Overlay: keeps story paused until music is buffered & audible
@@ -1633,6 +1795,13 @@ private fun Stage(
     onHold: (Boolean) -> Unit,
     onStep: (Boolean) -> Unit,
     motionEnabled: Boolean,
+    reducedMotion: Boolean = !motionEnabled,
+    enableParallaxAndRotation: Boolean = motionEnabled,
+    summary: ReplaySummary? = null,
+    onTogglePause: () -> Unit = {},
+    onSaveImage: () -> Unit = {},
+    onExportVideo: () -> Unit = {},
+    onOpenReadingMode: () -> Unit = {},
     showingIndex: Int,
     soundtrack: Map<ReplayStoryPage, ReplayTrack>,
     audioPlayingProvider: () -> Boolean,
@@ -1709,26 +1878,72 @@ private fun Stage(
     ) {
         HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { index ->
             val page = pages[index]
-            val description = scene.description(page)
+            val narrative = buildChapterNarrative(
+                chapterId = page.toChapterId(),
+                chapterIndex = index + 1,
+                totalChapters = pages.size,
+                title = page.name.lowercase().replace('_', ' '),
+                headline = scene.description(page),
+            )
+            val spokenDescription = narrative.toSpokenDescription()
+            Box(Modifier.fillMaxSize()) {
             Canvas(
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        // Read strictly inside the layer block so swipes never recompose card content.
-                        // Minimal-displacement editorial slide + eased crossfade for seamless chapter handoff.
-                        val signedOffset = if (motionEnabled) {
-                            ((pagerState.currentPage - index) + pagerState.currentPageOffsetFraction)
+                        if (enableParallaxAndRotation) {
+                            val signedOffset = ((pagerState.currentPage - index) + pagerState.currentPageOffsetFraction)
                                 .coerceIn(-1f, 1f)
-                        } else 0f
-                        val absOffset = signedOffset.absoluteValue
-                        val easedOff = ReplayMotionMath.easeInOutCubic(absOffset)
-                        val scale = 1f - easedOff * 0.024f
-                        scaleX = scale
-                        scaleY = scale
-                        translationX = signedOffset * size.width * 0.06f
-                        alpha = 1f - easedOff * 0.36f
+                            val absOffset = signedOffset.absoluteValue
+                            val easedOff = ReplayMotionMath.easeInOutCubic(absOffset)
+                            val scale = 1f - easedOff * 0.024f
+                            scaleX = scale
+                            scaleY = scale
+                            translationX = signedOffset * size.width * 0.06f
+                            alpha = 1f - easedOff * 0.36f
+                        } else {
+                            scaleX = 1f
+                            scaleY = 1f
+                            translationX = 0f
+                            rotationZ = 0f
+                            alpha = 1f
+                        }
                     }
-                    .semantics { contentDescription = description },
+                    .semantics {
+                        contentDescription = spokenDescription
+                        liveRegion = LiveRegionMode.Polite
+                        progressBarRangeInfo = ProgressBarRangeInfo(
+                            current = (index + 1).toFloat(),
+                            range = 1f..pages.size.coerceAtLeast(1).toFloat(),
+                            steps = pages.size.coerceAtLeast(1),
+                        )
+                        customActions = listOf(
+                            CustomAccessibilityAction("Siguiente") {
+                                onStep(true)
+                                true
+                            },
+                            CustomAccessibilityAction("Anterior") {
+                                onStep(false)
+                                true
+                            },
+                            CustomAccessibilityAction(if (isPaused) "Reanudar" else "Pausar") {
+                                onTogglePause()
+                                true
+                            },
+                            CustomAccessibilityAction("Guardar imagen") {
+                                onSaveImage()
+                                true
+                            },
+                            CustomAccessibilityAction("Exportar video") {
+                                onExportVideo()
+                                true
+                            },
+                            CustomAccessibilityAction("Modo lectura") {
+                                onOpenReadingMode()
+                                true
+                            },
+                        )
+                    },
             ) {
                 // Every card that is not the settled one waits at the start of its own
                 // timeline, in both swipe directions. Showing a revisited card in its
@@ -1779,10 +1994,63 @@ private fun Stage(
                         transition = auraTransition,
                         visible = index == current,
                         audioFrame = if (index == current) audioFrameProvider() else ReplayAudioFrame.NEUTRAL,
+                        reducedMotion = reducedMotion,
                         selectedMomentBarIndex = if (index == current) selectedMomentBarIndex else -1,
                         activeGenreCapsuleIndex = if (index == current) activeGenreCapsuleIndex else -1,
                     )
                 }
+            }
+            if (index == current && page == ReplayStoryPage.GENRES && summary != null && summary.genres.isNotEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 148.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    summary.genres.take(3).forEachIndexed { capsuleIdx, genre ->
+                        val isSelected = activeGenreCapsuleIndex == capsuleIdx
+                        Box(
+                            modifier = Modifier
+                                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                .semantics {
+                                    contentDescription = genre.title
+                                    selected = isSelected
+                                }
+                                .clickable { onSelectGenreCapsule(capsuleIdx) },
+                        )
+                    }
+                }
+            }
+            if (index == current && page == ReplayStoryPage.ANNUAL_MOMENTS && summary != null) {
+                val barCount = if ((summary.annual?.months?.size ?: 0) >= 2) {
+                    summary.annual?.months?.size?.coerceAtMost(6) ?: 0
+                } else {
+                    4
+                }
+                if (barCount > 0) {
+                    Row(
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(horizontal = 16.dp)
+                            .padding(bottom = 148.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        repeat(barCount) { barIdx ->
+                            val isSelected = selectedMomentBarIndex == barIdx
+                            Box(
+                                modifier = Modifier
+                                    .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                                    .semantics {
+                                        contentDescription = "Momento ${barIdx + 1}"
+                                        selected = isSelected
+                                    }
+                                    .clickable { onSelectMomentBar(barIdx) },
+                            )
+                        }
+                    }
+                }
+            }
             }
         }
 

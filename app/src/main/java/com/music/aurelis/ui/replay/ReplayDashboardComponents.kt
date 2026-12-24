@@ -46,6 +46,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -449,6 +452,7 @@ private fun MilestoneCard(
 ) {
     Column(
         modifier = modifier
+            .semantics(mergeDescendants = true) {}
             .replaySolidCard(RoundedCornerShape(ReplayHubTokens.RADIUS_XL), tokens)
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -515,6 +519,7 @@ internal fun ReplayMusicalPulseCard(
                 fontWeight = FontWeight.W700,
             ),
             color = tokens.onSurface,
+            modifier = Modifier.semantics { heading() },
         )
 
         Column(
@@ -657,6 +662,7 @@ internal fun ReplayTopChartSection(
                 fontWeight = FontWeight.W700,
             ),
             color = tokens.onSurface,
+            modifier = Modifier.semantics { heading() },
         )
 
         Row(
@@ -719,6 +725,8 @@ internal fun ReplayTopChartSection(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .semantics(mergeDescendants = true) {}
                         .clickable {
                             haptics.play(Haptic.Select)
                             when (selectedTab) {
@@ -793,7 +801,8 @@ internal fun ReplayTopChartSection(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(5.dp)
-                                    .clip(CircleShape),
+                                    .clip(CircleShape)
+                                    .clearAndSetSemantics {},
                                 color = tokens.accent,
                                 trackColor = tokens.surfaceContainerHigh,
                             )
@@ -905,7 +914,9 @@ internal fun ReplayLensesRow(
                 fontWeight = FontWeight.W700,
             ),
             color = tokens.onSurface,
-            modifier = Modifier.padding(horizontal = PAGE_GUTTER + 4.dp),
+            modifier = Modifier
+                .padding(horizontal = PAGE_GUTTER + 4.dp)
+                .semantics { heading() },
         )
 
         LazyRow(
@@ -916,6 +927,7 @@ internal fun ReplayLensesRow(
                 Column(
                     modifier = Modifier
                         .width(204.dp)
+                        .semantics(mergeDescendants = true) {}
                         .replaySolidCard(RoundedCornerShape(ReplayHubTokens.RADIUS_XL), tokens)
                         .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp),
