@@ -16,7 +16,7 @@ class ReplayExportContractTest {
     private val allPages = ReplayStoryPage.ordered
 
     private fun song(id: String, title: String = "Track $id", artist: String = "Artist $id") =
-        Song(videoId = id, title = title, artist = artist, thumbnailUrl = null)
+        Song(videoId = id, title = title, artist = artist, duration = "3:30", thumbnailUrl = null)
 
     private fun sampleSummary(vararg ids: String) = ReplaySummary(
         period = ReplayPeriod.THIS_YEAR,
@@ -43,7 +43,7 @@ class ReplayExportContractTest {
         allPages.forEach { page ->
             val hold = page.heroHoldMillis()
             assertTrue("heroHoldMillis must be positive for $page", hold > 0L)
-            assertTrue("heroHoldMillis must stay inside duration for $page", hold <= page.durationMillis())
+            assertTrue("heroHoldMillis must stay inside duration for $page", hold <= page.storyDurationMillis())
         }
         assertEquals("AURELIS · 2026", replayPosterFooterLabel("2026"))
         assertEquals("AURELIS · ABRIL 2026", replayPosterFooterLabel("  Abril 2026  "))
