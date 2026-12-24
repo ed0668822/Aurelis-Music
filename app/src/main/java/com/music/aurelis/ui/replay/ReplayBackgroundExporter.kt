@@ -1,4 +1,5 @@
-// SPDX-FileCopyrightText: © 2026 Aurelis
+// SPDX-FileCopyrightText: 2026 Aurelis
+// SPDX-License-Identifier: LGPL-3.0-or-later
 
 package com.music.aurelis.ui.replay
 
@@ -15,6 +16,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.music.aurelis.R
 import com.music.aurelis.data.stats.ReplaySummary
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -31,12 +33,13 @@ internal data class ReplayBackgroundExportState(
     val failed: Boolean = false,
     val shareIntent: Intent? = null,
     val partialCoverage: Pair<Int, Int>? = null,
+    val silentVideoNotice: Boolean = false,
 )
 
 /**
  * Runs Replay 30 FPS video encoding on an application-scoped background coroutine
  * with progress notifications so dismissing the share sheet or leaving Replay
- * never cancels an in-flight export.
+ * never cancels an in-flight export unless explicitly cancelled by the user.
  */
 internal object ReplayBackgroundExporter {
     private const val CHANNEL_ID = "aurelis_replay_export"
@@ -54,9 +57,17 @@ internal object ReplayBackgroundExporter {
 
     fun resetSavedState() {
         val current = _state.value
-        if (!current.running && (current.savedToGallery || current.failed)) {
-            _state.value = current.copy(savedToGallery = false, failed = false)
+        if (!current.running && (current.savedToGallery || current.failed || current.silentVideoNotice)) {
+            _state.value = current.copy(savedToGallery = false, failed = false, silentVideoNotice = false)
         }
+    }
+
+    fun cancelExport(context: Context) {
+        activeJob?.cancel()
+        activeJob = null
+        _state.value = ReplayBackgroundExportState()
+        val manager = context.applicationContext.getSystemService(NotificationManager::class.java)
+        runCatching { manager?.cancel(NOTIFICATION_ID) }
     }
 
     fun startSaveToGallery(
@@ -65,6 +76,8 @@ internal object ReplayBackgroundExporter {
         holder: String,
         summaryTheme: ReplaySummaryTheme,
         includeAudio: Boolean,
+        quality: ReplayExportQuality = ReplayExportQuality.STANDARD_720P,
+        mode: ReplayExportMode = ReplayExportMode.REEL_45S,
     ) {
         val app = context.applicationContext
         if (_state.value.running) return
@@ -80,7 +93,8 @@ internal object ReplayBackgroundExporter {
                     includeAuthorizedLocalAudio = includeAudio,
                     holder = holder,
                     summaryTheme = summaryTheme,
-                    quality = ReplayExportQuality.FAST_30,
+                    quality = quality,
+                    mode = mode,
                     onProgress = { pct ->
                         _state.value = _state.value.copy(progress = pct)
                         notifyProgress(app, pct)
@@ -92,12 +106,17 @@ internal object ReplayBackgroundExporter {
                         running = false,
                         progress = 100,
                         savedToGallery = true,
+                        silentVideoNotice = shouldShowSilentVideoNotice(includeAudio, result.audibleSections),
                     )
                     notifyFinished(app, app.getString(R.string.replay_export_notification_done))
                 } else {
                     _state.value = ReplayBackgroundExportState(running = false, failed = true)
                     notifyFinished(app, app.getString(R.string.replay_export_notification_failed))
                 }
+            } catch (_: CancellationException) {
+                _state.value = ReplayBackgroundExportState()
+                val manager = app.getSystemService(NotificationManager::class.java)
+                runCatching { manager?.cancel(NOTIFICATION_ID) }
             } catch (_: Exception) {
                 _state.value = ReplayBackgroundExportState(running = false, failed = true)
                 notifyFinished(app, app.getString(R.string.replay_export_notification_failed))
@@ -113,6 +132,8 @@ internal object ReplayBackgroundExporter {
         summaryTheme: ReplaySummaryTheme,
         includeAudio: Boolean,
         withSummary: Boolean,
+        quality: ReplayExportQuality = ReplayExportQuality.STANDARD_720P,
+        mode: ReplayExportMode = ReplayExportMode.REEL_45S,
     ) {
         val app = context.applicationContext
         if (_state.value.running) return
@@ -128,7 +149,8 @@ internal object ReplayBackgroundExporter {
                     includeAuthorizedLocalAudio = includeAudio,
                     holder = holder,
                     summaryTheme = summaryTheme,
-                    quality = ReplayExportQuality.FAST_30,
+                    quality = quality,
+                    mode = mode,
                     onProgress = { pct ->
                         _state.value = _state.value.copy(progress = pct)
                         notifyProgress(app, pct)
@@ -158,6 +180,7 @@ internal object ReplayBackgroundExporter {
                         .apply { clipData = ClipData.newUri(app.contentResolver, "Aurelis Replay", result.uri) }
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
+                val silentNotice = shouldShowSilentVideoNotice(includeAudio, result.audibleSections)
                 val partial = if (includeAudio && result.audibleSections < result.totalSections) {
                     result.audibleSections to result.totalSections
                 } else {
@@ -168,8 +191,13 @@ internal object ReplayBackgroundExporter {
                     progress = 100,
                     shareIntent = intent,
                     partialCoverage = partial,
+                    silentVideoNotice = silentNotice,
                 )
                 notifyFinished(app, app.getString(R.string.replay_export_notification_ready))
+            } catch (_: CancellationException) {
+                _state.value = ReplayBackgroundExportState()
+                val manager = app.getSystemService(NotificationManager::class.java)
+                runCatching { manager?.cancel(NOTIFICATION_ID) }
             } catch (_: Exception) {
                 _state.value = ReplayBackgroundExportState(running = false, failed = true)
                 notifyFinished(app, app.getString(R.string.replay_export_notification_failed))
