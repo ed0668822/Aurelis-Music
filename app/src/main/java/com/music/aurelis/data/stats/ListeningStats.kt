@@ -7,6 +7,7 @@ import android.util.Log
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.intelligence.TasteEvidence
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -17,11 +18,17 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.ZoneId
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * What this device has listened to, kept on this device.
@@ -78,36 +85,75 @@ object ListeningStats {
      */
     private var open: OpenBucket? = null
 
+    /**
+     * Global lock hierarchy (strictly non-reversing to prevent deadlocks):
+     *   1. [writeLock] (suspend Mutex, never acquired inside [lock] or [cacheLock])
+     *   2. [lock] (short JVM monitor guarding open bucket and write queues)
+     *   3. [cacheLock] (leaf JVM monitor guarding summary cache only)
+     *
+     * Metadata lookups, summary merges, and annual calculations always run outside all locks.
+     */
     private val lock = Any()
 
-    /** Set when [open] has changes not yet on disk. */
+    /** Set when [open] has changes not yet captured into a committed write. */
     private var dirty = false
-    @Volatile private var generation = 0L
+    private val generation = AtomicLong(0L)
+    private var writeSeq = 0L
+
+    private data class PendingWrite(
+        val key: String,
+        val snapshot: StoredBucket,
+        val epoch: Long,
+        val seq: Long,
+        val targetDir: File,
+    )
 
     /**
      * Where every write to this folder happens.
      *
      * Its own scope rather than the caller's, because the caller is the
      * playback service and its scope is the main thread. [writeLock] serialises
-     * them so a flush and a month rollover cannot be halfway into the same file
-     * at once.
+     * writes and consistent reads so a flush, rollover, or restore cannot interleave
+     * into the same file at once.
      */
     private val writer = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val writeLock = Mutex()
-    private val pendingRolloverJobs = mutableListOf<Job>()
+
+    /** Every in-flight persistence job (flush, flushAndAwait, and rollover). Guarded by [lock]. */
+    private val pendingWriteJobs = LinkedHashSet<Job>()
+
+    /**
+     * Latest unconfirmed snapshot per month key (in-flight or failed). Guarded by [lock].
+     * Prevents rollover/reopen and consistent reads from loading stale disk data.
+     */
+    private val unpersistedByKey = LinkedHashMap<String, PendingWrite>()
+
+    /** Failed writes waiting to be retried on the next flush/await. Guarded by [lock]. */
+    private val retryQueueByKey = LinkedHashMap<String, PendingWrite>()
+
+    /** Monotonic per-month commit watermark. Guarded exclusively by [writeLock]. */
+    private var lastWrittenEpoch = -1L
+    private val lastWrittenSeqByKey = HashMap<String, Long>()
 
     internal var clockMillis: () -> Long = { System.currentTimeMillis() }
     internal var zoneIdProvider: () -> ZoneId = { ZoneId.systemDefault() }
+
+    internal var beforeWriteLockForTest: (suspend (key: String, seq: Long, epoch: Long) -> Unit)? = null
+    internal var persistBucketForTest: ((dir: File, key: String, snapshot: StoredBucket, seq: Long) -> Boolean)? = null
+    internal var afterWriteAttemptForTest: ((key: String, seq: Long, epoch: Long, committed: Boolean) -> Unit)? = null
+    internal var beforeSummaryCacheStoreForTest: (suspend () -> Unit)? = null
+
+    internal fun currentVersionForTest(): Long = version.get()
+    internal fun currentGenerationForTest(): Long = generation.get()
 
     private fun currentZonedDateTime(nowMillis: Long = clockMillis()) =
         Instant.ofEpochMilli(nowMillis).atZone(zoneIdProvider())
 
     /**
-     * Bumped by every completed write and every import, so [summary] can tell
-     * whether the answer it already has is still the answer.
+     * Bumped atomically by every committed write, restore, and reset so [summary]
+     * can tell whether a cached result matches the current durable state.
      */
-    @Volatile
-    private var version = 0L
+    private val version = AtomicLong(0L)
 
     /** Bounded multi-entry summary cache keyed by period and explicit month/year selection. */
     private val cacheLock = Any()
@@ -125,6 +171,7 @@ object ListeningStats {
     )
 
     private class Cached(
+        val generation: Long,
         val version: Long,
         val facts: Int,
         val day: LocalDate,
@@ -132,12 +179,16 @@ object ListeningStats {
     )
 
     fun init(context: Context) {
-        directory = File(context.filesDir, DIRECTORY)
+        synchronized(lock) { directory = File(context.filesDir, DIRECTORY) }
         // Opening a month means reading and parsing it, and the first thing to
         // ask for one is the playback sampler — on the main thread, a few
         // seconds into the first track. Done here instead, it has happened long
         // before anything is playing.
-        writer.launch { synchronized(lock) { bucketFor(YearMonth.from(currentZonedDateTime())) } }
+        writer.launch {
+            val jobsToStart = mutableListOf<Job>()
+            synchronized(lock) { bucketFor(YearMonth.from(currentZonedDateTime()), jobsToStart) }
+            jobsToStart.forEach { it.start() }
+        }
     }
 
     internal fun initForTest(
@@ -151,11 +202,17 @@ object ListeningStats {
             zoneIdProvider = zone
             open = null
             dirty = false
-            pendingRolloverJobs.clear()
-            generation++
-            version++
+            pendingWriteJobs.clear()
+            unpersistedByKey.clear()
+            retryQueueByKey.clear()
+            beforeWriteLockForTest = null
+            persistBucketForTest = null
+            afterWriteAttemptForTest = null
+            beforeSummaryCacheStoreForTest = null
+            generation.incrementAndGet()
+            version.incrementAndGet()
+            synchronized(cacheLock) { cache.clear() }
         }
-        synchronized(cacheLock) { cache.clear() }
     }
 
     internal suspend fun flushAndAwaitForTest() {
@@ -166,13 +223,19 @@ object ListeningStats {
         synchronized(lock) {
             open = null
             dirty = false
-            pendingRolloverJobs.clear()
+            pendingWriteJobs.clear()
+            unpersistedByKey.clear()
+            retryQueueByKey.clear()
+            beforeWriteLockForTest = null
+            persistBucketForTest = null
+            afterWriteAttemptForTest = null
+            beforeSummaryCacheStoreForTest = null
             clockMillis = { System.currentTimeMillis() }
             zoneIdProvider = { ZoneId.systemDefault() }
-            generation++
-            version++
+            generation.incrementAndGet()
+            version.incrementAndGet()
+            synchronized(cacheLock) { cache.clear() }
         }
-        synchronized(cacheLock) { cache.clear() }
     }
 
     private val ready: Boolean get() = this::directory.isInitialized
@@ -218,13 +281,15 @@ object ListeningStats {
             }
         }.distinctBy { it.lowercase(Locale.ROOT) }
         if (cleanGenres.isEmpty()) return
+        val jobsToStart = mutableListOf<Job>()
         synchronized(lock) {
-            val bucket = bucketFor(YearMonth.from(currentZonedDateTime()))
+            val bucket = bucketFor(YearMonth.from(currentZonedDateTime()), jobsToStart)
             cleanGenres.forEach { genre ->
                 bucket.genreHints[genre] = (bucket.genreHints[genre] ?: 0) + 1
             }
             dirty = true
         }
+        jobsToStart.forEach { it.start() }
         flush()
     }
 
@@ -273,44 +338,47 @@ object ListeningStats {
         val zone = zoneIdProvider()
         val endMs = atMillis
         val startMs = if (playedMs > 0L) (endMs - playedMs).coerceAtLeast(0L) else endMs
+        val jobsToStart = mutableListOf<Job>()
         synchronized(lock) {
             if (playedMs <= 0L) {
-                recordSegmentLocked(song, 0L, countsAsPlay, endMs, zone)
-                return
-            }
-            var cursor = startMs
-            while (cursor < endMs) {
-                val atStart = Instant.ofEpochMilli(cursor).atZone(zone)
-                val candidateNextMs = atStart
-                    .truncatedTo(java.time.temporal.ChronoUnit.HOURS)
-                    .plusHours(1)
-                    .toInstant()
-                    .toEpochMilli()
-                val nextHourStartMs = if (candidateNextMs > cursor) {
-                    candidateNextMs
-                } else {
-                    val remainingInHourMs =
-                        ((60 - atStart.minute).toLong() * 60_000L) -
-                            (atStart.second.toLong() * 1_000L) -
-                            (atStart.nano.toLong() / 1_000_000L)
-                    cursor + remainingInHourMs.coerceAtLeast(1L)
+                recordSegmentLocked(song, 0L, countsAsPlay, endMs, zone, jobsToStart)
+            } else {
+                var cursor = startMs
+                while (cursor < endMs) {
+                    val atStart = Instant.ofEpochMilli(cursor).atZone(zone)
+                    val candidateNextMs = atStart
+                        .truncatedTo(java.time.temporal.ChronoUnit.HOURS)
+                        .plusHours(1)
+                        .toInstant()
+                        .toEpochMilli()
+                    val nextHourStartMs = if (candidateNextMs > cursor) {
+                        candidateNextMs
+                    } else {
+                        val remainingInHourMs =
+                            ((60 - atStart.minute).toLong() * 60_000L) -
+                                (atStart.second.toLong() * 1_000L) -
+                                (atStart.nano.toLong() / 1_000_000L)
+                        cursor + remainingInHourMs.coerceAtLeast(1L)
+                    }
+                    val segEnd = minOf(endMs, nextHourStartMs)
+                    val segMs = (segEnd - cursor).coerceAtLeast(0L)
+                    val isFinal = segEnd >= endMs
+                    if (segMs > 0L || (isFinal && countsAsPlay)) {
+                        recordSegmentLocked(
+                            song = song,
+                            playedMs = segMs,
+                            countsAsPlay = isFinal && countsAsPlay,
+                            segmentAtMillis = cursor,
+                            zone = zone,
+                            jobsToStart = jobsToStart,
+                        )
+                    }
+                    if (segEnd <= cursor) break
+                    cursor = segEnd
                 }
-                val segEnd = minOf(endMs, nextHourStartMs)
-                val segMs = (segEnd - cursor).coerceAtLeast(0L)
-                val isFinal = segEnd >= endMs
-                if (segMs > 0L || (isFinal && countsAsPlay)) {
-                    recordSegmentLocked(
-                        song = song,
-                        playedMs = segMs,
-                        countsAsPlay = isFinal && countsAsPlay,
-                        segmentAtMillis = cursor,
-                        zone = zone,
-                    )
-                }
-                if (segEnd <= cursor) break
-                cursor = segEnd
             }
         }
+        jobsToStart.forEach { it.start() }
     }
 
     private fun recordSegmentLocked(
@@ -319,10 +387,11 @@ object ListeningStats {
         countsAsPlay: Boolean,
         segmentAtMillis: Long,
         zone: ZoneId,
+        jobsToStart: MutableList<Job>,
     ) {
         val at = Instant.ofEpochMilli(segmentAtMillis).atZone(zone)
         val dayKey = at.toLocalDate().toString()
-        val bucket = bucketFor(YearMonth.from(at))
+        val bucket = bucketFor(YearMonth.from(at), jobsToStart)
         val track = bucket.tracks.getOrPut(song.videoId) {
             TrackEntry(
                 id = song.videoId,
@@ -417,84 +486,285 @@ object ListeningStats {
      * than re-serialising a month every time a track ticks over.
      */
     fun flush() {
-        pending()?.let { (key, snapshot, epoch) -> writer.launch { write(key, snapshot, epoch) } }
+        if (!ready) return
+        val jobsToStart = mutableListOf<Job>()
+        synchronized(lock) {
+            enqueueOpenIfDirtyLocked(jobsToStart)
+            enqueueRetriesLocked(jobsToStart)
+        }
+        jobsToStart.forEach { it.start() }
     }
 
     /** As [flush], for a caller that is about to read back what it wrote. */
     private suspend fun flushAndAwait() {
-        val rollovers = synchronized(lock) { pendingRolloverJobs.toList() }
-        rollovers.forEach { it.join() }
-        pending()?.let { (key, snapshot, epoch) -> writer.launch { write(key, snapshot, epoch) }.join() }
+        if (!ready) return
+        val jobsToStart = mutableListOf<Job>()
+        val jobsToAwait: List<Job>
+        synchronized(lock) {
+            enqueueOpenIfDirtyLocked(jobsToStart)
+            enqueueRetriesLocked(jobsToStart)
+            jobsToAwait = pendingWriteJobs.toList()
+        }
+        jobsToStart.forEach { it.start() }
+        jobsToAwait.forEach { it.join() }
     }
 
-    /** The open month as bytes-to-be, or null when nothing has changed. */
-    private fun pending(): Triple<String, StoredBucket, Long>? {
-        if (!ready) return null
-        return synchronized(lock) {
-            if (!dirty) return null
-            val bucket = open ?: return null
-            dirty = false
-            Triple(bucket.key, bucket.snapshot(), generation)
+    private fun enqueueOpenIfDirtyLocked(jobsToStart: MutableList<Job>) {
+        if (!dirty) return
+        val bucket = open ?: return
+        dirty = false
+        enqueueSnapshotLocked(bucket.key, bucket.snapshot(), jobsToStart)
+    }
+
+    private fun enqueueRetriesLocked(jobsToStart: MutableList<Job>) {
+        if (retryQueueByKey.isEmpty()) return
+        val currentGen = generation.get()
+        val toRetry = retryQueueByKey.values.toList()
+        retryQueueByKey.clear()
+        toRetry.forEach { entry ->
+            if (entry.epoch == currentGen && unpersistedByKey[entry.key]?.seq == entry.seq) {
+                enqueueSnapshotLocked(entry.key, entry.snapshot, jobsToStart)
+            }
+        }
+    }
+
+    private fun enqueueSnapshotLocked(
+        key: String,
+        snapshot: StoredBucket,
+        jobsToStart: MutableList<Job>,
+    ) {
+        val epoch = generation.get()
+        val seq = ++writeSeq
+        val pending = PendingWrite(key, snapshot, epoch, seq, directory)
+        unpersistedByKey[key] = pending
+        retryQueueByKey.remove(key)
+        val job = writer.launch(start = CoroutineStart.LAZY) { write(pending) }
+        pendingWriteJobs += job
+        job.invokeOnCompletion { synchronized(lock) { pendingWriteJobs.remove(job) } }
+        jobsToStart += job
+    }
+
+    /**
+     * Atomically writes [snapshot] into [targetDir]/`$key.json` without ever deleting
+     * the previous valid file before the replacement move completes.
+     *
+     * Returns `true` when persisted, or `false` when aborted due to a generation mismatch.
+     * Throws on I/O failures so callers preserve pending state for recovery.
+     */
+    private fun persistBucketAtomically(
+        targetDir: File,
+        key: String,
+        snapshot: StoredBucket,
+        seq: Long,
+        expectedEpoch: Long?,
+        useTestHook: Boolean,
+    ): Boolean {
+        val hook = if (useTestHook) persistBucketForTest else null
+        if (hook != null) {
+            if (expectedEpoch != null && expectedEpoch != generation.get()) return false
+            if (hook(targetDir, key, snapshot, seq)) return true
+        }
+        if (expectedEpoch != null && expectedEpoch != generation.get()) return false
+        if (!(targetDir.isDirectory || targetDir.mkdirs() || targetDir.isDirectory)) {
+            throw IOException("Could not create listening directory $targetDir")
+        }
+        val file = File(targetDir, "$key.json")
+        val temporary = File(targetDir, "$key.json.tmp")
+        val bytes = json.encodeToString(StoredBucket.serializer(), snapshot).toByteArray(Charsets.UTF_8)
+        var moved = false
+        try {
+            FileOutputStream(temporary).use { out ->
+                out.write(bytes)
+                out.flush()
+                runCatching { out.fd.sync() }
+            }
+            if (expectedEpoch != null && expectedEpoch != generation.get()) return false
+            try {
+                Files.move(
+                    temporary.toPath(),
+                    file.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE,
+                )
+            } catch (_: AtomicMoveNotSupportedException) {
+                Files.move(
+                    temporary.toPath(),
+                    file.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                )
+            }
+            moved = true
+            return true
+        } finally {
+            if (!moved && temporary.isFile) {
+                runCatching { temporary.delete() }
+            }
         }
     }
 
     /**
-     * Serialises a month and swaps it into place.
+     * Serialises a month and swaps it into place under [writeLock].
      *
-     * Never on the caller's thread. The caller is the playback service's
-     * sampler, which runs on the main thread — see its `reportProgress` — so
-     * encoding a month of listening and writing it there was a JSON pass and a
-     * file write on the UI thread every thirty seconds of playback, growing
-     * with the size of the month.
-     *
-     * Written aside and renamed, so a kill mid-write leaves the previous
-     * month rather than a truncated one.
+     * Never on the caller's thread. Enforces strict per-generation, per-month monotonic
+     * sequencing so an older in-flight snapshot can never overwrite a newer file on disk.
+     * On failure, the last valid file remains untouched and the pending snapshot is kept
+     * in memory and queued for retry.
      */
-    private suspend fun write(key: String, snapshot: StoredBucket, epoch: Long) = writeLock.withLock {
-        if (epoch != generation) return@withLock
-        runCatching {
-            directory.mkdirs()
-            val file = File(directory, "$key.json")
-            val temporary = File(directory, "$key.json.tmp")
-            temporary.writeText(json.encodeToString(StoredBucket.serializer(), snapshot))
-            if (!temporary.renameTo(file)) {
-                // renameTo will not replace on some filesystems; the delete is
-                // the only thing standing between that and a .tmp per flush.
-                if (file.delete() && temporary.renameTo(file)) Unit else temporary.delete()
+    private suspend fun write(pending: PendingWrite) {
+        var committed = false
+        try {
+            beforeWriteLockForTest?.invoke(pending.key, pending.seq, pending.epoch)
+            writeLock.withLock {
+                if (pending.epoch != generation.get()) return@withLock
+                if (lastWrittenEpoch != pending.epoch) {
+                    lastWrittenEpoch = pending.epoch
+                    lastWrittenSeqByKey.clear()
+                }
+                val lastSeq = lastWrittenSeqByKey[pending.key] ?: -1L
+                if (pending.seq <= lastSeq) return@withLock
+                runCatching {
+                    persistBucketAtomically(
+                        targetDir = pending.targetDir,
+                        key = pending.key,
+                        snapshot = pending.snapshot,
+                        seq = pending.seq,
+                        expectedEpoch = pending.epoch,
+                        useTestHook = true,
+                    )
+                }.onSuccess { written ->
+                    if (!written) return@onSuccess
+                    val accepted = synchronized(lock) {
+                        if (pending.epoch != generation.get()) {
+                            false
+                        } else {
+                            if ((unpersistedByKey[pending.key]?.seq ?: -1L) <= pending.seq) {
+                                unpersistedByKey.remove(pending.key)
+                            }
+                            if ((retryQueueByKey[pending.key]?.seq ?: -1L) <= pending.seq) {
+                                retryQueueByKey.remove(pending.key)
+                            }
+                            version.incrementAndGet()
+                            true
+                        }
+                    }
+                    if (accepted) {
+                        lastWrittenSeqByKey[pending.key] = pending.seq
+                        committed = true
+                    }
+                }.onFailure { error ->
+                    Log.w(TAG, "Could not write listening bucket ${pending.key}", error)
+                    synchronized(lock) {
+                        if (pending.epoch == generation.get()) {
+                            val current = unpersistedByKey[pending.key]
+                            if (current == null || current.seq <= pending.seq) {
+                                unpersistedByKey[pending.key] = pending
+                                retryQueueByKey[pending.key] = pending
+                                if (open?.key == pending.key) {
+                                    dirty = true
+                                }
+                            }
+                        }
+                    }
+                }
             }
-            version++
-        }.onFailure { Log.w(TAG, "Could not write listening bucket $key", it) }
+        } finally {
+            afterWriteAttemptForTest?.invoke(pending.key, pending.seq, pending.epoch, committed)
+        }
     }
 
-    /** The bucket for [month], loading or creating it and retiring the last one. */
-    private fun bucketFor(month: YearMonth): OpenBucket {
+    /** The bucket for [month], preferring any unpersisted in-memory snapshot over disk. */
+    private fun bucketFor(month: YearMonth, jobsToStart: MutableList<Job>): OpenBucket {
         val key = month.toString()
         open?.takeIf { it.key == key }?.let { return it }
         // The month rolled over mid-session. Whatever the last one still held
         // has to reach disk before it is dropped on the floor.
         open?.let { previous ->
-            val stale = previous.snapshot()
-            val epoch = generation
+            if (dirty || unpersistedByKey.containsKey(previous.key)) {
+                enqueueSnapshotLocked(previous.key, previous.snapshot(), jobsToStart)
+            }
             dirty = false
-            val job = writer.launch { write(previous.key, stale, epoch) }
-            pendingRolloverJobs += job
-            job.invokeOnCompletion { synchronized(lock) { pendingRolloverJobs.remove(job) } }
         }
-        val loaded = read(key) ?: StoredBucket(month = key)
+        val currentGen = generation.get()
+        val pending = unpersistedByKey[key]?.takeIf { it.epoch == currentGen }
+        val loaded = pending?.snapshot ?: read(key) ?: StoredBucket(month = key)
         return OpenBucket.of(key, loaded).also {
             open = it
+            dirty = pending != null
             prune()
         }
     }
 
     // ── Reading ─────────────────────────────────────────────────────────────
 
+    private data class ConsistentBucketsSnapshot(
+        val generation: Long,
+        val version: Long,
+        val cacheable: Boolean,
+        val allMonths: List<YearMonth>,
+        val buckets: Map<YearMonth, StoredBucket>,
+    )
+
+    private suspend fun readConsistentBuckets(
+        flushFirst: Boolean = true,
+        includeMonth: (YearMonth) -> Boolean = { true },
+    ): ConsistentBucketsSnapshot = withContext(Dispatchers.IO) {
+        if (flushFirst) flushAndAwait()
+        writeLock.withLock {
+            val snapDir: File
+            val snapGen: Long
+            val snapVer: Long
+            val overlay = LinkedHashMap<String, StoredBucket>()
+            val hasUnpersisted: Boolean
+            synchronized(lock) {
+                snapDir = directory
+                snapGen = generation.get()
+                snapVer = version.get()
+                unpersistedByKey.forEach { (key, pending) ->
+                    if (pending.epoch == snapGen) {
+                        overlay[key] = pending.snapshot
+                    }
+                }
+                open?.takeIf { dirty }?.let { bucket ->
+                    overlay[bucket.key] = bucket.snapshot()
+                }
+                hasUnpersisted = overlay.isNotEmpty()
+            }
+            val allMonthsSet = sortedSetOf<YearMonth>()
+            snapDir.listFiles()?.forEach { file ->
+                file.name.removeSuffix(".json").takeIf { it != file.name }
+                    ?.let { runCatching { YearMonth.parse(it) }.getOrNull() }
+                    ?.let { allMonthsSet += it }
+            }
+            overlay.forEach { (key, bucket) ->
+                if (bucket.hasRecordedData()) {
+                    runCatching { YearMonth.parse(key) }.getOrNull()?.let { allMonthsSet += it }
+                }
+            }
+            val allMonths = allMonthsSet.toList()
+            val loaded = LinkedHashMap<YearMonth, StoredBucket>()
+            allMonths.forEach { ym ->
+                if (includeMonth(ym)) {
+                    val key = ym.toString()
+                    val bucket = overlay[key] ?: readFrom(snapDir, key)
+                    if (bucket != null) loaded[ym] = bucket
+                }
+            }
+            ConsistentBucketsSnapshot(
+                generation = snapGen,
+                version = snapVer,
+                cacheable = !hasUnpersisted,
+                allMonths = allMonths,
+                buckets = loaded,
+            )
+        }
+    }
+
     /**
-     * The Replay for [period], merged off disk.
+     * The Replay for [period], merged from a consistent snapshot of durable files
+     * plus any unpersisted overlay.
      *
-     * Off the main thread and off the open bucket both: the months it needs are
-     * files, and the one being written to is flushed first so that the page
-     * agrees with what has just been playing.
+     * Runs off the main thread and releases all locks before merging, enriching
+     * artists, or computing annual details.
      */
     suspend fun summary(
         period: ReplayPeriod,
@@ -509,31 +779,59 @@ object ListeningStats {
         val targetMonth = if (period == ReplayPeriod.THIS_MONTH) month ?: YearMonth.from(today) else null
         val targetYear = if (period == ReplayPeriod.THIS_YEAR) year ?: today.year else null
         val cacheKey = CacheKey(period, targetMonth, targetYear, resolveMissingArtistFacts, zone.id)
-        // Every input to the merge, so the cache cannot be stale: which months
-        // are on disk and what is in them ([version]), what is known about the
-        // artists in them, which period/month/year was asked for, the timezone,
-        // and what day it is. Bounded multi-entry caching prevents Home, Library,
-        // Discovery, and ReplayScreen from thrashing each other.
-        synchronized(cacheLock) {
-            cache[cacheKey]?.takeIf {
-                it.version == version && it.facts == facts && it.day == today
-            }?.summary
-        }?.let { return@withContext it }
+        val currentGen: Long
+        val currentVer: Long
+        val canUseCache: Boolean
+        synchronized(lock) {
+            currentGen = generation.get()
+            currentVer = version.get()
+            canUseCache = !dirty && unpersistedByKey.isEmpty()
+        }
+        // Every input to the merge, so the cache cannot be stale: which generation
+        // and version are durable on disk, what is known about the artists in them,
+        // which period/month/year was asked for, the timezone, and what day it is.
+        if (canUseCache) {
+            synchronized(cacheLock) {
+                cache[cacheKey]?.takeIf {
+                    it.generation == currentGen &&
+                        it.version == currentVer &&
+                        it.facts == facts &&
+                        it.day == today
+                }?.summary
+            }?.let { return@withContext it }
+        }
 
+        val dayWeekRange = if (period == ReplayPeriod.TODAY || period == ReplayPeriod.THIS_WEEK) {
+            period.range(today)!!
+        } else {
+            null
+        }
+        val snapshot = readConsistentBuckets(
+            flushFirst = false,
+            includeMonth = { ym ->
+                when (period) {
+                    ReplayPeriod.TODAY, ReplayPeriod.THIS_WEEK -> ym <= YearMonth.from(dayWeekRange!!.second)
+                    ReplayPeriod.THIS_MONTH -> ym <= targetMonth!!
+                    ReplayPeriod.THIS_YEAR -> ym.year <= targetYear!!
+                    ReplayPeriod.ALL_TIME -> true
+                }
+            },
+        )
         val merged = MergedBucket()
         var annual: AnnualListeningDetails? = null
-        val allMonths = months()
+        val allMonths = snapshot.allMonths
         when (period) {
             ReplayPeriod.TODAY, ReplayPeriod.THIS_WEEK -> {
                 // Day and week ranges share the same day-filtered engine (week may span two months).
-                val range = period.range(today)!!
+                val range = dayWeekRange!!
                 val rangeBuckets = allMonths.filter { ym ->
                     val start = ym.atDay(1)
                     val end = ym.atEndOfMonth()
                     !(end < range.first || start > range.second)
-                }.mapNotNull { read(it.toString()) }
+                }.mapNotNull { snapshot.buckets[it] }
                 rangeBuckets.forEach { bucket -> merged.add(bucket, range) }
-                val earlierBuckets = allMonths.filter { it < YearMonth.from(range.first) }.mapNotNull { read(it.toString()) }
+                val earlierBuckets = allMonths.filter { it < YearMonth.from(range.first) }
+                    .mapNotNull { snapshot.buckets[it] }
                 val sameMonthEarlierUnknown = rangeBuckets.any { bucket ->
                     bucket.artists.any { it.ms > 0L && it.days.isEmpty() }
                 }
@@ -564,9 +862,9 @@ object ListeningStats {
             }
             ReplayPeriod.THIS_MONTH -> {
                 val selected = targetMonth!!
-                val buckets = listOfNotNull(read(selected.toString()))
+                val buckets = listOfNotNull(snapshot.buckets[selected])
                 buckets.forEach(merged::add)
-                val earlierBuckets = allMonths.filter { it < selected }.mapNotNull { read(it.toString()) }
+                val earlierBuckets = allMonths.filter { it < selected }.mapNotNull { snapshot.buckets[it] }
                 val earlierArtists = earlierBuckets.asSequence()
                     .flatMap { it.artists.asSequence() }.mapNotNull { primaryArtist(it.name) }
                     .map { it.lowercase(Locale.ROOT) }.toSet()
@@ -574,47 +872,61 @@ object ListeningStats {
             }
             ReplayPeriod.THIS_YEAR -> {
                 val selected = targetYear!!
-                val buckets = allMonths.filter { it.year == selected }.mapNotNull { read(it.toString()) }
+                val buckets = allMonths.filter { it.year == selected }.mapNotNull { snapshot.buckets[it] }
                 buckets.forEach(merged::add)
-                val earlierBuckets = allMonths.filter { it.year < selected }.mapNotNull { read(it.toString()) }
+                val earlierBuckets = allMonths.filter { it.year < selected }.mapNotNull { snapshot.buckets[it] }
                 val earlierArtists = earlierBuckets.asSequence()
                     .flatMap { it.artists.asSequence() }.mapNotNull { primaryArtist(it.name) }
                     .map { it.lowercase(Locale.ROOT) }.toSet()
                 annual = annualListeningDetails(buckets, earlierArtists, earlierBuckets)
             }
             ReplayPeriod.ALL_TIME -> {
-                val buckets = allMonths.mapNotNull { read(it.toString()) }
+                val buckets = allMonths.mapNotNull { snapshot.buckets[it] }
                 buckets.forEach(merged::add)
                 annual = annualListeningDetails(buckets, emptySet(), emptyList())
             }
         }
-        merged.toSummary(
+        val result = merged.toSummary(
             period = period,
             today = today,
             resolveMissingArtistFacts = resolveMissingArtistFacts,
             targetMonth = targetMonth,
             targetYear = targetYear,
             allMonthsCount = allMonths.size,
-        ).copy(annual = annual).also { result ->
+        ).copy(annual = annual)
+        beforeSummaryCacheStoreForTest?.invoke()
+        if (snapshot.cacheable &&
+            generation.get() == snapshot.generation &&
+            version.get() == snapshot.version &&
+            ArtistFacts.revision.value == facts
+        ) {
             synchronized(cacheLock) {
-                cache[cacheKey] = Cached(version, facts, today, result)
+                cache[cacheKey] = Cached(snapshot.generation, snapshot.version, facts, today, result)
             }
         }
+        result
     }
 
-    /** Every calendar month with recorded history (on disk or in the open bucket), oldest first. */
+    /** Every calendar month with recorded history (on disk or in the open/pending buckets), oldest first. */
     fun months(): List<YearMonth> {
         if (!ready) return emptyList()
+        val dir = synchronized(lock) { directory }
         val result = sortedSetOf<YearMonth>()
-        directory.listFiles()?.forEach { file ->
+        dir.listFiles()?.forEach { file ->
             file.name.removeSuffix(".json").takeIf { it != file.name }
                 ?.let { runCatching { YearMonth.parse(it) }.getOrNull() }
                 ?.let { result += it }
         }
         synchronized(lock) {
-            open?.takeIf { it.tracks.isNotEmpty() || it.days.isNotEmpty() }?.key
+            val currentGen = generation.get()
+            open?.takeIf { it.hasRecordedData() }?.key
                 ?.let { runCatching { YearMonth.parse(it) }.getOrNull() }
                 ?.let { result += it }
+            unpersistedByKey.values.forEach { pending ->
+                if (pending.epoch == currentGen && pending.snapshot.hasRecordedData()) {
+                    runCatching { YearMonth.parse(pending.key) }.getOrNull()?.let { result += it }
+                }
+            }
         }
         return result.toList()
     }
@@ -622,13 +934,18 @@ object ListeningStats {
     /** Distinct calendar years that have recorded listening history, oldest first. */
     fun availableYears(): List<Int> = months().map { it.year }.distinct().sorted()
 
-    private fun read(key: String): StoredBucket? {
-        val file = File(directory, "$key.json")
+    private fun read(key: String): StoredBucket? = readFrom(directory, key)
+
+    private fun readFrom(dir: File, key: String): StoredBucket? {
+        val file = File(dir, "$key.json")
         if (!file.exists()) return null
         return runCatching { json.decodeFromString(StoredBucket.serializer(), file.readText()) }
             .onFailure { Log.w(TAG, "Discarding unreadable listening bucket $key", it) }
             .getOrNull()
     }
+
+    private fun OpenBucket.hasRecordedData(): Boolean = tracks.isNotEmpty() || days.isNotEmpty()
+    private fun StoredBucket.hasRecordedData(): Boolean = tracks.isNotEmpty() || days.isNotEmpty()
 
     // ── Housekeeping ────────────────────────────────────────────────────────
 
@@ -643,8 +960,11 @@ object ListeningStats {
     private fun prune() {
         val existing = months()
         if (existing.size > KEEP_MONTHS) {
-            existing.take(existing.size - KEEP_MONTHS).forEach {
-                File(directory, "$it.json").delete()
+            existing.take(existing.size - KEEP_MONTHS).forEach { ym ->
+                val key = ym.toString()
+                File(directory, "$key.json").delete()
+                unpersistedByKey.remove(key)
+                retryQueueByKey.remove(key)
             }
         }
         val bucket = open ?: return
@@ -689,17 +1009,17 @@ object ListeningStats {
     // ── Backup ──────────────────────────────────────────────────────────────
 
     /** Every bucket, for [Backup]. */
-    suspend fun exportAll(): List<StoredBucket> {
-        if (!ready) return emptyList()
-        flushAndAwait()
-        return months().mapNotNull { read(it.toString()) }
+    suspend fun exportAll(): List<StoredBucket> = withContext(Dispatchers.IO) {
+        if (!ready) return@withContext emptyList()
+        val snap = readConsistentBuckets()
+        snap.allMonths.mapNotNull { snap.buckets[it] }
     }
 
     /** Reads a consistent snapshot of all stored monthly buckets after flushing pending writes. */
     internal suspend fun readBucketsSnapshot(): List<StoredBucket> = withContext(Dispatchers.IO) {
         if (!ready) return@withContext emptyList()
-        flushAndAwait()
-        months().mapNotNull { read(it.toString()) }
+        val snap = readConsistentBuckets()
+        snap.allMonths.mapNotNull { snap.buckets[it] }
     }
 
     internal fun transaction(context: Context) = RestoreTransaction(
@@ -710,18 +1030,46 @@ object ListeningStats {
         check(ready)
         writeLock.withLock {
             synchronized(lock) {
-                // Include the latest playback tick in the rollback directory.
+                val currentGen = generation.get()
+                val openKey = open?.key
+                // Include any pending rolled-over months and the latest playback tick
+                // in the rollback directory before installing restored history.
+                unpersistedByKey.forEach { (key, pending) ->
+                    if (pending.epoch == currentGen && key != openKey) {
+                        check(
+                            persistBucketAtomically(
+                                targetDir = directory,
+                                key = key,
+                                snapshot = pending.snapshot,
+                                seq = pending.seq,
+                                expectedEpoch = null,
+                                useTestHook = false,
+                            ),
+                        )
+                    }
+                }
                 open?.let { bucket ->
-                    check(directory.isDirectory || directory.mkdirs())
-                    val temp = File(directory, "restore-current.tmp")
-                    temp.writeText(json.encodeToString(StoredBucket.serializer(), bucket.snapshot()))
-                    check(temp.renameTo(File(directory, "${bucket.key}.json")))
+                    check(
+                        persistBucketAtomically(
+                            targetDir = directory,
+                            key = bucket.key,
+                            snapshot = bucket.snapshot(),
+                            seq = writeSeq,
+                            expectedEpoch = null,
+                            useTestHook = false,
+                        ),
+                    )
                 }
                 install()
-                generation++
+                val nextGen = generation.incrementAndGet()
                 open = null
                 dirty = false
-                version++
+                pendingWriteJobs.clear()
+                unpersistedByKey.clear()
+                retryQueueByKey.clear()
+                lastWrittenEpoch = nextGen
+                lastWrittenSeqByKey.clear()
+                version.incrementAndGet()
                 synchronized(cacheLock) { cache.clear() }
             }
         }
