@@ -200,7 +200,13 @@ object ListeningStats {
         // before anything is playing.
         writer.launch {
             val jobsToStart = mutableListOf<Job>()
-            synchronized(lock) { bucketFor(YearMonth.from(currentZonedDateTime()), jobsToStart) }
+            synchronized(lock) {
+                bucketFor(
+                    month = YearMonth.from(currentZonedDateTime()),
+                    jobsToStart = jobsToStart,
+                    pruneOverflow = false,
+                )
+            }
             jobsToStart.forEach { it.start() }
         }
     }
@@ -794,7 +800,11 @@ object ListeningStats {
     }
 
     /** The bucket for [month], preferring any unpersisted in-memory snapshot over disk. */
-    private fun bucketFor(month: YearMonth, jobsToStart: MutableList<Job>): OpenBucket {
+    private fun bucketFor(
+        month: YearMonth,
+        jobsToStart: MutableList<Job>,
+        pruneOverflow: Boolean = true,
+    ): OpenBucket {
         val key = month.toString()
         open?.takeIf { it.key == key }?.let { return it }
         // The month rolled over mid-session. Whatever the last one still held
@@ -820,7 +830,7 @@ object ListeningStats {
         return OpenBucket.of(key, loaded).also {
             open = it
             dirty = openedFromPending
-            prune(jobsToStart)
+            if (pruneOverflow) prune(jobsToStart)
         }
     }
 
@@ -1100,8 +1110,11 @@ object ListeningStats {
      * appear on any page this data exists to draw.
      */
     private fun prune(jobsToStart: MutableList<Job>) {
-        val existing = months()
         val openKey = open?.key
+        val existing = sortedSetOf<YearMonth>().apply {
+            addAll(months())
+            openKey?.let { key -> runCatching { YearMonth.parse(key) }.getOrNull() }?.let { add(it) }
+        }
         if (existing.size > KEEP_MONTHS) {
             existing.take(existing.size - KEEP_MONTHS).forEach { ym ->
                 val key = ym.toString()
