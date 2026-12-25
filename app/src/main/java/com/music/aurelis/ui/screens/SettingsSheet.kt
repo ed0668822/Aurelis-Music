@@ -571,9 +571,19 @@ fun SettingsScreen(
     // rows that answer from all of them, as the single page Settings once was.
     val search = SettingsSearch(if (section == null) searchQuery else "", inPage = section != null)
     val searching = section == null && searchQuery.isNotBlank()
+    val lockCategoryTitle = stringResource(SettingsCategory.LOCK_SCREEN.title)
+    val fontsCategoryTitle = stringResource(SettingsCategory.FONTS.title)
+    // An exact destination-name search should navigate to the destination, not
+    // simultaneously show its live controls (the lock master switch may launch
+    // Android permission settings). Individual, more specific searches still
+    // return their matching preference rows.
+    val exactDestinationSearch = searching && (
+        searchQuery.trim().equals(lockCategoryTitle, ignoreCase = true) ||
+            searchQuery.trim().equals(fontsCategoryTitle, ignoreCase = true)
+        )
     fun shows(category: SettingsCategory) =
         (category != SettingsCategory.DOWNLOADS || AurelisFeatures.DOWNLOADS_SETTINGS) &&
-            (section == category || searching)
+            (section == category || (searching && !exactDestinationSearch))
     val watchAvailable = remember { WatchInstaller.available(context) }
 
     // What is left after a keystroke is a different list, and the offset the
@@ -828,7 +838,7 @@ fun SettingsScreen(
                 SettingsCategoryList(onOpen = onOpenSection)
             } else {
                 SearchableSettingsGroup(search, topSpacing = 12.dp) {
-                    val lockTitle = stringResource(SettingsCategory.LOCK_SCREEN.title)
+                    val lockTitle = lockCategoryTitle
                     row(lockTitle, "lock screen", "lockscreen", "keyguard", "pantalla de bloqueo") {
                         SettingsDestination(
                             icon = SettingsCategory.LOCK_SCREEN.glyph,
@@ -837,7 +847,7 @@ fun SettingsScreen(
                             onClick = { onOpenSection(SettingsCategory.LOCK_SCREEN) },
                         )
                     }
-                    val fontsTitle = stringResource(SettingsCategory.FONTS.title)
+                    val fontsTitle = fontsCategoryTitle
                     row(fontsTitle, "font", "typeface", "typography") {
                         SettingsDestination(
                             icon = SettingsCategory.FONTS.glyph,

@@ -105,10 +105,17 @@ class SettingsNavigationInstrumentedTest {
                         captureStudio("settings-02-lock-screen")
                         navigate(backLabel) { findClickable(it, closeLabel) != null }
                         enterSearch(lockTitle)
-                        navigate(lockTitle) { hasHeading(it, lockTitle) && hasText(it, playerTitle) }
+                        // Invoke the search-result row's accessibility click once,
+                        // then assert the destination. Retapping a label during the
+                        // transition can hit the master permission switch instead.
+                        click(lockTitle)
+                        awaitHeading(lockTitle)
+                        awaitText(playerTitle)
                         navigate(backLabel) { findClickable(it, closeLabel) != null }
                         enterSearch(fontsTitle)
-                        navigate(fontsTitle) { hasHeading(it, fontsTitle) && hasText(it, context.getString(R.string.font_default)) }
+                        click(fontsTitle)
+                        awaitHeading(fontsTitle)
+                        awaitText(context.getString(R.string.font_default))
                         captureStudio("settings-03-fonts")
                         navigate(backLabel) { findClickable(it, closeLabel) != null }
                         enterSearch("")
