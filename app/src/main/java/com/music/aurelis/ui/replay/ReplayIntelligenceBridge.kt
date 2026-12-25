@@ -43,6 +43,13 @@ internal data class ReplayIntelligenceInsights(
 
 internal object ReplayIntelligenceBridge {
 
+    /**
+     * Never claim a genre-to-peak-hour relationship unless per-hour genre
+     * listening evidence actually exists.
+     */
+    internal fun shouldLinkGenresToPeakHour(hasPerHourGenreData: Boolean = false): Boolean =
+        hasPerHourGenreData
+
     fun buildInsights(context: Context, summary: ReplaySummary): ReplayIntelligenceInsights {
         val brain = runCatching { AurelisUnifiedIntelligence.snapshot() }.getOrNull()
         val memSnapshot = runCatching { IntelligenceMemory.snapshot.value }.getOrNull()
@@ -88,22 +95,16 @@ internal object ReplayIntelligenceBridge {
             context.getString(R.string.replay_ai_default_sound)
         }
         val bpm: Int? = taste?.meanBpm
-        val narrative = when {
-            peakText != null && bpm != null -> {
-                val bpmInt: Int = bpm
-                context.getString(
-                    R.string.replay_ai_narrative_peak_bpm,
-                    peakText,
-                    styleBlend,
-                    bpmInt,
-                )
+        // ListeningStats stores global hourly totals and global artist/genre totals
+        // separately, so we never link genres to the peak hour without per-hour evidence.
+        val narrative = if (shouldLinkGenresToPeakHour(hasPerHourGenreData = false) && peakText != null) {
+            if (bpm != null) {
+                context.getString(R.string.replay_ai_narrative_peak_bpm, peakText, styleBlend, bpm)
+            } else {
+                context.getString(R.string.replay_ai_narrative_peak, peakText, styleBlend)
             }
-            peakText != null -> context.getString(
-                R.string.replay_ai_narrative_peak,
-                peakText,
-                styleBlend,
-            )
-            else -> context.getString(R.string.replay_ai_narrative_general, styleBlend)
+        } else {
+            context.getString(R.string.replay_ai_narrative_general, styleBlend)
         }
 
         val acousticCount = taste?.acousticTracks ?: 0

@@ -8,7 +8,6 @@ import android.graphics.Paint
 import com.music.aurelis.R
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.math.roundToInt
 import kotlin.math.sin
 
 // ── 06 · Genres (Proportional Tactile Capsules + Horarios Fallback) ─────
@@ -150,11 +149,8 @@ private fun ReplayScene.drawChapterHorariosFallback(
         titleColored(layer, peakText, 22f, 124f, 34f, 1, ink)
     }
 
-    val blocks = summary.hourOfDay.chunked(3).mapIndexed { idx, chunk ->
-        "${idx * 3}h" to chunk.sum().toFloat()
-    }
-    val maxBlock = blocks.maxOfOrNull { it.second }?.coerceAtLeast(1f) ?: 1f
-    val peakBlockIdx = blocks.indices.maxByOrNull { blocks[it].second } ?: 0
+    val blocks = buildHourlyBlocksForPeak(summary.hourOfDay, summary.peakHour)
+    val maxBlock = blocks.maxOfOrNull { it.value }?.coerceAtLeast(1f) ?: 1f
     val pulse = if (reducedMotion) 0f else audioFrame.rmsEnv.coerceIn(0f, 1f) * 6f
 
     val cx = 180f
@@ -166,15 +162,16 @@ private fun ReplayScene.drawChapterHorariosFallback(
         reusableStrokePaint.strokeWidth = 1.5f
         c.drawCircle(cx, cy, baseR, reusableStrokePaint)
         for (i in blocks.indices) {
+            val block = blocks[i]
             val angle = (-PI / 2.0) + (i.toDouble() / blocks.size.toDouble()) * 2.0 * PI
-            val norm = (blocks[i].second / maxBlock).coerceIn(0.15f, 1f)
-            val spokeLen = (18f + norm * 38f + if (i == peakBlockIdx) pulse else 0f) * revealP
+            val norm = (block.value / maxBlock).coerceIn(0.15f, 1f)
+            val spokeLen = (18f + norm * 38f + if (block.isPeak) pulse else 0f) * revealP
             val x0 = cx + (cos(angle) * (baseR - 4f)).toFloat()
             val y0 = cy + (sin(angle) * (baseR - 4f)).toFloat()
             val x1 = cx + (cos(angle) * (baseR - 4f + spokeLen)).toFloat()
             val y1 = cy + (sin(angle) * (baseR - 4f + spokeLen)).toFloat()
-            reusableLinePaint.color = faded(if (i == peakBlockIdx) accent else withAlpha(ink, 0x88))
-            reusableLinePaint.strokeWidth = if (i == peakBlockIdx) 6f else 4f
+            reusableLinePaint.color = faded(if (block.isPeak) accent else withAlpha(ink, 0x88))
+            reusableLinePaint.strokeWidth = if (block.isPeak) 6f else 4f
             c.drawLine(x0, y0, x1, y1, reusableLinePaint)
         }
     }
@@ -188,13 +185,13 @@ private fun ReplayScene.drawChapterHorariosFallback(
         val gap = 8f
         val barW = ((right - left) - gap * (blocks.size - 1)) / blocks.size
         val axisPaint = type.label(8.5f, withAlpha(ink, 0xCC), 0.04f).apply { textAlign = Paint.Align.CENTER }
-        blocks.forEachIndexed { idx, (lbl, v) ->
+        blocks.forEachIndexed { idx, block ->
             val x = left + idx * (barW + gap)
-            val norm = (v / maxBlock).coerceIn(0.14f, 1f)
+            val norm = (block.value / maxBlock).coerceIn(0.14f, 1f)
             val grow = if (reducedMotion) 1f else easeOutCubic(time, 260 + idx * 40, 480)
             val h = maxH * norm * grow
-            rect(layer, x, bottom - h, x + barW, bottom, 4f, if (idx == peakBlockIdx) accent else withAlpha(ink, 0x52))
-            layer.drawText(lbl, x + barW / 2f, bottom + 18f, axisPaint)
+            rect(layer, x, bottom - h, x + barW, bottom, 4f, if (block.isPeak) accent else withAlpha(ink, 0x52))
+            layer.drawText(block.label, x + barW / 2f, bottom + 18f, axisPaint)
         }
     }
 }
@@ -370,8 +367,8 @@ private fun ReplayScene.drawReceiptBarcode(
 
     if (selectedBarIndex in series.indices) {
         val (selLabel, selVal) = series[selectedBarIndex]
-        val mins = (selVal / 60_000f).roundToInt().coerceAtLeast(0)
-        val tipText = if (mins > 0) "$selLabel · $mins ${tr(R.string.minutes)}" else "$selLabel · ${selVal.roundToInt()}"
+        val mins = (selVal.toLong().coerceAtLeast(0L) / 60_000L)
+        val tipText = "$selLabel · $mins ${tr(R.string.minutes)}"
         val tp = type.label(9.5f, obsidian, 0.04f).apply { textAlign = Paint.Align.CENTER }
         val tipW = (tp.measureText(tipText) + 18f).coerceIn(68f, 168f)
         val barCenterX = left + selectedBarIndex * (barW + gap) + barW / 2f

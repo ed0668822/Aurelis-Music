@@ -281,6 +281,60 @@ fun resolveStoryTapAction(
 fun shouldFallbackGenresToHours(validGenreTrackCount: Int): Boolean = validGenreTrackCount < 2
 
 /**
+ * A 3-hour listening block for Chapter 6's Horarios fallback chart.
+ */
+@Immutable
+data class ReplayHourlyBlock(
+    val label: String,
+    val value: Float,
+    val isPeak: Boolean,
+)
+
+/**
+ * Builds 8 three-hour blocks (`0h`..`21h`) whose highlighted and tallest block
+ * always agrees with the single-hour [peakHour] headline.
+ */
+fun buildHourlyBlocksForPeak(
+    hourOfDay: List&lt;Long&gt;,
+    peakHour: Int?,
+): List&lt;ReplayHourlyBlock&gt; {
+    val normalized = List(24) { idx -> hourOfDay.getOrElse(idx) { 0L }.coerceAtLeast(0L) }
+    val effectivePeakHour = peakHour?.takeIf { it in 0..23 }
+        ?: normalized.withIndex().filter { it.value > 0L }.maxByOrNull { it.value }?.index
+    val peakBlockIdx = effectivePeakHour?.div(3) ?: -1
+    return (0 until 8).map { blockIdx ->
+        val start = blockIdx * 3
+        val blockPeak = maxOf(normalized[start], normalized[start + 1], normalized[start + 2]).toFloat()
+        ReplayHourlyBlock(
+            label = "${start}h",
+            value = blockPeak,
+            isPeak = blockIdx == peakBlockIdx && blockPeak > 0f,
+        )
+    }
+}
+
+/**
+ * Aggregates per-day milliseconds (`YYYY-MM-DD` -> ms) into 4 monthly week buckets
+ * (`S1`: days 1–7, `S2`: 8–14, `S3`: 15–21, `S4`: 22–31) without fabricating data.
+ */
+fun buildMonthlyWeekSeries(
+    dailyMs: Map<String, Long>,
+    targetYearMonth: String? = null,
+): List<Pair<String, Float>> {
+    val labels = buildMomentsXAxisLabels(ReplayMomentsPeriodKind.MONTHLY)
+    val totals = LongArray(4)
+    dailyMs.forEach { (dateStr, ms) ->
+        if (ms <= 0L) return@forEach
+        if (targetYearMonth != null && !dateStr.startsWith("$targetYearMonth-")) return@forEach
+        val day = dateStr.substringAfterLast('-', "").toIntOrNull() ?: return@forEach
+        if (day !in 1..31) return@forEach
+        val weekIdx = ((day - 1) / 7).coerceIn(0, 3)
+        totals[weekIdx] += ms
+    }
+    return labels.mapIndexed { idx, lbl -> lbl to totals[idx].toFloat() }
+}
+
+/**
  * Period granularity used by Chapter 7's explicit X-axis generator.
  */
 enum class ReplayMomentsPeriodKind {

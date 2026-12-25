@@ -132,4 +132,34 @@ class ReplayChaptersBFallbackTest {
         assertEquals(ReplayPlaybackSpeed.SLOW, ReplayPlaybackSpeed.FAST.next())
         assertEquals(ReplayPlaybackSpeed.NORMAL, ReplayPlaybackSpeed.SLOW.next())
     }
+
+    @Test
+    fun chapter6_threeHourBlocksMatchSinglePeakHourEvenWhenAnotherBlockSumsHigher() {
+        val hours = MutableList(24) { 0L }
+        hours[14] = 35L * 60_000L
+        hours[21] = 25L * 60_000L
+        hours[22] = 25L * 60_000L
+        hours[23] = 25L * 60_000L
+
+        val blocks = buildHourlyBlocksForPeak(hours, peakHour = 14)
+        assertEquals(8, blocks.size)
+        val peak = blocks.single { it.isPeak }
+        assertEquals("12h", peak.label)
+        assertEquals((35L * 60_000L).toFloat(), peak.value, 0.01f)
+        assertTrue(blocks.all { it.value <= peak.value })
+    }
+
+    @Test
+    fun chapter7_monthlyWeekSeriesAggregatesRealDailyMsIntoWeeks() {
+        val daily = mapOf(
+            "2026-12-02" to 60_000L,
+            "2026-12-10" to 180_000L,
+            "2026-12-19" to 120_000L,
+            "2026-12-28" to 240_000L,
+            "2026-11-30" to 999_000L,
+        )
+        val series = buildMonthlyWeekSeries(daily, targetYearMonth = "2026-12")
+        assertEquals(listOf("S1", "S2", "S3", "S4"), series.map { it.first })
+        assertEquals(listOf(60_000f, 180_000f, 120_000f, 240_000f), series.map { it.second })
+    }
 }

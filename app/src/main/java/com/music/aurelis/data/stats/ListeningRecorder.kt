@@ -59,6 +59,30 @@ object ListeningRecorder {
     private var lastAcousticAttempt = 0L
     private var samplesSinceFlush = 0
     private var rankPendingMs = 0L
+    private val pendingPrePlaySamples = mutableListOf<Pair<Long, Long>>()
+
+    internal var elapsedClockMillis: () -> Long = { android.os.SystemClock.elapsedRealtime() }
+    internal var wallClockMillis: () -> Long = { System.currentTimeMillis() }
+
+    @Synchronized
+    internal fun resetForTest() {
+        currentId = null
+        intelligenceSong = null
+        lastSampleAt = 0L
+        playedThisTrack = 0L
+        playCounted = false
+        aiCounted = false
+        aiCompleted = false
+        aiListened = 0L
+        aiEpoch = -1L
+        acousticCaptured = false
+        lastAcousticAttempt = 0L
+        samplesSinceFlush = 0
+        rankPendingMs = 0L
+        pendingPrePlaySamples.clear()
+        elapsedClockMillis = { android.os.SystemClock.elapsedRealtime() }
+        wallClockMillis = { System.currentTimeMillis() }
+    }
 
     /**
      * One tick of the player's sampler.
@@ -73,7 +97,7 @@ object ListeningRecorder {
         durationMs: Long,
         acousticFor: () -> com.music.aurelis.intelligence.AcousticSignature? = { null },
     ) {
-        val now = android.os.SystemClock.elapsedRealtime()
+        val now = elapsedClockMillis()
         if (song.videoId != currentId) {
             // A new track anchors the clock and contributes nothing yet — see
             // the class note on undercounting.
@@ -82,6 +106,7 @@ object ListeningRecorder {
             lastSampleAt = now
             playedThisTrack = 0L
             playCounted = false
+            pendingPrePlaySamples.clear()
             aiCounted = false
             aiCompleted = false
             aiListened = 0L
@@ -143,7 +168,22 @@ object ListeningRecorder {
             aiListened = 0L
         }
 
-        ListeningStats.record(enriched(song), step, counts)
+        val wallNow = wallClockMillis()
+        val resolvedSong = enriched(song)
+        if (!playCounted) {
+            // Hold pre-threshold ticks in memory so short skips never inflate
+            // daily/hourly buckets relative to qualified totalMs.
+            pendingPrePlaySamples += step to wallNow
+            return
+        }
+        if (counts && pendingPrePlaySamples.isNotEmpty()) {
+            for ((bufferedStep, bufferedAt) in pendingPrePlaySamples) {
+                ListeningStats.record(resolvedSong, bufferedStep, countsAsPlay = false, atMillis = bufferedAt)
+                rankPendingMs = (rankPendingMs + bufferedStep).coerceAtMost(Long.MAX_VALUE / 2)
+            }
+            pendingPrePlaySamples.clear()
+        }
+        ListeningStats.record(resolvedSong, step, countsAsPlay = counts, atMillis = wallNow)
         rankPendingMs = (rankPendingMs + step).coerceAtMost(Long.MAX_VALUE / 2)
 
         // Persist immediately when a play crosses the 15-25s threshold so offline
@@ -191,6 +231,7 @@ object ListeningRecorder {
         intelligenceSong = null
         playedThisTrack = 0L
         playCounted = false
+        pendingPrePlaySamples.clear()
         samplesSinceFlush = 0
         ListeningRankSync.recordListeningMs(rankPendingMs)
         rankPendingMs = 0L

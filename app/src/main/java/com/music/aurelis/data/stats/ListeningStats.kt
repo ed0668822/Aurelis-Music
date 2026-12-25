@@ -8,6 +8,7 @@ import com.music.aurelis.data.model.Song
 import com.music.aurelis.intelligence.TasteEvidence
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -93,6 +94,13 @@ object ListeningStats {
      */
     private val writer = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val writeLock = Mutex()
+    private val pendingRolloverJobs = mutableListOf&lt;Job&gt;()
+
+    internal var clockMillis: () -> Long = { System.currentTimeMillis() }
+    internal var zoneIdProvider: () -> ZoneId = { ZoneId.systemDefault() }
+
+    private fun currentZonedDateTime(nowMillis: Long = clockMillis()) =
+        Instant.ofEpochMilli(nowMillis).atZone(zoneIdProvider())
 
     /**
      * Bumped by every completed write and every import, so [summary] can tell
@@ -128,7 +136,42 @@ object ListeningStats {
         // ask for one is the playback sampler — on the main thread, a few
         // seconds into the first track. Done here instead, it has happened long
         // before anything is playing.
-        writer.launch { synchronized(lock) { bucketFor(YearMonth.now()) } }
+        writer.launch { synchronized(lock) { bucketFor(YearMonth.from(currentZonedDateTime())) } }
+    }
+
+    internal fun initForTest(
+        dir: File,
+        clock: () -> Long = { System.currentTimeMillis() },
+        zone: () -> ZoneId = { ZoneId.systemDefault() },
+    ) {
+        synchronized(lock) {
+            directory = dir
+            clockMillis = clock
+            zoneIdProvider = zone
+            open = null
+            dirty = false
+            pendingRolloverJobs.clear()
+            generation++
+            version++
+        }
+        synchronized(cacheLock) { cache.clear() }
+    }
+
+    internal suspend fun flushAndAwaitForTest() {
+        flushAndAwait()
+    }
+
+    internal fun resetForTest() {
+        synchronized(lock) {
+            open = null
+            dirty = false
+            pendingRolloverJobs.clear()
+            clockMillis = { System.currentTimeMillis() }
+            zoneIdProvider = { ZoneId.systemDefault() }
+            generation++
+            version++
+        }
+        synchronized(cacheLock) { cache.clear() }
     }
 
     private val ready: Boolean get() = this::directory.isInitialized
@@ -139,7 +182,7 @@ object ListeningStats {
      * trigger metadata lookups, flush to disk, or perform any network request.
      */
     fun currentMonthTrackPlays(limit: Int = 200): Map<String, Int> = synchronized(lock) {
-        val bucket = open?.takeIf { it.key == YearMonth.now().toString() }
+        val bucket = open?.takeIf { it.key == YearMonth.from(currentZonedDateTime()).toString() }
             ?: return@synchronized emptyMap()
         bucket.tracks.values.asSequence()
             .filter { it.plays > 0 }
@@ -150,7 +193,7 @@ object ListeningStats {
 
     /** Bounded immutable training snapshot; no metadata lookups or I/O. */
     internal fun currentMonthTasteEvidence(limit: Int = 500): List<TasteEvidence> = synchronized(lock) {
-        val bucket = open?.takeIf { it.key == YearMonth.now().toString() }
+        val bucket = open?.takeIf { it.key == YearMonth.from(currentZonedDateTime()).toString() }
             ?: return@synchronized emptyList()
         bucket.tracks.values.asSequence()
             .filter { it.plays > 0 }
@@ -175,7 +218,7 @@ object ListeningStats {
         }.distinctBy { it.lowercase(Locale.ROOT) }
         if (cleanGenres.isEmpty()) return
         synchronized(lock) {
-            val bucket = bucketFor(YearMonth.now())
+            val bucket = bucketFor(YearMonth.from(currentZonedDateTime()))
             cleanGenres.forEach { genre ->
                 bucket.genreHints[genre] = (bucket.genreHints[genre] ?: 0) + 1
             }
@@ -217,122 +260,139 @@ object ListeningStats {
      * watching the track rather than here — see [ListeningRecorder], which holds
      * the same threshold the scrobbler uses.
      */
-    fun record(song: Song, playedMs: Long, countsAsPlay: Boolean) {
+    fun record(
+        song: Song,
+        playedMs: Long,
+        countsAsPlay: Boolean,
+        atMillis: Long = clockMillis(),
+    ) {
         if (!ready) return
         if (playedMs <= 0 && !countsAsPlay) return
         if (song.videoId.isBlank()) return
-        val now = System.currentTimeMillis()
-        val at = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault())
-        val dayKey = at.toLocalDate().toString()
+        val zone = zoneIdProvider()
+        val endMs = atMillis
+        val startMs = if (playedMs > 0L) (endMs - playedMs).coerceAtLeast(0L) else endMs
         synchronized(lock) {
-            val bucket = bucketFor(YearMonth.from(at))
-            val track = bucket.tracks.getOrPut(song.videoId) {
-                TrackEntry(
-                    id = song.videoId,
-                    title = song.title,
-                    artist = song.artist,
-                    album = song.albumName,
-                    albumId = song.albumId,
-                    artistId = song.artistId,
-                    art = song.thumbnailUrl,
-                    first = now,
-                    local = song.localUri != null || song.videoId.startsWith("local:"),
-                )
+            if (playedMs <= 0L) {
+                recordSegmentLocked(song, 0L, countsAsPlay, endMs, zone)
+                return
             }
-            if (song.localUri != null || song.videoId.startsWith("local:")) track.local = true
-            track.ms += playedMs
-            track.last = now
-            // Filled in as it becomes known: a track queued from search reaches
-            // the player with no album, and the lookup that finds one lands
-            // while it is already playing. The entry was created without it.
-            if (track.album == null) track.album = song.albumName
-            if (track.albumId == null) track.albumId = song.albumId
-            if (track.artistId == null) track.artistId = song.artistId
-            if (track.art == null) track.art = song.thumbnailUrl
-            if (countsAsPlay) track.plays++
+            var cursor = startMs
+            while (cursor < endMs) {
+                val atStart = Instant.ofEpochMilli(cursor).atZone(zone)
+                val nextHourStartMs = atStart
+                    .truncatedTo(java.time.temporal.ChronoUnit.HOURS)
+                    .plusHours(1)
+                    .toInstant()
+                    .toEpochMilli()
+                val segEnd = minOf(endMs, nextHourStartMs)
+                val segMs = (segEnd - cursor).coerceAtLeast(0L)
+                val isFinal = segEnd >= endMs
+                if (segMs > 0L || (isFinal && countsAsPlay)) {
+                    recordSegmentLocked(
+                        song = song,
+                        playedMs = segMs,
+                        countsAsPlay = isFinal && countsAsPlay,
+                        segmentAtMillis = cursor,
+                        zone = zone,
+                    )
+                }
+                if (segEnd <= cursor) break
+                cursor = segEnd
+            }
+        }
+    }
 
-            // Day-level sub-bucket for the track.
-            val trackDay = bucket.trackDays.computeIfAbsent(dayKey) { DayStats() }
-            trackDay.ms += playedMs
-            if (countsAsPlay) trackDay.plays++
+    private fun recordSegmentLocked(
+        song: Song,
+        playedMs: Long,
+        countsAsPlay: Boolean,
+        segmentAtMillis: Long,
+        zone: ZoneId,
+    ) {
+        val at = Instant.ofEpochMilli(segmentAtMillis).atZone(zone)
+        val dayKey = at.toLocalDate().toString()
+        val bucket = bucketFor(YearMonth.from(at))
+        val track = bucket.tracks.getOrPut(song.videoId) {
+            TrackEntry(
+                id = song.videoId,
+                title = song.title,
+                artist = song.artist,
+                album = song.albumName,
+                albumId = song.albumId,
+                artistId = song.artistId,
+                art = song.thumbnailUrl,
+                first = segmentAtMillis,
+                local = song.localUri != null || song.videoId.startsWith("local:"),
+            )
+        }
+        if (song.localUri != null || song.videoId.startsWith("local:")) track.local = true
+        track.ms += playedMs
+        track.last = maxOf(track.last, segmentAtMillis)
+        if (track.album == null) track.album = song.albumName
+        if (track.albumId == null) track.albumId = song.albumId
+        if (track.artistId == null) track.artistId = song.artistId
+        if (track.art == null) track.art = song.thumbnailUrl
+        if (countsAsPlay) track.plays++
 
-            // Also populate per-entity days map so weekRange() can read it.
-            track.days.computeIfAbsent(dayKey) { DayStats() }.also { d ->
+        val trackDay = bucket.trackDays.computeIfAbsent(dayKey) { DayStats() }
+        trackDay.ms += playedMs
+        if (countsAsPlay) trackDay.plays++
+
+        track.days.computeIfAbsent(dayKey) { DayStats() }.also { d ->
+            d.ms += playedMs
+            if (countsAsPlay) d.plays++
+        }
+
+        primaryArtist(song.artist)?.let { name ->
+            ArtistFacts.noticed(name)
+            val artist = bucket.artists.getOrPut(name.lowercase(Locale.ROOT)) {
+                NameEntry(name = name, art = song.thumbnailUrl)
+            }
+            artist.ms += playedMs
+            if (countsAsPlay) artist.plays++
+            if (artist.id == null) artist.id = song.artistId
+
+            val artistDay = bucket.artistDays.computeIfAbsent(dayKey) { DayStats() }
+            artistDay.ms += playedMs
+            if (countsAsPlay) artistDay.plays++
+
+            artist.days.computeIfAbsent(dayKey) { DayStats() }.also { d ->
                 d.ms += playedMs
                 if (countsAsPlay) d.plays++
             }
-
-            // The lead artist, not the credit as a string. A track billed
-            // "Cheema Y & Gur Sidhu" is not a third artist who happens to share
-            // both their names, and filing it as one is how a chart lists the
-            // same person twice — once solo and again in each collaboration —
-            // with their listening split between the rows.
-            //
-            // The *lead* rather than everyone named, which is the reading the
-            // rest of the app already makes: a row's artist id points at
-            // whoever its page opens, and crediting a feature the same as a
-            // headline act puts a guest verse on a chart of what someone
-            // listens to.
-            primaryArtist(song.artist)?.let { name ->
-                // Asked here rather than in the recorder, because here is where
-                // the credit has already been reduced to a person: asking about
-                // "Cheema Y & Gur Sidhu" gets a picture of nobody and a genre of
-                // nothing.
-                ArtistFacts.noticed(name)
-                val artist = bucket.artists.getOrPut(name.lowercase(Locale.ROOT)) {
-                    NameEntry(name = name, art = song.thumbnailUrl)
-                }
-                artist.ms += playedMs
-                if (countsAsPlay) artist.plays++
-                if (artist.id == null) artist.id = song.artistId
-
-                // Day-level sub-bucket for the artist.
-                val artistDay = bucket.artistDays.computeIfAbsent(dayKey) { DayStats() }
-                artistDay.ms += playedMs
-                if (countsAsPlay) artistDay.plays++
-
-                // Also populate per-entity days map so weekRange() can read it.
-                artist.days.computeIfAbsent(dayKey) { DayStats() }.also { d ->
-                    d.ms += playedMs
-                    if (countsAsPlay) d.plays++
-                }
-                if (countsAsPlay) {
-                    ArtistFacts.genresFor(name).forEach { genre ->
-                        if (genre.isNotBlank()) {
-                            bucket.genreHints[genre] = (bucket.genreHints[genre] ?: 0) + 1
-                        }
+            if (countsAsPlay) {
+                ArtistFacts.genresFor(name).forEach { genre ->
+                    if (genre.isNotBlank()) {
+                        bucket.genreHints[genre] = (bucket.genreHints[genre] ?: 0) + 1
                     }
                 }
             }
-
-            song.albumName?.trim()?.takeIf { it.isNotEmpty() }?.let { name ->
-                // Keyed on albumId when available (stable across artist-credit
-                // variations), falling back to name+artist for local files.
-                val key = albumKey(song.albumId, name, song.artist)
-                val album = bucket.albums.getOrPut(key) {
-                    NameEntry(name = name, sub = song.artist, art = song.thumbnailUrl)
-                }
-                album.ms += playedMs
-                if (countsAsPlay) album.plays++
-                if (album.id == null) album.id = song.albumId
-
-                // Day-level sub-bucket for the album.
-                val albumDay = bucket.albumDays.computeIfAbsent(dayKey) { DayStats() }
-                albumDay.ms += playedMs
-                if (countsAsPlay) albumDay.plays++
-
-                // Also populate per-entity days map so weekRange() can read it.
-                album.days.computeIfAbsent(dayKey) { DayStats() }.also { d ->
-                    d.ms += playedMs
-                    if (countsAsPlay) d.plays++
-                }
-            }
-
-            bucket.hours[at.hour] += playedMs
-            val day = at.dayOfMonth
-            bucket.days[day] = (bucket.days[day] ?: 0L) + playedMs
-            dirty = true
         }
+
+        song.albumName?.trim()?.takeIf { it.isNotEmpty() }?.let { name ->
+            val key = albumKey(song.albumId, name, song.artist)
+            val album = bucket.albums.getOrPut(key) {
+                NameEntry(name = name, sub = song.artist, art = song.thumbnailUrl)
+            }
+            album.ms += playedMs
+            if (countsAsPlay) album.plays++
+            if (album.id == null) album.id = song.albumId
+
+            val albumDay = bucket.albumDays.computeIfAbsent(dayKey) { DayStats() }
+            albumDay.ms += playedMs
+            if (countsAsPlay) albumDay.plays++
+
+            album.days.computeIfAbsent(dayKey) { DayStats() }.also { d ->
+                d.ms += playedMs
+                if (countsAsPlay) d.plays++
+            }
+        }
+
+        bucket.hours[at.hour] += playedMs
+        val day = at.dayOfMonth
+        bucket.days[day] = (bucket.days[day] ?: 0L) + playedMs
+        dirty = true
     }
 
     /**
@@ -348,6 +408,8 @@ object ListeningStats {
 
     /** As [flush], for a caller that is about to read back what it wrote. */
     private suspend fun flushAndAwait() {
+        val rollovers = synchronized(lock) { pendingRolloverJobs.toList() }
+        rollovers.forEach { it.join() }
         pending()?.let { (key, snapshot, epoch) -> writer.launch { write(key, snapshot, epoch) }.join() }
     }
 
@@ -399,7 +461,10 @@ object ListeningStats {
         open?.let { previous ->
             val stale = previous.snapshot()
             val epoch = generation
-            writer.launch { write(previous.key, stale, epoch) }
+            dirty = false
+            val job = writer.launch { write(previous.key, stale, epoch) }
+            pendingRolloverJobs += job
+            job.invokeOnCompletion { synchronized(lock) { pendingRolloverJobs.remove(job) } }
         }
         val loaded = read(key) ?: StoredBucket(month = key)
         return OpenBucket.of(key, loaded).also {
@@ -424,7 +489,7 @@ object ListeningStats {
         year: Int? = null,
     ): ReplaySummary = withContext(Dispatchers.IO) {
         flushAndAwait()
-        val today = LocalDate.now()
+        val today = currentZonedDateTime().toLocalDate()
         val facts = ArtistFacts.revision.value
         val targetMonth = if (period == ReplayPeriod.THIS_MONTH) month ?: YearMonth.from(today) else null
         val targetYear = if (period == ReplayPeriod.THIS_YEAR) year ?: today.year else null
@@ -635,14 +700,14 @@ object ListeningStats {
     ) {
         fun snapshot() = StoredBucket(
             month = key,
-            tracks = tracks.values.toList(),
-            artists = artists.map { (key, entry) -> entry.copy(key = key) },
-            albums = albums.map { (key, entry) -> entry.copy(key = key) },
+            tracks = tracks.values.map { it.deepCopy() },
+            artists = artists.map { (key, entry) -> entry.deepCopy(key = key) },
+            albums = albums.map { (key, entry) -> entry.deepCopy(key = key) },
             hours = hours.toList(),
             days = days.toMap(),
-            trackDays = trackDays.mapValues { it.value },
-            artistDays = artistDays.mapValues { it.value },
-            albumDays = albumDays.mapValues { it.value },
+            trackDays = trackDays.mapValues { it.value.copy() },
+            artistDays = artistDays.mapValues { it.value.copy() },
+            albumDays = albumDays.mapValues { it.value.copy() },
             genreHints = genreHints.toMap(),
         )
 
@@ -684,19 +749,19 @@ object ListeningStats {
 
         fun add(bucket: StoredBucket) {
             bucket.tracks.forEach { entry ->
-                tracks.merge(entry.id, entry.copy()) { a, b -> a.also { it.absorb(b) } }
+                tracks.merge(entry.id, entry.deepCopy()) { a, b -> a.also { it.absorb(b) } }
             }
             bucket.artists.forEach { entry ->
-                val lead = entry.copy(name = primaryArtist(entry.name) ?: entry.name)
+                val lead = entry.deepCopy(name = primaryArtist(entry.name) ?: entry.name)
                 artists.merge(lead.name.lowercase(Locale.ROOT), lead) { a, b -> a.also { it.absorb(b) } }
             }
             bucket.albums.forEach { entry ->
                 val key = albumKey(entry.id, entry.name, entry.sub.orEmpty())
-                albums.merge(key, entry.copy()) { a, b -> a.also { it.absorb(b) } }
+                albums.merge(key, entry.deepCopy()) { a, b -> a.also { it.absorb(b) } }
             }
             repeat(24) { hours[it] += bucket.hours.getOrElse(it) { 0L } }
             bucket.days.forEach { (day, ms) ->
-                val date = "${bucket.month}-%02d".format(day)
+                val date = "${bucket.month}-%02d".format(Locale.ROOT, day)
                 days[date] = (days[date] ?: 0L) + ms
             }
             if (earliest == null || bucket.month < earliest!!) earliest = bucket.month
@@ -719,15 +784,15 @@ object ListeningStats {
         fun add(bucket: StoredBucket, range: Pair<LocalDate, LocalDate>) {
             // Merge entity-level data (tracks/artists/albums) so weekRange() can read them.
             bucket.tracks.forEach { entry ->
-                tracks.merge(entry.id, entry.copy()) { a, b -> a.also { it.absorb(b) } }
+                tracks.merge(entry.id, entry.deepCopy()) { a, b -> a.also { it.absorb(b) } }
             }
             bucket.artists.forEach { entry ->
-                val lead = entry.copy(name = primaryArtist(entry.name) ?: entry.name)
+                val lead = entry.deepCopy(name = primaryArtist(entry.name) ?: entry.name)
                 artists.merge(lead.name.lowercase(Locale.ROOT), lead) { a, b -> a.also { it.absorb(b) } }
             }
             bucket.albums.forEach { entry ->
                 val key = albumKey(entry.id, entry.name, entry.sub.orEmpty())
-                albums.merge(key, entry.copy()) { a, b -> a.also { it.absorb(b) } }
+                albums.merge(key, entry.deepCopy()) { a, b -> a.also { it.absorb(b) } }
             }
             // Merge day-level sub-buckets for the flat days map and cross-month totals.
             addDaySubs(bucket)
@@ -894,7 +959,30 @@ object ListeningStats {
                     )
                 }
 
-            val busiest = days.entries.maxByOrNull { it.value }
+            // Reconcile per-day milliseconds with the qualifying tracks included in totalMs.
+            // Uses track-level day buckets when all qualifying tracks have them so
+            // sum(dailyMs) == totalMs without inventing or redistributing legacy history.
+            val qualifyingTrackIds = rankedSongs.map { it.song.videoId }.toHashSet()
+            val qualifyingTracks = tracks.values.filter { it.id in qualifyingTrackIds }
+            val effectiveDailyMs: Map<String, Long> = if (
+                qualifyingTracks.isNotEmpty() && qualifyingTracks.all { it.days.isNotEmpty() }
+            ) {
+                val perDay = sortedMapOf<String, Long>()
+                qualifyingTracks.forEach { entry ->
+                    entry.days.forEach { (dateStr, stats) ->
+                        if (stats.ms <= 0L) return@forEach
+                        if (weekRange != null) {
+                            val date = runCatching { LocalDate.parse(dateStr) }.getOrNull() ?: return@forEach
+                            if (date < weekRange.first || date > weekRange.second) return@forEach
+                        }
+                        perDay[dateStr] = (perDay[dateStr] ?: 0L) + stats.ms
+                    }
+                }
+                perDay
+            } else {
+                days.filterValues { it > 0L }.toSortedMap()
+            }
+            val busiest = effectiveDailyMs.entries.maxByOrNull { it.value }
             val resolvedLabel = when (period) {
                 ReplayPeriod.THIS_MONTH -> {
                     val ym = targetMonth ?: YearMonth.from(today)
@@ -947,6 +1035,7 @@ object ListeningStats {
                 hourOfDay = hours.toList(),
                 busiestDay = busiest?.key,
                 busiestDayMs = busiest?.value ?: 0L,
+                dailyMs = effectiveDailyMs,
                 distinctSongs = rankedSongs.size,
                 distinctArtists = rankedArtists.size,
                 distinctAlbums = rankedAlbums.size,
@@ -1071,6 +1160,10 @@ data class TrackEntry(
     /** Whether this track was played from a local device file. */
     var local: Boolean = false,
 ) {
+    fun deepCopy(): TrackEntry = copy(
+        days = days.mapValuesTo(LinkedHashMap()) { (_, stats) -> stats.copy() },
+    )
+
     fun absorb(other: TrackEntry) {
         ms += other.ms
         if (other.local) local = true
@@ -1136,6 +1229,12 @@ data class NameEntry(
     /** Per-day breakdown for weekly queries. Key: "YYYY-MM-DD". */
     var days: MutableMap<String, DayStats> = mutableMapOf(),
 ) {
+    fun deepCopy(name: String = this.name, key: String? = this.key): NameEntry = copy(
+        name = name,
+        key = key,
+        days = days.mapValuesTo(LinkedHashMap()) { (_, stats) -> stats.copy() },
+    )
+
     fun absorb(other: NameEntry) {
         ms += other.ms
         plays += other.plays
@@ -1274,6 +1373,8 @@ data class ReplaySummary(
     val busiestDay: String?,
     val busiestDayMs: Long,
     val distinctSongs: Int,
+    /** Milliseconds listened per calendar day (`YYYY-MM-DD`) for this period. */
+    val dailyMs: Map<String, Long> = emptyMap(),
     val distinctArtists: Int,
     val distinctAlbums: Int,
     /** The earliest month with anything in it, `YYYY-MM`. */

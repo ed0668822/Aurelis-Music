@@ -168,8 +168,17 @@ internal fun annualListeningDetails(
     var repeatCount = 2
     val activity = listening.map { bucket ->
         val month = YearMonth.parse(bucket.month)
-        bucket.days.forEach { (day, ms) ->
-            if (ms > 0 && day in 1..month.lengthOfMonth()) days += month.atDay(day)
+        val qualifyingTracks = bucket.tracks.filter { it.ms > 0L && it.plays > 0 }
+        if (qualifyingTracks.isNotEmpty() && qualifyingTracks.all { it.days.isNotEmpty() }) {
+            qualifyingTracks.forEach { track ->
+                track.days.forEach { (dateStr, stats) ->
+                    if (stats.ms > 0L) parseListeningDate(dateStr)?.let { days += it }
+                }
+            }
+        } else {
+            bucket.days.forEach { (day, ms) ->
+                if (ms > 0 && day in 1..month.lengthOfMonth()) days += month.atDay(day)
+            }
         }
         val artists = bucket.artists.filter { it.ms > 0 && it.name.isNotBlank() }
         for (artist in artists) {
@@ -187,9 +196,14 @@ internal fun annualListeningDetails(
                 repeatCount = plays
             }
         }
+        val monthMs = if (qualifyingTracks.isNotEmpty()) {
+            qualifyingTracks.sumOf { it.ms }
+        } else {
+            bucket.tracks.sumOf { it.ms }
+        }
         AnnualListeningMonth(
             month,
-            bucket.tracks.sumOf { it.ms },
+            monthMs,
             artists.maxByOrNull { it.ms }?.name,
         )
     }

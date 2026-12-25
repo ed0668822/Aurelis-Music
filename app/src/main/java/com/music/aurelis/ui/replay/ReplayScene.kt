@@ -829,14 +829,10 @@ internal class ReplayScene(
         val effectivePeriod = summary.period.normalizeForReplay()
         val months = summary.annual?.months.orEmpty()
         when (effectivePeriod) {
-            ReplayPeriod.THIS_MONTH -> {
-                val labels = buildMomentsXAxisLabels(ReplayMomentsPeriodKind.MONTHLY)
-                val buckets = summary.hourOfDay.chunked(6)
-                labels.mapIndexed { idx, lbl ->
-                    val v = buckets.getOrNull(idx)?.sum()?.toFloat() ?: 0f
-                    lbl to v
-                }
-            }
+            ReplayPeriod.THIS_MONTH -> buildMonthlyWeekSeries(
+                dailyMs = summary.dailyMs,
+                targetYearMonth = summary.targetMonth?.toString(),
+            )
             ReplayPeriod.ALL_TIME -> {
                 val byYear = months.groupBy { it.month.year }.toSortedMap()
                 val labels = buildMomentsXAxisLabels(ReplayMomentsPeriodKind.ALL_TIME, byYear.keys.toList())
