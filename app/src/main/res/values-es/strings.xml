@@ -499,6 +499,7 @@
     <string name="jiosaavn_mismatch_warning">Puede poner otra canción u otro artista, o una pista sin voz. Da errores: actívalo bajo tu propio riesgo.</string>
     <string name="enable_jiosaavn">¿Activar JioSaavn?</string>
     <string name="enable_anyway">Activar de todos modos</string>
+    <string name="sources_active_count">Activos: %1$d</string>
     <string name="sources_subtitle">Origen del audio y orden de prioridad</string>
     <string name="source_matching">Coincidencia de fuentes</string>
     <string name="upgrade_length_slack">Tolerancia de duración</string>

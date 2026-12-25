@@ -4112,6 +4112,11 @@ private fun AurelisApp(
                             )
                             TAB_RADIO -> {
                                 val radioUi by viewModel.radioUi.collectAsStateWithLifecycle()
+                                // Load stations as soon as Radio Browser is turned
+                                // on, not only the next time the tab is picked.
+                                LaunchedEffect(radioUi.isRadioBrowserEnabled) {
+                                    if (radioUi.isRadioBrowserEnabled) viewModel.onRadioShown()
+                                }
                                 val featuredSeedSong = remember(
                                     player.song,
                                     discovery.favoriteSongsForPicks,

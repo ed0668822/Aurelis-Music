@@ -189,6 +189,7 @@ import com.music.aurelis.playback.audio.bitperfect.BitPerfectOutput
 import com.music.aurelis.data.settings.AutomixPerformanceMode
 import com.music.aurelis.R
 import com.music.aurelis.data.sources.DeviceCodecs
+import com.music.aurelis.data.sources.SourceRegistry
 import com.music.aurelis.data.settings.AudioQuality
 import com.music.aurelis.data.settings.DownloadQuality
 import com.music.aurelis.data.settings.ThemeMode
@@ -789,6 +790,21 @@ fun SettingsScreen(
                         )
                     }
                 }
+                // Providers get a row of their own on the main page: two levels
+                // down under Audio quality, listeners could not find them.
+                val sourceConfigs by SourceRegistry.configs.collectAsStateWithLifecycle()
+                SettingsGroup(topSpacing = 24.dp) {
+                    SettingsDestination(
+                        icon = R.drawable.settings_smart_audio,
+                        tint = settingsIconColor(0xFF4DB6AC, 0xFF00796B),
+                        title = stringResource(R.string.source),
+                        status = stringResource(
+                            R.string.sources_active_count,
+                            SourceRegistry.enabledConfigs(sourceConfigs).size,
+                        ),
+                        onClick = onSources,
+                    )
+                }
                 SettingsCategoryList(onOpen = onOpenSection)
             } else {
                 SearchableSettingsGroup(search, topSpacing = 12.dp) {
@@ -833,7 +849,7 @@ fun SettingsScreen(
             if (AurelisFeatures.ADVANCED_STREAMING_SETTINGS) {
                 val sourceTitle = stringResource(R.string.source)
                 val sourceSubtitle = stringResource(R.string.sources_subtitle)
-                row(sourceTitle, sourceSubtitle, "addon", "lossless") {
+                row(sourceTitle, sourceSubtitle, "addon", "lossless", "provider", "proveedor", "jiosaavn") {
                     SettingsRow(
                         icon = SfIcons.Extension,
                         title = sourceTitle,

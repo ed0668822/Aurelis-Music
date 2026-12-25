@@ -109,10 +109,15 @@ fun SourcesScreen(
     val health = remember { mutableStateMapOf<String, SourceHealth>() }
     val losslessOutput by LosslessOutput.state.collectAsStateWithLifecycle()
 
-    val probeKey = configs.filter { it.kind.needsServer && it.isComplete }
+    // Every provider the listener turned on is checked, built-in ones included,
+    // so the row says whether it is actually reachable.
+    fun probed(config: SourceConfig) = config.isComplete &&
+        (config.kind.needsServer || (config.enabled && config.kind != SourceKind.YOUTUBE))
+
+    val probeKey = configs.filter(::probed)
         .joinToString { "${it.id}@${it.baseUrl}@${it.checkValidLossless}" } + "@${losslessOutput.capable}"
     LaunchedEffect(probeKey) {
-        configs.filter { it.kind.needsServer && it.isComplete && !it.awaitsLosslessOutput }.forEach { config ->
+        configs.filter { probed(it) && !it.awaitsLosslessOutput }.forEach { config ->
             val source = SourceRegistry.instance(config.id) ?: return@forEach
             health[config.id] = withContext(Dispatchers.IO) {
                 runCatching { source.health() }
@@ -770,12 +775,7 @@ private fun SourceConfig.statusLine(health: SourceHealth?): String = when {
     !isComplete && kind == SourceKind.OPENSUBSONIC -> stringResource(R.string.provider_opensubsonic_setup)
     !isComplete && kind == SourceKind.JELLYFIN -> stringResource(R.string.provider_jellyfin_setup)
     !isComplete -> stringResource(R.string.source_setup_required)
-    kind == SourceKind.JIOSAAVN -> stringResource(R.string.provider_jiosaavn_subtitle)
-    kind == SourceKind.AUDIUS -> stringResource(R.string.provider_audius_subtitle)
-    kind == SourceKind.SOUNDCLOUD -> stringResource(R.string.provider_soundcloud_subtitle)
-    kind == SourceKind.BANDCAMP -> stringResource(R.string.provider_bandcamp_subtitle)
-    kind == SourceKind.INTERNET_ARCHIVE -> stringResource(R.string.provider_archive_subtitle)
-    kind == SourceKind.RADIO_BROWSER -> stringResource(R.string.provider_radio_browser_subtitle)
+    !kind.needsServer && kind != SourceKind.YOUTUBE -> builtInStatusLine(health)
     health is SourceHealth.Ok -> listOfNotNull(
         health.detail,
         kind.labels.take(3).joinToString(" · "),
@@ -784,6 +784,29 @@ private fun SourceConfig.statusLine(health: SourceHealth?): String = when {
     health is SourceHealth.Unreachable -> stringResource(R.string.source_unreachable, health.reason)
     kind.needsServer -> stringResource(R.string.checking)
     else -> kind.labels.take(3).joinToString(" · ")
+}
+
+/** A built-in provider's description, led by the result of its connection check. */
+@Composable
+private fun SourceConfig.builtInStatusLine(health: SourceHealth?): String {
+    val description = stringResource(
+        when (kind) {
+            SourceKind.JIOSAAVN -> R.string.provider_jiosaavn_subtitle
+            SourceKind.AUDIUS -> R.string.provider_audius_subtitle
+            SourceKind.SOUNDCLOUD -> R.string.provider_soundcloud_subtitle
+            SourceKind.BANDCAMP -> R.string.provider_bandcamp_subtitle
+            SourceKind.INTERNET_ARCHIVE -> R.string.provider_archive_subtitle
+            else -> R.string.provider_radio_browser_subtitle
+        },
+    )
+    val connection = when {
+        !enabled -> null
+        health is SourceHealth.Ok -> stringResource(R.string.connected)
+        health is SourceHealth.Rejected -> health.reason
+        health is SourceHealth.Unreachable -> stringResource(R.string.source_unreachable, health.reason)
+        else -> stringResource(R.string.checking)
+    }
+    return listOfNotNull(connection, description).joinToString(" · ")
 }
 
 @Composable
