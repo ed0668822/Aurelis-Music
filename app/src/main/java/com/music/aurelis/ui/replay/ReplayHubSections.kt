@@ -89,11 +89,11 @@ internal data class HubActivityPoint(
 internal fun buildHubInteractiveChartPoints(
     period: ReplayPeriod,
     dailyMs: Map<String, Long>,
-    annualMonths: List&lt;AnnualListeningMonth&gt;,
+    annualMonths: List<AnnualListeningMonth>,
     targetMonth: YearMonth? = null,
     targetYear: Int? = null,
     locale: Locale = Locale.getDefault(),
-): List&lt;HubActivityPoint&gt; {
+): List<HubActivityPoint> {
     val effectivePeriod = period.normalizeForReplay()
     return when (effectivePeriod) {
         ReplayPeriod.THIS_MONTH -> buildMonthlyDailyPoints(dailyMs, targetMonth, locale)
@@ -106,7 +106,7 @@ private fun buildMonthlyDailyPoints(
     dailyMs: Map<String, Long>,
     targetMonth: YearMonth?,
     locale: Locale,
-): List&lt;HubActivityPoint&gt; {
+): List<HubActivityPoint> {
     if (dailyMs.isEmpty()) return emptyList()
     val parsed = dailyMs.entries
         .mapNotNull { (dayStr, ms) ->
@@ -141,11 +141,11 @@ private fun buildMonthlyDailyPoints(
 }
 
 private fun buildYearlyMonthlyPoints(
-    annualMonths: List&lt;AnnualListeningMonth&gt;,
+    annualMonths: List<AnnualListeningMonth>,
     dailyMs: Map<String, Long>,
     targetYear: Int?,
     locale: Locale,
-): List&lt;HubActivityPoint&gt; {
+): List<HubActivityPoint> {
     val byMonth = LongArray(12)
     if (annualMonths.isNotEmpty()) {
         annualMonths.forEach { entry ->
@@ -178,10 +178,10 @@ private fun buildYearlyMonthlyPoints(
 }
 
 private fun buildAllTimePoints(
-    annualMonths: List&lt;AnnualListeningMonth&gt;,
+    annualMonths: List<AnnualListeningMonth>,
     dailyMs: Map<String, Long>,
     locale: Locale,
-): List&lt;HubActivityPoint&gt; {
+): List<HubActivityPoint> {
     val monthEntries = annualMonths
         .filter { it.milliseconds > 0L }
         .sortedBy { it.month }
