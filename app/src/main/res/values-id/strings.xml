@@ -2604,4 +2604,26 @@
     <string name="compact_library_downloads_empty">Belum ada unduhan</string>
     <string name="compact_library_explore">Jelajahi musik</string>
     <string name="compact_downloads_summary">Lagu: %1$d · Album: %2$d</string>
+    <string name="lock_screen_player">Pemutar di layar kunci</string>
+    <string name="lock_screen_player_subtitle">Menampilkan lagu dalam layar penuh di atas layar kunci saat musik diputar. Geser ke atas untuk membuka kunci</string>
+    <string name="lock_screen_player_permission">Izinkan akses</string>
+    <string name="lock_screen_player_permission_subtitle">Memerlukan \"Tampilkan di atas aplikasi lain\" agar muncul saat layar mati</string>
+    <string name="lock_screen_flashlight">Senter</string>
+    <string name="lock_screen_open_app">Buka Aurelis</string>
+    <string name="lock_screen">Layar Kunci</string>
+    <string name="lock_screen_footer">Pemutar tampil di atas layar kunci ponsel, bukan menggantikannya, jadi PIN, pola, dan sidik jari tetap melindungi ponsel. Geser ke atas atau tekan Kembali untuk membukanya.</string>
+    <string name="lock_screen_when_paused">Tampilkan saat dijeda</string>
+    <string name="lock_screen_when_paused_subtitle">Juga muncul saat lagu dijeda, tidak hanya saat musik diputar</string>
+    <string name="lock_screen_clock">Jam</string>
+    <string name="lock_screen_clock_subtitle">Satu baris ringkas di samping tanggal, atau jam besar di atas sampul</string>
+    <string name="lock_screen_clock_compact">Ringkas</string>
+    <string name="lock_screen_clock_large">Besar</string>
+    <string name="lock_screen_animated_artwork">Sampul animasi</string>
+    <string name="lock_screen_animated_artwork_subtitle">Memutar Canvas dan sampul bergerak di layar kunci. Spotify Canvas memenuhi layar</string>
+    <string name="lock_screen_tall_artwork">Sampul tinggi</string>
+    <string name="lock_screen_tall_artwork_subtitle">Memangkas sampul diam ke bingkai tinggi 3:4, bukan persegi</string>
+    <string name="lock_screen_quick_actions">Tombol senter dan Aurelis</string>
+    <string name="lock_screen_quick_actions_subtitle">Dua tombol bulat di bawah pemutar: senter, dan tombol yang membuka kunci lalu masuk ke aplikasi</string>
+    <string name="lock_screen_keep_awake">Layar tetap menyala</string>
+    <string name="lock_screen_keep_awake_subtitle">Mencegah layar mati selama pemutar tampil. Menggunakan lebih banyak baterai</string>
 </resources>

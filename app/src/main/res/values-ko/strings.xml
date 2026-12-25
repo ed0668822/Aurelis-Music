@@ -2481,4 +2481,26 @@
     <string name="compact_library_downloads_empty">아직 다운로드가 없습니다</string>
     <string name="compact_library_explore">음악 탐색</string>
     <string name="compact_downloads_summary">곡: %1$d · 앨범: %2$d</string>
+    <string name="lock_screen_player">잠금 화면 플레이어</string>
+    <string name="lock_screen_player_subtitle">음악이 재생되는 동안 잠금 화면 위에 곡을 전체 화면으로 표시합니다. 위로 스와이프하면 잠금이 해제됩니다</string>
+    <string name="lock_screen_player_permission">접근 허용</string>
+    <string name="lock_screen_player_permission_subtitle">화면이 꺼질 때 표시하려면 \'다른 앱 위에 표시\' 권한이 필요합니다</string>
+    <string name="lock_screen_flashlight">손전등</string>
+    <string name="lock_screen_open_app">Aurelis 열기</string>
+    <string name="lock_screen">잠금 화면</string>
+    <string name="lock_screen_footer">플레이어는 휴대전화의 잠금 화면을 대체하지 않고 그 위에 표시되므로 PIN, 패턴, 지문이 계속 휴대전화를 보호합니다. 위로 스와이프하거나 뒤로를 누르면 잠금 화면으로 이동합니다.</string>
+    <string name="lock_screen_when_paused">일시정지 중에도 표시</string>
+    <string name="lock_screen_when_paused_subtitle">음악이 재생될 때뿐 아니라 곡이 일시정지되었을 때도 표시됩니다</string>
+    <string name="lock_screen_clock">시계</string>
+    <string name="lock_screen_clock_subtitle">날짜 옆의 간결한 한 줄 또는 아트워크 위의 큰 시계</string>
+    <string name="lock_screen_clock_compact">간결하게</string>
+    <string name="lock_screen_clock_large">크게</string>
+    <string name="lock_screen_animated_artwork">움직이는 아트워크</string>
+    <string name="lock_screen_animated_artwork_subtitle">잠금 화면에서 Canvas와 움직이는 커버를 재생합니다. Spotify Canvas는 화면을 가득 채웁니다</string>
+    <string name="lock_screen_tall_artwork">세로형 아트워크</string>
+    <string name="lock_screen_tall_artwork_subtitle">정지된 커버를 정사각형 대신 세로로 긴 3:4 비율로 자릅니다</string>
+    <string name="lock_screen_quick_actions">손전등 및 Aurelis 버튼</string>
+    <string name="lock_screen_quick_actions_subtitle">플레이어 아래의 둥근 버튼 두 개: 손전등, 그리고 잠금을 해제하고 앱을 여는 버튼</string>
+    <string name="lock_screen_keep_awake">화면 켜짐 유지</string>
+    <string name="lock_screen_keep_awake_subtitle">플레이어가 표시되는 동안 화면이 꺼지지 않게 합니다. 배터리를 더 많이 사용합니다</string>
 </resources>

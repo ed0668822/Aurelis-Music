@@ -2605,4 +2605,26 @@
     <string name="compact_library_downloads_empty">ダウンロードはまだありません</string>
     <string name="compact_library_explore">音楽を探す</string>
     <string name="compact_downloads_summary">曲: %1$d · アルバム: %2$d</string>
+    <string name="lock_screen_player">ロック画面プレイヤー</string>
+    <string name="lock_screen_player_subtitle">音楽の再生中、ロック画面の上に曲を全画面で表示します。上にスワイプでロック解除</string>
+    <string name="lock_screen_player_permission">アクセスを許可</string>
+    <string name="lock_screen_player_permission_subtitle">画面がオフになったときに表示するには「他のアプリの上に重ねて表示」が必要です</string>
+    <string name="lock_screen_flashlight">ライト</string>
+    <string name="lock_screen_open_app">Aurelisを開く</string>
+    <string name="lock_screen">ロック画面</string>
+    <string name="lock_screen_footer">プレイヤーは端末のロック画面を置き換えずにその上に表示されるため、PIN、パターン、指紋による保護はそのままです。上にスワイプするか戻るを押すとロック画面に移ります。</string>
+    <string name="lock_screen_when_paused">一時停止中も表示</string>
+    <string name="lock_screen_when_paused_subtitle">音楽の再生中だけでなく、曲を一時停止しているときにも表示します</string>
+    <string name="lock_screen_clock">時計</string>
+    <string name="lock_screen_clock_subtitle">日付の横のコンパクトな1行、またはアートワーク上の大きな時計</string>
+    <string name="lock_screen_clock_compact">コンパクト</string>
+    <string name="lock_screen_clock_large">大</string>
+    <string name="lock_screen_animated_artwork">アニメーションアートワーク</string>
+    <string name="lock_screen_animated_artwork_subtitle">ロック画面でCanvasや動くカバーを再生します。Spotify Canvasは全画面に表示されます</string>
+    <string name="lock_screen_tall_artwork">縦長アートワーク</string>
+    <string name="lock_screen_tall_artwork_subtitle">静止画のカバーを正方形ではなく縦長の3:4にトリミングします</string>
+    <string name="lock_screen_quick_actions">ライトとAurelisのボタン</string>
+    <string name="lock_screen_quick_actions_subtitle">プレイヤーの下にある2つの丸いボタン：ライトと、ロックを解除してアプリを開くボタン</string>
+    <string name="lock_screen_keep_awake">画面をオンのままにする</string>
+    <string name="lock_screen_keep_awake_subtitle">プレイヤーの表示中は画面がオフになりません。バッテリーの消費が増えます</string>
 </resources>

@@ -2634,4 +2634,26 @@
     <string name="compact_library_downloads_empty">अभी कोई डाउनलोड नहीं</string>
     <string name="compact_library_explore">संगीत एक्सप्लोर करें</string>
     <string name="compact_downloads_summary">गाने: %1$d · एल्बम: %2$d</string>
+    <string name="lock_screen_player">लॉक स्क्रीन प्लेयर</string>
+    <string name="lock_screen_player_subtitle">संगीत चलते समय गाने को लॉक स्क्रीन के ऊपर फ़ुल स्क्रीन में दिखाता है। अनलॉक करने के लिए ऊपर स्वाइप करें</string>
+    <string name="lock_screen_player_permission">एक्सेस की अनुमति दें</string>
+    <string name="lock_screen_player_permission_subtitle">स्क्रीन बंद होने पर दिखने के लिए \"दूसरे ऐप्लिकेशन के ऊपर दिखाएं\" की ज़रूरत है</string>
+    <string name="lock_screen_flashlight">फ़्लैशलाइट</string>
+    <string name="lock_screen_open_app">Aurelis खोलें</string>
+    <string name="lock_screen">लॉक स्क्रीन</string>
+    <string name="lock_screen_footer">प्लेयर आपके फ़ोन की अपनी लॉक स्क्रीन की जगह नहीं लेता, उसके ऊपर दिखता है, इसलिए आपका PIN, पैटर्न और फ़िंगरप्रिंट फ़ोन को सुरक्षित रखते रहते हैं। उस तक पहुंचने के लिए ऊपर स्वाइप करें या वापस दबाएं।</string>
+    <string name="lock_screen_when_paused">रुकने पर भी दिखाएं</string>
+    <string name="lock_screen_when_paused_subtitle">सिर्फ़ संगीत चलते समय नहीं, गाना रुका होने पर भी दिखता है</string>
+    <string name="lock_screen_clock">घड़ी</string>
+    <string name="lock_screen_clock_subtitle">तारीख के बगल में एक छोटी लाइन, या आर्टवर्क के ऊपर बड़ी घड़ी</string>
+    <string name="lock_screen_clock_compact">छोटी</string>
+    <string name="lock_screen_clock_large">बड़ी</string>
+    <string name="lock_screen_animated_artwork">एनिमेटेड आर्टवर्क</string>
+    <string name="lock_screen_animated_artwork_subtitle">लॉक स्क्रीन पर Canvas और मोशन कवर चलाता है। Spotify Canvas पूरी स्क्रीन भर देता है</string>
+    <string name="lock_screen_tall_artwork">लंबा आर्टवर्क</string>
+    <string name="lock_screen_tall_artwork_subtitle">स्थिर कवर को वर्गाकार की जगह लंबे 3:4 फ़्रेम में काटता है</string>
+    <string name="lock_screen_quick_actions">फ़्लैशलाइट और Aurelis बटन</string>
+    <string name="lock_screen_quick_actions_subtitle">प्लेयर के नीचे के दो गोल बटन: फ़्लैशलाइट, और एक जो अनलॉक करके ऐप खोलता है</string>
+    <string name="lock_screen_keep_awake">स्क्रीन चालू रखें</string>
+    <string name="lock_screen_keep_awake_subtitle">प्लेयर दिखने के दौरान स्क्रीन को बंद होने से रोकता है। ज़्यादा बैटरी इस्तेमाल करता है</string>
 </resources>
