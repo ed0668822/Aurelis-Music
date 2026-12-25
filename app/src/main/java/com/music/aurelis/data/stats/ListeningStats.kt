@@ -94,7 +94,7 @@ object ListeningStats {
      */
     private val writer = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val writeLock = Mutex()
-    private val pendingRolloverJobs = mutableListOf&lt;Job&gt;()
+    private val pendingRolloverJobs = mutableListOf<Job>()
 
     internal var clockMillis: () -> Long = { System.currentTimeMillis() }
     internal var zoneIdProvider: () -> ZoneId = { ZoneId.systemDefault() }
