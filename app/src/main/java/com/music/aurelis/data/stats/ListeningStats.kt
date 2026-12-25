@@ -128,10 +128,23 @@ object ListeningStats {
      */
     private val unpersistedByKey = LinkedHashMap<String, PendingWrite>()
 
+    private data class PendingDelete(
+        val key: String,
+        val epoch: Long,
+        val seq: Long,
+        val targetDir: File,
+    )
+
     /** Failed writes waiting to be retried on the next flush/await. Guarded by [lock]. */
     private val retryQueueByKey = LinkedHashMap<String, PendingWrite>()
 
-    /** Monotonic per-month commit watermark. Guarded exclusively by [writeLock]. */
+    /** Months scheduled for deletion by [prune] and not yet removed on disk. Guarded by [lock]. */
+    private val pendingDeletesByKey = LinkedHashMap<String, PendingDelete>()
+
+    /** Failed deletes waiting to be retried on the next flush/await. Guarded by [lock]. */
+    private val retryDeletesByKey = LinkedHashMap<String, PendingDelete>()
+
+    /** Monotonic per-month commit/delete watermark. Guarded exclusively by [writeLock]. */
     private var lastWrittenEpoch = -1L
     private val lastWrittenSeqByKey = HashMap<String, Long>()
 
@@ -139,6 +152,7 @@ object ListeningStats {
     internal var zoneIdProvider: () -> ZoneId = { ZoneId.systemDefault() }
 
     internal var beforeWriteLockForTest: (suspend (key: String, seq: Long, epoch: Long) -> Unit)? = null
+    internal var beforePruneDeleteForTest: (suspend (key: String, seq: Long, epoch: Long) -> Unit)? = null
     internal var persistBucketForTest: ((dir: File, key: String, snapshot: StoredBucket, seq: Long) -> Boolean)? = null
     internal var afterWriteAttemptForTest: ((key: String, seq: Long, epoch: Long, committed: Boolean) -> Unit)? = null
     internal var beforeSummaryCacheStoreForTest: (suspend () -> Unit)? = null
@@ -205,7 +219,10 @@ object ListeningStats {
             pendingWriteJobs.clear()
             unpersistedByKey.clear()
             retryQueueByKey.clear()
+            pendingDeletesByKey.clear()
+            retryDeletesByKey.clear()
             beforeWriteLockForTest = null
+            beforePruneDeleteForTest = null
             persistBucketForTest = null
             afterWriteAttemptForTest = null
             beforeSummaryCacheStoreForTest = null
@@ -226,7 +243,10 @@ object ListeningStats {
             pendingWriteJobs.clear()
             unpersistedByKey.clear()
             retryQueueByKey.clear()
+            pendingDeletesByKey.clear()
+            retryDeletesByKey.clear()
             beforeWriteLockForTest = null
+            beforePruneDeleteForTest = null
             persistBucketForTest = null
             afterWriteAttemptForTest = null
             beforeSummaryCacheStoreForTest = null
@@ -517,13 +537,23 @@ object ListeningStats {
     }
 
     private fun enqueueRetriesLocked(jobsToStart: MutableList<Job>) {
-        if (retryQueueByKey.isEmpty()) return
         val currentGen = generation.get()
-        val toRetry = retryQueueByKey.values.toList()
-        retryQueueByKey.clear()
-        toRetry.forEach { entry ->
-            if (entry.epoch == currentGen && unpersistedByKey[entry.key]?.seq == entry.seq) {
-                enqueueSnapshotLocked(entry.key, entry.snapshot, jobsToStart)
+        if (retryQueueByKey.isNotEmpty()) {
+            val toRetry = retryQueueByKey.values.toList()
+            retryQueueByKey.clear()
+            toRetry.forEach { entry ->
+                if (entry.epoch == currentGen && unpersistedByKey[entry.key]?.seq == entry.seq) {
+                    enqueueSnapshotLocked(entry.key, entry.snapshot, jobsToStart)
+                }
+            }
+        }
+        if (retryDeletesByKey.isNotEmpty()) {
+            val deletesToRetry = retryDeletesByKey.values.toList()
+            retryDeletesByKey.clear()
+            deletesToRetry.forEach { entry ->
+                if (entry.epoch == currentGen && pendingDeletesByKey[entry.key]?.seq == entry.seq) {
+                    enqueueDeleteLocked(entry.key, jobsToStart)
+                }
             }
         }
     }
@@ -536,12 +566,89 @@ object ListeningStats {
         val epoch = generation.get()
         val seq = ++writeSeq
         val pending = PendingWrite(key, snapshot, epoch, seq, directory)
+        pendingDeletesByKey.remove(key)
+        retryDeletesByKey.remove(key)
         unpersistedByKey[key] = pending
         retryQueueByKey.remove(key)
         val job = writer.launch(start = CoroutineStart.LAZY) { write(pending) }
         pendingWriteJobs += job
         job.invokeOnCompletion { synchronized(lock) { pendingWriteJobs.remove(job) } }
         jobsToStart += job
+    }
+
+    private fun enqueueDeleteLocked(
+        key: String,
+        jobsToStart: MutableList<Job>,
+    ) {
+        val epoch = generation.get()
+        val seq = ++writeSeq
+        val pending = PendingDelete(key, epoch, seq, directory)
+        unpersistedByKey.remove(key)
+        retryQueueByKey.remove(key)
+        pendingDeletesByKey[key] = pending
+        retryDeletesByKey.remove(key)
+        val job = writer.launch(start = CoroutineStart.LAZY) { deleteMonth(pending) }
+        pendingWriteJobs += job
+        job.invokeOnCompletion { synchronized(lock) { pendingWriteJobs.remove(job) } }
+        jobsToStart += job
+    }
+
+    private suspend fun deleteMonth(pending: PendingDelete) {
+        beforePruneDeleteForTest?.invoke(pending.key, pending.seq, pending.epoch)
+        writeLock.withLock {
+            if (pending.epoch != generation.get()) return@withLock
+            if (lastWrittenEpoch != pending.epoch) {
+                lastWrittenEpoch = pending.epoch
+                lastWrittenSeqByKey.clear()
+            }
+            val lastSeq = lastWrittenSeqByKey[pending.key] ?: -1L
+            if (pending.seq <= lastSeq) return@withLock
+            val file = File(pending.targetDir, "${pending.key}.json")
+            val temporary = File(pending.targetDir, "${pending.key}.json.tmp")
+            val deleted = try {
+                val removed = !file.exists() || file.delete()
+                if (temporary.isFile) {
+                    try {
+                        temporary.delete()
+                    } catch (cleanupError: Throwable) {
+                        Log.w(TAG, "Could not delete temporary pruned bucket ${temporary.name}", cleanupError)
+                    }
+                }
+                removed
+            } catch (error: Throwable) {
+                Log.w(TAG, "Could not prune listening bucket ${pending.key}", error)
+                false
+            }
+            if (deleted) {
+                val accepted = synchronized(lock) {
+                    if (pending.epoch != generation.get()) {
+                        false
+                    } else {
+                        if ((pendingDeletesByKey[pending.key]?.seq ?: -1L) <= pending.seq) {
+                            pendingDeletesByKey.remove(pending.key)
+                        }
+                        if ((retryDeletesByKey[pending.key]?.seq ?: -1L) <= pending.seq) {
+                            retryDeletesByKey.remove(pending.key)
+                        }
+                        version.incrementAndGet()
+                        true
+                    }
+                }
+                if (accepted) {
+                    lastWrittenSeqByKey[pending.key] = pending.seq
+                }
+            } else {
+                synchronized(lock) {
+                    if (pending.epoch == generation.get()) {
+                        val current = pendingDeletesByKey[pending.key]
+                        if (current == null || current.seq <= pending.seq) {
+                            pendingDeletesByKey[pending.key] = pending
+                            retryDeletesByKey[pending.key] = pending
+                        }
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -699,12 +806,21 @@ object ListeningStats {
             dirty = false
         }
         val currentGen = generation.get()
-        val pending = unpersistedByKey[key]?.takeIf { it.epoch == currentGen }
-        val loaded = pending?.snapshot ?: read(key) ?: StoredBucket(month = key)
+        val pendingDelete = pendingDeletesByKey[key]?.takeIf { it.epoch == currentGen }
+        val loaded = if (pendingDelete != null) {
+            pendingDeletesByKey.remove(key)
+            retryDeletesByKey.remove(key)
+            StoredBucket(month = key)
+        } else {
+            val pending = unpersistedByKey[key]?.takeIf { it.epoch == currentGen }
+            pending?.snapshot ?: read(key) ?: StoredBucket(month = key)
+        }
+        val openedFromPending = pendingDelete == null &&
+            unpersistedByKey[key]?.epoch == currentGen
         return OpenBucket.of(key, loaded).also {
             open = it
-            dirty = pending != null
-            prune()
+            dirty = openedFromPending
+            prune(jobsToStart)
         }
     }
 
@@ -728,26 +844,33 @@ object ListeningStats {
             val snapGen: Long
             val snapVer: Long
             val overlay = LinkedHashMap<String, StoredBucket>()
+            val deletedKeys = HashSet<String>()
             val hasUnpersisted: Boolean
             synchronized(lock) {
                 snapDir = directory
                 snapGen = generation.get()
                 snapVer = version.get()
-                unpersistedByKey.forEach { (key, pending) ->
+                pendingDeletesByKey.forEach { (key, pending) ->
                     if (pending.epoch == snapGen) {
+                        deletedKeys += key
+                    }
+                }
+                unpersistedByKey.forEach { (key, pending) ->
+                    if (pending.epoch == snapGen && key !in deletedKeys) {
                         overlay[key] = pending.snapshot
                     }
                 }
                 open?.takeIf { dirty }?.let { bucket ->
                     overlay[bucket.key] = bucket.snapshot()
+                    deletedKeys.remove(bucket.key)
                 }
-                hasUnpersisted = overlay.isNotEmpty()
+                hasUnpersisted = overlay.isNotEmpty() || deletedKeys.isNotEmpty()
             }
             val allMonthsSet = sortedSetOf<YearMonth>()
             snapDir.listFiles()?.forEach { file ->
-                file.name.removeSuffix(".json").takeIf { it != file.name }
-                    ?.let { runCatching { YearMonth.parse(it) }.getOrNull() }
-                    ?.let { allMonthsSet += it }
+                val rawKey = file.name.removeSuffix(".json").takeIf { it != file.name } ?: return@forEach
+                if (rawKey in deletedKeys) return@forEach
+                runCatching { YearMonth.parse(rawKey) }.getOrNull()?.let { allMonthsSet += it }
             }
             overlay.forEach { (key, bucket) ->
                 if (bucket.hasRecordedData()) {
@@ -799,7 +922,7 @@ object ListeningStats {
         synchronized(lock) {
             currentGen = generation.get()
             currentVer = version.get()
-            canUseCache = !dirty && unpersistedByKey.isEmpty()
+            canUseCache = !dirty && unpersistedByKey.isEmpty() && pendingDeletesByKey.isEmpty()
         }
         // Every input to the merge, so the cache cannot be stale: which generation
         // and version are durable on disk, what is known about the artists in them,
@@ -933,6 +1056,11 @@ object ListeningStats {
         }
         synchronized(lock) {
             val currentGen = generation.get()
+            pendingDeletesByKey.values.forEach { pending ->
+                if (pending.epoch == currentGen) {
+                    runCatching { YearMonth.parse(pending.key) }.getOrNull()?.let { result.remove(it) }
+                }
+            }
             open?.takeIf { it.hasRecordedData() }?.key
                 ?.let { runCatching { YearMonth.parse(it) }.getOrNull() }
                 ?.let { result += it }
@@ -971,14 +1099,14 @@ object ListeningStats {
      * passing is the first thing out of a full bucket, and it was never going to
      * appear on any page this data exists to draw.
      */
-    private fun prune() {
+    private fun prune(jobsToStart: MutableList<Job>) {
         val existing = months()
+        val openKey = open?.key
         if (existing.size > KEEP_MONTHS) {
             existing.take(existing.size - KEEP_MONTHS).forEach { ym ->
                 val key = ym.toString()
-                File(directory, "$key.json").delete()
-                unpersistedByKey.remove(key)
-                retryQueueByKey.remove(key)
+                if (key == openKey) return@forEach
+                enqueueDeleteLocked(key, jobsToStart)
             }
         }
         val bucket = open ?: return
@@ -1046,10 +1174,21 @@ object ListeningStats {
             synchronized(lock) {
                 val currentGen = generation.get()
                 val openKey = open?.key
-                // Include any pending rolled-over months and the latest playback tick
-                // in the rollback directory before installing restored history.
-                unpersistedByKey.forEach { (key, pending) ->
+                // Apply pending prune deletions and include any remaining rolled-over months
+                // plus the latest playback tick in the rollback directory before install().
+                pendingDeletesByKey.forEach { (key, pending) ->
                     if (pending.epoch == currentGen && key != openKey) {
+                        val file = File(directory, "$key.json")
+                        val tmp = File(directory, "$key.json.tmp")
+                        if (file.exists()) file.delete()
+                        if (tmp.isFile) tmp.delete()
+                    }
+                }
+                unpersistedByKey.forEach { (key, pending) ->
+                    if (pending.epoch == currentGen &&
+                        key != openKey &&
+                        pendingDeletesByKey[key]?.epoch != currentGen
+                    ) {
                         check(
                             persistBucketAtomically(
                                 targetDir = directory,
@@ -1081,6 +1220,8 @@ object ListeningStats {
                 pendingWriteJobs.clear()
                 unpersistedByKey.clear()
                 retryQueueByKey.clear()
+                pendingDeletesByKey.clear()
+                retryDeletesByKey.clear()
                 lastWrittenEpoch = nextGen
                 lastWrittenSeqByKey.clear()
                 version.incrementAndGet()

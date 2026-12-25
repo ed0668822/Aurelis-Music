@@ -10,6 +10,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import kotlinx.serialization.json.Json
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -28,7 +29,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 import java.time.ZoneOffset
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicReference
+import java.util.concurrent.atomic.AtomicLong
 
 class ListeningStatsReplayPeriodsTest {
 
@@ -738,8 +739,8 @@ class ListeningStatsReplayPeriodsTest {
                 val now = epochUtc(2026, 12, 20, 12, 10)
                 ListeningStats.initForTest(dir, clock = { now }, zone = { utc })
 
-                val firstSeq = AtomicReference<Long?>(null)
-                val secondSeq = AtomicReference<Long?>(null)
+                val firstSeq = AtomicLong(-1L)
+                val secondSeq = AtomicLong(-1L)
                 val seq1Paused = CompletableDeferred<Unit>()
                 val releaseSeq1 = CompletableDeferred<Unit>()
                 val seq2Committed = CompletableDeferred<Boolean>()
@@ -747,11 +748,11 @@ class ListeningStatsReplayPeriodsTest {
 
                 ListeningStats.beforeWriteLockForTest = { key, seq, _ ->
                     if (key == "2026-12") {
-                        if (firstSeq.compareAndSet(null, seq)) {
+                        if (firstSeq.compareAndSet(-1L, seq)) {
                             seq1Paused.complete(Unit)
                             releaseSeq1.await()
                         } else {
-                            secondSeq.compareAndSet(null, seq)
+                            secondSeq.compareAndSet(-1L, seq)
                         }
                     }
                 }
@@ -874,13 +875,13 @@ class ListeningStatsReplayPeriodsTest {
 
                 ListeningStats.record(song("n2"), playedMs = 60_000L, countsAsPlay = true, atMillis = nov + 60_000L)
 
-                val firstNovRollover = AtomicReference<Long?>(null)
+                val firstNovRollover = AtomicLong(-1L)
                 val novRolloverPaused = CompletableDeferred<Unit>()
                 val releaseNovRollover = CompletableDeferred<Unit>()
                 val novRolloverDone = CompletableDeferred<Unit>()
 
                 ListeningStats.beforeWriteLockForTest = { key, seq, _ ->
-                    if (key == "2026-11" && firstNovRollover.compareAndSet(null, seq)) {
+                    if (key == "2026-11" && firstNovRollover.compareAndSet(-1L, seq)) {
                         novRolloverPaused.complete(Unit)
                         releaseNovRollover.await()
                     }
@@ -1242,6 +1243,162 @@ class ListeningStatsReplayPeriodsTest {
                     ListeningStats.resetForTest()
                     dir.deleteRecursively()
                 }
+            }
+        }
+    }
+
+    @Test
+    fun prunedMonthCannotBeResurrectedByStaleInFlightWrite() = runBlocking {
+        withTimeout(10_000L) {
+            val dir = Files.createTempDirectory("aurelis-p13-prune-resurrect").toFile()
+            try {
+                val startMonth = YearMonth.of(2020, 1)
+                repeat(ListeningStats.KEEP_MONTHS) { offset ->
+                    val ym = startMonth.plusMonths(offset.toLong())
+                    val dayIso = ym.atDay(15).toString()
+                    writeBucket(
+                        dir,
+                        StoredBucket(
+                            month = ym.toString(),
+                            tracks = listOf(
+                                TrackEntry(
+                                    id = "m$offset",
+                                    title = "Month $offset",
+                                    artist = "Artist",
+                                    ms = 60_000L,
+                                    plays = 1,
+                                    days = mutableMapOf(dayIso to DayStats(60_000L, 1)),
+                                ),
+                            ),
+                            days = mapOf(15 to 60_000L),
+                            dayHours = mapOf(dayIso to List(24) { if (it == 12) 60_000L else 0L }),
+                        ),
+                    )
+                }
+
+                val jan2020 = epochUtc(2020, 1, 16, 12, 10)
+                val jan2025 = epochUtc(2025, 1, 15, 12, 10)
+                ListeningStats.initForTest(dir, clock = { jan2025 }, zone = { utc })
+
+                val staleSeq = AtomicLong(-1L)
+                val stalePaused = CompletableDeferred<Unit>()
+                val releaseStale = CompletableDeferred<Unit>()
+                val staleFinished = CompletableDeferred<Boolean>()
+                val deleteEntered = CompletableDeferred<Unit>()
+
+                ListeningStats.beforeWriteLockForTest = { key, seq, _ ->
+                    if (key == "2020-01" && staleSeq.compareAndSet(-1L, seq)) {
+                        stalePaused.complete(Unit)
+                        releaseStale.await()
+                    }
+                }
+                ListeningStats.beforePruneDeleteForTest = { key, _, _ ->
+                    if (key == "2020-01") {
+                        deleteEntered.complete(Unit)
+                    }
+                }
+                ListeningStats.afterWriteAttemptForTest = { key, seq, _, committed ->
+                    if (key == "2020-01" && seq == staleSeq.get()) {
+                        staleFinished.complete(committed)
+                    }
+                }
+
+                ListeningStats.record(song("stale_old"), playedMs = 30_000L, countsAsPlay = true, atMillis = jan2020)
+                ListeningStats.flush()
+                stalePaused.await()
+
+                // Adding month #61 rolls 2020-01 out and schedules deferred prune deletion of 2020-01.
+                ListeningStats.record(song("newest"), playedMs = 90_000L, countsAsPlay = true, atMillis = jan2025)
+                deleteEntered.await()
+                assertFalse(YearMonth.of(2020, 1) in ListeningStats.months())
+                assertEquals(ListeningStats.KEEP_MONTHS, ListeningStats.months().size)
+
+                // Wait until deleteMonth removes the file while still holding writeLock until its watermark is stored.
+                while (File(dir, "2020-01.json").exists()) {
+                    yield()
+                }
+
+                releaseStale.complete(Unit)
+                assertFalse(staleFinished.await())
+                ListeningStats.flushAndAwaitForTest()
+
+                assertFalse(File(dir, "2020-01.json").exists())
+                val months = ListeningStats.months()
+                assertEquals(ListeningStats.KEEP_MONTHS, months.size)
+                assertFalse(YearMonth.of(2020, 1) in months)
+                assertTrue(YearMonth.of(2025, 1) in months)
+
+                val snap = ListeningStats.readBucketsSnapshot()
+                assertEquals(ListeningStats.KEEP_MONTHS, snap.size)
+                assertTrue(snap.none { it.month == "2020-01" })
+
+                val allTime = ListeningStats.summary(ReplayPeriod.ALL_TIME, resolveMissingArtistFacts = false)
+                assertEquals(59 * 60_000L + 90_000L, allTime.totalMs)
+                assertEquals(ListeningStats.KEEP_MONTHS, allTime.totalPlays)
+            } finally {
+                dir.deleteRecursively()
+            }
+        }
+    }
+
+    @Test
+    fun pruneInvalidatesCachedSummaryAndKeepsReadBucketsSnapshotConsistent() = runBlocking {
+        withTimeout(10_000L) {
+            val dir = Files.createTempDirectory("aurelis-p13-prune-cache").toFile()
+            try {
+                val startMonth = YearMonth.of(2020, 1)
+                repeat(ListeningStats.KEEP_MONTHS) { offset ->
+                    val ym = startMonth.plusMonths(offset.toLong())
+                    val dayIso = ym.atDay(15).toString()
+                    writeBucket(
+                        dir,
+                        StoredBucket(
+                            month = ym.toString(),
+                            tracks = listOf(
+                                TrackEntry(
+                                    id = "c$offset",
+                                    title = "Cached $offset",
+                                    artist = "Artist",
+                                    ms = 60_000L,
+                                    plays = 1,
+                                    days = mutableMapOf(dayIso to DayStats(60_000L, 1)),
+                                ),
+                            ),
+                            days = mapOf(15 to 60_000L),
+                            dayHours = mapOf(dayIso to List(24) { if (it == 12) 60_000L else 0L }),
+                        ),
+                    )
+                }
+
+                val jan2025 = epochUtc(2025, 1, 15, 12, 10)
+                ListeningStats.initForTest(dir, clock = { jan2025 }, zone = { utc })
+
+                // Populate summary cache for the 60-month history.
+                val cachedBeforePrune = ListeningStats.summary(ReplayPeriod.ALL_TIME, resolveMissingArtistFacts = false)
+                assertEquals(60 * 60_000L, cachedBeforePrune.totalMs)
+                assertEquals(60, cachedBeforePrune.totalPlays)
+
+                // Month #61 triggers prune() of 2020-01 and bumps version when deleted.
+                ListeningStats.record(song("jan2025"), playedMs = 120_000L, countsAsPlay = true, atMillis = jan2025)
+
+                val afterPrune = ListeningStats.summary(ReplayPeriod.ALL_TIME, resolveMissingArtistFacts = false)
+                assertEquals(59 * 60_000L + 120_000L, afterPrune.totalMs)
+                assertEquals(60, afterPrune.totalPlays)
+
+                val snap = ListeningStats.readBucketsSnapshot()
+                assertEquals(ListeningStats.KEEP_MONTHS, snap.size)
+                assertTrue(snap.none { it.month == "2020-01" })
+                assertTrue(snap.any { it.month == "2025-01" })
+                assertFalse(File(dir, "2020-01.json").exists())
+
+                // Verify persistence reload agrees completely.
+                ListeningStats.resetForTest()
+                ListeningStats.initForTest(dir, clock = { jan2025 }, zone = { utc })
+                val reloaded = ListeningStats.summary(ReplayPeriod.ALL_TIME, resolveMissingArtistFacts = false)
+                assertEquals(59 * 60_000L + 120_000L, reloaded.totalMs)
+                assertEquals(60, reloaded.totalPlays)
+            } finally {
+                dir.deleteRecursively()
             }
         }
     }
