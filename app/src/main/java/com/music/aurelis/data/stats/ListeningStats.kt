@@ -153,6 +153,7 @@ object ListeningStats {
 
     internal var beforeWriteLockForTest: (suspend (key: String, seq: Long, epoch: Long) -> Unit)? = null
     internal var beforePruneDeleteForTest: (suspend (key: String, seq: Long, epoch: Long) -> Unit)? = null
+    internal var afterPruneDeleteForTest: ((key: String, seq: Long, epoch: Long, deleted: Boolean) -> Unit)? = null
     internal var persistBucketForTest: ((dir: File, key: String, snapshot: StoredBucket, seq: Long) -> Boolean)? = null
     internal var afterWriteAttemptForTest: ((key: String, seq: Long, epoch: Long, committed: Boolean) -> Unit)? = null
     internal var beforeSummaryCacheStoreForTest: (suspend () -> Unit)? = null
@@ -229,6 +230,7 @@ object ListeningStats {
             retryDeletesByKey.clear()
             beforeWriteLockForTest = null
             beforePruneDeleteForTest = null
+            afterPruneDeleteForTest = null
             persistBucketForTest = null
             afterWriteAttemptForTest = null
             beforeSummaryCacheStoreForTest = null
@@ -253,6 +255,7 @@ object ListeningStats {
             retryDeletesByKey.clear()
             beforeWriteLockForTest = null
             beforePruneDeleteForTest = null
+            afterPruneDeleteForTest = null
             persistBucketForTest = null
             afterWriteAttemptForTest = null
             beforeSummaryCacheStoreForTest = null
@@ -600,60 +603,66 @@ object ListeningStats {
     }
 
     private suspend fun deleteMonth(pending: PendingDelete) {
-        beforePruneDeleteForTest?.invoke(pending.key, pending.seq, pending.epoch)
-        writeLock.withLock {
-            if (pending.epoch != generation.get()) return@withLock
-            if (lastWrittenEpoch != pending.epoch) {
-                lastWrittenEpoch = pending.epoch
-                lastWrittenSeqByKey.clear()
-            }
-            val lastSeq = lastWrittenSeqByKey[pending.key] ?: -1L
-            if (pending.seq <= lastSeq) return@withLock
-            val file = File(pending.targetDir, "${pending.key}.json")
-            val temporary = File(pending.targetDir, "${pending.key}.json.tmp")
-            val deleted = try {
-                val removed = !file.exists() || file.delete()
-                if (temporary.isFile) {
-                    try {
-                        temporary.delete()
-                    } catch (cleanupError: Throwable) {
-                        Log.w(TAG, "Could not delete temporary pruned bucket ${temporary.name}", cleanupError)
-                    }
+        var acceptedDelete = false
+        try {
+            beforePruneDeleteForTest?.invoke(pending.key, pending.seq, pending.epoch)
+            writeLock.withLock {
+                if (pending.epoch != generation.get()) return@withLock
+                if (lastWrittenEpoch != pending.epoch) {
+                    lastWrittenEpoch = pending.epoch
+                    lastWrittenSeqByKey.clear()
                 }
-                removed
-            } catch (error: Throwable) {
-                Log.w(TAG, "Could not prune listening bucket ${pending.key}", error)
-                false
-            }
-            if (deleted) {
-                val accepted = synchronized(lock) {
-                    if (pending.epoch != generation.get()) {
-                        false
-                    } else {
-                        if ((pendingDeletesByKey[pending.key]?.seq ?: -1L) <= pending.seq) {
-                            pendingDeletesByKey.remove(pending.key)
-                        }
-                        if ((retryDeletesByKey[pending.key]?.seq ?: -1L) <= pending.seq) {
-                            retryDeletesByKey.remove(pending.key)
-                        }
-                        version.incrementAndGet()
-                        true
-                    }
-                }
-                if (accepted) {
-                    lastWrittenSeqByKey[pending.key] = pending.seq
-                }
-            } else {
-                synchronized(lock) {
-                    if (pending.epoch == generation.get()) {
-                        val current = pendingDeletesByKey[pending.key]
-                        if (current == null || current.seq <= pending.seq) {
-                            pendingDeletesByKey[pending.key] = pending
-                            retryDeletesByKey[pending.key] = pending
+                val lastSeq = lastWrittenSeqByKey[pending.key] ?: -1L
+                if (pending.seq <= lastSeq) return@withLock
+                val file = File(pending.targetDir, "${pending.key}.json")
+                val temporary = File(pending.targetDir, "${pending.key}.json.tmp")
+                val deleted = try {
+                    val removed = !file.exists() || file.delete()
+                    if (temporary.isFile) {
+                        try {
+                            temporary.delete()
+                        } catch (cleanupError: Throwable) {
+                            Log.w(TAG, "Could not delete temporary pruned bucket ${temporary.name}", cleanupError)
                         }
                     }
+                    removed
+                } catch (error: Throwable) {
+                    Log.w(TAG, "Could not prune listening bucket ${pending.key}", error)
+                    false
+                }
+                if (deleted) {
+                    val accepted = synchronized(lock) {
+                        if (pending.epoch != generation.get()) {
+                            false
+                        } else {
+                            if ((pendingDeletesByKey[pending.key]?.seq ?: -1L) <= pending.seq) {
+                                pendingDeletesByKey.remove(pending.key)
+                            }
+                            if ((retryDeletesByKey[pending.key]?.seq ?: -1L) <= pending.seq) {
+                                retryDeletesByKey.remove(pending.key)
+                            }
+                            version.incrementAndGet()
+                            true
+                        }
+                    }
+                    if (accepted) {
+                        lastWrittenSeqByKey[pending.key] = pending.seq
+                        acceptedDelete = true
+                    }
+                } else {
+                    synchronized(lock) {
+                        if (pending.epoch == generation.get()) {
+                            val current = pendingDeletesByKey[pending.key]
+                            if (current == null || current.seq <= pending.seq) {
+                                pendingDeletesByKey[pending.key] = pending
+                                retryDeletesByKey[pending.key] = pending
+                            }
+                        }
+                    }
                 }
             }
+        } finally {
+            afterPruneDeleteForTest?.invoke(pending.key, pending.seq, pending.epoch, acceptedDelete)
         }
     }
 
@@ -1057,30 +1066,56 @@ object ListeningStats {
     /** Every calendar month with recorded history (on disk or in the open/pending buckets), oldest first. */
     fun months(): List<YearMonth> {
         if (!ready) return emptyList()
-        val dir = synchronized(lock) { directory }
+        repeat(4) {
+            val snapDir: File
+            val genBefore: Long
+            val verBefore: Long
+            synchronized(lock) {
+                snapDir = directory
+                genBefore = generation.get()
+                verBefore = version.get()
+            }
+            val diskMonths = scanMonthFiles(snapDir)
+            synchronized(lock) {
+                if (generation.get() == genBefore && version.get() == verBefore) {
+                    return mergeOverlayMonthsLocked(diskMonths, genBefore)
+                }
+            }
+        }
+        return synchronized(lock) {
+            val diskMonths = scanMonthFiles(directory)
+            mergeOverlayMonthsLocked(diskMonths, generation.get())
+        }
+    }
+
+    private fun scanMonthFiles(dir: File): java.util.SortedSet<YearMonth> {
         val result = sortedSetOf<YearMonth>()
         dir.listFiles()?.forEach { file ->
             file.name.removeSuffix(".json").takeIf { it != file.name }
                 ?.let { runCatching { YearMonth.parse(it) }.getOrNull() }
                 ?.let { result += it }
         }
-        synchronized(lock) {
-            val currentGen = generation.get()
-            pendingDeletesByKey.values.forEach { pending ->
-                if (pending.epoch == currentGen) {
-                    runCatching { YearMonth.parse(pending.key) }.getOrNull()?.let { result.remove(it) }
-                }
-            }
-            open?.takeIf { it.hasRecordedData() }?.key
-                ?.let { runCatching { YearMonth.parse(it) }.getOrNull() }
-                ?.let { result += it }
-            unpersistedByKey.values.forEach { pending ->
-                if (pending.epoch == currentGen && pending.snapshot.hasRecordedData()) {
-                    runCatching { YearMonth.parse(pending.key) }.getOrNull()?.let { result += it }
-                }
+        return result
+    }
+
+    private fun mergeOverlayMonthsLocked(
+        diskMonths: java.util.SortedSet<YearMonth>,
+        currentGen: Long,
+    ): List<YearMonth> {
+        pendingDeletesByKey.values.forEach { pending ->
+            if (pending.epoch == currentGen) {
+                runCatching { YearMonth.parse(pending.key) }.getOrNull()?.let { diskMonths.remove(it) }
             }
         }
-        return result.toList()
+        open?.takeIf { it.hasRecordedData() }?.key
+            ?.let { runCatching { YearMonth.parse(it) }.getOrNull() }
+            ?.let { diskMonths += it }
+        unpersistedByKey.values.forEach { pending ->
+            if (pending.epoch == currentGen && pending.snapshot.hasRecordedData()) {
+                runCatching { YearMonth.parse(pending.key) }.getOrNull()?.let { diskMonths += it }
+            }
+        }
+        return diskMonths.toList()
     }
 
     /** Distinct calendar years that have recorded listening history, oldest first. */

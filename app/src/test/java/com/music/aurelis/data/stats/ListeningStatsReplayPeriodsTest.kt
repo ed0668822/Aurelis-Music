@@ -1286,6 +1286,8 @@ class ListeningStatsReplayPeriodsTest {
                 val releaseStale = CompletableDeferred<Unit>()
                 val staleFinished = CompletableDeferred<Boolean>()
                 val deleteEntered = CompletableDeferred<Unit>()
+                val releaseDelete = CompletableDeferred<Unit>()
+                val deleteFinished = CompletableDeferred<Boolean>()
 
                 ListeningStats.beforeWriteLockForTest = { key, seq, _ ->
                     if (key == "2020-01" && staleSeq.compareAndSet(-1L, seq)) {
@@ -1296,6 +1298,12 @@ class ListeningStatsReplayPeriodsTest {
                 ListeningStats.beforePruneDeleteForTest = { key, _, _ ->
                     if (key == "2020-01") {
                         deleteEntered.complete(Unit)
+                        releaseDelete.await()
+                    }
+                }
+                ListeningStats.afterPruneDeleteForTest = { key, _, _, deleted ->
+                    if (key == "2020-01") {
+                        deleteFinished.complete(deleted)
                     }
                 }
                 ListeningStats.afterWriteAttemptForTest = { key, seq, _, committed ->
@@ -1311,31 +1319,35 @@ class ListeningStatsReplayPeriodsTest {
                 // Adding month #(KEEP_MONTHS + 1) rolls 2020-01 out and schedules deferred prune deletion of 2020-01.
                 ListeningStats.record(song("newest"), playedMs = 90_000L, countsAsPlay = true, atMillis = newestEpoch)
                 deleteEntered.await()
-                assertFalse(YearMonth.of(2020, 1) in ListeningStats.months())
-                assertEquals(ListeningStats.KEEP_MONTHS, ListeningStats.months().size)
+                assertTrue("2020-01.json should still exist before delete proceeds", File(dir, "2020-01.json").exists())
+                assertFalse("2020-01 must be logically hidden while delete is pending", YearMonth.of(2020, 1) in ListeningStats.months())
+                assertEquals("months() size must match KEEP_MONTHS while delete is pending", ListeningStats.KEEP_MONTHS, ListeningStats.months().size)
 
-                // Wait until deleteMonth removes the file while still holding writeLock until its watermark is stored.
-                while (File(dir, "2020-01.json").exists()) {
+                releaseDelete.complete(Unit)
+                while (!deleteFinished.isCompleted) {
+                    val observed = ListeningStats.months()
+                    assertFalse("months() must never observe phantom pruned 2020-01 during delete", YearMonth.of(2020, 1) in observed)
                     yield()
                 }
+                assertTrue("Prune delete must succeed", deleteFinished.await())
 
                 releaseStale.complete(Unit)
-                assertFalse(staleFinished.await())
+                assertFalse("Stale write must be rejected by prune watermark", staleFinished.await())
                 ListeningStats.flushAndAwaitForTest()
 
-                assertFalse(File(dir, "2020-01.json").exists())
+                assertFalse("2020-01.json must be deleted on disk", File(dir, "2020-01.json").exists())
                 val months = ListeningStats.months()
-                assertEquals(ListeningStats.KEEP_MONTHS, months.size)
-                assertFalse(YearMonth.of(2020, 1) in months)
-                assertTrue(newestMonth in months)
+                assertEquals("Retained month count must equal KEEP_MONTHS", ListeningStats.KEEP_MONTHS, months.size)
+                assertFalse("2020-01 must remain absent from months()", YearMonth.of(2020, 1) in months)
+                assertTrue("Newest month must be present in months()", newestMonth in months)
 
                 val snap = ListeningStats.readBucketsSnapshot()
-                assertEquals(ListeningStats.KEEP_MONTHS, snap.size)
-                assertTrue(snap.none { it.month == "2020-01" })
+                assertEquals("Snapshot size must equal KEEP_MONTHS", ListeningStats.KEEP_MONTHS, snap.size)
+                assertTrue("2020-01 must remain absent from snapshot", snap.none { it.month == "2020-01" })
 
                 val allTime = ListeningStats.summary(ReplayPeriod.ALL_TIME, resolveMissingArtistFacts = false)
-                assertEquals((ListeningStats.KEEP_MONTHS - 1) * 60_000L + 90_000L, allTime.totalMs)
-                assertEquals(ListeningStats.KEEP_MONTHS, allTime.totalPlays)
+                assertEquals("ALL_TIME totalMs must exclude pruned month and stale write", (ListeningStats.KEEP_MONTHS - 1) * 60_000L + 90_000L, allTime.totalMs)
+                assertEquals("ALL_TIME totalPlays must exclude pruned month and stale write", ListeningStats.KEEP_MONTHS, allTime.totalPlays)
             } finally {
                 dir.deleteRecursively()
             }
