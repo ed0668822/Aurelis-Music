@@ -10,7 +10,7 @@ import com.music.aurelis.data.stats.ReplayPeriod
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-// ── 01 · Intro (5200 / 3200 ms): 3 concentric rings + 3-cover fan ──────────
+// ── 01 · Intro (Portada): Giant Year + Spinning Cover Fan ───────────────────
 
 internal fun ReplayScene.drawChapterIntro(
     c: Canvas,
@@ -55,35 +55,39 @@ internal fun ReplayScene.drawChapterIntro(
         }
     }
 
-    // Editorial period header
-    val headerP = ReplaySpringMath.evalSpring(time, delayMs = 70, preset = ReplaySpringMath.ChapterHero, reducedMotion = reducedMotion)
+    // Monumental giant year / period header scaling in smoothly
+    val headerP = ReplaySpringMath.evalSpring(time, delayMs = 60, preset = ReplaySpringMath.ChapterHero, reducedMotion = reducedMotion)
     if (headerP > 0.001f) {
+        val saved = c.save()
+        val heroY = if (periodUpper.length <= 5) 160f else 142f
+        val heroScale = if (reducedMotion) 1f else 0.82f + 0.18f * headerP
+        val yOffset = if (reducedMotion) 0f else (1f - headerP) * 18f
+        c.scale(heroScale, heroScale, 180f, heroY - 22f)
         withLayerAlpha(headerP.coerceIn(0f, 1f)) {
             val heroSize = when {
-                periodUpper.length <= 5 -> 68f
-                periodUpper.length <= 10 -> 44f
+                periodUpper.length <= 5 -> 76f
+                periodUpper.length <= 10 -> 46f
                 else -> 32f
             }
             val heroPaint = type.heading(heroSize, ink).apply {
                 textAlign = Paint.Align.CENTER
                 fontFeatureSettings = "tnum"
             }
-            val fitted = ellipsised(periodUpper, heroPaint, 320f)
-            val heroY = if (periodUpper.length <= 5) 156f else 142f
-            val yOffset = if (reducedMotion) 0f else (1f - headerP) * 14f
+            val fitted = ellipsised(periodUpper, heroPaint, 324f)
             c.drawText(fitted, 180f, heroY + yOffset, heroPaint)
         }
+        c.restoreToCount(saved)
     }
 
-    // 3-cover fan: side covers tilted ±11° behind centered #1 cover
-    val collageTop = if (periodUpper.length <= 5) 178f else 166f
+    // 3-cover fan: covers swoop & spin into place (-34° -> -11°, +34° -> +11°, -18° -> 0°)
+    val collageTop = if (periodUpper.length <= 5) 182f else 166f
     val collageRows = introCollageRows
     if (collageRows.isNotEmpty()) {
-        // [x, yOffset, rotationDeg, size, delayMs]
+        // [x, yOffset, targetRotDeg, startRotDeg, entryDx, size, delayMs]
         val slots = arrayOf(
-            floatArrayOf(30f, 24f, -11f, 106f, 140f),
-            floatArrayOf(224f, 24f, 11f, 106f, 210f),
-            floatArrayOf(108f, 0f, 0f, 144f, 260f),
+            floatArrayOf(30f, 24f, -11f, -38f, -44f, 106f, 140f),
+            floatArrayOf(224f, 24f, 11f, 38f, 44f, 106f, 210f),
+            floatArrayOf(108f, 0f, 0f, -18f, 0f, 144f, 280f),
         )
         val ordered = when (collageRows.size) {
             1 -> listOf(2 to collageRows[0])
@@ -92,19 +96,25 @@ internal fun ReplayScene.drawChapterIntro(
         }
         for ((slotIdx, row) in ordered) {
             val cfg = slots[slotIdx]
-            val delay = cfg[4].toInt()
+            val delay = cfg[6].toInt()
             val p = ReplaySpringMath.evalSpring(time, delayMs = delay, preset = ReplaySpringMath.ChapterHero, reducedMotion = reducedMotion)
             if (p > 0.001f) {
-                val riseOffset = if (reducedMotion) 0f else (1f - p) * 24f
-                val rot = if (reducedMotion) cfg[2] else cfg[2] * p.coerceIn(0f, 1.08f)
+                val t = p.coerceIn(0f, 1.06f)
+                val riseOffset = if (reducedMotion) 0f else (1f - p) * 28f
+                val entryDx = if (reducedMotion) 0f else (1f - p) * cfg[4]
+                val spinAngle = if (reducedMotion) {
+                    cfg[2]
+                } else {
+                    cfg[3] + (cfg[2] - cfg[3]) * t + ReplaySpringMath.ambientWave(time, 4_200.0, slotIdx * 1.1, false) * 1.4f
+                }
                 animatedPosterCover(
                     c = c,
                     url = row.artworkUrl,
                     fallback = row.title,
-                    x = cfg[0],
+                    x = cfg[0] + entryDx,
                     y = collageTop + cfg[1] + riseOffset,
-                    size = cfg[3],
-                    rotation = rot,
+                    size = cfg[5],
+                    rotation = spinAngle,
                     time = if (reducedMotion) 2_400L else time,
                     delay = delay,
                     borderColor = if (slotIdx == 2) withAlpha(accent, 0xB8) else withAlpha(ink, 0x48),
@@ -140,7 +150,7 @@ internal fun ReplayScene.drawChapterIntro(
     }
 }
 
-// ── 02 · Minutes (6000 / 3800 ms): CubicBezier(0.16,1,0.3,1), 6% band, 3 columns
+// ── 02 · Minutes: Giant Counter + Kinetic Marquee Backdrop ──────────────────
 
 internal fun ReplayScene.drawChapterMinutes(
     c: Canvas,
@@ -152,11 +162,12 @@ internal fun ReplayScene.drawChapterMinutes(
     val ink = palette.inkArgb
     val accent = palette.accentArgb
 
-    // Subtle 6% opacity editorial band behind the counter
-    val bandAlpha = (0.06f * 255f).roundToInt()
-    val bandPaint = type.heading(56f, withAlpha(ink, bandAlpha))
+    // Layered opposing kinetic text bands behind the counter
+    val bandAlpha = (0.075f * 255f).roundToInt()
+    val bandPaint = type.heading(54f, withAlpha(ink, bandAlpha))
     val word = tr(R.string.minutes_listened).uppercase()
     val bandTime = if (reducedMotion) 0L else time
+    ReplayRedStyle.drawMarquee(c, word, bandPaint, baseline = 314f, timeMs = bandTime, direction = 1)
     ReplayRedStyle.drawMarquee(c, word, bandPaint, baseline = 374f, timeMs = bandTime, direction = -1)
     ReplayRedStyle.drawMarquee(c, word, bandPaint, baseline = 434f, timeMs = bandTime, direction = 1)
 
@@ -237,12 +248,12 @@ internal fun ReplayScene.drawChapterMinutes(
     }
 }
 
-// ── 03 · Artists (6800 / 4600 ms): #1 first, then #2..#5; fixes "1..." ──────
+// ── 03 · Artists: Countdown 5 -> 4 -> 3 -> 2 -> #1 Hero Photo Expands ───────
 
 internal fun ReplayScene.drawChapterArtists(
     c: Canvas,
     time: Long,
-    @Suppress("UNUSED_PARAMETER") audioFrame: ReplayAudioFrame,
+    audioFrame: ReplayAudioFrame,
     palette: ReplayAdaptivePalette,
     reducedMotion: Boolean,
 ) {
@@ -258,51 +269,20 @@ internal fun ReplayScene.drawChapterArtists(
         }
     }
 
-    // #1 lands FIRST with ChapterHero spring and unclipped rank numeral "1"
-    val heroP = ReplaySpringMath.evalSpring(time, delayMs = 90, preset = ReplaySpringMath.ChapterHero, reducedMotion = reducedMotion)
-    if (heroP > 0.001f) {
-        val saved = c.save()
-        val floatY = ReplaySpringMath.ambientWave(time, 3_400.0, reducedMotion = reducedMotion) * 3.5f
-        val breatheScale = ReplaySpringMath.ambientWave(time, 2_800.0, phaseRad = 0.8, reducedMotion = reducedMotion) * 0.015f
-        val scale = if (reducedMotion) 1f else (0.86f + 0.14f * heroP) + breatheScale
-        if (floatY != 0f) c.translate(0f, floatY)
-        c.scale(scale, scale, 180f, 196f)
-        withLayerAlpha(heroP.coerceIn(0f, 1f)) {
-            cover(c, lead.artworkUrl, lead.title, 86f, 94f, 188f)
-            reusableCoverBorderPaint.color = faded(withAlpha(accent, 0xB8))
-            reusableRect.set(86f, 94f, 274f, 282f)
-            c.drawRoundRect(reusableRect, 14f, 14f, reusableCoverBorderPaint)
-            // Draw rank "1" directly without ellipsizing so it never renders as "1..."
-            val rankOnePaint = type.heading(76f, ink).apply {
-                fontFeatureSettings = "tnum"
-            }
-            c.drawText("1", 22f, 282f, rankOnePaint)
-        }
-        c.restoreToCount(saved)
-    }
-
-    val titleP = ReplaySpringMath.evalSpring(time, delayMs = 260, preset = ReplaySpringMath.GlassPill, reducedMotion = reducedMotion)
-    if (titleP > 0.001f) {
-        withLayerAlpha(titleP.coerceIn(0f, 1f)) {
-            val titlePaint = type.heading(24f, ink).apply { textAlign = Paint.Align.CENTER }
-            c.drawText(ellipsised(lead.title, titlePaint, 316f), 180f, 316f, titlePaint)
-            lead.subtitle?.let { subText ->
-                val subPaint = type.body(12f, withAlpha(ink, 0xC8)).apply { textAlign = Paint.Align.CENTER }
-                c.drawText(ellipsised(subText, subPaint, 316f), 180f, 336f, subPaint)
-            }
-        }
-    }
-
-    // #2 to #5 stagger in cleanly after #1 settles
-    artists.take(5).drop(1).forEachIndexed { idx, row ->
+    // Countdown #5 -> #4 -> #3 -> #2 climb into place first (140, 320, 500, 680 ms)
+    val secondary = artists.take(5).drop(1)
+    for (idx in secondary.lastIndex downTo 0) {
+        val row = secondary[idx]
         val rank = idx + 2
-        val delay = 920 + idx * 140
+        val countdownStep = (secondary.lastIndex - idx).coerceAtLeast(0)
+        val delay = 140 + countdownStep * 180
         val p = ReplaySpringMath.evalSpring(time, delayMs = delay, preset = ReplaySpringMath.RankStagger, reducedMotion = reducedMotion)
         if (p > 0.001f) {
             val y = 362f + idx * 50f
             val slideX = if (reducedMotion) 0f else (1f - p) * 28f
+            val slideY = if (reducedMotion) 0f else (1f - p) * 14f
             val saved = c.save()
-            c.translate(slideX, 0f)
+            c.translate(slideX, slideY)
             withLayerAlpha(p.coerceIn(0f, 1f)) {
                 val rankPaint = type.heading(22f, withAlpha(ink, 0xD8)).apply {
                     fontFeatureSettings = "tnum"
@@ -315,9 +295,56 @@ internal fun ReplayScene.drawChapterArtists(
             c.restoreToCount(saved)
         }
     }
+
+    // #1 arrives at the climax of the countdown and its photo expands from compact to hero spotlight
+    val heroDelay = 140 + secondary.size * 180 + 160
+    val heroP = ReplaySpringMath.evalSpring(time, delayMs = heroDelay, preset = ReplaySpringMath.ChapterHero, reducedMotion = reducedMotion)
+    if (heroP > 0.001f) {
+        val t = if (reducedMotion) 1f else heroP.coerceIn(0f, 1.06f)
+        val expandedSize = if (reducedMotion) 188f else ReplayMotionMath.lerp(88f, 188f, t.coerceIn(0f, 1f))
+        val coverX = 180f - expandedSize * 0.5f
+        val coverY = 188f - expandedSize * 0.5f
+        val floatY = ReplaySpringMath.ambientWave(time, 3_400.0, reducedMotion = reducedMotion) * 3.5f
+        val breatheScale = ReplaySpringMath.ambientWave(time, 2_800.0, phaseRad = 0.8, reducedMotion = reducedMotion) * 0.015f
+        val audioBoost = if (reducedMotion) 0f else audioFrame.rmsEnv.coerceIn(0f, 1f) * 0.025f
+
+        val saved = c.save()
+        if (floatY != 0f) c.translate(0f, floatY)
+        val scale = if (reducedMotion) 1f else 1f + breatheScale + audioBoost
+        c.scale(scale, scale, 180f, 188f)
+        withLayerAlpha(heroP.coerceIn(0f, 1f)) {
+            // Luminous accent halo behind expanding #1 portrait
+            chapterRingPaint.strokeWidth = 2.4f
+            chapterRingPaint.color = faded(withAlpha(accent, 0x66))
+            c.drawCircle(180f, 188f, expandedSize * 0.58f, chapterRingPaint)
+
+            cover(c, lead.artworkUrl, lead.title, coverX, coverY, expandedSize)
+            reusableCoverBorderPaint.color = faded(withAlpha(accent, 0xC8))
+            reusableRect.set(coverX, coverY, coverX + expandedSize, coverY + expandedSize)
+            c.drawRoundRect(reusableRect, 16f, 16f, reusableCoverBorderPaint)
+
+            val rankOnePaint = type.heading(76f, ink).apply {
+                fontFeatureSettings = "tnum"
+            }
+            c.drawText("1", 22f, 282f, rankOnePaint)
+        }
+        c.restoreToCount(saved)
+    }
+
+    val titleP = ReplaySpringMath.evalSpring(time, delayMs = heroDelay + 180, preset = ReplaySpringMath.GlassPill, reducedMotion = reducedMotion)
+    if (titleP > 0.001f) {
+        withLayerAlpha(titleP.coerceIn(0f, 1f)) {
+            val titlePaint = type.heading(24f, ink).apply { textAlign = Paint.Align.CENTER }
+            c.drawText(ellipsised(lead.title, titlePaint, 316f), 180f, 316f, titlePaint)
+            lead.subtitle?.let { subText ->
+                val subPaint = type.body(12f, withAlpha(ink, 0xC8)).apply { textAlign = Paint.Align.CENTER }
+                c.drawText(ellipsised(subText, subPaint, 316f), 180f, 336f, subPaint)
+            }
+        }
+    }
 }
 
-// ── 04 · Songs (6800 / 4600 ms): two acts, 5 micro-bars, fixes "1..." ──────
+// ── 04 · Songs: Top 5 List Rises -> #1 Expands into Protagonist Spotlight ───
 
 internal fun ReplayScene.drawChapterSongs(
     c: Canvas,
@@ -341,87 +368,32 @@ internal fun ReplayScene.drawChapterSongs(
     }
 
     // Two-act choreography:
-    // Act 1 (0..1500ms): large #1 spotlight centered.
-    // Act 2 (>=1500ms or reducedMotion): #1 glides into compact hero card while #2..#5 enter with 5 micro-bars.
-    val act2Progress = if (reducedMotion) {
+    // Act 1 (0..1150 ms): Top 5 list rises smoothly from bottom to top (#5 -> #1).
+    // Act 2 (>= 1150 ms or reducedMotion): #1 expands into the protagonist hero card while #2..#5 settle below.
+    val spotlightP = if (reducedMotion) {
         1f
     } else {
-        ReplaySpringMath.evalSpring(time, delayMs = 1_450, preset = ReplaySpringMath.ChapterHero, reducedMotion = false)
+        ReplaySpringMath.evalSpring(time, delayMs = 1_150, preset = ReplaySpringMath.ChapterHero, reducedMotion = false)
             .coerceIn(0f, 1f)
     }
 
-    val heroEnter = ReplaySpringMath.evalSpring(time, delayMs = 80, preset = ReplaySpringMath.ChapterHero, reducedMotion = reducedMotion)
-    if (heroEnter > 0.001f) {
-        withLayerAlpha(heroEnter.coerceIn(0f, 1f)) {
-            val coverSize = ReplayMotionMath.lerp(184f, 96f, act2Progress)
-            val coverX = ReplayMotionMath.lerp(88f, 34f, act2Progress)
-            val coverY = ReplayMotionMath.lerp(106f, 102f, act2Progress)
-
-            if (act2Progress > 0.25f) {
-                withLayerAlpha(((act2Progress - 0.25f) / 0.75f).coerceIn(0f, 1f)) {
-                    glassRect(c, 22f, 90f, 338f, 210f, ReplayDesign.RADIUS_CARD_SM, cardFill, cardBorder)
-                }
-            }
-
-            cover(c, lead.artworkUrl, lead.title, coverX, coverY, coverSize)
-            reusableCoverBorderPaint.color = faded(withAlpha(accent, 0xB8))
-            reusableRect.set(coverX, coverY, coverX + coverSize, coverY + coverSize)
-            c.drawRoundRect(reusableRect, 14f, 14f, reusableCoverBorderPaint)
-
-            // Act 1 centered title + clean unclipped "1"
-            if (act2Progress < 0.85f) {
-                val act1Alpha = (1f - act2Progress / 0.85f).coerceIn(0f, 1f)
-                withLayerAlpha(act1Alpha) {
-                    val rankOnePaint = type.heading(76f, ink).apply { fontFeatureSettings = "tnum" }
-                    c.drawText("1", 22f, 290f, rankOnePaint)
-                    val titlePaint = type.heading(24f, ink).apply { textAlign = Paint.Align.CENTER }
-                    c.drawText(ellipsised(lead.title, titlePaint, 316f), 180f, 330f, titlePaint)
-                    lead.subtitle?.let { subText ->
-                        val subPaint = type.body(12.5f, withAlpha(ink, 0xC8)).apply { textAlign = Paint.Align.CENTER }
-                        c.drawText(ellipsised(subText, subPaint, 316f), 180f, 352f, subPaint)
-                    }
-                }
-            }
-
-            // Act 2 compact #1 metadata beside cover
-            if (act2Progress > 0.25f) {
-                val act2Alpha = ((act2Progress - 0.25f) / 0.75f).coerceIn(0f, 1f)
-                withLayerAlpha(act2Alpha) {
-                    val rankBadgePaint = type.heading(26f, accent).apply { fontFeatureSettings = "tnum" }
-                    c.drawText("#1", 144f, 128f, rankBadgePaint)
-                    text(c, lead.title, 144f, 154f, 16f, ink, true, 180f)
-                    lead.subtitle?.let {
-                        text(c, it, 144f, 174f, 11.5f, withAlpha(ink, 0xC8), false, 180f)
-                    }
-                    // #1 proportional micro-bars (full 5 bars)
-                    drawSongMicroBars(
-                        c = c,
-                        x = 144f,
-                        y = 186f,
-                        ratio = 1f,
-                        accent = accent,
-                        ink = ink,
-                        time = time,
-                        rowIdx = 0,
-                        audioFrame = audioFrame,
-                        reducedMotion = reducedMotion,
-                    )
-                }
-            }
-        }
-    }
-
-    // Act 2: #2 to #5 rows with 5 proportional micro-bars each
     val maxMs = lead.ms.coerceAtLeast(1L).toFloat()
-    songs.take(5).drop(1).forEachIndexed { idx, row ->
+    val others = songs.take(5).drop(1)
+
+    // #2 to #5 rise in Act 1 bottom-to-top, then glide slightly downward to frame the #1 protagonist card
+    for (idx in others.lastIndex downTo 0) {
+        val row = others[idx]
         val rank = idx + 2
-        val delay = 1_680 + idx * 145
+        val riseOrder = others.lastIndex - idx
+        val delay = 120 + riseOrder * 95
         val p = ReplaySpringMath.evalSpring(time, delayMs = delay, preset = ReplaySpringMath.RankStagger, reducedMotion = reducedMotion)
         if (p > 0.001f) {
-            val y = 232f + idx * 78f
-            val slideY = if (reducedMotion) 0f else (1f - p) * 18f
+            val compactY = 176f + idx * 74f
+            val settledY = 232f + idx * 78f
+            val y = ReplayMotionMath.lerp(compactY, settledY, spotlightP)
+            val riseY = if (reducedMotion) 0f else (1f - p) * 34f
             val saved = c.save()
-            c.translate(0f, slideY)
+            c.translate(0f, riseY)
             withLayerAlpha(p.coerceIn(0f, 1f)) {
                 glassRect(c, 22f, y, 338f, y + 66f, 16f, cardFill, cardBorder)
                 val rankPaint = type.heading(20f, withAlpha(ink, 0xD8)).apply { fontFeatureSettings = "tnum" }
@@ -444,6 +416,64 @@ internal fun ReplayScene.drawChapterSongs(
             }
             c.restoreToCount(saved)
         }
+    }
+
+    // #1 rises at the top of the list (500 ms) and expands into the glowing protagonist card in Act 2
+    val leadEnter = ReplaySpringMath.evalSpring(time, delayMs = 500, preset = ReplaySpringMath.ChapterHero, reducedMotion = reducedMotion)
+    if (leadEnter > 0.001f) {
+        val enterRiseY = if (reducedMotion) 0f else (1f - leadEnter) * 28f
+        val cardTop = ReplayMotionMath.lerp(100f, 90f, spotlightP)
+        val cardBottom = ReplayMotionMath.lerp(166f, 214f, spotlightP)
+        val coverSize = ReplayMotionMath.lerp(46f, 98f, spotlightP)
+        val coverX = ReplayMotionMath.lerp(56f, 34f, spotlightP)
+        val coverY = ReplayMotionMath.lerp(110f, 102f, spotlightP)
+
+        val saved = c.save()
+        if (enterRiseY != 0f) c.translate(0f, enterRiseY)
+        withLayerAlpha(leadEnter.coerceIn(0f, 1f)) {
+            val borderCol = ReplayMotionMath.lerpArgb(cardBorder, withAlpha(accent, 0xD4), spotlightP)
+            glassRect(c, 22f, cardTop, 338f, cardBottom, ReplayDesign.RADIUS_CARD_SM, cardFill, borderCol)
+
+            cover(c, lead.artworkUrl, lead.title, coverX, coverY, coverSize)
+            reusableCoverBorderPaint.color = faded(withAlpha(accent, 0xC8))
+            reusableRect.set(coverX, coverY, coverX + coverSize, coverY + coverSize)
+            c.drawRoundRect(reusableRect, 14f, 14f, reusableCoverBorderPaint)
+
+            if (spotlightP < 0.45f) {
+                val listAlpha = (1f - spotlightP / 0.45f).coerceIn(0f, 1f)
+                withLayerAlpha(listAlpha) {
+                    val rankPaint = type.heading(22f, accent).apply { fontFeatureSettings = "tnum" }
+                    c.drawText("1", 34f, cardTop + 40f, rankPaint)
+                    text(c, lead.title, 114f, cardTop + 28f, 15f, ink, true, 168f)
+                    lead.subtitle?.let { text(c, it, 114f, cardTop + 45f, 11f, withAlpha(ink, 0xC0), false, 168f) }
+                }
+            }
+
+            if (spotlightP > 0.22f) {
+                val heroAlpha = ((spotlightP - 0.22f) / 0.78f).coerceIn(0f, 1f)
+                withLayerAlpha(heroAlpha) {
+                    val rankBadgePaint = type.heading(26f, accent).apply { fontFeatureSettings = "tnum" }
+                    c.drawText("#1", 146f, 128f, rankBadgePaint)
+                    text(c, lead.title, 146f, 154f, 16.5f, ink, true, 178f)
+                    lead.subtitle?.let {
+                        text(c, it, 146f, 174f, 11.5f, withAlpha(ink, 0xC8), false, 178f)
+                    }
+                    drawSongMicroBars(
+                        c = c,
+                        x = 146f,
+                        y = 186f,
+                        ratio = 1f,
+                        accent = accent,
+                        ink = ink,
+                        time = time,
+                        rowIdx = 0,
+                        audioFrame = audioFrame,
+                        reducedMotion = reducedMotion,
+                    )
+                }
+            }
+        }
+        c.restoreToCount(saved)
     }
 }
 
@@ -481,7 +511,7 @@ private fun ReplayScene.drawSongMicroBars(
     }
 }
 
-// ── 05 · Albums (6200 / 4000 ms): staggered sleeves + 18°/s vinyl ──────────
+// ── 05 · Albums: Vinyl Crate Search -> #1 Pulled Out + Spinning Record ──────
 
 internal fun ReplayScene.drawChapterAlbums(
     c: Canvas,
@@ -518,21 +548,37 @@ internal fun ReplayScene.drawChapterAlbums(
         }
     }
 
-    // Staggered receding sleeves (#4 -> #3 -> #2 behind #1)
+    // Subtle vinyl crate base framing the record stack
+    val crateP = ReplaySpringMath.evalSpring(time, delayMs = 60, preset = ReplaySpringMath.GlassPill, reducedMotion = reducedMotion)
+    if (crateP > 0.001f) {
+        withLayerAlpha(crateP.coerceIn(0f, 1f)) {
+            glassRect(c, 22f, 344f, 338f, 392f, 16f, withAlpha(obsidian, 0x58), cardBorder)
+        }
+    }
+
+    // Crate-flip search pass through receding sleeves (#4 -> #3 -> #2 behind #1)
     val stackedSleeves = albums.drop(1).take(3)
     for (stackIdx in stackedSleeves.lastIndex downTo 0) {
         val sleeve = stackedSleeves[stackIdx]
         val depth = stackIdx + 1
+        val flipDelay = 100 + (stackedSleeves.lastIndex - stackIdx) * 95
         val sleeveP = ReplaySpringMath.evalSpring(
             elapsedMs = time,
-            delayMs = 90 + depth * 90,
+            delayMs = flipDelay,
             preset = ReplaySpringMath.VinylReveal,
             reducedMotion = reducedMotion,
         )
         if (sleeveP <= 0.001f) continue
+        // Brief upward flip impulse while searching the crate, then settles tucked behind #1
+        val searchBump = if (reducedMotion) {
+            0f
+        } else {
+            val local = ((time - flipDelay).coerceIn(0L, 420L)).toFloat() / 420f
+            sin(local * kotlin.math.PI).toFloat() * 14f
+        }
         val sleeveSize = 166f - depth * 12f
         val sleeveX = 48f + depth * 12f
-        val sleeveY = 204f - depth * 13f * sleeveP.coerceIn(0f, 1.06f)
+        val sleeveY = 204f - depth * 13f * sleeveP.coerceIn(0f, 1.06f) - searchBump
         val dimAlpha = (1f - depth * 0.22f) * sleeveP.coerceIn(0f, 1f)
         withLayerAlpha(dimAlpha) {
             reusableRect.set(sleeveX, sleeveY + 3f, sleeveX + sleeveSize, sleeveY + sleeveSize + 4f)
@@ -545,22 +591,21 @@ internal fun ReplayScene.drawChapterAlbums(
         }
     }
 
-    // Vinyl disc glides out with VinylReveal spring, rotating at 18°/s (still when reducedMotion || !visible)
+    // Vinyl disc glides out after #1 is found, rotating smoothly at 28°/s (still when reducedMotion || !visible)
     val vinylReveal = ReplaySpringMath.evalSpring(
         elapsedMs = time,
-        delayMs = 150,
+        delayMs = 560,
         preset = ReplaySpringMath.VinylReveal,
         reducedMotion = reducedMotion,
     )
     if (vinylReveal > 0.001f) {
         withLayerAlpha(vinylReveal.coerceIn(0f, 1f)) {
-            val vinylCx = 164f + vinylReveal * 78f
-            val vinylCy = 290f
+            val vinylCx = 162f + vinylReveal * 82f
+            val vinylCy = 288f
             val rms = if (reducedMotion) 0f else audioFrame.rmsEnv.coerceIn(0f, 1f)
             val vinylR = 76f * (1f + rms * 0.035f)
             val saved = c.save()
-            // Exact 18 degrees/second when active; completely still under reducedMotion
-            val spin = if (!reducedMotion && visible) ((time / 1_000f) * 18f) % 360f else 24f
+            val spin = if (!reducedMotion && visible) ((time / 1_000f) * 28f) % 360f else 24f
             c.rotate(spin, vinylCx, vinylCy)
 
             reusableVinylPaint.style = Paint.Style.FILL
@@ -570,15 +615,15 @@ internal fun ReplayScene.drawChapterAlbums(
             // Grooves
             reusableVinylPaint.style = Paint.Style.STROKE
             reusableVinylPaint.strokeWidth = 1.1f
-            reusableVinylPaint.color = faded(withAlpha(ink, 0x24))
+            reusableVinylPaint.color = faded(withAlpha(ink, 0x26))
             c.drawCircle(vinylCx, vinylCy, vinylR * 0.86f, reusableVinylPaint)
             c.drawCircle(vinylCx, vinylCy, vinylR * 0.72f, reusableVinylPaint)
             c.drawCircle(vinylCx, vinylCy, vinylR * 0.58f, reusableVinylPaint)
 
-            // Specular groove highlight arc
-            val sheenAlpha = (0x42 + (rms * 0x30).roundToInt()).coerceIn(0x42, 0x88)
+            // Specular groove highlight arcs
+            val sheenAlpha = (0x4A + (rms * 0x30).roundToInt()).coerceIn(0x4A, 0x90)
             reusableVinylPaint.color = faded(withAlpha(ink, sheenAlpha))
-            reusableVinylPaint.strokeWidth = 1.8f
+            reusableVinylPaint.strokeWidth = 2.0f
             reusableOval.set(
                 vinylCx - vinylR * 0.78f,
                 vinylCy - vinylR * 0.78f,
@@ -600,23 +645,30 @@ internal fun ReplayScene.drawChapterAlbums(
         }
     }
 
-    // #1 front sleeve slides subtly left to frame the emerging record
-    val sleeveSlideX = if (reducedMotion) 36f else 48f - vinylReveal.coerceIn(0f, 1.05f) * 12f
+    // #1 front sleeve pulls forward from the crate and slides left to frame the emerging record
+    val sleevePull = ReplaySpringMath.evalSpring(
+        elapsedMs = time,
+        delayMs = 360,
+        preset = ReplaySpringMath.ChapterHero,
+        reducedMotion = reducedMotion,
+    )
+    val sleeveSlideX = if (reducedMotion) 36f else 52f - vinylReveal.coerceIn(0f, 1.05f) * 16f
+    val sleeveLiftY = if (reducedMotion) 202f else 218f - sleevePull.coerceIn(0f, 1.05f) * 16f
     animatedPosterCover(
         c = c,
         url = lead.artworkUrl,
         fallback = lead.title,
         x = sleeveSlideX,
-        y = 204f,
+        y = sleeveLiftY,
         size = 172f,
         rotation = 0f,
         time = if (reducedMotion) 2_400L else time,
-        delay = 110,
+        delay = 360,
         borderColor = withAlpha(accent, 0x98),
     )
 
     // Dual stat cards
-    val stat1P = ReplaySpringMath.evalSpring(time, delayMs = 260, preset = ReplaySpringMath.GlassPill, reducedMotion = reducedMotion)
+    val stat1P = ReplaySpringMath.evalSpring(time, delayMs = 620, preset = ReplaySpringMath.GlassPill, reducedMotion = reducedMotion)
     if (stat1P > 0.001f) {
         withLayerAlpha(stat1P.coerceIn(0f, 1f)) {
             glassRect(c, 22f, 404f, 174f, 490f, ReplayDesign.RADIUS_CARD_SM, cardFill, cardBorder)
@@ -635,7 +687,7 @@ internal fun ReplayScene.drawChapterAlbums(
         }
     }
 
-    val stat2P = ReplaySpringMath.evalSpring(time, delayMs = 340, preset = ReplaySpringMath.GlassPill, reducedMotion = reducedMotion)
+    val stat2P = ReplaySpringMath.evalSpring(time, delayMs = 700, preset = ReplaySpringMath.GlassPill, reducedMotion = reducedMotion)
     if (stat2P > 0.001f) {
         withLayerAlpha(stat2P.coerceIn(0f, 1f)) {
             glassRect(c, 186f, 404f, 338f, 490f, ReplayDesign.RADIUS_CARD_SM, cardFill, cardBorder)
@@ -646,7 +698,7 @@ internal fun ReplayScene.drawChapterAlbums(
 
     // Secondary albums shelf preview (#2, #3)
     if (stackedSleeves.isNotEmpty()) {
-        val shelfP = ReplaySpringMath.evalSpring(time, delayMs = 420, preset = ReplaySpringMath.GlassPill, reducedMotion = reducedMotion)
+        val shelfP = ReplaySpringMath.evalSpring(time, delayMs = 780, preset = ReplaySpringMath.GlassPill, reducedMotion = reducedMotion)
         if (shelfP > 0.001f) {
             withLayerAlpha(shelfP.coerceIn(0f, 1f)) {
                 val summaryLine = stackedSleeves.take(2)

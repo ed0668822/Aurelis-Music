@@ -32,7 +32,11 @@ internal fun ReplayScene.drawChapterGenres(
 
     enter(c, time, 0) { layer ->
         eyebrow(layer, tr(R.string.replay_genres_kicker) + " · " + periodUpper, 22f, 82f, withAlpha(ink, 0xCC))
-        titleColored(layer, tr(R.string.replay_genres_headline), 22f, 114f, 26f, 2, ink)
+        val maxTitleW = if (summary.peakHour != null) 236f else 316f
+        titleColored(layer, tr(R.string.replay_genres_headline), 22f, 114f, 26f, 2, ink, maxWidth = maxTitleW)
+        summary.peakHour?.let { peakH ->
+            drawCompactPeakClock(layer, cx = 308f, cy = 114f, radius = 26f, peakHour = peakH, time = time, ink = ink, accent = accent, reducedMotion = reducedMotion)
+        }
     }
 
     val shareList = genreShares.take(4)
@@ -155,27 +159,60 @@ private fun ReplayScene.drawChapterHorariosFallback(
     val pulse = if (reducedMotion) 0f else audioFrame.rmsEnv.coerceIn(0f, 1f) * 6f
 
     val cx = 180f
-    val cy = 248f
-    val baseR = 64f
-    val revealP = if (reducedMotion) 1f else ReplaySpringMath.evalSpring((time - 120L).coerceAtLeast(0L) / 1000f, ReplaySpringMath.ChapterHero).coerceIn(0f, 1f)
+    val cy = 246f
+    val baseR = 60f
+    val revealP = if (reducedMotion) 1f else ReplaySpringMath.evalSpring((time - 100L).coerceAtLeast(0L) / 1000f, ReplaySpringMath.ChapterHero).coerceIn(0f, 1f)
+    val sweepHours = if (reducedMotion) 24f else (easeOutCubic(time, 120, 960) * 24f)
+    val hourValues = summary.hourOfDay
+    val maxHourMs = hourValues.maxOrNull()?.coerceAtLeast(1L)?.toFloat() ?: 1f
+    val peakHourIdx = summary.peakHour?.coerceIn(0, 23)
     withLayerAlpha(revealP) {
-        reusableStrokePaint.color = faded(withAlpha(ink, 0x28))
-        reusableStrokePaint.strokeWidth = 1.5f
+        // Outer & inner 24-hour clock rings
+        reusableStrokePaint.color = faded(withAlpha(ink, 0x24))
+        reusableStrokePaint.strokeWidth = 1.4f
         c.drawCircle(cx, cy, baseR, reusableStrokePaint)
-        for (i in blocks.indices) {
-            val block = blocks[i]
-            val angle = (-PI / 2.0) + (i.toDouble() / blocks.size.toDouble()) * 2.0 * PI
-            val norm = (block.value / maxBlock).coerceIn(0.15f, 1f)
-            val spokeWave = ReplaySpringMath.ambientWave(time, 2_400.0, phaseRad = i * 0.55, reducedMotion = reducedMotion) * if (block.isPeak) 4.5f else 2.2f
-            val spokeLen = (18f + norm * 38f + (if (block.isPeak) pulse else 0f) + spokeWave).coerceAtLeast(10f) * revealP
-            val x0 = cx + (cos(angle) * (baseR - 4f)).toFloat()
-            val y0 = cy + (sin(angle) * (baseR - 4f)).toFloat()
-            val x1 = cx + (cos(angle) * (baseR - 4f + spokeLen)).toFloat()
-            val y1 = cy + (sin(angle) * (baseR - 4f + spokeLen)).toFloat()
-            reusableLinePaint.color = faded(if (block.isPeak) accent else withAlpha(ink, 0x88))
-            reusableLinePaint.strokeWidth = if (block.isPeak) 6f else 4f
+        c.drawCircle(cx, cy, baseR + 40f, reusableStrokePaint)
+
+        // 24 hourly illuminated rays around the dial
+        for (h in 0 until 24) {
+            val lit = if (reducedMotion) 1f else (sweepHours - h).coerceIn(0f, 1f)
+            if (lit <= 0.01f) continue
+            val angle = (-PI / 2.0) + (h.toDouble() / 24.0) * 2.0 * PI
+            val hVal = hourValues.getOrElse(h) { 0L }.toFloat()
+            val norm = if (hVal > 0f) (hVal / maxHourMs).coerceIn(0.18f, 1f) else 0.12f
+            val isPeakHour = peakHourIdx == h
+            val spokeWave = ReplaySpringMath.ambientWave(time, 2_400.0, phaseRad = h * 0.28, reducedMotion = reducedMotion) * if (isPeakHour) 4.8f else 1.8f
+            val spokeLen = ((12f + norm * 28f + if (isPeakHour) 8f + pulse else 0f) + spokeWave).coerceAtLeast(8f) * lit
+            val x0 = cx + (cos(angle) * (baseR - 3f)).toFloat()
+            val y0 = cy + (sin(angle) * (baseR - 3f)).toFloat()
+            val x1 = cx + (cos(angle) * (baseR - 3f + spokeLen)).toFloat()
+            val y1 = cy + (sin(angle) * (baseR - 3f + spokeLen)).toFloat()
+
+            if (isPeakHour) {
+                reusableFillPaint.color = faded(withAlpha(accent, 0x42))
+                c.drawCircle(x1, y1, 10f + pulse * 0.5f, reusableFillPaint)
+                reusableFillPaint.color = faded(accent)
+                c.drawCircle(x1, y1, 4.2f, reusableFillPaint)
+            }
+            reusableLinePaint.color = faded(if (isPeakHour) accent else withAlpha(ink, (0x38 + (norm * 0x70).toInt()).coerceIn(0x38, 0xC0)))
+            reusableLinePaint.strokeWidth = if (isPeakHour) 5.2f else 2.6f
             c.drawLine(x0, y0, x1, y1, reusableLinePaint)
         }
+
+        // Cardinal 24h dial markers (00, 06, 12, 18) inside the dial
+        val dialPaint = type.label(8.5f, withAlpha(ink, 0xB8), 0.04f).apply { textAlign = Paint.Align.CENTER }
+        c.drawText("00", cx, cy - baseR + 15f, dialPaint)
+        c.drawText("12", cx, cy + baseR - 8f, dialPaint)
+        c.drawText("06", cx + baseR - 14f, cy + 3f, dialPaint)
+        c.drawText("18", cx - baseR + 14f, cy + 3f, dialPaint)
+
+        // Center illuminated peak-hour readout
+        val centerText = peakHourIdx?.let { formatHour(context, it) } ?: "24H"
+        val centerPaint = type.heading(16f, accent).apply {
+            textAlign = Paint.Align.CENTER
+            fontFeatureSettings = "tnum"
+        }
+        c.drawText(ellipsised(centerText, centerPaint, baseR * 1.4f), cx, cy + 5.5f, centerPaint)
     }
 
     enterPop(c, time, 220) { layer ->
@@ -196,6 +233,49 @@ private fun ReplayScene.drawChapterHorariosFallback(
             layer.drawText(block.label, x + barW / 2f, bottom + 18f, axisPaint)
         }
     }
+}
+
+private fun ReplayScene.drawCompactPeakClock(
+    c: Canvas,
+    cx: Float,
+    cy: Float,
+    radius: Float,
+    peakHour: Int,
+    time: Long,
+    ink: Int,
+    accent: Int,
+    reducedMotion: Boolean,
+) {
+    val safePeak = peakHour.coerceIn(0, 23)
+    val sweep = if (reducedMotion) 1f else easeOutCubic(time, 120, 760)
+    reusableFillPaint.color = faded(withAlpha(obsidian, 0x55))
+    c.drawCircle(cx, cy, radius, reusableFillPaint)
+    reusableStrokePaint.color = faded(withAlpha(ink, 0x38))
+    reusableStrokePaint.strokeWidth = 1.2f
+    c.drawCircle(cx, cy, radius, reusableStrokePaint)
+    for (h in 0 until 24 step 2) {
+        val angle = (-PI / 2.0) + (h.toDouble() / 24.0) * 2.0 * PI
+        val isNearPeak = h == (safePeak / 2) * 2
+        val inner = radius - if (isNearPeak) 7f else 4f
+        val x0 = cx + (cos(angle) * inner).toFloat()
+        val y0 = cy + (sin(angle) * inner).toFloat()
+        val x1 = cx + (cos(angle) * (radius - 1.5f)).toFloat()
+        val y1 = cy + (sin(angle) * (radius - 1.5f)).toFloat()
+        reusableLinePaint.color = faded(if (isNearPeak) accent else withAlpha(ink, 0x55))
+        reusableLinePaint.strokeWidth = if (isNearPeak) 2.2f else 1.2f
+        c.drawLine(x0, y0, x1, y1, reusableLinePaint)
+    }
+    val peakAngle = (-PI / 2.0) + (safePeak.toDouble() / 24.0) * 2.0 * PI * sweep
+    val glowPulse = ReplaySpringMath.ambientWave(time, 2_200.0, reducedMotion = reducedMotion) * 1.4f
+    val handX = cx + (cos(peakAngle) * (radius - 6f)).toFloat()
+    val handY = cy + (sin(peakAngle) * (radius - 6f)).toFloat()
+    reusableLinePaint.color = faded(accent)
+    reusableLinePaint.strokeWidth = 2.4f
+    c.drawLine(cx, cy, handX, handY, reusableLinePaint)
+    reusableFillPaint.color = faded(accent)
+    c.drawCircle(handX, handY, (3.2f + glowPulse * 0.5f).coerceAtLeast(2.2f), reusableFillPaint)
+    reusableFillPaint.color = faded(ink)
+    c.drawCircle(cx, cy, 2.2f, reusableFillPaint)
 }
 
 // ── 07 · Annual Moments: Receipt (6 Labels <= 16 chars) + Explicit X-Axis + Tooltip ──
@@ -365,6 +445,10 @@ private fun ReplayScene.drawReceiptBarcode(
             else -> withAlpha(pureWhite, 0x4A)
         }
         rect(c, x, bottom - h, x + barW, bottom, 3f, barColor)
+        if ((isPeak || isSelected) && grow > 0.65f) {
+            reusableDotPaint.color = faded(if (isSelected) pureWhite else accent)
+            c.drawCircle(x + barW / 2f, (bottom - h - 4.5f).coerceAtLeast(bottom - maxH - 5f), 2.3f, reusableDotPaint)
+        }
         c.drawText(axisLabel, x + barW / 2f, bottom + 13f, axisPaint)
     }
 
@@ -519,8 +603,16 @@ private fun ReplayScene.drawAudioTwinRing(
 ) {
     reusableOval.set(cx - r, cy - r, cx + r, cy + r)
     c.drawOval(reusableOval, reusableArcTrackPaint)
+    val sweepDeg = 300f * score * arcProgress
     reusableArcPaint.color = faded(color)
-    c.drawArc(reusableOval, startAngle, 300f * score * arcProgress, false, reusableArcPaint)
+    c.drawArc(reusableOval, startAngle, sweepDeg, false, reusableArcPaint)
+    if (sweepDeg > 8f) {
+        val tipRad = Math.toRadians((startAngle + sweepDeg).toDouble())
+        val tx = cx + (cos(tipRad) * r).toFloat()
+        val ty = cy + (sin(tipRad) * r).toFloat()
+        reusableDotPaint.color = faded(color)
+        c.drawCircle(tx, ty, 3.8f, reusableDotPaint)
+    }
 }
 
 // ── 09 · Discoveries: Gran Hallazgo + El Regreso (>= 60d) / Primera Canción Fallback ──
@@ -560,7 +652,7 @@ internal fun ReplayScene.drawChapterDiscoveries(
         text(layer, tr(R.string.replay_discoveries_songs_suffix), 22f, 188f, 15.5f, withAlpha(ink, 0xDF), true, 316f)
     }
 
-    val discovery = insights.keyDiscovery
+    val discovery = insights.keyDiscovery ?: summary.songs.firstOrNull()
     if (discovery != null) {
         enterPop(c, time, 180) { layer ->
             glassRect(layer, 22f, 220f, 338f, 414f, ReplayDesign.RADIUS_CARD_MD, cardFill, cardBorder)
@@ -584,7 +676,8 @@ internal fun ReplayScene.drawChapterDiscoveries(
             text(layer, discovery.song.title, 164f, 316f, 17f, ink, true, 160f)
             text(layer, discovery.song.artist, 164f, 340f, 12.5f, withAlpha(ink, 0xC8), false, 160f)
             val rankTag = insights.keyDiscoveryRank?.let { " · #$it" }.orEmpty()
-            text(layer, formatListening(context, discovery.ms) + rankTag, 164f, 370f, 12f, ink, true, 160f)
+            val playsTag = if (discovery.plays > 0) " · ${grouped(discovery.plays.toLong())}×" else ""
+            text(layer, formatListening(context, discovery.ms) + playsTag + rankTag, 164f, 370f, 12f, ink, true, 160f)
         }
     }
 
@@ -722,10 +815,27 @@ internal fun ReplayScene.drawChapterSummary(
 
         val footerPillBg = if (th.isLightSurface) withAlpha(inkColor, 0x14) else withAlpha(obsidian, 0x8E)
         val footerPillText = if (th.isLightSurface) inkColor else pureWhite
-        glassRect(c, 34f, 496f, 184f, 524f, ReplayDesign.RADIUS_PILL, footerPillBg, coverRimColor)
-        text(c, "AURELIS · $periodUpper", 44f, 514f, 9.5f, footerPillText, true, 130f)
+        glassRect(c, 34f, 490f, 184f, 516f, ReplayDesign.RADIUS_PILL, footerPillBg, coverRimColor)
+        text(c, "AURELIS · $periodUpper", 44f, 507f, 9.5f, footerPillText, true, 130f)
         val endPaint = type.label(9f, subColor, 0.08f).apply { textAlign = Paint.Align.RIGHT }
-        c.drawText("100% LOCAL", 326f, 514f, endPaint)
+        c.drawText("100% LOCAL", 326f, 507f, endPaint)
+
+        // Decorative receipt barcode strip along the bottom margin
+        val barcodeReveal = if (reducedMotion) 1f else easeOutCubic(time, 320, 460)
+        if (barcodeReveal > 0.01f) {
+            val barColor = withAlpha(inkColor, if (th.isLightSurface) 0x38 else 0x42)
+            val weights = intArrayOf(2, 1, 3, 1, 2, 1, 1, 3, 2, 1, 2, 3, 1, 2, 1, 2, 1, 3, 1, 2, 2, 1, 3, 1, 2, 1, 2, 1)
+            var bx = 34f
+            val limitX = 34f + (326f - 34f) * barcodeReveal
+            var idx = 0
+            while (bx < limitX && idx < 72) {
+                val w = weights[idx % weights.size] * 1.8f
+                val nextX = (bx + w).coerceAtMost(limitX)
+                rect(c, bx, 523f, nextX, 533f, 0.8f, barColor)
+                bx += w + 2.4f
+                idx++
+            }
+        }
 
         c.restoreToCount(saved)
     }

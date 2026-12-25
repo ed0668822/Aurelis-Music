@@ -1694,8 +1694,8 @@ private class ReplayDecks(context: Context) {
 private const val MAX_VOLUME = 0.88f
 private const val COUNTER_HAPTIC_MIN_MS = 55L
 private const val AI_TYPE_HAPTIC_MIN_MS = 140L
-private const val INITIAL_AUDIO_GATE_TIMEOUT_MS = 900L
-private const val CHAPTER_AUDIO_SYNC_TIMEOUT_MS = 450L
+private const val INITIAL_AUDIO_GATE_TIMEOUT_MS = 750L
+private const val CHAPTER_AUDIO_SYNC_TIMEOUT_MS = 180L
 
 @Composable
 private fun ReplayStoryAudio(

@@ -30,6 +30,18 @@ import kotlin.math.roundToInt
 internal enum class ReplayColorMode { LIGHT, DARK, AMOLED }
 
 /**
+ * Canonical Aurelis Replay brand palette tokens shared across stories, hub, and export surfaces.
+ */
+internal object ReplayBrandPalette {
+    const val CRIMSON_ARGB: Int = 0xFFFA243C.toInt()
+    const val ROSE_GLOW_ARGB: Int = 0xFFFF5E7A.toInt()
+    const val DEEP_BURGUNDY_ARGB: Int = 0xFF3D0410.toInt()
+    const val OFF_WHITE_ARGB: Int = 0xFFF5F5F7.toInt()
+    const val PURE_BLACK_ARGB: Int = 0xFF000000.toInt()
+    const val ELEVATED_DARK_ARGB: Int = 0xFF1C1C1E.toInt()
+}
+
+/**
  * Pure ARGB specification backing [ReplayColorTokens].
  * Kept free of Android/Compose runtime graphics calls so JVM unit tests verify exact
  * WCAG 2.x contrast ratios and ambient halo clamping without drifting from production.
@@ -65,7 +77,7 @@ internal data class ReplayColorSpec(
 
 private val LightColorSpec = ReplayColorSpec(
     mode = ReplayColorMode.LIGHT,
-    backgroundArgb = 0xFFF7F7FA.toInt(),
+    backgroundArgb = ReplayBrandPalette.OFF_WHITE_ARGB,
     surfaceContainerArgb = 0xFFFFFFFF.toInt(),
     surfaceContainerHighArgb = 0xFFEFEFF4.toInt(),
     outlineVariantArgb = 0x14111114,
@@ -94,13 +106,13 @@ private val LightColorSpec = ReplayColorSpec(
 private val DarkColorSpec = ReplayColorSpec(
     mode = ReplayColorMode.DARK,
     backgroundArgb = 0xFF0E0E11.toInt(),
-    surfaceContainerArgb = 0xFF18181C.toInt(),
+    surfaceContainerArgb = ReplayBrandPalette.ELEVATED_DARK_ARGB,
     surfaceContainerHighArgb = 0xFF232329.toInt(),
     outlineVariantArgb = 0x17FFFFFF,
-    onSurfaceArgb = 0xFFF5F5F7.toInt(),
-    onSurfaceVariantArgb = 0xFFA1A1AA.toInt(),
-    labelMutedArgb = 0xFF8E8E98.toInt(),
-    accentArgb = 0xFFFF4D6D.toInt(),
+    onSurfaceArgb = ReplayBrandPalette.OFF_WHITE_ARGB,
+    onSurfaceVariantArgb = 0xFFAEAEB6.toInt(),
+    labelMutedArgb = 0xFF9898A2.toInt(),
+    accentArgb = ReplayBrandPalette.ROSE_GLOW_ARGB,
     ctaContainerArgb = 0xFFD7002F.toInt(),
     onCtaArgb = 0xFFFFFFFF.toInt(),
     ambientHaloAlpha = 0.20f,
@@ -121,14 +133,14 @@ private val DarkColorSpec = ReplayColorSpec(
 
 private val AmoledColorSpec = ReplayColorSpec(
     mode = ReplayColorMode.AMOLED,
-    backgroundArgb = 0xFF000000.toInt(),
+    backgroundArgb = ReplayBrandPalette.PURE_BLACK_ARGB,
     surfaceContainerArgb = 0xFF121215.toInt(),
-    surfaceContainerHighArgb = 0xFF1B1B20.toInt(),
+    surfaceContainerHighArgb = ReplayBrandPalette.ELEVATED_DARK_ARGB,
     outlineVariantArgb = 0x1FFFFFFF,
     onSurfaceArgb = 0xFFFFFFFF.toInt(),
-    onSurfaceVariantArgb = 0xFFA1A1AA.toInt(),
-    labelMutedArgb = 0xFF8E8E98.toInt(),
-    accentArgb = 0xFFFF4D6D.toInt(),
+    onSurfaceVariantArgb = 0xFFAEAEB6.toInt(),
+    labelMutedArgb = 0xFF9898A2.toInt(),
+    accentArgb = ReplayBrandPalette.ROSE_GLOW_ARGB,
     ctaContainerArgb = 0xFFD7002F.toInt(),
     onCtaArgb = 0xFFFFFFFF.toInt(),
     ambientHaloAlpha = 0.14f,
