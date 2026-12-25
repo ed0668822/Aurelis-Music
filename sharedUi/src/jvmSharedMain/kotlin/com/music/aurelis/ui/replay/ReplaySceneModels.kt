@@ -295,9 +295,9 @@ data class ReplayHourlyBlock(
  * always agrees with the single-hour [peakHour] headline.
  */
 fun buildHourlyBlocksForPeak(
-    hourOfDay: List&lt;Long&gt;,
+    hourOfDay: List<Long>,
     peakHour: Int?,
-): List&lt;ReplayHourlyBlock&gt; {
+): List<ReplayHourlyBlock> {
     val normalized = List(24) { idx -> hourOfDay.getOrElse(idx) { 0L }.coerceAtLeast(0L) }
     val effectivePeakHour = peakHour?.takeIf { it in 0..23 }
         ?: normalized.withIndex().filter { it.value > 0L }.maxByOrNull { it.value }?.index
