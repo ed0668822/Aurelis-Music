@@ -1427,7 +1427,7 @@
     <string name="font">ฟอนต์</string>
     <string name="font_default">ค่าเริ่มต้น</string>
     <string name="font_legacy">แบบเดิม</string>
-    <string name="font_default_subtitle">SF Pro Display · น้ำหนักแบบ Apple Music</string>
+    <string name="font_default_subtitle">Plus Jakarta Sans · Inter</string>
     <string name="font_legacy_subtitle">SF Pro Display · น้ำหนักหนาแบบดั้งเดิม</string>
     <string name="font_footer">แบบเดิมจะนำตัวอักษรที่หนาและชิดกว่าซึ่งแอปเคยใช้ก่อนปรับให้เข้ากับ Apple Music กลับมา</string>
     <string name="bit_perfect_output">เอาต์พุต Bit-perfect</string>
@@ -2632,4 +2632,6 @@
     <string name="lock_screen_quick_actions_subtitle">ปุ่มกลมสองปุ่มใต้เครื่องเล่น: ไฟฉาย และปุ่มที่ปลดล็อกเข้าแอป</string>
     <string name="lock_screen_keep_awake">เปิดหน้าจอค้างไว้</string>
     <string name="lock_screen_keep_awake_subtitle">ไม่ให้หน้าจอดับขณะที่แสดงเครื่องเล่น ใช้แบตเตอรี่มากขึ้น</string>
+    <string name="settings_fonts">แบบอักษร</string>
+    <string name="settings_font_size">ขนาดข้อความ</string>
 </resources>

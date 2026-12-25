@@ -1384,7 +1384,7 @@
     <string name="font">Carattere</string>
     <string name="font_default">Predefinito</string>
     <string name="font_legacy">Classico</string>
-    <string name="font_default_subtitle">SF Pro Display · Pesi di Apple Music</string>
+    <string name="font_default_subtitle">Plus Jakarta Sans · Inter</string>
     <string name="font_legacy_subtitle">SF Pro Display · Pesi marcati originali</string>
     <string name="font_footer">Classico riporta il carattere più marcato e compatto che l\'app usava prima di essere allineata ad Apple Music.</string>
     <string name="bit_perfect_output">Uscita bit-perfect</string>
@@ -2595,4 +2595,6 @@
     <string name="lock_screen_quick_actions_subtitle">I due pulsanti rotondi sotto il player: la torcia e uno che sblocca ed entra nell\'app</string>
     <string name="lock_screen_keep_awake">Mantieni lo schermo acceso</string>
     <string name="lock_screen_keep_awake_subtitle">Impedisce allo schermo di spegnersi mentre il player è visibile. Consuma più batteria</string>
+    <string name="settings_fonts">Caratteri</string>
+    <string name="settings_font_size">Dimensione testo</string>
 </resources>

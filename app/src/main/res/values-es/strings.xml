@@ -1438,7 +1438,7 @@
     <string name="font">Fuente</string>
     <string name="font_default">Predeterminada</string>
     <string name="font_legacy">Clásica</string>
-    <string name="font_default_subtitle">SF Pro Display · Pesos de Apple Music</string>
+    <string name="font_default_subtitle">Plus Jakarta Sans · Inter</string>
     <string name="font_legacy_subtitle">SF Pro Display · Pesos gruesos originales</string>
     <string name="font_footer">Clásica recupera la tipografía más gruesa y compacta que usaba la app antes de adaptarla a Apple Music.</string>
     <string name="bit_perfect_output">Salida bit-perfect</string>
@@ -2789,4 +2789,6 @@
     <string name="lock_screen_quick_actions_subtitle">Los dos botones redondos bajo el reproductor: la linterna y uno que desbloquea y abre la app</string>
     <string name="lock_screen_keep_awake">Mantener la pantalla encendida</string>
     <string name="lock_screen_keep_awake_subtitle">Evita que la pantalla se apague mientras se muestra el reproductor. Consume más batería</string>
+    <string name="settings_fonts">Fuentes</string>
+    <string name="settings_font_size">Tamaño del texto</string>
 </resources>

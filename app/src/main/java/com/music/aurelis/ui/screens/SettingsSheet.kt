@@ -8,6 +8,7 @@ package com.music.aurelis.ui.screens
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
 import com.music.aurelis.ui.icons.SfIcons
@@ -1468,6 +1469,49 @@ fun SettingsScreen(
             }
         }
 
+        if (shows(SettingsCategory.FONTS)) SearchableSettingsGroup(
+            search, header = stringResource(R.string.settings_fonts),
+        ) {
+            for (font in AppFont.entries) {
+                val label = font.localizedLabel()
+                val description = font.description()
+                row(label, description, "typeface", "typography", "font") {
+                    val sample = com.music.aurelis.ui.theme.appTypography(font)
+                    Row(
+                        Modifier.fillMaxWidth().selectable(
+                            selected = font == appFont,
+                            role = Role.RadioButton,
+                            onClick = { AppSettings.setAppFont(font) },
+                        ).padding(ROW_INSET),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            Text("Aurelis Music", style = sample.headlineMedium)
+                            Text(description, style = sample.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (font == appFont) Icon(SfIcons.Check, null, tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+            val sizeLabel = stringResource(R.string.settings_font_size)
+            row(sizeLabel, "scale", "accessibility") {
+                val percent by AppSettings.fontPercent.collectAsStateWithLifecycle()
+                SliderRow(
+                    icon = SfIcons.Font,
+                    title = sizeLabel,
+                    value = "$percent%",
+                    sliderValue = percent.toFloat(),
+                    onSliderValue = { AppSettings.setFontPercent(it.roundToInt()) },
+                    valueRange = 85f..135f,
+                    steps = 9,
+                )
+            }
+            val resetLabel = stringResource(R.string.reset_to_default)
+            row(resetLabel) {
+                SettingsRow(icon = SfIcons.History, title = resetLabel, onClick = AppSettings::resetTypography)
+            }
+        }
         if (shows(SettingsCategory.LOCK_SCREEN)) SearchableSettingsGroup(
             search,
             header = stringResource(R.string.lock_screen),
@@ -1667,16 +1711,6 @@ fun SettingsScreen(
                     subtitle = stringResource(R.string.hide_status_bar_subtitle),
                     trailing = { IosSwitch(checked = hideStatusBar, onCheckedChange = AppSettings::setHideStatusBar) },
                     onClick = { AppSettings.setHideStatusBar(!hideStatusBar) },
-                )
-            }
-            val fontTitle = stringResource(R.string.font)
-            row(fontTitle, "typeface", "sf pro", "legacy") {
-                SettingsRow(
-                    icon = SfIcons.Font,
-                    title = fontTitle,
-                    subtitle = appFont.description(),
-                    value = appFont.localizedLabel(),
-                    onClick = { onOpenChoice(SettingsChoiceKind.FONT) },
                 )
             }
             val reduceAnimationTitle = stringResource(R.string.reduce_animation)
@@ -3309,14 +3343,14 @@ private fun bitPerfectSubtitle(mode: BitPerfectMode, status: BitPerfectOutput.St
 
 // ---- Building blocks --------------------------------------------------------
 
-internal val GroupShape = RoundedCornerShape(14.dp)
+internal val GroupShape = RoundedCornerShape(22.dp)
 internal val GROUP_INSET = 16.dp
 internal val ROW_INSET = 16.dp
 internal val ICON_SIZE = 22.dp
-internal val ICON_GAP = 14.dp
+internal val ICON_GAP = 12.dp
 
 /** Where a row's text starts — dividers are inset to match, as on iOS. */
-internal val TEXT_INSET = ROW_INSET + ICON_SIZE + ICON_GAP
+internal val TEXT_INSET = ROW_INSET + SettingsTileSize + ICON_GAP
 
 /**
  * What is typed into the field under the Settings title, and whether anything
@@ -3468,12 +3502,12 @@ internal fun SettingsGroup(
         Spacer(Modifier.height(if (studio) minOf(topSpacing, 12.dp) else topSpacing))
     }
     val sheetStyle = LocalSettingsSheetStyle.current
-    val cardShape = if (studio) RoundedCornerShape(12.dp) else if (sheetStyle) SettingsCardShape else GroupShape
+    val cardShape = if (studio) RoundedCornerShape(18.dp) else if (sheetStyle) SettingsCardShape else GroupShape
     val surface = Modifier
         .clip(cardShape)
         .background(MaterialTheme.colorScheme.surfaceVariant)
         .then(
-            if (studio) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, cardShape) else Modifier,
+            Modifier.border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.52f), cardShape),
         )
     Column(
         modifier = Modifier
@@ -3502,8 +3536,8 @@ internal fun RowDivider() {
     val sheetStyle = LocalSettingsSheetStyle.current
     HorizontalDivider(
         modifier = Modifier.padding(start = TEXT_INSET, end = if (sheetStyle) 16.dp else 0.dp),
-        thickness = if (sheetStyle) 1.dp else 0.5.dp,
-        color = MaterialTheme.colorScheme.outline,
+        thickness = 0.5.dp,
+        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.6f),
     )
 }
 
@@ -3537,7 +3571,7 @@ internal fun SettingsRow(
     checked: Boolean? = null,
 ) {
     val studio = LocalStudioSettings.current
-    val stackedValue = studio && trailing == null && value != null &&
+    val stackedValue = trailing == null && value != null &&
         (LocalDensity.current.fontScale >= 1.25f || LocalConfiguration.current.screenWidthDp < 350)
     val interaction = when {
         onClick == null -> Modifier
@@ -3556,32 +3590,22 @@ internal fun SettingsRow(
     ) {
         if (iconContent != null) {
             iconContent()
-        } else if (iconPainter != null) {
-            Icon(
-                painter = iconPainter,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(ICON_SIZE),
-            )
-        } else if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(ICON_SIZE),
-            )
+        } else if (iconPainter != null || icon != null) {
+            val tint = if (iconTint == MaterialTheme.colorScheme.onBackground) MaterialTheme.colorScheme.primary else iconTint
+            SettingsIconTile(tint) {
+                if (iconPainter != null) Icon(iconPainter, null, Modifier.size(20.dp), tint)
+                else if (icon != null) Icon(icon, null, Modifier.size(20.dp), tint)
+            }
         }
-        if (!studio || iconContent != null || iconPainter != null || icon != null) {
-            Spacer(Modifier.width(ICON_GAP))
-        }
+        if (iconContent != null || iconPainter != null || icon != null) Spacer(Modifier.width(ICON_GAP))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onBackground,
-                    modifier = if (studio && badge != null) Modifier.weight(1f, fill = false) else Modifier,
-                    maxLines = if (studio) Int.MAX_VALUE else 1,
+                    modifier = if (badge != null) Modifier.weight(1f, fill = false) else Modifier,
+                    maxLines = if (studio) Int.MAX_VALUE else 3,
                     overflow = if (studio) TextOverflow.Clip else TextOverflow.Ellipsis,
                 )
                 if (badge != null) {
@@ -3613,7 +3637,7 @@ internal fun SettingsRow(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = if (studio) Modifier.widthIn(max = 132.dp) else Modifier,
-                    maxLines = if (studio) Int.MAX_VALUE else 1,
+                    maxLines = if (studio) Int.MAX_VALUE else 3,
                 )
                 Spacer(Modifier.width(4.dp))
             }
@@ -3822,6 +3846,7 @@ enum class SettingsCategory(
     PLAYBACK(R.string.playback, R.drawable.settings_playback, 0xFF7986CB, 0xFF283593),
     INTELLIGENCE(R.string.intelligence_title, R.drawable.settings_intelligence, 0xFFB39DDB, 0xFF5E35B1),
     CONTENT_PREFERENCES(R.string.content_preferences, R.drawable.settings_content, 0xFF4DB6AC, 0xFF00695C),
+    FONTS(R.string.settings_fonts, R.drawable.settings_fonts, 0xFFFF8AA6, 0xFFB02651),
     LOCK_SCREEN(R.string.lock_screen, R.drawable.settings_lock, 0xFF4389FA, 0xFF1752B2),
     APPEARANCE(R.string.appearance, R.drawable.settings_appearance, 0xFFBA68C8, 0xFF6A1B9A),
     LYRICS(R.string.settings_lyrics, R.drawable.settings_lyrics, 0xFF4DD0E1, 0xFF00838F),
@@ -3841,11 +3866,11 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
     DOWNLOAD_QUALITY(R.string.download_quality),
     AUTOMIX_PERFORMANCE(R.string.automix_performance),
     BIT_PERFECT(R.string.bit_perfect_output),
-    FONT(R.string.font),
 }
 
 private val settingsCategoryGroups = listOf(
-    listOf(SettingsCategory.APPEARANCE, SettingsCategory.LOCK_SCREEN, SettingsCategory.PLAYBACK, SettingsCategory.AUDIO_QUALITY, SettingsCategory.INTELLIGENCE, SettingsCategory.LYRICS),
+    listOf(SettingsCategory.APPEARANCE, SettingsCategory.FONTS, SettingsCategory.LOCK_SCREEN),
+    listOf(SettingsCategory.PLAYBACK, SettingsCategory.AUDIO_QUALITY, SettingsCategory.INTELLIGENCE, SettingsCategory.LYRICS),
     listOf(SettingsCategory.LOCAL_MUSIC, SettingsCategory.DOWNLOADS, SettingsCategory.STORAGE),
     listOf(SettingsCategory.CONTENT_PREFERENCES, SettingsCategory.PERFORMANCE, SettingsCategory.YOUR_DATA),
     listOf(SettingsCategory.LANGUAGE, SettingsCategory.MISCELLANEOUS),
@@ -3972,20 +3997,6 @@ fun SettingsChoicePage(
                     // Leaving the mode needs no warning; entering it hands
                     // volume to the DAC, at full scale.
                     if (mode == BitPerfectMode.OFF) AppSettings.setBitPerfectMode(mode) else onConfirmBitPerfect(mode)
-                }
-            }
-
-            SettingsChoiceKind.FONT -> {
-                val selected by AppSettings.appFont.collectAsStateWithLifecycle()
-                ChoiceGroup(
-                    options = AppFont.entries,
-                    selected = selected,
-                    label = { it.localizedLabel() },
-                    detail = { it.description() },
-                    footer = stringResource(R.string.font_footer),
-                ) { font ->
-                    AppSettings.setAppFont(font)
-                    onChosen()
                 }
             }
         }

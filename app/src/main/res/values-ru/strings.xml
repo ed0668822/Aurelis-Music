@@ -1479,7 +1479,7 @@
     <string name="font">Шрифт</string>
     <string name="font_default">По умолчанию</string>
     <string name="font_legacy">Прежний</string>
-    <string name="font_default_subtitle">SF Pro Display · Начертания Apple Music</string>
+    <string name="font_default_subtitle">Plus Jakarta Sans · Inter</string>
     <string name="font_legacy_subtitle">SF Pro Display · Исходные жирные начертания</string>
     <string name="font_footer">«Прежний» возвращает более жирный и плотный шрифт, который приложение использовало до того, как его привели в соответствие с Apple Music.</string>
     <string name="bit_perfect_output">Вывод bit-perfect</string>
@@ -2702,4 +2702,6 @@
     <string name="lock_screen_quick_actions_subtitle">Две круглые кнопки под плеером: фонарик и кнопка, которая разблокирует телефон и открывает приложение</string>
     <string name="lock_screen_keep_awake">Не выключать экран</string>
     <string name="lock_screen_keep_awake_subtitle">Экран не гаснет, пока показан плеер. Расходует больше заряда</string>
+    <string name="settings_fonts">Шрифты</string>
+    <string name="settings_font_size">Размер текста</string>
 </resources>

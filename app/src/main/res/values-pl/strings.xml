@@ -1499,7 +1499,7 @@
     <string name="font">Czcionka</string>
     <string name="font_default">Domyślna</string>
     <string name="font_legacy">Klasyczna</string>
-    <string name="font_default_subtitle">SF Pro Display · Grubości z Apple Music</string>
+    <string name="font_default_subtitle">Plus Jakarta Sans · Inter</string>
     <string name="font_legacy_subtitle">SF Pro Display · Oryginalne grube odmiany</string>
     <string name="font_footer">Klasyczna przywraca grubszą i ciaśniejszą czcionkę, której aplikacja używała przed dopasowaniem do Apple Music.</string>
     <string name="bit_perfect_output">Wyjście bit-perfect</string>
@@ -2722,4 +2722,6 @@
     <string name="lock_screen_quick_actions_subtitle">Dwa okrągłe przyciski pod odtwarzaczem: latarka oraz przycisk, który odblokowuje telefon i otwiera aplikację</string>
     <string name="lock_screen_keep_awake">Nie wygaszaj ekranu</string>
     <string name="lock_screen_keep_awake_subtitle">Zapobiega wygaszaniu ekranu, gdy wyświetla się odtwarzacz. Zużywa więcej baterii</string>
+    <string name="settings_fonts">Czcionki</string>
+    <string name="settings_font_size">Rozmiar tekstu</string>
 </resources>

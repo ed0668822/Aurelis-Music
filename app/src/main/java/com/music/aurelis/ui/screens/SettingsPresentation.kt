@@ -98,7 +98,7 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 internal val LocalSettingsSheetStyle = staticCompositionLocalOf { false }
-internal val SettingsCardShape = RoundedCornerShape(28.dp)
+internal val SettingsCardShape = RoundedCornerShape(22.dp)
 
 private fun sheetShape(cornerPx: Float) = GenericShape { size, _ ->
     val radius = minOf(size.width / 2, size.height, cornerPx)
@@ -110,16 +110,16 @@ private fun sheetShape(cornerPx: Float) = GenericShape { size, _ ->
     lineTo(0f, size.height)
     close()
 }
-private val Inter = FontFamily(Font(R.font.settings_inter))
-private val SettingsBody = TextStyle(
-    fontFamily = Inter,
+private val SettingsBody: TextStyle
+    @Composable get() = TextStyle(
+    fontFamily = MaterialTheme.typography.bodyLarge.fontFamily,
     fontSize = 17.sp,
     lineHeight = 23.sp,
     letterSpacing = (-0.41).sp,
     platformStyle = PlatformTextStyle(includeFontPadding = false),
 )
-private val SettingsCaption = SettingsBody.copy(fontSize = 13.sp, lineHeight = 17.sp, letterSpacing = (-0.08).sp)
-private val SettingsProfileTitle = SettingsBody.copy(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold)
+private val SettingsCaption: TextStyle @Composable get() = SettingsBody.copy(fontSize = 13.sp, lineHeight = 17.sp, letterSpacing = (-0.08).sp)
+private val SettingsProfileTitle: TextStyle @Composable get() = SettingsBody.copy(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold)
 
 internal val LocalStudioSettings = staticCompositionLocalOf { false }
 
@@ -463,6 +463,19 @@ internal fun SettingsProfileCard(
     }
 }
 
+internal val SettingsTileSize = 34.dp
+
+@Composable
+internal fun SettingsIconTile(tint: Color, glyph: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(11.dp)
+    Box(
+        Modifier.size(SettingsTileSize)
+            .background(tint.copy(alpha = 0.12f), shape)
+            .border(0.5.dp, tint.copy(alpha = 0.18f), shape),
+        contentAlignment = Alignment.Center,
+    ) { glyph() }
+}
+
 @Composable
 internal fun SettingsDestination(
     @DrawableRes icon: Int,
@@ -475,10 +488,10 @@ internal fun SettingsDestination(
     val palette = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+            .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SettingsGlyph(icon, tint, Modifier.size(24.dp))
+        SettingsIconTile(tint) { SettingsGlyph(icon, tint, Modifier.size(21.dp)) }
         Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
             Text(title, style = SettingsBody, color = palette.onSurface)
             if (status != null) {

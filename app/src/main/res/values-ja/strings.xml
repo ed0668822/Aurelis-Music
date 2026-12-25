@@ -1422,7 +1422,7 @@
     <string name="font">フォント</string>
     <string name="font_default">デフォルト</string>
     <string name="font_legacy">従来</string>
-    <string name="font_default_subtitle">SF Pro Display · Apple Music のウェイト</string>
+    <string name="font_default_subtitle">Plus Jakarta Sans · Inter</string>
     <string name="font_legacy_subtitle">SF Pro Display · 元の太いウェイト</string>
     <string name="font_footer">「従来」では、Apple Music に合わせる前にアプリで使われていた、太めで詰まった書体に戻します。</string>
     <string name="bit_perfect_output">ビットパーフェクト出力</string>
@@ -2627,4 +2627,6 @@
     <string name="lock_screen_quick_actions_subtitle">プレイヤーの下にある2つの丸いボタン：ライトと、ロックを解除してアプリを開くボタン</string>
     <string name="lock_screen_keep_awake">画面をオンのままにする</string>
     <string name="lock_screen_keep_awake_subtitle">プレイヤーの表示中は画面がオフになりません。バッテリーの消費が増えます</string>
+    <string name="settings_fonts">フォント</string>
+    <string name="settings_font_size">文字サイズ</string>
 </resources>

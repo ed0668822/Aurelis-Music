@@ -1473,7 +1473,7 @@
     <string name="font">גופן</string>
     <string name="font_default">ברירת מחדל</string>
     <string name="font_legacy">קלאסי</string>
-    <string name="font_default_subtitle">SF Pro Display · משקלי Apple Music</string>
+    <string name="font_default_subtitle">Plus Jakarta Sans · Inter</string>
     <string name="font_legacy_subtitle">SF Pro Display · המשקלים העבים המקוריים</string>
     <string name="font_footer">האפשרות קלאסי מחזירה את הגופן העבה והצפוף יותר שהאפליקציה השתמשה בו לפני שהותאמה ל-Apple Music.</string>
     <string name="bit_perfect_output">פלט Bit-perfect</string>
@@ -2690,4 +2690,6 @@
     <string name="lock_screen_quick_actions_subtitle">שני הכפתורים העגולים מתחת לנגן: הפנס, וכפתור שמבטל את הנעילה ופותח את האפליקציה</string>
     <string name="lock_screen_keep_awake">השארת המסך דלוק</string>
     <string name="lock_screen_keep_awake_subtitle">מונע מהמסך לכבות בזמן שהנגן מוצג. צורך יותר סוללה</string>
+    <string name="settings_fonts">גופנים</string>
+    <string name="settings_font_size">גודל טקסט</string>
 </resources>

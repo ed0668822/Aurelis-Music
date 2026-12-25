@@ -1361,7 +1361,7 @@
     <string name="font">Phông chữ</string>
     <string name="font_default">Mặc định</string>
     <string name="font_legacy">Cổ điển</string>
-    <string name="font_default_subtitle">SF Pro Display · Độ đậm của Apple Music</string>
+    <string name="font_default_subtitle">Plus Jakarta Sans · Inter</string>
     <string name="font_legacy_subtitle">SF Pro Display · Độ đậm dày ban đầu</string>
     <string name="font_footer">Cổ điển mang lại kiểu chữ dày và khít hơn mà ứng dụng từng dùng trước khi được đồng bộ với Apple Music.</string>
     <string name="bit_perfect_output">Đầu ra bit-perfect</string>
@@ -2566,4 +2566,6 @@
     <string name="lock_screen_quick_actions_subtitle">Hai nút tròn bên dưới trình phát: đèn pin và nút mở khóa vào ứng dụng</string>
     <string name="lock_screen_keep_awake">Giữ màn hình luôn bật</string>
     <string name="lock_screen_keep_awake_subtitle">Ngăn màn hình tắt khi trình phát đang hiển thị. Tốn pin hơn</string>
+    <string name="settings_fonts">Phông chữ</string>
+    <string name="settings_font_size">Cỡ chữ</string>
 </resources>

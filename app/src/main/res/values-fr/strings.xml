@@ -1446,7 +1446,7 @@
     <string name="font">Police</string>
     <string name="font_default">Par défaut</string>
     <string name="font_legacy">Classique</string>
-    <string name="font_default_subtitle">SF Pro Display · Graisses d\'Apple Music</string>
+    <string name="font_default_subtitle">Plus Jakarta Sans · Inter</string>
     <string name="font_legacy_subtitle">SF Pro Display · Graisses épaisses d\'origine</string>
     <string name="font_footer">Classique rétablit la typographie plus épaisse et plus serrée que l\'app utilisait avant de s\'aligner sur Apple Music.</string>
     <string name="bit_perfect_output">Sortie bit-perfect</string>
@@ -2657,4 +2657,6 @@
     <string name="lock_screen_quick_actions_subtitle">Les deux boutons ronds sous le lecteur : la lampe torche, et un bouton qui déverrouille et ouvre l\'appli</string>
     <string name="lock_screen_keep_awake">Garder l\'écran allumé</string>
     <string name="lock_screen_keep_awake_subtitle">Empêche l\'écran de se mettre en veille tant que le lecteur est affiché. Consomme plus de batterie</string>
+    <string name="settings_fonts">Polices</string>
+    <string name="settings_font_size">Taille du texte</string>
 </resources>

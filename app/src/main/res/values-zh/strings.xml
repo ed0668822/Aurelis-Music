@@ -1421,7 +1421,7 @@
     <string name="font">字体</string>
     <string name="font_default">默认</string>
     <string name="font_legacy">旧版</string>
-    <string name="font_default_subtitle">SF Pro Display · Apple Music 字重</string>
+    <string name="font_default_subtitle">Plus Jakarta Sans · Inter</string>
     <string name="font_legacy_subtitle">SF Pro Display · 原始粗字重</string>
     <string name="font_footer">旧版会恢复应用在匹配 Apple Music 之前使用的更粗、更紧凑的字体。</string>
     <string name="bit_perfect_output">比特完美输出</string>
@@ -2626,4 +2626,6 @@
     <string name="lock_screen_quick_actions_subtitle">播放器下方的两个圆形按钮：手电筒，以及解锁后进入应用的按钮</string>
     <string name="lock_screen_keep_awake">保持屏幕常亮</string>
     <string name="lock_screen_keep_awake_subtitle">显示播放器时防止屏幕自动关闭。会消耗更多电量</string>
+    <string name="settings_fonts">字体</string>
+    <string name="settings_font_size">文字大小</string>
 </resources>

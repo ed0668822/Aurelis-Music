@@ -78,11 +78,11 @@ fun IosSwitch(
     val pressed by interaction.collectIsPressedAsState()
     val position by animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
-        animationSpec = if (reduceAnimation) snap() else spring(dampingRatio = 0.78f, stiffness = 700f),
+        animationSpec = if (reduceAnimation) snap() else spring(dampingRatio = 0.86f, stiffness = 760f),
         label = "iosSwitchThumb",
     )
     val stretch by animateFloatAsState(
-        targetValue = if (pressed && !reduceAnimation) 1.18f else 1f,
+        targetValue = if (pressed && !reduceAnimation) 1.12f else 1f,
         animationSpec = if (reduceAnimation) snap() else spring(dampingRatio = 0.7f, stiffness = 900f),
         label = "iosSwitchStretch",
     )
@@ -145,8 +145,8 @@ fun IosSwitch(
     }
 }
 
-private val TrackWidth = 64.dp
-private val TrackHeight = 28.dp
-private val ThumbWidth = 40.dp
-private val ThumbHeight = 24.dp
+private val TrackWidth = 52.dp
+private val TrackHeight = 30.dp
+private val ThumbWidth = 26.dp
+private val ThumbHeight = 26.dp
 private val ThumbPadding = 2.dp

@@ -488,6 +488,7 @@ object AppSettings {
     private const val KEY_LOCK_SCREEN_QUICK_ACTIONS = "lock_screen_quick_actions"
     private const val KEY_LOCK_SCREEN_KEEP_AWAKE = "lock_screen_keep_awake"
 
+    val fontPercent = MutableStateFlow(100)
     val appFont = MutableStateFlow(AppFont.LEGACY)
 
     /** Keep playing similar music once the queue runs out. */
@@ -1203,6 +1204,7 @@ object AppSettings {
         lockScreenQuickActions.value = prefs.getBoolean(KEY_LOCK_SCREEN_QUICK_ACTIONS, true)
         lockScreenKeepAwake.value = prefs.getBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, false)
 
+        fontPercent.value = prefs.getInt("font_percent", 100).coerceIn(85, 135)
         appFont.value = runCatching {
             AppFont.valueOf(prefs.getString(KEY_APP_FONT, null) ?: AppFont.LEGACY.name)
         }.getOrDefault(AppFont.LEGACY)
@@ -1786,6 +1788,18 @@ object AppSettings {
     fun setLockScreenKeepAwake(value: Boolean) {
         lockScreenKeepAwake.value = value
         prefs.edit().putBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, value).apply()
+    }
+
+    fun setFontPercent(percent: Int) {
+        val bounded = percent.coerceIn(85, 135)
+        if (bounded == fontPercent.value) return
+        fontPercent.value = bounded
+        prefs.edit().putInt("font_percent", bounded).apply()
+    }
+
+    fun resetTypography() {
+        setAppFont(AppFont.LEGACY)
+        setFontPercent(100)
     }
 
     fun setAppFont(value: AppFont) {

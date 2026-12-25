@@ -1445,7 +1445,7 @@
     <string name="font">Schriftart</string>
     <string name="font_default">Standard</string>
     <string name="font_legacy">Klassisch</string>
-    <string name="font_default_subtitle">SF Pro Display · Schriftschnitte wie bei Apple Music</string>
+    <string name="font_default_subtitle">Plus Jakarta Sans · Inter</string>
     <string name="font_legacy_subtitle">SF Pro Display · Ursprüngliche kräftige Schriftschnitte</string>
     <string name="font_footer">„Klassisch“ bringt die kräftigere, engere Schrift zurück, die die App verwendete, bevor sie an Apple Music angepasst wurde.</string>
     <string name="bit_perfect_output">Bit-perfekte Ausgabe</string>
@@ -2656,4 +2656,6 @@
     <string name="lock_screen_quick_actions_subtitle">Die beiden runden Tasten unter dem Player: die Taschenlampe und eine, die entsperrt und die App öffnet</string>
     <string name="lock_screen_keep_awake">Bildschirm wach halten</string>
     <string name="lock_screen_keep_awake_subtitle">Verhindert, dass sich der Bildschirm ausschaltet, solange der Player angezeigt wird. Verbraucht mehr Akku</string>
+    <string name="settings_fonts">Schriftarten</string>
+    <string name="settings_font_size">Textgröße</string>
 </resources>

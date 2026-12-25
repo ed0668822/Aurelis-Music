@@ -1421,7 +1421,7 @@
     <string name="font">Huruf</string>
     <string name="font_default">Bawaan</string>
     <string name="font_legacy">Lama</string>
-    <string name="font_default_subtitle">SF Pro Display · Ketebalan Apple Music</string>
+    <string name="font_default_subtitle">Plus Jakarta Sans · Inter</string>
     <string name="font_legacy_subtitle">SF Pro Display · Ketebalan tebal asli</string>
     <string name="font_footer">Lama mengembalikan huruf yang lebih tebal dan rapat yang dipakai aplikasi sebelum disamakan dengan Apple Music.</string>
     <string name="bit_perfect_output">Output bit-perfect</string>
@@ -2626,4 +2626,6 @@
     <string name="lock_screen_quick_actions_subtitle">Dua tombol bulat di bawah pemutar: senter, dan tombol yang membuka kunci lalu masuk ke aplikasi</string>
     <string name="lock_screen_keep_awake">Layar tetap menyala</string>
     <string name="lock_screen_keep_awake_subtitle">Mencegah layar mati selama pemutar tampil. Menggunakan lebih banyak baterai</string>
+    <string name="settings_fonts">Font</string>
+    <string name="settings_font_size">Ukuran teks</string>
 </resources>
