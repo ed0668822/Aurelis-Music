@@ -2629,4 +2629,9 @@
         <item quantity="one">%1$s कलाकार</item>
         <item quantity="other">%1$s कलाकार</item>
     </plurals>
+    <string name="compact_library_local_music">लोकल संगीत</string>
+    <string name="compact_library_no_album">कोई एल्बम नहीं</string>
+    <string name="compact_library_downloads_empty">अभी कोई डाउनलोड नहीं</string>
+    <string name="compact_library_explore">संगीत एक्सप्लोर करें</string>
+    <string name="compact_downloads_summary">गाने: %1$d · एल्बम: %2$d</string>
 </resources>

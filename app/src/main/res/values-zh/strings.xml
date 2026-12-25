@@ -2599,4 +2599,9 @@
     <plurals name="replay_v2_artists_count">
         <item quantity="other">%1$s 位艺人</item>
     </plurals>
+    <string name="compact_library_local_music">本地音乐</string>
+    <string name="compact_library_no_album">无专辑</string>
+    <string name="compact_library_downloads_empty">暂无下载内容</string>
+    <string name="compact_library_explore">探索音乐</string>
+    <string name="compact_downloads_summary">歌曲：%1$d · 专辑：%2$d</string>
 </resources>

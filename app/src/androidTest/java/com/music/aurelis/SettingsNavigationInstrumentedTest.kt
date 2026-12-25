@@ -300,11 +300,11 @@ class SettingsNavigationInstrumentedTest {
                 lateinit var localMusicLabel: String
                 scenario.onActivity { activity ->
                     libraryLabel = activity.getString(R.string.library)
-                    localMusicLabel = activity.getString(R.string.compact_library_segment_local)
+                    localMusicLabel = activity.getString(R.string.compact_library_local_music)
                     laterLabel = activity.getString(R.string.later)
                 }
-                // The compact Library exposes the Local / Playlists / Downloads segmented bar
-                // right below the header, with the Replay hero card replacing the old local banner.
+                // The compact Library exposes the Local music section directly inside Library
+                // alongside the Replay hero card, without adding a second search field.
                 navigate(libraryLabel) { hasText(it, libraryLabel) && hasText(it, localMusicLabel) }
                 awaitText(localMusicLabel)
                 val root = instrumentation.uiAutomation.rootInActiveWindow

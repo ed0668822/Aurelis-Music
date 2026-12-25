@@ -2600,4 +2600,9 @@
     <plurals name="replay_v2_artists_count">
         <item quantity="other">%1$sアーティスト</item>
     </plurals>
+    <string name="compact_library_local_music">ローカル音楽</string>
+    <string name="compact_library_no_album">アルバムなし</string>
+    <string name="compact_library_downloads_empty">ダウンロードはまだありません</string>
+    <string name="compact_library_explore">音楽を探す</string>
+    <string name="compact_downloads_summary">曲: %1$d · アルバム: %2$d</string>
 </resources>

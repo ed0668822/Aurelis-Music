@@ -2634,4 +2634,9 @@
         <item quantity="one">%1$s artista</item>
         <item quantity="other">%1$s artistas</item>
     </plurals>
+    <string name="compact_library_local_music">Música local</string>
+    <string name="compact_library_no_album">Sem álbum</string>
+    <string name="compact_library_downloads_empty">Ainda não há downloads</string>
+    <string name="compact_library_explore">Explorar música</string>
+    <string name="compact_downloads_summary">Músicas: %1$d · Álbuns: %2$d</string>
 </resources>

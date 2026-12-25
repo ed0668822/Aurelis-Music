@@ -2539,4 +2539,9 @@
     <plurals name="replay_v2_artists_count">
         <item quantity="other">%1$s nghệ sĩ</item>
     </plurals>
+    <string name="compact_library_local_music">Nhạc trên thiết bị</string>
+    <string name="compact_library_no_album">Không có album</string>
+    <string name="compact_library_downloads_empty">Chưa có bản tải xuống nào</string>
+    <string name="compact_library_explore">Khám phá âm nhạc</string>
+    <string name="compact_downloads_summary">Bài hát: %1$d · Album: %2$d</string>
 </resources>

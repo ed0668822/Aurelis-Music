@@ -2605,4 +2605,9 @@
     <plurals name="replay_v2_artists_count">
         <item quantity="other">%1$s ศิลปิน</item>
     </plurals>
+    <string name="compact_library_local_music">เพลงในเครื่อง</string>
+    <string name="compact_library_no_album">ไม่มีอัลบั้ม</string>
+    <string name="compact_library_downloads_empty">ยังไม่มีรายการดาวน์โหลด</string>
+    <string name="compact_library_explore">สำรวจเพลง</string>
+    <string name="compact_downloads_summary">เพลง: %1$d · อัลบั้ม: %2$d</string>
 </resources>

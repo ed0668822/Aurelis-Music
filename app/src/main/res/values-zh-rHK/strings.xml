@@ -2591,4 +2591,9 @@
     <plurals name="replay_v2_artists_count">
         <item quantity="other">%1$s 位藝人</item>
     </plurals>
+    <string name="compact_library_local_music">本機音樂</string>
+    <string name="compact_library_no_album">無專輯</string>
+    <string name="compact_library_downloads_empty">尚無下載內容</string>
+    <string name="compact_library_explore">探索音樂</string>
+    <string name="compact_downloads_summary">歌曲：%1$d · 專輯：%2$d</string>
 </resources>

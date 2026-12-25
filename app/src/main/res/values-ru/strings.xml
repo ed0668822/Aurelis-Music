@@ -2675,4 +2675,9 @@
         <item quantity="many">%1$s исполнителей</item>
         <item quantity="other">%1$s исполнителей</item>
     </plurals>
+    <string name="compact_library_local_music">Локальная музыка</string>
+    <string name="compact_library_no_album">Без альбома</string>
+    <string name="compact_library_downloads_empty">Загрузок пока нет</string>
+    <string name="compact_library_explore">Обзор музыки</string>
+    <string name="compact_downloads_summary">Треки: %1$d · Альбомы: %2$d</string>
 </resources>

@@ -2663,4 +2663,9 @@
         <item quantity="two">%1$s אמנים</item>
         <item quantity="other">%1$s אמנים</item>
     </plurals>
+    <string name="compact_library_local_music">מוזיקה מקומית</string>
+    <string name="compact_library_no_album">ללא אלבום</string>
+    <string name="compact_library_downloads_empty">אין הורדות עדיין</string>
+    <string name="compact_library_explore">גלה מוזיקה</string>
+    <string name="compact_downloads_summary">שירים: %1$d · אלבומים: %2$d</string>
 </resources>

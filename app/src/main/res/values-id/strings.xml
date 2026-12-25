@@ -2599,4 +2599,9 @@
     <plurals name="replay_v2_artists_count">
         <item quantity="other">%1$s artis</item>
     </plurals>
+    <string name="compact_library_local_music">Musik lokal</string>
+    <string name="compact_library_no_album">Tanpa album</string>
+    <string name="compact_library_downloads_empty">Belum ada unduhan</string>
+    <string name="compact_library_explore">Jelajahi musik</string>
+    <string name="compact_downloads_summary">Lagu: %1$d · Album: %2$d</string>
 </resources>

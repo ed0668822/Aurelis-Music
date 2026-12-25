@@ -2568,4 +2568,9 @@
         <item quantity="one">%1$s artista</item>
         <item quantity="other">%1$s artisti</item>
     </plurals>
+    <string name="compact_library_local_music">Musica locale</string>
+    <string name="compact_library_no_album">Nessun album</string>
+    <string name="compact_library_downloads_empty">Nessun download ancora</string>
+    <string name="compact_library_explore">Esplora musica</string>
+    <string name="compact_downloads_summary">Brani: %1$d · Album: %2$d</string>
 </resources>

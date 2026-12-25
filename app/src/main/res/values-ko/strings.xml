@@ -2476,4 +2476,9 @@
     <plurals name="replay_v2_artists_count">
         <item quantity="other">%1$s아티스트</item>
     </plurals>
+    <string name="compact_library_local_music">로컬 음악</string>
+    <string name="compact_library_no_album">앨범 없음</string>
+    <string name="compact_library_downloads_empty">아직 다운로드가 없습니다</string>
+    <string name="compact_library_explore">음악 탐색</string>
+    <string name="compact_downloads_summary">곡: %1$d · 앨범: %2$d</string>
 </resources>

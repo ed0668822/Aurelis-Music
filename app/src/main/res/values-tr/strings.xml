@@ -2586,4 +2586,9 @@
         <item quantity="one">%1$s sanatçı</item>
         <item quantity="other">%1$s sanatçı</item>
     </plurals>
+    <string name="compact_library_local_music">Yerel müzik</string>
+    <string name="compact_library_no_album">Albüm yok</string>
+    <string name="compact_library_downloads_empty">Henüz indirme yok</string>
+    <string name="compact_library_explore">Müziği keşfet</string>
+    <string name="compact_downloads_summary">Şarkılar: %1$d · Albümler: %2$d</string>
 </resources>
