@@ -1070,7 +1070,7 @@ class ListeningStatsReplayPeriodsTest {
                             artist = "Artist",
                             ms = 123_000L,
                             plays = 3,
-                            days = mapOf("2026-12-20" to DayStats(123_000L, 3)),
+                            days = mutableMapOf("2026-12-20" to DayStats(123_000L, 3)),
                         ),
                     ),
                     days = mapOf(20 to 123_000L),

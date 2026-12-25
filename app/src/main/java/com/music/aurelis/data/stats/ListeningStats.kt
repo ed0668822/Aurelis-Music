@@ -572,11 +572,12 @@ object ListeningStats {
         val temporary = File(targetDir, "$key.json.tmp")
         val bytes = json.encodeToString(StoredBucket.serializer(), snapshot).toByteArray(Charsets.UTF_8)
         var moved = false
+        var primaryError: Throwable? = null
         try {
             FileOutputStream(temporary).use { out ->
                 out.write(bytes)
                 out.flush()
-                runCatching { out.fd.sync() }
+                out.fd.sync()
             }
             if (expectedEpoch != null && expectedEpoch != generation.get()) return false
             try {
@@ -595,9 +596,22 @@ object ListeningStats {
             }
             moved = true
             return true
+        } catch (error: Throwable) {
+            primaryError = error
+            throw error
         } finally {
             if (!moved && temporary.isFile) {
-                runCatching { temporary.delete() }
+                try {
+                    if (!temporary.delete() && temporary.exists()) {
+                        Log.w(TAG, "Could not delete temporary listening bucket ${temporary.name}")
+                    }
+                } catch (cleanupError: Throwable) {
+                    if (primaryError != null) {
+                        primaryError.addSuppressed(cleanupError)
+                    } else {
+                        Log.w(TAG, "Could not clean up temporary listening bucket ${temporary.name}", cleanupError)
+                    }
+                }
             }
         }
     }
