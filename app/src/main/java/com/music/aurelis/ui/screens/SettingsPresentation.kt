@@ -518,6 +518,7 @@ internal fun SettingsIconTile(tint: Color, filled: Boolean = false, glyph: @Comp
     ) { glyph() }
 }
 
+@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun SettingsDestination(
     @DrawableRes icon: Int,
@@ -525,11 +526,14 @@ internal fun SettingsDestination(
     title: String,
     status: String? = null,
     badge: String? = null,
+    navigationTag: String? = null,
     onClick: () -> Unit,
 ) {
     val palette = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
+        Modifier.fillMaxWidth()
+            .then(if (navigationTag != null) Modifier.semantics { testTagsAsResourceId = true }.testTag(navigationTag) else Modifier)
+            .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 50.dp).padding(horizontal = 16.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

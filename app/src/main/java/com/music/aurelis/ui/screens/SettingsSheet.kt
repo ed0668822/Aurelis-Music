@@ -147,6 +147,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -772,6 +773,7 @@ fun SettingsScreen(
             return@SettingsPageLayout
         }
         if (section == null) {
+            val settingsFocus = LocalFocusManager.current
             SettingsSearchBox(searchQuery) { searchQuery = it }
 
             val accountTitle = stringResource(R.string.account_integrations)
@@ -844,7 +846,11 @@ fun SettingsScreen(
                             icon = SettingsCategory.LOCK_SCREEN.glyph,
                             tint = settingsIconColor(SettingsCategory.LOCK_SCREEN.darkIcon, SettingsCategory.LOCK_SCREEN.lightIcon),
                             title = lockTitle,
-                            onClick = { onOpenSection(SettingsCategory.LOCK_SCREEN) },
+                            navigationTag = "settings_search_lock_screen",
+                            onClick = {
+                                settingsFocus.clearFocus()
+                                onOpenSection(SettingsCategory.LOCK_SCREEN)
+                            },
                         )
                     }
                     val fontsTitle = fontsCategoryTitle
@@ -853,7 +859,11 @@ fun SettingsScreen(
                             icon = SettingsCategory.FONTS.glyph,
                             tint = settingsIconColor(SettingsCategory.FONTS.darkIcon, SettingsCategory.FONTS.lightIcon),
                             title = fontsTitle,
-                            onClick = { onOpenSection(SettingsCategory.FONTS) },
+                            navigationTag = "settings_search_fonts",
+                            onClick = {
+                                settingsFocus.clearFocus()
+                                onOpenSection(SettingsCategory.FONTS)
+                            },
                         )
                     }
                     row(accountTitle, profileTitle, profileSubtitle, "profile", "scrobbling", "last.fm", "listenbrainz") {

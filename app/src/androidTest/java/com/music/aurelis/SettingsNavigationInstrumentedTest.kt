@@ -105,15 +105,14 @@ class SettingsNavigationInstrumentedTest {
                         captureStudio("settings-02-lock-screen")
                         navigate(backLabel) { findClickable(it, closeLabel) != null }
                         enterSearch(lockTitle)
-                        // Invoke the search-result row's accessibility click once,
-                        // then assert the destination. Retapping a label during the
-                        // transition can hit the master permission switch instead.
-                        click(lockTitle)
+                        // Select the actual result row, not a text node in the
+                        // editable search field which displays the identical query.
+                        clickTaggedDestination("settings_search_lock_screen")
                         awaitHeading(lockTitle)
                         awaitText(playerTitle)
                         navigate(backLabel) { findClickable(it, closeLabel) != null }
                         enterSearch(fontsTitle)
-                        click(fontsTitle)
+                        clickTaggedDestination("settings_search_fonts")
                         awaitHeading(fontsTitle)
                         awaitText(context.getString(R.string.font_default))
                         captureStudio("settings-03-fonts")
@@ -976,6 +975,20 @@ class SettingsNavigationInstrumentedTest {
         )
     }
 
+    private fun clickTaggedDestination(tag: String) {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val deadline = SystemClock.uptimeMillis() + 15_000L
+        do {
+            val node = findTagged(automation.rootInActiveWindow, tag)
+            if (node != null && node.isEnabled && node.isClickable) {
+                if (node.performAction(AccessibilityNodeInfo.ACTION_CLICK) || touch(node)) return
+            }
+            SystemClock.sleep(150L)
+        } while (SystemClock.uptimeMillis() < deadline)
+        captureStudio("settings-search-failure")
+        throw AssertionError("No clickable result '$tag'. Screen: ${screenLabels(automation.rootInActiveWindow)}")
+    }
+
     private fun awaitHeading(label: String) {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         val deadline = SystemClock.uptimeMillis() + 10_000L
@@ -983,7 +996,8 @@ class SettingsNavigationInstrumentedTest {
             if (hasHeading(automation.rootInActiveWindow, label)) return
             SystemClock.sleep(150)
         } while (SystemClock.uptimeMillis() < deadline)
-        throw AssertionError("No screen heading labelled '$label'")
+        captureStudio("settings-heading-failure")
+        throw AssertionError("No screen heading labelled '$label'. Screen: ${screenLabels(automation.rootInActiveWindow)}")
     }
 
     private fun awaitText(label: String) {
