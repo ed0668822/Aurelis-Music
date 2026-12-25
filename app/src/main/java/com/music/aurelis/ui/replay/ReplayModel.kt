@@ -36,7 +36,7 @@ internal const val REPLAY_MIN_SONGS: Int = 10
 private val ReplayStatsDispatcher = Dispatchers.Default.limitedParallelism(2)
 
 internal fun ReplayPeriod.normalizeForReplay(): ReplayPeriod =
-    if (this == ReplayPeriod.THIS_WEEK) ReplayPeriod.THIS_MONTH else this
+    if (this == ReplayPeriod.THIS_WEEK || this == ReplayPeriod.TODAY) ReplayPeriod.THIS_MONTH else this
 
 internal fun ReplaySummary?.hasEnoughSongsForReplay(): Boolean =
     this != null && distinctSongs >= REPLAY_MIN_SONGS
@@ -91,7 +91,7 @@ fun rememberReplayState(active: Boolean): Pair<ReplayState, (ReplayPeriod) -> Un
     var rawPeriod by rememberSaveable { mutableStateOf(ReplayPeriod.THIS_YEAR) }
     val period = rawPeriod.normalizeForReplay()
     LaunchedEffect(rawPeriod) {
-        if (rawPeriod == ReplayPeriod.THIS_WEEK) {
+        if (rawPeriod == ReplayPeriod.THIS_WEEK || rawPeriod == ReplayPeriod.TODAY) {
             rawPeriod = ReplayPeriod.THIS_MONTH
         }
     }
