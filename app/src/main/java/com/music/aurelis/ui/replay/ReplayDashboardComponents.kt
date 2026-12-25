@@ -7,9 +7,11 @@ import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,15 +28,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.LibraryMusic
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -46,18 +50,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.music.aurelis.R
@@ -66,7 +71,6 @@ import com.music.aurelis.data.model.artworkAt
 import com.music.aurelis.data.spotify.LocalPlaylistStore
 import com.music.aurelis.data.stats.ReplayPeriod
 import com.music.aurelis.data.stats.ReplaySummary
-import com.music.aurelis.ui.components.CompactHairlineDivider
 import com.music.aurelis.ui.components.PAGE_GUTTER
 import com.music.aurelis.ui.haptics.Haptic
 import com.music.aurelis.ui.haptics.rememberHaptics
@@ -74,21 +78,54 @@ import kotlin.math.roundToLong
 
 internal enum class ReplayChartTab { SONGS, ARTISTS, ALBUMS }
 
-private const val HERO_MOSAIC_SLOTS = 4
-private const val TOP_COLLAPSED_COUNT = 5
-private const val TOP_EXPANDED_COUNT = 20
+/**
+ * Availability state for the Replay Hub:
+ * - [EMPTY]: zero tracked songs or zero listening time in this period.
+ * - [LOW_DATA]: 1..9 distinct songs — shows partial preview + unlock progress.
+ * - [READY]: full Replay experience (>= [REPLAY_MIN_SONGS] distinct songs).
+ */
+internal enum class ReplayHubAvailability { EMPTY, LOW_DATA, READY }
 
+internal fun resolveReplayHubAvailability(summary: ReplaySummary?): ReplayHubAvailability = when {
+    summary == null || summary.distinctSongs <= 0 || summary.totalMs <= 0L -> ReplayHubAvailability.EMPTY
+    !summary.hasEnoughSongsForReplay() -> ReplayHubAvailability.LOW_DATA
+    else -> ReplayHubAvailability.READY
+}
+
+/**
+ * Computes the normalized `[0f, 1f]` collapse fraction for the living Replay header
+ * based on the host `LazyColumn` scroll position.
+ */
+internal fun computeReplayHeaderCollapseProgress(
+    firstVisibleItemIndex: Int,
+    firstVisibleItemScrollOffset: Int,
+    collapseRangePx: Float = 220f,
+): Float {
+    val safeRange = collapseRangePx.coerceAtLeast(1f)
+    return when {
+        firstVisibleItemIndex <= 0 -> (firstVisibleItemScrollOffset.coerceAtLeast(0) / safeRange).coerceIn(0f, 1f)
+        else -> 1f
+    }
+}
+
+private const val HERO_MOSAIC_SLOTS = 4
+private const val CAROUSEL_MAX_ITEMS = 20
+
+/**
+ * Section 1 of the redesigned Replay Hub: living header tinted by cover artwork colors
+ * with giant tabular listening minutes that smoothly shrinks on scroll.
+ */
 @Composable
-internal fun ReplayUnifiedHeroCard(
+internal fun ReplayLivingHeroCard(
     summary: ReplaySummary,
     durationEquivalent: String?,
+    ambientAccent: Color,
+    collapseProgress: Float,
     tokens: ReplayColorTokens,
     motionEnabled: Boolean,
     alreadySeen: Boolean,
     onRevealFinished: () -> Unit,
-    onOpenStory: () -> Unit,
     onOpenReceipt: () -> Unit,
-    onShare: () -> Unit,
 ) {
     val context = LocalContext.current
     val haptics = rememberHaptics()
@@ -125,6 +162,11 @@ internal fun ReplayUnifiedHeroCard(
         ).joinToString(" · ")
     }
 
+    val clampedCollapse = collapseProgress.coerceIn(0f, 1f)
+    val verticalPad = lerp(20.dp, 12.dp, clampedCollapse)
+    val midSpacer = lerp(16.dp, 4.dp, clampedCollapse)
+    val minutesFontSp = (64f - 22f * clampedCollapse).sp
+    val minutesLineSp = (68f - 24f * clampedCollapse).sp
     val outerShape = RoundedCornerShape(ReplayHubTokens.RADIUS_HERO)
     val innerTileShape = RoundedCornerShape(ReplayHubTokens.RADIUS_LG)
 
@@ -136,11 +178,11 @@ internal fun ReplayUnifiedHeroCard(
             .background(tokens.heroFallbackSurface)
             .border(1.dp, tokens.outlineVariant, outerShape),
     ) {
-        // Concentric 2x2 cover mosaic (28 dp outer -> 16 dp inner tile radius)
+        // Concentric 2x2 cover mosaic behind living gradient
         Column(
             modifier = Modifier
                 .matchParentSize()
-                .padding(12.dp),
+                .padding(10.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             repeat(2) { rowIdx ->
@@ -173,7 +215,18 @@ internal fun ReplayUnifiedHeroCard(
             }
         }
 
-        // Phase 2 calibrated scrim over the mosaic
+        // Artwork-derived color wash + calibrated WCAG scrim
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .background(
+                    Brush.linearGradient(
+                        0.0f to ambientAccent.copy(alpha = 0.48f),
+                        0.55f to Color(ReplayBrandPalette.DEEP_BURGUNDY_ARGB).copy(alpha = 0.42f),
+                        1.0f to Color.Transparent,
+                    ),
+                ),
+        )
         Box(
             modifier = Modifier
                 .matchParentSize()
@@ -183,8 +236,8 @@ internal fun ReplayUnifiedHeroCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = 20.dp, vertical = verticalPad),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -228,16 +281,16 @@ internal fun ReplayUnifiedHeroCard(
                 )
             }
 
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(midSpacer))
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     text = grouped(animatedMinutes.value.roundToLong().coerceAtLeast(0L)),
                     style = MaterialTheme.typography.displayLarge.copy(
-                        fontSize = 56.sp,
-                        lineHeight = 60.sp,
+                        fontSize = minutesFontSp,
+                        lineHeight = minutesLineSp,
                         fontWeight = FontWeight.W800,
-                        letterSpacing = (-1.2).sp,
+                        letterSpacing = (-1.4).sp,
                         fontFeatureSettings = "tnum",
                     ),
                     color = tokens.onHeroPrimary,
@@ -262,7 +315,7 @@ internal fun ReplayUnifiedHeroCard(
                             fontWeight = FontWeight.W500,
                             fontFeatureSettings = "tnum",
                         ),
-                        color = tokens.onHeroSecondary.copy(alpha = 0.9f),
+                        color = tokens.onHeroSecondary.copy(alpha = 0.92f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -279,73 +332,529 @@ internal fun ReplayUnifiedHeroCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
+        }
+    }
+}
 
-            Spacer(Modifier.height(4.dp))
+/**
+ * Section 2 of the redesigned Replay Hub: dedicated primary "Play your Replay" button
+ * paired with a clean Share action button.
+ */
+@Composable
+internal fun ReplayPlayStoryActionRow(
+    summary: ReplaySummary,
+    tokens: ReplayColorTokens,
+    onOpenStory: () -> Unit,
+    onShare: () -> Unit,
+) {
+    val context = LocalContext.current
+    val haptics = rememberHaptics()
 
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = PAGE_GUTTER + 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .heightIn(min = 52.dp)
+                .clip(CircleShape)
+                .background(tokens.ctaContainer)
+                .clickable {
+                    haptics.play(Haptic.Select)
+                    onOpenStory()
+                }
+                .padding(horizontal = 20.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.PlayArrow,
+                contentDescription = null,
+                tint = tokens.onCta,
+                modifier = Modifier.size(22.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = summary.heroStoryCta(context),
+                style = MaterialTheme.typography.titleSmall.copy(
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.W700,
+                ),
+                color = tokens.onCta,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        Box(
+            modifier = Modifier
+                .size(52.dp)
+                .replaySolidCard(CircleShape, tokens)
+                .clickable {
+                    haptics.play(Haptic.Select)
+                    onShare()
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.IosShare,
+                contentDescription = stringResource(R.string.share_my_replay),
+                tint = tokens.onSurface,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+/**
+ * Section 4 of the redesigned Replay Hub: large spotlight card for the #1 Artist
+ * with compact #2 and #3 runner-ups underneath when available.
+ */
+@Composable
+internal fun ReplayTopArtistSpotlightCard(
+    summary: ReplaySummary,
+    tokens: ReplayColorTokens,
+    onTapArtist: (Int) -> Unit,
+) {
+    val context = LocalContext.current
+    val haptics = rememberHaptics()
+    val topArtist = summary.artists.firstOrNull() ?: return
+    val runnerUps = remember(summary.artists) { summary.artists.drop(1).take(2) }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = PAGE_GUTTER + 4.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            text = stringResource(R.string.top_artist),
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontSize = 20.sp,
+                fontWeight = FontWeight.W700,
+            ),
+            color = tokens.onSurface,
+            modifier = Modifier.semantics { heading() },
+        )
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .replaySolidCard(RoundedCornerShape(ReplayHubTokens.RADIUS_HERO), tokens)
+                .clickable {
+                    haptics.play(Haptic.Select)
+                    onTapArtist(0)
+                }
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(
+                Box(
                     modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
+                        .size(88.dp)
                         .clip(CircleShape)
-                        .background(tokens.ctaContainer)
-                        .clickable {
-                            haptics.play(Haptic.Select)
-                            onOpenStory()
-                        }
-                        .padding(horizontal = 18.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
+                        .background(tokens.surfaceContainerHigh)
+                        .border(2.dp, tokens.accent.copy(alpha = 0.72f), CircleShape),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.PlayArrow,
-                        contentDescription = null,
-                        tint = tokens.onCta,
-                        modifier = Modifier.size(20.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
+                    if (!topArtist.artworkUrl.isNullOrBlank()) {
+                        AsyncImage(
+                            model = topArtist.artworkUrl.artworkAt(480),
+                            contentDescription = topArtist.title,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                    } else {
+                        Text(
+                            text = "#1",
+                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.W800),
+                            color = tokens.accent,
+                        )
+                    }
+                }
+
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
                     Text(
-                        text = summary.heroStoryCta(context),
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.W700,
+                        text = "#1",
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = ReplayHubTokens.MIN_TEXT_SIZE,
+                            fontWeight = FontWeight.W800,
+                            letterSpacing = 0.7.sp,
                         ),
                         color = tokens.onCta,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(tokens.ctaContainer)
+                            .padding(horizontal = 9.dp, vertical = 3.dp),
+                    )
+                    Text(
+                        text = topArtist.title,
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontSize = 22.sp,
+                            lineHeight = 26.sp,
+                            fontWeight = FontWeight.W800,
+                        ),
+                        color = tokens.onSurface,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    val meta = listOf(
+                        formatListening(context, topArtist.ms),
+                        context.replayCount(topArtist.plays, R.plurals.replay_v2_plays_count),
+                    ).joinToString(" · ")
+                    Text(
+                        text = meta,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.W600,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        color = tokens.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
 
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(tokens.heroSecondaryButtonBg)
-                        .border(1.dp, tokens.heroSecondaryButtonBorder, CircleShape)
-                        .clickable {
-                            haptics.play(Haptic.Select)
-                            onShare()
-                        },
-                    contentAlignment = Alignment.Center,
+                Icon(
+                    imageVector = Icons.Rounded.ChevronRight,
+                    contentDescription = null,
+                    tint = tokens.onSurfaceVariant,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+
+            if (runnerUps.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.IosShare,
-                        contentDescription = stringResource(R.string.share_my_replay),
-                        tint = tokens.onHeroPrimary,
-                        modifier = Modifier.size(20.dp),
-                    )
+                    runnerUps.forEachIndexed { offset, artist ->
+                        val rank = offset + 2
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(ReplayHubTokens.RADIUS_MD))
+                                .background(tokens.surfaceContainerHigh)
+                                .border(1.dp, tokens.outlineVariant, RoundedCornerShape(ReplayHubTokens.RADIUS_MD))
+                                .clickable {
+                                    haptics.play(Haptic.Select)
+                                    onTapArtist(offset + 1)
+                                }
+                                .padding(horizontal = 10.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                text = "#$rank",
+                                style = MaterialTheme.typography.labelMedium.copy(
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.W800,
+                                    fontFeatureSettings = "tnum",
+                                ),
+                                color = tokens.accent,
+                            )
+                            Text(
+                                text = artist.title,
+                                style = MaterialTheme.typography.labelLarge.copy(
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.W600,
+                                ),
+                                color = tokens.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
                 }
             }
         }
     }
 }
 
+/**
+ * Section 5a of the redesigned Replay Hub: horizontal snap-scrolling Songs carousel
+ * with inline "Save as playlist" action.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun ReplayMilestonesRow(
+internal fun ReplaySongsCarouselSection(
+    period: ReplayPeriod,
+    summary: ReplaySummary,
+    tokens: ReplayColorTokens,
+    onTapSong: (Int) -> Unit,
+) {
+    val context = LocalContext.current
+    val haptics = rememberHaptics()
+    val rows = remember(summary) { summary.songRows(CAROUSEL_MAX_ITEMS) }
+    if (rows.isEmpty()) return
+
+    var playlistSaved by rememberSaveable(period, summary.label) { mutableStateOf(false) }
+    val rowState = rememberLazyListState()
+    val playlistSongs = remember(summary) { summary.toPlaylistSongs(CAROUSEL_MAX_ITEMS) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = PAGE_GUTTER + 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.songs),
+                style = MaterialTheme.typography.titleLarge.copy(
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.W700,
+                ),
+                color = tokens.onSurface,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+            )
+            if (playlistSongs.isNotEmpty()) {
+                val playlistTitle = remember(summary, context) { summary.playlistTitle(context) }
+                val playlistSavedMessage = stringResource(R.string.replay_v2_playlist_saved, playlistTitle)
+                Row(
+                    modifier = Modifier
+                        .replaySolidCard(CircleShape, tokens, elevated = playlistSaved)
+                        .clickable {
+                            haptics.play(Haptic.Select)
+                            LocalPlaylistStore.savePlaylist(playlistTitle, playlistSongs)
+                            playlistSaved = true
+                            Toast.makeText(context, playlistSavedMessage, Toast.LENGTH_SHORT).show()
+                        }
+                        .padding(horizontal = 12.dp, vertical = 7.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        imageVector = if (playlistSaved) Icons.Rounded.Check else Icons.Rounded.LibraryMusic,
+                        contentDescription = null,
+                        tint = if (playlistSaved) tokens.accent else tokens.onSurface,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Text(
+                        text = stringResource(R.string.replay_v2_save_playlist),
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.W700,
+                        ),
+                        color = if (playlistSaved) tokens.accent else tokens.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+
+        LazyRow(
+            state = rowState,
+            contentPadding = PaddingValues(horizontal = PAGE_GUTTER + 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            flingBehavior = rememberSnapFlingBehavior(lazyListState = rowState),
+        ) {
+            itemsIndexed(rows, key = { idx, row -> "song_${row.rank}_$idx" }) { index, row ->
+                ReplayMediaCarouselCard(
+                    rank = row.rank,
+                    title = row.title,
+                    subtitle = row.subtitle,
+                    durationLabel = hubFormatRowDuration(context, row.ms),
+                    artworkUrl = row.artworkUrl,
+                    showPlayBadge = true,
+                    tokens = tokens,
+                    onClick = {
+                        haptics.play(Haptic.Select)
+                        onTapSong(index)
+                    },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Section 5b of the redesigned Replay Hub: horizontal snap-scrolling Albums carousel.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun ReplayAlbumsCarouselSection(
+    summary: ReplaySummary,
+    tokens: ReplayColorTokens,
+    onTapAlbum: (Int) -> Unit,
+) {
+    val context = LocalContext.current
+    val haptics = rememberHaptics()
+    val rows = remember(summary) { summary.albumRows(CAROUSEL_MAX_ITEMS) }
+    if (rows.isEmpty()) return
+
+    val rowState = rememberLazyListState()
+
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            text = stringResource(R.string.albums),
+            style = MaterialTheme.typography.titleLarge.copy(
+                fontSize = 20.sp,
+                fontWeight = FontWeight.W700,
+            ),
+            color = tokens.onSurface,
+            modifier = Modifier
+                .padding(horizontal = PAGE_GUTTER + 4.dp)
+                .semantics { heading() },
+        )
+
+        LazyRow(
+            state = rowState,
+            contentPadding = PaddingValues(horizontal = PAGE_GUTTER + 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            flingBehavior = rememberSnapFlingBehavior(lazyListState = rowState),
+        ) {
+            itemsIndexed(rows, key = { idx, row -> "album_${row.rank}_$idx" }) { index, row ->
+                ReplayMediaCarouselCard(
+                    rank = row.rank,
+                    title = row.title,
+                    subtitle = row.subtitle,
+                    durationLabel = hubFormatRowDuration(context, row.ms),
+                    artworkUrl = row.artworkUrl,
+                    showPlayBadge = false,
+                    tokens = tokens,
+                    onClick = {
+                        haptics.play(Haptic.Select)
+                        onTapAlbum(index)
+                    },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReplayMediaCarouselCard(
+    rank: Int,
+    title: String,
+    subtitle: String?,
+    durationLabel: String,
+    artworkUrl: String?,
+    showPlayBadge: Boolean,
+    tokens: ReplayColorTokens,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .width(156.dp)
+            .semantics(mergeDescendants = true) {}
+            .replaySolidCard(RoundedCornerShape(ReplayHubTokens.RADIUS_XL), tokens)
+            .clickable(onClick = onClick)
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(ReplayHubTokens.RADIUS_MD))
+                .background(tokens.surfaceContainerHigh),
+        ) {
+            if (!artworkUrl.isNullOrBlank()) {
+                AsyncImage(
+                    model = artworkUrl.artworkAt(ROW_ART_PX * 2),
+                    contentDescription = title,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
+            Text(
+                text = "#$rank",
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = ReplayHubTokens.MIN_TEXT_SIZE,
+                    fontWeight = FontWeight.W800,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = if (rank == 1) tokens.onCta else tokens.onHeroPrimary,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(6.dp)
+                    .clip(CircleShape)
+                    .background(if (rank == 1) tokens.ctaContainer else tokens.heroPillScrim)
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            )
+            if (showPlayBadge) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(6.dp)
+                        .size(28.dp)
+                        .clip(CircleShape)
+                        .background(tokens.heroPillScrim),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.PlayArrow,
+                        contentDescription = null,
+                        tint = tokens.onHeroPrimary,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium.copy(
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.W700,
+                ),
+                color = tokens.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
+                    color = tokens.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            Text(
+                text = durationLabel,
+                style = MaterialTheme.typography.labelSmall.copy(
+                    fontSize = ReplayHubTokens.MIN_TEXT_SIZE,
+                    fontWeight = FontWeight.W700,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = tokens.accent,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+private data class HighlightMetricItem(
+    val label: String,
+    val value: String,
+    val detail: String?,
+)
+
+/**
+ * Section 6 of the redesigned Replay Hub: unified highlights for Streak, Best Day, and Peak Hour.
+ */
+@Composable
+internal fun ReplayHighlightsTrioSection(
     period: ReplayPeriod,
     summary: ReplaySummary,
     tokens: ReplayColorTokens,
@@ -354,28 +863,52 @@ internal fun ReplayMilestonesRow(
     val fontScale = LocalDensity.current.fontScale
     val effectivePeriod = period.normalizeForReplay()
 
-    val streakDays = summary.annual?.longestStreak ?: 0
-    val streakLabel = if (effectivePeriod == ReplayPeriod.ALL_TIME) {
-        stringResource(R.string.replay_v2_moment_record_streak)
-    } else {
-        stringResource(R.string.replay_v2_moment_best_streak)
-    }
-    val streakValue = if (streakDays > 0) {
-        context.replayCount(streakDays, R.plurals.replay_v2_days_count)
-    } else {
-        null
-    }
+    val items = remember(effectivePeriod, summary, context) {
+        buildList {
+            val streakDays = summary.annual?.longestStreak ?: 0
+            if (streakDays > 0) {
+                val streakLabel = if (effectivePeriod == ReplayPeriod.ALL_TIME) {
+                    context.getString(R.string.replay_v2_moment_record_streak)
+                } else {
+                    context.getString(R.string.replay_v2_moment_best_streak)
+                }
+                add(
+                    HighlightMetricItem(
+                        label = streakLabel,
+                        value = context.replayCount(streakDays, R.plurals.replay_v2_days_count),
+                        detail = null,
+                    ),
+                )
+            }
 
-    val busiestLabel = if (effectivePeriod == ReplayPeriod.ALL_TIME) {
-        stringResource(R.string.replay_v2_moment_busiest_day_all_time)
-    } else {
-        stringResource(R.string.replay_v2_moment_top_day)
-    }
-    val busiestDay = summary.busiestDay?.takeIf { it.isNotBlank() && summary.busiestDayMs > 0L }
-    val busiestValue = busiestDay?.let { formatDay(context, it) }
-    val busiestDetail = busiestDay?.let { formatListening(context, summary.busiestDayMs) }
+            val busiestDay = summary.busiestDay?.takeIf { it.isNotBlank() && summary.busiestDayMs > 0L }
+            if (busiestDay != null) {
+                val busiestLabel = if (effectivePeriod == ReplayPeriod.ALL_TIME) {
+                    context.getString(R.string.replay_v2_moment_busiest_day_all_time)
+                } else {
+                    context.getString(R.string.replay_v2_moment_top_day)
+                }
+                add(
+                    HighlightMetricItem(
+                        label = busiestLabel,
+                        value = formatDay(context, busiestDay),
+                        detail = formatListening(context, summary.busiestDayMs),
+                    ),
+                )
+            }
 
-    if (streakValue == null && busiestValue == null) return
+            summary.peakHour?.let { hour ->
+                add(
+                    HighlightMetricItem(
+                        label = context.getString(R.string.replay_v2_moment_peak_hour),
+                        value = formatHour(context, hour),
+                        detail = null,
+                    ),
+                )
+            }
+        }
+    }
+    if (items.isEmpty()) return
 
     Column(
         modifier = Modifier
@@ -390,53 +923,66 @@ internal fun ReplayMilestonesRow(
                 fontWeight = FontWeight.W700,
             ),
             color = tokens.onSurface,
+            modifier = Modifier.semantics { heading() },
         )
 
         val stackVertically = shouldStackMilestones(fontScale)
         if (stackVertically) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (streakValue != null) {
+                items.forEach { metric ->
                     MilestoneCard(
-                        label = streakLabel,
-                        value = streakValue,
-                        detail = null,
-                        tokens = tokens,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-                if (busiestValue != null) {
-                    MilestoneCard(
-                        label = busiestLabel,
-                        value = busiestValue,
-                        detail = busiestDetail,
+                        label = metric.label,
+                        value = metric.value,
+                        detail = metric.detail,
                         tokens = tokens,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
-        } else {
+        } else if (items.size <= 2) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                if (streakValue != null) {
+                items.forEach { metric ->
                     MilestoneCard(
-                        label = streakLabel,
-                        value = streakValue,
-                        detail = null,
+                        label = metric.label,
+                        value = metric.value,
+                        detail = metric.detail,
                         tokens = tokens,
                         modifier = Modifier.weight(1f),
                     )
                 }
-                if (busiestValue != null) {
+            }
+        } else {
+            // 3 metrics: balanced 2-up top row (Streak + Peak Hour) and full-width Best Day card
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     MilestoneCard(
-                        label = busiestLabel,
-                        value = busiestValue,
-                        detail = busiestDetail,
+                        label = items[0].label,
+                        value = items[0].value,
+                        detail = items[0].detail,
+                        tokens = tokens,
+                        modifier = Modifier.weight(1f),
+                    )
+                    MilestoneCard(
+                        label = items[2].label,
+                        value = items[2].value,
+                        detail = items[2].detail,
                         tokens = tokens,
                         modifier = Modifier.weight(1f),
                     )
                 }
+                MilestoneCard(
+                    label = items[1].label,
+                    value = items[1].value,
+                    detail = items[1].detail,
+                    tokens = tokens,
+                    modifier = Modifier.fillMaxWidth(),
+                )
             }
         }
     }
@@ -485,7 +1031,7 @@ private fun MilestoneCard(
                     fontSize = 12.sp,
                     fontFeatureSettings = "tnum",
                 ),
-                color = tokens.onSurfaceVariant,
+                color = tokens.accent,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -611,293 +1157,6 @@ internal fun ReplayMusicalPulseCard(
 }
 
 @Composable
-internal fun ReplayTopChartSection(
-    period: ReplayPeriod,
-    summary: ReplaySummary,
-    selectedTab: ReplayChartTab,
-    tokens: ReplayColorTokens,
-    onSelectTab: (ReplayChartTab) -> Unit,
-    onTapSong: (Int) -> Unit,
-    onTapArtist: (Int) -> Unit,
-    onTapAlbum: (Int) -> Unit,
-) {
-    val context = LocalContext.current
-    val haptics = rememberHaptics()
-    var expanded by rememberSaveable(period, selectedTab) { mutableStateOf(false) }
-    var playlistSaved by rememberSaveable(period, summary.label) { mutableStateOf(false) }
-
-    val effectivePeriod = period.normalizeForReplay()
-    val heading = when (effectivePeriod) {
-        ReplayPeriod.THIS_MONTH -> stringResource(R.string.replay_v2_top_month)
-        ReplayPeriod.THIS_YEAR -> stringResource(
-            R.string.replay_v2_top_year,
-            summary.targetYear ?: java.time.LocalDate.now().year,
-        )
-        else -> stringResource(R.string.replay_v2_top_all_time)
-    }
-
-    val allRows = remember(summary, selectedTab) {
-        when (selectedTab) {
-            ReplayChartTab.SONGS -> summary.songRows(TOP_EXPANDED_COUNT)
-            ReplayChartTab.ARTISTS -> summary.artistRows(TOP_EXPANDED_COUNT)
-            ReplayChartTab.ALBUMS -> summary.albumRows(TOP_EXPANDED_COUNT)
-        }
-    }
-    if (allRows.isEmpty()) return
-
-    val visibleRows = if (expanded) allRows else allRows.take(TOP_COLLAPSED_COUNT)
-    val maxMs = allRows.firstOrNull()?.ms?.coerceAtLeast(1L) ?: 1L
-    val isArtistTab = selectedTab == ReplayChartTab.ARTISTS
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = PAGE_GUTTER + 4.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Text(
-            text = heading,
-            style = MaterialTheme.typography.titleLarge.copy(
-                fontSize = 20.sp,
-                fontWeight = FontWeight.W700,
-            ),
-            color = tokens.onSurface,
-            modifier = Modifier.semantics { heading() },
-        )
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(CircleShape)
-                .background(tokens.surfaceContainer)
-                .border(1.dp, tokens.outlineVariant, CircleShape)
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            val tabs = listOf(
-                ReplayChartTab.SONGS to stringResource(R.string.songs),
-                ReplayChartTab.ARTISTS to stringResource(R.string.artists),
-                ReplayChartTab.ALBUMS to stringResource(R.string.albums),
-            )
-            tabs.forEach { (tab, label) ->
-                val active = tab == selectedTab
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 38.dp)
-                        .clip(CircleShape)
-                        .background(if (active) tokens.surfaceContainerHigh else Color.Transparent)
-                        .clickable {
-                            if (!active) {
-                                haptics.play(Haptic.Select)
-                                onSelectTab(tab)
-                            }
-                        }
-                        .padding(horizontal = 8.dp, vertical = 8.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontSize = 13.sp,
-                            fontWeight = if (active) FontWeight.W700 else FontWeight.W500,
-                        ),
-                        color = if (active) tokens.onSurface else tokens.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-        }
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .replaySolidCard(RoundedCornerShape(ReplayHubTokens.RADIUS_XL), tokens)
-                .padding(vertical = 6.dp),
-        ) {
-            visibleRows.forEachIndexed { index, row ->
-                val isFirst = index == 0
-                val artworkSize = if (isFirst) 64.dp else 48.dp
-                val artShape = if (isArtistTab) CircleShape else RoundedCornerShape(ReplayHubTokens.RADIUS_SM)
-                val fraction = (row.ms.toFloat() / maxMs.toFloat()).coerceIn(0.08f, 1f)
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(min = 48.dp)
-                        .semantics(mergeDescendants = true) {}
-                        .clickable {
-                            haptics.play(Haptic.Select)
-                            when (selectedTab) {
-                                ReplayChartTab.SONGS -> onTapSong(index)
-                                ReplayChartTab.ARTISTS -> onTapArtist(index)
-                                ReplayChartTab.ALBUMS -> onTapAlbum(index)
-                            }
-                        }
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text(
-                        text = "${row.rank}",
-                        style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = if (isFirst) 18.sp else 15.sp,
-                            fontWeight = FontWeight.W800,
-                            fontFeatureSettings = "tnum",
-                        ),
-                        color = if (isFirst) tokens.accent else tokens.labelMuted,
-                        modifier = Modifier.width(24.dp),
-                    )
-
-                    Box(
-                        modifier = Modifier
-                            .size(artworkSize)
-                            .clip(artShape)
-                            .background(tokens.surfaceContainerHigh),
-                    ) {
-                        if (!row.artworkUrl.isNullOrBlank()) {
-                            AsyncImage(
-                                model = row.artworkUrl.artworkAt(ROW_ART_PX),
-                                contentDescription = row.title,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize(),
-                            )
-                        }
-                    }
-
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
-                    ) {
-                        Text(
-                            text = row.title,
-                            style = MaterialTheme.typography.bodyLarge.copy(
-                                fontSize = if (isFirst) 16.sp else 15.sp,
-                                fontWeight = FontWeight.W700,
-                            ),
-                            color = tokens.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        val sub = listOfNotNull(
-                            row.subtitle?.takeIf { it.isNotBlank() },
-                            hubFormatRowDuration(context, row.ms),
-                        ).joinToString(" · ")
-                        Text(
-                            text = sub,
-                            style = MaterialTheme.typography.bodySmall.copy(
-                                fontSize = 12.sp,
-                                fontFeatureSettings = "tnum",
-                            ),
-                            color = tokens.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (isFirst) {
-                            Spacer(Modifier.height(2.dp))
-                            LinearProgressIndicator(
-                                progress = { fraction },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(5.dp)
-                                    .clip(CircleShape)
-                                    .clearAndSetSemantics {},
-                                color = tokens.accent,
-                                trackColor = tokens.surfaceContainerHigh,
-                            )
-                        }
-                    }
-                }
-
-                if (index < visibleRows.lastIndex) {
-                    CompactHairlineDivider(modifier = Modifier.padding(horizontal = 14.dp))
-                }
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (allRows.size > TOP_COLLAPSED_COUNT) {
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 44.dp)
-                        .replaySolidCard(CircleShape, tokens)
-                        .clickable {
-                            haptics.play(Haptic.Select)
-                            expanded = !expanded
-                        }
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = stringResource(
-                            if (expanded) R.string.replay_v2_show_less else R.string.replay_v2_view_top_20,
-                        ),
-                        style = MaterialTheme.typography.labelLarge.copy(
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.W700,
-                        ),
-                        color = tokens.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-
-            if (selectedTab == ReplayChartTab.SONGS && summary.songs.isNotEmpty()) {
-                val playlistSongs = remember(summary) { summary.toPlaylistSongs(TOP_EXPANDED_COUNT) }
-                if (playlistSongs.isNotEmpty()) {
-                    val playlistTitle = remember(summary, context) { summary.playlistTitle(context) }
-                    val playlistSavedMessage = stringResource(R.string.replay_v2_playlist_saved, playlistTitle)
-                    Row(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 44.dp)
-                            .replaySolidCard(CircleShape, tokens, elevated = playlistSaved)
-                            .clickable {
-                                haptics.play(Haptic.Select)
-                                LocalPlaylistStore.savePlaylist(playlistTitle, playlistSongs)
-                                playlistSaved = true
-                                Toast.makeText(
-                                    context,
-                                    playlistSavedMessage,
-                                    Toast.LENGTH_SHORT,
-                                ).show()
-                            }
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(
-                            imageVector = if (playlistSaved) Icons.Rounded.Check else Icons.Rounded.LibraryMusic,
-                            contentDescription = null,
-                            tint = if (playlistSaved) tokens.accent else tokens.onSurface,
-                            modifier = Modifier.size(16.dp),
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = stringResource(R.string.replay_v2_save_playlist),
-                            style = MaterialTheme.typography.labelLarge.copy(
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.W700,
-                            ),
-                            color = if (playlistSaved) tokens.accent else tokens.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
-@Composable
 internal fun ReplayLensesRow(
     summary: ReplaySummary,
     tokens: ReplayColorTokens,
@@ -978,71 +1237,62 @@ internal fun ReplayHubSkeleton(tokens: ReplayColorTokens) {
             .padding(horizontal = PAGE_GUTTER + 4.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        // Hero placeholder (28 dp radius)
+        // 1. Living hero placeholder
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .aspectRatio(1.15f)
+                .height(216.dp)
                 .clip(RoundedCornerShape(ReplayHubTokens.RADIUS_HERO))
                 .background(blockColor),
         )
-        // Milestones placeholder (20 dp radius)
+        // 2. Play CTA row placeholder
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(52.dp)
+                    .clip(CircleShape)
+                    .background(blockColor),
+            )
+            Box(
+                modifier = Modifier
+                    .size(52.dp)
+                    .clip(CircleShape)
+                    .background(blockColor),
+            )
+        }
+        // 3. Interactive activity chart placeholder
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(168.dp)
+                .clip(RoundedCornerShape(ReplayHubTokens.RADIUS_XL))
+                .background(blockColor),
+        )
+        // 4. Artist #1 spotlight placeholder
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(128.dp)
+                .clip(RoundedCornerShape(ReplayHubTokens.RADIUS_HERO))
+                .background(blockColor),
+        )
+        // 5. Horizontal carousel placeholder
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             repeat(2) {
                 Box(
                     modifier = Modifier
                         .weight(1f)
-                        .height(84.dp)
+                        .height(206.dp)
                         .clip(RoundedCornerShape(ReplayHubTokens.RADIUS_XL))
                         .background(blockColor),
                 )
-            }
-        }
-        // Pulse card placeholder (20 dp radius)
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(112.dp)
-                .clip(RoundedCornerShape(ReplayHubTokens.RADIUS_XL))
-                .background(blockColor),
-        )
-        // Chart rows placeholder (8 dp radius)
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            repeat(4) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(ReplayHubTokens.RADIUS_SM))
-                            .background(blockColor),
-                    )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.65f)
-                                .height(14.dp)
-                                .clip(RoundedCornerShape(ReplayHubTokens.RADIUS_SM))
-                                .background(blockColor),
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth(0.4f)
-                                .height(12.dp)
-                                .clip(RoundedCornerShape(ReplayHubTokens.RADIUS_SM))
-                                .background(blockColor.copy(alpha = 0.65f)),
-                        )
-                    }
-                }
             }
         }
     }
