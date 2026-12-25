@@ -41,13 +41,10 @@ data class SourceConfig(
     val label: String = "",
     val baseUrl: String = "",
     /**
-     * Balanced built-in providers are enabled by default; legacy JS modules
-     * and self-hosted OpenSubsonic start off until explicitly enabled.
+     * Every provider is opt-in. Only YouTube Music (the permanent fallback) and
+     * an addon the listener just added themselves start on.
      */
-    val enabled: Boolean = kind != SourceKind.MODULE &&
-        kind != SourceKind.CUSTOM_MODULE &&
-        kind != SourceKind.OPENSUBSONIC &&
-        kind != SourceKind.JELLYFIN,
+    val enabled: Boolean = kind == SourceKind.YOUTUBE || kind == SourceKind.ADDON,
     val allowDownloads: Boolean = true,
     val checkValidLossless: Boolean = false,
     val qualityOptions: List<AddonQualityOption> = emptyList(),
@@ -87,11 +84,8 @@ data class SourceConfig(
  * by Aurelis Unified Intelligence (ASI) based on observed quality, latency, and
  * reliability.
  *
- * Built-in balanced providers ([SourceKind.JIOSAAVN], [SourceKind.AUDIUS],
- * [SourceKind.SOUNDCLOUD], [SourceKind.BANDCAMP], [SourceKind.INTERNET_ARCHIVE],
- * [SourceKind.RADIO_BROWSER], and [SourceKind.YOUTUBE]) are seeded enabled on
- * first run. [SourceKind.OPENSUBSONIC], external addons, and JS modules remain
- * off/opt-in until the user explicitly configures and enables them.
+ * Every provider except [SourceKind.YOUTUBE] is off until the listener turns
+ * it on from the sources screen.
  */
 object SourceRegistry {
 
@@ -109,16 +103,14 @@ object SourceRegistry {
         prefs = EncryptedPrefs.open(context, "aurelis_sources", "aurelis_sources_plain")
 
         val stored = prefs.getString(KEY_SOURCES, null)?.let(::decodeStored) ?: emptyList()
-        val balancedDefaultsDone = prefs.getBoolean(KEY_BALANCED_DEFAULTS_V3, false)
-        val after = sourcesForInit(stored, applyBalancedDefaults = !balancedDefaultsDone)
+        val optInDone = prefs.getBoolean(KEY_PROVIDERS_OPT_IN_V4, false)
+        val after = sourcesForInit(stored, applyProviderOptIn = !optInDone)
 
         publish(after, persist = false)
-        if (after != stored || !balancedDefaultsDone) {
+        if (after != stored || !optInDone) {
             prefs.edit()
                 .putString(KEY_SOURCES, json.encodeToString(ListSerializer(SourceConfig.serializer()), after))
-                .putBoolean(KEY_JIOSAAVN_OPT_IN_V1, true)
-                .putBoolean(KEY_BALANCED_DEFAULTS_V2, true)
-                .putBoolean(KEY_BALANCED_DEFAULTS_V3, true)
+                .putBoolean(KEY_PROVIDERS_OPT_IN_V4, true)
                 .apply()
         }
     }
@@ -126,17 +118,14 @@ object SourceRegistry {
     /**
      * Built-in seeding and one-time source migrations, kept pure for tests.
      *
-     * [applyBalancedDefaults] runs once on fresh installs and upgrades:
-     * - Enables balanced built-in providers (JioSaavn, Audius, SoundCloud,
-     *   Bandcamp, Internet Archive, Radio Browser, YouTube) so Aurelis
-     *   Intelligence selects the best full-length stream automatically.
-     * - Keeps OpenSubsonic, pre-existing external addons, and custom JS modules
-     *   off/opt-in by default; any user who enables them afterwards stays
-     *   enabled on subsequent launches.
+     * [applyProviderOptIn] runs once on fresh installs and upgrades: it turns
+     * off every built-in provider except YouTube. Servers and addons the
+     * listener configured are left as they are, and anything turned on
+     * afterwards stays on.
      */
     internal fun sourcesForInit(
         stored: List<SourceConfig>,
-        applyBalancedDefaults: Boolean = false,
+        applyProviderOptIn: Boolean = false,
     ): List<SourceConfig> {
         val seeded = stored + BUILT_IN_KINDS
             .filter { kind -> stored.none { it.kind == kind } }
@@ -147,13 +136,7 @@ object SourceRegistry {
             .map { config ->
                 when {
                     config.kind == SourceKind.YOUTUBE && !config.enabled -> config.copy(enabled = true)
-                    applyBalancedDefaults && config.kind in DEFAULT_ENABLED_BUILT_IN_KINDS ->
-                        config.copy(enabled = true)
-                    applyBalancedDefaults && (
-                        config.kind.isUserAdded ||
-                            config.kind == SourceKind.OPENSUBSONIC ||
-                            config.kind == SourceKind.JELLYFIN
-                        ) ->
+                    applyProviderOptIn && config.kind in OPT_IN_BUILT_IN_KINDS ->
                         config.copy(enabled = false)
                     else -> config
                 }
@@ -450,13 +433,12 @@ object SourceRegistry {
             .build()
             .toString()
 
-    internal val DEFAULT_ENABLED_BUILT_IN_KINDS = listOf(
+    internal val OPT_IN_BUILT_IN_KINDS = listOf(
         SourceKind.JIOSAAVN,
         SourceKind.AUDIUS,
         SourceKind.SOUNDCLOUD,
         SourceKind.BANDCAMP,
         SourceKind.INTERNET_ARCHIVE,
-        SourceKind.YOUTUBE,
         SourceKind.RADIO_BROWSER,
     )
 
@@ -473,9 +455,7 @@ object SourceRegistry {
     )
 
     private const val KEY_SOURCES = "sources"
-    private const val KEY_JIOSAAVN_OPT_IN_V1 = "jiosaavn_opt_in_v1"
-    private const val KEY_BALANCED_DEFAULTS_V2 = "balanced_defaults_v2"
-    private const val KEY_BALANCED_DEFAULTS_V3 = "balanced_defaults_v3"
+    private const val KEY_PROVIDERS_OPT_IN_V4 = "providers_opt_in_v4"
     private const val PREFIX = "src:"
     private const val SEPARATOR = "::"
 }

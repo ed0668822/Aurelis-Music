@@ -78,12 +78,8 @@ import kotlin.math.roundToInt
 /**
  * Where the app is allowed to get audio from.
  *
- * Built-in balanced providers (JioSaavn, Audius, SoundCloud, Bandcamp,
- * Internet Archive, YouTube Music, and Radio Browser) are active by default and
- * dynamically ranked by Aurelis Unified Intelligence (ASI) with automatic
- * failover whenever a provider returns a clip under 30 seconds. Optional
- * self-hosted servers (OpenSubsonic) and external addons stay opt-in until the
- * listener configures and enables them.
+ * Every provider is off until the listener turns it on; YouTube Music is the
+ * permanent fallback.
  */
 @Composable
 fun SourcesScreen(

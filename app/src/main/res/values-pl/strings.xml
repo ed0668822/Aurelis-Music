@@ -1954,7 +1954,7 @@
 
     <!-- From: strings_audio_providers.xml -->
     <string name="provider_asi_balanced_footer">Aurelis Intelligence dynamicznie szereguje aktywnych dostawców według jakości dźwięku i opóźnień, automatycznie pomijając fragmenty krótsze niż 30 sekund.</string>
-    <string name="provider_jiosaavn_subtitle">320 kbps AAC · Automatyczne dopasowanie Aurelis AI</string>
+    <string name="provider_jiosaavn_subtitle">Może dopasować złą wersję utworu. Włączasz na własne ryzyko.</string>
     <string name="provider_audius_subtitle">320 kbps MP3 · Oficjalne API Open Audio</string>
     <string name="provider_soundcloud_subtitle">Opus i AAC · Natywny ekstraktor</string>
     <string name="provider_bandcamp_subtitle">Niezależni artyści i pełne utwory · Natywnie</string>

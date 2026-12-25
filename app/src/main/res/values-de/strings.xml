@@ -1900,7 +1900,7 @@
 
     <!-- From: strings_audio_providers.xml -->
     <string name="provider_asi_balanced_footer">Aurelis Intelligence ordnet aktive Anbieter dynamisch nach Audioqualität und Latenz und überspringt Vorschauen unter 30 Sekunden automatisch.</string>
-    <string name="provider_jiosaavn_subtitle">320 kbps AAC · Automatisch von Aurelis KI zugeordnet</string>
+    <string name="provider_jiosaavn_subtitle">Kann die falsche Version eines Songs erwischen. Aktivieren auf eigene Gefahr.</string>
     <string name="provider_audius_subtitle">320 kbps MP3 · Offizielle Open Audio API</string>
     <string name="provider_soundcloud_subtitle">Opus &amp; AAC · Nativer Extraktor</string>
     <string name="provider_bandcamp_subtitle">Indie-Künstler &amp; vollständige Titel · Nativ</string>

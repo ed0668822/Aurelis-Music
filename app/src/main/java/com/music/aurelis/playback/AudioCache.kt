@@ -255,6 +255,7 @@ object AudioCache {
             state.edit().putInt(KEY_MATCHING_SCHEMA, MATCHING_SCHEMA).apply()
             TrackLog.d(TAG, "invalidated ${stale.size} source cache entries after matcher upgrade")
         }
+        runCatching { purgeJioSaavnCopies(context) }
         // Nothing is playing yet, so a partial addon file has nobody to finish
         // it — see [dropForeignEntries]. Whole ones stay.
         dropForeignEntries(keep = emptySet())
@@ -540,6 +541,22 @@ object AudioCache {
      * above YouTube any more, the addon that served it is no longer one the
      * listener has asked to hear.
      */
+    /**
+     * Drops, once, every cached copy JioSaavn filled: some are the wrong song,
+     * and turning the provider off would not stop them replaying from disk.
+     * Only the streaming cache is touched, never downloads.
+     */
+    private fun purgeJioSaavnCopies(context: Context) {
+        val prefs = context.getSharedPreferences("aurelis_cache_migrations", Context.MODE_PRIVATE)
+        if (prefs.getBoolean(KEY_JIOSAAVN_PURGED, false)) return
+        cache.keys.toList()
+            .filter { key ->
+                cache.getContentMetadata(key).get(META_ORIGIN, null as String?) == Origin.JIOSAAVN.name
+            }
+            .forEach(cache::removeResource)
+        prefs.edit().putBoolean(KEY_JIOSAAVN_PURGED, true).apply()
+    }
+
     private fun isKeptOrigin(key: String): Boolean = runCatching {
         val origin = cache.getContentMetadata(key).get(META_ORIGIN, null as String?)
         origin == Origin.YOUTUBE.name || origin == Origin.JIOSAAVN.name
@@ -1179,6 +1196,7 @@ object AudioCache {
     private const val KEY_MATCHING_SCHEMA = "matching_schema"
     private const val MATCHING_SCHEMA = 2
     private const val ALT_SUFFIX = "#alt"
+    private const val KEY_JIOSAAVN_PURGED = "jiosaavn_purged_v1"
 
     /**
      * Wraps [upstream] so everything played is written to disk on the way

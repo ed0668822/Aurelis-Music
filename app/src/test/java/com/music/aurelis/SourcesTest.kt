@@ -600,41 +600,27 @@ class SourcesTest {
     }
 
     @Test
-    fun `balanced built-in sources are enabled by default on a fresh install`() {
-        assertTrue(SourceConfig(kind = SourceKind.JIOSAAVN).enabled)
-        assertTrue(SourceConfig(kind = SourceKind.AUDIUS).enabled)
-        assertTrue(SourceConfig(kind = SourceKind.INTERNET_ARCHIVE).enabled)
-        assertTrue(SourceConfig(kind = SourceKind.RADIO_BROWSER).enabled)
-        assertFalse(SourceConfig(kind = SourceKind.MODULE).enabled)
-        assertFalse(SourceConfig(kind = SourceKind.CUSTOM_MODULE).enabled)
+    fun `every built-in provider except YouTube is off on a fresh install`() {
+        val sources = SourceRegistry.sourcesForInit(emptyList(), applyProviderOptIn = true)
 
-        val sources = SourceRegistry.sourcesForInit(emptyList(), applyBalancedDefaults = true)
-
-        assertTrue(sources.single { it.kind == SourceKind.JIOSAAVN }.enabled)
-        assertTrue(sources.single { it.kind == SourceKind.AUDIUS }.enabled)
-        assertTrue(sources.single { it.kind == SourceKind.INTERNET_ARCHIVE }.enabled)
-        assertTrue(sources.single { it.kind == SourceKind.RADIO_BROWSER }.enabled)
-        assertTrue(sources.single { it.kind == SourceKind.YOUTUBE }.enabled)
+        assertTrue(sources.filter { it.enabled }.map { it.kind } == listOf(SourceKind.YOUTUBE))
+        assertFalse(SourceConfig(kind = SourceKind.JIOSAAVN).enabled)
+        assertTrue(SourceConfig(kind = SourceKind.ADDON).enabled)
     }
 
     @Test
-    fun `the balanced defaults migration enables built-ins once and preserves later user toggles`() {
-        val previouslyDisabled = SourceConfig(kind = SourceKind.JIOSAAVN, enabled = false)
-
+    fun `the opt-in migration turns providers off once and preserves later user toggles`() {
         val migrated = SourceRegistry.sourcesForInit(
-            listOf(previouslyDisabled),
-            applyBalancedDefaults = true,
+            listOf(SourceConfig(kind = SourceKind.JIOSAAVN, enabled = true)),
+            applyProviderOptIn = true,
         )
-        assertTrue(migrated.single { it.kind == SourceKind.JIOSAAVN }.enabled)
+        assertFalse(migrated.single { it.kind == SourceKind.JIOSAAVN }.enabled)
 
-        val userDisabledAgain = migrated.map {
-            if (it.kind == SourceKind.JIOSAAVN) it.copy(enabled = false) else it
+        val userEnabled = migrated.map {
+            if (it.kind == SourceKind.JIOSAAVN) it.copy(enabled = true) else it
         }
-        val nextLaunch = SourceRegistry.sourcesForInit(
-            userDisabledAgain,
-            applyBalancedDefaults = false,
-        )
-        assertFalse(nextLaunch.single { it.kind == SourceKind.JIOSAAVN }.enabled)
+        val nextLaunch = SourceRegistry.sourcesForInit(userEnabled, applyProviderOptIn = false)
+        assertTrue(nextLaunch.single { it.kind == SourceKind.JIOSAAVN }.enabled)
     }
 
     @Test

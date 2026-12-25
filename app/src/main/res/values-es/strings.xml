@@ -496,7 +496,7 @@
     <string name="sources_order_footer">Si una fuente no tiene una canción o no responde, Aurelis prueba la siguiente. Las fuentes situadas antes de YouTube pueden reemplazar su grabación si devuelven una versión mejor.</string>
     <string name="sources_order_header">Fuentes, en orden de prioridad</string>
     <string name="sources_quality_capped">Esta conexión está configurada por debajo de calidad Alta, así que el audio se transcodifica para respetar ese límite. Las descargas no cambian.</string>
-    <string name="jiosaavn_mismatch_warning">Puede elegir la versión equivocada de una canción. Actívalo bajo tu propio riesgo.</string>
+    <string name="jiosaavn_mismatch_warning">Puede poner otra canción u otro artista, o una pista sin voz. Da errores: actívalo bajo tu propio riesgo.</string>
     <string name="enable_jiosaavn">¿Activar JioSaavn?</string>
     <string name="enable_anyway">Activar de todos modos</string>
     <string name="sources_subtitle">Origen del audio y orden de prioridad</string>
@@ -1908,7 +1908,7 @@
 
     <!-- From: strings_audio_providers.xml -->
     <string name="provider_asi_balanced_footer">Aurelis Intelligence ordena dinámicamente los proveedores activos según calidad de audio y latencia, omitiendo automáticamente vistas previas menores a 30 segundos.</string>
-    <string name="provider_jiosaavn_subtitle">320 kbps AAC · Emparejado por Aurelis IA</string>
+    <string name="provider_jiosaavn_subtitle">Puede poner otra canción u otro artista, o una pista sin voz. Da errores: actívalo bajo tu propio riesgo.</string>
     <string name="provider_audius_subtitle">320 kbps MP3 · API oficial Open Audio</string>
     <string name="provider_soundcloud_subtitle">Opus y AAC · Extractor nativo</string>
     <string name="provider_bandcamp_subtitle">Artistas independientes y pistas completas · Nativo</string>

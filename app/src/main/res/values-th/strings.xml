@@ -1882,7 +1882,7 @@
 
     <!-- From: strings_audio_providers.xml -->
     <string name="provider_asi_balanced_footer">Aurelis Intelligence จัดลำดับผู้ให้บริการที่เปิดใช้งานตามคุณภาพเสียงและความหน่วงแบบไดนามิก และข้ามตัวอย่างเพลงที่สั้นกว่า 30 วินาทีโดยอัตโนมัติ</string>
-    <string name="provider_jiosaavn_subtitle">320 kbps AAC · จับคู่อัตโนมัติโดย Aurelis AI</string>
+    <string name="provider_jiosaavn_subtitle">อาจจับคู่กับเพลงผิดเวอร์ชัน เปิดใช้โดยยอมรับความเสี่ยงเอง</string>
     <string name="provider_audius_subtitle">320 kbps MP3 · Open Audio API อย่างเป็นทางการ</string>
     <string name="provider_soundcloud_subtitle">Opus และ AAC · ตัวดึงข้อมูลในตัว</string>
     <string name="provider_bandcamp_subtitle">ศิลปินอิสระและเพลงเต็ม · ในตัว</string>

@@ -1857,7 +1857,7 @@
 
     <!-- From: strings_audio_providers.xml -->
     <string name="provider_asi_balanced_footer">Aurelis Intelligence, etkin sağlayıcıları ses kalitesi ve gecikmeye göre dinamik olarak sıralar ve 30 saniyeden kısa önizlemeleri otomatik olarak atlar.</string>
-    <string name="provider_jiosaavn_subtitle">320 kbps AAC · Aurelis AI ile otomatik eşleştirme</string>
+    <string name="provider_jiosaavn_subtitle">Bir şarkının yanlış sürümünü eşleştirebilir. Riski sana ait olmak üzere etkinleştir.</string>
     <string name="provider_audius_subtitle">320 kbps MP3 · Resmi Open Audio API</string>
     <string name="provider_soundcloud_subtitle">Opus ve AAC · Yerleşik çıkarıcı</string>
     <string name="provider_bandcamp_subtitle">Bağımsız sanatçılar ve tam parçalar · Yerleşik</string>

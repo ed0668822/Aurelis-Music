@@ -51,12 +51,6 @@ object SourceResolver {
 
     /** Maximum time to collect competing provider answers before starting playback. */
     private const val SOURCE_PROVIDER_RACE_TIMEOUT_MS = 2_000L
-    private val OPEN_UPLOAD_KINDS = setOf(
-        SourceKind.AUDIUS,
-        SourceKind.SOUNDCLOUD,
-        SourceKind.BANDCAMP,
-        SourceKind.INTERNET_ARCHIVE,
-    )
 
     /**
      * What to ask a source for, right now, from the connection's ceiling alone
@@ -1041,7 +1035,12 @@ object SourceResolver {
                     val secs = TrackMatcher.secondsOf(candidate.durationText)
                     StreamLengthProbe.isUnderMinimumDuration(secs, target.durationSec)
                 }
-                val match = TrackMatcher.best(fullLength, target)
+                val verified = if (source.kind == SourceKind.YOUTUBE) {
+                    fullLength
+                } else {
+                    fullLength.filter { TrackVerifier.accepts(target, it) }
+                }
+                val match = TrackMatcher.best(verified, target)
                 if (match != null) return match
             }
         }
@@ -1373,13 +1372,18 @@ object SourceResolver {
             // [strictLength] — so with nothing to measure by, it is not strict.
             val strict = strictLength && matchOn.durationSec != null
             var matches = TrackMatcher.ranked(candidates, matchOn)
-            // Open-upload catalogues (anyone can post anything under any title)
-            // must always credit the same artist, on every path. A same-length
-            // upload by a stranger is how a "better" copy turned out to be
-            // another artist's track; only curated catalogues may lean on the
-            // exact-runtime exception in [TrackMatcher.score].
-            val openUploads = source.kind in OPEN_UPLOAD_KINDS
-            if ((requireSharedArtist || openUploads) && matchOn.artist.isNotBlank()) {
+            // Third-party rows must pass [TrackVerifier]: same artist, and not a
+            // karaoke or instrumental copy. YouTube is the reference catalogue,
+            // so it only answers to the callers that ask for a shared artist.
+            if (source.kind != SourceKind.YOUTUBE) {
+                matches = matches.filter { candidate ->
+                    val rejection = TrackVerifier.rejection(matchOn, candidate)
+                    if (rejection != null) {
+                        TrackLog.d(TAG, "${source.displayName}: refused '${candidate.title}' by '${candidate.artist}': $rejection")
+                    }
+                    rejection == null
+                }
+            } else if (requireSharedArtist && matchOn.artist.isNotBlank()) {
                 matches = matches.filter { TrackMatcher.sharesArtist(matchOn.artist, it.artist) }
             }
             // JioSaavn can return different audio under the same title and

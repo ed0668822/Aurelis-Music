@@ -1876,7 +1876,7 @@
 
     <!-- From: strings_audio_providers.xml -->
     <string name="provider_asi_balanced_footer">Aurelis Intelligence 会按音质与延迟动态排序已启用的音频源，并自动跳过不足 30 秒的试听片段。</string>
-    <string name="provider_jiosaavn_subtitle">320 kbps AAC · Aurelis AI 自动匹配</string>
+    <string name="provider_jiosaavn_subtitle">可能匹配到歌曲的错误版本。启用风险自负。</string>
     <string name="provider_audius_subtitle">320 kbps MP3 · 官方 Open Audio API</string>
     <string name="provider_soundcloud_subtitle">Opus 与 AAC · 原生解析器</string>
     <string name="provider_bandcamp_subtitle">独立音乐人与完整曲目 · 原生支持</string>

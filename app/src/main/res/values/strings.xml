@@ -745,7 +745,7 @@
     <string name="sources_order_footer">If a source does not have a track or cannot be reached, Aurelis tries the next one. Sources above YouTube can replace its recording when they return a better version.</string>
     <string name="sources_order_header">Sources, tried in this order</string>
     <string name="sources_quality_capped">This connection is set below High quality, so streams are transcoded to fit that limit. Downloads are unaffected.</string>
-    <string name="jiosaavn_mismatch_warning">May match the wrong version of a song. Enable at your own risk.</string>
+    <string name="jiosaavn_mismatch_warning">Can play the wrong song or artist, or a track with no vocals. It has errors: enable at your own risk.</string>
     <string name="enable_jiosaavn">Enable JioSaavn?</string>
     <string name="enable_anyway">Enable anyway</string>
     <string name="sources_subtitle">Where audio comes from and the order used</string>
@@ -1811,7 +1811,7 @@
 
     <!-- From: strings_audio_providers.xml -->
     <string name="provider_asi_balanced_footer">Aurelis Intelligence dynamically ranks active providers by audio quality and latency, skipping previews under 30 seconds automatically.</string>
-    <string name="provider_jiosaavn_subtitle">320 kbps AAC · Auto-matched by Aurelis AI</string>
+    <string name="provider_jiosaavn_subtitle">Can play the wrong song or artist, or a track with no vocals. It has errors: enable at your own risk.</string>
     <string name="provider_audius_subtitle">320 kbps MP3 · Official Open Audio API</string>
     <string name="provider_soundcloud_subtitle">Opus &amp; AAC · Native extractor</string>
     <string name="provider_bandcamp_subtitle">Independent artists &amp; full tracks · Native</string>

@@ -1928,7 +1928,7 @@
 
     <!-- From: strings_audio_providers.xml -->
     <string name="provider_asi_balanced_footer">Aurelis Intelligence מדרג דינמית ספקים פעילים לפי איכות שמע והשהיה, ומדלג אוטומטית על תצוגות מקדימות קצרות מ-30 שניות.</string>
-    <string name="provider_jiosaavn_subtitle">320 kbps AAC · התאמה אוטומטית של Aurelis AI</string>
+    <string name="provider_jiosaavn_subtitle">עלול להתאים גרסה שגויה של שיר. ההפעלה על אחריותכם.</string>
     <string name="provider_audius_subtitle">320 kbps MP3 · ממשק Open Audio רשמי</string>
     <string name="provider_soundcloud_subtitle">Opus ו-AAC · מחלץ מובנה</string>
     <string name="provider_bandcamp_subtitle">אמנים עצמאיים ורצועות מלאות · מובנה</string>

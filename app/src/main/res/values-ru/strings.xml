@@ -1934,7 +1934,7 @@
 
     <!-- From: strings_audio_providers.xml -->
     <string name="provider_asi_balanced_footer">Aurelis Intelligence динамически ранжирует активные источники по качеству звука и задержке, автоматически пропуская превью короче 30 секунд.</string>
-    <string name="provider_jiosaavn_subtitle">320 кбит/с AAC · Автоподбор Aurelis ИИ</string>
+    <string name="provider_jiosaavn_subtitle">Может подобрать не ту версию песни. Включайте на свой страх и риск.</string>
     <string name="provider_audius_subtitle">320 кбит/с MP3 · Официальный API Open Audio</string>
     <string name="provider_soundcloud_subtitle">Opus и AAC · Встроенный экстрактор</string>
     <string name="provider_bandcamp_subtitle">Независимые исполнители и полные треки · Встроено</string>

@@ -1816,7 +1816,7 @@
 
     <!-- From: strings_audio_providers.xml -->
     <string name="provider_asi_balanced_footer">Aurelis Intelligence tự động xếp hạng các nguồn đang bật theo chất lượng âm thanh và độ trễ, đồng thời bỏ qua các đoạn nghe thử dưới 30 giây.</string>
-    <string name="provider_jiosaavn_subtitle">320 kbps AAC · Aurelis AI tự động khớp</string>
+    <string name="provider_jiosaavn_subtitle">Có thể khớp nhầm phiên bản bài hát. Hãy tự chịu rủi ro khi bật.</string>
     <string name="provider_audius_subtitle">320 kbps MP3 · API Open Audio chính thức</string>
     <string name="provider_soundcloud_subtitle">Opus &amp; AAC · Trình trích xuất gốc</string>
     <string name="provider_bandcamp_subtitle">Nghệ sĩ độc lập &amp; bài hát đầy đủ · Gốc</string>

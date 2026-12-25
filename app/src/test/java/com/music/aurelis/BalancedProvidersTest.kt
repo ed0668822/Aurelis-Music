@@ -40,50 +40,21 @@ import javax.xml.parsers.DocumentBuilderFactory
 class BalancedProvidersTest {
 
     @Test
-    fun `fresh install enables balanced built-in providers and keeps opensubsonic addons and modules off`() {
-        val sources = SourceRegistry.sourcesForInit(emptyList(), applyBalancedDefaults = true)
-
-        assertTrue(sources.single { it.kind == SourceKind.JIOSAAVN }.enabled)
-        assertTrue(sources.single { it.kind == SourceKind.AUDIUS }.enabled)
-        assertTrue(sources.single { it.kind == SourceKind.SOUNDCLOUD }.enabled)
-        assertTrue(sources.single { it.kind == SourceKind.BANDCAMP }.enabled)
-        assertTrue(sources.single { it.kind == SourceKind.INTERNET_ARCHIVE }.enabled)
-        assertTrue(sources.single { it.kind == SourceKind.RADIO_BROWSER }.enabled)
-        assertTrue(sources.single { it.kind == SourceKind.YOUTUBE }.enabled)
-        assertFalse(sources.single { it.kind == SourceKind.OPENSUBSONIC }.enabled)
-        assertFalse(sources.single { it.kind == SourceKind.JELLYFIN }.enabled)
-        assertTrue(sources.none { it.kind == SourceKind.ADDON })
-        assertTrue(sources.none { it.kind == SourceKind.MODULE })
-        assertTrue(sources.none { it.kind == SourceKind.CUSTOM_MODULE })
-    }
-
-    @Test
-    fun `balanced defaults migration turns off pre-existing addons modules and opensubsonic once`() {
+    fun `opt-in migration turns built-in providers off and keeps configured servers`() {
         val stored = listOf(
             SourceConfig(kind = SourceKind.ADDON, baseUrl = "https://addon.example", enabled = true),
-            SourceConfig(kind = SourceKind.CUSTOM_MODULE, baseUrl = "https://mod.example/index.json", enabled = true),
             SourceConfig(kind = SourceKind.OPENSUBSONIC, baseUrl = "https://u:p@sub.example", enabled = true),
-            SourceConfig(kind = SourceKind.JELLYFIN, baseUrl = "https://u:p@jf.example", enabled = true),
-            SourceConfig(kind = SourceKind.JIOSAAVN, enabled = false),
-            SourceConfig(kind = SourceKind.YOUTUBE, enabled = true),
+            SourceConfig(kind = SourceKind.JIOSAAVN, enabled = true),
         )
 
-        val migrated = SourceRegistry.sourcesForInit(stored, applyBalancedDefaults = true)
-        assertFalse(migrated.single { it.kind == SourceKind.ADDON }.enabled)
-        assertFalse(migrated.single { it.kind == SourceKind.CUSTOM_MODULE }.enabled)
-        assertFalse(migrated.single { it.kind == SourceKind.OPENSUBSONIC }.enabled)
-        assertFalse(migrated.single { it.kind == SourceKind.JELLYFIN }.enabled)
-        assertTrue(migrated.single { it.kind == SourceKind.JIOSAAVN }.enabled)
-        assertTrue(migrated.single { it.kind == SourceKind.AUDIUS }.enabled)
-        assertTrue(migrated.single { it.kind == SourceKind.SOUNDCLOUD }.enabled)
-        assertTrue(migrated.single { it.kind == SourceKind.BANDCAMP }.enabled)
+        val migrated = SourceRegistry.sourcesForInit(stored, applyProviderOptIn = true)
 
-        val userReEnabled = migrated.map {
-            if (it.kind == SourceKind.ADDON || it.kind == SourceKind.OPENSUBSONIC) it.copy(enabled = true) else it
+        SourceRegistry.OPT_IN_BUILT_IN_KINDS.forEach { kind ->
+            assertFalse(migrated.single { it.kind == kind }.enabled)
         }
-        val nextLaunch = SourceRegistry.sourcesForInit(userReEnabled, applyBalancedDefaults = false)
-        assertTrue(nextLaunch.single { it.kind == SourceKind.ADDON }.enabled)
-        assertTrue(nextLaunch.single { it.kind == SourceKind.OPENSUBSONIC }.enabled)
+        assertTrue(migrated.single { it.kind == SourceKind.ADDON }.enabled)
+        assertTrue(migrated.single { it.kind == SourceKind.OPENSUBSONIC }.enabled)
+        assertTrue(migrated.single { it.kind == SourceKind.YOUTUBE }.enabled)
     }
 
     @Test

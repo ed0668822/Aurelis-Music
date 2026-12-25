@@ -1877,7 +1877,7 @@
 
     <!-- From: strings_audio_providers.xml -->
     <string name="provider_asi_balanced_footer">Aurelis Intelligenceは音質と遅延に応じて有効なプロバイダーを動的に優先順位付けし、30秒未満のプレビューを自動的にスキップします。</string>
-    <string name="provider_jiosaavn_subtitle">320 kbps AAC · Aurelis AI自動マッチ</string>
+    <string name="provider_jiosaavn_subtitle">曲の別バージョンに一致してしまうことがあります。自己責任で有効にしてください。</string>
     <string name="provider_audius_subtitle">320 kbps MP3 · 公式Open Audio API</string>
     <string name="provider_soundcloud_subtitle">Opus &amp; AAC · ネイティブ抽出</string>
     <string name="provider_bandcamp_subtitle">インディーズ＆フル楽曲 · ネイティブ</string>
