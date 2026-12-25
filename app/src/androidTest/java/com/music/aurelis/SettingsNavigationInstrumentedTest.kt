@@ -87,9 +87,32 @@ class SettingsNavigationInstrumentedTest {
                     avatarLabel = activity.getString(R.string.account_integrations)
                     closeLabel = activity.getString(R.string.close)
                     laterLabel = activity.getString(R.string.later)
+                    searchLabel = activity.getString(R.string.settings_search_hint)
+                    backLabel = activity.getString(R.string.back)
                 }
-                repeat(3) {
+                val context = instrumentation.targetContext
+                val lockTitle = context.getString(R.string.lock_screen)
+                val playerTitle = context.getString(R.string.lock_screen_player)
+                val fontsTitle = context.getString(R.string.settings_fonts)
+                repeat(3) { cycle ->
                     navigate(avatarLabel) { findClickable(it, closeLabel) != null }
+                    if (cycle == 0) {
+                        // Lock Screen is a first-level destination, not an Appearance
+                        // preference, and it remains discoverable through Settings search.
+                        await(lockTitle)
+                        captureStudio("settings-01-home")
+                        navigate(lockTitle) { hasHeading(it, lockTitle) && hasText(it, playerTitle) }
+                        captureStudio("settings-02-lock-screen")
+                        navigate(backLabel) { findClickable(it, closeLabel) != null }
+                        enterSearch(lockTitle)
+                        navigate(lockTitle) { hasHeading(it, lockTitle) && hasText(it, playerTitle) }
+                        navigate(backLabel) { findClickable(it, closeLabel) != null }
+                        enterSearch(fontsTitle)
+                        navigate(fontsTitle) { hasHeading(it, fontsTitle) && hasText(it, context.getString(R.string.font_default)) }
+                        captureStudio("settings-03-fonts")
+                        navigate(backLabel) { findClickable(it, closeLabel) != null }
+                        enterSearch("")
+                    }
                     navigate(closeLabel) { findClickable(it, avatarLabel) != null }
                 }
                 await(avatarLabel)
