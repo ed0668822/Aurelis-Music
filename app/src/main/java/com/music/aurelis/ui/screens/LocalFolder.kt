@@ -181,6 +181,10 @@ class LocalFolder(
     val onCreatePlaylist: (() -> Unit)? = null,
     /** Persist tab changes only for the expanded Local Music section. */
     val onTabSelected: ((LocalFolderTab) -> Unit)? = null,
+    /** Downloads only: totals shown above the tabs. */
+    val summary: String? = null,
+    /** Downloads only: the way out of an empty folder. */
+    val onExplore: (() -> Unit)? = null,
 )
 
 enum class LocalFolderTab {
@@ -316,6 +320,16 @@ internal fun LazyListScope.localFolderItems(
     sectionTint: Color = Color.Transparent,
 ) {
     val tabs = folder.tabs
+    folder.summary?.let { summary ->
+        item(key = "folder-summary") {
+            Text(
+                text = summary,
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = PAGE_GUTTER, end = PAGE_GUTTER, bottom = 10.dp),
+            )
+        }
+    }
     item(key = "folder-tabs") {
         val onSelect: (LocalFolderTab) -> Unit = { selected ->
             state.tab = selected

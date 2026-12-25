@@ -104,7 +104,10 @@ object LocalGroups {
     fun songsOf(browseId: String, folderSongs: List<Song>): List<Song> {
         val group = parse(browseId) ?: return emptyList()
         return when (group.kind) {
-            ALBUM -> folderSongs.filter { it.albumName == group.name }.sortedForAlbum()
+            // An empty name is the page for tracks whose tags name no album.
+            ALBUM -> folderSongs.filter {
+                if (group.name.isEmpty()) it.albumName.isNullOrBlank() else it.albumName == group.name
+            }.sortedForAlbum()
             FOLDER -> folderSongs.filter { it.directory() == group.name }.sortedByTitle()
             M3U -> LocalMediaRepository.readM3uPlaylistSongs(group.name, folderSongs)
             else -> folderSongs.filter { it.artist == group.name }.sortedByTitle()

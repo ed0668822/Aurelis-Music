@@ -2,6 +2,8 @@
 
 package com.music.aurelis.ui.screens
 
+import androidx.compose.material.icons.rounded.DownloadForOffline
+import com.music.aurelis.ui.components.CompactEmptyCard
 import com.music.aurelis.ui.components.trackArtSize
 import android.os.Build
 import com.music.aurelis.R
@@ -733,7 +735,19 @@ fun DetailScreen(
 
             when (val state = page.songs) {
                 is UiState.Loading -> detailSkeleton(isArtist)
-                is UiState.Error -> item { MessageState(state.message) }
+                is UiState.Error -> item {
+                    val explore = folder?.onExplore
+                    if (explore != null) {
+                        CompactEmptyCard(
+                            title = stringResource(R.string.compact_library_downloads_empty),
+                            actionLabel = stringResource(R.string.compact_library_explore),
+                            onAction = explore,
+                            icon = Icons.Rounded.DownloadForOffline,
+                        )
+                    } else {
+                        MessageState(state.message)
+                    }
+                }
                 is UiState.Success -> if (folder != null && folderState != null) {
                     localFolderItems(
                         folder = folder,

@@ -3744,7 +3744,32 @@ private fun AurelisApp(
                                 val downloadCollections = remember(folderSongs, savedCollections, isDownloads) {
                                     if (isDownloads) Downloads.collectionsAmong(folderSongs) else emptyList()
                                 }
+                                val downloadsSummary = if (isDownloads && folderSongs.isNotEmpty()) {
+                                    val albums = remember(folderSongs, downloadCollections) {
+                                        com.music.aurelis.data.LocalGroups
+                                            .albumsOf("local:downloads", folderSongs, downloadCollections).size
+                                    }
+                                    val bytes = remember(folderSongs) {
+                                        folderSongs.sumOf { song -> song.localPath?.let { java.io.File(it).length() } ?: 0L }
+                                    }
+                                    listOfNotNull(
+                                        stringResource(R.string.compact_downloads_summary, folderSongs.size, albums),
+                                        bytes.takeIf { it > 0L }
+                                            ?.let { android.text.format.Formatter.formatShortFileSize(context, it) },
+                                    ).joinToString(" · ")
+                                } else {
+                                    null
+                                }
                                 LocalFolder(
+                                    summary = downloadsSummary,
+                                    onExplore = if (isDownloads) {
+                                        {
+                                            viewModel.clearDetail()
+                                            selectedTab = TAB_EXPLORE
+                                        }
+                                    } else {
+                                        null
+                                    },
                                     state = localFolderStates.getOrPut(page.browseId) { LocalFolderState() },
                                     sort = folderSortOf(page.browseId),
                                     viewType = folderViewTypeOf(page.browseId),
@@ -3796,7 +3821,9 @@ private fun AurelisApp(
                             // album arrives in the Downloads folder with nothing to group it
                             // under, and its Albums tab stays empty however much is in it.
                             val withAlbum: (Song) -> Song = { song ->
-                                if (page.type == BrowseType.ALBUM) {
+                                if (page.type == BrowseType.ALBUM &&
+                                    page.browseId != com.music.aurelis.data.LocalGroups.albumPageId("local:all", "")
+                                ) {
                                     song.copy(albumName = song.albumName ?: page.title)
                                 } else {
                                     song

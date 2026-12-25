@@ -2670,4 +2670,9 @@
         <item quantity="one">%1$s artist</item>
         <item quantity="other">%1$s artists</item>
     </plurals>
+    <string tools:ignore="MissingTranslation" name="compact_library_local_music">Local music</string>
+    <string tools:ignore="MissingTranslation" name="compact_library_no_album">No album</string>
+    <string tools:ignore="MissingTranslation" name="compact_library_downloads_empty">No downloads yet</string>
+    <string tools:ignore="MissingTranslation" name="compact_library_explore">Explore music</string>
+    <string tools:ignore="MissingTranslation" name="compact_downloads_summary">Songs: %1$d · Albums: %2$d</string>
 </resources>
