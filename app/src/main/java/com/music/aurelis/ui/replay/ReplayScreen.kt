@@ -159,16 +159,15 @@ fun ReplayScreen(
         }
     }
 
+    val animatorsEnabled = remember { android.animation.ValueAnimator.areAnimatorsEnabled() }
     val targetAmbientHalo = remember(palette, leadArtwork, tokens) {
         tokens.ambientHaloColor(palette.colors.firstOrNull().takeIf { leadArtwork != null })
     }
     val ambientHalo by animateColorAsState(
         targetValue = targetAmbientHalo,
-        animationSpec = tween(ReplayMotionMath.STANDARD_MS),
+        animationSpec = tween(if (animatorsEnabled) ReplayMotionMath.STANDARD_MS else 0),
         label = "replayHubAmbientHalo",
     )
-
-    val animatorsEnabled = remember { android.animation.ValueAnimator.areAnimatorsEnabled() }
     val collapseRangePx = remember(density) { with(density) { 180.dp.toPx() } }
     val collapseProgress by remember(listState, collapseRangePx) {
         derivedStateOf {

@@ -278,7 +278,7 @@ internal fun HubInteractiveActivityChart(
                     fontWeight = FontWeight.W700,
                 ),
                 color = tokens.onSurface,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .weight(1f)
@@ -302,6 +302,7 @@ internal fun HubInteractiveActivityChart(
                     ),
                     color = tokens.onSurfaceVariant,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = selectedDuration,
@@ -705,11 +706,12 @@ internal fun HubMonthsSection(
 ) {
     if (period != ReplayPeriod.THIS_YEAR) return
     val tokens = rememberReplayColorTokens()
+    val motionEnabled = remember { android.animation.ValueAnimator.areAnimatorsEnabled() }
     HubInteractiveActivityChart(
         period = period,
         summary = summary,
         tokens = tokens,
-        motionEnabled = true,
+        motionEnabled = motionEnabled,
         modifier = modifier,
     )
 }

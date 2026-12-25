@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -241,25 +242,30 @@ internal fun ReplayLivingHeroCard(
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = summary.shortPeriodTag(context).uppercase(),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = ReplayHubTokens.MIN_TEXT_SIZE,
-                        fontWeight = FontWeight.W700,
-                        letterSpacing = 0.7.sp,
-                    ),
-                    color = tokens.onHeroPrimary,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(tokens.heroPillScrim)
-                        .border(1.dp, tokens.heroSecondaryButtonBorder, CircleShape)
-                        .padding(horizontal = 12.dp, vertical = 6.dp),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Box(
+                    modifier = Modifier.weight(1f),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Text(
+                        text = summary.shortPeriodTag(context).uppercase(),
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = ReplayHubTokens.MIN_TEXT_SIZE,
+                            fontWeight = FontWeight.W700,
+                            letterSpacing = 0.7.sp,
+                        ),
+                        color = tokens.onHeroPrimary,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(tokens.heroPillScrim)
+                            .border(1.dp, tokens.heroSecondaryButtonBorder, CircleShape)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
 
                 Text(
                     text = stringResource(R.string.replay_v2_receipt_button),
@@ -609,7 +615,7 @@ internal fun ReplaySongsCarouselSection(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = PAGE_GUTTER + 4.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
@@ -619,6 +625,8 @@ internal fun ReplaySongsCarouselSection(
                     fontWeight = FontWeight.W700,
                 ),
                 color = tokens.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
                     .weight(1f)
                     .semantics { heading() },
@@ -628,6 +636,7 @@ internal fun ReplaySongsCarouselSection(
                 val playlistSavedMessage = stringResource(R.string.replay_v2_playlist_saved, playlistTitle)
                 Row(
                     modifier = Modifier
+                        .widthIn(max = 200.dp)
                         .replaySolidCard(CircleShape, tokens, elevated = playlistSaved)
                         .clickable {
                             haptics.play(Haptic.Select)
@@ -1010,7 +1019,7 @@ private fun MilestoneCard(
                 fontWeight = FontWeight.W600,
             ),
             color = tokens.labelMuted,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
