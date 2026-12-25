@@ -444,6 +444,7 @@
     <string name="jiosaavn_mismatch_warning">Pode encontrar a versão errada de uma música. Ative por sua conta e risco.</string>
     <string name="enable_jiosaavn">Ativar JioSaavn?</string>
     <string name="enable_anyway">Ativar mesmo assim</string>
+    <string name="sources_active_count">Ativas: %1$d</string>
     <string name="sources_subtitle">De onde vem o áudio e a ordem usada</string>
     <string name="source_matching">Correspondência de fontes</string>
     <string name="upgrade_length_slack">Tolerância de duração</string>

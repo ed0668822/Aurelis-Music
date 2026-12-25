@@ -450,6 +450,7 @@
     <string name="jiosaavn_mismatch_warning">Może dopasować złą wersję utworu. Włączasz na własne ryzyko.</string>
     <string name="enable_jiosaavn">Włączyć JioSaavn?</string>
     <string name="enable_anyway">Włącz mimo to</string>
+    <string name="sources_active_count">Aktywne: %1$d</string>
     <string name="sources_subtitle">Skąd pochodzi dźwięk i używana kolejność</string>
     <string name="source_matching">Dopasowanie źródeł</string>
     <string name="upgrade_length_slack">Tolerancja długości utworu</string>

@@ -507,6 +507,7 @@
     <string name="jiosaavn_mismatch_warning">Bir şarkının yanlış sürümünü eşleştirebilir. Riski sana ait olmak üzere etkinleştir.</string>
     <string name="enable_jiosaavn">JioSaavn etkinleştirilsin mi?</string>
     <string name="enable_anyway">Yine de etkinleştir</string>
+    <string name="sources_active_count">Etkin: %1$d</string>
     <string name="sources_subtitle">Sesin nereden geldiği ve kullanılan sıra</string>
     <string name="source_matching">Kaynak eşleştirme</string>
     <string name="upgrade_length_slack">Parça süresi toleransı</string>

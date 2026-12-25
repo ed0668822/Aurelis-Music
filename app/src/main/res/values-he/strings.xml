@@ -448,6 +448,7 @@
     <string name="jiosaavn_mismatch_warning">עלול להתאים גרסה שגויה של שיר. ההפעלה על אחריותכם.</string>
     <string name="enable_jiosaavn">להפעיל את JioSaavn?</string>
     <string name="enable_anyway">להפעיל בכל זאת</string>
+    <string name="sources_active_count">פעילים: %1$d</string>
     <string name="sources_subtitle">מאיפה מגיע האודיו והסדר שבו נעשה שימוש</string>
     <string name="source_matching">התאמת מקורות</string>
     <string name="upgrade_length_slack">סבילות אורך רצועה</string>

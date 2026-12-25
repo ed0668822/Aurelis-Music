@@ -872,15 +872,26 @@ internal fun ReplayHighlightsTrioSection(
     val fontScale = LocalDensity.current.fontScale
     val effectivePeriod = period.normalizeForReplay()
 
-    val items = remember(effectivePeriod, summary, context) {
+    val streakLabel = stringResource(
+        if (effectivePeriod == ReplayPeriod.ALL_TIME) {
+            R.string.replay_v2_moment_record_streak
+        } else {
+            R.string.replay_v2_moment_best_streak
+        },
+    )
+    val busiestLabel = stringResource(
+        if (effectivePeriod == ReplayPeriod.ALL_TIME) {
+            R.string.replay_v2_moment_busiest_day_all_time
+        } else {
+            R.string.replay_v2_moment_top_day
+        },
+    )
+    val peakHourLabel = stringResource(R.string.replay_v2_moment_peak_hour)
+
+    val items = remember(effectivePeriod, summary, context, streakLabel, busiestLabel, peakHourLabel) {
         buildList {
             val streakDays = summary.annual?.longestStreak ?: 0
             if (streakDays > 0) {
-                val streakLabel = if (effectivePeriod == ReplayPeriod.ALL_TIME) {
-                    context.getString(R.string.replay_v2_moment_record_streak)
-                } else {
-                    context.getString(R.string.replay_v2_moment_best_streak)
-                }
                 add(
                     HighlightMetricItem(
                         label = streakLabel,
@@ -892,11 +903,6 @@ internal fun ReplayHighlightsTrioSection(
 
             val busiestDay = summary.busiestDay?.takeIf { it.isNotBlank() && summary.busiestDayMs > 0L }
             if (busiestDay != null) {
-                val busiestLabel = if (effectivePeriod == ReplayPeriod.ALL_TIME) {
-                    context.getString(R.string.replay_v2_moment_busiest_day_all_time)
-                } else {
-                    context.getString(R.string.replay_v2_moment_top_day)
-                }
                 add(
                     HighlightMetricItem(
                         label = busiestLabel,
@@ -909,7 +915,7 @@ internal fun ReplayHighlightsTrioSection(
             summary.peakHour?.let { hour ->
                 add(
                     HighlightMetricItem(
-                        label = context.getString(R.string.replay_v2_moment_peak_hour),
+                        label = peakHourLabel,
                         value = formatHour(context, hour),
                         detail = null,
                     ),

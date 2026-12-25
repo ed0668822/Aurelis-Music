@@ -499,6 +499,7 @@
     <string name="jiosaavn_mismatch_warning">Может подобрать не ту версию песни. Включайте на свой страх и риск.</string>
     <string name="enable_jiosaavn">Включить JioSaavn?</string>
     <string name="enable_anyway">Всё равно включить</string>
+    <string name="sources_active_count">Активные: %1$d</string>
     <string name="sources_subtitle">Откуда поступает аудио и в каком порядке</string>
     <string name="source_matching">Сопоставление источников</string>
     <string name="upgrade_length_slack">Допуск по длительности</string>

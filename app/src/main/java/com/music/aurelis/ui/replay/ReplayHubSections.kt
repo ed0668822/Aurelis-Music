@@ -255,7 +255,7 @@ internal fun HubInteractiveActivityChart(
     }
 
     val selectedDuration = if (selectedPoint.ms <= 0L) {
-        context.getString(R.string.minutes_short, 0L)
+        stringResource(R.string.minutes_short, 0L)
     } else {
         hubFormatRowDuration(context, selectedPoint.ms)
     }
@@ -423,7 +423,7 @@ private fun InteractiveActivityBar(
         label = "hubActivityBarColor",
     )
     val durationLabel = if (point.ms <= 0L) {
-        context.getString(R.string.minutes_short, 0L)
+        stringResource(R.string.minutes_short, 0L)
     } else {
         hubFormatRowDuration(context, point.ms)
     }
@@ -603,7 +603,7 @@ internal fun HubClockSection(
             )
             val hourText = formatHour(context, selectedHour)
             val minsText = if (selectedMs <= 0L) {
-                context.getString(R.string.minutes_short, 0L)
+                stringResource(R.string.minutes_short, 0L)
             } else {
                 hubFormatRowDuration(context, selectedMs)
             }

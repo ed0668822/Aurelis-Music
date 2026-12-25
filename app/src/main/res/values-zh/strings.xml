@@ -463,6 +463,7 @@
     <string name="jiosaavn_mismatch_warning">可能匹配到歌曲的错误版本。启用风险自负。</string>
     <string name="enable_jiosaavn">启用 JioSaavn？</string>
     <string name="enable_anyway">仍然启用</string>
+    <string name="sources_active_count">已启用：%1$d</string>
     <string name="sources_subtitle">音频的来源及使用顺序</string>
     <string name="source_matching">来源匹配</string>
     <string name="upgrade_length_slack">曲目时长容差</string>

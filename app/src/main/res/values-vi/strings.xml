@@ -509,6 +509,7 @@
     <string name="sources_order_footer">Nếu một nguồn không có bản nhạc hoặc không thể kết nối, Aurelis sẽ thử nguồn tiếp theo. Các nguồn nằm trên YouTube có thể thay thế bản ghi âm của YouTube khi tìm được phiên bản tốt hơn.</string>
     <string name="sources_order_header">Các nguồn nhạc, được thử theo thứ tự này</string>
     <string name="sources_quality_capped">Kết nối này được đặt dưới chất lượng Cao, vì vậy luồng phát sẽ được chuyển mã để phù hợp giới hạn đó. Việc tải xuống không bị ảnh hưởng.</string>
+    <string name="sources_active_count">Đang bật: %1$d</string>
     <string name="sources_subtitle">Nguồn cung cấp âm thanh và thứ tự ưu tiên</string>
     <string name="source_matching">Khớp nguồn</string>
     <string name="upgrade_length_slack">Dung sai độ dài bản nhạc</string>

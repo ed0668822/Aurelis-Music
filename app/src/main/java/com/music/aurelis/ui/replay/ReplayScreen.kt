@@ -452,7 +452,7 @@ private fun CompactCollapsedHeroBar(
                 maxLines = 1,
             )
             Text(
-                text = context.getString(R.string.minutes_short, summary.minutes),
+                text = stringResource(R.string.minutes_short, summary.minutes),
                 style = MaterialTheme.typography.titleSmall.copy(
                     fontSize = 14.sp,
                     fontWeight = FontWeight.W800,

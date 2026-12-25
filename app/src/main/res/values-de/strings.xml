@@ -478,6 +478,7 @@
     <string name="jiosaavn_mismatch_warning">Kann die falsche Version eines Songs erwischen. Aktivieren auf eigene Gefahr.</string>
     <string name="enable_jiosaavn">JioSaavn aktivieren?</string>
     <string name="enable_anyway">Trotzdem aktivieren</string>
+    <string name="sources_active_count">Aktiv: %1$d</string>
     <string name="sources_subtitle">Woher Audio stammt und in welcher Reihenfolge</string>
     <string name="source_matching">Quellenabgleich</string>
     <string name="upgrade_length_slack">Toleranz der Titellänge</string>
