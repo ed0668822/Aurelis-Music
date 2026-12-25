@@ -471,10 +471,13 @@ internal class ReplayScene(
         reducedMotion: Boolean = !motion,
         selectedMomentBarIndex: Int = -1,
         activeGenreCapsuleIndex: Int = -1,
+        secondaryMotion: Boolean = motion,
     ) {
         layerAlpha = 1f
         type.alphaScale = 1f
         val effectiveReducedMotion = reducedMotion || !motion
+        val effectiveSecondaryMotion = secondaryMotion && !effectiveReducedMotion
+        activeReducedMotion = effectiveReducedMotion
         val effectivePalette = palette ?: adaptivePalette(page)
         val time = if (!effectiveReducedMotion) elapsedMs.coerceAtLeast(0L) else page.heroHoldMillis()
         val baseAccent = if (page == ReplayStoryPage.SUMMARY) summaryTheme.accent else effectivePalette.accentArgb
@@ -537,8 +540,8 @@ internal class ReplayScene(
         canvas.scale(transform.scale, transform.scale)
 
         // Solid chapter backdrop + subtle breathing aura blobs
-        drawAuraBackdrop(canvas, page, time, motion, beatWave, summaryTheme, if (isWiping) null else transition)
-        if (motion) {
+        drawAuraBackdrop(canvas, page, time, effectiveSecondaryMotion, beatWave, summaryTheme, if (isWiping) null else transition)
+        if (effectiveSecondaryMotion) {
             drawLiquidGlassLightWave(canvas, time, accent)
         }
 
@@ -1155,6 +1158,7 @@ internal class ReplayScene(
         ReplayMotionMath.easeOutCubic(t, delay, duration)
 
     internal var layerAlpha: Float = 1f
+    internal var activeReducedMotion: Boolean = false
 
     internal fun faded(color: Int): Int {
         if (layerAlpha >= 0.999f) return color
@@ -1226,25 +1230,60 @@ internal class ReplayScene(
     internal val reusableOval = RectF()
     private val reusableBitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
 
-    /** Liquid Glass Crystallize Reveal: smooth opacity reveal with zero vertical jump. */
+    /** Spring-driven vertical rise and opacity reveal (settled immediately under reduced motion). */
     internal inline fun enter(c: Canvas, time: Long, delay: Int, block: (Canvas) -> Unit) {
-        val p = easeOutCubic(time, delay, ReplayMotionMath.EMPHASIS_MS)
+        if (activeReducedMotion) {
+            withLayerAlpha(1f) { block(c) }
+            return
+        }
+        val p = ReplaySpringMath.evalSpring(time, delay, ReplaySpringMath.ChapterHero, reducedMotion = false)
         if (p <= 0.001f) return
-        withLayerAlpha(p) { block(c) }
+        val yOffset = (1f - p) * 20f
+        val saved = c.save()
+        c.translate(0f, yOffset)
+        try {
+            withLayerAlpha(p.coerceIn(0f, 1f)) { block(c) }
+        } finally {
+            c.restoreToCount(saved)
+        }
     }
 
-    /** Liquid Glass Soft Focus Reveal: smooth opacity focus with zero bounce or jump. */
+    /** Spring-driven soft scale + rise reveal (settled immediately under reduced motion). */
     internal inline fun enterPop(c: Canvas, time: Long, delay: Int, block: (Canvas) -> Unit) {
-        val p = easeOutCubic(time, delay, ReplayMotionMath.EMPHASIS_MS)
+        if (activeReducedMotion) {
+            withLayerAlpha(1f) { block(c) }
+            return
+        }
+        val p = ReplaySpringMath.evalSpring(time, delay, ReplaySpringMath.GlassPill, reducedMotion = false)
         if (p <= 0.001f) return
-        withLayerAlpha(p) { block(c) }
+        val scale = 0.94f + 0.06f * p
+        val yOffset = (1f - p) * 14f
+        val saved = c.save()
+        c.translate(0f, yOffset)
+        c.scale(scale, scale, ReplayDesign.LOGICAL_WIDTH * 0.5f, 300f)
+        try {
+            withLayerAlpha(p.coerceIn(0f, 1f)) { block(c) }
+        } finally {
+            c.restoreToCount(saved)
+        }
     }
 
-    /** Liquid Glass Calm Fade: smooth row reveal with zero horizontal or vertical jump. */
+    /** Spring-driven horizontal slide reveal for staggered rows. */
     internal inline fun enterSlide(c: Canvas, time: Long, delay: Int, block: (Canvas) -> Unit) {
-        val p = easeOutCubic(time, delay, 500)
+        if (activeReducedMotion) {
+            withLayerAlpha(1f) { block(c) }
+            return
+        }
+        val p = ReplaySpringMath.evalSpring(time, delay, ReplaySpringMath.RankStagger, reducedMotion = false)
         if (p <= 0.001f) return
-        withLayerAlpha(p) { block(c) }
+        val xOffset = (1f - p) * 24f
+        val saved = c.save()
+        c.translate(xOffset, 0f)
+        try {
+            withLayerAlpha(p.coerceIn(0f, 1f)) { block(c) }
+        } finally {
+            c.restoreToCount(saved)
+        }
     }
 
     internal fun eyebrow(c: Canvas, value: String, x: Float, y: Float, color: Int) {
@@ -1365,12 +1404,28 @@ internal class ReplayScene(
         delay: Int,
         borderColor: Int = withAlpha(pureWhite, 0x55),
     ) {
-        val e = easeOutCubic(time, delay, ReplayMotionMath.EMPHASIS_MS)
+        val e = if (activeReducedMotion) {
+            1f
+        } else {
+            ReplaySpringMath.evalSpring(time, delay, ReplaySpringMath.ChapterHero, reducedMotion = false)
+        }
         if (e <= 0.001f) return
-        withLayerAlpha(e) {
+        val floatY = ReplaySpringMath.ambientWave(
+            elapsedMs = time,
+            periodMs = 3_600.0,
+            phaseRad = delay * 0.005,
+            reducedMotion = activeReducedMotion,
+        ) * 3.5f
+        val liftY = if (activeReducedMotion) 0f else (1f - e) * 16f + floatY
+        val coverScale = if (activeReducedMotion) 1f else 0.90f + 0.10f * e
+        withLayerAlpha(e.coerceIn(0f, 1f)) {
             val saved = c.save()
+            val cx = x + size / 2f
+            val cy = y + size / 2f
+            if (liftY != 0f) c.translate(0f, liftY)
+            if (coverScale != 1f) c.scale(coverScale, coverScale, cx, cy)
             if (rotation != 0f) {
-                c.rotate(rotation, x + size / 2f, y + size / 2f)
+                c.rotate(rotation, cx, cy)
             }
             val radius = size * 0.14f
             // Soft elevated Liquid Glass shadow (strictly anchored at x, y — zero downward drop)

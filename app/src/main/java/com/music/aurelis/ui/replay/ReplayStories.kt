@@ -571,7 +571,7 @@ fun ReplayStories(
         )
     }
 
-    LaunchedEffect(current, held, effectivePaused, pagerState.isScrollInProgress, initialAudioGateCleared, bgExport.running, finalInteracted) {
+    LaunchedEffect(current, held, effectivePaused, pagerState.isScrollInProgress, initialAudioGateCleared, bgExport.running, finalInteracted, motionPolicy.autoAdvanceEnabled, playbackSpeed) {
         if (!initialAudioGateCleared) {
             progress.snapTo(0f)
             return@LaunchedEffect
@@ -674,7 +674,8 @@ fun ReplayStories(
                 onStep = { forward ->
                     if (initialAudioGateCleared) step(forward)
                 },
-                motionEnabled = secondaryAnimationEnabled,
+                motionEnabled = motionEnabled,
+                secondaryMotionEnabled = secondaryAnimationEnabled,
                 reducedMotion = motionPolicy.reducedMotion,
                 enableParallaxAndRotation = motionPolicy.enableParallaxAndRotation,
                 summary = summary,
@@ -1693,8 +1694,8 @@ private class ReplayDecks(context: Context) {
 private const val MAX_VOLUME = 0.88f
 private const val COUNTER_HAPTIC_MIN_MS = 55L
 private const val AI_TYPE_HAPTIC_MIN_MS = 140L
-private const val INITIAL_AUDIO_GATE_TIMEOUT_MS = 4_500L
-private const val CHAPTER_AUDIO_SYNC_TIMEOUT_MS = 1_600L
+private const val INITIAL_AUDIO_GATE_TIMEOUT_MS = 900L
+private const val CHAPTER_AUDIO_SYNC_TIMEOUT_MS = 450L
 
 @Composable
 private fun ReplayStoryAudio(
@@ -1795,6 +1796,7 @@ private fun Stage(
     onHold: (Boolean) -> Unit,
     onStep: (Boolean) -> Unit,
     motionEnabled: Boolean,
+    secondaryMotionEnabled: Boolean = motionEnabled,
     reducedMotion: Boolean = !motionEnabled,
     enableParallaxAndRotation: Boolean = motionEnabled,
     summary: ReplaySummary? = null,
@@ -1997,6 +1999,7 @@ private fun Stage(
                         reducedMotion = reducedMotion,
                         selectedMomentBarIndex = if (index == current) selectedMomentBarIndex else -1,
                         activeGenreCapsuleIndex = if (index == current) activeGenreCapsuleIndex else -1,
+                        secondaryMotion = secondaryMotionEnabled,
                     )
                 }
             }

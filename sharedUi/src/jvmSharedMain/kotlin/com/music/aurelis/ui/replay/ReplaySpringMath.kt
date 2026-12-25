@@ -4,6 +4,7 @@
 package com.music.aurelis.ui.replay
 
 import androidx.compose.runtime.Immutable
+import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.exp
@@ -20,6 +21,23 @@ data class SpringPreset(
 )
 
 /**
+ * Deterministic motion snapshot for a Replay chapter at a specific timestamp.
+ * Shared by canvas rendering and JVM frame-progression tests.
+ */
+@Immutable
+data class ReplayFrameMotionSample(
+    val chapter: ReplayChapterId,
+    val elapsedMs: Long,
+    val heroProgress: Float,
+    val heroOffsetY: Float,
+    val heroScale: Float,
+    val staggerProgress: Float,
+    val ambientFloatY: Float,
+    val accentPhaseDeg: Float,
+    val counterProgress: Float,
+)
+
+/**
  * Pure, deterministic spring and cubic-Bezier math shared by live Replay chapters,
  * static poster renders, and frame-by-frame video export.
  *
@@ -27,11 +45,11 @@ data class SpringPreset(
  */
 object ReplaySpringMath {
 
-    val ChapterHero: SpringPreset = SpringPreset(stiffness = 280f, dampingRatio = 0.82f)
-    val RankStagger: SpringPreset = SpringPreset(stiffness = 420f, dampingRatio = 0.78f)
-    val VinylReveal: SpringPreset = SpringPreset(stiffness = 220f, dampingRatio = 0.76f)
-    val GlassPill: SpringPreset = SpringPreset(stiffness = 460f, dampingRatio = 0.84f)
-    val BeatPulse: SpringPreset = SpringPreset(stiffness = 650f, dampingRatio = 0.72f)
+    val ChapterHero: SpringPreset = SpringPreset(stiffness = 85f, dampingRatio = 0.78f)
+    val RankStagger: SpringPreset = SpringPreset(stiffness = 120f, dampingRatio = 0.76f)
+    val VinylReveal: SpringPreset = SpringPreset(stiffness = 68f, dampingRatio = 0.74f)
+    val GlassPill: SpringPreset = SpringPreset(stiffness = 140f, dampingRatio = 0.80f)
+    val BeatPulse: SpringPreset = SpringPreset(stiffness = 220f, dampingRatio = 0.72f)
     val Effects: SpringPreset = SpringPreset(stiffness = 1_600f, dampingRatio = 1.0f)
     val ReducedMotion: SpringPreset = SpringPreset(stiffness = 1_200f, dampingRatio = 1.0f)
 
@@ -104,6 +122,93 @@ object ReplaySpringMath {
         if (dtMs <= 0L) return 0f
         val active = if (reducedMotion) ReducedMotion else preset
         return evalSpring(dtMs / 1_000f, active.stiffness, active.dampingRatio)
+    }
+
+    /**
+     * Smooth sinusoidal ambient wave in `[-1, 1]` used to keep settled Replay chapters
+     * visibly alive between entrance completion and chapter end. Returns `0f` under
+     * [reducedMotion].
+     */
+    fun ambientWave(
+        elapsedMs: Long,
+        periodMs: Double,
+        phaseRad: Double = 0.0,
+        reducedMotion: Boolean = false,
+    ): Float {
+        if (reducedMotion || periodMs <= 0.0) return 0f
+        val safeMs = elapsedMs.coerceAtLeast(0L).toDouble()
+        return sin((safeMs / periodMs) * (2.0 * PI) + phaseRad).toFloat()
+    }
+
+    /**
+     * Evaluates the primary deterministic motion channels of [chapter] at [elapsedMs].
+     * Under [reducedMotion], returns the settled hero state at [ReplayChapterId.heroHoldMillis]
+     * with zero ambient float or rotation drift.
+     */
+    fun sampleReplayFrameMotion(
+        chapter: ReplayChapterId,
+        elapsedMs: Long,
+        reducedMotion: Boolean = false,
+        audioRms: Float = 0f,
+    ): ReplayFrameMotionSample {
+        val safeTime = if (reducedMotion) chapter.heroHoldMillis() else elapsedMs.coerceAtLeast(0L)
+        val rms = if (reducedMotion) 0f else audioRms.coerceIn(0f, 1f)
+
+        val heroDelay = when (chapter) {
+            ReplayChapterId.INTRO -> 70
+            ReplayChapterId.MINUTES -> 110
+            ReplayChapterId.ARTISTS -> 90
+            ReplayChapterId.SONGS -> 80
+            ReplayChapterId.ALBUMS -> 150
+            ReplayChapterId.GENRES -> 120
+            ReplayChapterId.MOMENTS -> 120
+            ReplayChapterId.PERSONALITY -> 40
+            ReplayChapterId.DISCOVERIES -> 110
+            ReplayChapterId.SUMMARY -> 40
+        }
+        val heroPreset = if (chapter == ReplayChapterId.ALBUMS) VinylReveal else ChapterHero
+        val heroP = if (reducedMotion) 1f else evalSpring(safeTime, heroDelay, heroPreset, reducedMotion = false)
+
+        val staggerDelay = when (chapter) {
+            ReplayChapterId.SONGS -> 1_680
+            ReplayChapterId.ARTISTS -> 920
+            ReplayChapterId.MINUTES -> 760
+            ReplayChapterId.PERSONALITY -> 560
+            else -> 260
+        }
+        val staggerP = if (reducedMotion) 1f else evalSpring(safeTime, staggerDelay, RankStagger, reducedMotion = false)
+
+        val ambientFloatY = ambientWave(safeTime, 3_400.0, phaseRad = chapter.ordinal * 0.65, reducedMotion = reducedMotion) * 3.5f
+        val heroOffsetY = if (reducedMotion) 0f else (1f - heroP) * 20f + ambientFloatY
+        val heroScale = if (reducedMotion) {
+            1f
+        } else {
+            (0.90f + 0.10f * heroP) + ambientWave(safeTime, 2_800.0, phaseRad = 0.8, reducedMotion = false) * 0.015f + rms * 0.03f
+        }
+        val accentPhaseDeg = when {
+            reducedMotion -> 0f
+            chapter == ReplayChapterId.ALBUMS -> ((safeTime / 1_000f) * 18f) % 360f
+            chapter == ReplayChapterId.PERSONALITY -> sin(safeTime / 2_800.0).toFloat() * 34f
+            else -> ((safeTime % 6_400L).toFloat() / 6_400f) * 360f
+        }
+        val counterProgress = if (reducedMotion) {
+            1f
+        } else {
+            val raw = ((safeTime - 120L).toFloat() / 1_200f).coerceIn(0f, 1f)
+            easeOutExpoCubic(raw)
+        }
+
+        return ReplayFrameMotionSample(
+            chapter = chapter,
+            elapsedMs = safeTime,
+            heroProgress = heroP,
+            heroOffsetY = heroOffsetY,
+            heroScale = heroScale,
+            staggerProgress = staggerP,
+            ambientFloatY = ambientFloatY,
+            accentPhaseDeg = accentPhaseDeg,
+            counterProgress = counterProgress,
+        )
     }
 
     /**

@@ -41,7 +41,32 @@ internal const val REPLAY_EXPORT_HEIGHT = 1920
 internal const val REPLAY_EXPORT_FPS = 30
 internal const val REPLAY_EXPORT_RENDER_PROGRESS_MAX = 70
 private const val VIDEO_MIME = "video/avc"
-private const val TRANSITION_MS = 650L
+private const val TRANSITION_MS = 300L
+
+/**
+ * Deterministic audio-energy envelope used during offline video export so audio-reactive
+ * chapter elements (rings, micro-bars, vinyl pulse) stay alive in sync with the chapter BPM.
+ */
+internal fun syntheticExportAudioFrame(
+    elapsedMs: Long,
+    bpm: Double,
+    playing: Boolean,
+): ReplayAudioFrame {
+    if (!playing) return ReplayAudioFrame.NEUTRAL
+    val safeBpm = bpm.coerceIn(60.0, 200.0)
+    val beatPeriodMs = 60_000.0 / safeBpm
+    val safeMs = elapsedMs.coerceAtLeast(0L).toDouble()
+    val phase = ((safeMs % beatPeriodMs) / beatPeriodMs).toFloat().coerceIn(0f, 1f)
+    val pulse = ReplayMotionMath.beatPulse(elapsedMs, safeBpm, playing = true, motion = true, gain = 1f)
+    val rms = (0.28f + 0.56f * pulse).coerceIn(0f, 1f)
+    val bass = if (phase < 0.22f) (1f - phase / 0.22f).coerceIn(0f, 1f) else 0f
+    return ReplayAudioFrame(
+        rmsEnv = rms,
+        bassHit = bass,
+        beatPhase = phase,
+        playing = true,
+    )
+}
 
 internal enum class ReplayExportQuality(
     val width: Int,
@@ -363,11 +388,17 @@ private fun encodeReplayFrames(
                 val auraTransition = if (inTransition) {
                     ReplayAuraTransition(
                         targetPage = exportPages[index - 1],
-                        progress = 1f - ReplayMotionMath.easeInOutCubic(transProgress),
+                        // Cap below 0.85 so frame 0 never triggers blank early-return and entrance springs stay visible.
+                        progress = (1f - ReplayMotionMath.easeInOutCubic(transProgress)) * 0.82f,
                     )
                 } else {
                     null
                 }
+                val exportAudioFrame = syntheticExportAudioFrame(
+                    elapsedMs = globalMs,
+                    bpm = scene.bpmFor(pageTrack),
+                    playing = pageTrack != null,
+                )
                 scene.draw(
                     canvas = frameCanvas,
                     width = width.toFloat(),
@@ -383,6 +414,7 @@ private fun encodeReplayFrames(
                     summaryTheme = summaryTheme,
                     transition = auraTransition,
                     visible = true,
+                    audioFrame = exportAudioFrame,
                 )
                 if (inTransition) {
                     scene.drawMatchCutOverlay(

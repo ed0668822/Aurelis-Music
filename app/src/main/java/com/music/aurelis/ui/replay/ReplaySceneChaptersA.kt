@@ -180,7 +180,8 @@ internal fun ReplayScene.drawChapterMinutes(
 
     val heroP = ReplaySpringMath.evalSpring(time, delayMs = 110, preset = ReplaySpringMath.ChapterHero, reducedMotion = reducedMotion)
     val saved = c.save()
-    val scale = if (reducedMotion) 1f else 1.18f - 0.18f * heroP.coerceIn(0f, 1.06f)
+    val ambientScale = ReplaySpringMath.ambientWave(time, 3_200.0, reducedMotion = reducedMotion) * 0.015f
+    val scale = if (reducedMotion) 1f else (1.18f - 0.18f * heroP.coerceIn(0f, 1.06f)) + ambientScale
     c.scale(scale, scale, 22f, 260f)
     if (heroP > 0.001f) {
         withLayerAlpha(heroP.coerceIn(0f, 1f)) {
@@ -261,7 +262,10 @@ internal fun ReplayScene.drawChapterArtists(
     val heroP = ReplaySpringMath.evalSpring(time, delayMs = 90, preset = ReplaySpringMath.ChapterHero, reducedMotion = reducedMotion)
     if (heroP > 0.001f) {
         val saved = c.save()
-        val scale = if (reducedMotion) 1f else 0.86f + 0.14f * heroP
+        val floatY = ReplaySpringMath.ambientWave(time, 3_400.0, reducedMotion = reducedMotion) * 3.5f
+        val breatheScale = ReplaySpringMath.ambientWave(time, 2_800.0, phaseRad = 0.8, reducedMotion = reducedMotion) * 0.015f
+        val scale = if (reducedMotion) 1f else (0.86f + 0.14f * heroP) + breatheScale
+        if (floatY != 0f) c.translate(0f, floatY)
         c.scale(scale, scale, 180f, 196f)
         withLayerAlpha(heroP.coerceIn(0f, 1f)) {
             cover(c, lead.artworkUrl, lead.title, 86f, 94f, 188f)

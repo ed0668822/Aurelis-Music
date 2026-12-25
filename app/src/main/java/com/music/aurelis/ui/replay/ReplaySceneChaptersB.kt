@@ -74,8 +74,9 @@ internal fun ReplayScene.drawChapterGenres(
             val isActive = i == activeCapsuleIndex
             val ratio = (pct.toFloat() / maxPct.toFloat()).coerceIn(0.32f, 1f)
             val maxW = 316f
+            val ambientBreath = ReplaySpringMath.ambientWave(time, 2_600.0, phaseRad = i * 0.7, reducedMotion = reducedMotion) * 4f
             val targetW = (maxW * (0.48f + 0.52f * ratio) + if (isActive) energyBoost else 0f).coerceAtMost(maxW)
-            val currentW = (targetW * animP.coerceAtLeast(0.18f)).coerceAtMost(maxW)
+            val currentW = (targetW * animP.coerceAtLeast(0.18f) + ambientBreath).coerceIn(56f, maxW)
             val col = shapeColors[i % shapeColors.size]
 
             withLayerAlpha(springP.coerceIn(0f, 1f)) {
@@ -165,7 +166,8 @@ private fun ReplayScene.drawChapterHorariosFallback(
             val block = blocks[i]
             val angle = (-PI / 2.0) + (i.toDouble() / blocks.size.toDouble()) * 2.0 * PI
             val norm = (block.value / maxBlock).coerceIn(0.15f, 1f)
-            val spokeLen = (18f + norm * 38f + if (block.isPeak) pulse else 0f) * revealP
+            val spokeWave = ReplaySpringMath.ambientWave(time, 2_400.0, phaseRad = i * 0.55, reducedMotion = reducedMotion) * if (block.isPeak) 4.5f else 2.2f
+            val spokeLen = (18f + norm * 38f + (if (block.isPeak) pulse else 0f) + spokeWave).coerceAtLeast(10f) * revealP
             val x0 = cx + (cos(angle) * (baseR - 4f)).toFloat()
             val y0 = cy + (sin(angle) * (baseR - 4f)).toFloat()
             val x1 = cx + (cos(angle) * (baseR - 4f + spokeLen)).toFloat()
@@ -355,7 +357,8 @@ private fun ReplayScene.drawReceiptBarcode(
         val grow = if (reducedMotion) 1f else easeOutCubic(time, 360 + idx * 35, 520)
         val isSelected = idx == selectedBarIndex
         val isPeak = idx == peakIdx
-        val h = (maxH * norm * grow + if (isPeak || isSelected) 3f * beatWave else 0f).coerceAtMost(maxH + 3f)
+        val barBreath = ReplaySpringMath.ambientWave(time, 2_600.0, phaseRad = idx * 0.45, reducedMotion = reducedMotion) * 2.5f * grow
+        val h = (maxH * norm * grow + (if (isPeak || isSelected) 3f * beatWave else 0f) + barBreath).coerceIn(4f, maxH + 3f)
         val barColor = when {
             isSelected -> pureWhite
             isPeak -> accent
@@ -647,7 +650,8 @@ internal fun ReplayScene.drawChapterSummary(
     }
 
     withLayerAlpha(entranceP) {
-        val yShift = if (reducedMotion) 0f else (1f - entranceP) * 18f
+        val floatY = ReplaySpringMath.ambientWave(time, 3_800.0, reducedMotion = reducedMotion) * 3f
+        val yShift = if (reducedMotion) 0f else (1f - entranceP) * 18f + floatY
         val saved = c.save()
         c.translate(0f, yShift)
 
