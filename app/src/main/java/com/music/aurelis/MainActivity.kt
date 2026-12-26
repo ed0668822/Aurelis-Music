@@ -3512,6 +3512,9 @@ private fun AurelisApp(
                             ReplayRoute(
                                 isMainPlaybackActive = player.isPlaying,
                                 reduceMotion = reducePlayerMotion,
+                                onPauseMainPlayback = {
+                                    controller?.takeIf { it.isPlaying }?.pause()
+                                },
                                 onPlayTracks = { songs ->
                                     if (songs.isNotEmpty()) {
                                         playFrom(songs, 0, QueueSource(replayLabel, PlaybackSourceType.REPLAY))

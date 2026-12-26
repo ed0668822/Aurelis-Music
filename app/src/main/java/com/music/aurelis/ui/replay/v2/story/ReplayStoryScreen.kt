@@ -1,7 +1,22 @@
 // SPDX-FileCopyrightText: © 2026 Aurelis
+// SPDX-FileCopyrightText: TeamBitChord (BitChord commit 7709344e, v1.12)
+// SPDX-License-Identifier: GPL-3.0-only
+// Adapted from TeamBitChord/BitChord (commit 7709344e, v1.12), licensed under GPL-3.0-only.
 
 package com.music.aurelis.ui.replay.v2.story
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -45,13 +60,21 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -78,10 +101,14 @@ import com.music.aurelis.ui.replay.v2.design.ReplayLayoutTokens
 import com.music.aurelis.ui.replay.v2.design.ReplayPalette
 import com.music.aurelis.ui.replay.v2.design.ReplayTypographyTokens
 import com.music.aurelis.ui.replay.v2.intelligence.ReplayEditorialInsight
+import com.music.aurelis.ui.replay.v2.motion.HapticBeats
+import com.music.aurelis.ui.replay.v2.motion.LocalSlideClock
 import com.music.aurelis.ui.replay.v2.motion.ReplayHapticPriority
 import com.music.aurelis.ui.replay.v2.motion.ReplayHapticsCoalescer
 import com.music.aurelis.ui.replay.v2.motion.ReplayPerformanceState
 import com.music.aurelis.ui.replay.v2.motion.ReplaySceneClock
+import com.music.aurelis.ui.replay.v2.motion.SlideClock
+import com.music.aurelis.ui.replay.v2.motion.toReplayHapticPriority
 import com.music.aurelis.ui.replay.v2.navigation.ReplayError
 import com.music.aurelis.ui.replay.v2.navigation.ReplayIntent
 import com.music.aurelis.ui.replay.v2.navigation.ReplayUiState
@@ -92,8 +119,8 @@ import com.music.aurelis.ui.replay.v2.story.scenes.ReplaySceneContent
 /**
  * Fullscreen Experimental Aurelis Stories shell driven by a single monotonic [ReplaySceneClock].
  *
- * Frame ticks stay inside [elapsedUsState] read exclusively by Canvas / graphicsLayer lambdas so
- * semantic [ReplayUiState] never recomposes on every frame.
+ * The clock drives progress bars, scene motion layers, haptic beats, hold-to-pause, and audio sync
+ * together while keeping per-frame ticks inside [elapsedUsState] (never semantic StateFlow).
  */
 @Composable
 fun ReplayStoryScreen(
@@ -105,6 +132,7 @@ fun ReplayStoryScreen(
     sceneClock: ReplaySceneClock,
     onIntent: (ReplayIntent) -> Unit,
     onToggleMute: () -> Unit,
+    onHoldingChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -114,14 +142,38 @@ fun ReplayStoryScreen(
     val coalescer = remember { ReplayHapticsCoalescer() }
     val elapsedUsState = remember { mutableLongStateOf(0L) }
 
+    var isHolding by remember { mutableStateOf(false) }
+    val latestPaused by rememberUpdatedState(state.paused)
+    val latestOnHoldingChange by rememberUpdatedState(onHoldingChange)
+
     val activeScene = state.activeScene
     val activeDurationUs = (activeScene?.durationMs ?: 0L) * 1_000L
+    val beats = remember(activeScene?.id, state.sceneTransitionNonce) { HapticBeats() }
 
-    LaunchedEffect(activeScene?.id, state.sceneTransitionNonce, state.paused, state.loading, state.empty) {
+    var lastSceneIndex by remember { mutableIntStateOf(state.activeSceneIndex.coerceAtLeast(0)) }
+    val forward = state.activeSceneIndex >= lastSceneIndex
+    SideEffect {
+        if (state.activeSceneIndex >= 0) {
+            lastSceneIndex = state.activeSceneIndex
+        }
+    }
+
+    // Hold-to-pause keeps the single clock, animations, haptics, and audio paused together.
+    LaunchedEffect(isHolding, state.paused) {
+        latestOnHoldingChange(isHolding)
+        if (isHolding) {
+            sceneClock.pause()
+        } else if (!state.paused) {
+            sceneClock.resume()
+        }
+    }
+
+    LaunchedEffect(activeScene?.id, state.sceneTransitionNonce, state.paused, isHolding, state.loading, state.empty) {
         elapsedUsState.longValue = sceneClock.elapsedUs
-        if (activeScene == null || state.loading || state.empty || state.paused) return@LaunchedEffect
+        if (activeScene == null || state.loading || state.empty || state.paused || isHolding) return@LaunchedEffect
         val minFrameStepNs = if (perf.targetFps <= 30) 32_000_000L else 0L
         var lastDispatchNs = 0L
+        var lastBeatMs = if (sceneClock.elapsedUs <= 0L) -1f else sceneClock.elapsedUs / 1_000f
         while (true) {
             val frameNs = withFrameNanos { it }
             if (minFrameStepNs > 0L && lastDispatchNs != 0L && frameNs - lastDispatchNs < minFrameStepNs) {
@@ -130,6 +182,17 @@ fun ReplayStoryScreen(
             lastDispatchNs = frameNs
             val updated = sceneClock.onFrame(frameNs)
             elapsedUsState.longValue = updated
+            val nowMs = updated / 1_000f
+            val hit = beats.strongestBetween(lastBeatMs, nowMs)
+            lastBeatMs = nowMs
+            if (hit != null) {
+                coalescer.enqueue(
+                    priority = hit.toReplayHapticPriority(),
+                    haptic = hit,
+                    reducedMotion = perf.reducedMotion,
+                )
+                coalescer.flushFrame(System.currentTimeMillis(), haptics)
+            }
             if (activeScene.autoAdvance && sceneClock.isCompleted) {
                 onIntent(ReplayIntent.Next)
                 break
@@ -169,17 +232,28 @@ fun ReplayStoryScreen(
                 )
             }
             else -> {
-                // Gesture layer behind explicit 48dp accessible controls.
                 val touchSlopPx = viewConfig.touchSlop
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .pointerInput(layoutDirection, state.paused, activeScene.id) {
+                        .pointerInput(layoutDirection, activeScene.id) {
                             detectTapGestures(
+                                onPress = {
+                                    isHolding = true
+                                    sceneClock.pause()
+                                    latestOnHoldingChange(true)
+                                    try {
+                                        tryAwaitRelease()
+                                    } finally {
+                                        isHolding = false
+                                        latestOnHoldingChange(false)
+                                        if (!latestPaused) sceneClock.resume()
+                                    }
+                                },
                                 onLongPress = {
+                                    // Haptic cue only: releasing automatically resumes playback.
                                     coalescer.enqueue(ReplayHapticPriority.TAP, Haptic.HoldPause, perf.reducedMotion)
                                     coalescer.flushFrame(System.currentTimeMillis(), haptics)
-                                    onIntent(if (state.paused) ReplayIntent.Resume else ReplayIntent.Pause)
                                 },
                                 onTap = { offset ->
                                     val isLeft = offset.x < size.width * 0.36f
@@ -205,8 +279,8 @@ fun ReplayStoryScreen(
                                 onHorizontalDrag = { _, dragAmount -> totalX += dragAmount },
                                 onDragEnd = {
                                     if (kotlin.math.abs(totalX) > touchSlopPx * 4f) {
-                                        val forward = if (layoutDirection == LayoutDirection.Rtl) totalX > 0f else totalX < 0f
-                                        onIntent(if (forward) ReplayIntent.Next else ReplayIntent.Previous)
+                                        val forwardSwipe = if (layoutDirection == LayoutDirection.Rtl) totalX > 0f else totalX < 0f
+                                        onIntent(if (forwardSwipe) ReplayIntent.Next else ReplayIntent.Previous)
                                     }
                                 },
                             )
@@ -231,7 +305,7 @@ fun ReplayStoryScreen(
                             .navigationBarsPadding(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        // Top progress bars (drawn via Canvas reading elapsedUsState directly).
+                        // Top progress segments reading elapsedUsState strictly inside Canvas draw.
                         val progressDesc = stringResource(
                             R.string.replay_v2_progress_desc,
                             state.activeSceneIndex + 1,
@@ -278,17 +352,18 @@ fun ReplayStoryScreen(
                             }
                         }
 
-                        // Compact glass chrome header (Liquid Glass strictly on control pills).
+                        // Period pills clipped with a generous gap before the 48dp Close button.
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(horizontal = 16.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Row(
                                 modifier = Modifier
                                     .weight(1f)
+                                    .clipToBounds()
                                     .horizontalScroll(rememberScrollState()),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
@@ -317,29 +392,49 @@ fun ReplayStoryScreen(
                             }
                         }
 
-                        // Main editorial scene viewport.
+                        // Alternating transitions: zoom, rise, and sweep (crossfade under reduced motion).
                         Box(
                             modifier = Modifier
                                 .weight(1f)
                                 .fillMaxWidth(),
                             contentAlignment = Alignment.Center,
                         ) {
-                            ReplaySceneContent(
-                                scene = activeScene,
-                                snapshot = state.snapshot,
-                                palette = palette,
-                                insight = insight,
-                                profile = perf.profile,
-                                reducedMotion = perf.reducedMotion,
-                                elapsedUsProvider = { elapsedUsState.longValue },
-                                onPlayTop = { onIntent(ReplayIntent.PlayTop) },
-                                onSavePlaylist = { onIntent(ReplayIntent.SavePlaylist) },
-                                onOpenDashboard = { onIntent(ReplayIntent.OpenDashboard) },
-                                onExport = { onIntent(ReplayIntent.Export) },
-                            )
+                            AnimatedContent(
+                                targetState = activeScene,
+                                contentKey = { it.id to state.sceneTransitionNonce },
+                                transitionSpec = {
+                                    replaySceneTransition(targetState.kind, forward, perf.reducedMotion)
+                                },
+                                label = "replay-scene",
+                            ) { shownScene ->
+                                val isLive = shownScene.id == activeScene.id
+                                val slideClock = remember(isLive, perf.reducedMotion, beats, shownScene.durationMs) {
+                                    if (isLive) {
+                                        SlideClock({ elapsedUsState.longValue / 1_000f }, perf.reducedMotion, beats)
+                                    } else {
+                                        // Leaving scene stays landed without replaying entrances or haptics.
+                                        SlideClock({ shownScene.durationMs.toFloat() }, perf.reducedMotion, null)
+                                    }
+                                }
+                                CompositionLocalProvider(LocalSlideClock provides slideClock) {
+                                    ReplaySceneContent(
+                                        scene = shownScene,
+                                        snapshot = state.snapshot,
+                                        palette = palette,
+                                        insight = insight,
+                                        profile = perf.profile,
+                                        reducedMotion = perf.reducedMotion,
+                                        elapsedUsProvider = { elapsedUsState.longValue },
+                                        onPlayTop = { onIntent(ReplayIntent.PlayTop) },
+                                        onSavePlaylist = { onIntent(ReplayIntent.SavePlaylist) },
+                                        onOpenDashboard = { onIntent(ReplayIntent.OpenDashboard) },
+                                        onExport = { onIntent(ReplayIntent.Export) },
+                                    )
+                                }
+                            }
                         }
 
-                        // Bottom accessible control bar (>= 48dp targets).
+                        // Bottom accessible control bar (>= 48dp targets). Avoid duplicate CTAs on FINAL.
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -403,7 +498,7 @@ fun ReplayStoryScreen(
                                         .background(palette.surface.copy(alpha = 0.80f)),
                                 ) {
                                     Icon(
-                                        imageVector = if (audioState.muted || !audioState.ambientAssetAvailable && audioState.activePreviewTrackId == null) {
+                                        imageVector = if (audioState.muted) {
                                             Icons.AutoMirrored.Rounded.VolumeOff
                                         } else {
                                             Icons.AutoMirrored.Rounded.VolumeUp
@@ -414,31 +509,33 @@ fun ReplayStoryScreen(
                                         tint = palette.primaryInk,
                                     )
                                 }
-                                IconButton(
-                                    onClick = { onIntent(ReplayIntent.OpenDashboard) },
-                                    modifier = Modifier
-                                        .size(ReplayLayoutTokens.MinTouchTarget)
-                                        .clip(CircleShape)
-                                        .background(palette.surface.copy(alpha = 0.80f)),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Explore,
-                                        contentDescription = stringResource(R.string.replay_v2_action_explore),
-                                        tint = palette.primaryInk,
-                                    )
-                                }
-                                IconButton(
-                                    onClick = { onIntent(ReplayIntent.Export) },
-                                    modifier = Modifier
-                                        .size(ReplayLayoutTokens.MinTouchTarget)
-                                        .clip(CircleShape)
-                                        .background(palette.surface.copy(alpha = 0.80f)),
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.IosShare,
-                                        contentDescription = stringResource(R.string.replay_v2_action_export),
-                                        tint = palette.primaryInk,
-                                    )
+                                if (activeScene.kind != ReplaySceneKind.FINAL) {
+                                    IconButton(
+                                        onClick = { onIntent(ReplayIntent.OpenDashboard) },
+                                        modifier = Modifier
+                                            .size(ReplayLayoutTokens.MinTouchTarget)
+                                            .clip(CircleShape)
+                                            .background(palette.surface.copy(alpha = 0.80f)),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Explore,
+                                            contentDescription = stringResource(R.string.replay_v2_action_explore),
+                                            tint = palette.primaryInk,
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = { onIntent(ReplayIntent.Export) },
+                                        modifier = Modifier
+                                            .size(ReplayLayoutTokens.MinTouchTarget)
+                                            .clip(CircleShape)
+                                            .background(palette.surface.copy(alpha = 0.80f)),
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.IosShare,
+                                            contentDescription = stringResource(R.string.replay_v2_action_export),
+                                            tint = palette.primaryInk,
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -446,6 +543,25 @@ fun ReplayStoryScreen(
                 }
             }
         }
+    }
+}
+
+/** Alternates between zoom, rise, and sweep cuts; falls back to crossfade under reduced motion. */
+internal fun replaySceneTransition(
+    kind: ReplaySceneKind,
+    forward: Boolean,
+    reducedMotion: Boolean,
+): ContentTransform {
+    if (reducedMotion) return fadeIn(tween(200)) togetherWith fadeOut(tween(160))
+    val enterMs = 420
+    val exitMs = 300
+    return when (kind.ordinal % 3) {
+        0 -> (scaleIn(tween(enterMs), initialScale = if (forward) 0.84f else 1.16f) + fadeIn(tween(enterMs))) togetherWith
+            (scaleOut(tween(exitMs), targetScale = if (forward) 1.16f else 0.86f) + fadeOut(tween(exitMs)))
+        1 -> (slideInVertically(tween(enterMs)) { if (forward) it / 2 else -it / 2 } + fadeIn(tween(enterMs))) togetherWith
+            (slideOutVertically(tween(exitMs)) { if (forward) -it / 4 else it / 4 } + fadeOut(tween(exitMs)))
+        else -> (slideInHorizontally(tween(enterMs)) { if (forward) it else -it } + fadeIn(tween(220))) togetherWith
+            (slideOutHorizontally(tween(exitMs)) { if (forward) -it / 3 else it / 3 } + fadeOut(tween(exitMs)))
     }
 }
 

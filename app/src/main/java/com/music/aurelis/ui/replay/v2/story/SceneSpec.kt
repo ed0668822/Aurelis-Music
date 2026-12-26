@@ -27,6 +27,26 @@ enum class ReplaySceneKind(
     FINAL("FINAL", 8_000L),
     ;
 
+    /** Offset in ms into the scene when its primary reveal (and audio hook) lands. */
+    val revealAtMs: Long
+        get() = when (this) {
+            INTRO -> 650L
+            TIME -> 550L
+            ACTIVITY -> 850L
+            ARTIST -> 1_450L
+            TRACK -> 1_250L
+            ALBUM -> 800L
+            GENRES -> 650L
+            HOURS -> 850L
+            EVOLUTION -> 700L
+            DISCOVERY -> 700L
+            COMEBACK -> 700L
+            STREAK -> 700L
+            SOURCE -> 600L
+            PERSONALITY -> 650L
+            FINAL -> 450L
+        }
+
     companion object {
         private val byId = entries.associateBy { it.stableId }
 

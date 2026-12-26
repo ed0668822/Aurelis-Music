@@ -20,9 +20,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -36,8 +39,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.music.aurelis.R
 import com.music.aurelis.data.model.Song
+import com.music.aurelis.data.model.durationMillis
 import com.music.aurelis.ui.replay.v2.audio.ReplayAudioController
+import com.music.aurelis.ui.replay.v2.audio.ReplayBestPart
+import com.music.aurelis.ui.replay.v2.audio.ReplayBestPartStart
+import com.music.aurelis.ui.replay.v2.audio.ReplayBestParts
 import com.music.aurelis.ui.replay.v2.audio.SilentAmbientAssetProvider
+import com.music.aurelis.ui.replay.v2.audio.planSceneClips
 import com.music.aurelis.ui.replay.v2.dashboard.ReplayDashboard
 import com.music.aurelis.ui.replay.v2.data.ReplayPlaylistPartition
 import com.music.aurelis.ui.replay.v2.data.ReplayPlaylistSaveChoice
@@ -58,14 +66,17 @@ import com.music.aurelis.ui.replay.v2.navigation.ReplayModal
 import com.music.aurelis.ui.replay.v2.navigation.ReplaySurface
 import com.music.aurelis.ui.replay.v2.navigation.ReplayViewModel
 import com.music.aurelis.ui.replay.v2.story.ReplayStoryScreen
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 
 /**
  * Single unified entrypoint for `AppRoute.Replay`.
  *
  * Owns the [ReplayViewModel], Experimental Aurelis palette, adaptive performance policy,
- * strictly read-only [ReplayAIIntegration], isolated [ReplayAudioController], unified
- * [ReplayExportEngine] preview/worker UI, and provenance-preserving mixed-playlist saving.
+ * strictly read-only [ReplayAIIntegration], isolated dual-deck [ReplayAudioController],
+ * unified [ReplayExportEngine] preview/worker UI, and provenance-preserving mixed-playlist saving.
  */
 @Composable
 fun ReplayRoute(
@@ -77,6 +88,7 @@ fun ReplayRoute(
     onOpenAlbum: (id: String?, title: String, artist: String?, art: String?) -> Unit,
     onSearchGenre: (String) -> Unit,
     onExit: () -> Unit,
+    onPauseMainPlayback: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -101,8 +113,13 @@ fun ReplayRoute(
     val exportEngine = remember(context) { ReplayExportEngine(context) }
 
     var isExporting by remember { mutableStateOf(false) }
+    var isHoldingToPause by remember { mutableStateOf(false) }
+    var resumeNonce by remember { mutableIntStateOf(0) }
     var pendingPartition by remember { mutableStateOf<ReplayPlaylistPartition?>(null) }
     var pendingPlaylistTitle by remember { mutableStateOf("") }
+    val latestMainPlaybackActive by rememberUpdatedState(isMainPlaybackActive)
+    val latestExporting by rememberUpdatedState(isExporting)
+    val latestOnPauseMainPlayback by rememberUpdatedState(onPauseMainPlayback)
 
     val snapshot = state.snapshot
     val insight = remember(snapshot) {
@@ -116,6 +133,13 @@ fun ReplayRoute(
         userReducedMotion = reduceMotion,
         exporting = isExporting,
     )
+
+    val plannedClips = remember(snapshot?.signature, state.scenes) {
+        if (snapshot != null) planSceneClips(snapshot, state.scenes) else emptyMap()
+    }
+    val bestPartStarts = remember(snapshot?.signature) {
+        mutableStateMapOf<String, ReplayBestPartStart>()
+    }
 
     val resources = LocalResources.current
     val noPlayableLabel = stringResource(R.string.replay_v2_local_unavailable)
@@ -175,7 +199,9 @@ fun ReplayRoute(
         }
     }
 
+    // Pause main music cleanly upon entering Replay so two audios never play simultaneously.
     LaunchedEffect(Unit) {
+        latestOnPauseMainPlayback()
         viewModel.dispatch(ReplayIntent.Enter)
     }
 
@@ -185,6 +211,79 @@ fun ReplayRoute(
             screenVisible = true,
             exporting = isExporting,
         )
+    }
+
+    // Resolve best-part offsets (heatmap -> synced lyrics -> fallback) in bounded concurrency.
+    LaunchedEffect(plannedClips) {
+        if (plannedClips.isEmpty()) return@LaunchedEffect
+        val orderedSongs = plannedClips.values.filterNotNull().distinctBy { it.videoId }
+        val gate = Semaphore(3)
+        orderedSongs.forEach { song ->
+            ReplayBestParts.known(song.videoId)?.let { bestPartStarts[song.videoId] = it }
+            launch {
+                if (song.videoId in bestPartStarts) return@launch
+                gate.withPermit {
+                    bestPartStarts[song.videoId] = ReplayBestParts.startFor(context.applicationContext, song)
+                }
+            }
+        }
+    }
+
+    // Drive dual-deck crossfading and next-scene preloading off active scene transitions.
+    LaunchedEffect(
+        state.activeScene?.id,
+        state.sceneTransitionNonce,
+        state.surface,
+        state.modal,
+        isMainPlaybackActive,
+        plannedClips,
+        resumeNonce,
+    ) {
+        val activeScene = state.activeScene
+        if (state.surface != ReplaySurface.STORIES ||
+            state.modal != ReplayModal.NONE ||
+            activeScene == null ||
+            isMainPlaybackActive
+        ) {
+            audioController.playSceneClip(null, 0L)
+            return@LaunchedEffect
+        }
+        val song = plannedClips[activeScene.kind]
+        if (song != null) {
+            val best = bestPartStarts[song.videoId]
+                ?: ReplayBestParts.known(song.videoId)
+                ?: ReplayBestPartStart(
+                    ReplayBestPart.fallbackMs(song.durationText.durationMillis()),
+                    ReplayBestPartStart.Source.FALLBACK,
+                )
+            val seekMs = ReplayBestPart.clipSeekMs(best, activeScene.kind.revealAtMs)
+            audioController.playSceneClip(song, seekMs)
+        } else {
+            audioController.playSceneClip(null, 0L)
+        }
+
+        val nextScene = state.scenes.getOrNull(state.activeSceneIndex + 1)
+        val nextSong = nextScene?.let { plannedClips[it.kind] }
+        if (nextScene != null && nextSong != null) {
+            delay(PRIME_AFTER_MS)
+            val nextBest = bestPartStarts[nextSong.videoId]
+                ?: ReplayBestParts.known(nextSong.videoId)
+                ?: ReplayBestPartStart(
+                    ReplayBestPart.fallbackMs(nextSong.durationText.durationMillis()),
+                    ReplayBestPartStart.Source.FALLBACK,
+                )
+            val nextSeekMs = ReplayBestPart.clipSeekMs(nextBest, nextScene.kind.revealAtMs)
+            audioController.primeSceneClip(nextSong, nextSeekMs)
+        }
+    }
+
+    LaunchedEffect(state.paused, isHoldingToPause, state.surface, state.modal, isExporting) {
+        val shouldHold = state.paused ||
+            isHoldingToPause ||
+            state.surface != ReplaySurface.STORIES ||
+            state.modal != ReplayModal.NONE ||
+            isExporting
+        audioController.setHeldOrPaused(shouldHold)
     }
 
     LaunchedEffect(viewModel) {
@@ -229,10 +328,11 @@ fun ReplayRoute(
                 }
                 Lifecycle.Event.ON_START -> {
                     audioController.updateEnvironment(
-                        mainPlaybackActive = isMainPlaybackActive,
+                        mainPlaybackActive = latestMainPlaybackActive,
                         screenVisible = true,
-                        exporting = isExporting,
+                        exporting = latestExporting,
                     )
+                    resumeNonce += 1
                 }
                 else -> Unit
             }
@@ -292,6 +392,7 @@ fun ReplayRoute(
                 sceneClock = viewModel.sceneClock,
                 onIntent = { viewModel.dispatch(it) },
                 onToggleMute = { audioController.toggleMute() },
+                onHoldingChange = { isHoldingToPause = it },
                 modifier = modifier.fillMaxSize(),
             )
         }
@@ -386,3 +487,5 @@ private fun ReplayMixedPlaylistDialog(
         },
     )
 }
+
+private const val PRIME_AFTER_MS = 1_200L
