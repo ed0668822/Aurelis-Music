@@ -38,6 +38,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -389,6 +391,9 @@ fun MiniPlayer(
     autoMixArtwork: (@Composable (String?, Modifier) -> Unit)? = null,
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
+    val pressure = remember { MutableInteractionSource() }
+    val pressed by pressure.collectIsPressedAsState()
+    val economy by AppSettings.glassPerformance.collectAsStateWithLifecycle()
     val visualArt = rememberMiniAutoMixArtwork(song, queue, queueIndex)
     PrepareAutoMixArtwork(mini = true)
     val haptics = rememberHaptics()
@@ -426,6 +431,7 @@ fun MiniPlayer(
                 locked = controlsLocked,
                 onBlocked = onBlockedControl,
             )
+            .liquidPress(pressed, reduceAnimation || economy || !animationsActive)
             .clip(shape)
             .then(
                 if (reduceDynamicBlur) {
@@ -437,11 +443,11 @@ fun MiniPlayer(
                     )
                 },
             )
-            .border(0.5.dp, highlight, shape)
+            .then(if (reduceDynamicBlur) Modifier.border(0.5.dp, highlight, shape) else Modifier.liquidEdge(shape))
             // Deliberately silent: the whole bar is the target, so it catches
             // stray taps meant for the page behind it, and the sheet rising is
             // its own confirmation. The glyphs on it still buzz.
-            .clickable(onClick = onExpand),
+            .clickable(interactionSource = pressure, indication = null, onClick = onExpand),
     ) {
         Row(
             modifier = Modifier

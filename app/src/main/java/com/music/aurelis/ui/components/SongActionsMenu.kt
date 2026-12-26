@@ -179,9 +179,22 @@ fun SongActionsMenu(
      * as before — present when the id is there, absent when it never was.
      */
     resolvingLinks: Boolean = false,
+    playerActions: Boolean = false,
+    menuLyrics: List<com.music.aurelis.data.lyrics.LyricLine>? = null,
+    onMenuCard: ((com.music.aurelis.ui.player.LyricsShareRequest) -> Unit)? = null,
 ) {
     var showingSongInfo by remember(song.videoId) { mutableStateOf(false) }
     var pickingSleepTimer by remember { mutableStateOf(false) }
+    var coverOpen by remember(song.videoId, song.thumbnailUrl) { mutableStateOf(false) }
+    var selectingLyrics by remember(song.videoId, menuLyrics) { mutableStateOf(false) }
+    val cover = remember(song.thumbnailUrl) { song.artworkAt(1200) }
+    if (coverOpen && cover != null) MenuCover(cover, song.title) { coverOpen = false }
+    if (selectingLyrics && menuLyrics != null && onMenuCard != null) {
+        MenuLyricSelection(song, menuLyrics, onDismiss = { selectingLyrics = false }) { request ->
+            selectingLyrics = false
+            onMenuCard(request)
+        }
+    }
     // A menu has no pages to swap, so Song Info opens as a dialog.
     if (showingSongInfo) SongInfoDialog(song) { showingSongInfo = false }
     // Neutral rather than the sleeve's colours: the panel floats over the page
@@ -218,7 +231,7 @@ fun SongActionsMenu(
                 }
                 // No dislike for a device file: there is no recommendation
                 // feed on the device for one to steer.
-                if (signedIn && !isOffline) {
+                if (!playerActions && signedIn && !isOffline) {
                     IosMenuQuickAction(
                         icon = if (disliked) BrokenHeart.Fill else BrokenHeart.Outline,
                         label = stringResource(R.string.dislike),
@@ -229,6 +242,80 @@ fun SongActionsMenu(
                 shareAction?.let {
                     IosMenuQuickAction(icon = SfIcons.Share, label = stringResource(R.string.share), onClick = it)
                 }
+            }
+        }
+
+        val playlistActions: @Composable () -> Unit = {
+            // The account's rows, or for a local file or download the offline
+            // player's own pair: a heart that files the track under this device's
+            // Liked playlist, and the device's playlists. [likeStatus] is that
+            // playlist's answer there, not YouTube's, and neither needs an account.
+            if (canRate) {
+                IosMenuSeparator()
+                ActionRow(
+                    icon = SfIcons.AddToPlaylist,
+                    label = stringResource(R.string.add_to_playlist),
+                    accent = palette.accent,
+                    onClick = onAddToPlaylist,
+                )
+                onRemoveFromPlaylist?.let {
+                    ActionRow(
+                        icon = SfIcons.RemoveFromPlaylist,
+                        label = stringResource(R.string.remove_from_playlist),
+                        accent = palette.accent,
+                        onClick = it,
+                    )
+                }
+            }
+        }
+        val destinations: @Composable () -> Unit = {
+            // Names where each one leads under it, as a menu's "Go to" does.
+            when (val id = song.albumId) {
+                null -> if (resolvingLinks) {
+                    LoadingActionRow(SfIcons.Album, stringResource(R.string.open_album), palette)
+                }
+                else -> ActionRow(
+                    SfIcons.Album,
+                    stringResource(R.string.open_album),
+                    accent = palette.accent,
+                    description = song.albumName,
+                ) { onOpenAlbum(id) }
+            }
+            val creditedArtists = song.openableArtists()
+            if (creditedArtists.isEmpty()) {
+                if (resolvingLinks) {
+                    LoadingActionRow(SfIcons.Artist, stringResource(R.string.open_artist), palette)
+                }
+            } else {
+                ActionRow(
+                    SfIcons.Artist,
+                    stringResource(R.string.open_artist),
+                    accent = palette.accent,
+                    description = song.artist.takeIf { it.isNotBlank() },
+                ) { onOpenArtist(creditedArtists) }
+            }
+            ActionRow(SfIcons.Info, stringResource(R.string.song_info), accent = palette.accent) {
+                showingSongInfo = true
+            }
+        }
+        if (playerActions) {
+            playlistActions()
+            if (startsGroup()) IosMenuSeparator()
+            destinations()
+            if (!cover.isNullOrBlank()) {
+                ActionRow(SfIcons.Fullscreen, stringResource(R.string.widget_artwork)) { coverOpen = true }
+            }
+            if (onMenuCard != null && menuLyrics?.any { it.text.isNotBlank() } == true) {
+                ActionRow(SfIcons.Notes, stringResource(R.string.lyrics_share_title)) { selectingLyrics = true }
+            }
+            if (signedIn && !isOffline) {
+                IosMenuSeparator()
+                ActionRow(
+                    icon = if (disliked) BrokenHeart.Fill else BrokenHeart.Outline,
+                    label = stringResource(R.string.dislike),
+                    tint = if (disliked) palette.accent else null,
+                    onClick = onToggleDislike,
+                )
             }
         }
 
@@ -265,28 +352,7 @@ fun SongActionsMenu(
                 )
             }
         }
-
-        // The account's rows, or for a local file or download the offline
-        // player's own pair: a heart that files the track under this device's
-        // Liked playlist, and the device's playlists. [likeStatus] is that
-        // playlist's answer there, not YouTube's, and neither needs an account.
-        if (canRate) {
-            if (startsGroup()) IosMenuSeparator()
-            ActionRow(
-                icon = SfIcons.AddToPlaylist,
-                label = stringResource(R.string.add_to_playlist),
-                accent = palette.accent,
-                onClick = onAddToPlaylist,
-            )
-            onRemoveFromPlaylist?.let {
-                ActionRow(
-                    icon = SfIcons.RemoveFromPlaylist,
-                    label = stringResource(R.string.remove_from_playlist),
-                    accent = palette.accent,
-                    onClick = it,
-                )
-            }
-        }
+        if (!playerActions) playlistActions()
 
         // Where the track goes next, and what is kept of it. The file rows
         // ride in this group rather than one of their own because for a
@@ -329,34 +395,9 @@ fun SongActionsMenu(
             )
         }
 
-        if (startsGroup()) IosMenuSeparator()
-        // Names where each one leads under it, as a menu's "Go to" does.
-        when (val id = song.albumId) {
-            null -> if (resolvingLinks) {
-                LoadingActionRow(SfIcons.Album, stringResource(R.string.open_album), palette)
-            }
-            else -> ActionRow(
-                SfIcons.Album,
-                stringResource(R.string.open_album),
-                accent = palette.accent,
-                description = song.albumName,
-            ) { onOpenAlbum(id) }
-        }
-        val creditedArtists = song.openableArtists()
-        if (creditedArtists.isEmpty()) {
-            if (resolvingLinks) {
-                LoadingActionRow(SfIcons.Artist, stringResource(R.string.open_artist), palette)
-            }
-        } else {
-            ActionRow(
-                SfIcons.Artist,
-                stringResource(R.string.open_artist),
-                accent = palette.accent,
-                description = song.artist.takeIf { it.isNotBlank() },
-            ) { onOpenArtist(creditedArtists) }
-        }
-        ActionRow(SfIcons.Info, stringResource(R.string.song_info), accent = palette.accent) {
-            showingSongInfo = true
+        if (!playerActions) {
+            if (startsGroup()) IosMenuSeparator()
+            destinations()
         }
 
         // The player's own: about the track playing right now rather than

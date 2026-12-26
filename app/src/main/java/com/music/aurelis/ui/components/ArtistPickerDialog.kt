@@ -79,6 +79,7 @@ fun ArtistPickerDialog(
         Column(
             Modifier
                 .width(ALERT_WIDTH)
+                .liquidDialog(RoundedCornerShape(ALERT_CORNER))
                 .clip(RoundedCornerShape(ALERT_CORNER))
                 .background(MaterialTheme.colorScheme.surface),
         ) {

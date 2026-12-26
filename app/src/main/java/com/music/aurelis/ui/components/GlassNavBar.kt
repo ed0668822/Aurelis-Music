@@ -12,9 +12,6 @@ package com.music.aurelis.ui.components
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -48,7 +45,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
@@ -302,11 +298,7 @@ private fun GlassNowPlaying(
     val playMotion = rememberPlayerPlayPauseMotion(isPlaying, active = !isLoading, reduceMotion = reduceEffects)
     val pressSource = remember { MutableInteractionSource() }
     val isPressed by pressSource.collectIsPressedAsState()
-    val pressScale by animateFloatAsState(
-        targetValue = if (isPressed && !reduceEffects) 1.04f else 1f,
-        animationSpec = if (reduceEffects) snap() else spring(stiffness = Spring.StiffnessMediumLow),
-        label = "accessoryPressScale",
-    )
+
 
     val titleStyle = MaterialTheme.typography.titleMedium.copy(
         fontSize = ACCESSORY_TITLE_SIZE,
@@ -348,10 +340,7 @@ private fun GlassNowPlaying(
                 locked = controlsLocked,
                 onBlocked = onBlockedControl,
             )
-            .graphicsLayer {
-                scaleX = pressScale
-                scaleY = pressScale
-            }
+            .liquidPress(isPressed, reduceEffects)
             .then(modifier)
             .clickable(
                 interactionSource = pressSource,

@@ -4961,6 +4961,9 @@ private fun AurelisApp(
         // One body for every frame the track menu comes in: the panel hung off
         // a ⋮ or the player's ⋯, and the one a held row lifts into. Every
         // callback below is the same in each; only the frame differs.
+        var menuCard by remember(player.song?.videoId, playerRaised) {
+            mutableStateOf<com.music.aurelis.ui.player.LyricsShareRequest?>(null)
+        }
         val songMenuBody: @Composable (Song) -> Unit = { heldSong ->
             // Set by whoever opened it — see [menuFromPlayer]. It cannot be
             // read off the player's own visibility any more, because on a
@@ -5259,6 +5262,12 @@ private fun AurelisApp(
                 // looked up as the menu opens — see `needsLinks` above.
                 resolvingLinks = if (fromPlayer) linksLoading else needsLinks && menuLinksLoading,
                 showSleepTimer = fromPlayer,
+                playerActions = fromPlayer,
+                menuLyrics = if (fromPlayer && player.song?.videoId == song.videoId) lyrics else null,
+                onMenuCard = { request ->
+                    songActions = null
+                    menuCard = request
+                },
                 // Offered for every playing track with a YouTube upload
                 // behind it, not only for one an upgrade visibly swapped:
                 // a source ranked above YouTube can be playing its own
@@ -5504,10 +5513,19 @@ private fun AurelisApp(
                     IosMenuPopover(
                         item = songActions?.takeIf { songMenuOrigin == null && menuFromPlayer },
                         anchor = songMenuAnchor,
+                        playerMenu = true,
                         onDismiss = { songActions = null },
                         backdrop = if (playerLiveCanvas) livePlayerBackdrop else playerBackdrop,
                     ) { song ->
                         songMenuBody(song)
+                    }
+                    menuCard?.let { request ->
+                        com.music.aurelis.ui.player.PlayerBackHandler(enabled = true) { menuCard = null }
+                        com.music.aurelis.ui.player.AndroidLyricsShareSheet(
+                            hazeState = hazeState,
+                            request = request,
+                            onDismiss = { menuCard = null },
+                        )
                     }
                 }
             }
