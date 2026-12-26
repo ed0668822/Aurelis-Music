@@ -2727,4 +2727,19 @@
     <string name="lock_screen_keep_awake_subtitle">Mencegah layar mati selama pemutar tampil. Menggunakan lebih banyak baterai</string>
     <string name="settings_fonts">Font</string>
     <string name="settings_font_size">Ukuran teks</string>
+    <string name="radio_live_unavailable">Stasiun gagal dimuat. Periksa koneksi lalu coba lagi.</string>
+    <string name="destination_hint_appearance">Tema, warna, dan antarmuka</string>
+    <string name="destination_hint_fonts">Gaya teks dan jenis huruf</string>
+    <string name="destination_hint_language">Bahasa aplikasi</string>
+    <string name="destination_hint_playback">Kontrol pemutar dan AutoMix</string>
+    <string name="destination_hint_audio_quality">Streaming lewat Wi-Fi dan data seluler</string>
+    <string name="destination_hint_lyrics">Tampilan dan sinkronisasi lirik</string>
+    <string name="destination_hint_local_music">Musik di perangkat ini</string>
+    <string name="destination_hint_downloads">Kualitas dan pemutaran offline</string>
+    <string name="destination_hint_storage">Penggunaan ruang dan cache</string>
+    <string name="destination_hint_intelligence">Mix dan rekomendasi pribadi</string>
+    <string name="destination_hint_content_preferences">Konten di beranda</string>
+    <string name="destination_hint_performance">Sumber daya dan animasi</string>
+    <string name="destination_hint_your_data">Riwayat, pencadangan, dan pemulihan</string>
+    <string name="destination_hint_miscellaneous">Opsi aplikasi lainnya</string>
 </resources>

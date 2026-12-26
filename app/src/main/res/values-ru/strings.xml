@@ -2803,4 +2803,19 @@
     <string name="lock_screen_keep_awake_subtitle">Экран не гаснет, пока показан плеер. Расходует больше заряда</string>
     <string name="settings_fonts">Шрифты</string>
     <string name="settings_font_size">Размер текста</string>
+    <string name="radio_live_unavailable">Не удалось загрузить станции. Проверьте подключение и повторите попытку.</string>
+    <string name="destination_hint_appearance">Темы, цвета и интерфейс</string>
+    <string name="destination_hint_fonts">Стиль текста и шрифты</string>
+    <string name="destination_hint_language">Язык приложения</string>
+    <string name="destination_hint_playback">Управление плеером и AutoMix</string>
+    <string name="destination_hint_audio_quality">Воспроизведение по Wi-Fi и мобильной сети</string>
+    <string name="destination_hint_lyrics">Отображение и синхронизация текстов песен</string>
+    <string name="destination_hint_local_music">Музыка на этом устройстве</string>
+    <string name="destination_hint_downloads">Прослушивание без сети и качество</string>
+    <string name="destination_hint_storage">Использование памяти и кеша</string>
+    <string name="destination_hint_intelligence">Персональные миксы и рекомендации</string>
+    <string name="destination_hint_content_preferences">Содержимое главной страницы</string>
+    <string name="destination_hint_performance">Ресурсы и анимация</string>
+    <string name="destination_hint_your_data">История, резервные копии и восстановление</string>
+    <string name="destination_hint_miscellaneous">Дополнительные параметры приложения</string>
 </resources>

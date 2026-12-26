@@ -2667,4 +2667,19 @@
     <string name="lock_screen_keep_awake_subtitle">Ngăn màn hình tắt khi trình phát đang hiển thị. Tốn pin hơn</string>
     <string name="settings_fonts">Phông chữ</string>
     <string name="settings_font_size">Cỡ chữ</string>
+    <string name="radio_live_unavailable">Không thể tải đài. Hãy kiểm tra kết nối rồi thử lại.</string>
+    <string name="destination_hint_appearance">Chủ đề, màu sắc và giao diện</string>
+    <string name="destination_hint_fonts">Kiểu văn bản và phông chữ</string>
+    <string name="destination_hint_language">Ngôn ngữ ứng dụng</string>
+    <string name="destination_hint_playback">Điều khiển trình phát và AutoMix</string>
+    <string name="destination_hint_audio_quality">Phát qua Wi-Fi và dữ liệu di động</string>
+    <string name="destination_hint_lyrics">Hiển thị và đồng bộ lời bài hát</string>
+    <string name="destination_hint_local_music">Nhạc trên thiết bị này</string>
+    <string name="destination_hint_downloads">Nghe ngoại tuyến và chất lượng</string>
+    <string name="destination_hint_storage">Dung lượng và bộ nhớ đệm</string>
+    <string name="destination_hint_intelligence">Bản phối và đề xuất dành cho bạn</string>
+    <string name="destination_hint_content_preferences">Nội dung trên trang chủ</string>
+    <string name="destination_hint_performance">Tài nguyên và hiệu ứng động</string>
+    <string name="destination_hint_your_data">Lịch sử, sao lưu và khôi phục</string>
+    <string name="destination_hint_miscellaneous">Tùy chọn khác của ứng dụng</string>
 </resources>

@@ -2728,4 +2728,19 @@
     <string name="lock_screen_keep_awake_subtitle">プレイヤーの表示中は画面がオフになりません。バッテリーの消費が増えます</string>
     <string name="settings_fonts">フォント</string>
     <string name="settings_font_size">文字サイズ</string>
+    <string name="radio_live_unavailable">放送局を読み込めませんでした。接続を確認して再試行してください。</string>
+    <string name="destination_hint_appearance">テーマ、色、画面のデザイン</string>
+    <string name="destination_hint_fonts">文字スタイルとフォント</string>
+    <string name="destination_hint_language">アプリの言語</string>
+    <string name="destination_hint_playback">再生操作と AutoMix</string>
+    <string name="destination_hint_audio_quality">Wi-Fi とモバイル回線での再生</string>
+    <string name="destination_hint_lyrics">歌詞の表示とタイミング</string>
+    <string name="destination_hint_local_music">この端末の音楽</string>
+    <string name="destination_hint_downloads">オフライン再生と音質</string>
+    <string name="destination_hint_storage">ストレージとキャッシュの使用量</string>
+    <string name="destination_hint_intelligence">好みに合わせたミックスとおすすめ</string>
+    <string name="destination_hint_content_preferences">ホームに表示する内容</string>
+    <string name="destination_hint_performance">リソースとアニメーション</string>
+    <string name="destination_hint_your_data">履歴、バックアップ、復元</string>
+    <string name="destination_hint_miscellaneous">その他のアプリ設定</string>
 </resources>

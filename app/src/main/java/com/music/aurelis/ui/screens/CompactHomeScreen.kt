@@ -398,6 +398,12 @@ fun CompactHomeScreen(
         )
     }
 
+    // Keep a bounded number of expanded rows while the vertical list recycles its children.
+    val windows = remember(signedIn, selectedChip, shelves.firstOrNull()) {
+        object : LinkedHashMap<String, DiscoveryPage<ShelfItem>>(16, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, DiscoveryPage<ShelfItem>>?): Boolean = size > 12
+        }
+    }
     val picksState = rememberLazyListState()
     val pickSource = if (!hasPersonalProfile && topMusicShelf != null) topMusicShelf else quickPicksShelf
     val quickPickSongs = discoveryWindow(
@@ -450,7 +456,7 @@ fun CompactHomeScreen(
                 val shelfByKey = candidates.associate { (shelfTitle, item) ->
                     (item.browseId ?: item.videoId ?: item.title) to shelfTitle
                 }
-                rankedItems.take(4).map { item ->
+                rankedItems.take(480).map { item ->
                     val sourceTitle = shelfByKey[item.browseId ?: item.videoId ?: item.title].orEmpty()
                     sourceTitle to item
                 }
@@ -580,7 +586,7 @@ fun CompactHomeScreen(
             }
 
             // 6. Learned genre mixes
-            dailyPicksTaste.genreMixes.entries.take(2).forEach { (genre, tracks) ->
+            dailyPicksTaste.genreMixes.entries.filter { it.value.isNotEmpty() }.take(12).forEach { (genre, tracks) ->
                 add(
                     HomeHeroMixCard(
                         id = "hero:genre:$genre",
@@ -878,7 +884,7 @@ fun CompactHomeScreen(
                                                 CompactSkeletonRow(cardWidth = 152.dp, cardAspectRatio = 1f)
                                             } else {
                                                 val recentRowState = rememberLazyListState()
-                                                val recentPage = shelfWindow(recentItems, recentShelf, recentRowState)
+                                                val recentPage = shelfWindow(recentItems, recentShelf, recentRowState, windows, "recent")
                                                 LazyRow(
                                                     state = recentRowState,
                                                     flingBehavior = rememberSnapFlingBehavior(lazyListState = recentRowState),
@@ -964,7 +970,7 @@ fun CompactHomeScreen(
                                                 },
                                             )
                                             val trendingRowState = rememberLazyListState()
-                                            val window = shelfWindow(trendingTopArtistItems, topMusicShelf, trendingRowState)
+                                            val window = shelfWindow(trendingTopArtistItems, topMusicShelf, trendingRowState, windows, "trending")
                                             if (isEditorialArtistShelf(trendingTopArtistItems)) {
                                                 EditorialArtistSpotlightRow(
                                                     items = window,
@@ -1013,7 +1019,7 @@ fun CompactHomeScreen(
                                                 onActionClick = { onShowAllShelf(shelf) },
                                             )
                                             val shelfRowState = rememberLazyListState()
-                                            val window = shelfWindow(shelf.items, shelf, shelfRowState)
+                                            val window = shelfWindow(shelf.items, shelf, shelfRowState, windows, "shelf:" + shelf.title)
                                             if (isEditorialArtistShelf(shelf.items)) {
                                                 EditorialArtistSpotlightRow(
                                                     items = window,
@@ -1471,9 +1477,24 @@ private val shelfRequests = kotlinx.coroutines.sync.Semaphore(2)
 private fun ShelfItem.discoveryKey() = videoId?.takeIf { it.isNotBlank() }
     ?: browseId?.takeIf { it.isNotBlank() } ?: "$title|$subtitle"
 
+private class DiscoveryPage<T>(val seed: List<T>, val source: String?, val params: String?) {
+    var rows by mutableStateOf(seed)
+    var token by mutableStateOf<String?>(null)
+    var exhausted = source.isNullOrBlank()
+    val visited = hashSetOf<String?>()
+    var limit by mutableStateOf(12)
+}
+
 @Composable
-private fun shelfWindow(seed: List<ShelfItem>, shelf: HomeShelf?, state: LazyListState): List<ShelfItem> =
-    discoveryWindow(seed, shelf, state, 1, ShelfItem::discoveryKey) { it }
+private fun shelfWindow(
+    seed: List<ShelfItem>,
+    shelf: HomeShelf?,
+    state: LazyListState,
+    cache: MutableMap<String, DiscoveryPage<ShelfItem>>,
+    key: String,
+): List<ShelfItem> = discoveryWindow(
+    seed, shelf, state, 1, ShelfItem::discoveryKey, { it }, cache, key,
+)
 
 @Composable
 private fun <T : Any> discoveryWindow(
@@ -1483,37 +1504,40 @@ private fun <T : Any> discoveryWindow(
     perColumn: Int,
     identity: (T) -> String,
     convert: (ShelfItem) -> T?,
+    cache: MutableMap<String, DiscoveryPage<T>>? = null,
+    key: String = "",
 ): List<T> {
     val source = shelf?.moreBrowseId
     val params = shelf?.moreParams
     val base = remember(seed) { seed.distinctBy(identity).take(500) }
-    var rows by remember(base, source, params) { mutableStateOf(base) }
-    var token by remember(base, source, params) { mutableStateOf<String?>(null) }
-    var exhausted by remember(base, source, params) { mutableStateOf(source.isNullOrBlank()) }
-    val visited = remember(base, source, params) { hashSetOf<String?>() }
-    var limit by androidx.compose.runtime.saveable.rememberSaveable(source, params) { mutableStateOf(12) }
+    val window = remember(base, source, params, cache, key) {
+        cache?.get(key)?.takeIf { it.seed == base && it.source == source && it.params == params }
+            ?: DiscoveryPage(base, source, params).also { cache?.put(key, it) }
+    }
     val nearEnd by remember(state) {
         derivedStateOf {
             val info = state.layoutInfo
             state.canScrollBackward && (info.visibleItemsInfo.lastOrNull()?.index ?: -1) >= info.totalItemsCount - (4 / perColumn)
         }
     }
-    LaunchedEffect(nearEnd, base, source, params, rows.size, token, limit) {
+    LaunchedEffect(nearEnd, window, window.rows.size, window.token, window.limit) {
         if (!nearEnd) return@LaunchedEffect
-        if (limit < rows.size) {
-            limit = minOf(500, limit + 16)
-        } else if (source != null && !exhausted && rows.size < 500 && token !in visited) {
-            val page = shelfRequests.withPermit {
-                com.music.aurelis.data.YtMusicRepository.homeShelfPage(source, params, token)
-            }.getOrNull() ?: return@LaunchedEffect
-            visited.add(token)
-            val combined = (rows + page.items.mapNotNull(convert)).distinctBy(identity).take(500)
-            exhausted = page.continuation.isNullOrBlank() || page.continuation in visited ||
-                (combined.size == rows.size && token != null) || visited.size >= 32
-            rows = combined
-            token = page.continuation
-            limit = minOf(500, limit + 16)
+        with(window) {
+            if (limit < rows.size) {
+                limit = minOf(500, limit + 16)
+            } else if (source != null && !exhausted && rows.size < 500 && token !in visited) {
+                val page = shelfRequests.withPermit {
+                    com.music.aurelis.data.YtMusicRepository.homeShelfPage(source, params, token)
+                }.getOrNull() ?: return@LaunchedEffect
+                visited.add(token)
+                val combined = (rows + page.items.mapNotNull(convert)).distinctBy(identity).take(500)
+                exhausted = page.continuation.isNullOrBlank() || page.continuation in visited ||
+                    (combined.size == rows.size && token != null) || visited.size >= 32
+                rows = combined
+                token = page.continuation
+                limit = minOf(500, limit + 16)
+            }
         }
     }
-    return rows.take(limit)
+    return window.rows.take(window.limit)
 }

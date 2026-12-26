@@ -2714,4 +2714,19 @@
     <string name="lock_screen_keep_awake_subtitle">Oynatıcı gösterilirken ekranın kapanmasını engeller. Daha fazla pil kullanır</string>
     <string name="settings_fonts">Yazı tipleri</string>
     <string name="settings_font_size">Metin boyutu</string>
+    <string name="radio_live_unavailable">İstasyonlar yüklenemedi. Bağlantını kontrol edip tekrar dene.</string>
+    <string name="destination_hint_appearance">Temalar, renkler ve arayüz</string>
+    <string name="destination_hint_fonts">Metin stili ve yazı tipleri</string>
+    <string name="destination_hint_language">Uygulama dili</string>
+    <string name="destination_hint_playback">Oynatıcı kontrolleri ve AutoMix</string>
+    <string name="destination_hint_audio_quality">Wi-Fi ve mobil veri ile dinleme</string>
+    <string name="destination_hint_lyrics">Şarkı sözü görünümü ve zamanlaması</string>
+    <string name="destination_hint_local_music">Bu cihazdaki müzikler</string>
+    <string name="destination_hint_downloads">Çevrimdışı dinleme ve kalite</string>
+    <string name="destination_hint_storage">Alan ve önbellek kullanımı</string>
+    <string name="destination_hint_intelligence">Kişisel miksler ve öneriler</string>
+    <string name="destination_hint_content_preferences">Ana sayfada gösterilenler</string>
+    <string name="destination_hint_performance">Kaynaklar ve animasyonlar</string>
+    <string name="destination_hint_your_data">Geçmiş, yedekleme ve geri yükleme</string>
+    <string name="destination_hint_miscellaneous">Diğer uygulama seçenekleri</string>
 </resources>

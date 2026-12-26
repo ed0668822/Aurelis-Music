@@ -2733,4 +2733,19 @@
     <string name="lock_screen_keep_awake_subtitle">ไม่ให้หน้าจอดับขณะที่แสดงเครื่องเล่น ใช้แบตเตอรี่มากขึ้น</string>
     <string name="settings_fonts">แบบอักษร</string>
     <string name="settings_font_size">ขนาดข้อความ</string>
+    <string name="radio_live_unavailable">โหลดสถานีไม่ได้ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง</string>
+    <string name="destination_hint_appearance">ธีม สี และอินเทอร์เฟซ</string>
+    <string name="destination_hint_fonts">รูปแบบข้อความและแบบอักษร</string>
+    <string name="destination_hint_language">ภาษาของแอป</string>
+    <string name="destination_hint_playback">ส่วนควบคุมเครื่องเล่นและ AutoMix</string>
+    <string name="destination_hint_audio_quality">สตรีมผ่าน Wi-Fi และข้อมูลมือถือ</string>
+    <string name="destination_hint_lyrics">การแสดงและซิงค์เนื้อเพลง</string>
+    <string name="destination_hint_local_music">เพลงในอุปกรณ์นี้</string>
+    <string name="destination_hint_downloads">การฟังออฟไลน์และคุณภาพเสียง</string>
+    <string name="destination_hint_storage">การใช้พื้นที่และแคช</string>
+    <string name="destination_hint_intelligence">มิกซ์และคำแนะนำเฉพาะคุณ</string>
+    <string name="destination_hint_content_preferences">เนื้อหาในหน้าแรก</string>
+    <string name="destination_hint_performance">ทรัพยากรและภาพเคลื่อนไหว</string>
+    <string name="destination_hint_your_data">ประวัติ การสำรองและกู้คืนข้อมูล</string>
+    <string name="destination_hint_miscellaneous">ตัวเลือกอื่นของแอป</string>
 </resources>

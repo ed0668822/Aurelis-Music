@@ -2717,4 +2717,19 @@
     <string name="lock_screen_keep_awake_subtitle">顯示播放器時防止螢幕自動關閉。會消耗更多電量</string>
     <string name="settings_fonts">字體</string>
     <string name="settings_font_size">文字大小</string>
+    <string name="radio_live_unavailable">無法載入電台。請檢查網路連線後再試一次。</string>
+    <string name="destination_hint_appearance">主題、顏色和介面</string>
+    <string name="destination_hint_fonts">文字樣式和字型</string>
+    <string name="destination_hint_language">應用程式語言</string>
+    <string name="destination_hint_playback">播放控制和 AutoMix</string>
+    <string name="destination_hint_audio_quality">Wi-Fi 和行動數據串流播放</string>
+    <string name="destination_hint_lyrics">歌詞顯示和同步</string>
+    <string name="destination_hint_local_music">這部裝置上的音樂</string>
+    <string name="destination_hint_downloads">離線播放和音質</string>
+    <string name="destination_hint_storage">儲存空間和快取用量</string>
+    <string name="destination_hint_intelligence">個人化混音和推薦</string>
+    <string name="destination_hint_content_preferences">首頁顯示的內容</string>
+    <string name="destination_hint_performance">資源和動畫</string>
+    <string name="destination_hint_your_data">歷史記錄、備份和還原</string>
+    <string name="destination_hint_miscellaneous">其他應用程式選項</string>
 </resources>

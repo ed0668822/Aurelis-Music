@@ -2823,4 +2823,19 @@
     <string name="lock_screen_keep_awake_subtitle">Zapobiega wygaszaniu ekranu, gdy wyświetla się odtwarzacz. Zużywa więcej baterii</string>
     <string name="settings_fonts">Czcionki</string>
     <string name="settings_font_size">Rozmiar tekstu</string>
+    <string name="radio_live_unavailable">Nie udało się wczytać stacji. Sprawdź połączenie i spróbuj ponownie.</string>
+    <string name="destination_hint_appearance">Motywy, kolory i interfejs</string>
+    <string name="destination_hint_fonts">Styl tekstu i czcionki</string>
+    <string name="destination_hint_language">Język aplikacji</string>
+    <string name="destination_hint_playback">Sterowanie odtwarzaniem i AutoMix</string>
+    <string name="destination_hint_audio_quality">Strumieniowanie przez Wi-Fi i sieć komórkową</string>
+    <string name="destination_hint_lyrics">Wyświetlanie i synchronizacja tekstów</string>
+    <string name="destination_hint_local_music">Muzyka na tym urządzeniu</string>
+    <string name="destination_hint_downloads">Słuchanie offline i jakość</string>
+    <string name="destination_hint_storage">Miejsce i pamięć podręczna</string>
+    <string name="destination_hint_intelligence">Spersonalizowane miksy i rekomendacje</string>
+    <string name="destination_hint_content_preferences">Zawartość strony głównej</string>
+    <string name="destination_hint_performance">Zasoby i animacje</string>
+    <string name="destination_hint_your_data">Historia, kopia zapasowa i przywracanie</string>
+    <string name="destination_hint_miscellaneous">Dodatkowe opcje aplikacji</string>
 </resources>
