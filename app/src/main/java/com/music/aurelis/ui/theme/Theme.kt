@@ -330,6 +330,11 @@ private fun Typography.withFamily(family: FontFamily) = Typography(
     labelSmall = labelSmall.copy(fontFamily = family),
 )
 
+internal fun appTypography(font: AppFont): Typography = when (font) {
+    AppFont.DEFAULT -> AurelisTypography
+    AppFont.LEGACY -> LegacyTypography
+}
+
 @Composable
 fun AurelisTheme(
     darkTheme: Boolean = true,
@@ -342,12 +347,16 @@ fun AurelisTheme(
         darkTheme -> DarkColors
         else -> LightColors
     }
+    val percent by AppSettings.fontPercent.collectAsStateWithLifecycle()
+    val system = androidx.compose.ui.platform.LocalDensity.current
+    val scaled = androidx.compose.runtime.remember(system, percent) {
+        if (percent == 100) system else androidx.compose.ui.unit.Density(
+            system.density, system.fontScale * percent / 100f,
+        )
+    }
     MaterialTheme(
         colorScheme = colorScheme,
-        typography = when (font) {
-            AppFont.DEFAULT -> AurelisTypography
-            AppFont.LEGACY -> LegacyTypography
-        },
+        typography = appTypography(font),
     ) {
         val glassTokens = when {
             amoled -> AmoledGlassTokens
@@ -355,6 +364,7 @@ fun AurelisTheme(
             else -> LightGlassTokens
         }
         CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalDensity provides scaled,
             LocalContentColor provides MaterialTheme.colorScheme.onBackground,
             LocalAmoledTheme provides amoled,
             LocalAurelisGlassTokens provides glassTokens,

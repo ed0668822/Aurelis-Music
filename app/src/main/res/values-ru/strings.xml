@@ -1479,7 +1479,7 @@
     <string name="font">Шрифт</string>
     <string name="font_default">По умолчанию</string>
     <string name="font_legacy">Прежний</string>
-    <string name="font_default_subtitle">SF Pro Display · Начертания Apple Music</string>
+    <string name="font_default_subtitle">Plus Jakarta Sans · Inter</string>
     <string name="font_legacy_subtitle">SF Pro Display · Исходные жирные начертания</string>
     <string name="font_footer">«Прежний» возвращает более жирный и плотный шрифт, который приложение использовало до того, как его привели в соответствие с Apple Music.</string>
     <string name="bit_perfect_output">Вывод bit-perfect</string>
@@ -2680,4 +2680,28 @@
     <string name="compact_library_downloads_empty">Загрузок пока нет</string>
     <string name="compact_library_explore">Обзор музыки</string>
     <string name="compact_downloads_summary">Треки: %1$d · Альбомы: %2$d</string>
+    <string name="lock_screen_player">Плеер на экране блокировки</string>
+    <string name="lock_screen_player_subtitle">Показывает трек на весь экран поверх экрана блокировки во время воспроизведения. Проведите вверх, чтобы разблокировать</string>
+    <string name="lock_screen_player_permission">Разрешить доступ</string>
+    <string name="lock_screen_player_permission_subtitle">Нужно разрешение «Поверх других приложений», чтобы плеер появлялся, когда экран гаснет</string>
+    <string name="lock_screen_flashlight">Фонарик</string>
+    <string name="lock_screen_open_app">Открыть Aurelis</string>
+    <string name="lock_screen">Экран блокировки</string>
+    <string name="lock_screen_footer">Плеер показывается поверх экрана блокировки телефона, а не заменяет его, поэтому PIN-код, графический ключ и отпечаток пальца по-прежнему защищают телефон. Проведите вверх или нажмите «Назад», чтобы перейти к нему.</string>
+    <string name="lock_screen_when_paused">Показывать на паузе</string>
+    <string name="lock_screen_when_paused_subtitle">Появляется и тогда, когда трек на паузе, а не только во время воспроизведения</string>
+    <string name="lock_screen_clock">Часы</string>
+    <string name="lock_screen_clock_subtitle">Компактная строка рядом с датой или большие часы над обложкой</string>
+    <string name="lock_screen_clock_compact">Компактные</string>
+    <string name="lock_screen_clock_large">Большие</string>
+    <string name="lock_screen_animated_artwork">Анимированная обложка</string>
+    <string name="lock_screen_animated_artwork_subtitle">Воспроизводит Canvas и анимированные обложки на экране блокировки. Spotify Canvas занимает весь экран</string>
+    <string name="lock_screen_tall_artwork">Высокая обложка</string>
+    <string name="lock_screen_tall_artwork_subtitle">Обрезает статичные обложки до высокого кадра 3:4 вместо квадрата</string>
+    <string name="lock_screen_quick_actions">Кнопки фонарика и Aurelis</string>
+    <string name="lock_screen_quick_actions_subtitle">Две круглые кнопки под плеером: фонарик и кнопка, которая разблокирует телефон и открывает приложение</string>
+    <string name="lock_screen_keep_awake">Не выключать экран</string>
+    <string name="lock_screen_keep_awake_subtitle">Экран не гаснет, пока показан плеер. Расходует больше заряда</string>
+    <string name="settings_fonts">Шрифты</string>
+    <string name="settings_font_size">Размер текста</string>
 </resources>

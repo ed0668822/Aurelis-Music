@@ -1427,7 +1427,7 @@
     <string name="font">ฟอนต์</string>
     <string name="font_default">ค่าเริ่มต้น</string>
     <string name="font_legacy">แบบเดิม</string>
-    <string name="font_default_subtitle">SF Pro Display · น้ำหนักแบบ Apple Music</string>
+    <string name="font_default_subtitle">Plus Jakarta Sans · Inter</string>
     <string name="font_legacy_subtitle">SF Pro Display · น้ำหนักหนาแบบดั้งเดิม</string>
     <string name="font_footer">แบบเดิมจะนำตัวอักษรที่หนาและชิดกว่าซึ่งแอปเคยใช้ก่อนปรับให้เข้ากับ Apple Music กลับมา</string>
     <string name="bit_perfect_output">เอาต์พุต Bit-perfect</string>
@@ -2610,4 +2610,28 @@
     <string name="compact_library_downloads_empty">ยังไม่มีรายการดาวน์โหลด</string>
     <string name="compact_library_explore">สำรวจเพลง</string>
     <string name="compact_downloads_summary">เพลง: %1$d · อัลบั้ม: %2$d</string>
+    <string name="lock_screen_player">เครื่องเล่นบนหน้าจอล็อก</string>
+    <string name="lock_screen_player_subtitle">แสดงเพลงแบบเต็มหน้าจอเหนือหน้าจอล็อกขณะเล่นเพลง ปัดขึ้นเพื่อปลดล็อก</string>
+    <string name="lock_screen_player_permission">อนุญาตการเข้าถึง</string>
+    <string name="lock_screen_player_permission_subtitle">ต้องใช้สิทธิ์ \"แสดงทับแอปอื่น\" เพื่อให้ปรากฏเมื่อหน้าจอดับ</string>
+    <string name="lock_screen_flashlight">ไฟฉาย</string>
+    <string name="lock_screen_open_app">เปิด Aurelis</string>
+    <string name="lock_screen">หน้าจอล็อก</string>
+    <string name="lock_screen_footer">เครื่องเล่นจะแสดงอยู่เหนือหน้าจอล็อกของโทรศัพท์ ไม่ได้มาแทนที่ ดังนั้น PIN รูปแบบ และลายนิ้วมือยังคงปกป้องโทรศัพท์ของคุณ ปัดขึ้นหรือกดย้อนกลับเพื่อไปยังหน้าจอล็อก</string>
+    <string name="lock_screen_when_paused">แสดงขณะหยุดชั่วคราว</string>
+    <string name="lock_screen_when_paused_subtitle">ปรากฏเมื่อหยุดเพลงชั่วคราวด้วย ไม่ใช่เฉพาะตอนเล่นเพลง</string>
+    <string name="lock_screen_clock">นาฬิกา</string>
+    <string name="lock_screen_clock_subtitle">บรรทัดขนาดกะทัดรัดข้างวันที่ หรือนาฬิกาขนาดใหญ่เหนือภาพปก</string>
+    <string name="lock_screen_clock_compact">กะทัดรัด</string>
+    <string name="lock_screen_clock_large">ใหญ่</string>
+    <string name="lock_screen_animated_artwork">ภาพปกเคลื่อนไหว</string>
+    <string name="lock_screen_animated_artwork_subtitle">เล่น Canvas และปกเคลื่อนไหวบนหน้าจอล็อก Spotify Canvas จะแสดงเต็มหน้าจอ</string>
+    <string name="lock_screen_tall_artwork">ภาพปกแนวตั้ง</string>
+    <string name="lock_screen_tall_artwork_subtitle">ครอบตัดปกภาพนิ่งเป็นกรอบแนวตั้ง 3:4 แทนสี่เหลี่ยมจัตุรัส</string>
+    <string name="lock_screen_quick_actions">ปุ่มไฟฉายและ Aurelis</string>
+    <string name="lock_screen_quick_actions_subtitle">ปุ่มกลมสองปุ่มใต้เครื่องเล่น: ไฟฉาย และปุ่มที่ปลดล็อกเข้าแอป</string>
+    <string name="lock_screen_keep_awake">เปิดหน้าจอค้างไว้</string>
+    <string name="lock_screen_keep_awake_subtitle">ไม่ให้หน้าจอดับขณะที่แสดงเครื่องเล่น ใช้แบตเตอรี่มากขึ้น</string>
+    <string name="settings_fonts">แบบอักษร</string>
+    <string name="settings_font_size">ขนาดข้อความ</string>
 </resources>

@@ -1499,7 +1499,7 @@
     <string name="font">Czcionka</string>
     <string name="font_default">Domyślna</string>
     <string name="font_legacy">Klasyczna</string>
-    <string name="font_default_subtitle">SF Pro Display · Grubości z Apple Music</string>
+    <string name="font_default_subtitle">Plus Jakarta Sans · Inter</string>
     <string name="font_legacy_subtitle">SF Pro Display · Oryginalne grube odmiany</string>
     <string name="font_footer">Klasyczna przywraca grubszą i ciaśniejszą czcionkę, której aplikacja używała przed dopasowaniem do Apple Music.</string>
     <string name="bit_perfect_output">Wyjście bit-perfect</string>
@@ -2700,4 +2700,28 @@
     <string name="compact_library_downloads_empty">Brak pobrań</string>
     <string name="compact_library_explore">Odkrywaj muzykę</string>
     <string name="compact_downloads_summary">Utwory: %1$d · Albumy: %2$d</string>
+    <string name="lock_screen_player">Odtwarzacz na ekranie blokady</string>
+    <string name="lock_screen_player_subtitle">Pokazuje utwór na pełnym ekranie nad ekranem blokady podczas odtwarzania muzyki. Przesuń w górę, aby odblokować</string>
+    <string name="lock_screen_player_permission">Zezwól na dostęp</string>
+    <string name="lock_screen_player_permission_subtitle">Wymaga uprawnienia „Wyświetlanie nad innymi aplikacjami”, aby pojawiać się po wyłączeniu ekranu</string>
+    <string name="lock_screen_flashlight">Latarka</string>
+    <string name="lock_screen_open_app">Otwórz Aurelis</string>
+    <string name="lock_screen">Ekran blokady</string>
+    <string name="lock_screen_footer">Odtwarzacz wyświetla się nad ekranem blokady telefonu, zamiast go zastępować, więc PIN, wzór i odcisk palca nadal chronią telefon. Przesuń w górę lub naciśnij Wstecz, aby do niego przejść.</string>
+    <string name="lock_screen_when_paused">Pokazuj podczas pauzy</string>
+    <string name="lock_screen_when_paused_subtitle">Pojawia się również, gdy utwór jest wstrzymany, a nie tylko podczas odtwarzania muzyki</string>
+    <string name="lock_screen_clock">Zegar</string>
+    <string name="lock_screen_clock_subtitle">Kompaktowy wiersz obok daty lub duży zegar nad okładką</string>
+    <string name="lock_screen_clock_compact">Kompaktowy</string>
+    <string name="lock_screen_clock_large">Duży</string>
+    <string name="lock_screen_animated_artwork">Animowana okładka</string>
+    <string name="lock_screen_animated_artwork_subtitle">Odtwarza Canvas i ruchome okładki na ekranie blokady. Spotify Canvas wypełnia ekran</string>
+    <string name="lock_screen_tall_artwork">Wysoka okładka</string>
+    <string name="lock_screen_tall_artwork_subtitle">Przycina statyczne okładki do wysokiego formatu 3:4 zamiast kwadratu</string>
+    <string name="lock_screen_quick_actions">Przyciski latarki i Aurelis</string>
+    <string name="lock_screen_quick_actions_subtitle">Dwa okrągłe przyciski pod odtwarzaczem: latarka oraz przycisk, który odblokowuje telefon i otwiera aplikację</string>
+    <string name="lock_screen_keep_awake">Nie wygaszaj ekranu</string>
+    <string name="lock_screen_keep_awake_subtitle">Zapobiega wygaszaniu ekranu, gdy wyświetla się odtwarzacz. Zużywa więcej baterii</string>
+    <string name="settings_fonts">Czcionki</string>
+    <string name="settings_font_size">Rozmiar tekstu</string>
 </resources>

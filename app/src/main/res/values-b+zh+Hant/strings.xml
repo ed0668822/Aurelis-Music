@@ -1414,7 +1414,7 @@
     <string name="font">字型</string>
     <string name="font_default">預設</string>
     <string name="font_legacy">舊版</string>
-    <string name="font_default_subtitle">SF Pro Display · Apple Music 字重</string>
+    <string name="font_default_subtitle">Plus Jakarta Sans · Inter</string>
     <string name="font_legacy_subtitle">SF Pro Display · 原始粗字重</string>
     <string name="font_footer">舊版會恢復應用程式在配合 Apple Music 之前使用的較粗、較緊湊的字型。</string>
     <string name="bit_perfect_output">位元完美輸出</string>
@@ -2579,4 +2579,28 @@
     <string name="compact_library_downloads_empty">尚無下載內容</string>
     <string name="compact_library_explore">探索音樂</string>
     <string name="compact_downloads_summary">歌曲：%1$d · 專輯：%2$d</string>
+    <string name="lock_screen_player">鎖定畫面播放器</string>
+    <string name="lock_screen_player_subtitle">播放音樂時，在鎖定畫面上以全螢幕顯示歌曲。向上滑動即可解鎖</string>
+    <string name="lock_screen_player_permission">允許存取</string>
+    <string name="lock_screen_player_permission_subtitle">需要「在其他應用程式上層顯示」權限，才能在螢幕關閉時顯示</string>
+    <string name="lock_screen_flashlight">手電筒</string>
+    <string name="lock_screen_open_app">開啟 Aurelis</string>
+    <string name="lock_screen">鎖定畫面</string>
+    <string name="lock_screen_footer">播放器會顯示在手機原本的鎖定畫面之上，而非取代它，因此 PIN 碼、圖形和指紋仍會保護你的手機。向上滑動或按返回鍵即可回到鎖定畫面。</string>
+    <string name="lock_screen_when_paused">暫停時也顯示</string>
+    <string name="lock_screen_when_paused_subtitle">歌曲暫停時也會顯示，不只在播放音樂時</string>
+    <string name="lock_screen_clock">時鐘</string>
+    <string name="lock_screen_clock_subtitle">日期旁的精簡一行，或封面上方的大時鐘</string>
+    <string name="lock_screen_clock_compact">精簡</string>
+    <string name="lock_screen_clock_large">大</string>
+    <string name="lock_screen_animated_artwork">動態封面</string>
+    <string name="lock_screen_animated_artwork_subtitle">在鎖定畫面上播放 Canvas 與動態封面。Spotify Canvas 會填滿螢幕</string>
+    <string name="lock_screen_tall_artwork">直式封面</string>
+    <string name="lock_screen_tall_artwork_subtitle">將靜態封面裁切成直長的 3:4 畫面，而非正方形</string>
+    <string name="lock_screen_quick_actions">手電筒和 Aurelis 按鈕</string>
+    <string name="lock_screen_quick_actions_subtitle">播放器下方的兩個圓形按鈕：手電筒，以及解鎖後進入應用程式的按鈕</string>
+    <string name="lock_screen_keep_awake">螢幕保持開啟</string>
+    <string name="lock_screen_keep_awake_subtitle">顯示播放器時防止螢幕自動關閉。會消耗更多電量</string>
+    <string name="settings_fonts">字體</string>
+    <string name="settings_font_size">文字大小</string>
 </resources>

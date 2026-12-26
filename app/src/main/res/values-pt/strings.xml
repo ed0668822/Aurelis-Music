@@ -1450,7 +1450,7 @@
     <string name="font">Fonte</string>
     <string name="font_default">Padrão</string>
     <string name="font_legacy">Clássica</string>
-    <string name="font_default_subtitle">SF Pro Display · Pesos do Apple Music</string>
+    <string name="font_default_subtitle">Plus Jakarta Sans · Inter</string>
     <string name="font_legacy_subtitle">SF Pro Display · Pesos grossos originais</string>
     <string name="font_footer">Clássica traz de volta a letra mais grossa e compacta que o app usava antes de ser alinhado ao Apple Music.</string>
     <string name="bit_perfect_output">Saída bit-perfect</string>
@@ -2639,4 +2639,28 @@
     <string name="compact_library_downloads_empty">Ainda não há downloads</string>
     <string name="compact_library_explore">Explorar música</string>
     <string name="compact_downloads_summary">Músicas: %1$d · Álbuns: %2$d</string>
+    <string name="lock_screen_player">Player na tela de bloqueio</string>
+    <string name="lock_screen_player_subtitle">Mostra a música em tela cheia sobre a tela de bloqueio enquanto ela toca. Deslize para cima para desbloquear</string>
+    <string name="lock_screen_player_permission">Permitir acesso</string>
+    <string name="lock_screen_player_permission_subtitle">Precisa de \"Sobrepor a outros apps\" para aparecer quando a tela desliga</string>
+    <string name="lock_screen_flashlight">Lanterna</string>
+    <string name="lock_screen_open_app">Abrir o Aurelis</string>
+    <string name="lock_screen">Tela de bloqueio</string>
+    <string name="lock_screen_footer">O player fica sobre a tela de bloqueio do seu celular em vez de substituí-la, então seu PIN, padrão e digital continuam protegendo o aparelho. Deslize para cima ou toque em Voltar para chegar a ela.</string>
+    <string name="lock_screen_when_paused">Mostrar quando pausado</string>
+    <string name="lock_screen_when_paused_subtitle">Também aparece quando uma música está pausada, não só enquanto toca</string>
+    <string name="lock_screen_clock">Relógio</string>
+    <string name="lock_screen_clock_subtitle">Uma linha compacta ao lado da data ou o relógio grande acima da capa</string>
+    <string name="lock_screen_clock_compact">Compacto</string>
+    <string name="lock_screen_clock_large">Grande</string>
+    <string name="lock_screen_animated_artwork">Capa animada</string>
+    <string name="lock_screen_animated_artwork_subtitle">Reproduz Canvas e capas animadas na tela de bloqueio. O Spotify Canvas ocupa a tela inteira</string>
+    <string name="lock_screen_tall_artwork">Capa alta</string>
+    <string name="lock_screen_tall_artwork_subtitle">Recorta capas estáticas em um quadro alto 3:4 em vez de quadrado</string>
+    <string name="lock_screen_quick_actions">Botões de lanterna e Aurelis</string>
+    <string name="lock_screen_quick_actions_subtitle">Os dois botões redondos abaixo do player: a lanterna e um que desbloqueia e abre o app</string>
+    <string name="lock_screen_keep_awake">Manter a tela ligada</string>
+    <string name="lock_screen_keep_awake_subtitle">Impede que a tela apague enquanto o player é exibido. Usa mais bateria</string>
+    <string name="settings_fonts">Fontes</string>
+    <string name="settings_font_size">Tamanho do texto</string>
 </resources>

@@ -1473,7 +1473,7 @@
     <string name="font">גופן</string>
     <string name="font_default">ברירת מחדל</string>
     <string name="font_legacy">קלאסי</string>
-    <string name="font_default_subtitle">SF Pro Display · משקלי Apple Music</string>
+    <string name="font_default_subtitle">Plus Jakarta Sans · Inter</string>
     <string name="font_legacy_subtitle">SF Pro Display · המשקלים העבים המקוריים</string>
     <string name="font_footer">האפשרות קלאסי מחזירה את הגופן העבה והצפוף יותר שהאפליקציה השתמשה בו לפני שהותאמה ל-Apple Music.</string>
     <string name="bit_perfect_output">פלט Bit-perfect</string>
@@ -2668,4 +2668,28 @@
     <string name="compact_library_downloads_empty">אין הורדות עדיין</string>
     <string name="compact_library_explore">גלה מוזיקה</string>
     <string name="compact_downloads_summary">שירים: %1$d · אלבומים: %2$d</string>
+    <string name="lock_screen_player">נגן במסך הנעילה</string>
+    <string name="lock_screen_player_subtitle">מציג את השיר במסך מלא מעל מסך הנעילה בזמן שמוזיקה מתנגנת. מחליקים למעלה כדי לבטל את הנעילה</string>
+    <string name="lock_screen_player_permission">מתן גישה</string>
+    <string name="lock_screen_player_permission_subtitle">נדרשת ההרשאה \"הצגה מעל אפליקציות אחרות\" כדי להופיע כשהמסך כבה</string>
+    <string name="lock_screen_flashlight">פנס</string>
+    <string name="lock_screen_open_app">פתיחת Aurelis</string>
+    <string name="lock_screen">מסך נעילה</string>
+    <string name="lock_screen_footer">הנגן מוצג מעל מסך הנעילה של הטלפון במקום להחליף אותו, כך שקוד ה-PIN, קו ביטול הנעילה וטביעת האצבע ממשיכים להגן על הטלפון. מחליקים למעלה או לוחצים על \"חזרה\" כדי להגיע אליו.</string>
+    <string name="lock_screen_when_paused">הצגה גם בהשהיה</string>
+    <string name="lock_screen_when_paused_subtitle">מופיע גם כשהשיר מושהה, ולא רק בזמן שמוזיקה מתנגנת</string>
+    <string name="lock_screen_clock">שעון</string>
+    <string name="lock_screen_clock_subtitle">שורה קומפקטית ליד התאריך, או שעון גדול מעל העטיפה</string>
+    <string name="lock_screen_clock_compact">קומפקטי</string>
+    <string name="lock_screen_clock_large">גדול</string>
+    <string name="lock_screen_animated_artwork">עטיפה מונפשת</string>
+    <string name="lock_screen_animated_artwork_subtitle">מנגן Canvas ועטיפות מונפשות במסך הנעילה. Spotify Canvas ממלא את המסך</string>
+    <string name="lock_screen_tall_artwork">עטיפה גבוהה</string>
+    <string name="lock_screen_tall_artwork_subtitle">חותך עטיפות סטטיות למסגרת גבוהה של 3:4 במקום ריבוע</string>
+    <string name="lock_screen_quick_actions">כפתורי פנס ו-Aurelis</string>
+    <string name="lock_screen_quick_actions_subtitle">שני הכפתורים העגולים מתחת לנגן: הפנס, וכפתור שמבטל את הנעילה ופותח את האפליקציה</string>
+    <string name="lock_screen_keep_awake">השארת המסך דלוק</string>
+    <string name="lock_screen_keep_awake_subtitle">מונע מהמסך לכבות בזמן שהנגן מוצג. צורך יותר סוללה</string>
+    <string name="settings_fonts">גופנים</string>
+    <string name="settings_font_size">גודל טקסט</string>
 </resources>

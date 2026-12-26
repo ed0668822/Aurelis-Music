@@ -87,9 +87,38 @@ class SettingsNavigationInstrumentedTest {
                     avatarLabel = activity.getString(R.string.account_integrations)
                     closeLabel = activity.getString(R.string.close)
                     laterLabel = activity.getString(R.string.later)
+                    searchLabel = activity.getString(R.string.settings_search_hint)
+                    backLabel = activity.getString(R.string.back)
                 }
-                repeat(3) {
+                val context = instrumentation.targetContext
+                val lockTitle = context.getString(R.string.lock_screen)
+                val playerTitle = context.getString(R.string.lock_screen_player)
+                val fontsTitle = context.getString(R.string.settings_fonts)
+                repeat(3) { cycle ->
                     navigate(avatarLabel) { findClickable(it, closeLabel) != null }
+                    if (cycle == 0) {
+                        // Lock Screen is a first-level destination, not an Appearance
+                        // preference, and it remains discoverable through Settings search.
+                        await(lockTitle)
+                        captureStudio("settings-01-home")
+                        navigate(lockTitle) { hasHeading(it, lockTitle) && hasText(it, playerTitle) }
+                        captureStudio("settings-02-lock-screen")
+                        navigate(backLabel) { findClickable(it, closeLabel) != null }
+                        enterSearch(lockTitle)
+                        // Select the actual result row, not a text node in the
+                        // editable search field which displays the identical query.
+                        clickTaggedDestination("settings_search_lock_screen")
+                        awaitHeading(lockTitle)
+                        awaitText(playerTitle)
+                        navigate(backLabel) { findClickable(it, closeLabel) != null }
+                        enterSearch(fontsTitle)
+                        clickTaggedDestination("settings_search_fonts")
+                        awaitHeading(fontsTitle)
+                        awaitText(context.getString(R.string.font_default))
+                        captureStudio("settings-03-fonts")
+                        navigate(backLabel) { findClickable(it, closeLabel) != null }
+                        enterSearch("")
+                    }
                     navigate(closeLabel) { findClickable(it, avatarLabel) != null }
                 }
                 await(avatarLabel)
@@ -946,6 +975,20 @@ class SettingsNavigationInstrumentedTest {
         )
     }
 
+    private fun clickTaggedDestination(tag: String) {
+        val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val deadline = SystemClock.uptimeMillis() + 15_000L
+        do {
+            val node = findTagged(automation.rootInActiveWindow, tag)
+            if (node != null && node.isEnabled && node.isClickable) {
+                if (node.performAction(AccessibilityNodeInfo.ACTION_CLICK) || touch(node)) return
+            }
+            SystemClock.sleep(150L)
+        } while (SystemClock.uptimeMillis() < deadline)
+        captureStudio("settings-search-failure")
+        throw AssertionError("No clickable result '$tag'. Screen: ${screenLabels(automation.rootInActiveWindow)}")
+    }
+
     private fun awaitHeading(label: String) {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
         val deadline = SystemClock.uptimeMillis() + 10_000L
@@ -953,7 +996,8 @@ class SettingsNavigationInstrumentedTest {
             if (hasHeading(automation.rootInActiveWindow, label)) return
             SystemClock.sleep(150)
         } while (SystemClock.uptimeMillis() < deadline)
-        throw AssertionError("No screen heading labelled '$label'")
+        captureStudio("settings-heading-failure")
+        throw AssertionError("No screen heading labelled '$label'. Screen: ${screenLabels(automation.rootInActiveWindow)}")
     }
 
     private fun awaitText(label: String) {
