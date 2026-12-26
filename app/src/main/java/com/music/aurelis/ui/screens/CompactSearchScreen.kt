@@ -3,6 +3,7 @@
 
 package com.music.aurelis.ui.screens
 
+import com.music.aurelis.ui.components.crimsonHeader
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -294,14 +295,14 @@ fun CompactSearchScreen(
             .fillMaxSize()
             .testTag("compact_search_list"),
     ) {
-        // Header + Searchbar + Editorial Segmented Source Control
+        crimsonHeader("search:title") {
+            CompactPageHeader(title = stringResource(R.string.search))
+        }
         item(key = "search:header_block") {
             Column(
                 modifier = Modifier.padding(bottom = CompactSpacing.GutterMd),
                 verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
             ) {
-                CompactPageHeader(title = stringResource(R.string.search))
-
                 // Neutral rounded search field using shared EditorialTokens
                 EditorialSearchField(
                     query = query,

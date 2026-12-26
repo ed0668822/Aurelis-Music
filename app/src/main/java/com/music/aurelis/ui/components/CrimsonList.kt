@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: LGPL-3.0-or-later
 package com.music.aurelis.ui.components
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
@@ -41,12 +48,17 @@ internal fun CrimsonList(
         val palette = rememberArtworkPalette(imageUrl = artwork, artPx = CARD_ART_PX)
         lerp(red, palette.wash, 0.30f)
     }
+    val direction = LocalLayoutDirection.current
     CompositionLocalProvider(LocalCrimsonList provides state) {
         LazyColumn(
             state = state,
-            contentPadding = contentPadding,
+            contentPadding = PaddingValues(
+                start = contentPadding.calculateStartPadding(direction),
+                end = contentPadding.calculateEndPadding(direction),
+                bottom = contentPadding.calculateBottomPadding(),
+            ),
             verticalArrangement = verticalArrangement,
-            modifier = modifier.drawWithCache {
+            modifier = modifier.padding(top = contentPadding.calculateTopPadding()).drawWithCache {
                 val limit = 40.dp.toPx()
                 val wash = Brush.radialGradient(
                     listOf(tint.copy(alpha = 0.15f), tint.copy(alpha = 0.08f), tint.copy(alpha = 0f)),
@@ -67,12 +79,25 @@ internal fun CrimsonList(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+internal fun LazyListScope.crimsonHeader(key: String, body: @Composable () -> Unit) {
+    stickyHeader(key = key, contentType = "header") {
+        val state = checkNotNull(LocalCrimsonList.current)
+        val background = MaterialTheme.colorScheme.background
+        Box(Modifier.drawBehind {
+            if (state.firstVisibleItemIndex > 0 || state.firstVisibleItemScrollOffset > 0) {
+                drawRect(background)
+            }
+        }) { body() }
+    }
+}
+
 @Composable
 internal fun Modifier.crimsonHeading(): Modifier {
     val state = LocalCrimsonList.current ?: return this
     if (rememberReducedMotion()) return this
     return graphicsLayer {
-        val fraction = (state.firstVisibleItemScrollOffset / 40.dp.toPx()).coerceIn(0f, 1f)
+        val fraction = if (state.firstVisibleItemIndex > 0) 1f else (state.firstVisibleItemScrollOffset / 40.dp.toPx()).coerceIn(0f, 1f)
         transformOrigin = TransformOrigin(0f, 0.5f)
         scaleX = 1f - 0.40f * fraction
         scaleY = scaleX

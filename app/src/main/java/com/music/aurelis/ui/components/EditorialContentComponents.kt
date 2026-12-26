@@ -3,6 +3,7 @@
 
 package com.music.aurelis.ui.components
 
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -33,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
@@ -236,6 +238,7 @@ fun EditorialFilterChip(
 ) {
     val reducedMotion = rememberReducedMotion()
     val haptics = rememberHaptics()
+    val discovery = LocalCrimsonList.current != null
     val chipAnimSpec = if (!selected || reducedMotion) snap<Color>() else tween<Color>(120)
     val containerColor by animateColorAsState(
         targetValue = EditorialTokens.chipContainerColor(selected),
@@ -252,6 +255,7 @@ fun EditorialFilterChip(
             .pressScale()
             .clip(if (LocalCrimsonList.current != null) RoundedCornerShape(50) else EditorialTokens.ChipShape)
             .background(containerColor)
+            .then(if (discovery) Modifier.semantics { this.selected = selected } else Modifier)
             .clickable {
                 haptics.play(Haptic.Select)
                 onClick()
@@ -263,15 +267,20 @@ fun EditorialFilterChip(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge.copy(
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-            ),
-            color = contentColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (discovery && selected) {
+                Icon(Icons.Rounded.Check, contentDescription = null, tint = contentColor, modifier = Modifier.size(16.dp))
+            }
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelLarge.copy(
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                ),
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -373,13 +382,19 @@ fun <T> EditorialSegmentedControl(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     if (LocalCrimsonList.current != null) {
-                        androidx.compose.foundation.Canvas(Modifier.size(12.dp)) {
+                        androidx.compose.foundation.Canvas(Modifier.size(16.dp)) {
                             drawCircle(
                                 color = segFg,
                                 radius = size.minDimension * 0.40f,
                                 style = if (active) androidx.compose.ui.graphics.drawscope.Fill
                                     else androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()),
                             )
+                            if (active) {
+                                val ink = if (segBg.luminance() < 0.5f) segBg else CrimsonAction
+                                val joint = Offset(size.width * .44f, size.height * .62f)
+                                drawLine(ink, Offset(size.width * .30f, center.y), joint, 1.5.dp.toPx())
+                                drawLine(ink, joint, Offset(size.width * .70f, size.height * .36f), 1.5.dp.toPx())
+                            }
                         }
                     }
                     Text(

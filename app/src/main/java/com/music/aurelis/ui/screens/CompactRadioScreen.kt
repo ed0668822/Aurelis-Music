@@ -3,6 +3,7 @@
 
 package com.music.aurelis.ui.screens
 
+import com.music.aurelis.ui.components.crimsonHeader
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -192,7 +193,7 @@ fun CompactRadioScreen(
                 .fillMaxSize()
                 .testTag("radio_screen"),
         ) {
-            item(key = "radio:header") {
+            crimsonHeader("radio:header") {
                 CompactPageHeader(title = stringResource(R.string.radio))
             }
 

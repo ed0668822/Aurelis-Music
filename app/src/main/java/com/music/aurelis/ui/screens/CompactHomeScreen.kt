@@ -3,6 +3,7 @@
 
 package com.music.aurelis.ui.screens
 
+import com.music.aurelis.ui.components.crimsonHeader
 import android.os.SystemClock
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.animation.animateColorAsState
@@ -733,7 +734,7 @@ fun CompactHomeScreen(
                     .testTag("compact_home_list"),
             ) {
                 // Brand Header: ic_logo + Aurelis wordmark + optional neutral Replay year pill
-                item(key = "home:header", contentType = "header") {
+                crimsonHeader("home:header") {
                     CompactHomeBrandHeader(
                         currentYear = currentYear,
                         hasReplayData = replaySummary != null && !replaySummary.isEmpty,
