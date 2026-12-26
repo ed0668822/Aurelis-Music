@@ -179,10 +179,12 @@ class ReplayAcceptanceAndRegressionTest {
             ListeningStats.record(Song("t_year", "Summer Pulse", "Artist Three", null), 420_000L, true, epochUtc(2026, 8, 10, 21, 0))
             // Prior year (May 02, 2025)
             ListeningStats.record(Song("t_old", "Archive Tape", "Artist One", null), 600_000L, true, epochUtc(2025, 5, 2, 12, 0))
+            ListeningStats.flushAndAwaitForTest()
+            val persistedBuckets = ListeningStats.exportAll().associateBy { YearMonth.parse(it.month) }
 
             val dataEngine = DefaultReplayDataEngine(
                 repository = DefaultReplayFactsRepository(
-                    bucketSource = ListeningStatsBucketSource(),
+                    bucketSource = RecordingBucketSource(persistedBuckets),
                     artistMetadata = emptyMetadata,
                     localTrackResolver = NoOpLocalTrackResolver,
                 ),
@@ -232,10 +234,12 @@ class ReplayAcceptanceAndRegressionTest {
 
             // Short skip: plays == 0, recordedMs == 15_000L
             ListeningStats.record(Song("skip_1", "Brief Listen", "Artist S", null), 15_000L, false, epochUtc(2026, 12, 26, 11, 50))
+            ListeningStats.flushAndAwaitForTest()
+            val persistedBuckets = ListeningStats.exportAll().associateBy { YearMonth.parse(it.month) }
 
             val realEngine = DefaultReplayDataEngine(
                 repository = DefaultReplayFactsRepository(
-                    bucketSource = ListeningStatsBucketSource(),
+                    bucketSource = RecordingBucketSource(persistedBuckets),
                     artistMetadata = emptyMetadata,
                     localTrackResolver = NoOpLocalTrackResolver,
                 ),
