@@ -801,33 +801,9 @@ fun SettingsScreen(
                         onClick = onAccountScrobbling,
                     )
                 }
-                // A separate, immediately discoverable destination, regardless of provider,
-                // playback, download or overlay-permission state.
-                SettingsGroup(topSpacing = 24.dp) {
-                    SettingsDestination(
-                        icon = SettingsCategory.LOCK_SCREEN.glyph,
-                        tint = settingsIconColor(SettingsCategory.LOCK_SCREEN.darkIcon, SettingsCategory.LOCK_SCREEN.lightIcon),
-                        title = stringResource(SettingsCategory.LOCK_SCREEN.title),
-                        status = stringResource(if (lockScreenPlayer) R.string.enabled else R.string.off),
-                        onClick = { onOpenSection(SettingsCategory.LOCK_SCREEN) },
-                    )
-                }
-                if (AurelisFeatures.LISTEN_TOGETHER_SETTINGS) {
-                    SettingsGroup(topSpacing = 24.dp) {
-                        SettingsDestination(
-                            icon = R.drawable.settings_listen_together,
-                            tint = partyTint,
-                            title = partyTitle,
-                            status = partyStatus ?: stringResource(R.string.listen_together_subtitle),
-                            badge = partySize?.toString(),
-                            onClick = onListenTogether,
-                        )
-                    }
-                }
-                // Providers get a row of their own on the main page: two levels
-                // down under Audio quality, listeners could not find them.
+                // Primary quick-access destinations unified into one Mornye-style grouped card.
                 val sourceConfigs by SourceRegistry.configs.collectAsStateWithLifecycle()
-                SettingsGroup(topSpacing = 24.dp) {
+                SettingsGroup(topSpacing = 18.dp) {
                     SettingsDestination(
                         icon = R.drawable.settings_music_sources,
                         tint = settingsIconColor(0xFF4DB6AC, 0xFF00796B),
@@ -837,6 +813,25 @@ fun SettingsScreen(
                             SourceRegistry.enabledConfigs(sourceConfigs).size,
                         ),
                         onClick = onSources,
+                    )
+                    if (AurelisFeatures.LISTEN_TOGETHER_SETTINGS) {
+                        RowDivider()
+                        SettingsDestination(
+                            icon = R.drawable.settings_listen_together,
+                            tint = partyTint,
+                            title = partyTitle,
+                            status = partyStatus ?: stringResource(R.string.listen_together_subtitle),
+                            badge = partySize?.toString(),
+                            onClick = onListenTogether,
+                        )
+                    }
+                    RowDivider()
+                    SettingsDestination(
+                        icon = SettingsCategory.LOCK_SCREEN.glyph,
+                        tint = settingsIconColor(SettingsCategory.LOCK_SCREEN.darkIcon, SettingsCategory.LOCK_SCREEN.lightIcon),
+                        title = stringResource(SettingsCategory.LOCK_SCREEN.title),
+                        status = stringResource(if (lockScreenPlayer) R.string.enabled else R.string.off),
+                        onClick = { onOpenSection(SettingsCategory.LOCK_SCREEN) },
                     )
                 }
                 SettingsCategoryList(onOpen = onOpenSection)
@@ -3949,7 +3944,7 @@ private val settingsCategoryGroups = listOf(
 @Composable
 private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
     for (group in settingsCategoryGroups) {
-        SettingsGroup(topSpacing = 24.dp) {
+        SettingsGroup(topSpacing = 18.dp) {
             group.filter { it != SettingsCategory.DOWNLOADS || AurelisFeatures.DOWNLOADS_SETTINGS }
                 .forEachIndexed { index, category ->
                     if (index > 0) RowDivider()

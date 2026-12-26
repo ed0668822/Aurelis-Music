@@ -98,7 +98,7 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 internal val LocalSettingsSheetStyle = staticCompositionLocalOf { false }
-internal val SettingsCardShape = RoundedCornerShape(28.dp)
+internal val SettingsCardShape = RoundedCornerShape(26.dp)
 
 private fun sheetShape(cornerPx: Float) = GenericShape { size, _ ->
     val radius = minOf(size.width / 2, size.height, cornerPx)
@@ -145,12 +145,12 @@ internal fun SettingsPageLayout(
     val amoledPref by AppSettings.amoledPalette.collectAsStateWithLifecycle()
     val amoled = LocalAmoledTheme.current || amoledPref || (base.background == Color.Black && base.surface == Color.Black)
     val dark = amoled || base.background.luminance() < 0.5f
-    val sheet = if (amoled) Color.Black else if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
-    val card = if (amoled) Color(0xFF0B0B0E) else if (dark) Color(0xFF2C2C2E) else Color.White
+    val sheet = if (amoled) Color.Black else if (dark) Color(0xFF141416) else Color(0xFFF2F2F7)
+    val card = if (amoled) Color(0xFF141416) else if (dark) Color(0xFF1C1C1E) else Color.White
     val text = if (dark) Color.White else Color.Black
     val secondary = if (dark) Color(0xFF98989F) else Color(0xFF6C6C70)
     val blue = if (dark) AurelisPalette.Accent else AurelisPalette.AccentLight
-    val outline = if (amoled) Color(0xFF222226) else if (dark) Color(0xFF38383A) else Color(0xFFC6C6C8)
+    val outline = if (amoled) Color(0xFF262629) else if (dark) Color(0xFF2E2E32) else Color(0xFFC6C6C8)
     val v3 = intelligenceV3
     // Unify Intelligence V3 strictly with the native Settings palette across Dark, AMOLED, and Light.
     val hubSheet = sheet
@@ -705,5 +705,47 @@ private fun IntelligenceV3Header(title: String, onBack: () -> Unit) {
             }
         }
         HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.55f))
+    }
+}
+
+/**
+ * Applies Mornye's iOS-inspired grouped surface palette (AMOLED `#000000` /
+ * Dark `#141416` with `#1C1C1E` cards and Aurelis Crimson accent) to secondary
+ * settings-adjacent screens such as [SourcesScreen] so they match Settings
+ * seamlessly without duplicating palette tokens.
+ */
+@Composable
+internal fun MornyeSurfaceTheme(content: @Composable () -> Unit) {
+    val base = MaterialTheme.colorScheme
+    val amoledPref by AppSettings.amoledPalette.collectAsStateWithLifecycle()
+    val amoled = LocalAmoledTheme.current || amoledPref || (base.background == Color.Black && base.surface == Color.Black)
+    val dark = amoled || base.background.luminance() < 0.5f
+    val bg = if (amoled) Color.Black else if (dark) Color(0xFF141416) else Color(0xFFF2F2F7)
+    val card = if (amoled) Color(0xFF141416) else if (dark) Color(0xFF1C1C1E) else Color.White
+    val text = if (dark) Color.White else Color.Black
+    val secondary = if (dark) Color(0xFF98989F) else Color(0xFF6C6C70)
+    val accent = if (dark) AurelisPalette.Accent else AurelisPalette.AccentLight
+    val outline = if (amoled) Color(0xFF262629) else if (dark) Color(0xFF2E2E32) else Color(0xFFC6C6C8)
+
+    MaterialTheme(
+        colorScheme = base.copy(
+            background = bg,
+            onBackground = text,
+            surface = bg,
+            onSurface = text,
+            surfaceVariant = card,
+            surfaceContainerLowest = bg,
+            surfaceContainerLow = card,
+            surfaceContainer = card,
+            surfaceContainerHigh = if (amoled) Color(0xFF1C1C20) else if (dark) Color(0xFF28282C) else Color(0xFFEBEBF0),
+            onSurfaceVariant = secondary,
+            primary = accent,
+            outline = outline,
+            outlineVariant = outline,
+        ),
+    ) {
+        CompositionLocalProvider(LocalSettingsSheetStyle provides true) {
+            content()
+        }
     }
 }
