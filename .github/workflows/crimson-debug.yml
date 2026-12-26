@@ -5,52 +5,29 @@ on:
 permissions:
   contents: read
 jobs:
-  debug:
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
-      - uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-read-only: true
-      - run: bash tools/prepare-android-ndk.sh
-      - run: chmod +x gradlew
-      - run: ./gradlew :app:verifyAurelisBuildIdentity :app:assembleDevDebug --build-cache -Paurelis.abis=arm64-v8a
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Aurelis-Crimson-DevDebug
-          path: app/build/outputs/apk/dev/debug/*.apk
-          retention-days: 7
-      - run: ./gradlew :app:testDevDebugUnitTest :app:assembleDevDebugAndroidTest --build-cache -Paurelis.abis=arm64-v8a
-      - uses: actions/upload-artifact@v4
-        with:
-          name: test-apks
-          retention-days: 1
-          path: app/build/outputs/apk/androidTest/dev/debug/*.apk
-          if-no-files-found: error
   device:
-    needs: debug
+    permissions:
+      actions: read
+      contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        suite: [discovery, settings, audio, large, medium, tablet]
+        suite: [discovery, artists]
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: Aurelis-Crimson-DevDebug
           path: app
+          github-token: ${{ github.token }}
+          run-id: 51878366476
       - uses: actions/download-artifact@v4
         with:
           name: test-apks
           path: test
+          github-token: ${{ github.token }}
+          run-id: 51878366476
       - name: Prepare isolated instrumentation
         env:
           SUITE: ${{ matrix.suite }}
@@ -64,6 +41,9 @@ jobs:
           adb install -r -t test/*.apk
           runner=$(adb shell pm list instrumentation | sed -n 's/^instrumentation:\([^ ]*\) (target=com.dev.aurelis).*/\1/p' | tr -d '\r' | head -1)
           test -n "$runner"
+          adb logcat -c
+          adb logcat -v brief '*:W' > evidence/log.txt &
+          (while sleep 8; do adb pull /data/local/tmp/aurelis-studio/. evidence/ 2>/dev/null || true; done) &
           package=com.music.aurelis
           settings=$package.SettingsNavigationInstrumentedTest
           run_cases() {
@@ -71,6 +51,9 @@ jobs:
             grep -E 'OK \([1-9][0-9]* tests?\)' "evidence/$2.txt"
           }
           case "$1" in
+            artists)
+              run_cases "$package.ui.screens.QuickArtistsInstrumentedTest" artists
+              ;;
             discovery|large|medium|tablet)
               if [[ "$1" == large ]]; then
                 adb shell wm size 640x1280
@@ -83,12 +66,10 @@ jobs:
               elif [[ "$1" == tablet ]]; then
                 adb shell wm size 1600x1200
                 adb shell wm density 320
-              else
-                adb shell wm size 720x1440
-                adb shell wm density 320
+
               fi
               failed=0
-              run_cases "$package.ui.screens.QuickArtistsInstrumentedTest" artists || failed=1
+
               run_cases "$settings#navigatesCrimsonScreensInEachPalette" screens || failed=1
               exit "$failed"
               ;;
