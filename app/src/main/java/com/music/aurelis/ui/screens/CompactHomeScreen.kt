@@ -444,10 +444,13 @@ fun CompactHomeScreen(
 
     val replayTitle = stringResource(R.string.compact_replay_your_summary)
     val replayBadge = stringResource(R.string.compact_replay_badge, currentYear)
-    val replaySubtitle = if (replaySummary != null && !replaySummary.isEmpty) {
-        stringResource(R.string.compact_replay_top_songs_count, replaySummary.distinctSongs.coerceAtLeast(replaySummary.songs.size))
-    } else {
-        stringResource(R.string.compact_replay_start_listening)
+    val replaySubtitle = when {
+        replaySummary != null && !replaySummary.isEmpty ->
+            stringResource(R.string.compact_replay_top_songs_count, replaySummary.distinctSongs.coerceAtLeast(replaySummary.songs.size))
+        replaySummary != null && replaySummary.hasRecordedListening ->
+            stringResource(R.string.replay_v2_duration_minutes, (replaySummary.recordedMs / 60_000L).toInt().coerceAtLeast(1))
+        else ->
+            stringResource(R.string.compact_replay_start_listening)
     }
     val favoritesLabel = stringResource(R.string.compact_mix_favorites)
     val updatedTodayLabel = stringResource(R.string.compact_mix_updated_today)
@@ -737,7 +740,7 @@ fun CompactHomeScreen(
                 crimsonHeader("home:header") {
                     CompactHomeBrandHeader(
                         currentYear = currentYear,
-                        hasReplayData = replaySummary != null && !replaySummary.isEmpty,
+                        hasReplayData = replaySummary != null && replaySummary.hasRecordedListening,
                         replayContentDescription = replayTitle,
                         onOpenReplay = onOpenReplay,
                         festiveLogo = festiveLogo,

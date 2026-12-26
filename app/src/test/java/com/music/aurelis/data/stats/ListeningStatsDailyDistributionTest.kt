@@ -4,9 +4,14 @@
 package com.music.aurelis.data.stats
 
 import com.music.aurelis.data.model.Song
-import com.music.aurelis.ui.replay.ReplayIntelligenceBridge
-import com.music.aurelis.ui.replay.buildHourlyBlocksForPeak
-import com.music.aurelis.ui.replay.buildMonthlyWeekSeries
+import com.music.aurelis.ui.replay.v2.data.DefaultReplayDataEngine
+import com.music.aurelis.ui.replay.v2.data.DefaultReplayFactsRepository
+import com.music.aurelis.ui.replay.v2.data.ListeningStatsBucketSource
+import com.music.aurelis.ui.replay.v2.data.NoOpLocalTrackResolver
+import com.music.aurelis.ui.replay.v2.data.ReplayArtistMetadataProvider
+import com.music.aurelis.ui.replay.v2.data.ReplayQuery
+import com.music.aurelis.ui.replay.v2.intelligence.ReplayAIIntegration
+import com.music.aurelis.ui.replay.v2.intelligence.ReplayAiRuntimeProbe
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import org.junit.After
@@ -15,6 +20,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.nio.file.Files
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.YearMonth
 import java.time.ZoneOffset
@@ -70,13 +76,15 @@ class ListeningStatsDailyDistributionTest {
             assertEquals(300_000L, summary.busiestDayMs)
             assertEquals(summary.totalMs, summary.annual?.months?.sumOf { it.milliseconds })
 
-            val weeklySeries = buildMonthlyWeekSeries(summary.dailyMs, "2026-12")
-            assertEquals(listOf("S1", "S2", "S3", "S4"), weeklySeries.map { it.first })
-            assertEquals(0f, weeklySeries[0].second, 0.01f)
-            assertEquals(480_000f, weeklySeries[1].second, 0.01f) // Dec 10 + Dec 12
-            assertEquals(120_000f, weeklySeries[2].second, 0.01f) // Dec 15
-            assertEquals(0f, weeklySeries[3].second, 0.01f)
-            assertEquals(summary.totalMs.toFloat(), weeklySeries.sumOf { it.second.toDouble() }.toFloat(), 0.01f)
+            val week1Ms = (1..7).sumOf { day -> summary.dailyMs["2026-12-%02d".format(day)] ?: 0L }
+            val week2Ms = (8..14).sumOf { day -> summary.dailyMs["2026-12-%02d".format(day)] ?: 0L }
+            val week3Ms = (15..21).sumOf { day -> summary.dailyMs["2026-12-%02d".format(day)] ?: 0L }
+            val week4Ms = (22..31).sumOf { day -> summary.dailyMs["2026-12-%02d".format(day)] ?: 0L }
+            assertEquals(0L, week1Ms)
+            assertEquals(480_000L, week2Ms) // Dec 10 + Dec 12
+            assertEquals(120_000L, week3Ms) // Dec 15
+            assertEquals(0L, week4Ms)
+            assertEquals(summary.totalMs, week1Ms + week2Ms + week3Ms + week4Ms)
         } finally {
             dir.deleteRecursively()
         }
@@ -176,20 +184,69 @@ class ListeningStatsDailyDistributionTest {
     }
 
     @Test
-    fun peakHourMatchesThreeHourBlockAndGenresAreNotLinkedWithoutHourlyEvidence() {
-        val hours = MutableList(24) { 0L }
-        hours[14] = 35L * 60_000L // Single peak hour = 14 (block 12h)
-        hours[21] = 25L * 60_000L // 3h sum = 75m > 35m
-        hours[22] = 25L * 60_000L
-        hours[23] = 25L * 60_000L
+    fun peakHourMatchesThreeHourBlockAndGenresAreNotLinkedWithoutHourlyEvidence() = runBlocking {
+        val dir = Files.createTempDirectory("aurelis-stats-hourly-ai").toFile()
+        try {
+            val anchorTime = epochUtc(2026, 12, 16, 23, 55, 0)
+            ListeningStats.initForTest(dir = dir, clock = { anchorTime }, zone = { utc })
 
-        val blocks = buildHourlyBlocksForPeak(hourOfDay = hours, peakHour = 14)
-        assertEquals(8, blocks.size)
-        val peakBlock = blocks.single { it.isPeak }
-        assertEquals("12h", peakBlock.label)
-        assertTrue(blocks.all { it.value <= peakBlock.value })
+            // Single peak hour = 14 (35m inside 14:15..14:50, block 12h..14h)
+            ListeningStats.record(song("h14"), playedMs = 35L * 60_000L, countsAsPlay = true, atMillis = epochUtc(2026, 12, 16, 14, 50, 0))
+            // 3h evening block = 21..23 (25m each -> 75m total > 35m single-hour peak)
+            ListeningStats.record(song("h21"), playedMs = 25L * 60_000L, countsAsPlay = true, atMillis = epochUtc(2026, 12, 16, 21, 50, 0))
+            ListeningStats.record(song("h22"), playedMs = 25L * 60_000L, countsAsPlay = true, atMillis = epochUtc(2026, 12, 16, 22, 50, 0))
+            ListeningStats.record(song("h23"), playedMs = 25L * 60_000L, countsAsPlay = true, atMillis = epochUtc(2026, 12, 16, 23, 50, 0))
 
-        assertFalse(ReplayIntelligenceBridge.shouldLinkGenresToPeakHour())
-        assertTrue(ReplayIntelligenceBridge.shouldLinkGenresToPeakHour(hasPerHourGenreData = true))
+            val summary = ListeningStats.summary(
+                period = ReplayPeriod.TODAY,
+                resolveMissingArtistFacts = false,
+            )
+            assertEquals(35L * 60_000L, summary.hourOfDay[14])
+            val blocks = (0 until 24 step 3).map { start ->
+                start to (start until start + 3).sumOf { summary.hourOfDay[it] }
+            }
+            assertEquals(8, blocks.size)
+            assertEquals(35L * 60_000L, blocks.single { it.first == 12 }.second)
+            assertEquals(75L * 60_000L, blocks.single { it.first == 21 }.second)
+            assertEquals(21, blocks.maxBy { it.second }.first)
+            assertEquals(14, summary.hourOfDay.indices.maxBy { summary.hourOfDay[it] })
+
+            val emptyMetadata = object : ReplayArtistMetadataProvider {
+                override val revision: Int = 1
+                override val genresEnabled: Boolean = false
+                override fun genresFor(artist: String): List<String> = emptyList()
+                override fun imageFor(artist: String): String? = null
+                override fun browseIdFor(artist: String): String? = null
+            }
+            val dataEngine = DefaultReplayDataEngine(
+                repository = DefaultReplayFactsRepository(
+                    bucketSource = ListeningStatsBucketSource(),
+                    artistMetadata = emptyMetadata,
+                    localTrackResolver = NoOpLocalTrackResolver,
+                ),
+            )
+            val snapshot = dataEngine.load(
+                ReplayQuery(
+                    period = ReplayPeriod.TODAY,
+                    anchor = LocalDate.of(2026, 12, 16),
+                    zone = utc,
+                ),
+            )
+            val readOnlyProbe = object : ReplayAiRuntimeProbe {
+                override fun readOnlyIsNeuralReady(): Boolean = false
+                override fun is64BitSupported(): Boolean = false
+            }
+            val insight = ReplayAIIntegration(readOnlyProbe).resolve(
+                snapshot = snapshot,
+                candidateFactIds = listOf("metric:total_ms", "fake:bpm_128", "fake:peak_genre_link"),
+            )
+            assertTrue("metric:total_ms" in insight.verifiedFactIds)
+            assertFalse("fake:bpm_128" in insight.verifiedFactIds)
+            assertFalse("fake:peak_genre_link" in insight.verifiedFactIds)
+            assertTrue(insight.isLocalRuleFallback)
+            assertFalse(insight.neuralRuntimeActive)
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 }
