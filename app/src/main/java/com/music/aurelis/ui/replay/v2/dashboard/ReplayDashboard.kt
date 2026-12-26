@@ -86,6 +86,13 @@ fun ReplayDashboard(
     val context = LocalContext.current
     val snapshot = state.snapshot
     val listState = rememberLazyListState()
+    val reveal = androidx.compose.runtime.remember(snapshot?.signature) {
+        androidx.compose.animation.core.Animatable(if (reducedMotion) 1f else 0f)
+    }
+    LaunchedEffect(reveal, reducedMotion) {
+        if (reducedMotion) reveal.snapTo(1f)
+        else reveal.animateTo(1f, androidx.compose.animation.core.tween(720))
+    }
 
     if (snapshot == null || state.empty || insight == null) {
         ReplayEmptyState(
@@ -150,7 +157,7 @@ fun ReplayDashboard(
                         text = stringResource(R.string.replay_v2_dashboard_title),
                         color = palette.primaryInk,
                         fontFamily = ReplayTypographyTokens.DisplayFamily,
-                        fontWeight = FontWeight.Bold,
+                        fontWeight = FontWeight.Medium,
                         fontSize = 20.sp,
                     )
                     IconButton(
@@ -212,11 +219,12 @@ fun ReplayDashboard(
                     coverageBadge = snapshot.totalMs.coverage,
                 ) {
                     Text(
-                        text = ReplayFormatters.formatDuration(context, snapshot.totalMs.value ?: 0L),
+                        text = ReplayFormatters.formatDuration(context,
+                            ((snapshot.totalMs.value ?: 0L) * reveal.value.toDouble()).toLong()),
                         color = palette.primaryInk,
                         fontFamily = ReplayTypographyTokens.DisplayFamily,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 44.sp,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 42.sp,
                     )
                     val plays = snapshot.plays.value ?: 0L
                     Text(

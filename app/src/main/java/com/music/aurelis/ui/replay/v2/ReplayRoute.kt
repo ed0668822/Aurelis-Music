@@ -411,7 +411,16 @@ fun ReplayRoute(
                 reducedMotion = perf.reducedMotion,
                 onLandingHandled = { destination = ReplaySection.SUMMARY },
                 state = state,
-                palette = palette,
+                palette = palette.copy(
+                    background = if (palette.isAmoled)
+                        palette.background else androidx.compose.ui.graphics.Color(0xFF120C0F),
+                    surface = androidx.compose.ui.graphics.Color(0xFF23181D),
+                    primaryInk = androidx.compose.ui.graphics.Color.White,
+                    secondaryInk = androidx.compose.ui.graphics.Color(0xFFD6C8CF),
+                    accent = androidx.compose.ui.graphics.Color(0xFFCF5981),
+                    accentInk = androidx.compose.ui.graphics.Color(0xFF190910),
+                    divider = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.18f),
+                ),
                 insight = insight,
                 onIntent = { intent ->
                     if (intent == ReplayIntent.CloseDashboard) {

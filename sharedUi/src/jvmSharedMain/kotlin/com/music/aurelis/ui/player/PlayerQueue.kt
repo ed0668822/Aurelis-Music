@@ -21,7 +21,7 @@ import dev.chrisbanes.haze.HazeState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -268,7 +268,7 @@ internal fun InlineQueue(
     onRemove: (Int) -> Unit,
     onMove: (Int, Int) -> Unit,
     onClear: () -> Unit,
-    onPromote: (Int, Song) -> Unit = { _, _ -> },
+    onLikeTrack: (Song) -> Unit = {},
     onRemoveSelected: (List<QueueEntryIdentity>) -> Unit = {},
     onAddSelectedToPlaylist: (List<Song>) -> Unit = {},
     undoAvailable: Boolean = false,
@@ -298,7 +298,6 @@ internal fun InlineQueue(
     val drag = rememberQueueDrag(listState, tracks, onMove, onDragActiveChange)
     val latestTracks by rememberUpdatedState(tracks)
     val reduceAnimation by PlayerSettings.reduceAnimation.collectAsStateWithLifecycle()
-    val swipeToPlayNext by com.music.aurelis.ui.AppUi.host.swipeToPlayNext.collectAsStateWithLifecycle()
     // Select by unique row key so duplicate song IDs remain independent.
     var selecting by remember { mutableStateOf(false) }
     var selectedKeys by remember { mutableStateOf<Set<String>>(emptySet()) }
@@ -315,18 +314,15 @@ internal fun InlineQueue(
             ?: latestTracks.autoplay.firstOrNull { it.key == original.key }
         return live?.takeIf { it.sameEntryAs(original) }
     }
-    val canCommitSwipe: (QueueTrack, QueueSwipeAction) -> Boolean = { original, action ->
-        val live = resolveSwipeTrack(original)
-        val destination = if (swipeToPlayNext) tracks.user.firstOrNull() else tracks.user.lastOrNull()
-        swipesEnabled && live != null &&
-            (action == QueueSwipeAction.REMOVE || live.key != destination?.key)
+    val canCommitSwipe: (QueueTrack, QueueSwipeAction) -> Boolean = { original, _ ->
+        swipesEnabled && resolveSwipeTrack(original) != null
     }
     val commitSwipe: suspend (QueueTrack, QueueSwipeAction) -> Boolean = { original, action ->
         val live = resolveSwipeTrack(original)
         if (live != null && canCommitSwipe(original, action)) {
             when (action) {
                 QueueSwipeAction.REMOVE -> onRemove(live.timelineIndex)
-                QueueSwipeAction.QUEUE -> onPromote(live.timelineIndex, live.song)
+                QueueSwipeAction.LIKE -> onLikeTrack(live.song)
             }
             true
         } else false
@@ -585,6 +581,7 @@ private fun LazyListScope.queueSection(
             modifier = if (held) Modifier.alpha(0f) else queueMotion(),
         ) { interactive ->
             val currentInteractive by rememberUpdatedState(interactive)
+            val haptics = com.music.aurelis.ui.haptics.rememberHaptics()
             var handleDragging by remember(track.key) { mutableStateOf(false) }
             InlineQueueRow(
                 song = track.song,
@@ -592,7 +589,6 @@ private fun LazyListScope.queueSection(
                 onClick = { if (interactive) {
                     if (selecting) onToggleSelected(track) else onJumpTo(track.timelineIndex)
                 } },
-                onLongPress = { if (interactive) onToggleSelected(track) },
                 locked = locked,
                 controlsVisible = interactive,
                 selecting = selecting,
@@ -600,7 +596,10 @@ private fun LazyListScope.queueSection(
                 draggable = !locked && !selecting,
                 onDragStart = {
                     handleDragging = currentInteractive
-                    if (handleDragging) drag.start(track.key, section)
+                    if (handleDragging) {
+                        haptics.play(com.music.aurelis.ui.haptics.Haptic.Tick)
+                        drag.start(track.key, section)
+                    }
                 },
                 onDrag = { if (handleDragging) drag.drag(it) },
                 onDragEnd = {
@@ -937,7 +936,6 @@ private fun InlineQueueRow(
     onClick: () -> Unit,
     controlsVisible: Boolean = true,
     modifier: Modifier = Modifier,
-    onLongPress: (() -> Unit)? = null,
     selecting: Boolean = false,
     selected: Boolean = false,
     /** @see InlineQueue */
@@ -957,7 +955,7 @@ private fun InlineQueueRow(
             .background(if (lifted) Color.White.copy(alpha = 0.06f) else Color.Transparent)
             // Disabled rather than ignored: a tap that ripples and then does
             // nothing reads as the app having missed it.
-            .combinedClickable(enabled = !locked && controlsVisible, onClick = onClick, onLongClick = onLongPress)
+            .combinedClickable(enabled = !locked && controlsVisible, onClick = onClick)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1004,7 +1002,7 @@ private fun InlineQueueRow(
                 contentDescription = stringResource(Res.string.drag_to_reorder),
                 tint = Color.White.copy(alpha = 0.4f),
                 modifier = Modifier
-                    .size(20.dp)
+                    .size(48.dp)
                     .alpha(if (controlsVisible) 1f else 0f)
                     .then(if (controlsVisible) Modifier else Modifier.clearAndSetSemantics {})
                     // The glyph sits well inset in its own box; this pulls it
@@ -1012,7 +1010,7 @@ private fun InlineQueueRow(
                     .offset(x = 4.dp)
                     .pointerInput(controlsVisible) {
                         if (!controlsVisible) return@pointerInput
-                        detectDragGestures(
+                        detectDragGesturesAfterLongPress(
                             onDragStart = { onDragStart() },
                             onDragEnd = { onDragEnd() },
                             onDragCancel = { onDragEnd() },
@@ -1021,7 +1019,7 @@ private fun InlineQueueRow(
                                 onDrag(amount.y)
                             },
                         )
-                    },
+                    }.padding(12.dp),
             )
             Spacer(Modifier.width(4.dp))
         }
