@@ -69,7 +69,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -99,8 +98,7 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 internal val LocalSettingsSheetStyle = staticCompositionLocalOf { false }
-internal val SettingsCardShape = RoundedCornerShape(16.dp)
-internal val LocalGroupedIosSettings = staticCompositionLocalOf { false }
+internal val SettingsCardShape = RoundedCornerShape(28.dp)
 
 private fun sheetShape(cornerPx: Float) = GenericShape { size, _ ->
     val radius = minOf(size.width / 2, size.height, cornerPx)
@@ -147,14 +145,8 @@ internal fun SettingsPageLayout(
     val amoledPref by AppSettings.amoledPalette.collectAsStateWithLifecycle()
     val amoled = LocalAmoledTheme.current || amoledPref || (base.background == Color.Black && base.surface == Color.Black)
     val dark = amoled || base.background.luminance() < 0.5f
-    val groupedIos = !studioNavigation
-    val sheet = if (amoled || (dark && groupedIos)) Color.Black else if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
-    val card = when {
-        amoled -> Color(0xFF0B0B0E)
-        dark && groupedIos -> Color(0xFF1C1C1E)
-        dark -> Color(0xFF2C2C2E)
-        else -> Color.White
-    }
+    val sheet = if (amoled) Color.Black else if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+    val card = if (amoled) Color(0xFF0B0B0E) else if (dark) Color(0xFF2C2C2E) else Color.White
     val text = if (dark) Color.White else Color.Black
     val secondary = if (dark) Color(0xFF98989F) else Color(0xFF6C6C70)
     val blue = if (dark) AurelisPalette.Accent else AurelisPalette.AccentLight
@@ -277,7 +269,6 @@ internal fun SettingsPageLayout(
     ) {
         CompositionLocalProvider(
             LocalSettingsSheetStyle provides true,
-            LocalGroupedIosSettings provides groupedIos,
             LocalContentColor provides hubText,
         ) {
             Column(
@@ -342,34 +333,6 @@ internal fun SettingsPageLayout(
 
 @Composable
 private fun SettingsPanelHeader(title: String, root: Boolean, onNavigateBack: () -> Unit, wrapTitle: Boolean) {
-    if (LocalGroupedIosSettings.current && LocalConfiguration.current.screenHeightDp >= 480) {
-        val largeTitle = SettingsBody.copy(
-            fontSize = 34.sp, lineHeight = 40.sp, letterSpacing = (-0.7).sp,
-            fontWeight = FontWeight.Bold,
-        )
-        Column(Modifier.widthIn(max = 872.dp).fillMaxWidth().padding(horizontal = 16.dp)) {
-            if (root) {
-                Row(
-                    Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 6.dp).heightIn(min = 44.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(title, Modifier.weight(1f).semantics { heading() },
-                        color = MaterialTheme.colorScheme.onSurface, style = largeTitle)
-                    SettingsHeaderButton(root = true, onClick = onNavigateBack)
-                }
-            } else {
-                Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    SettingsHeaderButton(root = false, onClick = onNavigateBack)
-                }
-                Text(
-                    title, Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp).semantics { heading() },
-                    color = MaterialTheme.colorScheme.onSurface, style = largeTitle,
-                )
-            }
-        }
-        return
-    }
     val titleStyle = SettingsBody.copy(
         fontSize = if (root) 22.sp else 17.sp,
         lineHeight = if (root) 30.sp else 23.sp,
@@ -433,16 +396,14 @@ internal fun SettingsSearchBox(query: String, onQueryChange: (String) -> Unit) {
         cursorBrush = SolidColor(scheme.primary),
         decorationBox = { field ->
             Row(
-                Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(13.dp))
-                    .background(if (scheme.background.luminance() < 0.5f) Color(0xFF1C1C1E) else Color(0xFFE3E3E8))
-                    .heightIn(min = 44.dp)
+                Modifier.fillMaxWidth().settingsGlass(RoundedCornerShape(28.dp))
+                    .heightIn(min = 54.dp)
                     .padding(start = 12.dp, end = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SettingsGlyph(R.drawable.settings_search, scheme.onSurfaceVariant, Modifier.size(20.dp))
-                Box(Modifier.weight(1f).padding(vertical = 9.dp)) {
+                SettingsGlyph(R.drawable.settings_search, scheme.onSurfaceVariant, Modifier.size(24.dp))
+                Box(Modifier.weight(1f).padding(vertical = 12.dp)) {
                     if (query.isEmpty()) {
                         Text(hint, color = scheme.onSurfaceVariant, style = SettingsBody, maxLines = 1)
                     }
@@ -475,12 +436,12 @@ internal fun SettingsProfileCard(
     val palette = MaterialTheme.colorScheme
     Row(
         Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 76.dp).padding(horizontal = 16.dp, vertical = 12.dp),
+            .heightIn(min = 104.dp).padding(horizontal = 20.dp, vertical = 16.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Box(
-            Modifier.size(52.dp).clip(CircleShape).background(palette.outline),
+            Modifier.size(56.dp).clip(CircleShape).background(palette.outline),
             contentAlignment = Alignment.Center,
         ) {
             SettingsGlyph(R.drawable.settings_profile, palette.onSurfaceVariant, Modifier.size(26.dp))
@@ -507,22 +468,6 @@ internal fun SettingsProfileCard(
     }
 }
 
-internal val SettingsTileSize = 30.dp
-
-@Composable
-internal fun SettingsIconTile(tint: Color, filled: Boolean = false, glyph: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(7.dp)
-    // Keep the white glyph legible even on the bright colors of the dark palette.
-    val tileColor = if (filled && tint.luminance() > 0.30f)
-        Color(tint.red * 0.70f, tint.green * 0.70f, tint.blue * 0.70f)
-    else tint
-    Box(
-        Modifier.size(SettingsTileSize)
-            .background(if (filled) tileColor else tint.copy(alpha = 0.10f), shape),
-        contentAlignment = Alignment.Center,
-    ) { glyph() }
-}
-
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun SettingsDestination(
@@ -539,10 +484,10 @@ internal fun SettingsDestination(
         Modifier.fillMaxWidth()
             .then(if (navigationTag != null) Modifier.semantics { testTagsAsResourceId = true }.testTag(navigationTag) else Modifier)
             .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 50.dp).padding(horizontal = 16.dp, vertical = 9.dp),
+            .heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SettingsIconTile(tint, filled = true) { SettingsGlyph(icon, Color.White, Modifier.size(19.dp)) }
+        SettingsGlyph(icon, tint, Modifier.size(24.dp))
         Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
             Text(title, style = SettingsBody, color = palette.onSurface)
             if (status != null) {
@@ -552,7 +497,7 @@ internal fun SettingsDestination(
         if (badge != null) {
             Box(Modifier.padding(end = 8.dp)) { Badge(badge) }
         }
-        SettingsGlyph(R.drawable.settings_next, palette.onSurfaceVariant.copy(alpha = 0.70f), Modifier.size(15.dp))
+        SettingsGlyph(R.drawable.settings_next, palette.onSurfaceVariant, Modifier.size(18.dp))
     }
 }
 

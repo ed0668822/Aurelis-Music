@@ -3,7 +3,8 @@
 
 package com.music.aurelis.ui.screens
 
-import com.music.aurelis.ui.components.crimsonHeader
+import com.music.aurelis.ui.components.LocalCrimsonTopBarActionsWidth
+import com.music.aurelis.ui.components.TopBarContentHeight
 import android.os.SystemClock
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.animation.animateColorAsState
@@ -735,9 +736,8 @@ fun CompactHomeScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .testTag("compact_home_list"),
-            ) {
-                // Brand Header: ic_logo + Aurelis wordmark + optional neutral Replay year pill
-                crimsonHeader("home:header") {
+                header = {
+                    // Brand Header: ic_logo + Aurelis wordmark + optional neutral Replay year pill
                     CompactHomeBrandHeader(
                         currentYear = currentYear,
                         hasReplayData = replaySummary != null && replaySummary.hasRecordedListening,
@@ -747,7 +747,8 @@ fun CompactHomeScreen(
                         onFestiveLogoClick = onFestiveLogoClick,
                         onCustomizeClick = { onCustomizeLayout(naturalSections) },
                     )
-                }
+                },
+            ) {
 
                 // Mood / Activity Filter Chips
                 if (!hideHomeChips && chips.isNotEmpty()) {
@@ -1067,23 +1068,12 @@ private fun CompactHomeBrandHeader(
     val logoHeight = with(LocalDensity.current) {
         (MaterialTheme.typography.headlineLarge.fontSize * 0.68f).toDp()
     }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(
-                horizontal = CompactSpacing.PageMargin,
-                vertical = CompactSpacing.GutterSm,
-            ),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Row(
-            modifier = Modifier
-                .weight(1f)
-                .padding(end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+    val actionsWidth = LocalCrimsonTopBarActionsWidth.current
+    val endClearance = if (actionsWidth > 0.dp) actionsWidth + 8.dp else 0.dp
+    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+        val availableRowWidth = maxWidth - endClearance
+        val stackControls = LocalDensity.current.fontScale >= 1.25f || festiveLogo || availableRowWidth < 300.dp
+        val brandTitle: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit = {
             Icon(
                 painter = painterResource(R.drawable.ic_logo),
                 contentDescription = null,
@@ -1102,6 +1092,8 @@ private fun CompactHomeBrandHeader(
                     .weight(1f, fill = false).crimsonHeading()
                     .semantics { heading() },
             )
+        }
+        val replayPill: @Composable () -> Unit = {
             if (hasReplayData) {
                 val shortYear = (currentYear % 100).toString().padStart(2, '0')
                 Row(
@@ -1130,10 +1122,7 @@ private fun CompactHomeBrandHeader(
                 }
             }
         }
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        val actionButtons: @Composable () -> Unit = {
             if (festiveLogo) {
                 EditorialTonalIconButton(
                     icon = Icons.Rounded.AutoAwesome,
@@ -1148,6 +1137,67 @@ private fun CompactHomeBrandHeader(
                 tint = AccentRed,
                 onClick = onCustomizeClick,
             )
+        }
+        if (stackControls) {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = TopBarContentHeight)
+                        .padding(
+                            start = CompactSpacing.PageMargin,
+                            end = CompactSpacing.PageMargin + endClearance,
+                            top = 4.dp,
+                            bottom = 2.dp,
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    brandTitle()
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = CompactSpacing.PageMargin)
+                        .padding(bottom = CompactSpacing.GutterSm),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    replayPill()
+                    actionButtons()
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = TopBarContentHeight)
+                    .padding(
+                        start = CompactSpacing.PageMargin,
+                        end = CompactSpacing.PageMargin + endClearance,
+                        top = 4.dp,
+                        bottom = CompactSpacing.GutterSm,
+                    ),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(end = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    brandTitle()
+                    replayPill()
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    actionButtons()
+                }
+            }
         }
     }
 }

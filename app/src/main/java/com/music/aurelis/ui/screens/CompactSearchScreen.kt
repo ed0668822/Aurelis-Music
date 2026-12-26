@@ -3,7 +3,6 @@
 
 package com.music.aurelis.ui.screens
 
-import com.music.aurelis.ui.components.crimsonHeader
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -311,10 +310,10 @@ fun CompactSearchScreen(
         modifier = modifier
             .fillMaxSize()
             .testTag("compact_search_list"),
-    ) {
-        crimsonHeader("search:title") {
+        header = {
             CompactPageHeader(title = stringResource(R.string.search))
-        }
+        },
+    ) {
         item(key = "search:header_block") {
             Column(
                 modifier = Modifier.padding(bottom = CompactSpacing.GutterMd),

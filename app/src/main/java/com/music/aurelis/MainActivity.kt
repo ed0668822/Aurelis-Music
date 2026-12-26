@@ -319,6 +319,7 @@ import com.music.aurelis.ui.components.floatingtabbar.rememberFloatingTabBarScro
 import com.music.aurelis.ui.components.FrostedTopBar
 import com.music.aurelis.ui.components.LastfmLoginAlert
 import com.music.aurelis.ui.components.LocalAppBackdrop
+import com.music.aurelis.ui.components.LocalCrimsonTopBarActionsWidth
 import com.music.aurelis.ui.components.LocalLiquidGlassEnabled
 import com.music.aurelis.ui.components.backdrop.backdrops.LayerBackdrop
 import com.music.aurelis.ui.components.backdrop.backdrops.layerBackdrop
@@ -3286,6 +3287,17 @@ private fun AurelisApp(
                     state = backdropState,
                     modifier = Modifier.graphicsLayer { alpha = backdropAlpha },
                 )
+                val isDiscoveryTabRoot = route == null && detail == null && selectedMoodGenre == null
+                var topBarActionsWidthPx by remember { mutableIntStateOf(0) }
+                val fallbackDiscoveryActionsWidth = if (selectedTab == TAB_LIBRARY) 101.dp else 44.dp
+                val crimsonTopBarActionsWidth = if (!isDiscoveryTabRoot) {
+                    0.dp
+                } else if (topBarActionsWidthPx > 0) {
+                    with(LocalDensity.current) { topBarActionsWidthPx.toDp() }
+                } else {
+                    fallbackDiscoveryActionsWidth
+                }
+                CompositionLocalProvider(LocalCrimsonTopBarActionsWidth provides crimsonTopBarActionsWidth) {
                 AnimatedContent(
                     // Whatever is on top of the back stack — see [AppNavigator].
                     targetState = when {
@@ -4401,6 +4413,7 @@ private fun AurelisApp(
                     }
                 }
                 }
+                }
 
                 // The top-bar footprint is transparent on every page so the
                 // shared app-level gradient is continuous; its controls float
@@ -4450,7 +4463,7 @@ private fun AurelisApp(
                     }
                 }
                 val hideOuterChrome = settingsSheetVisible || route == AppRoute.Replay
-                if (!hideOuterChrome && (reduceDynamicBlur || !glassActive || !progressiveBlur)) {
+                if (!hideOuterChrome && !isDiscoveryTabRoot && (reduceDynamicBlur || !glassActive || !progressiveBlur)) {
                     BottomFadeScrim(
                         pageColor = chromePageColor,
                         modifier = Modifier
@@ -4458,7 +4471,7 @@ private fun AurelisApp(
                             .rotate(180f)
                             .graphicsLayer { alpha = topFadeAlpha },
                     )
-                } else if (!hideOuterChrome) {
+                } else if (!hideOuterChrome && !isDiscoveryTabRoot) {
                     TopFadeBlur(
                         hazeState = hazeState,
                         pageColor = chromePageColor,
@@ -4523,6 +4536,9 @@ private fun AurelisApp(
                     },
                     modifier = Modifier.align(Alignment.TopCenter),
                     accessory = null,
+                    onActionsWidthChanged = { widthPx ->
+                        if (topBarActionsWidthPx != widthPx) topBarActionsWidthPx = widthPx
+                    },
                     actions = {
                         // This is intentionally scoped to Listen together: the
                         // round-trip time is meaningful while coordinating a

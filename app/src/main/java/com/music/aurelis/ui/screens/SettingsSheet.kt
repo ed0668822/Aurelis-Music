@@ -803,7 +803,7 @@ fun SettingsScreen(
                 }
                 // A separate, immediately discoverable destination, regardless of provider,
                 // playback, download or overlay-permission state.
-                SettingsGroup(topSpacing = 18.dp) {
+                SettingsGroup(topSpacing = 24.dp) {
                     SettingsDestination(
                         icon = SettingsCategory.LOCK_SCREEN.glyph,
                         tint = settingsIconColor(SettingsCategory.LOCK_SCREEN.darkIcon, SettingsCategory.LOCK_SCREEN.lightIcon),
@@ -813,7 +813,7 @@ fun SettingsScreen(
                     )
                 }
                 if (AurelisFeatures.LISTEN_TOGETHER_SETTINGS) {
-                    SettingsGroup(topSpacing = 18.dp) {
+                    SettingsGroup(topSpacing = 24.dp) {
                         SettingsDestination(
                             icon = R.drawable.settings_listen_together,
                             tint = partyTint,
@@ -827,10 +827,10 @@ fun SettingsScreen(
                 // Providers get a row of their own on the main page: two levels
                 // down under Audio quality, listeners could not find them.
                 val sourceConfigs by SourceRegistry.configs.collectAsStateWithLifecycle()
-                SettingsGroup(topSpacing = 18.dp) {
+                SettingsGroup(topSpacing = 24.dp) {
                     SettingsDestination(
                         icon = R.drawable.settings_music_sources,
-                        tint = settingsIconColor(0xFF4389FA, 0xFF1565C0),
+                        tint = settingsIconColor(0xFF4DB6AC, 0xFF00796B),
                         title = sourcesTitle,
                         status = stringResource(
                             R.string.sources_active_count,
@@ -846,7 +846,7 @@ fun SettingsScreen(
                     row(sourcesTitle, sourcesSubtitle, "sources", "addon", "provider", "proveedor", "jiosaavn", "fuentes") {
                         SettingsDestination(
                             icon = R.drawable.settings_music_sources,
-                            tint = settingsIconColor(0xFF4389FA, 0xFF1565C0),
+                            tint = settingsIconColor(0xFF4DB6AC, 0xFF00796B),
                             title = sourcesTitle,
                             navigationTag = "settings_search_sources",
                             status = sourcesSubtitle,
@@ -3402,14 +3402,14 @@ private fun bitPerfectSubtitle(mode: BitPerfectMode, status: BitPerfectOutput.St
 
 // ---- Building blocks --------------------------------------------------------
 
-internal val GroupShape = RoundedCornerShape(22.dp)
+internal val GroupShape = RoundedCornerShape(14.dp)
 internal val GROUP_INSET = 16.dp
 internal val ROW_INSET = 16.dp
 internal val ICON_SIZE = 22.dp
-internal val ICON_GAP = 12.dp
+internal val ICON_GAP = 14.dp
 
 /** Where a row's text starts — dividers are inset to match, as on iOS. */
-internal val TEXT_INSET = ROW_INSET + SettingsTileSize + ICON_GAP
+internal val TEXT_INSET = ROW_INSET + ICON_SIZE + ICON_GAP
 
 /**
  * What is typed into the field under the Settings title, and whether anything
@@ -3561,13 +3561,12 @@ internal fun SettingsGroup(
         Spacer(Modifier.height(if (studio) minOf(topSpacing, 12.dp) else topSpacing))
     }
     val sheetStyle = LocalSettingsSheetStyle.current
-    val cardShape = if (studio) RoundedCornerShape(18.dp) else if (sheetStyle) SettingsCardShape else GroupShape
+    val cardShape = if (studio) RoundedCornerShape(12.dp) else if (sheetStyle) SettingsCardShape else GroupShape
     val surface = Modifier
         .clip(cardShape)
         .background(MaterialTheme.colorScheme.surfaceVariant)
         .then(
-            if (LocalGroupedIosSettings.current) Modifier
-            else Modifier.border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.52f), cardShape),
+            if (studio) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, cardShape) else Modifier,
         )
     Column(
         modifier = Modifier
@@ -3595,9 +3594,9 @@ internal fun SettingsGroup(
 internal fun RowDivider() {
     val sheetStyle = LocalSettingsSheetStyle.current
     HorizontalDivider(
-        modifier = Modifier.padding(start = TEXT_INSET, end = if (sheetStyle && !LocalGroupedIosSettings.current) 16.dp else 0.dp),
-        thickness = 0.5.dp,
-        color = MaterialTheme.colorScheme.outline.copy(alpha = if (LocalGroupedIosSettings.current) 0.8f else 0.6f),
+        modifier = Modifier.padding(start = TEXT_INSET, end = if (sheetStyle) 16.dp else 0.dp),
+        thickness = if (sheetStyle) 1.dp else 0.5.dp,
+        color = MaterialTheme.colorScheme.outline,
     )
 }
 
@@ -3631,8 +3630,9 @@ internal fun SettingsRow(
     checked: Boolean? = null,
 ) {
     val studio = LocalStudioSettings.current
+    val largeFont = LocalDensity.current.fontScale >= 1.25f
     val stackedValue = trailing == null && value != null &&
-        (LocalDensity.current.fontScale >= 1.25f || LocalConfiguration.current.screenWidthDp < 350)
+        (largeFont || LocalConfiguration.current.screenWidthDp < 350)
     val interaction = when {
         onClick == null -> Modifier
         checked != null -> Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch) { onClick() }
@@ -3644,21 +3644,30 @@ internal fun SettingsRow(
             .fillMaxWidth()
             .then(interaction)
             .alpha(if (enabled) 1f else 0.45f)
-            .heightIn(min = if (studio) 48.dp else 50.dp)
-            .padding(horizontal = ROW_INSET, vertical = if (studio || LocalGroupedIosSettings.current) 9.dp else 12.dp),
+            .heightIn(min = if (studio) 48.dp else 52.dp)
+            .padding(horizontal = ROW_INSET, vertical = if (studio) 8.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (iconContent != null) {
             iconContent()
-        } else if (iconPainter != null || icon != null) {
-            val tint = if (iconTint == MaterialTheme.colorScheme.onBackground && !LocalGroupedIosSettings.current)
-                MaterialTheme.colorScheme.primary else iconTint
-            SettingsIconTile(tint) {
-                if (iconPainter != null) Icon(iconPainter, null, Modifier.size(19.dp), tint)
-                else if (icon != null) Icon(icon, null, Modifier.size(19.dp), tint)
-            }
+        } else if (iconPainter != null) {
+            Icon(
+                painter = iconPainter,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(ICON_SIZE),
+            )
+        } else if (icon != null) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = iconTint,
+                modifier = Modifier.size(ICON_SIZE),
+            )
         }
-        if (iconContent != null || iconPainter != null || icon != null) Spacer(Modifier.width(ICON_GAP))
+        if (!studio || iconContent != null || iconPainter != null || icon != null) {
+            Spacer(Modifier.width(ICON_GAP))
+        }
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
@@ -3666,8 +3675,8 @@ internal fun SettingsRow(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = if (badge != null) Modifier.weight(1f, fill = false) else Modifier,
-                    maxLines = if (studio || LocalGroupedIosSettings.current) Int.MAX_VALUE else 3,
-                    overflow = if (studio || LocalGroupedIosSettings.current) TextOverflow.Clip else TextOverflow.Ellipsis,
+                    maxLines = if (studio || largeFont) Int.MAX_VALUE else 1,
+                    overflow = if (studio || largeFont) TextOverflow.Clip else TextOverflow.Ellipsis,
                 )
                 if (badge != null) {
                     Spacer(Modifier.width(8.dp))
@@ -3904,20 +3913,20 @@ enum class SettingsCategory(
     val lightIcon: Long,
 ) {
     DOWNLOADS(R.string.downloads, R.drawable.settings_downloads, 0xFF81C784, 0xFF2E7D32),
-    PLAYBACK(R.string.playback, R.drawable.settings_playback, 0xFFFA3755, 0xFFD32145),
+    PLAYBACK(R.string.playback, R.drawable.settings_playback, 0xFF7986CB, 0xFF283593),
     INTELLIGENCE(R.string.intelligence_title, R.drawable.settings_intelligence, 0xFFB39DDB, 0xFF5E35B1),
     CONTENT_PREFERENCES(R.string.content_preferences, R.drawable.settings_content, 0xFF4DB6AC, 0xFF00695C),
-    FONTS(R.string.settings_fonts, R.drawable.settings_fonts, 0xFF48A2EC, 0xFF1579B8),
-    LOCK_SCREEN(R.string.lock_screen, R.drawable.settings_lock, 0xFF4389FA, 0xFF1752B2),
+    FONTS(R.string.settings_fonts, R.drawable.settings_fonts, 0xFF64B5F6, 0xFF1565C0),
+    LOCK_SCREEN(R.string.lock_screen, R.drawable.settings_lock, 0xFF7986CB, 0xFF283593),
     APPEARANCE(R.string.appearance, R.drawable.settings_appearance, 0xFFBA68C8, 0xFF6A1B9A),
-    LYRICS(R.string.settings_lyrics, R.drawable.settings_lyrics, 0xFFFF568C, 0xFFC02766),
+    LYRICS(R.string.settings_lyrics, R.drawable.settings_lyrics, 0xFF4DD0E1, 0xFF00838F),
     PERFORMANCE(R.string.performance, R.drawable.settings_performance, 0xFFFF8A65, 0xFFD84315),
     LOCAL_MUSIC(R.string.local_music, R.drawable.settings_library, 0xFF64B5F6, 0xFF1565C0),
     STORAGE(R.string.storage, R.drawable.settings_storage, 0xFF90A4AE, 0xFF37474F),
     YOUR_DATA(R.string.your_data, R.drawable.settings_data, 0xFFA1887F, 0xFF4E342E),
     MISCELLANEOUS(R.string.miscellaneous, R.drawable.settings_misc, 0xFF90A4AE, 0xFF37474F),
     LANGUAGE(R.string.language, R.drawable.settings_language, 0xFF64B5F6, 0xFF1565C0),
-    AUDIO_QUALITY(R.string.audio_quality, R.drawable.settings_audio_quality, 0xFFFF9500, 0xFFB75609),
+    AUDIO_QUALITY(R.string.audio_quality, R.drawable.settings_audio_quality, 0xFF4DB6AC, 0xFF00796B),
 }
 
 /** The settings whose options are a page of their own — see [SettingsChoicePage]. */
@@ -3940,7 +3949,7 @@ private val settingsCategoryGroups = listOf(
 @Composable
 private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
     for (group in settingsCategoryGroups) {
-        SettingsGroup(topSpacing = 18.dp) {
+        SettingsGroup(topSpacing = 24.dp) {
             group.filter { it != SettingsCategory.DOWNLOADS || AurelisFeatures.DOWNLOADS_SETTINGS }
                 .forEachIndexed { index, category ->
                     if (index > 0) RowDivider()

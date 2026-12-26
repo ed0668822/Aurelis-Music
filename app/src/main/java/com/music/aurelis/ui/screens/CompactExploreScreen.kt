@@ -3,7 +3,6 @@
 
 package com.music.aurelis.ui.screens
 
-import com.music.aurelis.ui.components.crimsonHeader
 import android.os.SystemClock
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -292,10 +291,10 @@ fun CompactExploreScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .testTag("compact_explore_list"),
-        ) {
-            crimsonHeader("explore:header") {
+            header = {
                 CompactPageHeader(title = stringResource(R.string.explore))
-            }
+            },
+        ) {
 
             if (!offlineBanner.isNullOrBlank()) {
                 item(key = "explore:offline") {

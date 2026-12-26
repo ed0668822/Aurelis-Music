@@ -12,6 +12,7 @@ import com.music.aurelis.ui.components.longPressMenuClickable
 import com.music.aurelis.ui.components.pressScale
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -53,6 +54,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -115,55 +117,64 @@ fun CompactPageHeader(
     showBottomDivider: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
-    val stackActions = trailing != null && LocalCrimsonList.current != null &&
-        androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = CompactSpacing.PageMargin,
-                    vertical = CompactSpacing.GutterSm,
-                ),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                if (!eyebrow.isNullOrBlank()) {
+    val inCrimson = LocalCrimsonList.current != null
+    val actionsWidth = if (inCrimson) LocalCrimsonTopBarActionsWidth.current else 0.dp
+    val endClearance = if (actionsWidth > 0.dp) actionsWidth + 8.dp else 0.dp
+    BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
+        val availableRowWidth = maxWidth - endClearance
+        val stackActions = trailing != null && inCrimson &&
+            (LocalDensity.current.fontScale >= 1.25f || availableRowWidth < 460.dp)
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .then(if (inCrimson) Modifier.heightIn(min = TopBarContentHeight) else Modifier)
+                    .padding(
+                        start = CompactSpacing.PageMargin,
+                        end = CompactSpacing.PageMargin + endClearance,
+                        top = if (inCrimson) 4.dp else CompactSpacing.GutterSm,
+                        bottom = if (stackActions) 2.dp else CompactSpacing.GutterSm,
+                    ),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    if (!eyebrow.isNullOrBlank()) {
+                        Text(
+                            text = eyebrow.uppercase(),
+                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                    }
                     Text(
-                        text = eyebrow.uppercase(),
-                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = title,
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = MaterialTheme.colorScheme.onBackground,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.crimsonHeading().semantics { heading() },
                     )
-                    Spacer(Modifier.height(2.dp))
                 }
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.crimsonHeading().semantics { heading() },
+                if (!stackActions && trailing != null) {
+                    Spacer(Modifier.width(CompactSpacing.GutterMd))
+                    trailing()
+                }
+            }
+            if (stackActions && trailing != null) {
+                Box(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = CompactSpacing.PageMargin)
+                        .padding(bottom = CompactSpacing.GutterSm),
+                    contentAlignment = Alignment.CenterEnd,
+                ) { trailing() }
+            }
+            if (showBottomDivider) {
+                CompactHairlineDivider(
+                    modifier = Modifier.padding(horizontal = CompactSpacing.PageMargin),
                 )
             }
-            if (!stackActions && trailing != null) {
-                Spacer(Modifier.width(CompactSpacing.GutterMd))
-                trailing()
-            }
-        }
-        if (stackActions && trailing != null) {
-            Box(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = CompactSpacing.PageMargin)
-                    .padding(bottom = CompactSpacing.GutterSm),
-                contentAlignment = Alignment.CenterEnd,
-            ) { trailing() }
-        }
-        if (showBottomDivider) {
-            CompactHairlineDivider(
-                modifier = Modifier.padding(horizontal = CompactSpacing.PageMargin),
-            )
         }
     }
 }

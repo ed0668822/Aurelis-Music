@@ -3,7 +3,6 @@
 
 package com.music.aurelis.ui.screens
 
-import com.music.aurelis.ui.components.crimsonHeader
 import android.Manifest
 import android.os.Build
 import android.text.format.Formatter
@@ -507,8 +506,7 @@ fun CompactLibraryScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .testTag("compact_library_list"),
-        ) {
-            crimsonHeader("library:header") {
+            header = {
                 val headerAccent = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
                     androidx.compose.ui.graphics.Color(0xFFFF6178)
                 } else com.music.aurelis.ui.components.CrimsonAction
@@ -629,7 +627,8 @@ fun CompactLibraryScreen(
                         }
                     },
                 )
-            }
+            },
+        ) {
 
             if (offline) {
                 item(key = "library:offline") {

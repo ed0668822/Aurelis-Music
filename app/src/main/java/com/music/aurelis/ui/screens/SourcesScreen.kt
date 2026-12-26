@@ -50,7 +50,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -617,36 +616,27 @@ private fun SourceRow(
                 .alpha(if (dimmed) 0.72f else 1f),
         )
         Spacer(Modifier.width(6.dp))
-        val sourceTint = when (config.kind) {
-            SourceKind.YOUTUBE -> Color(0xFFE32C43)
-            SourceKind.SOUNDCLOUD -> Color(0xFFDF590D)
-            SourceKind.JELLYFIN, SourceKind.OPENSUBSONIC -> Color(0xFF7352D6)
-            SourceKind.RADIO_BROWSER -> Color(0xFF078773)
-            else -> Color(0xFF1976D2)
-        }
-        SettingsIconTile(tint = sourceTint, filled = true) {
-            Icon(
-                imageVector = when (config.kind) {
-                    SourceKind.ADDON -> SfIcons.Extension
-                    SourceKind.CUSTOM_MODULE -> SfIcons.Extension
-                    SourceKind.MODULE -> SfIcons.Extension
-                    SourceKind.JIOSAAVN -> SfIcons.GraphicEq
-                    SourceKind.AUDIUS -> SfIcons.Waves
-                    SourceKind.SOUNDCLOUD -> SfIcons.Cloud
-                    SourceKind.BANDCAMP -> SfIcons.MusicNote
-                    SourceKind.INTERNET_ARCHIVE -> SfIcons.YourData
-                    SourceKind.OPENSUBSONIC -> SfIcons.Dns
-                    SourceKind.JELLYFIN -> SfIcons.Dns
-                    SourceKind.YOUTUBE -> SfIcons.PlayCircle
-                    SourceKind.RADIO_BROWSER -> SfIcons.Radio
-                },
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier
-                    .size(19.dp)
-                    .alpha(if (dimmed) 0.72f else 1f),
-            )
-        }
+        Icon(
+            imageVector = when (config.kind) {
+                SourceKind.ADDON -> SfIcons.Extension
+                SourceKind.CUSTOM_MODULE -> SfIcons.Extension
+                SourceKind.MODULE -> SfIcons.Extension
+                SourceKind.JIOSAAVN -> SfIcons.GraphicEq
+                SourceKind.AUDIUS -> SfIcons.Waves
+                SourceKind.SOUNDCLOUD -> SfIcons.Cloud
+                SourceKind.BANDCAMP -> SfIcons.MusicNote
+                SourceKind.INTERNET_ARCHIVE -> SfIcons.YourData
+                SourceKind.OPENSUBSONIC -> SfIcons.Dns
+                SourceKind.JELLYFIN -> SfIcons.Dns
+                SourceKind.YOUTUBE -> SfIcons.PlayCircle
+                SourceKind.RADIO_BROWSER -> SfIcons.Radio
+            },
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier
+                .size(ICON_SIZE)
+                .alpha(if (dimmed) 0.72f else 1f),
+        )
         Spacer(Modifier.width(ICON_GAP))
         Column(
             Modifier
