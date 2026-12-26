@@ -1,0 +1,30 @@
+name: Crimson debug verification
+on:
+  push:
+    branches: [feat/aurelis-crimson-discovery]
+permissions:
+  contents: read
+jobs:
+  debug:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: true
+      - run: bash tools/prepare-android-ndk.sh
+      - run: chmod +x gradlew
+      - run: ./gradlew :app:verifyAurelisBuildIdentity :app:assembleDevDebug --build-cache -Paurelis.abis=arm64-v8a
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Aurelis-Crimson-DevDebug
+          path: app/build/outputs/apk/dev/debug/*.apk
+          retention-days: 7
+      - run: ./gradlew :app:testDevDebugUnitTest :app:assembleDevDebugAndroidTest --build-cache -Paurelis.abis=arm64-v8a
