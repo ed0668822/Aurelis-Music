@@ -8,6 +8,7 @@ package com.music.aurelis.ui.screens
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
 import com.music.aurelis.ui.icons.SfIcons
@@ -109,6 +110,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import com.music.aurelis.ui.LyricsProviderState
+import com.music.aurelis.ui.lockscreen.LockScreenAccess
 import com.music.aurelis.ui.components.IosSwitch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -145,6 +147,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -310,6 +313,13 @@ fun SettingsScreen(
     val theme by AppSettings.themeMode.collectAsStateWithLifecycle()
     val amoledPalette by AppSettings.amoledPalette.collectAsStateWithLifecycle()
     val hideStatusBar by AppSettings.hideStatusBar.collectAsStateWithLifecycle()
+    val lockScreenPlayer by AppSettings.lockScreenPlayer.collectAsStateWithLifecycle()
+    val lockScreenWhenPaused by AppSettings.lockScreenWhenPaused.collectAsStateWithLifecycle()
+    val lockScreenLargeClock by AppSettings.lockScreenLargeClock.collectAsStateWithLifecycle()
+    val lockScreenAnimatedArtwork by AppSettings.lockScreenAnimatedArtwork.collectAsStateWithLifecycle()
+    val lockScreenTallArtwork by AppSettings.lockScreenTallArtwork.collectAsStateWithLifecycle()
+    val lockScreenQuickActions by AppSettings.lockScreenQuickActions.collectAsStateWithLifecycle()
+    val lockScreenKeepAwake by AppSettings.lockScreenKeepAwake.collectAsStateWithLifecycle()
     val appFont by AppSettings.appFont.collectAsStateWithLifecycle()
     val sessionId by AppSettings.audioSessionId.collectAsStateWithLifecycle()
     val outputPcmMode by AppSettings.outputPcmMode.collectAsStateWithLifecycle()
@@ -562,9 +572,19 @@ fun SettingsScreen(
     // rows that answer from all of them, as the single page Settings once was.
     val search = SettingsSearch(if (section == null) searchQuery else "", inPage = section != null)
     val searching = section == null && searchQuery.isNotBlank()
+    val lockCategoryTitle = stringResource(SettingsCategory.LOCK_SCREEN.title)
+    val fontsCategoryTitle = stringResource(SettingsCategory.FONTS.title)
+    // An exact destination-name search should navigate to the destination, not
+    // simultaneously show its live controls (the lock master switch may launch
+    // Android permission settings). Individual, more specific searches still
+    // return their matching preference rows.
+    val exactDestinationSearch = searching && (
+        searchQuery.trim().equals(lockCategoryTitle, ignoreCase = true) ||
+            searchQuery.trim().equals(fontsCategoryTitle, ignoreCase = true)
+        )
     fun shows(category: SettingsCategory) =
         (category != SettingsCategory.DOWNLOADS || AurelisFeatures.DOWNLOADS_SETTINGS) &&
-            (section == category || searching)
+            (section == category || (searching && !exactDestinationSearch))
     val watchAvailable = remember { WatchInstaller.available(context) }
 
     // What is left after a keystroke is a different list, and the offset the
@@ -753,6 +773,7 @@ fun SettingsScreen(
             return@SettingsPageLayout
         }
         if (section == null) {
+            val settingsFocus = LocalFocusManager.current
             SettingsSearchBox(searchQuery) { searchQuery = it }
 
             val accountTitle = stringResource(R.string.account_integrations)
@@ -778,8 +799,19 @@ fun SettingsScreen(
                         onClick = onAccountScrobbling,
                     )
                 }
+                // A separate, immediately discoverable destination, regardless of provider,
+                // playback, download or overlay-permission state.
+                SettingsGroup(topSpacing = 18.dp) {
+                    SettingsDestination(
+                        icon = SettingsCategory.LOCK_SCREEN.glyph,
+                        tint = settingsIconColor(SettingsCategory.LOCK_SCREEN.darkIcon, SettingsCategory.LOCK_SCREEN.lightIcon),
+                        title = stringResource(SettingsCategory.LOCK_SCREEN.title),
+                        status = stringResource(if (lockScreenPlayer) R.string.enabled else R.string.off),
+                        onClick = { onOpenSection(SettingsCategory.LOCK_SCREEN) },
+                    )
+                }
                 if (AurelisFeatures.LISTEN_TOGETHER_SETTINGS) {
-                    SettingsGroup(topSpacing = 24.dp) {
+                    SettingsGroup(topSpacing = 18.dp) {
                         SettingsDestination(
                             icon = R.drawable.settings_listen_together,
                             tint = partyTint,
@@ -793,7 +825,7 @@ fun SettingsScreen(
                 // Providers get a row of their own on the main page: two levels
                 // down under Audio quality, listeners could not find them.
                 val sourceConfigs by SourceRegistry.configs.collectAsStateWithLifecycle()
-                SettingsGroup(topSpacing = 24.dp) {
+                SettingsGroup(topSpacing = 18.dp) {
                     SettingsDestination(
                         icon = R.drawable.settings_smart_audio,
                         tint = settingsIconColor(0xFF4DB6AC, 0xFF00796B),
@@ -808,6 +840,32 @@ fun SettingsScreen(
                 SettingsCategoryList(onOpen = onOpenSection)
             } else {
                 SearchableSettingsGroup(search, topSpacing = 12.dp) {
+                    val lockTitle = lockCategoryTitle
+                    row(lockTitle, "lock screen", "lockscreen", "keyguard", "pantalla de bloqueo") {
+                        SettingsDestination(
+                            icon = SettingsCategory.LOCK_SCREEN.glyph,
+                            tint = settingsIconColor(SettingsCategory.LOCK_SCREEN.darkIcon, SettingsCategory.LOCK_SCREEN.lightIcon),
+                            title = lockTitle,
+                            navigationTag = "settings_search_lock_screen",
+                            onClick = {
+                                settingsFocus.clearFocus()
+                                onOpenSection(SettingsCategory.LOCK_SCREEN)
+                            },
+                        )
+                    }
+                    val fontsTitle = fontsCategoryTitle
+                    row(fontsTitle, "font", "typeface", "typography") {
+                        SettingsDestination(
+                            icon = SettingsCategory.FONTS.glyph,
+                            tint = settingsIconColor(SettingsCategory.FONTS.darkIcon, SettingsCategory.FONTS.lightIcon),
+                            title = fontsTitle,
+                            navigationTag = "settings_search_fonts",
+                            onClick = {
+                                settingsFocus.clearFocus()
+                                onOpenSection(SettingsCategory.FONTS)
+                            },
+                        )
+                    }
                     row(accountTitle, profileTitle, profileSubtitle, "profile", "scrobbling", "last.fm", "listenbrainz") {
                         SettingsDestination(
                             icon = R.drawable.settings_profile,
@@ -1460,6 +1518,226 @@ fun SettingsScreen(
             }
         }
 
+        if (shows(SettingsCategory.FONTS)) SearchableSettingsGroup(
+            search, header = stringResource(R.string.settings_fonts),
+        ) {
+            for (font in AppFont.entries) {
+                val label = font.localizedLabel()
+                val description = font.description()
+                row(label, description, "typeface", "typography", "font") {
+                    val sample = com.music.aurelis.ui.theme.appTypography(font)
+                    Row(
+                        Modifier.fillMaxWidth().selectable(
+                            selected = font == appFont,
+                            role = Role.RadioButton,
+                            onClick = { AppSettings.setAppFont(font) },
+                        ).padding(ROW_INSET),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            Text("Aurelis Music", style = sample.headlineMedium)
+                            Text(description, style = sample.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        if (font == appFont) Icon(SfIcons.Check, null, tint = MaterialTheme.colorScheme.primary)
+                    }
+                }
+            }
+            val sizeLabel = stringResource(R.string.settings_font_size)
+            row(sizeLabel, "scale", "accessibility") {
+                val percent by AppSettings.fontPercent.collectAsStateWithLifecycle()
+                SliderRow(
+                    icon = SfIcons.Font,
+                    title = sizeLabel,
+                    value = "$percent%",
+                    sliderValue = percent.toFloat(),
+                    onSliderValue = { AppSettings.setFontPercent(it.roundToInt()) },
+                    valueRange = 85f..135f,
+                    steps = 9,
+                )
+            }
+            val resetLabel = stringResource(R.string.reset_to_default)
+            row(resetLabel) {
+                SettingsRow(icon = SfIcons.History, title = resetLabel, onClick = AppSettings::resetTypography)
+            }
+        }
+        if (shows(SettingsCategory.LOCK_SCREEN)) SearchableSettingsGroup(
+            search,
+            header = stringResource(R.string.lock_screen),
+            footer = stringResource(R.string.lock_screen_footer),
+        ) {
+            val lockScreenPlayerTitle = stringResource(R.string.lock_screen_player)
+            row(lockScreenPlayerTitle, "lock screen", "lockscreen", "keyguard", "player") {
+                val context = LocalContext.current
+                // Read again on every return to the app: the switch it needs is
+                // turned on in the system's settings, not here.
+                var lockAccess by remember { mutableStateOf(LockScreenAccess.granted(context)) }
+                // Turning it on without the access sends the user to the system's page for
+                // it, and the switch only goes on once they come back with it granted: back
+                // without it (or by accident) leaves it off. Saveable, since that page can
+                // outlive this activity's configuration.
+                var enableOnReturn by rememberSaveable { mutableStateOf(false) }
+                androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+                    lockAccess = LockScreenAccess.granted(context)
+                    if (enableOnReturn) {
+                        enableOnReturn = false
+                        if (lockAccess) AppSettings.setLockScreenPlayer(true)
+                    }
+                }
+                val setLockScreenPlayer: (Boolean) -> Unit = { on ->
+                    when {
+                        !on -> AppSettings.setLockScreenPlayer(false)
+                        lockAccess -> AppSettings.setLockScreenPlayer(true)
+                        else -> {
+                            // One switch at a time (MIUI has two after the overlay): each
+                            // tap opens the next one still off.
+                            enableOnReturn = true
+                            LockScreenAccess.openNextMissing(context)
+                        }
+                    }
+                }
+                SettingsRow(
+                    icon = SfIcons.Lock,
+                    title = lockScreenPlayerTitle,
+                    subtitle = stringResource(R.string.lock_screen_player_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = lockScreenPlayer,
+                            onCheckedChange = setLockScreenPlayer,
+                        )
+                    },
+                    onClick = { setLockScreenPlayer(!lockScreenPlayer) },
+                )
+                if (lockScreenPlayer && !lockAccess) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { LockScreenAccess.openNextMissing(context) }
+                            .padding(start = ROW_INSET, end = ROW_INSET, top = 4.dp, bottom = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.lock_screen_player_permission),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onBackground,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = stringResource(R.string.lock_screen_player_permission_subtitle),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Chevron()
+                    }
+                }
+            }
+            val lockScreenWhenPausedTitle = stringResource(R.string.lock_screen_when_paused)
+            row(lockScreenWhenPausedTitle, "paused", "lock screen") {
+                SettingsRow(
+                    icon = SfIcons.PlayCircle,
+                    title = lockScreenWhenPausedTitle,
+                    enabled = lockScreenPlayer,
+                    subtitle = stringResource(R.string.lock_screen_when_paused_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = lockScreenWhenPaused,
+                            onCheckedChange = AppSettings::setLockScreenWhenPaused,
+                            enabled = lockScreenPlayer,
+                        )
+                    },
+                    onClick = { if (lockScreenPlayer) AppSettings.setLockScreenWhenPaused(!lockScreenWhenPaused) },
+                )
+            }
+            val lockScreenClockTitle = stringResource(R.string.lock_screen_clock)
+            row(lockScreenClockTitle, "clock", "time", "lock screen") {
+                SettingsRow(
+                    icon = SfIcons.Clock,
+                    title = lockScreenClockTitle,
+                    subtitle = stringResource(R.string.lock_screen_clock_subtitle),
+                )
+                SegmentedControl(
+                    options = listOf(
+                        stringResource(R.string.lock_screen_clock_large),
+                        stringResource(R.string.lock_screen_clock_compact),
+                    ),
+                    selectedIndex = if (lockScreenLargeClock) 0 else 1,
+                    onSelect = { AppSettings.setLockScreenLargeClock(it == 0) },
+                    enabled = lockScreenPlayer,
+                    modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
+                )
+            }
+            val lockScreenAnimatedArtworkTitle = stringResource(R.string.lock_screen_animated_artwork)
+            row(lockScreenAnimatedArtworkTitle, "canvas", "animated", "video", "lock screen") {
+                SettingsRow(
+                    icon = SfIcons.Animation,
+                    title = lockScreenAnimatedArtworkTitle,
+                    enabled = lockScreenPlayer,
+                    subtitle = stringResource(R.string.lock_screen_animated_artwork_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = lockScreenAnimatedArtwork,
+                            onCheckedChange = AppSettings::setLockScreenAnimatedArtwork,
+                            enabled = lockScreenPlayer,
+                        )
+                    },
+                    onClick = { if (lockScreenPlayer) AppSettings.setLockScreenAnimatedArtwork(!lockScreenAnimatedArtwork) },
+                )
+            }
+            val lockScreenTallArtworkTitle = stringResource(R.string.lock_screen_tall_artwork)
+            row(lockScreenTallArtworkTitle, "artwork", "portrait", "cover", "lock screen") {
+                SettingsRow(
+                    icon = SfIcons.Fullscreen,
+                    title = lockScreenTallArtworkTitle,
+                    enabled = lockScreenPlayer,
+                    subtitle = stringResource(R.string.lock_screen_tall_artwork_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = lockScreenTallArtwork,
+                            onCheckedChange = AppSettings::setLockScreenTallArtwork,
+                            enabled = lockScreenPlayer,
+                        )
+                    },
+                    onClick = { if (lockScreenPlayer) AppSettings.setLockScreenTallArtwork(!lockScreenTallArtwork) },
+                )
+            }
+            val lockScreenQuickActionsTitle = stringResource(R.string.lock_screen_quick_actions)
+            row(lockScreenQuickActionsTitle, "flashlight", "torch", "camera", "lock screen") {
+                SettingsRow(
+                    icon = SfIcons.SmartButton,
+                    title = lockScreenQuickActionsTitle,
+                    enabled = lockScreenPlayer,
+                    subtitle = stringResource(R.string.lock_screen_quick_actions_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = lockScreenQuickActions,
+                            onCheckedChange = AppSettings::setLockScreenQuickActions,
+                            enabled = lockScreenPlayer,
+                        )
+                    },
+                    onClick = { if (lockScreenPlayer) AppSettings.setLockScreenQuickActions(!lockScreenQuickActions) },
+                )
+            }
+            val lockScreenKeepAwakeTitle = stringResource(R.string.lock_screen_keep_awake)
+            row(lockScreenKeepAwakeTitle, "awake", "screen on", "timeout", "lock screen") {
+                SettingsRow(
+                    icon = SfIcons.Brightness,
+                    title = lockScreenKeepAwakeTitle,
+                    enabled = lockScreenPlayer,
+                    subtitle = stringResource(R.string.lock_screen_keep_awake_subtitle),
+                    trailing = {
+                        IosSwitch(
+                            checked = lockScreenKeepAwake,
+                            onCheckedChange = AppSettings::setLockScreenKeepAwake,
+                            enabled = lockScreenPlayer,
+                        )
+                    },
+                    onClick = { if (lockScreenPlayer) AppSettings.setLockScreenKeepAwake(!lockScreenKeepAwake) },
+                )
+            }
+        }
         if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(search, header = stringResource(R.string.appearance)) {
             val themeTitle = stringResource(R.string.theme)
             row(themeTitle, "dark mode", "light mode") {
@@ -1487,16 +1765,6 @@ fun SettingsScreen(
                     subtitle = stringResource(R.string.hide_status_bar_subtitle),
                     trailing = { IosSwitch(checked = hideStatusBar, onCheckedChange = AppSettings::setHideStatusBar) },
                     onClick = { AppSettings.setHideStatusBar(!hideStatusBar) },
-                )
-            }
-            val fontTitle = stringResource(R.string.font)
-            row(fontTitle, "typeface", "sf pro", "legacy") {
-                SettingsRow(
-                    icon = SfIcons.Font,
-                    title = fontTitle,
-                    subtitle = appFont.description(),
-                    value = appFont.localizedLabel(),
-                    onClick = { onOpenChoice(SettingsChoiceKind.FONT) },
                 )
             }
             val reduceAnimationTitle = stringResource(R.string.reduce_animation)
@@ -3129,14 +3397,14 @@ private fun bitPerfectSubtitle(mode: BitPerfectMode, status: BitPerfectOutput.St
 
 // ---- Building blocks --------------------------------------------------------
 
-internal val GroupShape = RoundedCornerShape(14.dp)
+internal val GroupShape = RoundedCornerShape(22.dp)
 internal val GROUP_INSET = 16.dp
 internal val ROW_INSET = 16.dp
 internal val ICON_SIZE = 22.dp
-internal val ICON_GAP = 14.dp
+internal val ICON_GAP = 12.dp
 
 /** Where a row's text starts — dividers are inset to match, as on iOS. */
-internal val TEXT_INSET = ROW_INSET + ICON_SIZE + ICON_GAP
+internal val TEXT_INSET = ROW_INSET + SettingsTileSize + ICON_GAP
 
 /**
  * What is typed into the field under the Settings title, and whether anything
@@ -3288,12 +3556,13 @@ internal fun SettingsGroup(
         Spacer(Modifier.height(if (studio) minOf(topSpacing, 12.dp) else topSpacing))
     }
     val sheetStyle = LocalSettingsSheetStyle.current
-    val cardShape = if (studio) RoundedCornerShape(12.dp) else if (sheetStyle) SettingsCardShape else GroupShape
+    val cardShape = if (studio) RoundedCornerShape(18.dp) else if (sheetStyle) SettingsCardShape else GroupShape
     val surface = Modifier
         .clip(cardShape)
         .background(MaterialTheme.colorScheme.surfaceVariant)
         .then(
-            if (studio) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, cardShape) else Modifier,
+            if (LocalGroupedIosSettings.current) Modifier
+            else Modifier.border(0.5.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.52f), cardShape),
         )
     Column(
         modifier = Modifier
@@ -3321,9 +3590,9 @@ internal fun SettingsGroup(
 internal fun RowDivider() {
     val sheetStyle = LocalSettingsSheetStyle.current
     HorizontalDivider(
-        modifier = Modifier.padding(start = TEXT_INSET, end = if (sheetStyle) 16.dp else 0.dp),
-        thickness = if (sheetStyle) 1.dp else 0.5.dp,
-        color = MaterialTheme.colorScheme.outline,
+        modifier = Modifier.padding(start = TEXT_INSET, end = if (sheetStyle && !LocalGroupedIosSettings.current) 16.dp else 0.dp),
+        thickness = 0.5.dp,
+        color = MaterialTheme.colorScheme.outline.copy(alpha = if (LocalGroupedIosSettings.current) 0.8f else 0.6f),
     )
 }
 
@@ -3357,7 +3626,7 @@ internal fun SettingsRow(
     checked: Boolean? = null,
 ) {
     val studio = LocalStudioSettings.current
-    val stackedValue = studio && trailing == null && value != null &&
+    val stackedValue = trailing == null && value != null &&
         (LocalDensity.current.fontScale >= 1.25f || LocalConfiguration.current.screenWidthDp < 350)
     val interaction = when {
         onClick == null -> Modifier
@@ -3370,39 +3639,30 @@ internal fun SettingsRow(
             .fillMaxWidth()
             .then(interaction)
             .alpha(if (enabled) 1f else 0.45f)
-            .heightIn(min = if (studio) 48.dp else 52.dp)
-            .padding(horizontal = ROW_INSET, vertical = if (studio) 8.dp else 12.dp),
+            .heightIn(min = if (studio) 48.dp else 50.dp)
+            .padding(horizontal = ROW_INSET, vertical = if (studio || LocalGroupedIosSettings.current) 9.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (iconContent != null) {
             iconContent()
-        } else if (iconPainter != null) {
-            Icon(
-                painter = iconPainter,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(ICON_SIZE),
-            )
-        } else if (icon != null) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = iconTint,
-                modifier = Modifier.size(ICON_SIZE),
-            )
+        } else if (iconPainter != null || icon != null) {
+            val tint = if (iconTint == MaterialTheme.colorScheme.onBackground && !LocalGroupedIosSettings.current)
+                MaterialTheme.colorScheme.primary else iconTint
+            SettingsIconTile(tint) {
+                if (iconPainter != null) Icon(iconPainter, null, Modifier.size(19.dp), tint)
+                else if (icon != null) Icon(icon, null, Modifier.size(19.dp), tint)
+            }
         }
-        if (!studio || iconContent != null || iconPainter != null || icon != null) {
-            Spacer(Modifier.width(ICON_GAP))
-        }
+        if (iconContent != null || iconPainter != null || icon != null) Spacer(Modifier.width(ICON_GAP))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onBackground,
-                    modifier = if (studio && badge != null) Modifier.weight(1f, fill = false) else Modifier,
-                    maxLines = if (studio) Int.MAX_VALUE else 1,
-                    overflow = if (studio) TextOverflow.Clip else TextOverflow.Ellipsis,
+                    modifier = if (badge != null) Modifier.weight(1f, fill = false) else Modifier,
+                    maxLines = if (studio || LocalGroupedIosSettings.current) Int.MAX_VALUE else 3,
+                    overflow = if (studio || LocalGroupedIosSettings.current) TextOverflow.Clip else TextOverflow.Ellipsis,
                 )
                 if (badge != null) {
                     Spacer(Modifier.width(8.dp))
@@ -3433,7 +3693,7 @@ internal fun SettingsRow(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = if (studio) Modifier.widthIn(max = 132.dp) else Modifier,
-                    maxLines = if (studio) Int.MAX_VALUE else 1,
+                    maxLines = if (studio) Int.MAX_VALUE else 3,
                 )
                 Spacer(Modifier.width(4.dp))
             }
@@ -3642,6 +3902,8 @@ enum class SettingsCategory(
     PLAYBACK(R.string.playback, R.drawable.settings_playback, 0xFF7986CB, 0xFF283593),
     INTELLIGENCE(R.string.intelligence_title, R.drawable.settings_intelligence, 0xFFB39DDB, 0xFF5E35B1),
     CONTENT_PREFERENCES(R.string.content_preferences, R.drawable.settings_content, 0xFF4DB6AC, 0xFF00695C),
+    FONTS(R.string.settings_fonts, R.drawable.settings_fonts, 0xFFFF8AA6, 0xFFB02651),
+    LOCK_SCREEN(R.string.lock_screen, R.drawable.settings_lock, 0xFF4389FA, 0xFF1752B2),
     APPEARANCE(R.string.appearance, R.drawable.settings_appearance, 0xFFBA68C8, 0xFF6A1B9A),
     LYRICS(R.string.settings_lyrics, R.drawable.settings_lyrics, 0xFF4DD0E1, 0xFF00838F),
     PERFORMANCE(R.string.performance, R.drawable.settings_performance, 0xFFFF8A65, 0xFFD84315),
@@ -3660,11 +3922,11 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
     DOWNLOAD_QUALITY(R.string.download_quality),
     AUTOMIX_PERFORMANCE(R.string.automix_performance),
     BIT_PERFECT(R.string.bit_perfect_output),
-    FONT(R.string.font),
 }
 
 private val settingsCategoryGroups = listOf(
-    listOf(SettingsCategory.APPEARANCE, SettingsCategory.PLAYBACK, SettingsCategory.AUDIO_QUALITY, SettingsCategory.INTELLIGENCE, SettingsCategory.LYRICS),
+    listOf(SettingsCategory.APPEARANCE, SettingsCategory.FONTS),
+    listOf(SettingsCategory.PLAYBACK, SettingsCategory.AUDIO_QUALITY, SettingsCategory.INTELLIGENCE, SettingsCategory.LYRICS),
     listOf(SettingsCategory.LOCAL_MUSIC, SettingsCategory.DOWNLOADS, SettingsCategory.STORAGE),
     listOf(SettingsCategory.CONTENT_PREFERENCES, SettingsCategory.PERFORMANCE, SettingsCategory.YOUR_DATA),
     listOf(SettingsCategory.LANGUAGE, SettingsCategory.MISCELLANEOUS),
@@ -3673,7 +3935,7 @@ private val settingsCategoryGroups = listOf(
 @Composable
 private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
     for (group in settingsCategoryGroups) {
-        SettingsGroup(topSpacing = 24.dp) {
+        SettingsGroup(topSpacing = 18.dp) {
             group.filter { it != SettingsCategory.DOWNLOADS || AurelisFeatures.DOWNLOADS_SETTINGS }
                 .forEachIndexed { index, category ->
                     if (index > 0) RowDivider()
@@ -3791,20 +4053,6 @@ fun SettingsChoicePage(
                     // Leaving the mode needs no warning; entering it hands
                     // volume to the DAC, at full scale.
                     if (mode == BitPerfectMode.OFF) AppSettings.setBitPerfectMode(mode) else onConfirmBitPerfect(mode)
-                }
-            }
-
-            SettingsChoiceKind.FONT -> {
-                val selected by AppSettings.appFont.collectAsStateWithLifecycle()
-                ChoiceGroup(
-                    options = AppFont.entries,
-                    selected = selected,
-                    label = { it.localizedLabel() },
-                    detail = { it.description() },
-                    footer = stringResource(R.string.font_footer),
-                ) { font ->
-                    AppSettings.setAppFont(font)
-                    onChosen()
                 }
             }
         }

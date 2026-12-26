@@ -1361,7 +1361,7 @@
     <string name="font">Phông chữ</string>
     <string name="font_default">Mặc định</string>
     <string name="font_legacy">Cổ điển</string>
-    <string name="font_default_subtitle">SF Pro Display · Độ đậm của Apple Music</string>
+    <string name="font_default_subtitle">Plus Jakarta Sans · Inter</string>
     <string name="font_legacy_subtitle">SF Pro Display · Độ đậm dày ban đầu</string>
     <string name="font_footer">Cổ điển mang lại kiểu chữ dày và khít hơn mà ứng dụng từng dùng trước khi được đồng bộ với Apple Music.</string>
     <string name="bit_perfect_output">Đầu ra bit-perfect</string>
@@ -2642,4 +2642,28 @@
     <string name="compact_library_downloads_empty">Chưa có bản tải xuống nào</string>
     <string name="compact_library_explore">Khám phá âm nhạc</string>
     <string name="compact_downloads_summary">Bài hát: %1$d · Album: %2$d</string>
+    <string name="lock_screen_player">Trình phát trên màn hình khóa</string>
+    <string name="lock_screen_player_subtitle">Hiển thị bài hát toàn màn hình trên màn hình khóa khi đang phát nhạc. Vuốt lên để mở khóa</string>
+    <string name="lock_screen_player_permission">Cho phép truy cập</string>
+    <string name="lock_screen_player_permission_subtitle">Cần quyền \"Hiển thị trên các ứng dụng khác\" để xuất hiện khi màn hình tắt</string>
+    <string name="lock_screen_flashlight">Đèn pin</string>
+    <string name="lock_screen_open_app">Mở Aurelis</string>
+    <string name="lock_screen">Màn hình khóa</string>
+    <string name="lock_screen_footer">Trình phát hiển thị bên trên màn hình khóa của điện thoại chứ không thay thế nó, nên mã PIN, hình mở khóa và vân tay vẫn bảo vệ điện thoại của bạn. Vuốt lên hoặc nhấn Quay lại để về màn hình khóa.</string>
+    <string name="lock_screen_when_paused">Hiển thị khi tạm dừng</string>
+    <string name="lock_screen_when_paused_subtitle">Cũng xuất hiện khi bài hát tạm dừng, không chỉ khi đang phát nhạc</string>
+    <string name="lock_screen_clock">Đồng hồ</string>
+    <string name="lock_screen_clock_subtitle">Một dòng gọn bên cạnh ngày, hoặc đồng hồ lớn phía trên ảnh bìa</string>
+    <string name="lock_screen_clock_compact">Gọn</string>
+    <string name="lock_screen_clock_large">Lớn</string>
+    <string name="lock_screen_animated_artwork">Ảnh bìa động</string>
+    <string name="lock_screen_animated_artwork_subtitle">Phát Canvas và ảnh bìa chuyển động trên màn hình khóa. Spotify Canvas phủ kín màn hình</string>
+    <string name="lock_screen_tall_artwork">Ảnh bìa dọc</string>
+    <string name="lock_screen_tall_artwork_subtitle">Cắt ảnh bìa tĩnh thành khung dọc 3:4 thay vì hình vuông</string>
+    <string name="lock_screen_quick_actions">Nút đèn pin và Aurelis</string>
+    <string name="lock_screen_quick_actions_subtitle">Hai nút tròn bên dưới trình phát: đèn pin và nút mở khóa vào ứng dụng</string>
+    <string name="lock_screen_keep_awake">Giữ màn hình luôn bật</string>
+    <string name="lock_screen_keep_awake_subtitle">Ngăn màn hình tắt khi trình phát đang hiển thị. Tốn pin hơn</string>
+    <string name="settings_fonts">Phông chữ</string>
+    <string name="settings_font_size">Cỡ chữ</string>
 </resources>

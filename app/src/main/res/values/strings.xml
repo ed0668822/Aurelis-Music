@@ -382,7 +382,7 @@
     <string name="font">Font</string>
     <string name="font_default">Default</string>
     <string name="font_legacy">Legacy</string>
-    <string name="font_default_subtitle">SF Pro Display · Apple Music weights</string>
+    <string name="font_default_subtitle">Plus Jakarta Sans · Inter</string>
     <string name="font_legacy_subtitle">SF Pro Display · Original heavy weights</string>
     <string name="font_footer">Legacy brings back the heavier, tighter type the app used before it was matched to Apple Music.</string>
     <string name="reduce_animation">Reduce animation</string>
@@ -2773,4 +2773,28 @@
     <string tools:ignore="MissingTranslation" name="compact_library_downloads_empty">No downloads yet</string>
     <string tools:ignore="MissingTranslation" name="compact_library_explore">Explore music</string>
     <string tools:ignore="MissingTranslation" name="compact_downloads_summary">Songs: %1$d · Albums: %2$d</string>
+    <string name="lock_screen_player">Lock screen player</string>
+    <string name="lock_screen_player_subtitle">Shows the song full screen over the lock screen while music plays. Swipe up to unlock</string>
+    <string name="lock_screen_player_permission">Allow access</string>
+    <string name="lock_screen_player_permission_subtitle">Needs \"Display over other apps\" to appear when the screen turns off</string>
+    <string name="lock_screen_flashlight">Flashlight</string>
+    <string name="lock_screen_open_app">Open Aurelis</string>
+    <string name="lock_screen">Lock Screen</string>
+    <string name="lock_screen_footer">The player stands over your phone\'s own lock screen rather than replacing it, so your PIN, pattern and fingerprint still guard the phone. Swipe up or press Back to reach it.</string>
+    <string name="lock_screen_when_paused">Show while paused</string>
+    <string name="lock_screen_when_paused_subtitle">Also appears when a song is paused, not only while music plays</string>
+    <string name="lock_screen_clock">Clock</string>
+    <string name="lock_screen_clock_subtitle">A compact line beside the date, or the large clock above the artwork</string>
+    <string name="lock_screen_clock_compact">Compact</string>
+    <string name="lock_screen_clock_large">Large</string>
+    <string name="lock_screen_animated_artwork">Animated artwork</string>
+    <string name="lock_screen_animated_artwork_subtitle">Plays Canvas and motion covers on the lock screen. Spotify Canvas fills the screen</string>
+    <string name="lock_screen_tall_artwork">Tall artwork</string>
+    <string name="lock_screen_tall_artwork_subtitle">Crops still covers to a tall 3:4 frame instead of a square</string>
+    <string name="lock_screen_quick_actions">Flashlight and Aurelis buttons</string>
+    <string name="lock_screen_quick_actions_subtitle">The two round buttons under the player: the flashlight, and one that unlocks into the app</string>
+    <string name="lock_screen_keep_awake">Keep screen awake</string>
+    <string name="lock_screen_keep_awake_subtitle">Stops the screen timing out while the player shows. Uses more battery</string>
+    <string name="settings_fonts">Fonts</string>
+    <string name="settings_font_size">Text size</string>
 </resources>

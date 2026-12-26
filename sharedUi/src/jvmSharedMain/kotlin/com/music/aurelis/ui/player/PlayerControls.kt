@@ -639,12 +639,12 @@ internal val VOLUME_ROW_HEIGHT = 32.dp
 
 /** Adaptive ink for the bright mesh. */
 @Composable
-private fun brightRowInk(): Color = if (LocalChromeSoftened.current) Color(0xFFA2A2A2) else Color(0xFFAAAAAA)
+internal fun brightRowInk(): Color = if (LocalChromeSoftened.current) Color(0xFFA2A2A2) else Color(0xFFAAAAAA)
 
-private data class SliderInk(val active: Color, val inactive: Color, val marker: Color)
+internal data class SliderInk(val active: Color, val inactive: Color, val marker: Color)
 
 @Composable
-private fun sliderInk(): SliderInk? {
+internal fun sliderInk(): SliderInk? {
     if (!LocalPlayerChrome.current) return null
     val ink = if (LocalChromeSoftened.current) Color(0xFFA8A8A8) else Color(0xFFB0B0B0)
     return SliderInk(ink, ink.copy(alpha = 0.6f), ink.copy(alpha = 0.75f))
@@ -1194,7 +1194,7 @@ internal fun GlassDiscPair(
  * glyphs like fast-forward and the queue list.
  */
 @Composable
-private fun TransportGlyph(
+internal fun TransportGlyph(
     icon: DrawableResource,
     contentDescription: String,
     size: androidx.compose.ui.unit.Dp,
@@ -1290,7 +1290,7 @@ private val PLAYER_PRESS_CIRCLE_DIAMETER = 60.dp
  * The skip glyphs are drawn a little flatter than they are wide, so the pair
  * reads lower and longer next to the play button without losing any width.
  */
-private const val PLAYER_SKIP_HEIGHT_SCALE = 0.85f
+internal const val PLAYER_SKIP_HEIGHT_SCALE = 0.85f
 
 private val BOTTOM_ACTION_SIZE = 44.dp
 
@@ -1720,7 +1720,7 @@ private fun rememberPartyBadge(): PartyBadge {
 }
 
 @Composable
-private fun BottomGlyph(
+internal fun BottomGlyph(
     icon: ImageVector?,
     contentDescription: String,
     onClick: () -> Unit,

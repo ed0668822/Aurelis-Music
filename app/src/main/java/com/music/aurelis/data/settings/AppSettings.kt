@@ -473,6 +473,22 @@ object AppSettings {
     val amoledPalette = MutableStateFlow(false)
     val hideStatusBar = MutableStateFlow(true)
     // Keep the original SF Pro typography as Aurelis' default.
+    val lockScreenPlayer = MutableStateFlow(false)
+    val lockScreenWhenPaused = MutableStateFlow(false)
+    val lockScreenLargeClock = MutableStateFlow(true)
+    val lockScreenAnimatedArtwork = MutableStateFlow(true)
+    val lockScreenTallArtwork = MutableStateFlow(true)
+    val lockScreenQuickActions = MutableStateFlow(true)
+    val lockScreenKeepAwake = MutableStateFlow(false)
+    private const val KEY_LOCK_SCREEN_PLAYER = "lock_screen_player"
+    private const val KEY_LOCK_SCREEN_WHEN_PAUSED = "lock_screen_when_paused"
+    private const val KEY_LOCK_SCREEN_LARGE_CLOCK = "lock_screen_large_clock"
+    private const val KEY_LOCK_SCREEN_ANIMATED_ARTWORK = "lock_screen_animated_artwork"
+    private const val KEY_LOCK_SCREEN_TALL_ARTWORK = "lock_screen_tall_artwork"
+    private const val KEY_LOCK_SCREEN_QUICK_ACTIONS = "lock_screen_quick_actions"
+    private const val KEY_LOCK_SCREEN_KEEP_AWAKE = "lock_screen_keep_awake"
+
+    val fontPercent = MutableStateFlow(100)
     val appFont = MutableStateFlow(AppFont.LEGACY)
 
     /** Keep playing similar music once the queue runs out. */
@@ -1180,6 +1196,15 @@ object AppSettings {
         }.getOrDefault(ThemeMode.DARK)
         amoledPalette.value = prefs.getBoolean(KEY_AMOLED_PALETTE, false)
         hideStatusBar.value = prefs.getBoolean(KEY_HIDE_STATUS_BAR, true)
+        lockScreenPlayer.value = prefs.getBoolean(KEY_LOCK_SCREEN_PLAYER, false)
+        lockScreenWhenPaused.value = prefs.getBoolean(KEY_LOCK_SCREEN_WHEN_PAUSED, false)
+        lockScreenLargeClock.value = prefs.getBoolean(KEY_LOCK_SCREEN_LARGE_CLOCK, true)
+        lockScreenAnimatedArtwork.value = prefs.getBoolean(KEY_LOCK_SCREEN_ANIMATED_ARTWORK, true)
+        lockScreenTallArtwork.value = prefs.getBoolean(KEY_LOCK_SCREEN_TALL_ARTWORK, true)
+        lockScreenQuickActions.value = prefs.getBoolean(KEY_LOCK_SCREEN_QUICK_ACTIONS, true)
+        lockScreenKeepAwake.value = prefs.getBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, false)
+
+        fontPercent.value = prefs.getInt("font_percent", 100).coerceIn(85, 135)
         appFont.value = runCatching {
             AppFont.valueOf(prefs.getString(KEY_APP_FONT, null) ?: AppFont.LEGACY.name)
         }.getOrDefault(AppFont.LEGACY)
@@ -1734,6 +1759,47 @@ object AppSettings {
     fun setHideStatusBar(value: Boolean) {
         hideStatusBar.value = value
         prefs.edit().putBoolean(KEY_HIDE_STATUS_BAR, value).apply()
+    }
+
+    fun setLockScreenPlayer(value: Boolean) {
+        lockScreenPlayer.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_PLAYER, value).apply()
+    }
+    fun setLockScreenWhenPaused(value: Boolean) {
+        lockScreenWhenPaused.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_WHEN_PAUSED, value).apply()
+    }
+    fun setLockScreenLargeClock(value: Boolean) {
+        lockScreenLargeClock.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_LARGE_CLOCK, value).apply()
+    }
+    fun setLockScreenAnimatedArtwork(value: Boolean) {
+        lockScreenAnimatedArtwork.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_ANIMATED_ARTWORK, value).apply()
+    }
+    fun setLockScreenTallArtwork(value: Boolean) {
+        lockScreenTallArtwork.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_TALL_ARTWORK, value).apply()
+    }
+    fun setLockScreenQuickActions(value: Boolean) {
+        lockScreenQuickActions.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_QUICK_ACTIONS, value).apply()
+    }
+    fun setLockScreenKeepAwake(value: Boolean) {
+        lockScreenKeepAwake.value = value
+        prefs.edit().putBoolean(KEY_LOCK_SCREEN_KEEP_AWAKE, value).apply()
+    }
+
+    fun setFontPercent(percent: Int) {
+        val bounded = percent.coerceIn(85, 135)
+        if (bounded == fontPercent.value) return
+        fontPercent.value = bounded
+        prefs.edit().putInt("font_percent", bounded).apply()
+    }
+
+    fun resetTypography() {
+        setAppFont(AppFont.LEGACY)
+        setFontPercent(100)
     }
 
     fun setAppFont(value: AppFont) {

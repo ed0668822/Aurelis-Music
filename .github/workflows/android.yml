@@ -19,7 +19,7 @@ permissions:
 # clientes OAuth de tipo Android; sin ellos la sincronizacion con Google Drive queda desactivada.
 on:
   push:
-    branches: [main, Aurelis-Music-Redesign]
+    branches: [main, Aurelis-Music-Redesign, feat/lockscreen-settings-redesign]
     paths-ignore:
       - 'services/**'
       - 'web/**'

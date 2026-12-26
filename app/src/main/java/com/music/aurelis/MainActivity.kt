@@ -3318,15 +3318,23 @@ private fun AurelisApp(
                                     fadeOut(tween(180, easing = ease))
                             }
                             from == null && to == AppRoute.Settings ->
-                                (slideInVertically(tween(500, easing = ease)) { it } +
-                                    fadeIn(tween(400, easing = ease))) togetherWith
-                                    (scaleOut(tween(500, easing = ease), targetScale = 0.92f) +
-                                        fadeOut(tween(500, easing = ease)))
+                                (slideInVertically(tween(340, easing = ease)) { it } +
+                                    fadeIn(tween(260, easing = ease))) togetherWith
+                                    (scaleOut(tween(340, easing = ease), targetScale = 0.97f) +
+                                        fadeOut(tween(340, easing = ease)))
                             from == AppRoute.Settings && to == null ->
-                                ((scaleIn(tween(460, easing = ease), initialScale = 0.92f) +
-                                    fadeIn(tween(460, easing = ease))) togetherWith
-                                    slideOutVertically(tween(460, easing = ease)) { it })
+                                ((scaleIn(tween(300, easing = ease), initialScale = 0.97f) +
+                                    fadeIn(tween(300, easing = ease))) togetherWith
+                                    slideOutVertically(tween(300, easing = ease)) { it })
                                     .apply { targetContentZIndex = -1f }
+                            from is AppRoute.SettingsSection || to is AppRoute.SettingsSection ||
+                                from is AppRoute.SettingsChoice || to is AppRoute.SettingsChoice -> {
+                                val direction = if (returning) -tabDirection else tabDirection
+                                (slideInHorizontally(tween(300, easing = ease)) { direction * it / 3 } +
+                                    fadeIn(tween(210))) togetherWith
+                                    (slideOutHorizontally(tween(260, easing = ease)) { -direction * it / 6 } +
+                                        fadeOut(tween(180)))
+                            }
                             else -> {
                                 val direction = if (returning) -tabDirection else tabDirection
                                 (slideInHorizontally(tween(450, easing = ease)) { direction * it / 2 } +
