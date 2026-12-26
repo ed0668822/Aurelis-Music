@@ -321,49 +321,62 @@ class SettingsNavigationInstrumentedTest {
         }
     }
 
+    // Separate the existing palette coverage so each theme starts from a fresh Activity.
+    // This avoids retaining three navigation graphs and their rendered surfaces in one
+    // software-rendered emulator scenario. No palette or screen is dropped.
     @Test
-    fun navigatesCrimsonScreensInEachPalette() {
+    fun navigatesCrimsonScreensInLightPalette() =
+        navigateCrimsonPalette("light", ThemeMode.LIGHT, false)
+
+    @Test
+    fun navigatesCrimsonScreensInDarkPalette() =
+        navigateCrimsonPalette("dark", ThemeMode.DARK, false)
+
+    @Test
+    fun navigatesCrimsonScreensInAmoledPalette() =
+        navigateCrimsonPalette("amoled", ThemeMode.DARK, true)
+
+    private fun navigateCrimsonPalette(palette: String, mode: ThemeMode, amoled: Boolean) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val oldTheme = AppSettings.themeMode.value
         val oldAmoled = AppSettings.amoledPalette.value
         val oldOnboarding = AppSettings.onboardingComplete.value
         val oldPresence = AppSettings.shareUsageData.value
         try {
+            // Set the theme before creating the Activity instead of switching its
+            // entire composition while a navigation/screenshot sequence is active.
             instrumentation.runOnMainSync {
                 AppSettings.onboardingComplete.value = true
                 AppSettings.shareUsageData.value = false
+                AppSettings.setThemeMode(mode)
+                AppSettings.setAmoledPalette(amoled)
             }
+            android.util.Log.i("AurelisCrimsonTest", "Starting palette: $palette")
             ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-                for ((palette, mode, amoled) in listOf(
-                    Triple("light", ThemeMode.LIGHT, false),
-                    Triple("dark", ThemeMode.DARK, false),
-                    Triple("amoled", ThemeMode.DARK, true),
+                scenario.onActivity {
+                    laterLabel = it.getString(R.string.later)
+                    searchLabel = it.getString(R.string.search)
+                }
+                val context = instrumentation.targetContext
+                for ((screen, resource) in listOf(
+                    "home" to R.string.home,
+                    "explore" to R.string.explore,
+                    "radio" to R.string.radio,
+                    "library" to R.string.library,
+                    "search" to R.string.search,
                 )) {
-                    scenario.onActivity {
-                        AppSettings.setThemeMode(mode)
-                        AppSettings.setAmoledPalette(amoled)
-                        laterLabel = it.getString(R.string.later)
-                        searchLabel = it.getString(R.string.search)
-                    }
-                    val context = instrumentation.targetContext
-                    for ((screen, resource) in listOf(
-                        "home" to R.string.home,
-                        "explore" to R.string.explore,
-                        "radio" to R.string.radio,
-                        "library" to R.string.library,
-                        "search" to R.string.search,
-                    )) {
-                        val label = context.getString(resource)
-                        val title = if (screen == "home") "Aurelis" else label
-                        navigate(label) { hasHeading(it, title) }
-                        captureStudio("crimson-$palette-$screen")
-                    }
-                    enterSearch("calma")
-                    enterSearch("Ámbar")
-                    enterSearch("")
-                    instrumentation.uiAutomation.executeShellCommand("input keyevent KEYCODE_ESCAPE").let { descriptor ->
-                        ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readBytes() }
-                    }
+                    android.util.Log.i("AurelisCrimsonTest", "Navigating $palette/$screen")
+                    val label = context.getString(resource)
+                    val title = if (screen == "home") "Aurelis" else label
+                    navigate(label) { hasHeading(it, title) }
+                    captureStudio("crimson-$palette-$screen")
+                    android.util.Log.i("AurelisCrimsonTest", "Captured $palette/$screen")
+                }
+                enterSearch("calma")
+                enterSearch("Ámbar")
+                enterSearch("")
+                instrumentation.uiAutomation.executeShellCommand("input keyevent KEYCODE_ESCAPE").let { descriptor ->
+                    ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readBytes() }
                 }
             }
         } finally {
@@ -374,6 +387,7 @@ class SettingsNavigationInstrumentedTest {
                 AppSettings.shareUsageData.value = oldPresence
             }
         }
+        android.util.Log.i("AurelisCrimsonTest", "Completed palette: $palette")
     }
 
     @Test

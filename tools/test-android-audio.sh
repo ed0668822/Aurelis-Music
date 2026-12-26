@@ -20,9 +20,22 @@ capture_diagnostics() {
     timeout --kill-after=5s 30s adb pull /data/local/tmp/aurelis-studio/. build/audio-device/studio-v3/ || true
   fi
 }
-trap capture_diagnostics EXIT
+logcat_pid=""
+finalize_diagnostics() {
+  if [[ -n "$logcat_pid" ]]; then
+    kill "$logcat_pid" 2>/dev/null || true
+    wait "$logcat_pid" 2>/dev/null || true
+  fi
+  capture_diagnostics
+}
+trap finalize_diagnostics EXIT
 
 timeout --kill-after=5s 30s adb wait-for-device
+
+# Stream only the Crimson navigation markers and application crash messages so
+# the last completed screen remains available even if the emulator disappears.
+adb logcat -v threadtime -s AurelisCrimsonTest:I AndroidRuntime:E > build/audio-device/crimson-navigation.txt 2>&1 &
+logcat_pid=$!
 
 # A slow software-rendered emulator can raise "Pixel Launcher isn't responding" over the app, which
 # hides it from the UI tests. Suppress system error dialogs (emulators only) and restart the launcher
@@ -50,7 +63,7 @@ classes=com.music.aurelis.LocalAutomixAudioInstrumentedTest,com.music.aurelis.Na
 ./gradlew --stop >/dev/null 2>&1 || true
 
 run_connected_tests() {
-  timeout --kill-after=15s 5m ./gradlew :app:connectedDevDebugAndroidTest --no-daemon --build-cache \
+  timeout --kill-after=15s 9m ./gradlew :app:connectedDevDebugAndroidTest --no-daemon --build-cache \
     -Dorg.gradle.jvmargs=-Xmx1536m -Paurelis.abis=arm64-v8a \
     "-Pandroid.testInstrumentationRunnerArguments.class=$classes"
 }
@@ -112,6 +125,17 @@ for screenshot in 01-overview-paused 02-resources 05-overview-active settings-01
   fi
 done
 
+# Each of the three existing palette sequences must still produce all five captures.
+for palette in light dark amoled; do
+  for screen in home explore radio library search; do
+    screenshot="crimson-${palette}-${screen}"
+    if ! timeout --kill-after=5s 15s adb shell test -s "/data/local/tmp/aurelis-studio/${screenshot}.png"; then
+      echo "::error::Missing Crimson screen capture: ${screenshot}.png"
+      exit 1
+    fi
+  done
+done
+
 timeout --kill-after=5s 20s adb logcat -d -s AurelisQueueBench:I | tee build/audio-device/queue-benchmark.txt
 
 python3 - <<'PYTHON'
@@ -127,6 +151,9 @@ expected = {
     "loopMixRendererNativeMethodsResolve",
     "optionalDsdAndBitPerfectLibrariesLoad",
     "opensAndClosesSettingsWithLiquidGlass",
+    "navigatesCrimsonScreensInLightPalette",
+    "navigatesCrimsonScreensInDarkPalette",
+    "navigatesCrimsonScreensInAmoledPalette",
     "opensIntelligenceWithoutStartingDownload",
     "unifiedFacadeWrapsAsiAndNeverFabricatesStudentReadiness",
     "unifiedFacadeRanksLyricsAndMusicProvidersDynamically",
