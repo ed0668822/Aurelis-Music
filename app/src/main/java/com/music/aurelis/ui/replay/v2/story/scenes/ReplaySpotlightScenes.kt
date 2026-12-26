@@ -5,6 +5,8 @@
 
 package com.music.aurelis.ui.replay.v2.story.scenes
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -207,6 +209,23 @@ internal fun TrackSpotlightScene(
         }
         OrbitRings(start = reveal, color = palette.accent, modifier = Modifier.size(276.dp))
         Burst(at = reveal + 240L, colors = confetti, modifier = Modifier.size(310.dp), seed = 11)
+        // Grooves and sleeve run on the same pausable scene clock as the hook.
+        Canvas(Modifier.size(202.dp).graphicsLayer {
+            val p = if (clock.reduceMotion) 1f else easeOutCubic(window(clock.elapsed(), reveal + 120L, 680L))
+            alpha = p
+            translationX = size.width * 0.23f * p
+            if (!clock.reduceMotion) rotationZ = (clock.elapsed() - reveal).coerceAtLeast(0f) * 0.075f
+        }) {
+            val radius = size.minDimension / 2f
+            drawCircle(Color(0xFF101014), radius)
+            repeat(25) { groove ->
+                drawCircle(Color.White.copy(alpha = 0.14f), radius * (0.36f + groove * 0.026f), style = Stroke(0.55.dp.toPx()))
+            }
+            drawArc(Color.White.copy(alpha = 0.16f), 35f, 22f, true)
+            drawArc(Color.White.copy(alpha = 0.11f), 215f, 22f, true)
+            drawCircle(palette.accent, radius * 0.31f)
+            drawCircle(Color.Black, radius * 0.04f)
+        }
         ReplayCoverArt(
             url = top.artworkUrl,
             contentDescription = top.title,
@@ -216,7 +235,10 @@ internal fun TrackSpotlightScene(
             modifier = Modifier
                 .breathe(clock, start = reveal + 700L)
                 .graphicsLayer {
+                    val slide = if (clock.reduceMotion) 1f else easeOutCubic(window(clock.elapsed(), reveal + 120L, 680L))
+                    translationX = -size.width * 0.13f * slide
                     if (clock.reduceMotion) return@graphicsLayer
+                    rotationZ = -4f * slide
                     rotationY = 90f * (1f - easeOutCubic(window(clock.elapsed(), reveal, 400L)))
                     cameraDistance = 14f * density
                 }

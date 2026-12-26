@@ -5,6 +5,8 @@
 
 package com.music.aurelis.ui.replay.v2.story
 
+import com.music.aurelis.ui.replay.v2.replayZoom
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.tween
@@ -419,6 +421,13 @@ fun ReplayStoryScreen(
                                 CompositionLocalProvider(LocalSlideClock provides slideClock) {
                                     ReplaySceneContent(
                                         scene = shownScene,
+                                        modifier = Modifier.graphicsLayer {
+                                            if (!slideClock.reduceMotion) {
+                                                val zoom = replayZoom(shownScene.kind, slideClock.elapsed(), shownScene.durationMs)
+                                                scaleX = zoom
+                                                scaleY = zoom
+                                            }
+                                        },
                                         snapshot = state.snapshot,
                                         palette = palette,
                                         insight = insight,
@@ -553,12 +562,14 @@ internal fun replaySceneTransition(
     reducedMotion: Boolean,
 ): ContentTransform {
     if (reducedMotion) return fadeIn(tween(200)) togetherWith fadeOut(tween(160))
-    val enterMs = 420
-    val exitMs = 300
-    return when (kind.ordinal % 3) {
-        0 -> (scaleIn(tween(enterMs), initialScale = if (forward) 0.84f else 1.16f) + fadeIn(tween(enterMs))) togetherWith
+    val enterMs = (kind.revealAtMs / 2L).toInt().coerceIn(260, 480)
+    val exitMs = enterMs * 3 / 4
+    return when (kind) {
+        ReplaySceneKind.FINAL, ReplaySceneKind.PERSONALITY ->
+            (fadeIn(tween(460)) + scaleIn(tween(460), initialScale = 1.06f)) togetherWith fadeOut(tween(300))
+        ReplaySceneKind.INTRO, ReplaySceneKind.TRACK, ReplaySceneKind.ARTIST, ReplaySceneKind.COMEBACK -> (scaleIn(tween(enterMs), initialScale = if (forward) 0.84f else 1.16f) + fadeIn(tween(enterMs))) togetherWith
             (scaleOut(tween(exitMs), targetScale = if (forward) 1.16f else 0.86f) + fadeOut(tween(exitMs)))
-        1 -> (slideInVertically(tween(enterMs)) { if (forward) it / 2 else -it / 2 } + fadeIn(tween(enterMs))) togetherWith
+        ReplaySceneKind.TIME, ReplaySceneKind.ACTIVITY, ReplaySceneKind.HOURS, ReplaySceneKind.STREAK -> (slideInVertically(tween(enterMs)) { if (forward) it / 2 else -it / 2 } + fadeIn(tween(enterMs))) togetherWith
             (slideOutVertically(tween(exitMs)) { if (forward) -it / 4 else it / 4 } + fadeOut(tween(exitMs)))
         else -> (slideInHorizontally(tween(enterMs)) { if (forward) it else -it } + fadeIn(tween(220))) togetherWith
             (slideOutHorizontally(tween(exitMs)) { if (forward) -it / 3 else it / 3 } + fadeOut(tween(exitMs)))

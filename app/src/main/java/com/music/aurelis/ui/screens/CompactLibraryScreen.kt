@@ -3,6 +3,8 @@
 
 package com.music.aurelis.ui.screens
 
+import com.music.aurelis.ui.replay.v2.ReplaySection
+import com.music.aurelis.ui.replay.v2.ReplayPremiumCards
 import android.Manifest
 import android.os.Build
 import android.text.format.Formatter
@@ -135,7 +137,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.Calendar
 import java.util.Locale
 import kotlin.math.cos
 import kotlin.math.sin
@@ -183,7 +184,9 @@ fun CompactLibraryScreen(
     onOpenCategory: (LibraryCategoryKind) -> Unit,
     onOpenDownloads: () -> Unit,
     onOpenLocalMusic: () -> Unit,
-    onOpenReplay: () -> Unit,
+    onOpenReplay: (ReplaySection) -> Unit,
+    replayOwner: String? = null,
+    replayReducedMotion: Boolean = false,
     onShelfItemClick: (ShelfItem) -> Unit,
     onShelfItemLongPress: (ShelfItem) -> Unit,
     onNewPlaylist: () -> Unit,
@@ -301,7 +304,6 @@ fun CompactLibraryScreen(
         )
     }
 
-    val year = remember { Calendar.getInstance().get(Calendar.YEAR) }
     val libraryTitle = stringResource(R.string.library)
     val libraryQueueSource = remember(libraryTitle) {
         QueueSource(libraryTitle, PlaybackSourceType.BROWSE, "local:all")
@@ -700,12 +702,15 @@ fun CompactLibraryScreen(
                 Spacer(Modifier.height(CompactSpacing.GutterLg))
                 LibraryEditorialCategoryList(rows = categoryRows)
                 Spacer(Modifier.height(CompactSpacing.GutterMd))
-                LibraryReplayRow(
-                    year = year,
-                    replaySummary = replaySummary,
-                    onClick = onOpenReplay,
-                    modifier = Modifier.testTag("library_replay_hero"),
-                )
+                Box(Modifier.testTag("library_replay_hero")) {
+                    ReplayPremiumCards(
+                        owner = replayOwner,
+                        reduceMotion = replayReducedMotion,
+                        summary = replaySummary,
+                        onSelect = onOpenReplay,
+                        modifier = Modifier.testTag("library_replay_strip"),
+                    )
+                }
             }
 
             // Downloads shelf (only when downloads exist; max 5 items)
@@ -930,93 +935,7 @@ private fun LibraryLocalGroupRow(
 }
 
 @Composable
-private fun LibraryReplayRow(
-    year: Int,
-    replaySummary: ReplaySummary?,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val subtitle = when {
-        replaySummary == null || !replaySummary.hasRecordedListening ->
-            stringResource(R.string.compact_replay_start_listening)
-        replaySummary.hours >= 1L ->
-            stringResource(
-                R.string.compact_replay_strip_stats,
-                replaySummary.hours.toInt(),
-                replaySummary.distinctArtists,
-            )
-        else ->
-            stringResource(
-                R.string.compact_replay_strip_minutes,
-                ((replaySummary.totalMs.takeIf { it > 0L } ?: replaySummary.recordedMs) / 60_000L).toInt().coerceAtLeast(1),
-                replaySummary.distinctArtists,
-            )
-    }
-
-    // The arrow winds back once as the card appears; the system animator scale applies.
-    var wound by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { wound = true }
-    val spin by animateFloatAsState(
-        targetValue = if (wound) 0f else 220f,
-        animationSpec = tween(durationMillis = 900, easing = FastOutSlowInEasing),
-        label = "replayMarkSpin",
-    )
-
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = CompactSpacing.PageMargin)
-            .pressScale(pressedScale = 0.985f)
-            .clip(CompactShapes.Large)
-            .background(Brush.linearGradient(listOf(Color(0xFF5C0716), Color(0xFFB80F2E), Color(0xFFE8274B))))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        ReplayMark(spin = spin, modifier = Modifier.size(52.dp))
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .testTag("library_replay_strip"),
-            verticalArrangement = Arrangement.spacedBy(3.dp),
-        ) {
-            Text(
-                text = stringResource(R.string.compact_replay_strip_title, year),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.84f),
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Box(
-            modifier = Modifier
-                .size(30.dp)
-                .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.18f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = Icons.Rounded.ChevronRight,
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(20.dp),
-            )
-        }
-    }
-}
-
-/** A circular "play again" arrow around three equalizer bars. */
-@Composable
-private fun ReplayMark(spin: Float, modifier: Modifier = Modifier) {
+internal fun ReplayMark(spin: Float, modifier: Modifier = Modifier) {
     Canvas(modifier) {
         val stroke = size.minDimension * 0.075f
         val radius = size.minDimension / 2f - stroke * 1.5f

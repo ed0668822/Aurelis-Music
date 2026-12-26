@@ -532,12 +532,25 @@ class AndroidReplayFrameRenderer(context: Context) : ReplayFrameRenderer {
         val ringCenterY = y + artSize * 0.5f + 22f * scale
         drawOrbitalRings(canvas, w * 0.5f, ringCenterY, artSize * 0.56f, p.accentArgb, scale)
 
+        if (kind == ReplaySceneKind.TRACK) {
+            val cx = w * 0.5f + artSize * 0.21f
+            val radius = artSize * 0.46f
+            val vinyl = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(16, 16, 20) }
+            canvas.drawCircle(cx, ringCenterY, radius, vinyl)
+            vinyl.style = Paint.Style.STROKE
+            vinyl.strokeWidth = scale
+            vinyl.color = Color.argb(44, 255, 255, 255)
+            repeat(25) { canvas.drawCircle(cx, ringCenterY, radius * (0.36f + it * 0.026f), vinyl) }
+            vinyl.style = Paint.Style.FILL
+            vinyl.color = p.accentArgb
+            canvas.drawCircle(cx, ringCenterY, radius * 0.31f, vinyl)
+        }
         val (mainBmp, recMain) = resolveBitmap(scene.artworkUrl, scene.stagedArtworkPath, inMemory)
         try {
             drawArtworkOrPlaceholder(
                 canvas = canvas,
                 bitmap = mainBmp,
-                x = (w - artSize) * 0.5f,
+                x = (w - artSize) * 0.5f - if (kind == ReplaySceneKind.TRACK) artSize * 0.13f else 0f,
                 y = ringCenterY - artSize * 0.5f,
                 size = artSize,
                 circular = scene.circularArtwork,

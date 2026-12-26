@@ -4,6 +4,7 @@
 
 package com.music.aurelis
 
+import com.music.aurelis.ui.replay.v2.ReplaySection
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -68,7 +69,6 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -2742,6 +2742,13 @@ private fun AurelisApp(
 
     // Lightweight entry summary for Home, Library, and Radio cards while the
     // Replay route itself owns its own ViewModel and full period state.
+    var replayLanding by rememberSaveable { mutableStateOf(ReplaySection.SUMMARY) }
+    var replayEntryPeriod by rememberSaveable { mutableStateOf<ReplayPeriod?>(null) }
+    fun openReplaySection(section: ReplaySection = ReplaySection.SUMMARY, period: ReplayPeriod? = null) {
+        replayLanding = section
+        replayEntryPeriod = period
+        navigator.push(AppRoute.Replay)
+    }
     val replayEntrySummary = rememberReplayEntrySummary(
         active = (selectedTab == TAB_HOME || selectedTab == TAB_LIBRARY || selectedTab == TAB_RADIO) &&
             detail == null && route == null,
@@ -3088,7 +3095,7 @@ private fun AurelisApp(
                         viewModel.loadHistory()
                     }
                     PlaybackSourceType.REPLAY -> {
-                        navigator.push(AppRoute.Replay)
+                        openReplaySection()
                     }
                     PlaybackSourceType.EXPLORE -> selectedTab = TAB_EXPLORE
                     PlaybackSourceType.SHARED_LINK -> {
@@ -3510,6 +3517,9 @@ private fun AurelisApp(
                             )
                         } else if (pageRoute == AppRoute.Replay) {
                             ReplayRoute(
+                                landing = replayLanding,
+                                entryPeriod = replayEntryPeriod,
+                                owner = account?.name,
                                 isMainPlaybackActive = player.isPlaying,
                                 reduceMotion = reducePlayerMotion,
                                 onPauseMainPlayback = {
@@ -3675,7 +3685,7 @@ private fun AurelisApp(
                                 onAccountScrobbling = { navigator.push(AppRoute.AccountScrobbling) },
                                 onEqualizer = { navigator.push(AppRoute.Equalizer) },
                                 onOpenReplay = {
-                                    navigator.push(AppRoute.Replay)
+                                    openReplaySection()
                                 },
                                 onLyricsSources = { showLyricsSources = true },
                                 onTranslationLanguage = { showTranslationLanguage = true },
@@ -4002,7 +4012,7 @@ private fun AurelisApp(
                                 dailyPicksTaste = discovery.dailyPicksTaste,
                                 replaySummary = replayEntrySummary,
                                 onOpenReplay = {
-                                    navigator.push(AppRoute.Replay)
+                                    openReplaySection()
                                 },
                                 onOpenHistory = {
                                     navigator.push(AppRoute.History)
@@ -4377,8 +4387,10 @@ private fun AurelisApp(
                                         )
                                     },
                                     onOpenLocalMusic = { navigator.push(AppRoute.LocalMusicHome) },
-                                    onOpenReplay = {
-                                        navigator.push(AppRoute.Replay)
+                                    replayOwner = account?.name,
+                                    replayReducedMotion = reducePlayerMotion,
+                                    onOpenReplay = { section ->
+                                        openReplaySection(section, replayEntrySummary?.period)
                                     },
                                     onShelfItemClick = onLibraryItemClick,
                                     onShelfItemLongPress = onBrowseLongPress,

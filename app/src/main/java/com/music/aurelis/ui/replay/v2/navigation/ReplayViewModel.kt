@@ -101,6 +101,21 @@ class ReplayController(
         }
     }
 
+    suspend fun enterDashboard(period: ReplayPeriod?) {
+        reducerMutex.withLock {
+            hasEntered = true
+            val selected = period ?: parseSavedPeriod(continuityStore.read().lastPeriod)
+            sceneClock.pause()
+            _state.value = ReplayUiState(surface = ReplaySurface.DASHBOARD)
+            startLoadLocked(
+                period = selected ?: ReplayPeriod.THIS_YEAR,
+                targetMonth = null,
+                targetYear = null,
+                allowFirstVisitFallback = selected == null,
+            )
+        }
+    }
+
     private fun handleEnterLocked() {
         if (hasEntered && _state.value.snapshot != null && _state.value.error == null) {
             return
