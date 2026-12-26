@@ -497,6 +497,7 @@ fun CompactLibraryScreen(
                 },
             ),
     ) {
+        val compactReplay = maxHeight < 740.dp || replaySummary?.hasRecordedListening != true
         val gridColumns = editorialAdaptiveColumns(maxWidth = maxWidth, compactColumns = 2, maxColumns = 4)
         val pinnedColumns = editorialAdaptiveColumns(maxWidth = maxWidth, compactColumns = 3, maxColumns = 6)
 
@@ -702,9 +703,10 @@ fun CompactLibraryScreen(
                 Spacer(Modifier.height(CompactSpacing.GutterLg))
                 LibraryEditorialCategoryList(rows = categoryRows)
                 Spacer(Modifier.height(CompactSpacing.GutterMd))
-                Box(Modifier.testTag("library_replay_hero")) {
+                Box(Modifier.padding(horizontal = CompactSpacing.PageMargin).testTag("library_replay_hero")) {
                     ReplayPremiumCards(
                         owner = replayOwner,
+                        compact = compactReplay,
                         reduceMotion = replayReducedMotion,
                         summary = replaySummary,
                         onSelect = onOpenReplay,

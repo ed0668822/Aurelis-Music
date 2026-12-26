@@ -1,0 +1,8 @@
+<resources>
+    <string name="premium_replay_watch">Zobacz moją historię</string>
+    <string name="premium_replay_evolution">Czas słuchania na przestrzeni czasu</string>
+    <string name="premium_replay_back">Wróć</string>
+    <string name="premium_replay_page">%1$d / %2$d</string>
+    <string name="premium_replay_single">Tylko ta scena</string>
+    <string name="premium_replay_full">Cała historia</string>
+</resources>

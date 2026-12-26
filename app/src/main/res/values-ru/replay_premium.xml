@@ -1,0 +1,8 @@
+<resources>
+    <string name="premium_replay_watch">Смотреть мою историю</string>
+    <string name="premium_replay_evolution">Как менялись ваши прослушивания</string>
+    <string name="premium_replay_back">Назад</string>
+    <string name="premium_replay_page">%1$d / %2$d</string>
+    <string name="premium_replay_single">Только эта сцена</string>
+    <string name="premium_replay_full">Вся история</string>
+</resources>

@@ -65,6 +65,7 @@ internal fun ReplayPremiumCards(
     summary: ReplaySummary? = null,
     snapshot: ReplaySnapshot? = null,
     initial: ReplaySection = ReplaySection.SUMMARY,
+    compact: Boolean = false,
 ) {
     val context = LocalContext.current
     val period = snapshot?.period ?: summary?.period ?: ReplayPeriod.THIS_YEAR
@@ -107,7 +108,7 @@ internal fun ReplayPremiumCards(
                         else rememberReplayPalette(card.artwork).accent
                     val radius = RoundedCornerShape(22.dp)
                     val page = stringResource(R.string.premium_replay_page, index + 1, cards.size)
-                    Box(Modifier.fillMaxWidth().heightIn(min = width / 1.586f)
+                    Box(Modifier.fillMaxWidth().heightIn(min = if (compact) 64.dp else width / 1.586f)
                         .graphicsLayer {
                             if (!reduceMotion) {
                                 val offset = (pager.currentPage - index + pager.currentPageOffsetFraction).coerceIn(-1f, 1f)
@@ -139,7 +140,23 @@ internal fun ReplayPremiumCards(
                                     style = Stroke(if (line == 4) 1.3.dp.toPx() else 0.5.dp.toPx()))
                             }
                         }
-                        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                        if (compact) {
+                            // Leave room for the local shelf on short screens and before the first play.
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                ReplayMark(0f, Modifier.size(34.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(labels[card.section.ordinal], color = Color.White, fontSize = 14.sp,
+                                        fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    val subtitle = if (card.value == heading) card.detail
+                                        else listOf(card.value, card.detail).filter { it.isNotBlank() }.joinToString(" · ")
+                                    Text(subtitle, color = Color.White, fontSize = 13.sp,
+                                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                }
+                                Text("›", color = Color.White, fontSize = 22.sp)
+                            }
+                        } else Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(labels[card.section.ordinal], Modifier.weight(1f), color = Color.White,
                                     fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)

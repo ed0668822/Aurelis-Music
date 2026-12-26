@@ -1,0 +1,8 @@
+<resources>
+    <string name="premium_replay_watch">मेरी कहानी देखें</string>
+    <string name="premium_replay_evolution">समय के साथ आपका संगीत</string>
+    <string name="premium_replay_back">वापस जाएँ</string>
+    <string name="premium_replay_page">%1$d / %2$d</string>
+    <string name="premium_replay_single">सिर्फ़ यह दृश्य</string>
+    <string name="premium_replay_full">पूरी कहानी</string>
+</resources>

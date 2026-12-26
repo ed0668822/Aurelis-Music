@@ -1,0 +1,8 @@
+<resources>
+    <string name="premium_replay_watch">내 스토리 보기</string>
+    <string name="premium_replay_evolution">기간별 감상 기록</string>
+    <string name="premium_replay_back">뒤로</string>
+    <string name="premium_replay_page">%1$d / %2$d</string>
+    <string name="premium_replay_single">이 장면만</string>
+    <string name="premium_replay_full">전체 스토리</string>
+</resources>
