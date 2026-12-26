@@ -328,8 +328,8 @@ class ReplayAudioController(
 
     private fun releasePlayerImmediate() {
         player?.let { p ->
-            runCatching { p.stop() }.getOrNull()
-            runCatching { p.release() }.getOrNull()
+            try { p.stop() } catch (_: Throwable) {}
+            try { p.release() } catch (_: Throwable) {}
         }
         player = null
     }
@@ -372,7 +372,7 @@ class ReplayAudioController(
     private fun registerNoisyReceiver() {
         if (noisyReceiverRegistered) return
         val filter = IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY)
-        runCatching {
+        try {
             ContextCompat.registerReceiver(
                 appContext,
                 noisyReceiver,
@@ -380,14 +380,18 @@ class ReplayAudioController(
                 ContextCompat.RECEIVER_NOT_EXPORTED,
             )
             noisyReceiverRegistered = true
-        }.getOrNull()
+        } catch (_: Throwable) {
+            // Receiver registration may fail on restricted contexts; audio stays isolated.
+        }
     }
 
     private fun unregisterNoisyReceiver() {
         if (!noisyReceiverRegistered) return
-        runCatching {
+        try {
             appContext.unregisterReceiver(noisyReceiver)
-        }.getOrNull()
+        } catch (_: Throwable) {
+            // Already unregistered.
+        }
         noisyReceiverRegistered = false
     }
 

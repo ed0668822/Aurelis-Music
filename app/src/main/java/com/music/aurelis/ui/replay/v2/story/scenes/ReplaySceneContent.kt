@@ -23,11 +23,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -944,7 +944,7 @@ private fun FinalScene(
                 shape = RoundedCornerShape(ReplayLayoutTokens.PillRadius),
                 modifier = Modifier.fillMaxWidth().heightIn(min = ReplayLayoutTokens.MinTouchTarget),
             ) {
-                Icon(Icons.Rounded.PlaylistAdd, contentDescription = null, tint = palette.primaryInk)
+                Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = null, tint = palette.primaryInk)
                 Spacer(Modifier.size(8.dp))
                 Text(stringResource(R.string.replay_v2_save_playlist), color = palette.primaryInk, fontFamily = ReplayTypographyTokens.BodyFamily)
             }

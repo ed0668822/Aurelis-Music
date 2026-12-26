@@ -577,17 +577,20 @@ fun ReplayShareScreen(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
+                            val shareChooserTitle = stringResource(R.string.replay_v2_export_share)
                             Button(
                                 onClick = {
                                     scope.launch {
                                         val intent = exportEngine.createShareIntent(st) ?: return@launch
-                                        runCatching {
+                                        try {
                                             context.startActivity(
                                                 android.content.Intent.createChooser(
                                                     intent,
-                                                    context.getString(R.string.replay_v2_export_share),
+                                                    shareChooserTitle,
                                                 ),
                                             )
+                                        } catch (_: Throwable) {
+                                            // No compatible share target available.
                                         }
                                     }
                                 },
@@ -717,7 +720,7 @@ private fun buildRenderCopy(
         kickersByKind = kickers,
         totalDurationText = ReplayFormatters.formatDuration(context, totalMs),
         playsText = if (plays > 0) {
-            context.resources.getQuantityString(R.plurals.replay_v2_plays_count, plays, plays)
+            context.resources.getQuantityString(R.plurals.replay_v2_plays_count, plays, ReplayFormatters.formatCount(plays.toLong()))
         } else {
             context.getString(R.string.replay_v2_recorded_only_note)
         },

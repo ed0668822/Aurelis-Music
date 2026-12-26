@@ -144,12 +144,13 @@ internal fun RankedTrackRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            val unavailableLabel = stringResource(R.string.replay_v2_local_unavailable)
             val sub = buildString {
                 if (!row.subtitle.isNullOrBlank()) append(row.subtitle).append(" · ")
                 append(ReplayFormatters.formatDuration(context, row.ms))
                 if (!enabled && row.isLocal) {
                     append(" · ")
-                    append(context.getString(R.string.replay_v2_local_unavailable))
+                    append(unavailableLabel)
                 }
             }
             Text(

@@ -134,7 +134,8 @@ class DefaultReplayStoryEngine : ReplayStoryEngine {
             val points = snapshot.evolution.value
             if (snapshot.evolution.coverage != Coverage.UNAVAILABLE &&
                 points != null &&
-                points.size >= 2
+                points.size >= 2 &&
+                points.any { it.ms > 0L }
             ) {
                 listOf("metric:evolution")
             } else {

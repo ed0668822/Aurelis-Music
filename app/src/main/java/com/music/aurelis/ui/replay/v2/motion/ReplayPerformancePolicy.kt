@@ -155,7 +155,7 @@ fun readDeviceCapabilities(
 
     val refreshRate = runCatching {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            context.display?.refreshRate
+            context.display.refreshRate
         } else {
             @Suppress("DEPRECATION")
             val wm = appContext.getSystemService(Context.WINDOW_SERVICE) as? android.view.WindowManager

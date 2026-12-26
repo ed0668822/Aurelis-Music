@@ -141,7 +141,7 @@ class ReplayExportWorker(
             } else {
                 ReplayExportManifest.STATUS_FAILED
             }
-            runCatching {
+            try {
                 ReplayExportStore.saveManifest(
                     applicationContext,
                     initialManifest.copy(
@@ -154,6 +154,8 @@ class ReplayExportWorker(
                         },
                     ),
                 )
+            } catch (_: Throwable) {
+                // Best-effort cancellation state write.
             }
             throw cancelled
         } catch (error: Throwable) {
@@ -377,6 +379,7 @@ class ReplayExportWorker(
                 .build()
         }
 
+        @Suppress("DEPRECATION")
         val sequences = mutableListOf(EditedMediaItemSequence.Builder(videoItems).build())
         if (ambientAssetPath != null) {
             val ambientItem = EditedMediaItem.Builder(
@@ -392,7 +395,9 @@ class ReplayExportWorker(
             )
                 .setRemoveVideo(true)
                 .build()
-            sequences += EditedMediaItemSequence.Builder(ambientItem).setIsLooping(false).build()
+            @Suppress("DEPRECATION")
+            val ambientSeq = EditedMediaItemSequence.Builder(ambientItem).setIsLooping(false).build()
+            sequences += ambientSeq
         }
 
         val composition = Composition.Builder(sequences).build()
@@ -457,7 +462,7 @@ class ReplayExportWorker(
 
             cont.invokeOnCancellation {
                 handler.removeCallbacks(progressRunnable)
-                handler.post { runCatching { transformer.cancel() }.getOrNull() }
+                handler.post { try { transformer.cancel() } catch (_: Throwable) {} }
             }
         }
     }
@@ -515,7 +520,7 @@ class ReplayExportWorker(
         reason: ReplayExportErrorReason,
         message: String,
     ): Result {
-        runCatching {
+        try {
             ReplayExportStore.saveManifest(
                 applicationContext,
                 manifest.copy(
@@ -524,6 +529,8 @@ class ReplayExportWorker(
                     errorMessage = message,
                 ),
             )
+        } catch (_: Throwable) {
+            // Still return Result.failure with structured error data.
         }
         return failureData(manifest.requestId, reason, message)
     }
@@ -610,9 +617,11 @@ class ReplayExportWorker(
     private fun updateNotificationSafe(progress: Int?, indeterminate: Boolean) {
         val manager = applicationContext.getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
             ?: return
-        runCatching {
+        try {
             manager.notify(NOTIFICATION_ID, buildNotification(progress, indeterminate))
-        }.getOrNull()
+        } catch (_: Throwable) {
+            // Notification posting may be suppressed when POST_NOTIFICATIONS is denied.
+        }
     }
 
     companion object {

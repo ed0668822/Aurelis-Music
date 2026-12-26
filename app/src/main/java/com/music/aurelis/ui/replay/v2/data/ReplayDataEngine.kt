@@ -261,7 +261,11 @@ class DefaultReplayDataEngine(
         }
 
         val evolutionPoints = facts.evolution.value
-        if (facts.evolution.coverage != Coverage.UNAVAILABLE && evolutionPoints != null && evolutionPoints.size >= 2) {
+        if (facts.evolution.coverage != Coverage.UNAVAILABLE &&
+            evolutionPoints != null &&
+            evolutionPoints.size >= 2 &&
+            evolutionPoints.any { it.ms > 0L }
+        ) {
             register(
                 ReplayFactRef(
                     id = "metric:evolution",

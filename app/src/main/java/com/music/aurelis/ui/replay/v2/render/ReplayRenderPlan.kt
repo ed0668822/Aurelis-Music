@@ -51,7 +51,7 @@ object ReplayExportTimeline {
     }
 
     fun bitrateFor(width: Int, height: Int): Int =
-        if (maxOf(width, height) >= 1080) BITRATE_1080P else BITRATE_720P
+        if (minOf(width, height) >= 1080) BITRATE_1080P else BITRATE_720P
 }
 
 /** Frozen serializable palette snapshot embedded inside a [ReplayRenderPlan]. */
