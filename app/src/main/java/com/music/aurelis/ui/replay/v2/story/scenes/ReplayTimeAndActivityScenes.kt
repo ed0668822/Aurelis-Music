@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -69,6 +70,7 @@ internal fun TimeScene(
     fontScale: Float,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val clock = LocalSlideClock.current
     val reveal = ReplaySceneKind.TIME.revealAtMs
     val countDuration = 1_500L
@@ -78,9 +80,9 @@ internal fun TimeScene(
     val useMinutes = totalMs >= 60_000L
     val targetValue = if (useMinutes) totalMinutes else totalMs / 1_000L
     val finalText = if (useMinutes) {
-        context.getString(R.string.replay_v2_duration_minutes, totalMinutes.toInt())
+        resources.getString(R.string.replay_v2_duration_minutes, totalMinutes.toInt())
     } else {
-        context.getString(R.string.replay_v2_duration_seconds, targetValue.toInt())
+        resources.getString(R.string.replay_v2_duration_seconds, targetValue.toInt())
     }
     val confetti = remember(palette) { replayConfettiColors(palette) }
 
@@ -124,9 +126,9 @@ internal fun TimeScene(
                 color = palette.primaryInk,
                 format = { value ->
                     if (useMinutes) {
-                        context.getString(R.string.replay_v2_duration_minutes, value.toInt())
+                        resources.getString(R.string.replay_v2_duration_minutes, value.toInt())
                     } else {
-                        context.getString(R.string.replay_v2_duration_seconds, value.toInt())
+                        resources.getString(R.string.replay_v2_duration_seconds, value.toInt())
                     }
                 },
                 modifier = Modifier
@@ -159,7 +161,7 @@ internal fun TimeScene(
     val plays = snapshot.plays.value ?: 0L
     Text(
         text = if (plays > 0L) {
-            context.resources.getQuantityString(
+            resources.getQuantityString(
                 R.plurals.replay_v2_plays_count,
                 plays.toInt().coerceAtLeast(1),
                 ReplayFormatters.formatCount(plays),
@@ -200,6 +202,7 @@ internal fun ActivityScene(
     fontScale: Float,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val clock = LocalSlideClock.current
     val reveal = ReplaySceneKind.ACTIVITY.revealAtMs
     val dayMap = snapshot.days.value.orEmpty()
@@ -227,7 +230,7 @@ internal fun ActivityScene(
     )
     Spacer(Modifier.height(4.dp))
     Text(
-        text = context.resources.getQuantityString(
+        text = resources.getQuantityString(
             R.plurals.replay_v2_days_count,
             activeDays.coerceAtLeast(1),
             activeDays,
@@ -273,7 +276,7 @@ internal fun StreakScene(
     palette: ReplayPalette,
     fontScale: Float,
 ) {
-    val context = LocalContext.current
+    val resources = LocalResources.current
     val clock = LocalSlideClock.current
     val reveal = ReplaySceneKind.STREAK.revealAtMs
     val streak = snapshot.streak.value ?: return
@@ -313,7 +316,7 @@ internal fun StreakScene(
     )
     Spacer(Modifier.height(6.dp))
     Text(
-        text = context.resources.getQuantityString(R.plurals.replay_v2_days_count, streak.days, streak.days),
+        text = resources.getQuantityString(R.plurals.replay_v2_days_count, streak.days, streak.days),
         color = palette.secondaryInk,
         fontFamily = ReplayTypographyTokens.BodyFamily,
         fontSize = ReplayTypographyTokens.bodySize(large = true),
