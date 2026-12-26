@@ -115,6 +115,8 @@ fun CompactPageHeader(
     showBottomDivider: Boolean = false,
     trailing: (@Composable () -> Unit)? = null,
 ) {
+    val stackActions = trailing != null && LocalCrimsonList.current != null &&
+        androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -146,10 +148,17 @@ fun CompactPageHeader(
                     modifier = Modifier.crimsonHeading().semantics { heading() },
                 )
             }
-            if (trailing != null) {
+            if (!stackActions && trailing != null) {
                 Spacer(Modifier.width(CompactSpacing.GutterMd))
                 trailing()
             }
+        }
+        if (stackActions && trailing != null) {
+            Box(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = CompactSpacing.PageMargin)
+                    .padding(bottom = CompactSpacing.GutterSm),
+                contentAlignment = Alignment.CenterEnd,
+            ) { trailing() }
         }
         if (showBottomDivider) {
             CompactHairlineDivider(

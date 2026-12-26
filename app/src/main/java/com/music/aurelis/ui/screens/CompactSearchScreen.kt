@@ -595,7 +595,7 @@ fun CompactSearchScreen(
                                 .fillMaxWidth()
                                 .padding(horizontal = CompactSpacing.PageMargin),
                         ) {
-                            val columns = editorialAdaptiveColumns(maxWidth = maxWidth, compactColumns = 2, maxColumns = 4)
+                            val columns = searchCategoryColumns(maxWidth)
                             Column(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
@@ -1295,6 +1295,13 @@ private fun SearchRecentRow(
 }
 
 @Composable
+private fun searchCategoryColumns(width: androidx.compose.ui.unit.Dp): Int {
+    val scale = androidx.compose.ui.platform.LocalDensity.current.fontScale
+    if (width < 250.dp * scale) return 1
+    return editorialAdaptiveColumns(maxWidth = width, compactColumns = 2, maxColumns = 4)
+}
+
+@Composable
 private fun SearchBrowseCategoriesGrid(
     items: List<MoodGenre>,
     onCategoryClick: (MoodGenre) -> Unit,
@@ -1305,7 +1312,7 @@ private fun SearchBrowseCategoriesGrid(
             .fillMaxWidth()
             .padding(horizontal = CompactSpacing.PageMargin),
     ) {
-        val columns = editorialAdaptiveColumns(maxWidth = maxWidth, compactColumns = 2, maxColumns = 4)
+        val columns = searchCategoryColumns(maxWidth)
         Column(
             modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),

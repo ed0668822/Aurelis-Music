@@ -398,14 +398,14 @@ fun <T> EditorialSegmentedControl(
                         }
                     }
                     Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
-                    ),
-                    color = segFg,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                        text = label,
+                        style = MaterialTheme.typography.labelLarge.copy(
+                            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
+                        ),
+                        color = segFg,
+                        maxLines = if (LocalCrimsonList.current != null) 3 else 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
