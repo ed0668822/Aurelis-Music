@@ -1,0 +1,8 @@
+<resources>
+    <string name="premium_replay_watch">Xem câu chuyện của tôi</string>
+    <string name="premium_replay_evolution">Thời lượng nghe theo thời gian</string>
+    <string name="premium_replay_back">Quay lại</string>
+    <string name="premium_replay_page">%1$d / %2$d</string>
+    <string name="premium_replay_single">Chỉ cảnh này</string>
+    <string name="premium_replay_full">Toàn bộ câu chuyện</string>
+</resources>

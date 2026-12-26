@@ -1,0 +1,8 @@
+<resources>
+    <string name="premium_replay_watch">Ver minha história</string>
+    <string name="premium_replay_evolution">Sua evolução musical</string>
+    <string name="premium_replay_back">Voltar</string>
+    <string name="premium_replay_page">%1$d / %2$d</string>
+    <string name="premium_replay_single">Só esta cena</string>
+    <string name="premium_replay_full">História completa</string>
+</resources>

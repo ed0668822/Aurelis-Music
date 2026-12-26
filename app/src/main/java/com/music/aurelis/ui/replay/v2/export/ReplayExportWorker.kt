@@ -2,6 +2,8 @@
 
 package com.music.aurelis.ui.replay.v2.export
 
+import com.music.aurelis.ui.replay.v2.replayZoom
+import com.music.aurelis.ui.replay.v2.story.ReplaySceneKind
 import android.app.ForegroundServiceStartNotAllowedException
 import android.app.Notification
 import android.app.NotificationChannel
@@ -424,14 +426,13 @@ class ReplayExportWorker(
     ): Boolean {
         val videoItems = scenes.map { (scene, pngFile) ->
             val durationMs = scene.durationMs.coerceAtLeast(1_000L)
-            val durationUs = durationMs * 1_000L
+            val kind = ReplaySceneKind.fromStableId(scene.kindName) ?: ReplaySceneKind.INTRO
             val effectsList: List<Effect> = buildList {
                 add(Presentation.createForWidthAndHeight(width, height, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP))
                 if (!reduceMotion) {
                     add(
                         MatrixTransformation { presentationTimeUs ->
-                            val frac = (presentationTimeUs.toFloat() / durationUs.toFloat()).coerceIn(0f, 1f)
-                            val scale = 1.00f + 0.03f * frac
+                            val scale = replayZoom(kind, presentationTimeUs / 1_000f, durationMs)
                             Matrix().apply { setScale(scale, scale) }
                         },
                     )

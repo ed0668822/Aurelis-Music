@@ -2,6 +2,14 @@
 
 package com.music.aurelis.ui.replay.v2.dashboard
 
+import com.music.aurelis.ui.replay.v2.ReplayPremiumCards
+import com.music.aurelis.ui.replay.v2.ReplaySection
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -61,6 +69,10 @@ import com.music.aurelis.ui.replay.v2.story.scenes.ReplayFormatters
  */
 @Composable
 fun ReplayDashboard(
+    landing: ReplaySection = ReplaySection.SUMMARY,
+    onLandingHandled: () -> Unit = {},
+    owner: String? = null,
+    reducedMotion: Boolean = false,
     state: ReplayUiState,
     palette: ReplayPalette,
     insight: ReplayEditorialInsight?,
@@ -80,7 +92,7 @@ fun ReplayDashboard(
             selectedPeriod = state.selectedPeriod,
             palette = palette,
             onSelectPeriod = { onIntent(ReplayIntent.SelectPeriod(it)) },
-            onBack = { onIntent(ReplayIntent.CloseDashboard) },
+            onBack = { onIntent(ReplayIntent.Close) },
         )
         return
     }
@@ -95,6 +107,23 @@ fun ReplayDashboard(
         val isWide = maxWidth >= ReplayLayoutTokens.WideBreakpoint
         val margin = if (isWide) ReplayLayoutTokens.WideMargin else ReplayLayoutTokens.PhoneMargin
 
+        val scope = rememberCoroutineScope()
+        // Header, periods, carousel, story and summary precede the ranked modules.
+        val ranked = listOfNotNull(
+            ReplaySection.TRACKS.takeIf { snapshot.tracks.isNotEmpty() },
+            ReplaySection.ARTISTS.takeIf { snapshot.artists.isNotEmpty() },
+            ReplaySection.ALBUMS.takeIf { snapshot.albums.isNotEmpty() },
+        )
+        fun indexOfSection(section: ReplaySection): Int {
+            val index = ranked.indexOf(section)
+            return if (index < 0) 0 else if (isWide) 5 else 5 + index
+        }
+        LaunchedEffect(landing, snapshot.signature, isWide) {
+            if (landing != ReplaySection.SUMMARY) {
+                listState.scrollToItem(indexOfSection(landing))
+                onLandingHandled()
+            }
+        }
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(horizontal = margin, vertical = 16.dp),
@@ -108,12 +137,12 @@ fun ReplayDashboard(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     IconButton(
-                        onClick = { onIntent(ReplayIntent.CloseDashboard) },
+                        onClick = { onIntent(ReplayIntent.Close) },
                         modifier = Modifier.size(ReplayLayoutTokens.MinTouchTarget),
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = stringResource(R.string.replay_v2_action_back_to_story),
+                            contentDescription = stringResource(R.string.premium_replay_back),
                             tint = palette.primaryInk,
                         )
                     }
@@ -153,6 +182,29 @@ fun ReplayDashboard(
                 }
             }
 
+            item(key = "premium_cards") {
+                ReplayPremiumCards(
+                    owner = owner, reduceMotion = reducedMotion, snapshot = snapshot, initial = landing,
+                    onSelect = { section ->
+                        scope.launch {
+                            val target = indexOfSection(section)
+                            if (reducedMotion) listState.scrollToItem(target) else listState.animateScrollToItem(target)
+                        }
+                    },
+                )
+            }
+            item(key = "watch_story") {
+                Button(
+                    onClick = { onIntent(ReplayIntent.CloseDashboard) },
+                    enabled = state.scenes.isNotEmpty(),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = ReplayLayoutTokens.MinTouchTarget),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
+                ) {
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.premium_replay_watch), fontWeight = FontWeight.Bold)
+                }
+            }
             item(key = "hero_summary") {
                 DashboardModuleCard(
                     title = ReplayFormatters.formatPeriodLabel(context, snapshot.period),
@@ -295,6 +347,25 @@ fun ReplayDashboard(
             }
 
             // Conditional highlights (Streak, Comeback, Discovery, Sources).
+            val history = snapshot.evolution.value.orEmpty().filter { it.coverage != Coverage.UNAVAILABLE }
+            if (history.size > 1 && history.any { it.ms > 0L }) {
+                item(key = "evolution") {
+                    DashboardModuleCard(stringResource(R.string.premium_replay_evolution), palette) {
+                        val maximum = history.maxOf { it.ms }.toFloat()
+                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            history.forEach { point ->
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(ReplayFormatters.formatDuration(context, point.ms), color = palette.primaryInk, fontSize = 12.sp)
+                                    Box(Modifier.width(16.dp).height((76f * point.ms / maximum).dp)
+                                        .background(palette.accent, RoundedCornerShape(6.dp)))
+                                    Text(ReplayFormatters.formatShortDate(point.startDate), color = palette.secondaryInk, fontSize = 11.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
             val hasHighlights = snapshot.streak.coverage != Coverage.UNAVAILABLE ||
                 snapshot.comeback.coverage != Coverage.UNAVAILABLE ||
                 snapshot.discovery.coverage != Coverage.UNAVAILABLE ||

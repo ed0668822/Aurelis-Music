@@ -5,6 +5,7 @@
 
 package com.music.aurelis.ui.replay.v2.story.scenes
 
+import com.music.aurelis.ui.screens.ReplayMark
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -121,6 +122,8 @@ internal fun IntroScene(
                 .shake(clock, reveal)
                 .padding(horizontal = 12.dp),
         ) {
+            ReplayMark(0f, Modifier.size(60.dp).enter(clock, start = 120L))
+            Spacer(Modifier.height(8.dp))
             KineticText(
                 runs = listOf(ReplayHeadlineRun(periodLabel, bold = true)),
                 start = 180L,
@@ -221,6 +224,7 @@ internal fun FinalScene(
                 SummaryRankColumn(
                     title = stringResource(R.string.replay_v2_section_top_artists),
                     names = topArtists,
+                    covers = snapshot.artists.take(5).map { it.artworkUrl },
                     start = 520L,
                     palette = palette,
                     modifier = Modifier.weight(1f),
@@ -230,6 +234,7 @@ internal fun FinalScene(
                 SummaryRankColumn(
                     title = stringResource(R.string.replay_v2_section_top_tracks),
                     names = topTracks,
+                    covers = snapshot.tracks.take(5).map { it.artworkUrl },
                     start = 680L,
                     palette = palette,
                     modifier = Modifier.weight(1f),
@@ -296,6 +301,7 @@ internal fun FinalScene(
 private fun SummaryRankColumn(
     title: String,
     names: List<String>,
+    covers: List<String?>,
     start: Long,
     palette: ReplayPalette,
     modifier: Modifier = Modifier,
@@ -328,6 +334,10 @@ private fun SummaryRankColumn(
                     fontSize = 14.sp,
                     modifier = Modifier.width(18.dp),
                 )
+                covers.getOrNull(index)?.let { url ->
+                    ReplayCoverArt(url, null, 22.dp, RoundedCornerShape(5.dp), palette)
+                    Spacer(Modifier.width(5.dp))
+                }
                 Text(
                     text = name,
                     color = palette.primaryInk,

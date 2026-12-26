@@ -1,0 +1,8 @@
+<resources>
+    <string name="premium_replay_watch">Hikâyemi izle</string>
+    <string name="premium_replay_evolution">Zaman içinde dinleme süren</string>
+    <string name="premium_replay_back">Geri</string>
+    <string name="premium_replay_page">%1$d / %2$d</string>
+    <string name="premium_replay_single">Yalnızca bu sahne</string>
+    <string name="premium_replay_full">Hikâyenin tamamı</string>
+</resources>

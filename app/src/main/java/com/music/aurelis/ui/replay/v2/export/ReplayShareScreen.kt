@@ -2,6 +2,11 @@
 
 package com.music.aurelis.ui.replay.v2.export
 
+import com.music.aurelis.ui.replay.v2.replayZoom
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearEasing
 import android.content.Context
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
@@ -125,6 +130,7 @@ fun ReplayShareScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
 
+    var singleScene by rememberSaveable { mutableStateOf(false) }
     var format by rememberSaveable { mutableStateOf(ReplayExportFormat.PNG) }
     var aspect by rememberSaveable { mutableStateOf(ReplayExportAspect.PORTRAIT_9_16) }
     var selectedSceneId by rememberSaveable(scenes, initialSceneId) {
@@ -172,6 +178,7 @@ fun ReplayShareScreen(
         snapshot,
         scenes,
         selectedSceneId,
+        singleScene,
         format,
         aspect,
         palette,
@@ -186,7 +193,7 @@ fun ReplayShareScreen(
             planId = "preview_${snapshot.signature.take(12)}_${format.name}_${aspect.name}",
             snapshot = snapshot,
             availableScenes = scenes,
-            selectedSceneIds = listOfNotNull(selectedSceneId).takeIf { format == ReplayExportFormat.PNG }.orEmpty(),
+            selectedSceneIds = listOfNotNull(selectedSceneId).takeIf { format == ReplayExportFormat.PNG || singleScene }.orEmpty(),
             format = format,
             aspect = aspect,
             palette = palette,
@@ -265,7 +272,7 @@ fun ReplayShareScreen(
 
     val verifiedAmbient = ambientSource as? AmbientAudioSource.VerifiedAsset
     val aspectRatio = if (aspect == ReplayExportAspect.PORTRAIT_9_16) 9f / 16f else 1f
-    val hasSceneClips = sceneAudioClips.isNotEmpty()
+    val hasSceneClips = plan.scenes.any { it.audioClip != null }
     val useSceneAudio = format == ReplayExportFormat.MP4 && includeSceneAudio && hasSceneClips
 
     Box(
@@ -327,11 +334,27 @@ fun ReplayShareScreen(
             ) {
                 val img = previewImage
                 if (img != null) {
+                    val previewScene = plan.scenes.firstOrNull { it.sceneId == selectedSceneId }
+                    val zoomTime = remember(img) { Animatable(0f) }
+                    LaunchedEffect(img, format, reduceMotion, isRunning, previewScene) {
+                        zoomTime.snapTo(0f)
+                        if (format == ReplayExportFormat.MP4 && !reduceMotion && !isRunning && previewScene != null) {
+                            zoomTime.animateTo(previewScene.durationMs.toFloat(),
+                                tween(previewScene.durationMs.toInt(), easing = LinearEasing))
+                        }
+                    }
                     Image(
                         bitmap = img,
                         contentDescription = stringResource(R.string.replay_v2_export_ready_preview),
                         contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().graphicsLayer {
+                            if (previewScene != null && !reduceMotion && format == ReplayExportFormat.MP4) {
+                                val kind = ReplaySceneKind.fromStableId(previewScene.kindName) ?: ReplaySceneKind.INTRO
+                                val zoom = replayZoom(kind, zoomTime.value, previewScene.durationMs)
+                                scaleX = zoom
+                                scaleY = zoom
+                            }
+                        },
                     )
                 } else {
                     CircularProgressIndicator(color = palette.accent, modifier = Modifier.size(28.dp))
@@ -403,7 +426,18 @@ fun ReplayShareScreen(
                 )
             }
 
-            // Scene selector: picks exported scene in PNG mode or previews any scene in MP4 mode.
+            if (format == ReplayExportFormat.MP4 && scenes.size > 1) {
+                FilterChip(
+                    selected = singleScene,
+                    enabled = !isRunning,
+                    onClick = {
+                        singleScene = !singleScene
+                        savedToGallery = false
+                        activeRequestId = null
+                    },
+                    label = { Text(stringResource(if (singleScene) R.string.premium_replay_single else R.string.premium_replay_full)) },
+                )
+            }
             if (scenes.size > 1) {
                 Spacer(Modifier.height(10.dp))
                 Row(
@@ -418,7 +452,7 @@ fun ReplayShareScreen(
                             selected = selectedSceneId == scene.id,
                             onClick = {
                                 selectedSceneId = scene.id
-                                if (format == ReplayExportFormat.PNG) {
+                                if (format == ReplayExportFormat.PNG || singleScene) {
                                     savedToGallery = false
                                     activeRequestId = null
                                 }

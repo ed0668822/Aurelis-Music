@@ -1,0 +1,8 @@
+<resources>
+    <string name="premium_replay_watch">Lihat cerita saya</string>
+    <string name="premium_replay_evolution">Riwayat waktu mendengarkan</string>
+    <string name="premium_replay_back">Kembali</string>
+    <string name="premium_replay_page">%1$d / %2$d</string>
+    <string name="premium_replay_single">Hanya adegan ini</string>
+    <string name="premium_replay_full">Cerita lengkap</string>
+</resources>

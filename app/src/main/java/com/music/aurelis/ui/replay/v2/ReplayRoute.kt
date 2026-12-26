@@ -2,6 +2,9 @@
 
 package com.music.aurelis.ui.replay.v2
 
+import com.music.aurelis.ui.replay.v2.export.ReplayExportAudioTimeline
+import com.music.aurelis.data.stats.ReplayPeriod
+import androidx.compose.runtime.saveable.rememberSaveable
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
@@ -82,6 +85,9 @@ import kotlinx.coroutines.sync.withPermit
  */
 @Composable
 fun ReplayRoute(
+    landing: ReplaySection = ReplaySection.SUMMARY,
+    entryPeriod: ReplayPeriod? = null,
+    owner: String? = null,
     isMainPlaybackActive: Boolean,
     reduceMotion: Boolean,
     onPlayTracks: (List<Song>) -> Unit,
@@ -201,10 +207,21 @@ fun ReplayRoute(
         }
     }
 
-    // Pause main music cleanly upon entering Replay so two audios never play simultaneously.
-    LaunchedEffect(Unit) {
-        latestOnPauseMainPlayback()
-        viewModel.dispatch(ReplayIntent.Enter)
+    // Keep normal playback running while browsing statistics.
+    var entered by rememberSaveable { mutableStateOf(false) }
+    var destination by rememberSaveable { mutableStateOf(landing) }
+    LaunchedEffect(viewModel) {
+        if (!entered || viewModel.state.value.query == null) {
+            viewModel.controller.enterDashboard(entryPeriod)
+            entered = true
+        }
+    }
+    fun navigateBack() {
+        when {
+            state.modal != ReplayModal.NONE -> viewModel.dispatch(ReplayIntent.BackPressed)
+            state.surface == ReplaySurface.DASHBOARD -> viewModel.dispatch(ReplayIntent.Close)
+            else -> viewModel.dispatch(ReplayIntent.OpenDashboard)
+        }
     }
 
     LaunchedEffect(isMainPlaybackActive, isExporting) {
@@ -216,7 +233,8 @@ fun ReplayRoute(
     }
 
     // Resolve best-part offsets (heatmap -> synced lyrics -> fallback) in bounded concurrency.
-    LaunchedEffect(plannedClips) {
+    LaunchedEffect(plannedClips, state.surface, state.modal) {
+        if (state.surface == ReplaySurface.DASHBOARD && state.modal == ReplayModal.NONE) return@LaunchedEffect
         if (plannedClips.isEmpty()) return@LaunchedEffect
         val orderedSongs = plannedClips.values.filterNotNull().distinctBy { it.videoId }
         val gate = Semaphore(3)
@@ -258,8 +276,14 @@ fun ReplayRoute(
                     ReplayBestPart.fallbackMs(song.durationText.durationMillis()),
                     ReplayBestPartStart.Source.FALLBACK,
                 )
-            val seekMs = ReplayBestPart.clipSeekMs(best, activeScene.kind.revealAtMs)
-            audioController.playSceneClip(song, seekMs)
+            val seekMs = ReplayExportAudioTimeline.clampClipStartMs(
+                ReplayBestPart.clipSeekMs(best, activeScene.kind.revealAtMs),
+                activeScene.durationMs, song.durationText.durationMillis(),
+            )
+            // On returning from a modal or the dashboard, resume at the visual clock.
+            val offsetMs = (viewModel.sceneClock.elapsedUs / 1_000L).coerceIn(0L, activeScene.durationMs)
+                .takeIf { it >= 100L } ?: 0L
+            audioController.playSceneClip(song, seekMs + offsetMs)
         } else {
             audioController.playSceneClip(null, 0L)
         }
@@ -274,7 +298,10 @@ fun ReplayRoute(
                     ReplayBestPart.fallbackMs(nextSong.durationText.durationMillis()),
                     ReplayBestPartStart.Source.FALLBACK,
                 )
-            val nextSeekMs = ReplayBestPart.clipSeekMs(nextBest, nextScene.kind.revealAtMs)
+            val nextSeekMs = ReplayExportAudioTimeline.clampClipStartMs(
+                ReplayBestPart.clipSeekMs(nextBest, nextScene.kind.revealAtMs),
+                nextScene.durationMs, nextSong.durationText.durationMillis(),
+            )
             audioController.primeSceneClip(nextSong, nextSeekMs)
         }
     }
@@ -352,7 +379,7 @@ fun ReplayRoute(
         if (pendingPartition != null) {
             pendingPartition = null
         } else {
-            viewModel.dispatch(ReplayIntent.BackPressed)
+            navigateBack()
         }
     }
 
@@ -377,12 +404,22 @@ fun ReplayRoute(
                 modifier = modifier.fillMaxSize(),
             )
         }
-        state.surface == ReplaySurface.DASHBOARD -> {
+        state.surface == ReplaySurface.DASHBOARD && state.error == null && !state.loading -> {
             ReplayDashboard(
+                owner = owner,
+                landing = destination,
+                reducedMotion = perf.reducedMotion,
+                onLandingHandled = { destination = ReplaySection.SUMMARY },
                 state = state,
                 palette = palette,
                 insight = insight,
-                onIntent = { viewModel.dispatch(it) },
+                onIntent = { intent ->
+                    if (intent == ReplayIntent.CloseDashboard) {
+                        latestOnPauseMainPlayback()
+                        viewModel.dispatch(ReplayIntent.Resume)
+                    }
+                    viewModel.dispatch(intent)
+                },
                 onPlaySong = onPlaySongRadio,
                 onOpenArtist = onOpenArtist,
                 onOpenAlbum = onOpenAlbum,
@@ -398,7 +435,9 @@ fun ReplayRoute(
                 perf = perf,
                 audioState = audioState,
                 sceneClock = viewModel.sceneClock,
-                onIntent = { viewModel.dispatch(it) },
+                onIntent = { intent ->
+                    if (intent == ReplayIntent.Close) navigateBack() else viewModel.dispatch(intent)
+                },
                 onToggleMute = { audioController.toggleMute() },
                 onHoldingChange = { isHoldingToPause = it },
                 modifier = modifier.fillMaxSize(),

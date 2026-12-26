@@ -1,0 +1,8 @@
+<resources>
+    <string name="premium_replay_watch">查看我的故事</string>
+    <string name="premium_replay_evolution">聆聽時間變化</string>
+    <string name="premium_replay_back">返回</string>
+    <string name="premium_replay_page">%1$d / %2$d</string>
+    <string name="premium_replay_single">僅限此場景</string>
+    <string name="premium_replay_full">完整故事</string>
+</resources>

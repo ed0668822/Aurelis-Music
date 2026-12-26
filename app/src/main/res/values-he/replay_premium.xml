@@ -1,0 +1,8 @@
+<resources>
+    <string name="premium_replay_watch">צפייה בסיפור שלי</string>
+    <string name="premium_replay_evolution">זמן ההאזנה לאורך התקופה</string>
+    <string name="premium_replay_back">חזרה</string>
+    <string name="premium_replay_page">%1$d / %2$d</string>
+    <string name="premium_replay_single">הסצנה הזו בלבד</string>
+    <string name="premium_replay_full">הסיפור המלא</string>
+</resources>

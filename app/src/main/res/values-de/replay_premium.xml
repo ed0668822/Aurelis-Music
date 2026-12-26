@@ -1,0 +1,8 @@
+<resources>
+    <string name="premium_replay_watch">Meine Story ansehen</string>
+    <string name="premium_replay_evolution">Dein Hörverlauf</string>
+    <string name="premium_replay_back">Zurück</string>
+    <string name="premium_replay_page">%1$d / %2$d</string>
+    <string name="premium_replay_single">Nur diese Szene</string>
+    <string name="premium_replay_full">Ganze Story</string>
+</resources>
