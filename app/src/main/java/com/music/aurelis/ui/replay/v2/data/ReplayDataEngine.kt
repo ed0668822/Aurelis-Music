@@ -166,7 +166,7 @@ class DefaultReplayDataEngine(
                 ),
             )
         }
-        facts.qualifiedMs.value?.let { ms ->
+        facts.qualifiedMs.value?.takeIf { it > 0L }?.let { ms ->
             register(
                 ReplayFactRef(
                     id = "metric:qualified_ms",
@@ -177,7 +177,7 @@ class DefaultReplayDataEngine(
                 ),
             )
         }
-        facts.plays.value?.let { plays ->
+        facts.plays.value?.takeIf { it > 0L }?.let { plays ->
             register(
                 ReplayFactRef(
                     id = "metric:plays",

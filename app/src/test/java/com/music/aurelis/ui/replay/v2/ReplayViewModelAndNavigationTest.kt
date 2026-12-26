@@ -24,6 +24,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -142,7 +143,7 @@ class ReplayViewModelAndNavigationTest {
             }
         }
         val controller = ReplayController(
-            scope = backgroundScope,
+            scope = this,
             dataEngine = engine,
             storyEngine = DefaultReplayStoryEngine(),
             sceneClock = MonotonicReplaySceneClock(),
@@ -176,7 +177,7 @@ class ReplayViewModelAndNavigationTest {
             sampleSnapshot(query.period)
         }
         val controller = ReplayController(
-            scope = backgroundScope,
+            scope = this,
             dataEngine = engine,
             storyEngine = DefaultReplayStoryEngine(),
             sceneClock = MonotonicReplaySceneClock(),
@@ -202,7 +203,7 @@ class ReplayViewModelAndNavigationTest {
         val clock = MonotonicReplaySceneClock()
         val engine = FakeDataEngine { query -> sampleSnapshot(query.period) }
         val controller = ReplayController(
-            scope = backgroundScope,
+            scope = this,
             dataEngine = engine,
             storyEngine = DefaultReplayStoryEngine(),
             sceneClock = clock,
@@ -211,7 +212,7 @@ class ReplayViewModelAndNavigationTest {
             zoneProvider = { utc },
         )
         val effects = mutableListOf<ReplayEffect>()
-        val collector = launch { controller.effects.toList(effects) }
+        val collector = launch(UnconfinedTestDispatcher(testScheduler)) { controller.effects.toList(effects) }
 
         assertEquals(AppRoute.Replay, ReplayNavigation.ROUTE)
         controller.handleIntent(ReplayIntent.Enter)
@@ -305,7 +306,7 @@ class ReplayViewModelAndNavigationTest {
         val effects = mutableListOf<ReplayEffect>()
         val engine = FakeDataEngine { query -> sampleSnapshot(query.period) }
         val controller = ReplayController(
-            scope = backgroundScope,
+            scope = this,
             dataEngine = engine,
             storyEngine = DefaultReplayStoryEngine(),
             sceneClock = MonotonicReplaySceneClock(),
@@ -313,7 +314,7 @@ class ReplayViewModelAndNavigationTest {
             todayProvider = { anchor },
             zoneProvider = { utc },
         )
-        val collector = launch { controller.effects.toList(effects) }
+        val collector = launch(UnconfinedTestDispatcher(testScheduler)) { controller.effects.toList(effects) }
 
         controller.handleIntent(ReplayIntent.Enter)
         advanceUntilIdle()
@@ -330,7 +331,7 @@ class ReplayViewModelAndNavigationTest {
 
         // Unresolved-local-only snapshot rejects PlayTop / SavePlaylist cleanly.
         val unplayableController = ReplayController(
-            scope = backgroundScope,
+            scope = this,
             dataEngine = FakeDataEngine { q ->
                 sampleSnapshot(
                     q.period,
@@ -344,7 +345,7 @@ class ReplayViewModelAndNavigationTest {
             zoneProvider = { utc },
         )
         val rejectedEffects = mutableListOf<ReplayEffect>()
-        val rejectedCollector = launch { unplayableController.effects.toList(rejectedEffects) }
+        val rejectedCollector = launch(UnconfinedTestDispatcher(testScheduler)) { unplayableController.effects.toList(rejectedEffects) }
         unplayableController.handleIntent(ReplayIntent.Enter)
         advanceUntilIdle()
         unplayableController.handleIntent(ReplayIntent.PlayTop)
@@ -368,7 +369,7 @@ class ReplayViewModelAndNavigationTest {
         val store = SpyContinuityStore()
         val clock = MonotonicReplaySceneClock()
         val controller = ReplayController(
-            scope = backgroundScope,
+            scope = this,
             dataEngine = engine,
             storyEngine = DefaultReplayStoryEngine(),
             sceneClock = clock,
