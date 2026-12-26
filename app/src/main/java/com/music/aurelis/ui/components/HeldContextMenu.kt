@@ -35,7 +35,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -120,13 +120,13 @@ fun <T : Any> HeldContextMenu(
                 } else {
                     // Under-damped on purpose: the small overshoot is the "pop"
                     // of the item coming off the page.
-                    spring(dampingRatio = 0.72f, stiffness = 420f)
+                    spring(dampingRatio = 0.78f, stiffness = 300f)
                 },
             )
         } else {
             progress.animateTo(
                 0f,
-                tween(durationMillis = if (reduceMotion) 110 else 230, easing = FastOutSlowInEasing),
+                tween(durationMillis = if (reduceMotion) 110 else 240, easing = FastOutSlowInEasing),
             )
             last = null
         }
@@ -229,6 +229,7 @@ fun <T : Any> HeldContextMenu(
                     // The same frosted plate the held item sits on, so the
                     // item and its menu read as one thing lifted off the page.
                     .iosMenuPanel(fillOverride = plate, rimOverride = hairline)
+                    .liquidEdge(IosMenuShape)
                     .padding(vertical = 8.dp),
             ) {
                 // Added onto the plate, on a dark one only: see [IosMenuPopover].
@@ -330,15 +331,14 @@ fun <T : Any> HeldContextMenu(
                 val p = progress.value
                 alpha = ((p - 0.1f) / 0.9f).coerceIn(0f, 1f)
                 if (!reduceMotion) {
-                    // Grows out of the corner nearest the item, and travels
-                    // with it.
-                    transformOrigin = TransformOrigin(
-                        pivotFractionX = if (alignEnd) 1f else 0f,
-                        pivotFractionY = if (menuBelow) 0f else 1f,
-                    )
-                    val scale = lerp(0.55f, 1f, p)
-                    scaleX = scale
-                    scaleY = scale
+                    // Reveal from the preview edge, keeping the text at its final size.
+                    val extent = p.coerceIn(0f, 1f)
+                    val w = size.width * (0.20f + 0.80f * ((extent - 0.08f) / 0.92f).coerceIn(0f, 1f))
+                    val h = size.height * (0.10f + 0.90f * extent)
+                    val left = if (alignEnd) size.width - w else 0f
+                    val topEdge = if (menuBelow) 0f else size.height - h
+                    clip = extent < 1f
+                    shape = LiquidWindow(Rect(left, topEdge, left + w, topEdge + h))
                     translationX = lerp(fromDx, 0f, p)
                     translationY = lerp(fromDy, 0f, p)
                 }

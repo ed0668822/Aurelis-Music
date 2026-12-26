@@ -353,12 +353,15 @@ internal class GlassPillMotion(
     fun liveSize(rest: Size, lifted: Size): Size {
         val w = rest.width + (lifted.width - rest.width) * liftX
         val h = rest.height + (lifted.height - rest.height) * liftY
-        return Size(w * (1 + deviation), h * (1 - deviation))
+        // Keep the apparent area stable while the lens stretches.
+        val stretch = 1f + deviation
+        return Size(w * stretch, h / stretch)
     }
 
     private companion object {
         const val TRAVEL_STIFFNESS = 280.0
-        const val TRAVEL_DAMPING = 31.4
+        // Damping ratio 0.78, matching the regular navigation indicator.
+        const val TRAVEL_DAMPING = 26.1
 
         /** Damping ratio 0.6 across, 0.7 down, so width overshoots a shade further. */
         const val LIFT_STIFFNESS = 250.0

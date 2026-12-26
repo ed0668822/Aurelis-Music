@@ -171,7 +171,7 @@ internal fun tabLabelStyle(selected: Boolean, dense: Boolean = false): TextStyle
  * Stiffness 320 puts the whole movement at roughly a third of a second, quick
  * enough that the tap and the arrival feel like one event.
  */
-internal val GlassSpring = spring<Float>(dampingRatio = 0.72f, stiffness = 320f)
+internal val GlassSpring = spring<Float>(dampingRatio = 0.78f, stiffness = 280f)
 
 /**
  * How far the indicator elongates along its travel, at full stride.
@@ -315,7 +315,8 @@ fun FloatingBottomBar(
                         scaleY = 1f - lag * STRETCH * SQUASH
                     }
                     .clip(pillShape)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f))
+                    .then(if (reduceDynamicBlur) Modifier else Modifier.liquidEdge(pillShape)),
             )
         }
 

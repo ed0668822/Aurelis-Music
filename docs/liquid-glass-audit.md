@@ -9,7 +9,7 @@ Base revisada `b9d6c10a29c38820ef04e181c363585bbfe08528`. Replay [#104](https://
 - En `SongActionsMenu.kt`, reutilizar acciones rápidas, navegación y estados de carga. Mantener las funciones adicionales y la disponibilidad de acciones según los metadatos.
 - Referencias de [Mornye](https://github.com/mornyeapp/Mornye/tree/a9aeac6a7647531c7e54801dfbf4853718510dc4/lib) en `screens/now_playing_screen.dart`, `widgets/mornye_context_menu.dart` y `theme/app_motion.dart`. Implementar el comportamiento en Compose. Los parámetros de Flutter requieren calibración visual.
 
-## 2. Implementación pendiente
+## 2. Implementación en el PR #106
 
 **Límite obligatorio.** Conservar íntegro el reproductor expandido, incluido el fondo Liquid Glass, sus colores, degradados, desenfoque, carátula, tipografía, disposición, botones, barras de progreso y volumen y animaciones actuales. Solo cambia el menú superpuesto de los tres puntos. El botón sirve de ancla y conserva su aspecto. No modificar el fondo para simular el cristal del menú.
 
@@ -17,7 +17,11 @@ Base revisada `b9d6c10a29c38820ef04e181c363585bbfe08528`. Replay [#104](https://
 2. Separar el tinte y borde del panel de la fuente visual. Respetar movimiento reducido, desenfoque reducido, modo de rendimiento y versiones sin refracción. Permitir invertir el movimiento sin saltos ni pulsaciones accidentales.
 3. Tras validar la primera superficie, extender el estilo a menús contextuales, navegación general, minirreproductor y diálogos. Aislar cualquier estilo compartido que alcance al reproductor expandido.
 
-## 3. Validación pendiente
+La variante del reproductor se activa solo en la llamada a `IosMenuPopover` del reproductor. El recorte animado de las filas y la superficie de refracción comparten los mismos límites. Se conserva la captura estática o dinámica existente. La portada se abre en un diálogo separado y la selección de versos envía una solicitud a `AndroidLyricsShareSheet`. El selector del menú usa la letra original, sin traducciones.
+
+Las pulsaciones prolongadas conservan la previsualización. La navegación y las dos variantes del minirreproductor conservan sus gestos. Se aplica la entrada de cristal a los diálogos de artista, información de canción, idioma, traducción, fuentes de letras, disposición de inicio y actualización.
+
+## 3. Criterios de validación
 
 - Comparar con la misma portada, tema y posición de reproducción antes de abrir y después de cerrar. Usar Back in Black como referencia visual. Fuera de la superficie y su sombra deben conservarse el fondo y los controles, descontando el avance natural de la reproducción.
 - Revisar apertura, cierre, interrupción, gesto de volver, texto ampliado, fondo estático y animado. Comparar el movimiento con una grabación de referencia antes de afirmar equivalencia.

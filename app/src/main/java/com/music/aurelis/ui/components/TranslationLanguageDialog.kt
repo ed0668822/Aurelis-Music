@@ -119,6 +119,7 @@ fun TranslationLanguageDialog(
         Column(
             modifier = Modifier
                 .width(ALERT_WIDTH)
+                .liquidDialog(shape)
                 .clip(shape)
                 .then(
                     if (reduceDynamicBlur) {

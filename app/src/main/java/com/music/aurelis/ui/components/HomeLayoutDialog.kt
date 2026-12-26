@@ -105,6 +105,7 @@ fun HomeLayoutDialog(
             modifier = Modifier
                 .widthIn(min = ALERT_WIDTH, max = 320.dp)
                 .fillMaxWidth(0.88f)
+                .liquidDialog(shape)
                 .clip(shape)
                 .then(
                     if (reduceDynamicBlur) {
