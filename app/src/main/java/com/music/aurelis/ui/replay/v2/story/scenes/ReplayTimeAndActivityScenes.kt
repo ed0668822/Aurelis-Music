@@ -79,6 +79,7 @@ internal fun TimeScene(
     val totalMinutes = totalMs / 60_000L
     val useMinutes = totalMs >= 60_000L
     val targetValue = if (useMinutes) totalMinutes else totalMs / 1_000L
+    val resources = LocalResources.current
     val finalText = if (useMinutes) {
         resources.getString(R.string.replay_v2_duration_minutes, totalMinutes.toInt())
     } else {
