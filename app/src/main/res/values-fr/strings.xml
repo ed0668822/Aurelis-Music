@@ -2711,6 +2711,7 @@
     <string name="replay_v2_export_aspect_square">Carré 1:1</string>
     <string name="replay_v2_export_audio_silent">Audio : Silence</string>
     <string name="replay_v2_export_audio_ambient">Audio : Ambiance originale</string>
+    <string name="replay_v2_export_audio_tracks">Audio : Titres par scène</string>
     <string name="replay_v2_export_hide_totals">Masquer le temps total</string>
     <string name="replay_v2_export_hide_top_tracks">Masquer les titres</string>
     <string name="replay_v2_export_generate">Générer l\'aperçu</string>

@@ -2681,6 +2681,7 @@
     <string name="replay_v2_export_aspect_square">正方形 1:1</string>
     <string name="replay_v2_export_audio_silent">音声: 無音</string>
     <string name="replay_v2_export_audio_ambient">音声: オリジナル環境音</string>
+    <string name="replay_v2_export_audio_tracks">音声: 各シーンの楽曲</string>
     <string name="replay_v2_export_hide_totals">合計時間を隠す</string>
     <string name="replay_v2_export_hide_top_tracks">トップ曲を隠す</string>
     <string name="replay_v2_export_generate">プレビュー作成</string>

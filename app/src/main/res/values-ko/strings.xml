@@ -2557,6 +2557,7 @@
     <string name="replay_v2_export_aspect_square">정사각형 1:1</string>
     <string name="replay_v2_export_audio_silent">오디오: 무음</string>
     <string name="replay_v2_export_audio_ambient">오디오: 오리지널 앰비언트</string>
+    <string name="replay_v2_export_audio_tracks">오디오: 장면별 트랙</string>
     <string name="replay_v2_export_hide_totals">총 시간 숨기기</string>
     <string name="replay_v2_export_hide_top_tracks">인기 곡 숨기기</string>
     <string name="replay_v2_export_generate">미리보기 생성</string>

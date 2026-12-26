@@ -2670,6 +2670,7 @@
     <string name="replay_v2_export_aspect_square">方形 1:1</string>
     <string name="replay_v2_export_audio_silent">音訊：靜音</string>
     <string name="replay_v2_export_audio_ambient">音訊：原創環境音</string>
+    <string name="replay_v2_export_audio_tracks">音訊：各場景曲目</string>
     <string name="replay_v2_export_hide_totals">隱藏總時長</string>
     <string name="replay_v2_export_hide_top_tracks">隱藏熱門歌曲</string>
     <string name="replay_v2_export_generate">產生預覽</string>

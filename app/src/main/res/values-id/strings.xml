@@ -2680,6 +2680,7 @@
     <string name="replay_v2_export_aspect_square">Persegi 1:1</string>
     <string name="replay_v2_export_audio_silent">Audio: Senyap</string>
     <string name="replay_v2_export_audio_ambient">Audio: Ambient asli</string>
+    <string name="replay_v2_export_audio_tracks">Audio: Lagu per adegan</string>
     <string name="replay_v2_export_hide_totals">Sembunyikan total waktu</string>
     <string name="replay_v2_export_hide_top_tracks">Sembunyikan lagu teratas</string>
     <string name="replay_v2_export_generate">Buat pratinjau</string>

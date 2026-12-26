@@ -36,10 +36,12 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.music.aurelis.R
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.model.durationMillis
+import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.ui.replay.v2.audio.ReplayAudioController
 import com.music.aurelis.ui.replay.v2.audio.ReplayBestPart
 import com.music.aurelis.ui.replay.v2.audio.ReplayBestPartStart
@@ -356,6 +358,7 @@ fun ReplayRoute(
 
     when {
         state.modal == ReplayModal.EXPORT_PREVIEW && snapshot != null -> {
+            val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
             ReplayShareScreen(
                 snapshot = snapshot,
                 scenes = state.scenes,
@@ -366,6 +369,11 @@ fun ReplayRoute(
                 exportEngine = exportEngine,
                 onExportActiveChange = { active -> isExporting = active },
                 onDismiss = { viewModel.dispatch(ReplayIntent.CloseExport) },
+                plannedClips = plannedClips,
+                bestPartStarts = bestPartStarts.toMap(),
+                audioMuted = audioState.muted,
+                reduceMotion = perf.reducedMotion,
+                reduceDynamicBlur = reduceDynamicBlur,
                 modifier = modifier.fillMaxSize(),
             )
         }

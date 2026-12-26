@@ -48,6 +48,8 @@ internal fun mapWorkInfoToExportState(
                     message = "Missing output artifact",
                 )
             } else {
+                val hasAudio = manifest.exportedWithAudio ||
+                    (manifest.attachVerifiedAmbientAudio && !manifest.ambientAssetPath.isNullOrBlank())
                 ReplayExportState.Ready(
                     requestId = requestId,
                     outputFilePath = path,
@@ -58,7 +60,7 @@ internal fun mapWorkInfoToExportState(
                     height = manifest.outputHeight,
                     usedFallback720p = manifest.usedFallback720p,
                     durationMs = manifest.plan.totalDurationMs,
-                    silentAudio = !manifest.attachVerifiedAmbientAudio || manifest.ambientAssetPath.isNullOrBlank(),
+                    silentAudio = !hasAudio,
                 )
             }
         }
@@ -84,6 +86,8 @@ internal fun mapWorkInfoToExportState(
         )
         else -> when (manifest?.status) {
             ReplayExportManifest.STATUS_READY -> manifest.outputFilePath?.let { path ->
+                val hasAudio = manifest.exportedWithAudio ||
+                    (manifest.attachVerifiedAmbientAudio && !manifest.ambientAssetPath.isNullOrBlank())
                 ReplayExportState.Ready(
                     requestId = requestId,
                     outputFilePath = path,
@@ -94,7 +98,7 @@ internal fun mapWorkInfoToExportState(
                     height = manifest.outputHeight,
                     usedFallback720p = manifest.usedFallback720p,
                     durationMs = manifest.plan.totalDurationMs,
-                    silentAudio = !manifest.attachVerifiedAmbientAudio || manifest.ambientAssetPath.isNullOrBlank(),
+                    silentAudio = !hasAudio,
                 )
             } ?: ReplayExportState.Idle
             ReplayExportManifest.STATUS_FAILED -> ReplayExportState.Failed(
@@ -124,6 +128,7 @@ class ReplayExportEngine(context: Context) {
             plan = request.plan,
             attachVerifiedAmbientAudio = request.attachVerifiedAmbientAudio,
             ambientAssetPath = request.ambientAssetPath,
+            includeSceneAudio = request.includeSceneAudio,
             status = ReplayExportManifest.STATUS_QUEUED,
             createdAtMs = System.currentTimeMillis(),
         )

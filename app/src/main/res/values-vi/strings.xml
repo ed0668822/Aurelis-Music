@@ -2620,6 +2620,7 @@
     <string name="replay_v2_export_aspect_square">Vuông 1:1</string>
     <string name="replay_v2_export_audio_silent">Âm thanh: Im lặng</string>
     <string name="replay_v2_export_audio_ambient">Âm thanh: Nhạc nền gốc</string>
+    <string name="replay_v2_export_audio_tracks">Âm thanh: Bài hát theo cảnh</string>
     <string name="replay_v2_export_hide_totals">Ẩn tổng thời gian</string>
     <string name="replay_v2_export_hide_top_tracks">Ẩn bài hàng đầu</string>
     <string name="replay_v2_export_generate">Tạo xem trước</string>

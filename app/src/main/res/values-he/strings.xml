@@ -2744,6 +2744,7 @@
     <string name="replay_v2_export_aspect_square">ריבועי 1:1</string>
     <string name="replay_v2_export_audio_silent">שמע: שקט</string>
     <string name="replay_v2_export_audio_ambient">שמע: אווירה מקורית</string>
+    <string name="replay_v2_export_audio_tracks">שמע: שירים לכל סצנה</string>
     <string name="replay_v2_export_hide_totals">הסתר זמן כולל</string>
     <string name="replay_v2_export_hide_top_tracks">הסתר שירים מובילים</string>
     <string name="replay_v2_export_generate">צור תצוגה מקדימה</string>

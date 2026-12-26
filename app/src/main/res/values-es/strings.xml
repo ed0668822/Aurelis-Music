@@ -2843,6 +2843,7 @@
     <string name="replay_v2_export_aspect_square">Cuadrado 1:1</string>
     <string name="replay_v2_export_audio_silent">Audio: Silencio</string>
     <string name="replay_v2_export_audio_ambient">Audio: Ambiente original</string>
+    <string name="replay_v2_export_audio_tracks">Audio: Canciones de cada escena</string>
     <string name="replay_v2_export_hide_totals">Ocultar tiempo total</string>
     <string name="replay_v2_export_hide_top_tracks">Ocultar canciones</string>
     <string name="replay_v2_export_generate">Generar vista previa</string>

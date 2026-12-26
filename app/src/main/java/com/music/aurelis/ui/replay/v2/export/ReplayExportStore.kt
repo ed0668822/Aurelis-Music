@@ -93,8 +93,29 @@ object ReplayExportStore {
         }
     }
 
+    /** Removes temporary staging directories and `.tmp` files while preserving finalized outputs and manifest. */
+    fun cleanTempArtifacts(workDir: File) {
+        if (!workDir.isDirectory) return
+        workDir.listFiles()?.forEach { child ->
+            if (child.name == "scenes" || child.name == "art" || child.name == "audio" || child.name.endsWith(".tmp")) {
+                child.deleteRecursively()
+            }
+        }
+    }
+
+    /** Removes the entire export work directory including staged assets, audio, partials, and manifest. */
+    fun deleteWorkDirectory(workDir: File) {
+        if (workDir.exists()) {
+            workDir.deleteRecursively()
+        }
+    }
+
     fun deleteWorkArtifacts(context: Context, requestId: String) {
-        exportDir(context, requestId).deleteRecursively()
+        deleteWorkDirectory(exportDir(context, requestId))
+        val safeId = sanitizeId(requestId)
+        val shareFolder = File(context.cacheDir, SHARE_SUBDIR)
+        File(shareFolder, "replay-$safeId.png").delete()
+        File(shareFolder, "replay-$safeId.mp4").delete()
     }
 
     suspend fun publishToGallery(

@@ -2756,6 +2756,7 @@
     <string name="replay_v2_export_aspect_square">Квадрат 1:1</string>
     <string name="replay_v2_export_audio_silent">Аудио: Тишина</string>
     <string name="replay_v2_export_audio_ambient">Аудио: Оригинальный фон</string>
+    <string name="replay_v2_export_audio_tracks">Аудио: Треки сцен</string>
     <string name="replay_v2_export_hide_totals">Скрыть общее время</string>
     <string name="replay_v2_export_hide_top_tracks">Скрыть топ треков</string>
     <string name="replay_v2_export_generate">Предпросмотр</string>

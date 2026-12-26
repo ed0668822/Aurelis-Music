@@ -48,6 +48,7 @@ data class ReplayExportRequest(
     val plan: ReplayRenderPlan,
     val attachVerifiedAmbientAudio: Boolean = false,
     val ambientAssetPath: String? = null,
+    val includeSceneAudio: Boolean = false,
 )
 
 /** Minimal durable manifest stored privately (never pushing large payloads into WorkData). */
@@ -57,6 +58,8 @@ data class ReplayExportManifest(
     val plan: ReplayRenderPlan,
     val attachVerifiedAmbientAudio: Boolean = false,
     val ambientAssetPath: String? = null,
+    val includeSceneAudio: Boolean = false,
+    val exportedWithAudio: Boolean = false,
     val outputFilePath: String? = null,
     val status: String = STATUS_QUEUED,
     val progress: Int? = null,

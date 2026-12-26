@@ -2667,6 +2667,7 @@
     <string name="replay_v2_export_aspect_square">Kare 1:1</string>
     <string name="replay_v2_export_audio_silent">Ses: Sessiz</string>
     <string name="replay_v2_export_audio_ambient">Ses: Orijinal ortam</string>
+    <string name="replay_v2_export_audio_tracks">Ses: Sahne parçaları</string>
     <string name="replay_v2_export_hide_totals">Toplam süreyi gizle</string>
     <string name="replay_v2_export_hide_top_tracks">En iyi parçaları gizle</string>
     <string name="replay_v2_export_generate">Önizleme oluştur</string>

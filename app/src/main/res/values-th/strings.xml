@@ -2686,6 +2686,7 @@
     <string name="replay_v2_export_aspect_square">จัตุรัส 1:1</string>
     <string name="replay_v2_export_audio_silent">เสียง: เงียบ</string>
     <string name="replay_v2_export_audio_ambient">เสียง: แอมเบียนต์ต้นฉบับ</string>
+    <string name="replay_v2_export_audio_tracks">เสียง: เพลงประจำแต่ละฉาก</string>
     <string name="replay_v2_export_hide_totals">ซ่อนเวลารวม</string>
     <string name="replay_v2_export_hide_top_tracks">ซ่อนเพลงยอดนิยม</string>
     <string name="replay_v2_export_generate">สร้างตัวอย่าง</string>

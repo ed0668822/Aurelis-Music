@@ -2776,6 +2776,7 @@
     <string name="replay_v2_export_aspect_square">Kwadrat 1:1</string>
     <string name="replay_v2_export_audio_silent">Dźwięk: Cisza</string>
     <string name="replay_v2_export_audio_ambient">Dźwięk: Oryginalny ambient</string>
+    <string name="replay_v2_export_audio_tracks">Dźwięk: Utwory scen</string>
     <string name="replay_v2_export_hide_totals">Ukryj czas łączny</string>
     <string name="replay_v2_export_hide_top_tracks">Ukryj top utwory</string>
     <string name="replay_v2_export_generate">Utwórz podgląd</string>

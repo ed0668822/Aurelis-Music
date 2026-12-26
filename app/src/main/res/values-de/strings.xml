@@ -2710,6 +2710,7 @@
     <string name="replay_v2_export_aspect_square">Quadrat 1:1</string>
     <string name="replay_v2_export_audio_silent">Audio: Stumm</string>
     <string name="replay_v2_export_audio_ambient">Audio: Original-Ambient</string>
+    <string name="replay_v2_export_audio_tracks">Audio: Szenen-Titel</string>
     <string name="replay_v2_export_hide_totals">Gesamtzeit ausblenden</string>
     <string name="replay_v2_export_hide_top_tracks">Top-Titel ausblenden</string>
     <string name="replay_v2_export_generate">Vorschau erstellen</string>

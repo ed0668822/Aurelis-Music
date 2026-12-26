@@ -39,6 +39,7 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import coil3.SingletonImageLoader
+import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
@@ -51,20 +52,24 @@ import com.music.aurelis.ui.replay.v2.render.ReplayRenderPlan
 import com.music.aurelis.ui.replay.v2.render.ReplayRenderScene
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.FileOutputStream
+import kotlin.coroutines.coroutineContext
 import kotlin.coroutines.resume
 import kotlin.math.abs
 
 /**
  * WorkManager foreground worker exporting a frozen [ReplayRenderPlan] to PNG or MP4
- * using [AndroidReplayFrameRenderer] and Media3 Transformer 1.11.0.
+ * using [AndroidReplayFrameRenderer], [ReplayExportAudioMixer], and Media3 Transformer 1.11.0.
  *
- * Never reads user music tracks, never touches PlaybackService, and uses only silent output
- * or an explicitly provided verified original Aurelis ambient asset.
+ * Uses normalized 48 kHz stereo 1.0x scene audio when requested (falling back cleanly to silence
+ * per scene when unavailable or offline) and cleans all temporary files on completion, failure,
+ * or cancellation.
  */
 @OptIn(UnstableApi::class)
 class ReplayExportWorker(
@@ -92,7 +97,7 @@ class ReplayExportWorker(
         val tmpFiles = mutableListOf<File>()
         try {
             // Idempotent retry: clear partial artifacts from any prior attempt.
-            cleanPartialOutputs(workDir)
+            ReplayExportStore.cleanTempArtifacts(workDir)
             if (!(workDir.isDirectory || workDir.mkdirs() || workDir.isDirectory)) {
                 return failWithManifest(
                     initialManifest,
@@ -136,30 +141,34 @@ class ReplayExportWorker(
             } else {
                 ReplayExportErrorReason.CANCELLED
             }
-            val updatedStatus = if (currentReason == ReplayExportErrorReason.CANCELLED) {
-                ReplayExportManifest.STATUS_CANCELLED
+            if (currentReason == ReplayExportErrorReason.CANCELLED) {
+                // Wipe all temporary artifacts and do not resurrect manifest.json after cancellation.
+                ReplayExportStore.deleteWorkDirectory(workDir)
             } else {
-                ReplayExportManifest.STATUS_FAILED
-            }
-            try {
-                ReplayExportStore.saveManifest(
-                    applicationContext,
-                    initialManifest.copy(
-                        status = updatedStatus,
-                        errorReason = currentReason.name,
-                        errorMessage = if (currentReason == ReplayExportErrorReason.JOB_QUOTA_EXCEEDED) {
-                            "System export quota reached"
-                        } else {
-                            "Export cancelled"
-                        },
-                    ),
-                )
-            } catch (_: Throwable) {
-                // Best-effort cancellation state write.
+                ReplayExportStore.cleanTempArtifacts(workDir)
+                File(workDir, "output.png").delete()
+                File(workDir, "output.mp4").delete()
+                try {
+                    ReplayExportStore.saveManifest(
+                        applicationContext,
+                        initialManifest.copy(
+                            status = ReplayExportManifest.STATUS_FAILED,
+                            errorReason = currentReason.name,
+                            errorMessage = if (currentReason == ReplayExportErrorReason.JOB_QUOTA_EXCEEDED) {
+                                "System export quota reached"
+                            } else {
+                                "Export timed out"
+                            },
+                        ),
+                    )
+                } catch (_: Throwable) {
+                    // Best-effort state persistence.
+                }
             }
             throw cancelled
         } catch (error: Throwable) {
             tmpFiles.forEach { if (it.exists()) it.delete() }
+            ReplayExportStore.cleanTempArtifacts(workDir)
             return failWithManifest(
                 initialManifest,
                 ReplayExportErrorReason.IO_FAILURE,
@@ -186,40 +195,45 @@ class ReplayExportWorker(
         val tmpOut = File(workDir, "output.png.tmp").also { tmpFiles += it }
         val finalOut = File(workDir, "output.png")
 
-        val bitmap = renderer.renderSceneToBitmap(plan, scene, width, height)
         try {
-            FileOutputStream(tmpOut).use { stream ->
-                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)) {
-                    "PNG compression failed"
+            val bitmap = renderer.renderSceneToBitmap(plan, scene, width, height)
+            try {
+                FileOutputStream(tmpOut).use { stream ->
+                    check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, stream)) {
+                        "PNG compression failed"
+                    }
                 }
+            } finally {
+                bitmap.recycle()
             }
+
+            if (finalOut.exists()) finalOut.delete()
+            check(tmpOut.renameTo(finalOut)) { "Could not finalize PNG output" }
+
+            val ready = manifest.copy(
+                plan = plan,
+                exportedWithAudio = false,
+                outputFilePath = finalOut.absolutePath,
+                status = ReplayExportManifest.STATUS_READY,
+                progress = 100,
+                errorReason = null,
+                errorMessage = null,
+                usedFallback720p = false,
+                outputWidth = width,
+                outputHeight = height,
+            )
+            ReplayExportStore.saveManifest(applicationContext, ready)
+            setProgressAsync(progressData(manifest.requestId, ReplayExportManifest.STATUS_READY, 100))
+            Result.success(
+                Data.Builder()
+                    .putString(KEY_REQUEST_ID, manifest.requestId)
+                    .putString(KEY_STATUS, ReplayExportManifest.STATUS_READY)
+                    .putString(KEY_OUTPUT_PATH, finalOut.absolutePath)
+                    .build(),
+            )
         } finally {
-            bitmap.recycle()
+            ReplayExportStore.cleanTempArtifacts(workDir)
         }
-
-        if (finalOut.exists()) finalOut.delete()
-        check(tmpOut.renameTo(finalOut)) { "Could not finalize PNG output" }
-
-        val ready = manifest.copy(
-            plan = plan,
-            outputFilePath = finalOut.absolutePath,
-            status = ReplayExportManifest.STATUS_READY,
-            progress = 100,
-            errorReason = null,
-            errorMessage = null,
-            usedFallback720p = false,
-            outputWidth = width,
-            outputHeight = height,
-        )
-        ReplayExportStore.saveManifest(applicationContext, ready)
-        setProgressAsync(progressData(manifest.requestId, ReplayExportManifest.STATUS_READY, 100))
-        Result.success(
-            Data.Builder()
-                .putString(KEY_REQUEST_ID, manifest.requestId)
-                .putString(KEY_STATUS, ReplayExportManifest.STATUS_READY)
-                .putString(KEY_OUTPUT_PATH, finalOut.absolutePath)
-                .build(),
-        )
     }
 
     private suspend fun exportMp4(
@@ -232,146 +246,202 @@ class ReplayExportWorker(
         val scenesDir = File(workDir, "scenes").apply { mkdirs() }
         val scenePngFiles = mutableListOf<Pair<ReplayRenderScene, File>>()
 
-        withContext(Dispatchers.Default) {
-            val baseW = plan.aspect.width
-            val baseH = plan.aspect.height
-            plan.scenes.forEachIndexed { idx, scene ->
-                val target = File(scenesDir, "scene_$idx.png")
-                val bitmap = renderer.renderSceneToBitmap(plan, scene, baseW, baseH)
-                try {
-                    FileOutputStream(target).use { out ->
-                        check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
-                            "Scene PNG compression failed"
+        try {
+            withContext(Dispatchers.Default) {
+                val baseW = plan.aspect.width
+                val baseH = plan.aspect.height
+                plan.scenes.forEachIndexed { idx, scene ->
+                    coroutineContext.ensureActive()
+                    val target = File(scenesDir, "scene_$idx.png")
+                    val bitmap = renderer.renderSceneToBitmap(plan, scene, baseW, baseH)
+                    try {
+                        FileOutputStream(target).use { out ->
+                            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                                "Scene PNG compression failed"
+                            }
                         }
+                    } finally {
+                        bitmap.recycle()
                     }
-                } finally {
-                    bitmap.recycle()
+                    check(target.isFile && target.length() > 0L) {
+                        "Rendered scene PNG is empty for index $idx"
+                    }
+                    scenePngFiles += scene to target
                 }
-                scenePngFiles += scene to target
             }
-        }
 
-        val processingManifest = manifest.copy(
-            plan = plan,
-            status = ReplayExportManifest.STATUS_PROCESSING,
-            progress = 12,
-        )
-        ReplayExportStore.saveManifest(applicationContext, processingManifest)
-        setProgressAsync(progressData(manifest.requestId, ReplayExportManifest.STATUS_PROCESSING, 12))
-        updateForegroundSafe(progress = 12, indeterminate = false)
+            val wantsSceneAudio = manifest.includeSceneAudio && plan.scenes.any { it.audioClip != null }
+            val soundtrackWav = if (wantsSceneAudio) {
+                setProgressAsync(progressData(manifest.requestId, ReplayExportManifest.STATUS_PREPARING, 10))
+                updateForegroundSafe(progress = 10, indeterminate = false)
+                ReplayExportAudioMixer.buildSoundtrackWav(
+                    context = applicationContext,
+                    plan = plan,
+                    workDir = workDir,
+                    onProgress = { pct ->
+                        val scaled = 10 + ((pct.coerceIn(0, 100) * 14) / 100)
+                        setProgressAsync(progressData(manifest.requestId, ReplayExportManifest.STATUS_PREPARING, scaled))
+                        updateNotificationSafe(progress = scaled, indeterminate = false)
+                    },
+                )
+            } else {
+                null
+            }
 
-        val tmpOut = File(workDir, "output.mp4.tmp").also { tmpFiles += it }
-        val finalOut = File(workDir, "output.mp4")
+            val baseProgress = if (wantsSceneAudio) 24 else 12
+            val progressSpan = 98 - baseProgress
+            val processingManifest = manifest.copy(
+                plan = plan,
+                status = ReplayExportManifest.STATUS_PROCESSING,
+                progress = baseProgress,
+            )
+            ReplayExportStore.saveManifest(applicationContext, processingManifest)
+            setProgressAsync(progressData(manifest.requestId, ReplayExportManifest.STATUS_PROCESSING, baseProgress))
+            updateForegroundSafe(progress = baseProgress, indeterminate = false)
 
-        val ambientPath = manifest.ambientAssetPath?.takeIf {
-            manifest.attachVerifiedAmbientAudio && it.isNotBlank()
-        }
+            val tmpOut = File(workDir, "output.mp4.tmp").also { tmpFiles += it }
+            val finalOut = File(workDir, "output.mp4")
 
-        val primaryWidth = plan.aspect.width
-        val primaryHeight = plan.aspect.height
-        val primaryOk = runTransformer(
-            scenes = scenePngFiles,
-            width = primaryWidth,
-            height = primaryHeight,
-            ambientAssetPath = ambientPath,
-            totalDurationMs = plan.totalDurationMs,
-            outputFile = tmpOut,
-            onProgress = { pct ->
-                val scaled = 12 + ((pct.coerceIn(0, 100) * 86) / 100)
+            val ambientPath = if (soundtrackWav == null) {
+                manifest.ambientAssetPath?.takeIf {
+                    manifest.attachVerifiedAmbientAudio && it.isNotBlank()
+                }
+            } else {
+                null
+            }
+            val hasRequestedAudio = soundtrackWav != null || ambientPath != null
+
+            fun reportTransformerProgress(pct: Int) {
+                val scaled = baseProgress + ((pct.coerceIn(0, 100) * progressSpan) / 100)
                 setProgressAsync(progressData(manifest.requestId, ReplayExportManifest.STATUS_PROCESSING, scaled))
                 updateNotificationSafe(progress = scaled, indeterminate = false)
-            },
-        )
+            }
 
-        var usedFallback = false
-        var finalWidth = primaryWidth
-        var finalHeight = primaryHeight
-        val succeeded = if (primaryOk) {
-            true
-        } else {
-            // Explicit single 720p fallback retry for devices with 1080p codec limits.
-            if (tmpOut.exists()) tmpOut.delete()
-            usedFallback = true
-            finalWidth = plan.aspect.fallbackWidth
-            finalHeight = plan.aspect.fallbackHeight
-            runTransformer(
+            val primaryWidth = plan.aspect.width
+            val primaryHeight = plan.aspect.height
+            var usedFallback = false
+            var usedAudio = hasRequestedAudio
+            var finalWidth = primaryWidth
+            var finalHeight = primaryHeight
+
+            var succeeded = runTransformer(
                 scenes = scenePngFiles,
-                width = finalWidth,
-                height = finalHeight,
+                width = primaryWidth,
+                height = primaryHeight,
+                soundtrackWav = soundtrackWav,
                 ambientAssetPath = ambientPath,
                 totalDurationMs = plan.totalDurationMs,
+                reduceMotion = plan.reduceMotion,
                 outputFile = tmpOut,
-                onProgress = { pct ->
-                    val scaled = 12 + ((pct.coerceIn(0, 100) * 86) / 100)
-                    setProgressAsync(progressData(manifest.requestId, ReplayExportManifest.STATUS_PROCESSING, scaled))
-                    updateNotificationSafe(progress = scaled, indeterminate = false)
-                },
+                onProgress = ::reportTransformerProgress,
             )
-        }
 
-        // Clean per-scene staged PNGs promptly after encoding.
-        scenesDir.deleteRecursively()
+            if (!succeeded) {
+                // Single 720p fallback retry for devices with 1080p codec limits.
+                if (tmpOut.exists()) tmpOut.delete()
+                usedFallback = true
+                finalWidth = plan.aspect.fallbackWidth
+                finalHeight = plan.aspect.fallbackHeight
+                succeeded = runTransformer(
+                    scenes = scenePngFiles,
+                    width = finalWidth,
+                    height = finalHeight,
+                    soundtrackWav = soundtrackWav,
+                    ambientAssetPath = ambientPath,
+                    totalDurationMs = plan.totalDurationMs,
+                    reduceMotion = plan.reduceMotion,
+                    outputFile = tmpOut,
+                    onProgress = ::reportTransformerProgress,
+                )
+            }
 
-        if (!succeeded || !tmpOut.isFile || tmpOut.length() <= 0L) {
-            if (tmpOut.exists()) tmpOut.delete()
-            return failWithManifest(
-                manifest,
-                ReplayExportErrorReason.CODEC_UNSUPPORTED,
-                "Video encoder failed at both 1080p and 720p",
+            if (!succeeded && hasRequestedAudio) {
+                // Last-resort silent 720p fallback if AAC muxing/audio encoder failed on device.
+                if (tmpOut.exists()) tmpOut.delete()
+                usedAudio = false
+                succeeded = runTransformer(
+                    scenes = scenePngFiles,
+                    width = finalWidth,
+                    height = finalHeight,
+                    soundtrackWav = null,
+                    ambientAssetPath = null,
+                    totalDurationMs = plan.totalDurationMs,
+                    reduceMotion = plan.reduceMotion,
+                    outputFile = tmpOut,
+                    onProgress = ::reportTransformerProgress,
+                )
+            }
+
+            if (!succeeded || !tmpOut.isFile || tmpOut.length() <= 0L) {
+                if (tmpOut.exists()) tmpOut.delete()
+                return failWithManifest(
+                    manifest,
+                    ReplayExportErrorReason.CODEC_UNSUPPORTED,
+                    "Video encoder failed at both 1080p and 720p",
+                )
+            }
+
+            if (finalOut.exists()) finalOut.delete()
+            check(tmpOut.renameTo(finalOut)) { "Could not finalize MP4 output" }
+
+            val ready = manifest.copy(
+                plan = plan,
+                exportedWithAudio = usedAudio,
+                outputFilePath = finalOut.absolutePath,
+                status = ReplayExportManifest.STATUS_READY,
+                progress = 100,
+                errorReason = null,
+                errorMessage = null,
+                usedFallback720p = usedFallback,
+                outputWidth = finalWidth,
+                outputHeight = finalHeight,
             )
+            ReplayExportStore.saveManifest(applicationContext, ready)
+            setProgressAsync(progressData(manifest.requestId, ReplayExportManifest.STATUS_READY, 100))
+            return Result.success(
+                Data.Builder()
+                    .putString(KEY_REQUEST_ID, manifest.requestId)
+                    .putString(KEY_STATUS, ReplayExportManifest.STATUS_READY)
+                    .putString(KEY_OUTPUT_PATH, finalOut.absolutePath)
+                    .putBoolean(KEY_USED_FALLBACK_720P, usedFallback)
+                    .build(),
+            )
+        } finally {
+            ReplayExportStore.cleanTempArtifacts(workDir)
         }
-
-        if (finalOut.exists()) finalOut.delete()
-        check(tmpOut.renameTo(finalOut)) { "Could not finalize MP4 output" }
-
-        val ready = manifest.copy(
-            plan = plan,
-            outputFilePath = finalOut.absolutePath,
-            status = ReplayExportManifest.STATUS_READY,
-            progress = 100,
-            errorReason = null,
-            errorMessage = null,
-            usedFallback720p = usedFallback,
-            outputWidth = finalWidth,
-            outputHeight = finalHeight,
-        )
-        ReplayExportStore.saveManifest(applicationContext, ready)
-        setProgressAsync(progressData(manifest.requestId, ReplayExportManifest.STATUS_READY, 100))
-        return Result.success(
-            Data.Builder()
-                .putString(KEY_REQUEST_ID, manifest.requestId)
-                .putString(KEY_STATUS, ReplayExportManifest.STATUS_READY)
-                .putString(KEY_OUTPUT_PATH, finalOut.absolutePath)
-                .putBoolean(KEY_USED_FALLBACK_720P, usedFallback)
-                .build(),
-        )
     }
 
     private suspend fun runTransformer(
         scenes: List<Pair<ReplayRenderScene, File>>,
         width: Int,
         height: Int,
+        soundtrackWav: File?,
         ambientAssetPath: String?,
         totalDurationMs: Long,
+        reduceMotion: Boolean,
         outputFile: File,
         onProgress: (Int) -> Unit,
-    ): Boolean = withContext(Dispatchers.Main) {
+    ): Boolean {
         val videoItems = scenes.map { (scene, pngFile) ->
-            val durationUs = (scene.durationMs.coerceAtLeast(1_000L)) * 1_000L
-            val driftEffect = MatrixTransformation { presentationTimeUs ->
-                val frac = (presentationTimeUs.toFloat() / durationUs.toFloat()).coerceIn(0f, 1f)
-                val scale = 1.00f + 0.03f * frac
-                Matrix().apply { setScale(scale, scale) }
+            val durationMs = scene.durationMs.coerceAtLeast(1_000L)
+            val durationUs = durationMs * 1_000L
+            val effectsList: List<Effect> = buildList {
+                add(Presentation.createForWidthAndHeight(width, height, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP))
+                if (!reduceMotion) {
+                    add(
+                        MatrixTransformation { presentationTimeUs ->
+                            val frac = (presentationTimeUs.toFloat() / durationUs.toFloat()).coerceIn(0f, 1f)
+                            val scale = 1.00f + 0.03f * frac
+                            Matrix().apply { setScale(scale, scale) }
+                        },
+                    )
+                }
             }
-            val effectsList: List<Effect> = listOf(
-                Presentation.createForWidthAndHeight(width, height, Presentation.LAYOUT_SCALE_TO_FIT),
-                driftEffect,
-            )
             EditedMediaItem.Builder(
                 MediaItem.Builder()
                     .setUri(Uri.fromFile(pngFile))
                     .setMimeType(MimeTypes.IMAGE_PNG)
-                    .setImageDurationMs(scene.durationMs.coerceAtLeast(1_000L))
+                    .setImageDurationMs(durationMs)
                     .build(),
             )
                 .setFrameRate(ReplayExportTimeline.FPS)
@@ -381,14 +451,15 @@ class ReplayExportWorker(
 
         @Suppress("DEPRECATION")
         val sequences = mutableListOf(EditedMediaItemSequence.Builder(videoItems).build())
-        if (ambientAssetPath != null) {
-            val ambientItem = EditedMediaItem.Builder(
+        val safeTotalMs = totalDurationMs.coerceAtLeast(1_000L)
+        if (soundtrackWav != null && soundtrackWav.isFile && soundtrackWav.length() > 44L) {
+            val audioItem = EditedMediaItem.Builder(
                 MediaItem.Builder()
-                    .setUri(Uri.parse("asset:///$ambientAssetPath"))
+                    .setUri(Uri.fromFile(soundtrackWav))
                     .setClippingConfiguration(
                         MediaItem.ClippingConfiguration.Builder()
                             .setStartPositionMs(0L)
-                            .setEndPositionMs(totalDurationMs.coerceAtLeast(1_000L))
+                            .setEndPositionMs(safeTotalMs)
                             .build(),
                     )
                     .build(),
@@ -396,92 +467,136 @@ class ReplayExportWorker(
                 .setRemoveVideo(true)
                 .build()
             @Suppress("DEPRECATION")
-            val ambientSeq = EditedMediaItemSequence.Builder(ambientItem).setIsLooping(false).build()
-            sequences += ambientSeq
+            sequences += EditedMediaItemSequence.Builder(audioItem).setIsLooping(false).build()
+        } else if (ambientAssetPath != null) {
+            val ambientItem = EditedMediaItem.Builder(
+                MediaItem.Builder()
+                    .setUri(Uri.parse("asset:///$ambientAssetPath"))
+                    .setClippingConfiguration(
+                        MediaItem.ClippingConfiguration.Builder()
+                            .setStartPositionMs(0L)
+                            .setEndPositionMs(safeTotalMs)
+                            .build(),
+                    )
+                    .build(),
+            )
+                .setRemoveVideo(true)
+                .build()
+            @Suppress("DEPRECATION")
+            sequences += EditedMediaItemSequence.Builder(ambientItem).setIsLooping(false).build()
         }
 
         val composition = Composition.Builder(sequences).build()
-        suspendCancellableCoroutine { cont ->
-            val handler = Handler(Looper.getMainLooper())
-            val progressHolder = ProgressHolder()
-            var lastProgress = -1
-            var transformerRef: Transformer? = null
+        var activeTransformer: Transformer? = null
+        var terminalCallbackSeen = false
+        val handler = Handler(Looper.getMainLooper())
+        var progressRunnableRef: Runnable? = null
 
-            val progressRunnable = object : Runnable {
-                override fun run() {
-                    if (!cont.isActive) return
-                    val tf = transformerRef
-                    if (tf != null) {
-                        val state = tf.getProgress(progressHolder)
-                        if (state == Transformer.PROGRESS_STATE_AVAILABLE) {
-                            val pct = progressHolder.progress
-                            if (pct != lastProgress) {
-                                lastProgress = pct
-                                onProgress(pct)
+        return try {
+            withContext(Dispatchers.Main) {
+                suspendCancellableCoroutine { cont ->
+                    val progressHolder = ProgressHolder()
+                    var lastProgress = -1
+
+                    val progressRunnable = object : Runnable {
+                        override fun run() {
+                            if (!cont.isActive) return
+                            val tf = activeTransformer
+                            if (tf != null) {
+                                val state = tf.getProgress(progressHolder)
+                                if (state == Transformer.PROGRESS_STATE_AVAILABLE) {
+                                    val pct = progressHolder.progress
+                                    if (pct != lastProgress) {
+                                        lastProgress = pct
+                                        onProgress(pct)
+                                    }
+                                }
                             }
+                            handler.postDelayed(this, PROGRESS_POLL_MS)
                         }
                     }
-                    handler.postDelayed(this, PROGRESS_POLL_MS)
-                }
-            }
+                    progressRunnableRef = progressRunnable
 
-            val transformer = Transformer.Builder(applicationContext)
-                .setVideoMimeType(MimeTypes.VIDEO_H264)
-                .setAudioMimeType(MimeTypes.AUDIO_AAC)
-                .setEncoderFactory(
-                    DefaultEncoderFactory.Builder(applicationContext)
-                        .setRequestedVideoEncoderSettings(
-                            VideoEncoderSettings.Builder()
-                                .setBitrate(ReplayExportTimeline.bitrateFor(width, height))
+                    val transformer = Transformer.Builder(applicationContext)
+                        .setVideoMimeType(MimeTypes.VIDEO_H264)
+                        .setAudioMimeType(MimeTypes.AUDIO_AAC)
+                        .setEncoderFactory(
+                            DefaultEncoderFactory.Builder(applicationContext)
+                                .setRequestedVideoEncoderSettings(
+                                    VideoEncoderSettings.Builder()
+                                        .setBitrate(ReplayExportTimeline.bitrateFor(width, height))
+                                        .build(),
+                                )
                                 .build(),
                         )
-                        .build(),
-                )
-                .addListener(object : Transformer.Listener {
-                    override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                        .addListener(object : Transformer.Listener {
+                            override fun onCompleted(composition: Composition, exportResult: ExportResult) {
+                                terminalCallbackSeen = true
+                                handler.removeCallbacks(progressRunnable)
+                                onProgress(100)
+                                if (cont.isActive) cont.resume(true)
+                            }
+
+                            override fun onError(
+                                composition: Composition,
+                                exportResult: ExportResult,
+                                exportException: ExportException,
+                            ) {
+                                terminalCallbackSeen = true
+                                handler.removeCallbacks(progressRunnable)
+                                if (cont.isActive) cont.resume(false)
+                            }
+                        })
+                        .build()
+
+                    activeTransformer = transformer
+                    if (outputFile.exists()) outputFile.delete()
+                    transformer.start(composition, outputFile.absolutePath)
+                    handler.post(progressRunnable)
+
+                    cont.invokeOnCancellation {
                         handler.removeCallbacks(progressRunnable)
-                        onProgress(100)
-                        if (cont.isActive) cont.resume(true)
                     }
-
-                    override fun onError(
-                        composition: Composition,
-                        exportResult: ExportResult,
-                        exportException: ExportException,
-                    ) {
-                        handler.removeCallbacks(progressRunnable)
-                        if (cont.isActive) cont.resume(false)
-                    }
-                })
-                .build()
-
-            transformerRef = transformer
-            if (outputFile.exists()) outputFile.delete()
-            transformer.start(composition, outputFile.absolutePath)
-            handler.post(progressRunnable)
-
-            cont.invokeOnCancellation {
-                handler.removeCallbacks(progressRunnable)
-                handler.post { try { transformer.cancel() } catch (_: Throwable) {} }
+                }
             }
+        } catch (cancelled: CancellationException) {
+            withContext(NonCancellable + Dispatchers.Main) {
+                progressRunnableRef?.let { handler.removeCallbacks(it) }
+                if (!terminalCallbackSeen) {
+                    runCatching { activeTransformer?.cancel() }
+                }
+            }
+            throw cancelled
+        } finally {
+            progressRunnableRef?.let { handler.removeCallbacks(it) }
         }
     }
 
     private suspend fun stageArtworkAssets(plan: ReplayRenderPlan, workDir: File): ReplayRenderPlan {
-        val uniqueUrls = plan.scenes.mapNotNull { it.artworkUrl?.takeIf(String::isNotBlank) }.distinct()
+        val uniqueUrls = buildList {
+            plan.scenes.forEach { scene ->
+                scene.artworkUrl?.takeIf(String::isNotBlank)?.let(::add)
+                scene.extraArtworkUrls.forEach { url ->
+                    if (url.isNotBlank()) add(url)
+                }
+            }
+        }.distinct()
         if (uniqueUrls.isEmpty()) return plan
+
         val artDir = File(workDir, "art").apply { mkdirs() }
         val urlToLocal = HashMap<String, String>(uniqueUrls.size)
         val loader = SingletonImageLoader.get(applicationContext)
 
         withContext(Dispatchers.IO) {
             uniqueUrls.forEachIndexed { idx, url ->
+                coroutineContext.ensureActive()
                 val bmp = withTimeoutOrNull(ARTWORK_TIMEOUT_MS) {
                     runCatching {
                         val req = ImageRequest.Builder(applicationContext)
                             .data(url)
                             .size(640)
                             .allowHardware(false)
+                            .memoryCachePolicy(CachePolicy.DISABLED)
                             .build()
                         (loader.execute(req) as? SuccessResult)?.image?.toBitmap()
                     }.getOrNull()
@@ -500,19 +615,14 @@ class ReplayExportWorker(
 
         return plan.copy(
             scenes = plan.scenes.map { scene ->
-                val localPath = scene.artworkUrl?.let { urlToLocal[it] }
-                if (localPath != null) scene.copy(stagedArtworkPath = localPath) else scene
+                val localMain = scene.artworkUrl?.let { urlToLocal[it] }
+                val localExtras = scene.extraArtworkUrls.mapNotNull { urlToLocal[it] }
+                scene.copy(
+                    stagedArtworkPath = localMain ?: scene.stagedArtworkPath,
+                    stagedExtraArtworkPaths = localExtras.ifEmpty { scene.stagedExtraArtworkPaths },
+                )
             },
         )
-    }
-
-    private fun cleanPartialOutputs(workDir: File) {
-        if (!workDir.isDirectory) return
-        workDir.listFiles()?.forEach { child ->
-            if (child.name.endsWith(".tmp") || child.name == "scenes") {
-                child.deleteRecursively()
-            }
-        }
     }
 
     private fun failWithManifest(

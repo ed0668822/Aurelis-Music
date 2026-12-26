@@ -2710,6 +2710,7 @@
     <string name="replay_v2_export_aspect_square">वर्ग 1:1</string>
     <string name="replay_v2_export_audio_silent">ऑडियो: मौन</string>
     <string name="replay_v2_export_audio_ambient">ऑडियो: मूल एम्बिएंट</string>
+    <string name="replay_v2_export_audio_tracks">ऑडियो: प्रत्येक दृश्य के गाने</string>
     <string name="replay_v2_export_hide_totals">कुल समय छिपाएँ</string>
     <string name="replay_v2_export_hide_top_tracks">शीर्ष गीत छिपाएँ</string>
     <string name="replay_v2_export_generate">पूर्वावलोकन बनाएँ</string>

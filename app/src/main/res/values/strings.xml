@@ -2751,6 +2751,7 @@
     <string name="replay_v2_export_aspect_square">Square 1:1</string>
     <string name="replay_v2_export_audio_silent">Audio: Silent</string>
     <string name="replay_v2_export_audio_ambient">Audio: Original ambient</string>
+    <string name="replay_v2_export_audio_tracks">Audio: Scene tracks</string>
     <string name="replay_v2_export_hide_totals">Hide total time</string>
     <string name="replay_v2_export_hide_top_tracks">Hide top tracks</string>
     <string name="replay_v2_export_generate">Generate preview</string>
