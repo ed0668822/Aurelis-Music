@@ -51,6 +51,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -158,6 +161,9 @@ fun CompactSearchScreen(
     onTypeaheadLongPress: (Song) -> Unit,
     libraryResults: List<Song>,
     libraryLoading: Boolean = false,
+    libraryError: String? = null,
+    retryLibrary: () -> Unit = {},
+    artistSample: List<Song> = emptyList(),
     addonResults: UiState<List<Song>>?,
     isBlocked: (Song) -> Boolean,
     onBlockedSongClick: (Song) -> Unit,
@@ -240,15 +246,17 @@ fun CompactSearchScreen(
         }
     }
 
+    var handledReset by rememberSaveable { mutableStateOf(0) }
     LaunchedEffect(scrollResetTrigger) {
-        if (scrollResetTrigger > 0) {
+        if (scrollResetTrigger != handledReset) {
+            handledReset = scrollResetTrigger
             listState.scrollToItem(0)
         }
     }
 
-    val shouldLoadMore by remember(listState, loadingMore, results, searchSource) {
+    val shouldLoadMore by remember(listState, loadingMore, results, searchSource, query) {
         derivedStateOf {
-            if (loadingMore || searchSource != SearchSource.YOUTUBE || results !is UiState.Success) {
+            if (query.isBlank() || loadingMore || searchSource != SearchSource.YOUTUBE || results !is UiState.Success) {
                 false
             } else {
                 val total = listState.layoutInfo.totalItemsCount
@@ -257,8 +265,14 @@ fun CompactSearchScreen(
             }
         }
     }
-    LaunchedEffect(shouldLoadMore) {
-        if (shouldLoadMore) onLoadMore()
+    var lastPage by remember(query, searchSource, filter) { mutableStateOf(-1) }
+    LaunchedEffect(shouldLoadMore, results) {
+        val count = (results as? UiState.Success)?.data?.size ?: 0
+        if (!shouldLoadMore && !loadingMore) lastPage = -1
+        if (shouldLoadMore && count > 0 && count != lastPage) {
+            lastPage = count
+            onLoadMore()
+        }
     }
 
     val browseCategories = remember(exploreSections) {
@@ -277,14 +291,17 @@ fun CompactSearchScreen(
         SearchSource.LIBRARY -> stringResource(R.string.compact_search_library_hint)
         SearchSource.ADDONS -> stringResource(R.string.compact_search_addons)
     }
-    val quickArtists = remember(preferredArtists, aiEnabled, searchSource, libraryResults) {
-        val local = libraryResults.asSequence().take(120).map { it.artist }
-            .filter { it.isNotBlank() }.groupingBy { it }.eachCount()
-            .entries.sortedByDescending { it.value }.map { it.key }
-        val preferred = if (aiEnabled && searchSource == SearchSource.YOUTUBE) {
-            preferredArtists.toList()
+    var expandedHistory by rememberSaveable(searchSource) { mutableStateOf(false) }
+    val quickArtists = remember(query.isBlank(), aiEnabled, intelligenceSnapshot, artistSample, libraryResults, searchSource, effectiveAiRecs) {
+        val local = searchSource == SearchSource.LIBRARY
+        val sample = if (local) libraryResults else artistSample
+        val available = if (query.isBlank()) {
+            sample.take(120).map { it.artist } + if (local) emptyList() else effectiveAiRecs.map { it.artist }
         } else emptyList()
-        (preferred + local).filter { it.isNotBlank() }.distinctBy { it.lowercase() }.take(8)
+        val plays = if (aiEnabled && query.isBlank()) {
+            intelligenceSnapshot.tracks.values.map { it.artist to it.plays }
+        } else emptyList()
+        selectQuickArtists(available, plays, local)
     }
 
     com.music.aurelis.ui.components.CrimsonList(
@@ -349,23 +366,36 @@ fun CompactSearchScreen(
 
         // Blank query state: Recent Searches + Recommendations + Browse Categories Grid
         if (query.isBlank()) {
-            if (quickArtists.isNotEmpty() && searchSource != SearchSource.ADDONS) {
-                item(key = "search:quick_artists") {
-                    Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm)) {
-                        CompactSectionHeader(title = stringResource(R.string.compact_search_filter_artists))
+            if (searchSource != SearchSource.ADDONS) {
+                if (quickArtists.names.isNotEmpty()) {
+                    item(key = "search:quick_artists") {
+                        QuickArtistRow(quickArtists) { artist ->
+                            if (searchSource == SearchSource.LIBRARY) {
+                                SearchHistory.recordLocalQuery(artist)
+                                onQueryChange(artist)
+                            } else onSuggestionClick(artist)
+                        }
+                    }
+                }
+                item(key = "search:local_moods") {
+                    Column(
+                        modifier = Modifier.padding(top = CompactSpacing.GutterLg),
+                        verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
+                    ) {
+                        CompactSectionHeader(title = stringResource(if (searchSource == SearchSource.LIBRARY) R.string.compact_search_local_moods else R.string.compact_explore_filter_moods))
                         LazyRow(
                             contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
                             horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
-                            modifier = Modifier.testTag("search_quick_artists"),
                         ) {
-                            items(quickArtists, key = { it }) { artist ->
+                            items(LocalSearchEngine.QUICK_LOCAL_MOODS, key = { "local_mood:$it" }) { mood ->
                                 EditorialFilterChip(
-                                    label = artist,
+                                    label = mood,
                                     selected = false,
                                     onClick = {
-                                        if (searchSource == SearchSource.LIBRARY) SearchHistory.recordLocalQuery(artist)
-                                        if (searchSource == SearchSource.YOUTUBE) onSuggestionClick(artist)
-                                        else onQueryChange(artist)
+                                        if (searchSource == SearchSource.LIBRARY) {
+                                            SearchHistory.recordLocalQuery(mood)
+                                            onQueryChange(mood)
+                                        } else onSuggestionClick(mood)
                                     },
                                 )
                             }
@@ -398,7 +428,7 @@ fun CompactSearchScreen(
                 }
             } else if (searchSource == SearchSource.LIBRARY) {
                 if (localHistory.isNotEmpty()) {
-                    val visibleLocalHistory = localHistory.take(10)
+                    val visibleLocalHistory = if (expandedHistory) localHistory else localHistory.take(3)
                     item(key = "search:local_history_header") {
                         CompactSectionHeader(
                             title = stringResource(R.string.compact_search_local_recent),
@@ -422,6 +452,9 @@ fun CompactSearchScreen(
                                     showDivider = index < visibleLocalHistory.lastIndex,
                                 )
                             }
+                        }
+                        if (localHistory.size > 3) {
+                            HistoryToggle(expandedHistory) { expandedHistory = !expandedHistory }
                         }
                     }
                 }
@@ -461,32 +494,8 @@ fun CompactSearchScreen(
                         }
                     }
                 }
-
-                item(key = "search:local_moods") {
-                    Column(
-                        modifier = Modifier.padding(top = CompactSpacing.GutterLg),
-                        verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
-                    ) {
-                        CompactSectionHeader(title = stringResource(R.string.compact_search_local_moods))
-                        LazyRow(
-                            contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-                            horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
-                        ) {
-                            items(LocalSearchEngine.QUICK_LOCAL_MOODS, key = { "local_mood:$it" }) { mood ->
-                                EditorialFilterChip(
-                                    label = mood,
-                                    selected = false,
-                                    onClick = {
-                                        SearchHistory.recordLocalQuery(mood)
-                                        onQueryChange(mood)
-                                    },
-                                )
-                            }
-                        }
-                    }
-                }
             } else if (history.isNotEmpty()) {
-                val visibleHistory = history.take(10)
+                val visibleHistory = if (expandedHistory) history else history.take(3)
                 item(key = "search:history_compact_strip") {
                     Column(
                         modifier = Modifier.padding(top = CompactSpacing.GutterSm),
@@ -519,6 +528,9 @@ fun CompactSearchScreen(
                                     showDivider = index < visibleHistory.lastIndex,
                                 )
                             }
+                        }
+                        if (history.size > 3) {
+                            HistoryToggle(expandedHistory) { expandedHistory = !expandedHistory }
                         }
                     }
                 }
@@ -617,7 +629,15 @@ fun CompactSearchScreen(
                 SearchSource.LIBRARY -> {
                     val sectioned = localSectioned
                     val displaySongs = sectioned?.songs?.ifEmpty { libraryResults } ?: libraryResults
-                    if (libraryLoading && displaySongs.isEmpty()) {
+                    if (libraryError != null) {
+                        item(key = "search:local_error") {
+                            CompactEmptyCard(
+                                title = libraryError,
+                                actionLabel = stringResource(R.string.try_again),
+                                onAction = retryLibrary,
+                            )
+                        }
+                    } else if (libraryLoading && displaySongs.isEmpty()) {
                         item(key = "search:lib_loading") {
                             CompactRowSkeletonList(count = 6)
                         }
@@ -1693,5 +1713,53 @@ private fun CompactBrowseResultRow(
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
             modifier = Modifier.size(20.dp),
         )
+    }
+}
+
+@Composable
+private fun HistoryToggle(expanded: Boolean, onClick: () -> Unit) {
+    androidx.compose.material3.TextButton(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(if (expanded) R.string.less else R.string.show_all))
+    }
+}
+
+internal data class QuickArtists(val names: List<String>, val frequent: Boolean)
+
+internal fun selectQuickArtists(
+    available: List<String>,
+    plays: List<Pair<String, Int>>,
+    local: Boolean,
+): QuickArtists {
+    val names = available.map { it.trim() }.filter { it.isNotEmpty() }
+        .sorted().distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
+    val labels = names.associateBy { it.lowercase() }.toMutableMap()
+    val totals = mutableMapOf<String, Long>()
+    for ((raw, count) in plays) {
+        val key = raw.trim().lowercase()
+        if (key.isEmpty() || count <= 0 || (local && key !in labels)) continue
+        labels.putIfAbsent(key, raw.trim())
+        totals[key] = (totals[key] ?: 0L) + count
+    }
+    val frequent = totals.keys.filter { totals.getValue(it) >= 2 }
+        .sortedWith(compareByDescending<String> { totals.getValue(it) }.thenBy { it })
+        .take(8).map { labels.getValue(it) }
+    return if (frequent.isEmpty()) QuickArtists(names.take(8), false) else QuickArtists(frequent, true)
+}
+
+@Composable
+internal fun QuickArtistRow(artists: QuickArtists, onSelect: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm)) {
+        CompactSectionHeader(title = stringResource(
+            if (artists.frequent) R.string.top_artists else R.string.compact_search_filter_artists,
+        ))
+        LazyRow(
+            contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+            horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
+            modifier = Modifier.testTag("search_quick_artists"),
+        ) {
+            items(artists.names, key = { it }) { artist ->
+                EditorialFilterChip(label = artist, selected = false, onClick = { onSelect(artist) })
+            }
+        }
     }
 }

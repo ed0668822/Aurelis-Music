@@ -4347,6 +4347,9 @@ private fun AurelisApp(
                                     onTypeaheadLongPress = openSongMenu,
                                     libraryResults = (libraryResults as? UiState.Success)?.data.orEmpty(),
                                     libraryLoading = libraryResults is UiState.Loading,
+                                    libraryError = (libraryResults as? UiState.Error)?.message,
+                                    retryLibrary = { viewModel.loadLibrarySongs() },
+                                    artistSample = deviceSongs.orEmpty(),
                                     addonResults = addonResults,
                                     isBlocked = { song ->
                                         val configId = SourceRegistry.parseTrackKey(song.videoId)?.first
