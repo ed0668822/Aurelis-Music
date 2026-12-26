@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [discovery, artists]
+        suite: [discovery, artists, large, medium, tablet]
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -36,18 +36,20 @@ jobs:
           mkdir evidence
           cat > checks.sh <<'SCRIPT'
           set -euo pipefail
-          trap 'adb pull /data/local/tmp/aurelis-studio/. evidence/ || true' EXIT
           adb install -r -t app/*.apk
           adb install -r -t test/*.apk
           runner=$(adb shell pm list instrumentation | sed -n 's/^instrumentation:\([^ ]*\) (target=com.dev.aurelis).*/\1/p' | tr -d '\r' | head -1)
           test -n "$runner"
           adb logcat -c
-          adb logcat -v brief '*:W' > evidence/log.txt &
-          (while sleep 8; do adb pull /data/local/tmp/aurelis-studio/. evidence/ 2>/dev/null || true; done) &
+          adb logcat -v brief '*:W' > evidence/log.txt 2>&1 &
+          logger=$!
+          (while sleep 8; do adb pull /data/local/tmp/aurelis-studio/. evidence/ 2>/dev/null || true; done) >/dev/null 2>&1 &
+          collector=$!
+          trap 'kill "$collector" "$logger" 2>/dev/null || true; adb pull /data/local/tmp/aurelis-studio/. evidence/ || true' EXIT
           package=com.music.aurelis
           settings=$package.SettingsNavigationInstrumentedTest
           run_cases() {
-            adb shell am instrument -w -r -e class "$1" "$runner" | tee "evidence/$2.txt"
+            timeout 170 adb shell am instrument -w -r -e class "$1" "$runner" | tee "evidence/$2.txt"
             grep -E 'OK \([1-9][0-9]* tests?\)' "evidence/$2.txt"
           }
           case "$1" in
@@ -56,17 +58,18 @@ jobs:
               ;;
             discovery|large|medium|tablet)
               if [[ "$1" == large ]]; then
-                adb shell wm size 640x1280
-                adb shell wm density 320
+                adb shell wm size 320x640
+                adb shell wm density 160
                 adb shell settings put system font_scale 2.0
               elif [[ "$1" == medium ]]; then
-                adb shell wm size 824x1600
-                adb shell wm density 320
+                adb shell wm size 412x800
+                adb shell wm density 160
                 adb shell settings put system font_scale 1.3
               elif [[ "$1" == tablet ]]; then
-                adb shell wm size 1600x1200
-                adb shell wm density 320
-
+                adb shell wm size 800x600
+                adb shell wm density 160
+              else
+                adb shell wm size 360x720
               fi
               failed=0
 
