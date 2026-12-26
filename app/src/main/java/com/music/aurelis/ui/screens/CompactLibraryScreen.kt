@@ -40,21 +40,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Album
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.DownloadForOffline
-import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.GridView
-import androidx.compose.material.icons.rounded.LibraryAdd
-import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.PlaylistAdd
-import androidx.compose.material.icons.rounded.PushPin
-import androidx.compose.material.icons.rounded.QueueMusic
-import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.ViewList
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -133,6 +119,7 @@ import com.music.aurelis.ui.components.EditorialTonalIconButton
 import com.music.aurelis.ui.components.editorialAdaptiveColumns
 import com.music.aurelis.ui.components.pressScale
 import com.music.aurelis.ui.theme.AccentRed
+import com.music.aurelis.ui.icons.SfIcons
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -466,14 +453,14 @@ fun CompactLibraryScreen(
         links,
     ) {
         buildList {
-            add(LibraryCategoryRowEntry(playlistsLabel, Icons.Rounded.QueueMusic, bentoPlaylistCount, onClick = { onOpenCategory(LibraryCategoryKind.PLAYLISTS) }))
-            add(LibraryCategoryRowEntry(artistsLabel, Icons.Rounded.Mic, bentoArtistCount, onClick = { onOpenCategory(LibraryCategoryKind.ARTISTS) }))
-            add(LibraryCategoryRowEntry(albumsLabel, Icons.Rounded.Album, bentoAlbumCount, onClick = { onOpenCategory(LibraryCategoryKind.ALBUMS) }))
-            add(LibraryCategoryRowEntry(songsLabel, Icons.Rounded.MusicNote, allLibrarySongs.size, onClick = { onOpenCategory(LibraryCategoryKind.SONGS) }))
+            add(LibraryCategoryRowEntry(playlistsLabel, SfIcons.PlaylistPlay, bentoPlaylistCount, onClick = { onOpenCategory(LibraryCategoryKind.PLAYLISTS) }))
+            add(LibraryCategoryRowEntry(artistsLabel, SfIcons.Artist, bentoArtistCount, onClick = { onOpenCategory(LibraryCategoryKind.ARTISTS) }))
+            add(LibraryCategoryRowEntry(albumsLabel, SfIcons.Album, bentoAlbumCount, onClick = { onOpenCategory(LibraryCategoryKind.ALBUMS) }))
+            add(LibraryCategoryRowEntry(songsLabel, SfIcons.MusicNote, allLibrarySongs.size, onClick = { onOpenCategory(LibraryCategoryKind.SONGS) }))
             add(
                 LibraryCategoryRowEntry(
                     downloadsLabel,
-                    Icons.Rounded.DownloadForOffline,
+                    SfIcons.Downloaded,
                     downloadedSongs.size,
                     onOpenDownloads,
                     countLabel = downloadsCountLabel,
@@ -521,7 +508,7 @@ fun CompactLibraryScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             EditorialTonalIconButton(
-                                icon = Icons.Rounded.Sync,
+                                icon = SfIcons.Cached,
                                 contentDescription = stringResource(R.string.compact_library_scan),
                                 tint = headerAccent,
                                 onClick = triggerScanOrPermission,
@@ -559,7 +546,7 @@ fun CompactLibraryScreen(
                                         text = { Text(stringResource(R.string.new_playlist)) },
                                         leadingIcon = {
                                             Icon(
-                                                imageVector = Icons.Rounded.PlaylistAdd,
+                                                imageVector = SfIcons.AddToPlaylist,
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
@@ -578,7 +565,7 @@ fun CompactLibraryScreen(
                                             text = { Text("${stringResource(R.string.pin)}: ${firstPinnable.title}") },
                                             leadingIcon = {
                                                 Icon(
-                                                    imageVector = Icons.Rounded.PushPin,
+                                                    imageVector = SfIcons.Pin,
                                                     contentDescription = null,
                                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 )
@@ -594,7 +581,7 @@ fun CompactLibraryScreen(
                                         text = { Text(stringResource(R.string.import_spotify)) },
                                         leadingIcon = {
                                             Icon(
-                                                imageVector = Icons.Rounded.LibraryAdd,
+                                                imageVector = SfIcons.LibraryMusic,
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
@@ -611,7 +598,7 @@ fun CompactLibraryScreen(
                                             trailingIcon = if (option == librarySort) {
                                                 {
                                                     Icon(
-                                                        imageVector = Icons.Rounded.Check,
+                                                        imageVector = SfIcons.Check,
                                                         contentDescription = null,
                                                         tint = MaterialTheme.colorScheme.onSurface,
                                                     )
@@ -646,7 +633,7 @@ fun CompactLibraryScreen(
                     Spacer(Modifier.height(CompactSpacing.GutterMd))
                     CompactSectionHeader(
                         title = stringResource(R.string.pinned),
-                        leadingIcon = Icons.Rounded.PushPin,
+                        leadingIcon = SfIcons.Pin,
                     )
                     Spacer(Modifier.height(CompactSpacing.GutterSm))
                     Column(
@@ -683,7 +670,7 @@ fun CompactLibraryScreen(
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             Icon(
-                                                imageVector = Icons.Rounded.PushPin,
+                                                imageVector = SfIcons.Pin,
                                                 contentDescription = null,
                                                 tint = Color.White,
                                                 modifier = Modifier.size(12.dp),
@@ -753,7 +740,7 @@ fun CompactLibraryScreen(
                                         },
                                         artworkUrl = group.thumbnailUrl,
                                         isCircular = false,
-                                        fallbackIcon = Icons.Rounded.Album,
+                                        fallbackIcon = SfIcons.Album,
                                         onClick = {
                                             onShelfItemClick(
                                                 ShelfItem(
@@ -775,7 +762,7 @@ fun CompactLibraryScreen(
                                         subtitle = song.artist,
                                         artworkUrl = song.thumbnailUrl,
                                         isCircular = false,
-                                        fallbackIcon = Icons.Rounded.DownloadForOffline,
+                                        fallbackIcon = SfIcons.Downloaded,
                                         onClick = { playDownloadedSong(song) },
                                         onLongPress = {
                                             onShelfItemLongPress(
@@ -816,14 +803,14 @@ fun CompactLibraryScreen(
                             title = stringResource(R.string.compact_library_local_storage_permission),
                             actionLabel = stringResource(R.string.local_music_allow_access),
                             onAction = triggerScanOrPermission,
-                            icon = Icons.Rounded.Folder,
+                            icon = SfIcons.Folder,
                         )
                         else -> CompactEmptyCard(
                             title = stringResource(R.string.library_empty),
                             subtitle = stringResource(R.string.compact_library_empty_category_hint),
                             actionLabel = stringResource(R.string.compact_library_scan),
                             onAction = triggerScanOrPermission,
-                            icon = Icons.Rounded.MusicNote,
+                            icon = SfIcons.MusicNote,
                         )
                     }
                 }
@@ -836,7 +823,7 @@ fun CompactLibraryScreen(
                         title = item.title,
                         subtitle = item.subtitle,
                         artworkUrl = item.thumbnailUrl,
-                        fallbackIcon = Icons.Rounded.Album,
+                        fallbackIcon = SfIcons.Album,
                         circular = false,
                         onClick = { onShelfItemClick(item) },
                         showDivider = index < deviceAlbums.lastIndex,
@@ -860,7 +847,7 @@ fun CompactLibraryScreen(
                                 title = item.title,
                                 subtitle = item.subtitle,
                                 artworkUrl = item.thumbnailUrl,
-                                fallbackIcon = Icons.Rounded.Album,
+                                fallbackIcon = SfIcons.Album,
                                 onClick = { onShelfItemClick(item) },
                                 onLongPress = { onShelfItemLongPress(item) },
                                 modifier = Modifier.weight(1f),
@@ -924,7 +911,7 @@ private fun LibraryLocalGroupRow(
                 }
             }
             Icon(
-                imageVector = Icons.Rounded.ChevronRight,
+                imageVector = SfIcons.ChevronRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp),
@@ -1147,7 +1134,7 @@ fun CompactLibraryCategoryScreen(
                         ) {
                             CategoryActionButton(
                                 label = stringResource(R.string.new_playlist),
-                                icon = Icons.Rounded.PlaylistAdd,
+                                icon = SfIcons.AddToPlaylist,
                                 onClick = onNewPlaylist,
                                 modifier = Modifier
                                     .weight(1f)
@@ -1155,7 +1142,7 @@ fun CompactLibraryCategoryScreen(
                             )
                             CategoryActionButton(
                                 label = stringResource(R.string.import_spotify),
-                                icon = Icons.Rounded.LibraryAdd,
+                                icon = SfIcons.LibraryMusic,
                                 onClick = onImportSpotifyPlaylist,
                                 modifier = Modifier
                                     .weight(1f)
@@ -1169,7 +1156,7 @@ fun CompactLibraryCategoryScreen(
                         isLoading = libraryState is UiState.Loading,
                         errorMessage = (libraryState as? UiState.Error)?.message,
                         isCircular = false,
-                        fallbackIcon = Icons.Rounded.QueueMusic,
+                        fallbackIcon = SfIcons.PlaylistPlay,
                         onItemClick = onItemClick,
                         onItemLongPress = onItemLongPress,
                         onRetry = onRetry,
@@ -1183,7 +1170,7 @@ fun CompactLibraryCategoryScreen(
                         isLoading = libraryState is UiState.Loading,
                         errorMessage = (libraryState as? UiState.Error)?.message,
                         isCircular = true,
-                        fallbackIcon = Icons.Rounded.Mic,
+                        fallbackIcon = SfIcons.Artist,
                         onItemClick = onItemClick,
                         onItemLongPress = onItemLongPress,
                         onRetry = onRetry,
@@ -1197,7 +1184,7 @@ fun CompactLibraryCategoryScreen(
                         isLoading = libraryState is UiState.Loading,
                         errorMessage = (libraryState as? UiState.Error)?.message,
                         isCircular = false,
-                        fallbackIcon = Icons.Rounded.Album,
+                        fallbackIcon = SfIcons.Album,
                         onItemClick = onItemClick,
                         onItemLongPress = onItemLongPress,
                         onRetry = onRetry,
@@ -1231,7 +1218,7 @@ fun CompactLibraryCategoryScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Folder,
+                                imageVector = SfIcons.Folder,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(18.dp),
@@ -1248,7 +1235,7 @@ fun CompactLibraryCategoryScreen(
                             )
                             if (!canReadLocal) {
                                 Icon(
-                                    imageVector = Icons.Rounded.ChevronRight,
+                                    imageVector = SfIcons.ChevronRight,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                                     modifier = Modifier.size(18.dp),
@@ -1271,7 +1258,7 @@ fun CompactLibraryCategoryScreen(
                             ) {
                                 CategoryActionButton(
                                     label = stringResource(R.string.play),
-                                    icon = Icons.Rounded.PlayArrow,
+                                    icon = SfIcons.Play,
                                     onClick = { onSongClick(allSongs, 0) },
                                     modifier = Modifier
                                         .weight(1f)
@@ -1279,7 +1266,7 @@ fun CompactLibraryCategoryScreen(
                                 )
                                 CategoryActionButton(
                                     label = stringResource(R.string.shuffle),
-                                    icon = Icons.Rounded.Shuffle,
+                                    icon = SfIcons.Shuffle,
                                     onClick = { onShuffleSongs(allSongs) },
                                     modifier = Modifier
                                         .weight(1f)
@@ -1338,7 +1325,7 @@ fun CompactLibraryCategoryScreen(
                             ) {
                                 CategoryActionButton(
                                     label = stringResource(R.string.play),
-                                    icon = Icons.Rounded.PlayArrow,
+                                    icon = SfIcons.Play,
                                     onClick = { onSongClick(losslessSongs, 0) },
                                     modifier = Modifier
                                         .weight(1f)
@@ -1346,7 +1333,7 @@ fun CompactLibraryCategoryScreen(
                                 )
                                 CategoryActionButton(
                                     label = stringResource(R.string.shuffle),
-                                    icon = Icons.Rounded.Shuffle,
+                                    icon = SfIcons.Shuffle,
                                     onClick = { onShuffleSongs(losslessSongs) },
                                     modifier = Modifier
                                         .weight(1f)
@@ -1465,13 +1452,15 @@ private fun LibraryEditorialCategoryList(
     rows: List<LibraryCategoryRowEntry>,
     modifier: Modifier = Modifier,
 ) {
+    val darkSurface = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val mornyeCardBg = if (darkSurface) Color(0xFF141416) else Color.White
+    val mornyeCardShape = RoundedCornerShape(24.dp)
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = CompactSpacing.PageMargin)
-            .clip(CompactShapes.Large)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .border(0.5.dp, MaterialTheme.colorScheme.outlineVariant, CompactShapes.Large)
+            .clip(mornyeCardShape)
+            .background(mornyeCardBg)
             .testTag("library_editorial_category_list"),
     ) {
         rows.forEachIndexed { index, entry ->
@@ -1519,7 +1508,7 @@ private fun LibraryEditorialCategoryList(
                     )
                 }
                 Icon(
-                    imageVector = Icons.Rounded.ChevronRight,
+                    imageVector = SfIcons.ChevronRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
                     modifier = Modifier.size(18.dp),
@@ -1545,7 +1534,7 @@ private fun LibraryTaggedSquareCard(
     modifier: Modifier = Modifier,
     onLongPress: (() -> Unit)? = null,
     badgeText: String? = null,
-    fallbackIcon: ImageVector = Icons.Rounded.MusicNote,
+    fallbackIcon: ImageVector = SfIcons.MusicNote,
     isCircular: Boolean = false,
 ) {
     Box(modifier = modifier) {

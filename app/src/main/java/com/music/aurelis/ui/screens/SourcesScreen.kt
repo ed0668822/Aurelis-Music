@@ -134,17 +134,18 @@ fun SourcesScreen(
 
     val elapsed = remember { mutableStateMapOf<String, Long>() }
     val retries = remember { mutableStateMapOf<String, Int>() }
-    var refresh by remember { mutableIntStateOf(0) }
     val targets = configs.filter {
-        it.enabled && it.isComplete && it.kind != SourceKind.YOUTUBE && !it.awaitsLosslessOutput
+        it.enabled && it.kind.needsServer && it.isComplete && !it.awaitsLosslessOutput
     }
     val unavailable = stringResource(R.string.connection_diagnostics_unknown)
     val error = stringResource(R.string.connection_diagnostics_error)
     val budgetMs = 10_000L
+    // BitChord behavior: probe only server-backed sources (addons & personal servers)
+    // so built-in sources never spam "Checking..." when opening the screen.
     targets.forEach { config ->
         val id = config.id
         key(id) {
-            LaunchedEffect(config, refresh, retries[id]) {
+            LaunchedEffect(config, retries[id], losslessOutput.capable) {
                 health.remove(id)
                 elapsed.remove(id)
                 val source = SourceRegistry.instance(id)
@@ -182,51 +183,22 @@ fun SourcesScreen(
     val cappedByQuality = ceiling != AudioQuality.LOSSLESS
     val anyLosslessSource = configs.any { it.enabled && it.isComplete && it.kind.canServeLossless }
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .verticalScroll(rememberScrollState())
-            .padding(contentPadding),
-    ) {
-        SettingsPageTitle(stringResource(R.string.source))
-        if (targets.isNotEmpty()) {
-            val reachable = targets.count { health[it.id] is SourceHealth.Ok }
-            val running = targets.any { health[it.id] == null }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.connection_diagnostics_title), style = MaterialTheme.typography.titleSmall)
-                    Text(
-                        stringResource(R.string.connection_diagnostics_ok) + " · $reachable/${targets.size}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                androidx.compose.material3.TextButton(enabled = !running, onClick = { refresh++ }) {
-                    Text(stringResource(if (running) R.string.checking else R.string.test))
-                }
-            }
-        }
-
-        SettingsGroup(
-            header = stringResource(R.string.sources_order_header),
-            footer = buildString {
-                append(stringResource(R.string.provider_asi_balanced_footer))
-                append("\n\n")
-                append(stringResource(R.string.sources_order_footer))
-                if (cappedByQuality) {
-                    append("\n\n")
-                    append(stringResource(R.string.sources_quality_capped))
-                } else if (!anyLosslessSource) {
-                    append("\n\n")
-                    append(stringResource(R.string.sources_no_lossless))
-                }
-            },
+    MornyeSurfaceTheme {
+        Column(
+            modifier = modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(contentPadding),
         ) {
+            SettingsPageTitle(stringResource(R.string.source))
+
             val addons = configs.filter { it.kind.isUserAdded }
-            val fixed = configs.filterNot { it.kind.isUserAdded }
+            val coreKinds = setOf(SourceKind.JIOSAAVN, SourceKind.YOUTUBE)
+            val coreFixed = configs
+                .filter { !it.kind.isUserAdded && it.kind in coreKinds }
+                .sortedBy { it.kind.rank }
+            val extraFixed = configs
+                .filter { !it.kind.isUserAdded && it.kind !in coreKinds }
                 .sortedBy { it.kind.rank }
 
             val row: @Composable (Int, SourceConfig, (@Composable () -> Unit)?) -> Unit =
@@ -263,100 +235,125 @@ fun SourcesScreen(
                     )
                 }
 
-            ReorderableAddons(
-                addons = addons,
-                onReorder = { SourceRegistry.reorderAddons(it.map(SourceConfig::id)) },
-                row = row,
-            )
-
-            fixed.forEachIndexed { index, config ->
-                if (index > 0) RowDivider()
-                row(addons.size + index + 1, config, null)
-            }
-
-            val waiting = configs.any { it.enabled && it.awaitsLosslessOutput }
-            if (waiting && losslessOutput.bluetoothCodecUnknown) {
-                RowDivider()
-                BluetoothCodecPermissionRow()
-            }
-
-            RowDivider()
-            AddSourceRow(
-                onClick = { onEditSource(SourceConfig(kind = SourceKind.ADDON)) },
-            )
-        }
-
-        RemoteLibrarySection(
-            icon = SfIcons.Cloud,
-            title = stringResource(R.string.webdav),
-            description = stringResource(R.string.webdav_description),
-            subtitle = if (webdavUrl.isBlank()) {
-                stringResource(R.string.webdav_not_configured)
-            } else if (webdavUsername.isNotBlank()) {
-                "$webdavUrl · $webdavUsername"
-            } else {
-                webdavUrl
-            },
-            listSubtitle = stringResource(R.string.webdav_subtitle),
-            disconnectTitle = stringResource(R.string.webdav_disconnect),
-            configured = webdavUrl.isNotBlank(),
-            testFailedRes = R.string.webdav_test_failed,
-            onEdit = onEditWebDav,
-            onTest = {
-                WebDavRepository.testConnection(webdavUrl, webdavUsername, webdavPassword)
-            },
-            onDisconnect = { AppSettings.clearWebDav() },
-        )
-
-        RemoteLibrarySection(
-            icon = SfIcons.Storage,
-            title = stringResource(R.string.smb),
-            description = stringResource(R.string.smb_description),
-            subtitle = if (smbHost.isBlank() || smbShare.isBlank()) {
-                stringResource(R.string.smb_not_configured)
-            } else if (smbUsername.isNotBlank()) {
-                "$smbHost · $smbShare · $smbUsername"
-            } else {
-                "$smbHost · $smbShare"
-            },
-            listSubtitle = stringResource(R.string.smb_subtitle),
-            disconnectTitle = stringResource(R.string.smb_disconnect),
-            configured = smbHost.isNotBlank() && smbShare.isNotBlank(),
-            testFailedRes = R.string.smb_test_failed,
-            onEdit = onEditSmb,
-            onTest = {
-                SmbRepository.testConnection(
-                    smbHost,
-                    smbShare,
-                    smbBasePath,
-                    smbUsername,
-                    smbPassword,
-                )
-            },
-            onDisconnect = { AppSettings.clearSmb() },
-        )
-
-        SettingsGroup(
-            header = stringResource(R.string.source_matching),
-            footer = stringResource(R.string.upgrade_length_slack_footer),
-        ) {
-            SliderRow(
-                icon = SfIcons.Tune,
-                title = stringResource(R.string.upgrade_length_slack),
-                subtitle = stringResource(R.string.upgrade_length_slack_subtitle),
-                value = stringResource(R.string.seconds_short, upgradeLengthSlackSeconds),
-                sliderValue = upgradeLengthSlackSeconds.toFloat(),
-                onSliderValue = {
-                    AppSettings.setUpgradeLengthSlackSeconds(it.roundToInt())
+            SettingsGroup(
+                header = stringResource(R.string.sources_order_header),
+                footer = buildString {
+                    append(stringResource(R.string.sources_order_footer))
+                    if (cappedByQuality) {
+                        append("\n\n")
+                        append(stringResource(R.string.sources_quality_capped))
+                    } else if (!anyLosslessSource) {
+                        append("\n\n")
+                        append(stringResource(R.string.sources_no_lossless))
+                    }
                 },
-                valueRange = AppSettings.MIN_UPGRADE_LENGTH_SLACK_SECONDS.toFloat()..
-                    AppSettings.MAX_UPGRADE_LENGTH_SLACK_SECONDS.toFloat(),
-                steps = AppSettings.MAX_UPGRADE_LENGTH_SLACK_SECONDS -
-                    AppSettings.MIN_UPGRADE_LENGTH_SLACK_SECONDS - 1,
-            )
-        }
+            ) {
+                ReorderableAddons(
+                    addons = addons,
+                    onReorder = { SourceRegistry.reorderAddons(it.map(SourceConfig::id)) },
+                    row = row,
+                )
 
-        Spacer(Modifier.height(32.dp))
+                coreFixed.forEachIndexed { index, config ->
+                    if (index > 0 || addons.isNotEmpty()) RowDivider()
+                    row(addons.size + index + 1, config, null)
+                }
+
+                val waiting = configs.any { it.enabled && it.awaitsLosslessOutput }
+                if (waiting && losslessOutput.bluetoothCodecUnknown) {
+                    RowDivider()
+                    BluetoothCodecPermissionRow()
+                }
+
+                RowDivider()
+                AddSourceRow(
+                    onClick = { onEditSource(SourceConfig(kind = SourceKind.ADDON)) },
+                )
+            }
+
+            RemoteLibrarySection(
+                icon = SfIcons.Cloud,
+                title = stringResource(R.string.webdav),
+                description = stringResource(R.string.webdav_description),
+                subtitle = if (webdavUrl.isBlank()) {
+                    stringResource(R.string.webdav_not_configured)
+                } else if (webdavUsername.isNotBlank()) {
+                    "$webdavUrl · $webdavUsername"
+                } else {
+                    webdavUrl
+                },
+                listSubtitle = stringResource(R.string.webdav_subtitle),
+                disconnectTitle = stringResource(R.string.webdav_disconnect),
+                configured = webdavUrl.isNotBlank(),
+                testFailedRes = R.string.webdav_test_failed,
+                onEdit = onEditWebDav,
+                onTest = {
+                    WebDavRepository.testConnection(webdavUrl, webdavUsername, webdavPassword)
+                },
+                onDisconnect = { AppSettings.clearWebDav() },
+            )
+
+            RemoteLibrarySection(
+                icon = SfIcons.Storage,
+                title = stringResource(R.string.smb),
+                description = stringResource(R.string.smb_description),
+                subtitle = if (smbHost.isBlank() || smbShare.isBlank()) {
+                    stringResource(R.string.smb_not_configured)
+                } else if (smbUsername.isNotBlank()) {
+                    "$smbHost · $smbShare · $smbUsername"
+                } else {
+                    "$smbHost · $smbShare"
+                },
+                listSubtitle = stringResource(R.string.smb_subtitle),
+                disconnectTitle = stringResource(R.string.smb_disconnect),
+                configured = smbHost.isNotBlank() && smbShare.isNotBlank(),
+                testFailedRes = R.string.smb_test_failed,
+                onEdit = onEditSmb,
+                onTest = {
+                    SmbRepository.testConnection(
+                        smbHost,
+                        smbShare,
+                        smbBasePath,
+                        smbUsername,
+                        smbPassword,
+                    )
+                },
+                onDisconnect = { AppSettings.clearSmb() },
+            )
+
+            if (extraFixed.isNotEmpty()) {
+                SettingsGroup(
+                    header = stringResource(R.string.more),
+                ) {
+                    extraFixed.forEachIndexed { index, config ->
+                        if (index > 0) RowDivider()
+                        row(addons.size + coreFixed.size + index + 1, config, null)
+                    }
+                }
+            }
+
+            SettingsGroup(
+                header = stringResource(R.string.source_matching),
+                footer = stringResource(R.string.upgrade_length_slack_footer),
+            ) {
+                SliderRow(
+                    icon = SfIcons.Tune,
+                    title = stringResource(R.string.upgrade_length_slack),
+                    subtitle = stringResource(R.string.upgrade_length_slack_subtitle),
+                    value = stringResource(R.string.seconds_short, upgradeLengthSlackSeconds),
+                    sliderValue = upgradeLengthSlackSeconds.toFloat(),
+                    onSliderValue = {
+                        AppSettings.setUpgradeLengthSlackSeconds(it.roundToInt())
+                    },
+                    valueRange = AppSettings.MIN_UPGRADE_LENGTH_SLACK_SECONDS.toFloat()..
+                        AppSettings.MAX_UPGRADE_LENGTH_SLACK_SECONDS.toFloat(),
+                    steps = AppSettings.MAX_UPGRADE_LENGTH_SLACK_SECONDS -
+                        AppSettings.MIN_UPGRADE_LENGTH_SLACK_SECONDS - 1,
+                )
+            }
+
+            Spacer(Modifier.height(72.dp))
+        }
     }
 }
 
@@ -664,7 +661,7 @@ private fun SourceRow(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
                 .width(if (largeText) 34.dp else 22.dp)
-                .alpha(if (dimmed) 0.72f else 1f),
+                .alpha(if (dimmed) 0.4f else 1f),
         )
         Spacer(Modifier.width(6.dp))
         Icon(
@@ -686,13 +683,13 @@ private fun SourceRow(
             tint = MaterialTheme.colorScheme.onBackground,
             modifier = Modifier
                 .size(ICON_SIZE)
-                .alpha(if (dimmed) 0.72f else 1f),
+                .alpha(if (dimmed) 0.4f else 1f),
         )
         Spacer(Modifier.width(ICON_GAP))
         Column(
             Modifier
                 .weight(1f)
-                .alpha(if (dimmed) 0.72f else 1f),
+                .alpha(if (dimmed) 0.4f else 1f),
         ) {
             Text(
                 text = config.displayName,
@@ -902,9 +899,11 @@ private fun SourceConfig.statusLine(health: SourceHealth?): String = when {
 /** A built-in provider's description, led by the result of its connection check. */
 @Composable
 private fun SourceConfig.builtInStatusLine(health: SourceHealth?): String {
-    val description = stringResource(
+    if (kind == SourceKind.JIOSAAVN) {
+        return stringResource(R.string.jiosaavn_mismatch_warning)
+    }
+    return stringResource(
         when (kind) {
-            SourceKind.JIOSAAVN -> R.string.provider_jiosaavn_subtitle
             SourceKind.AUDIUS -> R.string.provider_audius_subtitle
             SourceKind.SOUNDCLOUD -> R.string.provider_soundcloud_subtitle
             SourceKind.BANDCAMP -> R.string.provider_bandcamp_subtitle
@@ -912,14 +911,6 @@ private fun SourceConfig.builtInStatusLine(health: SourceHealth?): String {
             else -> R.string.provider_radio_browser_subtitle
         },
     )
-    val connection = when {
-        !enabled -> null
-        health is SourceHealth.Ok -> stringResource(R.string.connection_diagnostics_ok)
-        health is SourceHealth.Rejected -> health.reason
-        health is SourceHealth.Unreachable -> stringResource(R.string.source_unreachable, health.reason)
-        else -> stringResource(R.string.checking)
-    }
-    return listOfNotNull(connection, description).joinToString("\n")
 }
 
 @Composable
