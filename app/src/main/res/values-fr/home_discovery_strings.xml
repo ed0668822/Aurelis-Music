@@ -1,0 +1,9 @@
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+<resources>
+    <string name="home_editorial_mixes">Mix pour vous</string>
+    <string name="home_editorial_trending">Titres tendance pour vous</string>
+    <string name="home_editorial_artists">Artistes pour vous</string>
+    <string name="home_editorial_mood">Détendez-vous</string>
+    <string name="home_editorial_daily">Votre découverte du jour</string>
+    <string name="home_editorial_daily_mix">Mix Découverte</string>
+</resources>

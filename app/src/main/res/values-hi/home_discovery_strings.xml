@@ -1,0 +1,9 @@
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+<resources>
+    <string name="home_editorial_mixes">आपके लिए मिक्स</string>
+    <string name="home_editorial_trending">आपके लिए ट्रेंडिंग गाने</string>
+    <string name="home_editorial_artists">आपके लिए कलाकार</string>
+    <string name="home_editorial_mood">थोड़ा आराम करें</string>
+    <string name="home_editorial_daily">आपकी दैनिक खोज</string>
+    <string name="home_editorial_daily_mix">डिस्कवर मिक्स</string>
+</resources>

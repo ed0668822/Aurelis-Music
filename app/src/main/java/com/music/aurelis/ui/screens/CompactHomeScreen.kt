@@ -29,7 +29,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -88,6 +87,8 @@ import com.music.aurelis.data.model.ROW_ART_PX
 import com.music.aurelis.data.model.ShelfItem
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.model.arrange
+import com.music.aurelis.data.model.forEditorialSections
+import com.music.aurelis.data.model.withoutVideos
 import com.music.aurelis.data.model.artworkAt
 import com.music.aurelis.data.model.TopPickMood
 import com.music.aurelis.data.model.UiState
@@ -183,10 +184,30 @@ fun CompactHomeScreen(
     onChipClick: (HomeChip?) -> Unit = {},
     onCustomizeLayout: (List<HomeSectionPref>) -> Unit = {},
     onNaturalSectionsChanged: (List<HomeSectionPref>) -> Unit = {},
+    localSongs: List<Song> = emptyList(),
+    hideRecents: Boolean = false,
+    hideVideos: Boolean = false,
+    hideMoods: Boolean = false,
+    onOpenListenTogether: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val currentYear = remember { Calendar.getInstance().get(Calendar.YEAR) }
-    val shelves = (state as? UiState.Success)?.data.orEmpty()
+    val online = offlineBanner == null
+    val shelves = remember(state, online, hideVideos, hideRecents) {
+        val available = if (online) (state as? UiState.Success)?.data.orEmpty() else emptyList()
+        val visible = if (hideVideos) available.withoutVideos() else available
+        visible.filterNot { shelf ->
+            val titleKey = IntelligenceFeedRanker.genreKey(shelf.title)
+            (hideRecents && IntelligenceFeedRanker.isRecentsOrHistoryShelf(shelf.title)) ||
+                titleKey == "from the community" || titleKey == "de la comunidad"
+        }
+    }
+    val availableFavorites = remember(favorites, online, hideVideos) {
+        homePlayableSongs(favorites, online, hideVideos)
+    }
+    val availableLocal = remember(localSongs, online, hideVideos) {
+        homePlayableSongs(localSongs, online, hideVideos).take(120)
+    }
 
     // Identify authentic Recents / Listen Again and Quick Picks shelves without stealing unrelated YT Music shelves.
     val recentShelf = remember(shelves) {
@@ -218,24 +239,32 @@ fun CompactHomeScreen(
         }
     }
 
-    val recentItems = remember(recentShelf, libraryShelves, localAlbums) {
-        val raw = when {
-            recentShelf != null && recentShelf.items.isNotEmpty() -> recentShelf.items
-            libraryShelves.isNotEmpty() -> libraryShelves.flatMap { it.items }
-            else -> localAlbums
-        }
-        val seenKeys = HashSet<String>()
-        raw.filter { item ->
-            val id = item.videoId ?: item.browseId
-            val artist = InnertubeParser.artistOf(item)
-            val semantic = IntelligenceFeedRanker.normalizedTrackKey(item.title, artist)
-            val key = semantic.ifEmpty { id ?: item.title.lowercase() }
-            seenKeys.add(key)
-        }.take(12)
+    // History and library are different sources; hiding history must not
+    // repopulate it with a library fallback.
+    val recentItems = remember(recentShelf, hideRecents) {
+        if (hideRecents) emptyList()
+        else recentShelf?.items.orEmpty().distinctBy(::homeShelfItemKey).take(12)
     }
 
-    val aiEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
-    val aiOnlineEnabled by AppSettings.intelligenceOnlineDiscovery.collectAsStateWithLifecycle()
+    val globalIntelligence by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
+    val homeIntelligence by AppSettings.intelligenceHome.collectAsStateWithLifecycle()
+    val onlineIntelligence by AppSettings.intelligenceOnlineDiscovery.collectAsStateWithLifecycle()
+    val aiEnabled = globalIntelligence && homeIntelligence
+    val aiOnlineEnabled = aiEnabled && onlineIntelligence && online
+    val taste = remember(dailyPicksTaste, online, hideVideos, aiEnabled) {
+        dailyPicksTaste.copy(
+            intelligenceMix = if (aiEnabled) homePlayableSongs(dailyPicksTaste.intelligenceMix, online, hideVideos) else emptyList(),
+            genreMixes = dailyPicksTaste.genreMixes.mapValues { (_, tracks) ->
+                homePlayableSongs(tracks, online, hideVideos)
+            }.filterValues { it.size >= 3 },
+            artistMixes = dailyPicksTaste.artistMixes.mapValues { (_, tracks) ->
+                homePlayableSongs(tracks, online, hideVideos)
+            }.filterValues { it.size >= 3 },
+            localMoodMixes = dailyPicksTaste.localMoodMixes.mapValues { (_, tracks) ->
+                homePlayableSongs(tracks, online, hideVideos)
+            }.filterValues { it.size >= 3 },
+        )
+    }
     val intelligenceSnapshot by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
     val publishedArtists by Aui2SurfaceCoordinator.preferredArtists.collectAsStateWithLifecycle()
     val publishedGenres by Aui2SurfaceCoordinator.preferredGenres.collectAsStateWithLifecycle()
@@ -253,9 +282,9 @@ fun CompactHomeScreen(
         }
     }
 
-    val userPreferredArtists = remember(publishedArtists, favorites, replaySummary, recentItems) {
+    val userPreferredArtists = remember(publishedArtists, favorites, replaySummary, recentItems, aiEnabled) {
         buildSet {
-            addAll(publishedArtists.filterNot(InnertubeParser::isNoiseArtistToken))
+            if (aiEnabled) addAll(publishedArtists.filterNot(InnertubeParser::isNoiseArtistToken))
             favorites.mapNotNullTo(this) { it.artist.takeUnless(InnertubeParser::isNoiseArtistToken) }
             replaySummary?.songs.orEmpty().mapNotNullTo(this) { it.song.artist.takeUnless(InnertubeParser::isNoiseArtistToken) }
             recentItems
@@ -264,25 +293,25 @@ fun CompactHomeScreen(
         }
     }
     val replayLearnedGenres = remember(replaySummary) { ListeningStats.learnedGenres() }
-    val userPreferredGenres = remember(publishedGenres, replaySummary, replayLearnedGenres) {
-        (publishedGenres + replaySummary?.genres.orEmpty().map { it.title } + replayLearnedGenres)
+    val userPreferredGenres = remember(publishedGenres, replaySummary, replayLearnedGenres, aiEnabled) {
+        ((if (aiEnabled) publishedGenres else emptyList()) + replaySummary?.genres.orEmpty().map { it.title } + replayLearnedGenres)
             .distinctBy(IntelligenceFeedRanker::genreKey)
     }
 
-    val hasPersonalProfile = signedIn || userPreferredArtists.isNotEmpty() || intelligenceSnapshot.tracks.isNotEmpty()
+    val hasPersonalProfile = signedIn || userPreferredArtists.isNotEmpty() || (aiEnabled && intelligenceSnapshot.tracks.isNotEmpty())
 
     val rankedHomeFeed = remember(
         signedIn, hasPersonalProfile, selectedChip, shelves, newReleaseShelves, recentShelf, quickPicksShelf, topMusicShelf,
-        favorites, replaySummary, dailyPicksTaste, recentItems, aiEnabled, aiOnlineEnabled,
+        availableFavorites, availableLocal, replaySummary, taste, recentItems, aiEnabled, aiOnlineEnabled, online, hideVideos,
         userPreferredArtists, userPreferredGenres, intelligenceSnapshot, homeRanker,
     ) {
         val recentIds = recentItems.mapNotNull { it.videoId }.toSet()
         val recentKeys = recentItems.map { item ->
             IntelligenceFeedRanker.normalizedTrackKey(item.title, InnertubeParser.artistOf(item))
         }.filter { it.isNotEmpty() }.toSet()
-        val favoriteIds = favorites.mapTo(HashSet()) { it.videoId }
+        val favoriteIds = availableFavorites.mapTo(HashSet()) { it.videoId }
         val knownSongs = buildList {
-            addAll(favorites)
+            addAll(availableFavorites)
             replaySummary?.songs.orEmpty().mapTo(this) { it.song }
             recentItems.mapNotNullTo(this, InnertubeParser::songFromShelfItem)
         }
@@ -297,43 +326,44 @@ fun CompactHomeScreen(
         }
         val replaySongs = replaySummary?.songs.orEmpty().map { it.song }
         val rawPool = when {
+            !online -> if (selectedChip == null) availableFavorites + availableLocal else emptyList()
             selectedChip != null && chipShelfSongs.isNotEmpty() -> chipShelfSongs
-            hasPersonalProfile && aiEnabled && dailyPicksTaste.intelligenceMix.isNotEmpty() ->
-                (fromShelf + dailyPicksTaste.intelligenceMix + favorites).distinctBy { it.videoId }
-            !aiEnabled && (fromShelf.isNotEmpty() || favorites.isNotEmpty() || replaySongs.isNotEmpty()) ->
+            hasPersonalProfile && aiEnabled && taste.intelligenceMix.isNotEmpty() ->
+                fromShelf + taste.intelligenceMix + availableFavorites
+            !aiEnabled && (fromShelf.isNotEmpty() || availableFavorites.isNotEmpty() || replaySongs.isNotEmpty()) ->
                 // Deterministic standard algorithm: blend shelf picks, favorites, and Replay top tracks
-                (fromShelf + favorites + replaySongs).distinctBy { it.videoId }
+                fromShelf + availableFavorites + replaySongs
             fromShelf.size >= 4 -> fromShelf
             signedIn && fromShelf.isNotEmpty() -> fromShelf
             fromShelf.isNotEmpty() -> fromShelf
-            favorites.isNotEmpty() -> favorites + replaySongs
-            else -> replaySongs
+            availableFavorites.isNotEmpty() -> availableFavorites + replaySongs
+            else -> replaySongs + availableLocal
         }
-        val uniquePool = if (selectedChip != null) {
-            rawPool.distinctBy { it.videoId }
+        val playablePool = homePlayableSongs(rawPool, online, hideVideos).ifEmpty { if (selectedChip == null) availableLocal else emptyList() }
+        val uniquePool = if (selectedChip != null || !online) {
+            playablePool
         } else {
             IntelligenceFeedRanker.filterStrictRecommendations(
-                candidates = rawPool,
+                candidates = playablePool,
                 knownSongs = knownSongs,
                 preferredArtists = userPreferredArtists,
                 preferredGenres = userPreferredGenres,
             )
         }
-        val withoutRecents = uniquePool.filter { song ->
+        val fallbackPool = uniquePool.ifEmpty {
+            (if (selectedChip == null) availableLocal else emptyList()).filterNot { homeRanker?.isExplicitlyRejected(homeSongKey(it)) == true }
+        }
+        val withoutRecents = fallbackPool.filter { song ->
             song.videoId !in recentIds &&
                 IntelligenceFeedRanker.normalizedTrackKey(song.title, song.artist) !in recentKeys
         }
-        val dedupedPicks = if (withoutRecents.size >= 4) withoutRecents else uniquePool
+        val dedupedPicks = if (withoutRecents.size >= 4) withoutRecents else fallbackPool
 
         val usedTitles = setOfNotNull(
             recentShelf?.title?.let(IntelligenceFeedRanker::genreKey),
             pickSourceShelf?.title?.let(IntelligenceFeedRanker::genreKey),
         )
-        val candidateShelves = if (signedIn && shelves.size >= 2) {
-            shelves
-        } else {
-            shelves + newReleaseShelves
-        }.filter { shelf ->
+        val candidateShelves = shelves.filter { shelf ->
             val key = IntelligenceFeedRanker.genreKey(shelf.title)
             key.isEmpty() || key !in usedTitles
         }
@@ -352,7 +382,7 @@ fun CompactHomeScreen(
             includeOnline = aiOnlineEnabled,
         )
 
-        val finalQuickPicks = coordinated.quickPicks.take(if (signedIn && fromShelf.isNotEmpty()) 8 else 6)
+        val finalQuickPicks = homePlayableSongs(coordinated.quickPicks, online, hideVideos).take(if (signedIn && fromShelf.isNotEmpty()) 8 else 6)
         val seenVideoIds = (recentItems.mapNotNull { it.videoId } + finalQuickPicks.map { it.videoId }).toMutableSet()
         val seenBrowseIds = recentItems.mapNotNull { it.browseId }.toMutableSet()
         val seenTrackKeys = (
@@ -392,31 +422,49 @@ fun CompactHomeScreen(
     val quickPickSongs = rankedHomeFeed.quickPicks
     val remainingShelves = rankedHomeFeed.shelves
 
-    val trendingTopArtistItems = remember(
-        shelves, newReleaseShelves, replaySummary, userPreferredArtists, userPreferredGenres, aiEnabled, homeRanker,
-    ) {
-        val topArtists = buildSet {
-            replaySummary?.artists.orEmpty().take(10).mapTo(this) { it.title }
-            addAll(userPreferredArtists.take(12))
-        }
-        val allCandidates = (
-            shelves.filter { IntelligenceFeedRanker.isTopMusicOrChartShelf(it.title) }.flatMap { it.items } +
-                newReleaseShelves.flatMap { it.items } +
-                shelves.flatMap { it.items }
+    // A chart label is justified only by a chart/top-music shelf, not by
+    // arbitrary recommendations or new releases.
+    val trendingSongs = remember(shelves, quickPickSongs, online, hideVideos, userPreferredArtists, userPreferredGenres, homeRanker) {
+        if (!online) emptyList()
+        else {
+            val picked = quickPickSongs.mapTo(hashSetOf()) { it.videoId }
+            val chartItems = shelves.filter { IntelligenceFeedRanker.isTopMusicOrChartShelf(it.title) }
+                .flatMap { it.items }.filter { it.videoId != null && !it.isVideo }
+                .distinctBy(::homeShelfItemKey)
+                .filterNot { item -> item.videoId?.let { it in picked } == true }
+            val ranked = IntelligenceFeedRanker.rankExploreItems(
+                chartItems, userPreferredArtists, userPreferredGenres, homeRanker,
             )
-            .filter { !it.isVideo && (it.videoId != null || it.browseId != null) }
-            .distinctBy { it.videoId ?: it.browseId ?: "${it.title}|${it.subtitle}" }
-        val ranked = IntelligenceFeedRanker.rankExploreItems(
-            items = allCandidates,
-            preferredArtists = topArtists,
-            preferredGenres = userPreferredGenres,
-            ranker = if (aiEnabled) homeRanker else null,
-        )
-        ranked.take(14)
+            homePlayableSongs(ranked.mapNotNull(InnertubeParser::songFromShelfItem), online, hideVideos).take(8)
+        }
+    }
+    // Releases are supplied by the existing ViewModel even for signed-in users.
+    val releaseItems = remember(newReleaseShelves, online, hideVideos, userPreferredArtists, userPreferredGenres, homeRanker) {
+        if (!online) emptyList()
+        else IntelligenceFeedRanker.rankExploreItems(
+            newReleaseShelves.flatMap { it.items }
+                .filter { (it.browseId != null || it.videoId != null) && (!hideVideos || !it.isVideo) }
+                .distinctBy(::homeShelfItemKey),
+            userPreferredArtists, userPreferredGenres, homeRanker,
+        ).take(24)
+    }
+    val discoveryDay = rememberHomeDiscoveryDay()
+    val dailySongs = remember(discoveryDay, taste, quickPickSongs, shelves, availableFavorites,
+        availableLocal, recentItems, replaySummary, online, hideVideos, homeRanker, showDailyPicks, selectedChip) {
+        if (!showDailyPicks || selectedChip != null) return@remember emptyList<Song>()
+        val known = (availableFavorites + replaySummary?.songs.orEmpty().map { it.song })
+            .mapTo(hashSetOf(), ::homeSongKey)
+        recentItems.mapNotNullTo(known) { it.videoId }
+        val candidates = (taste.intelligenceMix + quickPickSongs +
+            shelves.asSequence().flatMap { it.items.asSequence() }
+                .mapNotNull(InnertubeParser::songFromShelfItem).take(100).toList() +
+            availableLocal + availableFavorites)
+            .filterNot { homeRanker?.isExplicitlyRejected(homeSongKey(it)) == true }
+        buildHomeDailyMix(discoveryDay, candidates, known, online, hideVideos)
     }
 
     val ytMixItems = remember(shelves, signedIn, userPreferredArtists, userPreferredGenres, aiEnabled, homeRanker) {
-        if (!signedIn) emptyList()
+        if (!signedIn || !online) emptyList()
         else {
             val mixShelves = shelves.filter { IntelligenceFeedRanker.isPersonalizedMixShelf(it.title) }
             val candidates = mixShelves.flatMap { shelf ->
@@ -459,144 +507,90 @@ fun CompactHomeScreen(
     val energyLabel = stringResource(R.string.compact_mix_energy)
 
     val quickPicksLabel = stringResource(R.string.auto_quick_picks)
-    val heroCards = remember(
-        replaySummary, favorites, dailyPicksTaste, shelves, ytMixItems,
-        replayTitle, replayBadge, replaySubtitle, favoritesLabel,
-        updatedTodayLabel, chillLabel, energyLabel, intelligenceMixTitle,
-        quickPicksLabel, aiEnabled, quickPickSongs,
-    ) {
-        buildList {
-            // 1. Always lead with Replay hero card connected to AppRoute.Replay
-            val replayArt = replaySummary?.songs?.firstOrNull()?.song?.thumbnailUrl
-                ?: favorites.firstOrNull()?.thumbnailUrl
-                ?: shelves.firstOrNull()?.items?.firstOrNull()?.thumbnailUrl
-            add(
-                HomeHeroMixCard(
-                    id = "hero:replay",
-                    title = replayTitle,
-                    subtitle = replaySubtitle,
-                    artworkUrl = replayArt,
-                    badge = replayBadge,
-                    fallbackColors = listOf(Color(0xFF232634), Color(0xFF121319)),
-                    onClick = onOpenReplay,
-                ),
-            )
-
-            // 2. Aurelis Intelligence Mix (when AI is on) or deterministic Standard Mix (when AI is off)
-            if (aiEnabled && dailyPicksTaste.intelligenceMix.isNotEmpty()) {
-                val mixSongs = dailyPicksTaste.intelligenceMix
-                add(
-                    HomeHeroMixCard(
-                        id = "hero:intelligence",
-                        title = intelligenceMixTitle,
-                        subtitle = updatedTodayLabel,
-                        artworkUrl = mixSongs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
-                        badge = "AI",
-                        fallbackColors = listOf(Color(0xFF202533), Color(0xFF111318)),
-                        onClick = { onPlayIntelligenceMix(mixSongs, intelligenceMixTitle) },
-                    ),
-                )
-            } else if (!aiEnabled && quickPickSongs.isNotEmpty()) {
-                add(
-                    HomeHeroMixCard(
-                        id = "hero:standard_mix",
-                        title = quickPicksLabel,
-                        subtitle = updatedTodayLabel,
-                        artworkUrl = quickPickSongs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
-                        badge = null,
-                        fallbackColors = listOf(Color(0xFF22242C), Color(0xFF121317)),
-                        onClick = { onPlayIntelligenceMix(quickPickSongs, quickPicksLabel) },
-                    ),
-                )
-            }
-
-            // 3. Personalized YouTube Music mixes ordered by Aurelis AI (My Supermix, Discover Mix, etc.)
-            ytMixItems.forEachIndexed { idx, (sourceShelf, item) ->
-                add(
-                    HomeHeroMixCard(
-                        id = "hero:ytmix:${item.browseId ?: item.videoId ?: idx}",
-                        title = item.title,
-                        subtitle = item.subtitle.ifBlank { sourceShelf.ifBlank { updatedTodayLabel } },
-                        artworkUrl = item.thumbnailUrl,
-                        fallbackColors = listOf(Color(0xFF1F232E), Color(0xFF121317)),
-                        onClick = { onItemClick(item, sourceShelf.ifBlank { item.title }) },
-                    ),
-                )
-            }
-
-            // 4. Mix Favoritos (live favorite tracks)
-            if (favorites.isNotEmpty()) {
-                add(
-                    HomeHeroMixCard(
-                        id = "hero:favorites",
-                        title = favoritesLabel,
-                        subtitle = updatedTodayLabel,
-                        artworkUrl = favorites.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
-                        fallbackColors = listOf(Color(0xFF282230), Color(0xFF131218)),
-                        onClick = { onPlayFavorites(favorites, favoritesLabel) },
-                    ),
-                )
-            }
-
-            // 5. Local acoustic mood mixes (Chill / Energy)
-            dailyPicksTaste.localMoodMixes[TopPickMood.RELAX]?.takeIf { it.isNotEmpty() }?.let { tracks ->
-                add(
-                    HomeHeroMixCard(
-                        id = "hero:chill",
-                        title = chillLabel,
-                        subtitle = tracks.firstOrNull()?.artist.orEmpty().ifBlank { updatedTodayLabel },
-                        artworkUrl = tracks.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
-                        fallbackColors = listOf(Color(0xFF134047), Color(0xFF10191E)),
-                        onClick = { onPlayIntelligenceMix(tracks, chillLabel) },
-                    ),
-                )
-            }
-            dailyPicksTaste.localMoodMixes[TopPickMood.ENERGY]?.takeIf { it.isNotEmpty() }?.let { tracks ->
-                add(
-                    HomeHeroMixCard(
-                        id = "hero:energy",
-                        title = energyLabel,
-                        subtitle = tracks.firstOrNull()?.artist.orEmpty().ifBlank { updatedTodayLabel },
-                        artworkUrl = tracks.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
-                        fallbackColors = listOf(Color(0xFF5C2810), Color(0xFF1E1410)),
-                        onClick = { onPlayIntelligenceMix(tracks, energyLabel) },
-                    ),
-                )
-            }
-
-            // 6. Learned genre mixes
-            dailyPicksTaste.genreMixes.entries.take(2).forEach { (genre, tracks) ->
-                add(
-                    HomeHeroMixCard(
-                        id = "hero:genre:$genre",
-                        title = genre,
-                        subtitle = updatedTodayLabel,
-                        artworkUrl = tracks.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
-                        fallbackColors = listOf(Color(0xFF33262C), Color(0xFF141417)),
-                        onClick = { onPlayIntelligenceMix(tracks, genre) },
-                    ),
-                )
-            }
-
-            // 7. If the user has fewer than 3 hero cards, top up from real feed shelves
-            if (size < 3) {
-                val extraShelf = shelves.firstOrNull { shelf ->
-                    shelf.items.any { it.browseId != null }
-                }
-                extraShelf?.items?.take(3 - size)?.forEachIndexed { idx, item ->
-                    add(
-                        HomeHeroMixCard(
-                            id = "hero:feed:${item.browseId ?: idx}",
-                            title = item.title,
-                            subtitle = item.subtitle.ifBlank { extraShelf.title },
-                            artworkUrl = item.thumbnailUrl,
-                            fallbackColors = listOf(Color(0xFF2B2B30), Color(0xFF16161A)),
-                            onClick = { onItemClick(item, extraShelf.title) },
-                        ),
-                    )
-                }
-            }
+    val replayCard = HomeHeroMixCard(
+        id = "hero:replay",
+        title = replayTitle,
+        subtitle = replaySubtitle,
+        artworkUrl = replaySummary?.songs?.firstOrNull()?.song?.thumbnailUrl
+            ?: availableFavorites.firstOrNull()?.thumbnailUrl,
+        badge = replayBadge,
+        fallbackColors = listOf(Color(0xFF232634), Color(0xFF121319)),
+        onClick = onOpenReplay,
+    )
+    val heroCards = buildList {
+        val rankedMix = taste.intelligenceMix
+        if (rankedMix.isNotEmpty()) {
+            add(HomeHeroMixCard("hero:intelligence", intelligenceMixTitle, updatedTodayLabel,
+                rankedMix.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl, "AI",
+                listOf(Color(0xFF202533), Color(0xFF111318))) {
+                onPlayIntelligenceMix(rankedMix, intelligenceMixTitle)
+            })
+        } else if (quickPickSongs.isNotEmpty()) {
+            add(HomeHeroMixCard("hero:standard_mix", quickPicksLabel, updatedTodayLabel,
+                quickPickSongs.firstOrNull()?.thumbnailUrl, null,
+                listOf(Color(0xFF22242C), Color(0xFF121317))) {
+                onPlayIntelligenceMix(quickPickSongs, quickPicksLabel)
+            })
         }
+        ytMixItems.forEachIndexed { index, (sourceShelf, item) ->
+            add(HomeHeroMixCard("hero:ytmix:" + (item.browseId ?: item.videoId ?: index),
+                item.title, item.subtitle.ifBlank { sourceShelf }, item.thumbnailUrl, null,
+                listOf(Color(0xFF1F232E), Color(0xFF121317))) {
+                onItemClick(item, sourceShelf.ifBlank { item.title })
+            })
+        }
+        if (availableFavorites.isNotEmpty()) {
+            add(HomeHeroMixCard("hero:favorites", favoritesLabel, updatedTodayLabel,
+                availableFavorites.firstOrNull()?.thumbnailUrl, null,
+                listOf(Color(0xFF282230), Color(0xFF131218))) {
+                onPlayFavorites(availableFavorites, favoritesLabel)
+            })
+        }
+        taste.genreMixes.entries.take(3).forEach { (genre, tracks) ->
+            add(HomeHeroMixCard("hero:genre:" + genre, genre, updatedTodayLabel,
+                tracks.firstOrNull()?.thumbnailUrl, null,
+                listOf(Color(0xFF33262C), Color(0xFF141417))) {
+                onPlayIntelligenceMix(tracks, genre)
+            })
+        }
+    }
+    val artistCards = taste.artistMixes.entries.take(4).map { (artist, tracks) ->
+        HomeHeroMixCard("hero:artist:" + artist, artist, updatedTodayLabel,
+            tracks.firstOrNull()?.thumbnailUrl, null,
+            listOf(Color(0xFF292330), Color(0xFF151419))) {
+            onPlayIntelligenceMix(tracks, artist)
+        }
+    }
+    val providerMoodShelves = remember(shelves) {
+        shelves.filter { shelf ->
+            val key = IntelligenceFeedRanker.genreKey(shelf.title)
+            listOf("chill", "relax", "sleep", "calm", "descanso", "relaj", "tranquil").any { it in key }
+        }
+    }
+    val moodCards = buildList {
+        taste.localMoodMixes[TopPickMood.RELAX]?.let { tracks ->
+            add(HomeHeroMixCard("hero:chill", chillLabel, updatedTodayLabel,
+                tracks.firstOrNull()?.thumbnailUrl, null,
+                listOf(Color(0xFF134047), Color(0xFF10191E))) {
+                onPlayIntelligenceMix(tracks, chillLabel)
+            })
+        }
+        taste.localMoodMixes[TopPickMood.ENERGY]?.let { tracks ->
+            add(HomeHeroMixCard("hero:energy", energyLabel, updatedTodayLabel,
+                tracks.firstOrNull()?.thumbnailUrl, null,
+                listOf(Color(0xFF5C2810), Color(0xFF1E1410))) {
+                onPlayIntelligenceMix(tracks, energyLabel)
+            })
+        }
+        providerMoodShelves.flatMap { shelf -> shelf.items.map { shelf.title to it } }
+            .distinctBy { (_, item) -> homeShelfItemKey(item) }.take(4)
+            .forEach { (label, item) ->
+                if (item.browseId != null || item.videoId != null) {
+                    add(HomeHeroMixCard("hero:mood:" + homeShelfItemKey(item), item.title,
+                        item.subtitle.ifBlank { label }, item.thumbnailUrl, null,
+                        listOf(Color(0xFF134047), Color(0xFF10191E))) { onItemClick(item, label) })
+                }
+            }
     }
 
     // Trigger infinite pagination as the user approaches the bottom of the feed.
@@ -608,7 +602,7 @@ fun CompactHomeScreen(
         }
     }
     LaunchedEffect(shouldLoadMore) {
-        if (shouldLoadMore && state is UiState.Success) {
+        if (shouldLoadMore && online && selectedChip == null && state is UiState.Success) {
             onLoadMore()
         }
     }
@@ -616,7 +610,7 @@ fun CompactHomeScreen(
     // Warm Coil's memory/disk cache for above-the-fold Home covers so cached
     // artwork renders immediately with zero placeholder flash.
     val platformContext = LocalPlatformContext.current
-    val prefetchTargets = remember(heroCards, recentItems, quickPickSongs) {
+    val prefetchTargets = remember(heroCards.map { it.artworkUrl }, recentItems, quickPickSongs, online) {
         buildList {
             heroCards.take(4).forEach { card ->
                 card.artworkUrl.artworkAt(CARD_ART_PX)?.let { add(it to CARD_ART_PX) }
@@ -629,8 +623,8 @@ fun CompactHomeScreen(
             }
         }.distinctBy { it.first }
     }
-    LaunchedEffect(prefetchTargets) {
-        if (prefetchTargets.isEmpty()) return@LaunchedEffect
+    LaunchedEffect(prefetchTargets, online) {
+        if (prefetchTargets.isEmpty() || !online) return@LaunchedEffect
         val loader = SingletonImageLoader.get(platformContext)
         prefetchTargets.forEach { (url, px) ->
             loader.enqueue(
@@ -652,68 +646,95 @@ fun CompactHomeScreen(
     val hideHomeChips by AppSettings.hideHomeChips.collectAsStateWithLifecycle()
 
     val speedDialTitle = stringResource(R.string.speed_dial)
-    val mixesReplayTitle = stringResource(R.string.compact_home_mixes_replay)
+    val mixesReplayTitle = stringResource(R.string.home_editorial_mixes)
     val recentlyPlayedTitle = stringResource(R.string.compact_recently_played)
-    val recommendationsTitle = stringResource(R.string.compact_home_recommendations)
-    val trendingArtistsTitle = stringResource(R.string.compact_home_trending_top_artists)
+    val recommendationsTitle = stringResource(R.string.auto_quick_picks)
+    val legacyTrendingTitle = stringResource(R.string.compact_home_trending_top_artists)
+    val trendingTitle = stringResource(R.string.home_editorial_trending)
+    val artistTitle = stringResource(R.string.home_editorial_artists)
+    val moodTitle = stringResource(R.string.home_editorial_mood)
+    val releasesTitle = stringResource(R.string.shelf_new_releases)
+    val discoveryTitle = stringResource(R.string.home_editorial_daily)
+    val discoveryMixTitle = stringResource(R.string.home_editorial_daily_mix)
+    val listenTogetherTitle = stringResource(R.string.listen_together)
+    val listenTogetherSubtitle = stringResource(R.string.listen_together_subtitle)
+    val replaySectionTitle = stringResource(R.string.replay)
 
-    val speedDialItems = remember(recentItems, quickPickSongs) {
-        val base = recentItems.take(9)
-        if (base.size >= 3) {
-            base
-        } else {
-            val extra = quickPickSongs.map { song ->
-                ShelfItem(
-                    title = song.title,
-                    subtitle = song.artist,
-                    thumbnailUrl = song.thumbnailUrl,
-                    videoId = song.videoId,
-                    browseId = null,
-                )
-            }
-            (base + extra).distinctBy { it.videoId ?: it.browseId ?: it.title }.take(9)
+    val speedDialItems = remember(recentItems, availableFavorites, availableLocal, quickPickSongs, libraryShelves, localAlbums, online, hideVideos) {
+        val collections = if (online) libraryShelves.flatMap { it.items } + localAlbums else localAlbums
+        homeQuickTiles(recentItems,
+            homePlayableSongs(availableFavorites + quickPickSongs + availableLocal, online, hideVideos),
+            collections.filter { it.browseId != null && (!hideVideos || !it.isVideo) })
+    }
+    val relatedArtistItems = remember(remainingShelves, userPreferredArtists, online, homeRanker) {
+        if (!online || userPreferredArtists.isEmpty()) emptyList()
+        else {
+            val artistKeys = userPreferredArtists.map(IntelligenceFeedRanker::genreKey).toSet()
+            remainingShelves.flatMap { it.items }.filter { item ->
+                item.browseId != null && !item.isVideo &&
+                    IntelligenceFeedRanker.genreKey(InnertubeParser.artistOf(item)) in artistKeys &&
+                    homeRanker?.isExplicitlyRejected(homeShelfItemKey(item)) != true
+            }.distinctBy(::homeShelfItemKey).take(12)
         }
     }
-
-    val shelvesByKey = remember(remainingShelves) {
-        remainingShelves.associateBy { HomeLayout.shelfKey(it.title) }
+    // Avoid showing identical provider cards again beneath the dedicated areas.
+    // On a selected chip preserve the provider's complete filtered feed.
+    val editorialShelves = remember(remainingShelves, selectedChip, releaseItems, trendingSongs,
+        ytMixItems, providerMoodShelves, relatedArtistItems, hideMoods, showDailyPicks) {
+        if (selectedChip != null) remainingShelves
+        else {
+            val consumed = if (showDailyPicks) relatedArtistItems + ytMixItems.map { it.second } +
+                (if (!hideMoods) providerMoodShelves.flatMap { it.items } else emptyList()) else emptyList()
+            val usedIds = (releaseItems + consumed).mapTo(hashSetOf(), ::homeShelfItemKey)
+            usedIds.addAll(trendingSongs.map { it.videoId })
+            remainingShelves.mapNotNull { shelf ->
+                val isMood = providerMoodShelves.any { it.title == shelf.title }
+                if (isMood && (hideMoods || showDailyPicks)) null
+                else {
+                    val items = shelf.items.filterNot { homeShelfItemKey(it) in usedIds }
+                    if (items.isEmpty()) null else shelf.copy(items = items)
+                }
+            }
+        }
     }
-    val trendingKey = remember(trendingArtistsTitle) { HomeLayout.shelfKey(trendingArtistsTitle) }
+    val shelvesByKey = remember(editorialShelves) {
+        editorialShelves.associateBy { HomeLayout.shelfKey(it.title) }
+    }
 
-    val naturalSections = remember(
-        homeSpeedDial, speedDialItems, speedDialTitle,
-        showDailyPicks, mixesReplayTitle,
-        recentlyPlayedLoading, recentItems, recentlyPlayedTitle,
-        quickPickSongs, recommendationsTitle,
-        remainingShelves, trendingTopArtistItems, trendingKey, trendingArtistsTitle,
-    ) {
-        buildList {
-            if (homeSpeedDial && speedDialItems.isNotEmpty()) {
-                add(HomeSectionPref(HomeLayout.SPEED_DIAL, speedDialTitle))
+    // Default order follows the discovery journey; saved custom order stays
+    // authoritative via HomeLayout.arrange. Render only sections with content.
+    val naturalSections = buildList {
+        if (quickPickSongs.isNotEmpty()) add(HomeSectionPref(HomeLayout.QUICK_PICKS, recommendationsTitle))
+        if (selectedChip == null) {
+            if (homeSpeedDial && speedDialItems.isNotEmpty()) add(HomeSectionPref(HomeLayout.SPEED_DIAL, speedDialTitle))
+            if (onOpenListenTogether != null) add(HomeSectionPref(HomeLayout.LISTEN_TOGETHER, listenTogetherTitle))
+            if (trendingSongs.isNotEmpty()) add(HomeSectionPref(HomeLayout.TRENDING_SONGS, trendingTitle))
+            if (showDailyPicks && (artistCards.isNotEmpty() || relatedArtistItems.isNotEmpty())) {
+                add(HomeSectionPref(HomeLayout.RELATED_ARTISTS, artistTitle))
             }
-            if (showDailyPicks) {
-                add(HomeSectionPref(HomeLayout.MIXES_REPLAY, mixesReplayTitle))
+            if (showDailyPicks && heroCards.isNotEmpty()) add(HomeSectionPref(HomeLayout.MIXES_REPLAY, mixesReplayTitle))
+            if (showDailyPicks && !hideMoods && moodCards.isNotEmpty()) {
+                add(HomeSectionPref(HomeLayout.FIND_YOUR_MOOD, moodTitle))
             }
-            if (recentlyPlayedLoading || recentItems.isNotEmpty()) {
+            if (releaseItems.isNotEmpty()) add(HomeSectionPref(HomeLayout.NEW_RELEASES, releasesTitle))
+            if (showDailyPicks && dailySongs.isNotEmpty()) add(HomeSectionPref(HomeLayout.DAILY_DISCOVERY, discoveryTitle))
+            if (showDailyPicks) add(HomeSectionPref(HomeLayout.REPLAY, replaySectionTitle))
+            if (!hideRecents && (recentlyPlayedLoading || recentItems.isNotEmpty())) {
                 add(HomeSectionPref(HomeLayout.RECENTS, recentlyPlayedTitle))
             }
-            if (quickPickSongs.isNotEmpty()) {
-                add(HomeSectionPref(HomeLayout.QUICK_PICKS, recommendationsTitle))
-            }
-            remainingShelves.forEach { shelf ->
-                add(HomeSectionPref(HomeLayout.shelfKey(shelf.title), shelf.title))
-            }
-            if (trendingTopArtistItems.isNotEmpty()) {
-                add(HomeSectionPref(trendingKey, trendingArtistsTitle))
-            }
+        }
+        editorialShelves.forEach { shelf ->
+            add(HomeSectionPref(HomeLayout.shelfKey(shelf.title), shelf.title))
         }
     }
 
-    LaunchedEffect(naturalSections) {
-        onNaturalSectionsChanged(naturalSections)
+    LaunchedEffect(naturalSections, selectedChip) {
+        if (selectedChip == null) onNaturalSectionsChanged(naturalSections)
     }
 
-    val effectiveLayout = if (selectedChip != null) HomeLayout.Default else homeLayout
+    val effectiveLayout = remember(homeLayout, selectedChip, legacyTrendingTitle) {
+        if (selectedChip != null) HomeLayout.Default else homeLayout.forEditorialSections(legacyTrendingTitle)
+    }
     val orderedSections = remember(effectiveLayout, naturalSections) {
         effectiveLayout.arrange(naturalSections)
     }
@@ -729,7 +750,7 @@ fun CompactHomeScreen(
                 ),
         ) {
             com.music.aurelis.ui.components.CrimsonList(
-                artwork = recentItems.firstOrNull()?.thumbnailUrl,
+                artwork = recentItems.firstOrNull()?.thumbnailUrl ?: quickPickSongs.firstOrNull()?.thumbnailUrl,
                 state = listState,
                 contentPadding = contentPadding,
                 verticalArrangement = Arrangement.spacedBy(CompactSpacing.Section),
@@ -745,7 +766,7 @@ fun CompactHomeScreen(
                         onOpenReplay = onOpenReplay,
                         festiveLogo = festiveLogo,
                         onFestiveLogoClick = onFestiveLogoClick,
-                        onCustomizeClick = { onCustomizeLayout(naturalSections) },
+                        onCustomizeClick = if (selectedChip == null) ({ onCustomizeLayout(naturalSections) }) else null,
                     )
                 },
             ) {
@@ -777,26 +798,11 @@ fun CompactHomeScreen(
                     }
                 }
 
-                // Loading / Error / Content sections
+                // Status rows are independent from data already available locally.
+                // This keeps Replay, local picks and private room access reachable
+                // when the remote feed is loading, empty, or unavailable.
                 when (state) {
-                    is UiState.Loading -> {
-                        if (showDailyPicks && selectedChip == null && effectiveLayout.isVisible(HomeLayout.MIXES_REPLAY)) {
-                            item(key = "home:mixes_replay", contentType = "hero_carousel") {
-                                CompactMixesReplaySection(
-                                    title = mixesReplayTitle,
-                                    heroCards = heroCards,
-                                    onMoodsShowAll = onMoodsShowAll,
-                                )
-                            }
-                        }
-                        if (selectedChip == null) {
-                            item(key = "home:skeleton_recent", contentType = "skeleton_shelf") {
-                                Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
-                                    CompactSectionHeader(title = recentlyPlayedTitle)
-                                    CompactSkeletonRow(cardWidth = 152.dp, cardAspectRatio = 1f)
-                                }
-                            }
-                        }
+                    is UiState.Loading -> if (online && quickPickSongs.isEmpty()) {
                         item(key = "home:skeleton_shelves", contentType = "skeleton_shelf") {
                             Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
                                 CompactSectionHeader(title = recommendationsTitle)
@@ -804,52 +810,118 @@ fun CompactHomeScreen(
                             }
                         }
                     }
-
                     is UiState.Error -> {
                         item(key = "home:error", contentType = "empty_card") {
-                            CompactEmptyCard(
-                                title = state.message,
-                                actionLabel = stringResource(R.string.try_again),
-                                onAction = onRetry,
-                            )
+                            CompactEmptyCard(title = state.message,
+                                actionLabel = stringResource(R.string.try_again), onAction = onRetry)
                         }
                     }
-
-                    is UiState.Success -> {
-                        if (selectedChip != null) {
-                            item(key = "home:mood_hero:${selectedChip.params}", contentType = "hero_banner") {
-                                CompactMoodEditorialHero(
-                                    moodTitle = selectedChip.title,
-                                    subtitle = recommendationsTitle,
-                                    canPlay = quickPickSongs.isNotEmpty(),
-                                    onPlayClick = { onSongClick(quickPickSongs, 0, selectedChip.title) },
-                                )
-                            }
-                        }
-                        orderedSections.forEach { section ->
+                    is UiState.Success -> Unit
+                }
+                if (selectedChip != null && state is UiState.Success) {
+                    item(key = "home:mood_hero:" + selectedChip.params, contentType = "hero_banner") {
+                        CompactMoodEditorialHero(
+                            moodTitle = selectedChip.title, subtitle = recommendationsTitle,
+                            canPlay = quickPickSongs.isNotEmpty(),
+                            onPlayClick = { onSongClick(quickPickSongs, 0, selectedChip.title) },
+                        )
+                    }
+                }
+                orderedSections.forEach { section ->
                             when (section.key) {
                                 HomeLayout.SPEED_DIAL -> if (selectedChip == null && speedDialItems.isNotEmpty()) {
                                     item(key = "home:speed_dial", contentType = "speed_dial") {
                                         CompactSpeedDialSection(
                                             title = speedDialTitle,
                                             items = speedDialItems,
-                                            onItemClick = { item -> onItemClick(item, speedDialTitle) },
-                                            onItemLongPress = onItemLongPress,
+                                            onTileClick = { tile ->
+                                                val song = tile.song
+                                                if (song != null) onSongClick(listOf(song), 0, speedDialTitle)
+                                                else onItemClick(tile.item, speedDialTitle)
+                                            },
+                                            onTileLongPress = { tile ->
+                                                val song = tile.song
+                                                if (song != null) onSongLongPress(song) else onItemLongPress(tile.item)
+                                            },
                                         )
                                     }
                                 }
 
-                                HomeLayout.MIXES_REPLAY -> if (selectedChip == null && showDailyPicks) {
+                                HomeLayout.LISTEN_TOGETHER -> onOpenListenTogether?.let { open ->
+                                    item(key = "home:listen_together", contentType = "private_room") {
+                                        Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm)) {
+                                            CompactSectionHeader(title = listenTogetherTitle, showChevron = true, onActionClick = open)
+                                            HomeEditorialFeatureCard(stringResource(R.string.listen_together_landing_title), listenTogetherSubtitle, null,
+                                                onClick = open, modifier = Modifier.testTag("home_listen_together_private"))
+                                        }
+                                    }
+                                }
+
+                                HomeLayout.MIXES_REPLAY -> if (heroCards.isNotEmpty()) {
                                     item(key = "home:mixes_replay", contentType = "hero_carousel") {
-                                        CompactMixesReplaySection(
-                                            title = mixesReplayTitle,
-                                            heroCards = heroCards,
-                                            onMoodsShowAll = onMoodsShowAll,
-                                        )
+                                        CompactMixesReplaySection(mixesReplayTitle, heroCards, onMoodsShowAll = null)
                                     }
                                 }
 
-                                HomeLayout.RECENTS -> if (selectedChip == null && (recentlyPlayedLoading || recentItems.isNotEmpty())) {
+                                HomeLayout.RELATED_ARTISTS -> {
+                                    item(key = "home:related_artists", contentType = "related_artists") {
+                                        Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
+                                            if (artistCards.isNotEmpty()) {
+                                                CompactMixesReplaySection(artistTitle, artistCards, onMoodsShowAll = null,
+                                                    testTag = "home_related_artists_mixes")
+                                            }
+                                            if (relatedArtistItems.isNotEmpty()) {
+                                                if (artistCards.isEmpty()) CompactSectionHeader(
+                                                    title = artistTitle, showChevron = true,
+                                                    onActionClick = { onShowAllShelf(HomeShelf(artistTitle, relatedArtistItems)) })
+                                                HomeDiscoveryShelfRow(relatedArtistItems, "home_related_artists",
+                                                    onClick = { onItemClick(it, artistTitle) }, onLongClick = onItemLongPress)
+                                            }
+                                        }
+                                    }
+                                }
+
+                                HomeLayout.FIND_YOUR_MOOD -> if (moodCards.isNotEmpty()) {
+                                    item(key = "home:editorial_mood", contentType = "hero_carousel") {
+                                        CompactMixesReplaySection(moodTitle, moodCards, onMoodsShowAll,
+                                            testTag = "home_mood_carousel")
+                                    }
+                                }
+
+                                HomeLayout.NEW_RELEASES -> if (releaseItems.isNotEmpty()) {
+                                    item(key = "home:new_releases", contentType = "square_shelf") {
+                                        Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
+                                            CompactSectionHeader(title = releasesTitle, showChevron = true,
+                                                onActionClick = { onShowAllShelf(HomeShelf(releasesTitle, releaseItems)) })
+                                            HomeDiscoveryShelfRow(releaseItems, "home_new_releases",
+                                                onClick = { onItemClick(it, releasesTitle) }, onLongClick = onItemLongPress)
+                                        }
+                                    }
+                                }
+
+                                HomeLayout.DAILY_DISCOVERY -> if (dailySongs.isNotEmpty()) {
+                                    item(key = "home:daily_discovery", contentType = "hero_banner") {
+                                        Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
+                                            val playDaily = { onSongClick(dailySongs, 0, discoveryMixTitle) }
+                                            CompactSectionHeader(discoveryTitle, showChevron = true, onActionClick = playDaily)
+                                            HomeEditorialFeatureCard(discoveryMixTitle, updatedTodayLabel,
+                                                dailySongs.firstOrNull { !it.thumbnailUrl.isNullOrBlank() }?.thumbnailUrl,
+                                                onClick = playDaily, modifier = Modifier.testTag("home_daily_discovery"), play = true)
+                                        }
+                                    }
+                                }
+
+                                HomeLayout.REPLAY -> {
+                                    item(key = "home:replay", contentType = "hero_banner") {
+                                        Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
+                                            CompactSectionHeader(replaySectionTitle, showChevron = true, onActionClick = onOpenReplay)
+                                            HomeEditorialFeatureCard(replayBadge, replayCard.subtitle, replayCard.artworkUrl,
+                                                onClick = replayCard.onClick, modifier = Modifier.testTag("home_hero_hero:replay"))
+                                        }
+                                    }
+                                }
+
+                                HomeLayout.RECENTS -> if (!hideRecents && selectedChip == null && (recentlyPlayedLoading || recentItems.isNotEmpty())) {
                                     item(key = "home:recently_played", contentType = "square_shelf") {
                                         val shelfLabel = recentShelf?.title?.takeIf { it.isNotBlank() }
                                             ?: recentlyPlayedTitle
@@ -921,55 +993,21 @@ fun CompactHomeScreen(
                                     }
                                 }
 
-                                trendingKey -> if (trendingTopArtistItems.isNotEmpty()) {
-                                    item(key = "home:trending_top_artists", contentType = "square_shelf") {
-                                        Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
-                                            CompactSectionHeader(
-                                                title = trendingArtistsTitle,
-                                                showChevron = true,
-                                                onActionClick = {
-                                                    onShowAllShelf(
-                                                        HomeShelf(
-                                                            title = trendingArtistsTitle,
-                                                            items = trendingTopArtistItems,
-                                                        ),
-                                                    )
-                                                },
+                                HomeLayout.TRENDING_SONGS -> if (trendingSongs.isNotEmpty()) {
+                                    item(key = "home:trending_songs", contentType = "top_songs") {
+                                        val matcher = remember(trendingSongs, currentSong) {
+                                            playingRowMatcher(trendingSongs, currentSong)
+                                        }
+                                        Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm)) {
+                                            CompactSectionHeader(trendingTitle, showChevron = true,
+                                                onActionClick = { onSongClick(trendingSongs, 0, trendingTitle) })
+                                            AppleMusicTopSongsList(
+                                                songs = trendingSongs, isCurrentRow = matcher, isPlaying = isPlaying,
+                                                showRank = false, showDuration = true,
+                                                onSongClick = { onSongClick(trendingSongs, it, trendingTitle) },
+                                                onSongMoreClick = onSongLongPress,
+                                                modifier = Modifier.testTag("home_trending_songs"),
                                             )
-                                            if (isEditorialArtistShelf(trendingTopArtistItems)) {
-                                                EditorialArtistSpotlightRow(
-                                                    items = trendingTopArtistItems,
-                                                    keyPrefix = "trending_artist",
-                                                    onItemClick = { item -> onItemClick(item, trendingArtistsTitle) },
-                                                    onItemLongPress = onItemLongPress,
-                                                    modifier = Modifier.testTag("home_trending_top_artists_carousel"),
-                                                )
-                                            } else {
-                                                val trendingRowState = rememberLazyListState()
-                                                LazyRow(
-                                                    state = trendingRowState,
-                                                    flingBehavior = rememberSnapFlingBehavior(lazyListState = trendingRowState),
-                                                    contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-                                                    horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
-                                                    modifier = Modifier.testTag("home_trending_top_artists_carousel"),
-                                                ) {
-                                                    items(
-                                                        items = trendingTopArtistItems,
-                                                        key = { "trending_artist:${it.browseId ?: it.videoId ?: it.title}:${it.subtitle}" },
-                                                        contentType = { "square_card" },
-                                                    ) { item ->
-                                                        CompactSquareCard(
-                                                            title = item.title,
-                                                            subtitle = item.subtitle,
-                                                            artworkUrl = item.thumbnailUrl,
-                                                            isCircular = item.browseId?.startsWith("UC") == true,
-                                                            onClick = { onItemClick(item, trendingArtistsTitle) },
-                                                            onLongPress = { onItemLongPress(item) },
-                                                            modifier = Modifier.width(156.dp),
-                                                        )
-                                                    }
-                                                }
-                                            }
                                         }
                                     }
                                 }
@@ -1020,21 +1058,20 @@ fun CompactHomeScreen(
                             }
                         }
 
-                        // Sign-in prompt if guest with very sparse feed
-                        if (!signedIn && shelves.isEmpty()) {
-                            item(key = "home:signin", contentType = "empty_card") {
-                                CompactEmptyCard(
-                                    title = stringResource(R.string.personalized_recommendations),
-                                    subtitle = stringResource(R.string.compact_library_sign_in_banner),
-                                    actionLabel = stringResource(R.string.sign_in),
-                                    onAction = onSignIn,
-                                )
-                            }
-                        }
+                // Sign-in is a separate optional action, not a prerequisite
+                // for local listening or daily discovery.
+                if (online && state is UiState.Success && !signedIn && shelves.isEmpty()) {
+                    item(key = "home:signin", contentType = "empty_card") {
+                        CompactEmptyCard(
+                            title = stringResource(R.string.personalized_recommendations),
+                            subtitle = stringResource(R.string.compact_library_sign_in_banner),
+                            actionLabel = stringResource(R.string.sign_in),
+                            onAction = onSignIn,
+                        )
                     }
                 }
 
-                if (loadingMore) {
+                if (loadingMore && online && selectedChip == null) {
                     item(key = "home:loading_more", contentType = "loading_more") {
                         Box(
                             modifier = Modifier
@@ -1063,7 +1100,7 @@ private fun CompactHomeBrandHeader(
     onOpenReplay: () -> Unit,
     festiveLogo: Boolean,
     onFestiveLogoClick: () -> Unit,
-    onCustomizeClick: () -> Unit,
+    onCustomizeClick: (() -> Unit)?,
 ) {
     val logoHeight = with(LocalDensity.current) {
         (MaterialTheme.typography.headlineLarge.fontSize * 0.68f).toDp()
@@ -1131,12 +1168,14 @@ private fun CompactHomeBrandHeader(
                     onClick = onFestiveLogoClick,
                 )
             }
-            EditorialTonalIconButton(
-                icon = Icons.Rounded.Tune,
-                contentDescription = stringResource(R.string.customize_home),
-                tint = AccentRed,
-                onClick = onCustomizeClick,
-            )
+            if (onCustomizeClick != null) {
+                EditorialTonalIconButton(
+                    icon = Icons.Rounded.Tune,
+                    contentDescription = stringResource(R.string.customize_home),
+                    tint = AccentRed,
+                    onClick = onCustomizeClick,
+                )
+            }
         }
         if (stackControls) {
             Column(modifier = Modifier.fillMaxWidth()) {
@@ -1206,12 +1245,13 @@ private fun CompactHomeBrandHeader(
 private fun CompactMixesReplaySection(
     title: String,
     heroCards: List<HomeHeroMixCard>,
-    onMoodsShowAll: () -> Unit,
+    onMoodsShowAll: (() -> Unit)?,
+    testTag: String = "home_mixes_carousel",
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
         CompactSectionHeader(
             title = title,
-            showChevron = true,
+            showChevron = onMoodsShowAll != null,
             onActionClick = onMoodsShowAll,
         )
         val rowState = rememberLazyListState()
@@ -1220,7 +1260,7 @@ private fun CompactMixesReplaySection(
             flingBehavior = rememberSnapFlingBehavior(lazyListState = rowState),
             contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
             horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
-            modifier = Modifier.testTag("home_mixes_carousel"),
+            modifier = Modifier.testTag(testTag),
         ) {
             items(heroCards, key = { it.id }, contentType = { "hero_card" }) { card ->
                 CompactHeroPortraitCard(
@@ -1229,7 +1269,7 @@ private fun CompactMixesReplaySection(
                     artworkUrl = card.artworkUrl,
                     badgeText = card.badge,
                     fallbackColors = card.fallbackColors,
-                    width = 242.dp,
+                    width = 172.dp,
                     onClick = card.onClick,
                     modifier = Modifier.testTag("home_hero_${card.id}"),
                 )
@@ -1242,9 +1282,9 @@ private fun CompactMixesReplaySection(
 @Composable
 private fun CompactSpeedDialSection(
     title: String,
-    items: List<ShelfItem>,
-    onItemClick: (ShelfItem) -> Unit,
-    onItemLongPress: (ShelfItem) -> Unit,
+    items: List<HomeQuickTile>,
+    onTileClick: (HomeQuickTile) -> Unit,
+    onTileLongPress: (HomeQuickTile) -> Unit,
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
@@ -1267,7 +1307,8 @@ private fun CompactSpeedDialSection(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        rowItems.forEach { item ->
+                        rowItems.forEach { tile ->
+                            val item = tile.item
                             val tileShape = RoundedCornerShape(10.dp)
                             Box(
                                 modifier = Modifier
@@ -1278,8 +1319,8 @@ private fun CompactSpeedDialSection(
                                     .background(MaterialTheme.colorScheme.surfaceContainerLow)
                                     .thumbnailBorder(tileShape)
                                     .combinedClickable(
-                                        onClick = { onItemClick(item) },
-                                        onLongClick = { onItemLongPress(item) },
+                                        onClick = { onTileClick(tile) },
+                                        onLongClick = { onTileLongPress(tile) },
                                     ),
                             ) {
                                 AsyncImage(
@@ -1430,5 +1471,31 @@ private fun resolveMoodEditorialColors(moodTitle: String): Pair<Color, Color> {
         "focus" in normalized || "concentr" in normalized || "study" in normalized ->
             Color(0xFF0E7490) to Color(0xFF1E4068)
         else -> Color(0xFF334155) to Color(0xFF1E293B)
+    }
+}
+
+@Composable
+private fun HomeDiscoveryShelfRow(
+    cards: List<ShelfItem>,
+    keyPrefix: String,
+    onClick: (ShelfItem) -> Unit,
+    onLongClick: (ShelfItem) -> Unit,
+) {
+    val rowState = rememberLazyListState()
+    LazyRow(
+        state = rowState,
+        flingBehavior = rememberSnapFlingBehavior(lazyListState = rowState),
+        contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+        horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+        modifier = Modifier.testTag(keyPrefix),
+    ) {
+        items(cards, key = { keyPrefix + ":" + homeShelfItemKey(it) }, contentType = { "square_card" }) { card ->
+            CompactSquareCard(
+                title = card.title, subtitle = card.subtitle, artworkUrl = card.thumbnailUrl,
+                isCircular = card.browseId?.startsWith("UC") == true,
+                onClick = { onClick(card) }, onLongPress = { onLongClick(card) },
+                modifier = Modifier.width(156.dp),
+            )
+        }
     }
 }

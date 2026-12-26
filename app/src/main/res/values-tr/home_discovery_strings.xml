@@ -1,0 +1,9 @@
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+<resources>
+    <string name="home_editorial_mixes">Sana özel miksler</string>
+    <string name="home_editorial_trending">Sana özel popüler şarkılar</string>
+    <string name="home_editorial_artists">Sana özel sanatçılar</string>
+    <string name="home_editorial_mood">Biraz rahatla</string>
+    <string name="home_editorial_daily">Günlük keşfin</string>
+    <string name="home_editorial_daily_mix">Keşif Miksi</string>
+</resources>

@@ -1,0 +1,9 @@
+<!-- SPDX-FileCopyrightText: © 2026 Aurelis -->
+<resources>
+    <string name="home_editorial_mixes">为你混合</string>
+    <string name="home_editorial_trending">为你推荐的热门歌曲</string>
+    <string name="home_editorial_artists">为你推荐的艺人</string>
+    <string name="home_editorial_mood">放松一下</string>
+    <string name="home_editorial_daily">每日音乐发现</string>
+    <string name="home_editorial_daily_mix">发现混合</string>
+</resources>

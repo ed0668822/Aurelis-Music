@@ -4037,6 +4037,11 @@ private fun AurelisApp(
                                 onNaturalSectionsChanged = { sections ->
                                     homeNaturalSections = sections
                                 },
+                                localSongs = deviceSongs.orEmpty(),
+                                hideRecents = hideRecents,
+                                hideVideos = hideHomeVideos,
+                                hideMoods = hideHomeMoods,
+                                onOpenListenTogether = { navigator.push(AppRoute.ListenTogether) },
                             )
                             TAB_EXPLORE -> selectedMoodGenre?.let { category ->
                                 MoodGenrePlaylistsScreen(

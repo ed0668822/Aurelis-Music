@@ -50,6 +50,15 @@ data class HomeLayout(
         /** The dedicated Recently played shelf, which has its own switch too. */
         const val RECENTS = "recents"
 
+        // Stable semantic keys for the editorial Android Home. Existing keys
+        // remain readable and the serialized preference schema is unchanged.
+        const val LISTEN_TOGETHER = "listen_together"
+        const val TRENDING_SONGS = "trending_songs"
+        const val RELATED_ARTISTS = "related_artists"
+        const val NEW_RELEASES = "new_releases"
+        const val DAILY_DISCOVERY = "daily_discovery"
+        const val REPLAY = "replay"
+
         private const val SHELF_PREFIX = "shelf:"
 
         /** The key a YouTube shelf is known by: its title, case-folded. */
@@ -92,4 +101,32 @@ fun HomeLayout.editableSections(natural: List<HomeSectionPref>): List<HomeSectio
     }
     val savedKeys = saved.mapTo(HashSet()) { it.key }
     return saved + natural.filter { it.key !in savedKeys }
+}
+
+/**
+ * Presentation-only migration for earlier Android Home preferences. The old
+ * trending-by-artist row becomes the related-artist row (not the chart row).
+ * A hidden combined Mixes/Replay row also keeps its split children hidden
+ * until the listener explicitly enables them. No preference write on launch.
+ */
+fun HomeLayout.forEditorialSections(legacyTrendingTitle: String = ""): HomeLayout {
+    if (isDefault) return this
+    val aliases = listOf(
+        "Trending by Top Artists", "Tendencias por Top Artistas", legacyTrendingTitle,
+    ).filter { it.isNotBlank() }.map { HomeLayout.shelfKey(it) }.toSet()
+    val existing = sections.map { it.key }.toSet()
+    val migrated = sections.mapNotNull { pref ->
+        if (pref.key !in aliases) pref
+        else if (HomeLayout.RELATED_ARTISTS in existing) null
+        else pref.copy(key = HomeLayout.RELATED_ARTISTS)
+    }.distinctBy { it.key }.toMutableList()
+    val legacyMix = migrated.firstOrNull { it.key == HomeLayout.MIXES_REPLAY }
+    if (legacyMix?.visible == false) {
+        for (key in listOf(HomeLayout.REPLAY, HomeLayout.FIND_YOUR_MOOD)) {
+            if (migrated.none { it.key == key }) {
+                migrated.add(HomeSectionPref(key, legacyMix.title, visible = false))
+            }
+        }
+    }
+    return HomeLayout(migrated)
 }

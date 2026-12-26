@@ -56,6 +56,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.aurelis.data.model.HomeLayout
 import com.music.aurelis.data.model.HomeSectionPref
 import com.music.aurelis.data.model.editableSections
+import com.music.aurelis.data.model.forEditorialSections
 import com.music.aurelis.data.settings.AppSettings
 import com.music.aurelis.ui.player.edgeScrollSpeed
 import dev.chrisbanes.haze.HazeState
@@ -86,7 +87,8 @@ fun HomeLayoutDialog(
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
     val saved by AppSettings.homeLayout.collectAsStateWithLifecycle()
-    val editable = remember(saved, sections) { saved.editableSections(sections) }
+    val legacyTrending = stringResource(R.string.compact_home_trending_top_artists)
+    val editable = remember(saved, sections, legacyTrending) { saved.forEditorialSections(legacyTrending).editableSections(sections) }
     val shape = RoundedCornerShape(ALERT_CORNER)
 
     Box(
@@ -177,9 +179,9 @@ fun HomeLayoutDialog(
                                 HomeLayout.SPEED_DIAL,
                             )
                         }
-                        val current = AppSettings.homeLayout.value.editableSections(sections)
+                        val current = AppSettings.homeLayout.value.forEditorialSections(legacyTrending).editableSections(sections)
                         val byKey = current.associateBy { it.key }
-                        val prioritized = priorityKeys.mapNotNull { byKey[it]?.copy(visible = true) }
+                        val prioritized = priorityKeys.mapNotNull { byKey[it] }
                         val prioritizedKeys = prioritized.mapTo(HashSet()) { it.key }
                         val remainder = current.filter { it.key !in prioritizedKeys }
                         AppSettings.setHomeLayout(HomeLayout(prioritized + remainder))
@@ -221,7 +223,7 @@ fun HomeLayoutDialog(
                 onToggle = { section ->
                     // Read the whole list afresh: a reorder may have saved one
                     // since this row's callback was made.
-                    val current = AppSettings.homeLayout.value.editableSections(sections)
+                    val current = AppSettings.homeLayout.value.forEditorialSections(legacyTrending).editableSections(sections)
                     AppSettings.setHomeLayout(
                         HomeLayout(
                             current.map { row ->
