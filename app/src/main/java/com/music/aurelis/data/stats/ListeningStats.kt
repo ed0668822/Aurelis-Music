@@ -11,6 +11,8 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -911,6 +913,152 @@ object ListeningStats {
                 cacheable = !hasUnpersisted,
                 allMonths = allMonths,
                 buckets = loaded,
+            )
+        }
+    }
+
+    /** Metadata snapshot of the listening store without decoding any monthly JSON bucket. */
+    internal data class ListeningStoreState(
+        val generation: Long,
+        val version: Long,
+        val availableMonths: List<YearMonth>,
+        val hasUnpersisted: Boolean,
+    )
+
+    /** Flushes pending writes (optionally) and reads store revision + month index without parsing JSON. */
+    internal suspend fun readStoreState(flushFirst: Boolean = true): ListeningStoreState = withContext(Dispatchers.IO) {
+        if (!ready) {
+            return@withContext ListeningStoreState(
+                generation = generation.get(),
+                version = version.get(),
+                availableMonths = emptyList(),
+                hasUnpersisted = false,
+            )
+        }
+        if (flushFirst) flushAndAwait()
+        writeLock.withLock {
+            val snapDir: File
+            val snapGen: Long
+            val snapVer: Long
+            val deletedKeys = HashSet<String>()
+            val overlayKeysWithData = HashSet<String>()
+            val hasUnpersisted: Boolean
+            synchronized(lock) {
+                snapDir = directory
+                snapGen = generation.get()
+                snapVer = version.get()
+                var hasOverlay = false
+                pendingDeletesByKey.forEach { (key, pending) ->
+                    if (pending.epoch == snapGen) {
+                        deletedKeys += key
+                    }
+                }
+                unpersistedByKey.forEach { (key, pending) ->
+                    if (pending.epoch == snapGen && key !in deletedKeys) {
+                        hasOverlay = true
+                        if (pending.snapshot.hasRecordedData()) {
+                            overlayKeysWithData += key
+                        }
+                    }
+                }
+                open?.takeIf { dirty }?.let { bucket ->
+                    hasOverlay = true
+                    deletedKeys.remove(bucket.key)
+                    if (bucket.hasRecordedData()) {
+                        overlayKeysWithData += bucket.key
+                    }
+                }
+                hasUnpersisted = hasOverlay || deletedKeys.isNotEmpty()
+            }
+            val allMonthsSet = sortedSetOf<YearMonth>()
+            snapDir.listFiles()?.forEach { file ->
+                val rawKey = file.name.removeSuffix(".json").takeIf { it != file.name } ?: return@forEach
+                if (rawKey in deletedKeys) return@forEach
+                runCatching { YearMonth.parse(rawKey) }.getOrNull()?.let { allMonthsSet += it }
+            }
+            overlayKeysWithData.forEach { key ->
+                runCatching { YearMonth.parse(key) }.getOrNull()?.let { allMonthsSet += it }
+            }
+            ListeningStoreState(
+                generation = snapGen,
+                version = snapVer,
+                availableMonths = allMonthsSet.toList(),
+                hasUnpersisted = hasUnpersisted,
+            )
+        }
+    }
+
+    /**
+     * Streams a consistent chronological view of monthly buckets, keeping at most one decoded
+     * disk [StoredBucket] live at a time. Supports cooperative cancellation between months.
+     */
+    internal suspend fun forEachBucketConsistent(
+        months: Set<YearMonth>? = null,
+        flushFirst: Boolean = true,
+        consumer: (YearMonth, StoredBucket) -> Unit,
+    ): ListeningStoreState = withContext(Dispatchers.IO) {
+        if (!ready) {
+            return@withContext ListeningStoreState(
+                generation = generation.get(),
+                version = version.get(),
+                availableMonths = emptyList(),
+                hasUnpersisted = false,
+            )
+        }
+        if (flushFirst) flushAndAwait()
+        writeLock.withLock {
+            val snapDir: File
+            val snapGen: Long
+            val snapVer: Long
+            val overlay = LinkedHashMap<String, StoredBucket>()
+            val deletedKeys = HashSet<String>()
+            val hasUnpersisted: Boolean
+            synchronized(lock) {
+                snapDir = directory
+                snapGen = generation.get()
+                snapVer = version.get()
+                pendingDeletesByKey.forEach { (key, pending) ->
+                    if (pending.epoch == snapGen) {
+                        deletedKeys += key
+                    }
+                }
+                unpersistedByKey.forEach { (key, pending) ->
+                    if (pending.epoch == snapGen && key !in deletedKeys) {
+                        overlay[key] = pending.snapshot
+                    }
+                }
+                open?.takeIf { dirty }?.let { bucket ->
+                    overlay[bucket.key] = bucket.snapshot()
+                    deletedKeys.remove(bucket.key)
+                }
+                hasUnpersisted = overlay.isNotEmpty() || deletedKeys.isNotEmpty()
+            }
+            val allMonthsSet = sortedSetOf<YearMonth>()
+            snapDir.listFiles()?.forEach { file ->
+                val rawKey = file.name.removeSuffix(".json").takeIf { it != file.name } ?: return@forEach
+                if (rawKey in deletedKeys) return@forEach
+                runCatching { YearMonth.parse(rawKey) }.getOrNull()?.let { allMonthsSet += it }
+            }
+            overlay.forEach { (key, bucket) ->
+                if (bucket.hasRecordedData()) {
+                    runCatching { YearMonth.parse(key) }.getOrNull()?.let { allMonthsSet += it }
+                }
+            }
+            val allMonths = allMonthsSet.toList()
+            for (ym in allMonths) {
+                if (months != null && ym !in months) continue
+                currentCoroutineContext().ensureActive()
+                val key = ym.toString()
+                val bucket = overlay[key] ?: readFrom(snapDir, key)
+                if (bucket != null) {
+                    consumer(ym, bucket)
+                }
+            }
+            ListeningStoreState(
+                generation = snapGen,
+                version = snapVer,
+                availableMonths = allMonths,
+                hasUnpersisted = hasUnpersisted,
             )
         }
     }
@@ -1990,7 +2138,7 @@ object ListeningStats {
         name.lowercase(Locale.ROOT) + ALBUM_KEY_SEPARATOR + artist.lowercase(Locale.ROOT)
 
     /** @see albumKey(albumId, name, artist) — overload for keyed lookups. */
-    private fun albumKey(albumId: String?, name: String, artist: String): String =
+    internal fun albumKey(albumId: String?, name: String, artist: String): String =
         albumId?.let { it } ?: albumKey(name, artist)
 
     /** @see albumKey */
