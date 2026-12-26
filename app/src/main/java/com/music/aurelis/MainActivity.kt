@@ -2942,13 +2942,15 @@ private fun AurelisApp(
             },
             onMoveInQueue = { from, to -> controller?.moveMediaItem(from, to) },
             onQueueDragActiveChange = { active -> controller?.setQueueDragActive(active) },
-            onQueuePromote = { index, song ->
-                controller?.let { c ->
-                    scope.launch {
-                        if (c.promoteQueueEntry(index, song)) {
-                            showQueueNotice(uiResources.getString(R.string.song_added_to_queue))
-                        }
-                    }
+            onQueueLike = { track ->
+                if (track.localUri == null && viewModel.signedIn.value) {
+                    viewModel.likeFromQueue(track)
+                } else if (track.localUri != null) {
+                    if (!OfflinePlaylists.isLiked(track)) toggleLikeOf(track)
+                } else {
+                    val store = com.music.aurelis.data.spotify.LocalPlaylistStore
+                    val liked = store.playlists.value.firstOrNull { it.id == store.GUEST_LIKED_ID }
+                    if (liked?.songs.orEmpty().none { it.videoId == track.videoId }) toggleLikeOf(track)
                 }
             },
             onQueueRemoveSelected = { identities ->

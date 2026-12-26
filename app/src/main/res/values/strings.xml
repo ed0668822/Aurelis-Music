@@ -2798,4 +2798,19 @@
     <string name="lock_screen_keep_awake_subtitle">Stops the screen timing out while the player shows. Uses more battery</string>
     <string name="settings_fonts">Fonts</string>
     <string name="settings_font_size">Text size</string>
+    <string name="radio_live_unavailable" tools:ignore="MissingTranslation">Unable to load stations. Check your connection and try again.</string>
+    <string name="destination_hint_appearance" tools:ignore="MissingTranslation">Themes, colors and interface</string>
+    <string name="destination_hint_fonts" tools:ignore="MissingTranslation">Text style and typefaces</string>
+    <string name="destination_hint_language" tools:ignore="MissingTranslation">App language</string>
+    <string name="destination_hint_playback" tools:ignore="MissingTranslation">Player controls and AutoMix</string>
+    <string name="destination_hint_audio_quality" tools:ignore="MissingTranslation">Wi-Fi and mobile streaming</string>
+    <string name="destination_hint_lyrics" tools:ignore="MissingTranslation">Lyrics display and timing</string>
+    <string name="destination_hint_local_music" tools:ignore="MissingTranslation">Music on this device</string>
+    <string name="destination_hint_downloads" tools:ignore="MissingTranslation">Offline listening and quality</string>
+    <string name="destination_hint_storage" tools:ignore="MissingTranslation">Space and cache usage</string>
+    <string name="destination_hint_intelligence" tools:ignore="MissingTranslation">Personalized mixes and recommendations</string>
+    <string name="destination_hint_content_preferences" tools:ignore="MissingTranslation">What appears in your feed</string>
+    <string name="destination_hint_performance" tools:ignore="MissingTranslation">Resources and animations</string>
+    <string name="destination_hint_your_data" tools:ignore="MissingTranslation">History, backup and restore</string>
+    <string name="destination_hint_miscellaneous" tools:ignore="MissingTranslation">Additional app options</string>
 </resources>

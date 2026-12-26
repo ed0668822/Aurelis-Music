@@ -484,10 +484,15 @@ internal fun SettingsDestination(
         Modifier.fillMaxWidth()
             .then(if (navigationTag != null) Modifier.semantics { testTagsAsResourceId = true }.testTag(navigationTag) else Modifier)
             .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+            .heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SettingsGlyph(icon, tint, Modifier.size(24.dp))
+        Box(
+            Modifier.size(40.dp).clip(CircleShape).background(tint.copy(alpha = 0.15f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            SettingsGlyph(icon, tint, Modifier.size(22.dp))
+        }
         Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
             Text(title, style = SettingsBody, color = palette.onSurface)
             if (status != null) {

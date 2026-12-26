@@ -112,7 +112,9 @@ internal fun ReplayPremiumCards(
                         .graphicsLayer {
                             if (!reduceMotion) {
                                 val offset = (pager.currentPage - index + pager.currentPageOffsetFraction).coerceIn(-1f, 1f)
-                                rotationY = offset * 7f
+                                rotationY = offset * 4f
+                                alpha = 1f - abs(offset) * 0.22f
+                                scaleX = 1f - abs(offset) * 0.025f
                                 scaleY = 1f - abs(offset) * 0.045f
                             }
                         }.clip(radius).background(Brush.linearGradient(listOf(lerp(Color.Black, tint, 0.28f), tint)))
@@ -127,7 +129,7 @@ internal fun ReplayPremiumCards(
                             val h = size.height
                             drawRect(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.56f), Color.Transparent)))
                             drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.24f), Color.Transparent, Color.Black.copy(alpha = 0.58f))))
-                            val shift = if (reduceMotion) 0f else pager.currentPageOffsetFraction * 0.25f
+                            val shift = if (reduceMotion) 0f else (pager.currentPage - index + pager.currentPageOffsetFraction).coerceIn(-1f, 1f) * 0.18f
                             repeat(18) { line ->
                                 val bend = line / 85f
                                 val wave = Path().apply {
