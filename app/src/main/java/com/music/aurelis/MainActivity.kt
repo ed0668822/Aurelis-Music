@@ -3235,6 +3235,16 @@ private fun AurelisApp(
         ) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
                 val tabDirection = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+                val isDiscoveryTabRoot = route == null && detail == null && selectedMoodGenre == null
+                var topBarActionsWidthPx by remember { mutableIntStateOf(0) }
+                val fallbackDiscoveryActionsWidth = if (selectedTab == TAB_LIBRARY) 101.dp else 44.dp
+                val crimsonTopBarActionsWidth = if (!isDiscoveryTabRoot) {
+                    0.dp
+                } else if (topBarActionsWidthPx > 0) {
+                    with(LocalDensity.current) { topBarActionsWidthPx.toDp() }
+                } else {
+                    fallbackDiscoveryActionsWidth
+                }
                 // One red backdrop behind Home, Explore, Library and Search: never
                 // recreated on tab switch, so nothing flickers. Scroll state is
                 // written by a nested-scroll connection and read only when drawing.
@@ -3287,16 +3297,6 @@ private fun AurelisApp(
                     state = backdropState,
                     modifier = Modifier.graphicsLayer { alpha = backdropAlpha },
                 )
-                val isDiscoveryTabRoot = route == null && detail == null && selectedMoodGenre == null
-                var topBarActionsWidthPx by remember { mutableIntStateOf(0) }
-                val fallbackDiscoveryActionsWidth = if (selectedTab == TAB_LIBRARY) 101.dp else 44.dp
-                val crimsonTopBarActionsWidth = if (!isDiscoveryTabRoot) {
-                    0.dp
-                } else if (topBarActionsWidthPx > 0) {
-                    with(LocalDensity.current) { topBarActionsWidthPx.toDp() }
-                } else {
-                    fallbackDiscoveryActionsWidth
-                }
                 CompositionLocalProvider(LocalCrimsonTopBarActionsWidth provides crimsonTopBarActionsWidth) {
                 AnimatedContent(
                     // Whatever is on top of the back stack — see [AppNavigator].
