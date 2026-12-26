@@ -73,6 +73,34 @@ object MusicLink {
     /** The outstanding request, or null. Cleared by [handled]. */
     val pending: StateFlow<LinkRequest?> = _pending.asStateFlow()
 
+    /**
+     * Keep normal YouTube Music URLs so share targets can still show the
+     * original title/artwork or open YouTube when Aurelis is not selected.
+     * The source marker is informational: Android, not this query parameter,
+     * decides which app handles the URL. Existing parse() ignores extra queries.
+     */
+    fun sharedTrackUrl(videoId: String): String = sharedUrl("watch", videoId, "v")
+
+    fun sharedPlaylistUrl(browseId: String): String =
+        sharedUrl("playlist", browseId.removePrefix("VL"), "list")
+
+    fun sharedAlbumUrl(browseId: String): String = sharedUrl("browse", browseId)
+
+    fun sharedArtistUrl(browseId: String): String = sharedUrl("channel", browseId)
+
+    private fun sharedUrl(path: String, id: String, queryParameter: String? = null): String =
+        Uri.Builder()
+            .scheme("https")
+            .authority("music.youtube.com")
+            .appendPath(path)
+            .apply {
+                if (queryParameter == null) appendPath(id)
+                else appendQueryParameter(queryParameter, id)
+            }
+            .appendQueryParameter("source", "aurelis")
+            .build()
+            .toString()
+
     /** Reads an incoming intent, and reports whether it carried a request. */
     fun consume(intent: Intent?): Boolean {
         if (intent == null || intent.getBooleanExtra(EXTRA_CONSUMED, false)) return false
