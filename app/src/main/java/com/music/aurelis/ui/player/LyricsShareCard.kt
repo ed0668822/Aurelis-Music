@@ -19,11 +19,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.core.content.res.ResourcesCompat
 import com.music.aurelis.R
-import com.music.aurelis.ui.replay.Fonts
-import com.music.aurelis.ui.replay.drawArtwork
-import com.music.aurelis.ui.replay.drawLogo
-import com.music.aurelis.ui.replay.ellipsised
-import com.music.aurelis.ui.replay.loadBitmap
 import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -44,13 +39,10 @@ import kotlinx.coroutines.withContext
  *
  * ## Why it isn't Compose
  *
- * `Bitmap` + `android.graphics.Canvas`, exactly as
- * [com.music.aurelis.ui.replay.ReplayPoster] does it, and for the same
- * reasons written up there: Compose offscreen on minSdk 26 is a cascade of
+ * `Bitmap` + `android.graphics.Canvas`, sharing its drawing primitives with
+ * [ShareCardPrimitives]: Compose offscreen on minSdk 26 is a cascade of
  * hardware bitmaps and layers that fails differently per device, while a
- * software canvas draws identically from API 26 up. The backdrop, the logo, the
- * fonts and the sleeve are shared with the Replay by importing them rather than
- * by copying, so the two cards cannot drift apart.
+ * software canvas draws identically from API 26 up.
  *
  * ## Fitting the type
  *
@@ -1260,5 +1252,5 @@ internal suspend fun renderLyricsShareCard(
 }
 
 internal suspend fun cacheLyricsImage(context: Context, bitmap: Bitmap): android.net.Uri? =
-    com.music.aurelis.ui.replay.cacheForSharing(context, bitmap, fileName = null)
+    cacheForSharing(context, bitmap, fileName = null)
 
