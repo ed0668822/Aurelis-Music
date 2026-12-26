@@ -19,7 +19,7 @@ permissions:
 # clientes OAuth de tipo Android; sin ellos la sincronizacion con Google Drive queda desactivada.
 on:
   push:
-    branches: [main, Aurelis-Music-Redesign, feat/lockscreen-settings-redesign]
+    branches: [main, Aurelis-Music-Redesign, feat/lockscreen-settings-redesign, feat/aurelis-crimson-discovery]
     paths-ignore:
       - 'services/**'
       - 'web/**'
@@ -411,7 +411,7 @@ jobs:
   audio_android:
     name: Audio local y AutoMix · Android 15 (APK ARM64)
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 65
     permissions:
       contents: read
     steps:
@@ -453,19 +453,77 @@ jobs:
         run: bash tools/prepare-aip-ranking-fixture.sh
 
       - name: Ejecutar las pruebas de audio y AIP en el emulador
-        timeout-minutes: 17
+        timeout-minutes: 22
         uses: reactivecircus/android-emulator-runner@1dcd0090116d15e7c562f8db72807de5e036a4ed # v2.34.0
         env:
           ANDROID_I_WANT_MY_TCG: ${{ steps.kvm.outputs.option == '-accel off' && 'yes' || 'no' }}
         with:
           api-level: 35
           emulator-boot-timeout: 300
-          # Reserve 4 GiB for the API 35 guest: its default RAM can trigger LMK while UI instrumentation and Compose are active.
-          emulator-options: ${{ steps.kvm.outputs.option }} -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -memory 4096
+          # Use the current SwiftShader backend with Vulkan disabled: QEMU exited twice during
+          # Crimson palette navigation with the legacy indirect renderer. Preserve the 4 GiB guest.
+          emulator-options: ${{ steps.kvm.outputs.option }} -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim -memory 4096
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: bash tools/test-android-audio.sh && bash tools/test-approved-ranking-android.sh
+          disable-spellchecker: true
+          script: bash tools/test-android-audio.sh core && bash tools/test-approved-ranking-android.sh
+
+      # Run each existing palette in a fresh process using ANGLE/SwiftShader (swangle).
+      # Direct SwiftShader reproduced QEMU termination on Explore even on a fresh AVD.
+      # Core audio/Settings/AIP retain the verified renderer above. All remain serial
+      # steps in this same Android job, using the already assembled APKs.
+      - name: Validar navegación Crimson (claro)
+        timeout-minutes: 15
+        uses: reactivecircus/android-emulator-runner@1dcd0090116d15e7c562f8db72807de5e036a4ed # v2.34.0
+        env:
+          ANDROID_I_WANT_MY_TCG: ${{ steps.kvm.outputs.option == '-accel off' && 'yes' || 'no' }}
+        with:
+          api-level: 35
+          emulator-boot-timeout: 300
+          emulator-options: ${{ steps.kvm.outputs.option }} -no-window -gpu swangle -feature -Vulkan -no-snapshot -noaudio -no-boot-anim -memory 4096
+          target: google_apis
+          arch: x86_64
+          avd-name: crimson-light
+          disable-animations: true
+          disable-spellchecker: true
+          script: bash tools/test-android-audio.sh light
+
+      # A fresh process for each existing palette prevents accumulated emulator state.
+      # These are serial steps in the same Android job, using the already assembled APKs.
+      - name: Validar navegación Crimson (oscuro)
+        timeout-minutes: 15
+        uses: reactivecircus/android-emulator-runner@1dcd0090116d15e7c562f8db72807de5e036a4ed # v2.34.0
+        env:
+          ANDROID_I_WANT_MY_TCG: ${{ steps.kvm.outputs.option == '-accel off' && 'yes' || 'no' }}
+        with:
+          api-level: 35
+          emulator-boot-timeout: 300
+          emulator-options: ${{ steps.kvm.outputs.option }} -no-window -gpu swangle -feature -Vulkan -no-snapshot -noaudio -no-boot-anim -memory 4096
+          target: google_apis
+          arch: x86_64
+          avd-name: crimson-dark
+          disable-animations: true
+          disable-spellchecker: true
+          script: bash tools/test-android-audio.sh dark
+
+      # A fresh process for each existing palette prevents accumulated emulator state.
+      # These are serial steps in the same Android job, using the already assembled APKs.
+      - name: Validar navegación Crimson (AMOLED)
+        timeout-minutes: 15
+        uses: reactivecircus/android-emulator-runner@1dcd0090116d15e7c562f8db72807de5e036a4ed # v2.34.0
+        env:
+          ANDROID_I_WANT_MY_TCG: ${{ steps.kvm.outputs.option == '-accel off' && 'yes' || 'no' }}
+        with:
+          api-level: 35
+          emulator-boot-timeout: 300
+          emulator-options: ${{ steps.kvm.outputs.option }} -no-window -gpu swangle -feature -Vulkan -no-snapshot -noaudio -no-boot-anim -memory 4096
+          target: google_apis
+          arch: x86_64
+          avd-name: crimson-amoled
+          disable-animations: true
+          disable-spellchecker: true
+          script: bash tools/test-android-audio.sh amoled
 
       # When the emulator dies mid-run, adb is gone with it and the script cannot read a logcat. What is
       # left to tell an out-of-memory kill from an emulator crash is on the host, so keep it.

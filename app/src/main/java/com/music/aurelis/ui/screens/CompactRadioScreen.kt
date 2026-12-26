@@ -3,6 +3,7 @@
 
 package com.music.aurelis.ui.screens
 
+import com.music.aurelis.ui.components.crimsonHeader
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -183,7 +184,8 @@ fun CompactRadioScreen(
             intensity = 0.70f,
             modifier = Modifier.align(Alignment.TopCenter),
         )
-        LazyColumn(
+        com.music.aurelis.ui.components.CrimsonList(
+            artwork = featuredSeedSong?.thumbnailUrl,
             state = listState,
             contentPadding = contentPadding,
             verticalArrangement = Arrangement.spacedBy(CompactSpacing.Section),
@@ -191,7 +193,7 @@ fun CompactRadioScreen(
                 .fillMaxSize()
                 .testTag("radio_screen"),
         ) {
-            item(key = "radio:header") {
+            crimsonHeader("radio:header") {
                 CompactPageHeader(title = stringResource(R.string.radio))
             }
 
@@ -479,7 +481,7 @@ private fun RadioFeaturedCard(
     val shape = CompactShapes.ExtraLarge
     val eyebrow = stringResource(R.string.radio_featured_for_you)
     val playDescription = stringResource(R.string.start_radio)
-    val surfaceTop = lerp(palette.wash, Color.Black, 0.22f)
+    val surfaceTop = lerp(lerp(palette.wash, AccentRed, 0.15f), Color.Black, 0.28f)
     val surfaceBottom = lerp(palette.wash, Color.Black, 0.54f)
 
     Box(
@@ -509,7 +511,7 @@ private fun RadioFeaturedCard(
                 fallbackIcon = Icons.Rounded.Radio,
                 shape = CompactShapes.Medium,
                 artPx = HEADER_ART_PX,
-                modifier = Modifier.size(92.dp),
+                modifier = Modifier.size(100.dp),
             )
             Column(
                 modifier = Modifier.weight(1f),

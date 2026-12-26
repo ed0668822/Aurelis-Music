@@ -3,6 +3,7 @@
 
 package com.music.aurelis.ui.screens
 
+import com.music.aurelis.ui.components.crimsonHeader
 import android.os.SystemClock
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -283,7 +284,8 @@ fun CompactExploreScreen(
                 onRefresh = onRefresh,
             ),
     ) {
-        LazyColumn(
+        com.music.aurelis.ui.components.CrimsonList(
+            artwork = featuredItem?.thumbnailUrl,
             state = listState,
             contentPadding = contentPadding,
             verticalArrangement = Arrangement.spacedBy(CompactSpacing.Section),
@@ -291,7 +293,7 @@ fun CompactExploreScreen(
                 .fillMaxSize()
                 .testTag("compact_explore_list"),
         ) {
-            item(key = "explore:header") {
+            crimsonHeader("explore:header") {
                 CompactPageHeader(title = stringResource(R.string.explore))
             }
 
@@ -600,7 +602,7 @@ fun CompactCategoryTile(
         } else {
             (fallbackColors.firstOrNull() ?: Color(0xFF3A3F4B)).copy(alpha = 1f)
         }
-        val base = lerp(raw, Color(0xFF1F2229), 0.18f)
+        val base = lerp(raw, Color(0xFF371421), 0.18f)
         val stripeTone = lerp(base, Color.Black, 0.34f)
         val shadowTone = lerp(base, Color.Black, 0.56f)
         val highlightTone = lerp(base, Color.White, 0.36f)

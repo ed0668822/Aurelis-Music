@@ -313,14 +313,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _librarySongs = MutableStateFlow<UiState<List<Song>>>(UiState.Loading)
 
     /** The local source answers directly from the library as the listener types. */
-    val libraryResults: StateFlow<UiState<List<Song>>?> =
+    internal data class LibrarySearchPage(val term: String, val results: UiState<List<Song>>?)
+
+    internal val libraryPage: StateFlow<LibrarySearchPage?> =
         combine(_librarySongs, _query, _searchSource, searchPersonalization) { state, query, source, policy ->
             val term = query.trim()
-            when {
-                source != SearchSource.LIBRARY || term.isEmpty() -> null
+            val page: UiState<List<Song>>? = when {
+                source != SearchSource.LIBRARY -> null
+                term.isEmpty() -> state
                 state !is UiState.Success -> state
-                !policy.enabled -> UiState.Success(state.data.filter { it.matchesSearch(term) }).also {
+                !policy.enabled -> {
+                    val songs = if (com.music.aurelis.intelligence.SearchIntentClassifier
+                            .classify(term, forceLocal = true).matchedAcousticTags.isEmpty()
+                    ) {
+                        state.data.filter { it.matchesSearch(term) }
+                    } else {
+                        com.music.aurelis.data.LocalSearchEngine.search(term, state.data).songs
+                    }
                     AurelisUnifiedIntelligence.recordDecision(IntelligenceWorker.SEARCH, DecisionMode.RULES)
+                    UiState.Success(songs)
                 }
                 else -> {
                     val ranked = withContext(Dispatchers.IO) {
@@ -334,6 +345,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     UiState.Success(ranked)
                 }
             }
+            LibrarySearchPage(term, page)
         }.flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -397,11 +409,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      * a filter tab, which re-runs the same text against a different tab and
      * then usually goes back, and a term tapped out of the recent searches.
      *
-     * Its other half is [prefixMatch], which is what the typeahead makes worth
-     * keeping: picking "coldplay yellow" off a list is normally preceded by
-     * having searched "coldplay", and those results are close enough to leave
-     * up for the moment the narrower one takes rather than blanking the page
-     * to a spinner.
      */
     private data class SearchCacheEntry(
         val rows: List<SearchResult>,
@@ -2795,7 +2802,16 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     fun clearSearchHistory() = SearchHistory.clear()
 
+    private fun invalidateSearchPage() {
+        newestRequestId.incrementAndGet()
+        searchSession = null
+        _searchLoadingMore.value = false
+        _results.value = null
+        _suggestions.value = emptyList()
+    }
+
     fun onQueryChange(newValue: String) {
+        if (newValue != _query.value) invalidateSearchPage()
         _query.value = newValue
         _typeaheadResults.value = null
         if (newValue.isBlank()) {
@@ -2815,7 +2831,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // Reset the submission gate so typeahead pipelines fire again.
         searchSubmitted = false
         // The Library source answers from the device on every keystroke (see
-        // [libraryResults]); YouTube's completions have nothing to add to it.
+        // [libraryPage]); YouTube's completions have nothing to add to it.
         if (_searchSource.value != SearchSource.YOUTUBE) return
         // While typing, surface text completions — the pipeline already feeds
         // them through [suggestRequests] and publishes results via typeahead.
@@ -2887,8 +2903,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
      */
     fun setSearchSource(source: SearchSource) {
         if (_searchSource.value == source) return
+        invalidateSearchPage()
         _searchSource.value = source
-        _suggestions.value = emptyList()
         _typeaheadResults.value = null
         _searchScrollReset.value += 1
         when (source) {
@@ -2946,19 +2962,6 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun cacheKey(query: String, filter: SearchFilter) = "${filter.name}:$query"
 
-    /**
-     * The results of the longest earlier query this one starts with — near
-     * enough to leave up while the narrower search runs.
-     */
-    private fun prefixMatch(query: String, filter: SearchFilter): List<SearchResult>? {
-        val prefix = "${filter.name}:"
-        return searchCache.snapshot()
-            .filterKeys { it.startsWith(prefix) && query.startsWith(it.removePrefix(prefix), true) }
-            .maxByOrNull { it.key.length }
-            ?.value
-            ?.rows
-    }
-
     private fun runSearch(anonymous: Boolean = true) {
         val query = _query.value.trim()
         if (query.isEmpty()) {
@@ -2971,6 +2974,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
             return
         }
         val id = newestRequestId.incrementAndGet()
+        _results.value = UiState.Loading
         _searchScrollReset.value += 1
         searchSession = null
         _searchLoadingMore.value = false
@@ -2999,14 +3003,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private fun startSearchPipeline() = viewModelScope.launch {
         searchRequests
             .collectLatest { request ->
+                if (request.requestId != newestRequestId.get()) return@collectLatest
                 val key = cacheKey(request.query, request.filter)
                 submittedQuery.value = request.query
-                // Something to look at immediately: the exact answer if this
-                // query has been run before, otherwise the closest earlier
-                // one. Only fall back to a spinner with neither.
                 val exact = searchCache.get(key)
-                val cached = exact?.rows ?: prefixMatch(request.query, request.filter)
-                _results.value = cached?.let { UiState.Success(it) } ?: UiState.Loading
+                _results.value = exact?.rows?.let { UiState.Success(it) } ?: UiState.Loading
                 // An explicit submit still has to reach the server even when
                 // an anonymous lookup cached the same query: that call is what
                 // records it in the account's history.
@@ -3060,7 +3061,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     val current = (_results.value as? UiState.Success)?.data.orEmpty()
                     val merged = (current + page.rows).distinctBy(::searchResultKey)
                     searchCache.put(session.key, SearchCacheEntry(merged, page.continuation, page.anonymous))
-                    searchSession = session.copy(continuation = page.continuation)
+                    searchSession = session.copy(continuation = page.continuation?.takeUnless { it == token })
                     _results.value = UiState.Success(merged)
                 }
                 _searchLoadingMore.value = false

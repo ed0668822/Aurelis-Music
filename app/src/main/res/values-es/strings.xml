@@ -2887,6 +2887,6 @@
     <string name="lock_screen_quick_actions_subtitle">Los dos botones redondos bajo el reproductor: la linterna y uno que desbloquea y abre la app</string>
     <string name="lock_screen_keep_awake">Mantener la pantalla encendida</string>
     <string name="lock_screen_keep_awake_subtitle">Evita que la pantalla se apague mientras se muestra el reproductor. Consume más batería</string>
-    <string name="settings_fonts">Fuentes</string>
+    <string name="settings_fonts">Tipografía</string>
     <string name="settings_font_size">Tamaño del texto</string>
 </resources>

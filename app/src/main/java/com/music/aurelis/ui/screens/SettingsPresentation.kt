@@ -316,12 +316,14 @@ internal fun SettingsPageLayout(
                     Column(
                         Modifier.weight(1f).widthIn(max = 872.dp).fillMaxWidth()
                             .then(
-                                if (studioNavigation) {
-                                    Modifier
+                                when {
+                                    studioNavigation -> Modifier
                                         .semantics { testTagsAsResourceId = true }
                                         .testTag("aurelis_studio_scroll")
-                                } else {
-                                    Modifier
+                                    root -> Modifier
+                                        .semantics { testTagsAsResourceId = true }
+                                        .testTag("aurelis_settings_root_scroll")
+                                    else -> Modifier
                                 }
                             )
                             .verticalScroll(scrollState)
@@ -420,7 +422,10 @@ internal fun SettingsSearchBox(query: String, onQueryChange: (String) -> Unit) {
     BasicTextField(
         value = query,
         onValueChange = onQueryChange,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth()
+            .semantics { testTagsAsResourceId = true }
+            .testTag("aurelis_settings_search")
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         textStyle = SettingsBody.copy(color = scheme.onSurface),
         singleLine = true,
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),

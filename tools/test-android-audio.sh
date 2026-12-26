@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-mkdir -p build/audio-device
+suite="${1:-all}"
+case "$suite" in all|core|light|dark|amoled) ;; *) echo "::error::Unknown Android test suite: $suite"; exit 2 ;; esac
+diagnostic_dir="build/audio-device/$suite"
+mkdir -p "$diagnostic_dir"
+# Do not accept XML from an earlier serial suite; each suite archives its own reports.
+rm -rf app/build/outputs/androidTest-results/connected app/build/reports/androidTests/connected
 
 adb_device_online() {
   local state
@@ -14,15 +19,34 @@ capture_diagnostics() {
     echo "::warning::Skipping adb diagnostics because emulator is offline"
     return 0
   fi
-  timeout --kill-after=5s 20s adb logcat -d -t 3000 > build/audio-device/logcat.txt || true
-  mkdir -p build/audio-device/studio-v3
+  timeout --kill-after=5s 20s adb logcat -d -t 3000 > "$diagnostic_dir/logcat.txt" || true
+  mkdir -p "$diagnostic_dir/studio-v3"
   if timeout --kill-after=5s 15s adb shell test -d /data/local/tmp/aurelis-studio 2>/dev/null; then
-    timeout --kill-after=5s 30s adb pull /data/local/tmp/aurelis-studio/. build/audio-device/studio-v3/ || true
+    timeout --kill-after=5s 30s adb pull /data/local/tmp/aurelis-studio/. "$diagnostic_dir/studio-v3/" || true
   fi
 }
-trap capture_diagnostics EXIT
+logcat_pid=""
+finalize_diagnostics() {
+  if [[ -n "$logcat_pid" ]]; then
+    kill "$logcat_pid" 2>/dev/null || true
+    wait "$logcat_pid" 2>/dev/null || true
+  fi
+  capture_diagnostics
+  if [[ -d app/build/outputs/androidTest-results/connected ]]; then
+    cp -a app/build/outputs/androidTest-results/connected "$diagnostic_dir/test-results" || true
+  fi
+  if [[ -d app/build/reports/androidTests/connected ]]; then
+    cp -a app/build/reports/androidTests/connected "$diagnostic_dir/test-reports" || true
+  fi
+}
+trap finalize_diagnostics EXIT
 
 timeout --kill-after=5s 30s adb wait-for-device
+
+# Stream only the Crimson navigation markers and application crash messages so
+# the last completed screen remains available even if the emulator disappears.
+adb logcat -v threadtime -s AurelisCrimsonTest:I AndroidRuntime:E > "$diagnostic_dir/crimson-navigation.txt" 2>&1 &
+logcat_pid=$!
 
 # A slow software-rendered emulator can raise "Pixel Launcher isn't responding" over the app, which
 # hides it from the UI tests. Suppress system error dialogs (emulators only) and restart the launcher
@@ -37,22 +61,34 @@ timeout --kill-after=5s 15s adb shell rm -rf /data/local/tmp/aurelis-studio
   timeout --kill-after=5s 15s adb shell getprop ro.product.model
   timeout --kill-after=5s 15s adb shell getprop ro.build.version.sdk
   timeout --kill-after=5s 15s adb shell getprop ro.product.cpu.abilist
-} | tee build/audio-device/device.txt
+} | tee "$diagnostic_dir/device.txt"
 
-if ! tr -d '\r' < build/audio-device/device.txt | tail -n 1 | grep -Eq '(^|,)arm64-v8a(,|$)'; then
+if ! tr -d '\r' < "$diagnostic_dir/device.txt" | tail -n 1 | grep -Eq '(^|,)arm64-v8a(,|$)'; then
   echo "::error::The emulator image does not advertise arm64-v8a support"
   exit 1
 fi
 
 classes=com.music.aurelis.LocalAutomixAudioInstrumentedTest,com.music.aurelis.NativeAutomixBindingsInstrumentedTest,com.music.aurelis.SettingsNavigationInstrumentedTest,com.music.aurelis.intelligence.UnifiedIntelligenceFacadeTest
+settings_class=com.music.aurelis.SettingsNavigationInstrumentedTest
+light_case="$settings_class#navigatesCrimsonScreensInLightPalette"
+dark_case="$settings_class#navigatesCrimsonScreensInDarkPalette"
+amoled_case="$settings_class#navigatesCrimsonScreensInAmoledPalette"
+filters=()
+case "$suite" in
+  core) filters+=("-Pandroid.testInstrumentationRunnerArguments.notClass=$light_case,$dark_case,$amoled_case") ;;
+  light) classes="$light_case" ;;
+  dark) classes="$dark_case" ;;
+  amoled) classes="$amoled_case" ;;
+esac
+
 
 # Release any 4 GiB Gradle build daemon left over from APK assembly so the host has headroom for QEMU + SwiftShader.
 ./gradlew --stop >/dev/null 2>&1 || true
 
 run_connected_tests() {
-  timeout --kill-after=15s 5m ./gradlew :app:connectedDevDebugAndroidTest --no-daemon --build-cache \
+  timeout --kill-after=15s 9m ./gradlew :app:connectedDevDebugAndroidTest --no-daemon --build-cache \
     -Dorg.gradle.jvmargs=-Xmx1536m -Paurelis.abis=arm64-v8a \
-    "-Pandroid.testInstrumentationRunnerArguments.class=$classes"
+    "-Pandroid.testInstrumentationRunnerArguments.class=$classes" "${filters[@]}"
 }
 
 has_recorded_test_failures() {
@@ -105,20 +141,36 @@ if ! run_connected_tests; then
   run_connected_tests
 fi
 
-for screenshot in 01-overview-paused 02-resources 05-overview-active settings-01-home settings-02-lock-screen settings-03-fonts; do
+check_capture() {
+  local screenshot="$1"
   if ! timeout --kill-after=5s 15s adb shell test -s "/data/local/tmp/aurelis-studio/${screenshot}.png"; then
-    echo "::error::Missing Settings or Studio screen capture: ${screenshot}.png"
+    echo "::error::Missing screen capture: ${screenshot}.png"
     exit 1
   fi
-done
+}
 
-timeout --kill-after=5s 20s adb logcat -d -s AurelisQueueBench:I | tee build/audio-device/queue-benchmark.txt
+if [[ "$suite" == all || "$suite" == core ]]; then
+  for screenshot in 01-overview-paused 02-resources 05-overview-active settings-01-home settings-02-lock-screen settings-03-fonts; do
+    check_capture "$screenshot"
+  done
+  timeout --kill-after=5s 20s adb logcat -d -s AurelisQueueBench:I | tee "$diagnostic_dir/queue-benchmark.txt"
+fi
+if [[ "$suite" != core ]]; then
+  palettes=("$suite")
+  if [[ "$suite" == all ]]; then palettes=(light dark amoled); fi
+  for palette in "${palettes[@]}"; do
+    for screen in home explore radio library search; do
+      check_capture "crimson-${palette}-${screen}"
+    done
+  done
+fi
 
-python3 - <<'PYTHON'
+python3 - "$suite" <<'PYTHON'
 from pathlib import Path
+import sys
 import xml.etree.ElementTree as ET
 
-expected = {
+core_expected = {
     "measuresStandbyQueuePreparation",
     "localWavCanBeReadAndReplacementGetsANewRevision",
     "savedPairRestoresWhileTheDecoderIsBusy",
@@ -132,8 +184,18 @@ expected = {
     "unifiedFacadeRanksLyricsAndMusicProvidersDynamically",
     "unifiedFacadeTracksConsumerLanesWithinThreadBudget",
     "correctsAndDeletesIndividualIntelligenceMemories",
+    "forgetSelectionCanBeUndoneButNotAfterAnotherEdit",
     "showsLocalMusicInsideLibraryWithoutSecondSearch",
 }
+palette_expected = {
+    "light": "navigatesCrimsonScreensInLightPalette",
+    "dark": "navigatesCrimsonScreensInDarkPalette",
+    "amoled": "navigatesCrimsonScreensInAmoledPalette",
+}
+suite = sys.argv[1]
+expected = core_expected if suite == "core" else (
+    core_expected | set(palette_expected.values()) if suite == "all" else {palette_expected[suite]}
+)
 passed = set()
 for report in Path("app/build/outputs/androidTest-results/connected").rglob("TEST-*.xml"):
     for case in ET.parse(report).iter("testcase"):

@@ -16,6 +16,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.data.settings.ThemeMode
 import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.intelligence.model.ApprovedRankingStore
 import com.music.aurelis.intelligence.model.BalancedMusicRanker
@@ -94,6 +95,7 @@ class SettingsNavigationInstrumentedTest {
                 val lockTitle = context.getString(R.string.lock_screen)
                 val playerTitle = context.getString(R.string.lock_screen_player)
                 val fontsTitle = context.getString(R.string.settings_fonts)
+                val settingsTitle = context.getString(R.string.settings)
                 repeat(3) { cycle ->
                     navigate(avatarLabel) { findClickable(it, closeLabel) != null }
                     if (cycle == 0) {
@@ -103,20 +105,26 @@ class SettingsNavigationInstrumentedTest {
                         captureStudio("settings-01-home")
                         navigate(lockTitle) { hasHeading(it, lockTitle) && hasText(it, playerTitle) }
                         captureStudio("settings-02-lock-screen")
-                        navigate(backLabel) { findClickable(it, closeLabel) != null }
+                        navigate(backLabel) { hasHeading(it, settingsTitle) && findClickable(it, closeLabel) != null }
                         enterSearch(lockTitle)
                         // Select the actual result row, not a text node in the
                         // editable search field which displays the identical query.
                         clickTaggedDestination("settings_search_lock_screen")
                         awaitHeading(lockTitle)
                         awaitText(playerTitle)
-                        navigate(backLabel) { findClickable(it, closeLabel) != null }
+                        navigate(backLabel) { hasHeading(it, settingsTitle) && findClickable(it, closeLabel) != null }
+                        val sourcesTitle = context.getString(R.string.source)
+                        enterSearch(sourcesTitle)
+                        clickTaggedDestination("settings_search_sources")
+                        awaitText(context.getString(R.string.sources_order_header))
+                        captureStudio("settings-sources")
+                        navigate(backLabel) { hasHeading(it, settingsTitle) && findTagged(it, "settings_search_sources") != null }
                         enterSearch(fontsTitle)
                         clickTaggedDestination("settings_search_fonts")
                         awaitHeading(fontsTitle)
                         awaitText(context.getString(R.string.font_default))
                         captureStudio("settings-03-fonts")
-                        navigate(backLabel) { findClickable(it, closeLabel) != null }
+                        navigate(backLabel) { hasHeading(it, settingsTitle) && findClickable(it, closeLabel) != null }
                         enterSearch("")
                     }
                     navigate(closeLabel) { findClickable(it, avatarLabel) != null }
@@ -312,6 +320,75 @@ class SettingsNavigationInstrumentedTest {
             IntelligenceMemory.editRememberedTrack(second.videoId, null)
             AppSettings.setIntelligenceEnabled(enabled)
         }
+    }
+
+    // Separate the existing palette coverage so each theme starts from a fresh Activity.
+    // This avoids retaining three navigation graphs and their rendered surfaces in one
+    // software-rendered emulator scenario. No palette or screen is dropped.
+    @Test
+    fun navigatesCrimsonScreensInLightPalette() =
+        navigateCrimsonPalette("light", ThemeMode.LIGHT, false)
+
+    @Test
+    fun navigatesCrimsonScreensInDarkPalette() =
+        navigateCrimsonPalette("dark", ThemeMode.DARK, false)
+
+    @Test
+    fun navigatesCrimsonScreensInAmoledPalette() =
+        navigateCrimsonPalette("amoled", ThemeMode.DARK, true)
+
+    private fun navigateCrimsonPalette(palette: String, mode: ThemeMode, amoled: Boolean) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val oldTheme = AppSettings.themeMode.value
+        val oldAmoled = AppSettings.amoledPalette.value
+        val oldOnboarding = AppSettings.onboardingComplete.value
+        val oldPresence = AppSettings.shareUsageData.value
+        try {
+            // Set the theme before creating the Activity instead of switching its
+            // entire composition while a navigation/screenshot sequence is active.
+            instrumentation.runOnMainSync {
+                AppSettings.onboardingComplete.value = true
+                AppSettings.shareUsageData.value = false
+                AppSettings.setThemeMode(mode)
+                AppSettings.setAmoledPalette(amoled)
+            }
+            android.util.Log.i("AurelisCrimsonTest", "Starting palette: $palette")
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                scenario.onActivity {
+                    laterLabel = it.getString(R.string.later)
+                    searchLabel = it.getString(R.string.search)
+                }
+                val context = instrumentation.targetContext
+                for ((screen, resource) in listOf(
+                    "home" to R.string.home,
+                    "explore" to R.string.explore,
+                    "radio" to R.string.radio,
+                    "library" to R.string.library,
+                    "search" to R.string.search,
+                )) {
+                    android.util.Log.i("AurelisCrimsonTest", "Navigating $palette/$screen")
+                    val label = context.getString(resource)
+                    val title = if (screen == "home") "Aurelis" else label
+                    navigate(label) { hasHeading(it, title) }
+                    captureStudio("crimson-$palette-$screen")
+                    android.util.Log.i("AurelisCrimsonTest", "Captured $palette/$screen")
+                }
+                enterSearch("calma")
+                enterSearch("Ámbar")
+                enterSearch("")
+                instrumentation.uiAutomation.executeShellCommand("input keyevent KEYCODE_ESCAPE").let { descriptor ->
+                    ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readBytes() }
+                }
+            }
+        } finally {
+            instrumentation.runOnMainSync {
+                AppSettings.setThemeMode(oldTheme)
+                AppSettings.setAmoledPalette(oldAmoled)
+                AppSettings.onboardingComplete.value = oldOnboarding
+                AppSettings.shareUsageData.value = oldPresence
+            }
+        }
+        android.util.Log.i("AurelisCrimsonTest", "Completed palette: $palette")
     }
 
     @Test
@@ -1019,17 +1096,37 @@ class SettingsNavigationInstrumentedTest {
 
     private fun enterSearch(query: String) {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val deadline = SystemClock.uptimeMillis() + 7_000L
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val settingsSearch = searchLabel == context.getString(R.string.settings_search_hint)
+        val deadline = SystemClock.uptimeMillis() + 20_000L
         do {
-            val input = findEditable(automation.rootInActiveWindow)
-            if (input != null && input.performAction(
-                    AccessibilityNodeInfo.ACTION_SET_TEXT,
-                    Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, query) },
-                )
-            ) return
-            SystemClock.sleep(150)
+            val root = automation.rootInActiveWindow
+            val taggedInput = if (settingsSearch) findTagged(root, "aurelis_settings_search") else null
+            val input = if (settingsSearch) {
+                taggedInput?.let { findEditable(it) } ?: findEditable(root)
+            } else findEditable(root)
+            if (input != null) {
+                if (input.performAction(
+                        AccessibilityNodeInfo.ACTION_SET_TEXT,
+                        Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, query) },
+                    )
+                ) return
+                // The focus is cleared when leaving a search result. Refocus the
+                // real input, not a result row, and retry once it is editable.
+                input.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+            } else if (settingsSearch && hasHeading(root, context.getString(R.string.settings))) {
+                // Returning from a result restores the Settings scroll position.
+                // If the search input is outside the viewport, scroll to it as a
+                // user would rather than mistaking a hidden field for a regression.
+                val container = findTagged(root, "aurelis_settings_root_scroll") ?: root
+                val moved = findScrollContainer(container, AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
+                    ?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) == true
+                if (!moved && container != null) swipeScroll(container, forward = false, edgeLane = true, fraction = 0.45f)
+            }
+            SystemClock.sleep(200)
         } while (SystemClock.uptimeMillis() < deadline)
-        throw AssertionError("No editable Settings search labelled '$searchLabel'")
+        captureStudio("settings-search-failure")
+        throw AssertionError("No editable search labelled '$searchLabel'. Screen: ${screenLabels(automation.rootInActiveWindow)}")
     }
 
     private fun findEditable(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {

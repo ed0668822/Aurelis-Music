@@ -3,6 +3,7 @@
 
 package com.music.aurelis.ui.screens
 
+import com.music.aurelis.ui.components.crimsonHeader
 import android.Manifest
 import android.os.Build
 import android.text.format.Formatter
@@ -60,6 +61,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshState
 import androidx.compose.material3.pulltorefresh.pullToRefresh
@@ -497,7 +499,8 @@ fun CompactLibraryScreen(
         val gridColumns = editorialAdaptiveColumns(maxWidth = maxWidth, compactColumns = 2, maxColumns = 4)
         val pinnedColumns = editorialAdaptiveColumns(maxWidth = maxWidth, compactColumns = 3, maxColumns = 6)
 
-        LazyColumn(
+        com.music.aurelis.ui.components.CrimsonList(
+            artwork = localAlbums.firstOrNull()?.thumbnailUrl ?: deviceItems.firstOrNull()?.thumbnailUrl,
             state = listState,
             contentPadding = contentPadding,
             verticalArrangement = Arrangement.Top,
@@ -505,7 +508,10 @@ fun CompactLibraryScreen(
                 .fillMaxSize()
                 .testTag("compact_library_list"),
         ) {
-            item(key = "library:header") {
+            crimsonHeader("library:header") {
+                val headerAccent = if (MaterialTheme.colorScheme.background.luminance() < 0.5f) {
+                    androidx.compose.ui.graphics.Color(0xFFFF6178)
+                } else com.music.aurelis.ui.components.CrimsonAction
                 CompactPageHeader(
                     title = libraryTitle,
                     trailing = {
@@ -516,7 +522,7 @@ fun CompactLibraryScreen(
                             EditorialTonalIconButton(
                                 icon = Icons.Rounded.Sync,
                                 contentDescription = stringResource(R.string.compact_library_scan),
-                                tint = MaterialTheme.colorScheme.onSurface,
+                                tint = headerAccent,
                                 onClick = triggerScanOrPermission,
                                 modifier = Modifier.testTag("library_scan_button"),
                             )
@@ -530,7 +536,7 @@ fun CompactLibraryScreen(
                                 Box(
                                     modifier = Modifier
                                         .clip(CompactShapes.Pill)
-                                        .background(AccentRed.copy(alpha = 0.13f))
+                                        .background(headerAccent.copy(alpha = 0.13f))
                                         .pressScale()
                                         .clickable { editMenuOpen = true }
                                         .heightIn(min = 38.dp)
@@ -540,7 +546,7 @@ fun CompactLibraryScreen(
                                     Text(
                                         text = stringResource(R.string.compact_library_edit),
                                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
-                                        color = AccentRed,
+                                        color = headerAccent,
                                         modifier = Modifier.testTag("library_edit_button"),
                                     )
                                 }

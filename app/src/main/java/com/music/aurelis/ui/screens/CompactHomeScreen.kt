@@ -3,6 +3,7 @@
 
 package com.music.aurelis.ui.screens
 
+import com.music.aurelis.ui.components.crimsonHeader
 import android.os.SystemClock
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.animation.animateColorAsState
@@ -124,6 +125,7 @@ import com.music.aurelis.ui.components.CompactSkeletonRow
 import com.music.aurelis.ui.components.CompactSpacing
 import com.music.aurelis.ui.components.CompactSquareCard
 import com.music.aurelis.ui.theme.AccentRed
+import com.music.aurelis.ui.components.crimsonHeading
 import java.util.Calendar
 
 private data class HomeHeroMixCard(
@@ -725,7 +727,8 @@ fun CompactHomeScreen(
                     onRefresh = onRefresh,
                 ),
         ) {
-            LazyColumn(
+            com.music.aurelis.ui.components.CrimsonList(
+                artwork = recentItems.firstOrNull()?.thumbnailUrl,
                 state = listState,
                 contentPadding = contentPadding,
                 verticalArrangement = Arrangement.spacedBy(CompactSpacing.Section),
@@ -734,7 +737,7 @@ fun CompactHomeScreen(
                     .testTag("compact_home_list"),
             ) {
                 // Brand Header: ic_logo + Aurelis wordmark + optional neutral Replay year pill
-                item(key = "home:header", contentType = "header") {
+                crimsonHeader("home:header") {
                     CompactHomeBrandHeader(
                         currentYear = currentYear,
                         hasReplayData = replaySummary != null && replaySummary.hasRecordedListening,
@@ -878,7 +881,7 @@ fun CompactHomeScreen(
                                                             isCircular = item.browseId?.startsWith("UC") == true,
                                                             onClick = { onItemClick(item, shelfLabel) },
                                                             onLongPress = { onItemLongPress(item) },
-                                                            modifier = Modifier.width(152.dp),
+                                                            modifier = Modifier.width(166.dp),
                                                         )
                                                     }
                                                 }
@@ -1084,7 +1087,7 @@ private fun CompactHomeBrandHeader(
             Icon(
                 painter = painterResource(R.drawable.ic_logo),
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
+                tint = AccentRed,
                 modifier = Modifier
                     .height(logoHeight)
                     .aspectRatio(28f / 18f),
@@ -1096,7 +1099,7 @@ private fun CompactHomeBrandHeader(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier
-                    .weight(1f, fill = false)
+                    .weight(1f, fill = false).crimsonHeading()
                     .semantics { heading() },
             )
             if (hasReplayData) {
