@@ -95,6 +95,7 @@ class SettingsNavigationInstrumentedTest {
                 val lockTitle = context.getString(R.string.lock_screen)
                 val playerTitle = context.getString(R.string.lock_screen_player)
                 val fontsTitle = context.getString(R.string.settings_fonts)
+                val settingsTitle = context.getString(R.string.settings)
                 repeat(3) { cycle ->
                     navigate(avatarLabel) { findClickable(it, closeLabel) != null }
                     if (cycle == 0) {
@@ -104,26 +105,26 @@ class SettingsNavigationInstrumentedTest {
                         captureStudio("settings-01-home")
                         navigate(lockTitle) { hasHeading(it, lockTitle) && hasText(it, playerTitle) }
                         captureStudio("settings-02-lock-screen")
-                        navigate(backLabel) { findClickable(it, closeLabel) != null }
+                        navigate(backLabel) { hasHeading(it, settingsTitle) && findClickable(it, closeLabel) != null }
                         enterSearch(lockTitle)
                         // Select the actual result row, not a text node in the
                         // editable search field which displays the identical query.
                         clickTaggedDestination("settings_search_lock_screen")
                         awaitHeading(lockTitle)
                         awaitText(playerTitle)
-                        navigate(backLabel) { findClickable(it, closeLabel) != null }
+                        navigate(backLabel) { hasHeading(it, settingsTitle) && findClickable(it, closeLabel) != null }
                         val sourcesTitle = context.getString(R.string.source)
                         enterSearch(sourcesTitle)
                         clickTaggedDestination("settings_search_sources")
                         awaitText(context.getString(R.string.sources_order_header))
                         captureStudio("settings-sources")
-                        navigate(backLabel) { findTagged(it, "settings_search_sources") != null }
+                        navigate(backLabel) { hasHeading(it, settingsTitle) && findTagged(it, "settings_search_sources") != null }
                         enterSearch(fontsTitle)
                         clickTaggedDestination("settings_search_fonts")
                         awaitHeading(fontsTitle)
                         awaitText(context.getString(R.string.font_default))
                         captureStudio("settings-03-fonts")
-                        navigate(backLabel) { findClickable(it, closeLabel) != null }
+                        navigate(backLabel) { hasHeading(it, settingsTitle) && findClickable(it, closeLabel) != null }
                         enterSearch("")
                     }
                     navigate(closeLabel) { findClickable(it, avatarLabel) != null }
@@ -1095,17 +1096,37 @@ class SettingsNavigationInstrumentedTest {
 
     private fun enterSearch(query: String) {
         val automation = InstrumentationRegistry.getInstrumentation().uiAutomation
-        val deadline = SystemClock.uptimeMillis() + 7_000L
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val settingsSearch = searchLabel == context.getString(R.string.settings_search_hint)
+        val deadline = SystemClock.uptimeMillis() + 20_000L
         do {
-            val input = findEditable(automation.rootInActiveWindow)
-            if (input != null && input.performAction(
-                    AccessibilityNodeInfo.ACTION_SET_TEXT,
-                    Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, query) },
-                )
-            ) return
-            SystemClock.sleep(150)
+            val root = automation.rootInActiveWindow
+            val taggedInput = if (settingsSearch) findTagged(root, "aurelis_settings_search") else null
+            val input = if (settingsSearch) {
+                taggedInput?.let { findEditable(it) } ?: findEditable(root)
+            } else findEditable(root)
+            if (input != null) {
+                if (input.performAction(
+                        AccessibilityNodeInfo.ACTION_SET_TEXT,
+                        Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, query) },
+                    )
+                ) return
+                // The focus is cleared when leaving a search result. Refocus the
+                // real input, not a result row, and retry once it is editable.
+                input.performAction(AccessibilityNodeInfo.ACTION_FOCUS)
+            } else if (settingsSearch && hasHeading(root, context.getString(R.string.settings))) {
+                // Returning from a result restores the Settings scroll position.
+                // If the search input is outside the viewport, scroll to it as a
+                // user would rather than mistaking a hidden field for a regression.
+                val container = findTagged(root, "aurelis_settings_root_scroll") ?: root
+                val moved = findScrollContainer(container, AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
+                    ?.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD) == true
+                if (!moved && container != null) swipeScroll(container, forward = false, edgeLane = true, fraction = 0.45f)
+            }
+            SystemClock.sleep(200)
         } while (SystemClock.uptimeMillis() < deadline)
-        throw AssertionError("No editable Settings search labelled '$searchLabel'")
+        captureStudio("settings-search-failure")
+        throw AssertionError("No editable search labelled '$searchLabel'. Screen: ${screenLabels(automation.rootInActiveWindow)}")
     }
 
     private fun findEditable(node: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
