@@ -2,6 +2,16 @@
 
 package com.music.aurelis.ui.screens
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import coil3.compose.AsyncImage
+import com.music.aurelis.data.model.CARD_ART_PX
+import com.music.aurelis.data.model.Song
+import com.music.aurelis.ui.components.rememberArtworkRequest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -91,9 +101,18 @@ fun SourcesScreen(
     onEditWebDav: () -> Unit,
     onEditSmb: () -> Unit,
     onConfirmJioSaavn: () -> Unit,
+    queue: List<Song> = emptyList(),
     modifier: Modifier = Modifier,
 ) {
     val configs by SourceRegistry.configs.collectAsStateWithLifecycle()
+    // Only explicit source keys identify a provider. Never guess from the URL.
+    val covers = remember(queue) {
+        queue.asSequence().take(100).mapNotNull { song ->
+            val id = SourceRegistry.parseTrackKey(song.videoId)?.first ?: return@mapNotNull null
+            val url = song.thumbnailUrl?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            id to url
+        }.distinct().groupBy({ it.first }, { it.second })
+    }
     val wifiQuality by AppSettings.audioQualityWifi.collectAsStateWithLifecycle()
     val cellularQuality by AppSettings.audioQualityCellular.collectAsStateWithLifecycle()
     val metered by AppSettings.meteredConnection.collectAsStateWithLifecycle()
@@ -170,6 +189,7 @@ fun SourcesScreen(
                         position = position,
                         config = config,
                         health = health[config.id],
+                        artwork = covers[config.id].orEmpty(),
                         skippedByQuality = config.enabled && !ceiling.permits(config.kind),
                         awaitingOutput = if (config.enabled && config.awaitsLosslessOutput) losslessOutput else null,
                         needsUpdate = config.needsAddonUpdate,
@@ -566,6 +586,7 @@ private fun SourceRow(
     position: Int,
     config: SourceConfig,
     health: SourceHealth?,
+    artwork: List<String>,
     onClick: (() -> Unit)?,
     onChooseQuality: () -> Unit,
     onExplainOutdated: () -> Unit,
@@ -577,6 +598,7 @@ private fun SourceRow(
     ceiling: AudioQuality = AudioQuality.LOSSLESS,
     handle: (@Composable () -> Unit)? = null,
 ) {
+    val largeText = LocalDensity.current.fontScale >= 1.3f
     val dimmed = !config.enabled || skippedByQuality || awaitingOutput != null
     Row(
         modifier = Modifier
@@ -591,8 +613,8 @@ private fun SourceRow(
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
-                .width(18.dp)
-                .alpha(if (dimmed) 0.4f else 1f),
+                .width(if (largeText) 34.dp else 22.dp)
+                .alpha(if (dimmed) 0.72f else 1f),
         )
         Spacer(Modifier.width(6.dp))
         val sourceTint = when (config.kind) {
@@ -622,22 +644,45 @@ private fun SourceRow(
                 tint = Color.White,
                 modifier = Modifier
                     .size(19.dp)
-                    .alpha(if (dimmed) 0.4f else 1f),
+                    .alpha(if (dimmed) 0.72f else 1f),
             )
         }
         Spacer(Modifier.width(ICON_GAP))
         Column(
             Modifier
                 .weight(1f)
-                .alpha(if (dimmed) 0.4f else 1f),
+                .alpha(if (dimmed) 0.72f else 1f),
         ) {
             Text(
                 text = config.displayName,
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onBackground,
-                maxLines = 1,
+                maxLines = if (largeText) Int.MAX_VALUE else 2,
                 overflow = TextOverflow.Ellipsis,
             )
+            if (onToggle == null && largeText) {
+                Text(stringResource(R.string.always_on), style = MaterialTheme.typography.bodyMedium)
+            }
+            if (config.enabled && artwork.isNotEmpty()) {
+                Row(Modifier.padding(vertical = 4.dp).testTag("source_artwork_${config.id}")) {
+                    artwork.take(if (largeText) 1 else 3).forEach { url ->
+                        Box(Modifier.padding(end = 3.dp).size(24.dp).clip(RoundedCornerShape(5.dp))) {
+                            Icon(
+                                imageVector = SfIcons.MusicNote,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.align(Alignment.Center).size(16.dp),
+                            )
+                            AsyncImage(
+                                model = rememberArtworkRequest(artworkUrl = url, artPx = CARD_ART_PX),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(24.dp),
+                            )
+                        }
+                    }
+                }
+            }
             val quality = config.activeQuality
             if (config.kind == SourceKind.ADDON && config.isComplete && quality != null) {
                 Row(
@@ -660,7 +705,7 @@ private fun SourceRow(
                         text = quality.label,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
+                        maxLines = if (largeText) Int.MAX_VALUE else 2,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
@@ -719,7 +764,7 @@ private fun SourceRow(
                         ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
+                        maxLines = if (largeText) Int.MAX_VALUE else 2,
                     )
                 }
             }
@@ -744,19 +789,19 @@ private fun SourceRow(
                         text = stringResource(R.string.source_outdated),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.error,
-                        maxLines = 1,
+                        maxLines = if (largeText) Int.MAX_VALUE else 2,
                     )
                 }
             }
         }
         Spacer(Modifier.width(8.dp))
-        if (onToggle == null) {
+        if (onToggle == null && !largeText) {
             Text(
                 text = stringResource(R.string.always_on),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        } else {
+        } else if (onToggle != null) {
             IosSwitch(
                 checked = config.enabled,
                 onCheckedChange = onToggle,

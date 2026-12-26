@@ -3622,6 +3622,7 @@ private fun AurelisApp(
                             )
                         } else if (pageRoute == AppRoute.Sources) {
                             SourcesScreen(
+                                queue = player.queue,
                                 contentPadding = listPadding,
                                 onEditSource = { editingSource = it },
                                 onChooseSourceQuality = { choosingSourceQuality = it },

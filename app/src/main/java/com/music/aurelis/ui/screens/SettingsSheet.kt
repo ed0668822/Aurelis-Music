@@ -573,13 +573,15 @@ fun SettingsScreen(
     val search = SettingsSearch(if (section == null) searchQuery else "", inPage = section != null)
     val searching = section == null && searchQuery.isNotBlank()
     val lockCategoryTitle = stringResource(SettingsCategory.LOCK_SCREEN.title)
+    val sourcesTitle = stringResource(R.string.source)
     val fontsCategoryTitle = stringResource(SettingsCategory.FONTS.title)
     // An exact destination-name search should navigate to the destination, not
     // simultaneously show its live controls (the lock master switch may launch
     // Android permission settings). Individual, more specific searches still
     // return their matching preference rows.
     val exactDestinationSearch = searching && (
-        searchQuery.trim().equals(lockCategoryTitle, ignoreCase = true) ||
+        searchQuery.trim().equals(sourcesTitle, ignoreCase = true) ||
+            searchQuery.trim().equals(lockCategoryTitle, ignoreCase = true) ||
             searchQuery.trim().equals(fontsCategoryTitle, ignoreCase = true)
         )
     fun shows(category: SettingsCategory) =
@@ -829,7 +831,7 @@ fun SettingsScreen(
                     SettingsDestination(
                         icon = R.drawable.settings_music_sources,
                         tint = settingsIconColor(0xFF4389FA, 0xFF1565C0),
-                        title = stringResource(R.string.source),
+                        title = sourcesTitle,
                         status = stringResource(
                             R.string.sources_active_count,
                             SourceRegistry.enabledConfigs(sourceConfigs).size,
@@ -840,13 +842,13 @@ fun SettingsScreen(
                 SettingsCategoryList(onOpen = onOpenSection)
             } else {
                 SearchableSettingsGroup(search, topSpacing = 12.dp) {
-                    val sourcesTitle = stringResource(R.string.source)
                     val sourcesSubtitle = stringResource(R.string.sources_subtitle)
-                    row(sourcesTitle, sourcesSubtitle, "addon", "provider", "proveedor", "jiosaavn", "fuentes") {
+                    row(sourcesTitle, sourcesSubtitle, "sources", "addon", "provider", "proveedor", "jiosaavn", "fuentes") {
                         SettingsDestination(
                             icon = R.drawable.settings_music_sources,
                             tint = settingsIconColor(0xFF4389FA, 0xFF1565C0),
                             title = sourcesTitle,
+                            navigationTag = "settings_search_sources",
                             status = sourcesSubtitle,
                             onClick = {
                                 settingsFocus.clearFocus()

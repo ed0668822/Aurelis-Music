@@ -111,6 +111,12 @@ class SettingsNavigationInstrumentedTest {
                         awaitHeading(lockTitle)
                         awaitText(playerTitle)
                         navigate(backLabel) { findClickable(it, closeLabel) != null }
+                        val sourcesTitle = context.getString(R.string.source)
+                        enterSearch(sourcesTitle)
+                        clickTaggedDestination("settings_search_sources")
+                        awaitText(context.getString(R.string.sources_order_header))
+                        captureStudio("settings-sources")
+                        navigate(backLabel) { findTagged(it, "settings_search_sources") != null }
                         enterSearch(fontsTitle)
                         clickTaggedDestination("settings_search_fonts")
                         awaitHeading(fontsTitle)
