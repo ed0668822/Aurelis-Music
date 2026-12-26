@@ -81,13 +81,19 @@ object GoogleDriveBackupRepository {
                 val verified = withAuthorizedRetry(context) { token ->
                     val knownId = GoogleDriveAuthManager.lastKnownFileId(context)
                     val direct = knownId?.let { id ->
-                        runCatching {
+                        try {
                             client.verifyRemoteBackup(
                                 accessToken = token,
                                 fileId = id,
                                 defaultLocation = GoogleDriveAuthManager.state.value.remoteStorageLocation,
                             )
-                        }.getOrNull()
+                        } catch (error: DriveUnauthorizedException) {
+                            throw error
+                        } catch (error: IOException) {
+                            // A cached ID may no longer be accessible. Recover via discovery, but
+                            // keep the verification error if discovery cannot find a backup.
+                            findLatestContainerAcrossSpaces(context, token) ?: throw error
+                        }
                     }
                     direct ?: findLatestContainerAcrossSpaces(context, token)
                 }
@@ -232,7 +238,7 @@ object GoogleDriveBackupRepository {
     }
 
     private fun findLatestContainerAcrossSpaces(context: Context, token: String): DriveBackupMetadata? {
-        val visible = runCatching {
+        val visible = try {
             val cachedFolderId = GoogleDriveAuthManager.lastKnownVisibleFolderId(context)
             val inFolder = if (!cachedFolderId.isNullOrBlank()) {
                 client.listVisibleBackups(token, cachedFolderId)
@@ -241,12 +247,16 @@ object GoogleDriveBackupRepository {
             }
             client.findRecoveryContainer(inFolder)
                 ?: client.findRecoveryContainer(client.listVisibleBackups(token, folderId = null))
-        }.getOrNull()
+        } catch (error: DriveInsufficientScopeException) {
+            // Legacy grants may only cover appDataFolder. A missing hidden backup
+            // does not establish that the inaccessible visible space is empty.
+            return client.findRecoveryContainer(client.listBackups(token)) ?: throw error
+        }
         if (visible != null) return visible
 
-        return runCatching {
-            client.findRecoveryContainer(client.listBackups(token))
-        }.getOrNull()
+        // Let authorization and lookup errors reach the caller. A 401 must restart
+        // discovery with the refreshed token through withAuthorizedRetry.
+        return client.findRecoveryContainer(client.listBackups(token))
     }
 
     private fun uploadToVisibleFolder(
