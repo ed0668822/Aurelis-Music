@@ -80,7 +80,11 @@ import com.music.aurelis.ui.components.AddonEditorAlert
 import com.music.aurelis.ui.components.IosSwitch
 import com.music.aurelis.ui.icons.SfIcons
 import dev.chrisbanes.haze.HazeState
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
@@ -128,24 +132,47 @@ fun SourcesScreen(
     val health = remember { mutableStateMapOf<String, SourceHealth>() }
     val losslessOutput by LosslessOutput.state.collectAsStateWithLifecycle()
 
-    // Every provider the listener turned on is checked, built-in ones included,
-    // so the row says whether it is actually reachable.
-    fun probed(config: SourceConfig) = config.isComplete &&
-        (config.kind.needsServer || (config.enabled && config.kind != SourceKind.YOUTUBE))
-
-    val probeKey = configs.filter(::probed)
-        .joinToString { "${it.id}@${it.baseUrl}@${it.checkValidLossless}" } + "@${losslessOutput.capable}"
-    LaunchedEffect(probeKey) {
-        configs.filter { probed(it) && !it.awaitsLosslessOutput }.forEach { config ->
-            val source = SourceRegistry.instance(config.id) ?: return@forEach
-            health[config.id] = withContext(Dispatchers.IO) {
-                runCatching { source.health() }
-                    .getOrElse { SourceHealth.Unreachable(it.message ?: "Failed") }
-            }
-            if (source is AddonSource) {
-                val named = withContext(Dispatchers.IO) { runCatching { source.manifestName() }.getOrNull() }
-                if (named != null && named != config.label) {
-                    SourceRegistry.config(config.id)?.let { SourceRegistry.update(it.copy(label = named)) }
+    val elapsed = remember { mutableStateMapOf<String, Long>() }
+    val retries = remember { mutableStateMapOf<String, Int>() }
+    var refresh by remember { mutableIntStateOf(0) }
+    val targets = configs.filter {
+        it.enabled && it.isComplete && it.kind != SourceKind.YOUTUBE && !it.awaitsLosslessOutput
+    }
+    val unavailable = stringResource(R.string.connection_diagnostics_unknown)
+    val error = stringResource(R.string.connection_diagnostics_error)
+    val budgetMs = 10_000L
+    targets.forEach { config ->
+        val id = config.id
+        key(id) {
+            LaunchedEffect(config, refresh, retries[id]) {
+                health.remove(id)
+                elapsed.remove(id)
+                val source = SourceRegistry.instance(id)
+                if (source == null) {
+                    health[id] = SourceHealth.Unreachable(unavailable)
+                    return@LaunchedEffect
+                }
+                val start = android.os.SystemClock.elapsedRealtime()
+                // Bound the UI wait even when a blocking network call ignores cancellation.
+                val request = async(Dispatchers.IO) {
+                    try {
+                        source.health()
+                    } catch (e: CancellationException) {
+                        if (!isActive) throw e
+                        SourceHealth.Unreachable(error)
+                    } catch (_: Exception) {
+                        SourceHealth.Unreachable(error)
+                    }
+                }
+                val result = withTimeoutOrNull(budgetMs) { request.await() }
+                if (result == null) request.cancel()
+                elapsed[id] = android.os.SystemClock.elapsedRealtime() - start
+                health[id] = result ?: SourceHealth.Unreachable("$unavailable (10 s)")
+                if (source is AddonSource && result is SourceHealth.Ok) {
+                    val named = withContext(Dispatchers.IO) { runCatching { source.manifestName() }.getOrNull() }
+                    if (!named.isNullOrBlank() && named != config.label) {
+                        SourceRegistry.config(id)?.let { SourceRegistry.update(it.copy(label = named)) }
+                    }
                 }
             }
         }
@@ -162,6 +189,26 @@ fun SourcesScreen(
             .padding(contentPadding),
     ) {
         SettingsPageTitle(stringResource(R.string.source))
+        if (targets.isNotEmpty()) {
+            val reachable = targets.count { health[it.id] is SourceHealth.Ok }
+            val running = targets.any { health[it.id] == null }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.connection_diagnostics_title), style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        stringResource(R.string.connection_diagnostics_ok) + " · $reachable/${targets.size}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.material3.TextButton(enabled = !running, onClick = { refresh++ }) {
+                    Text(stringResource(if (running) R.string.checking else R.string.test))
+                }
+            }
+        }
 
         SettingsGroup(
             header = stringResource(R.string.sources_order_header),
@@ -187,7 +234,9 @@ fun SourcesScreen(
                     SourceRow(
                         position = position,
                         config = config,
-                        health = health[config.id],
+                        health = health[config.id].takeIf { config in targets },
+                        latencyMs = elapsed[config.id].takeIf { config in targets },
+                        onRetry = { retries[config.id] = (retries[config.id] ?: 0) + 1 },
                         artwork = covers[config.id].orEmpty(),
                         skippedByQuality = config.enabled && !ceiling.permits(config.kind),
                         awaitingOutput = if (config.enabled && config.awaitsLosslessOutput) losslessOutput else null,
@@ -585,6 +634,8 @@ private fun SourceRow(
     position: Int,
     config: SourceConfig,
     health: SourceHealth?,
+    latencyMs: Long?,
+    onRetry: () -> Unit,
     artwork: List<String>,
     onClick: (() -> Unit)?,
     onChooseQuality: () -> Unit,
@@ -728,10 +779,26 @@ private fun SourceRow(
                 color = when {
                     awaitingOutput != null -> MaterialTheme.colorScheme.error
                     skippedByQuality -> MaterialTheme.colorScheme.onSurfaceVariant
-                    health is SourceHealth.Rejected -> MaterialTheme.colorScheme.error
+                    health is SourceHealth.Rejected || health is SourceHealth.Unreachable -> MaterialTheme.colorScheme.error
                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                 },
             )
+            if (health != null) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (latencyMs != null) {
+                        Text(
+                            text = "$latencyMs ms",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (health !is SourceHealth.Ok) {
+                        androidx.compose.material3.TextButton(onClick = onRetry) {
+                            Text(stringResource(R.string.retry))
+                        }
+                    }
+                }
+            }
             if (config.kind == SourceKind.ADDON && config.isComplete) {
                 Row(
                     modifier = Modifier.padding(top = 2.dp),
@@ -822,11 +889,12 @@ private fun SourceConfig.statusLine(health: SourceHealth?): String = when {
     !isComplete -> stringResource(R.string.source_setup_required)
     !kind.needsServer && kind != SourceKind.YOUTUBE -> builtInStatusLine(health)
     health is SourceHealth.Ok -> listOfNotNull(
-        health.detail,
+        health.detail ?: stringResource(R.string.connection_diagnostics_ok),
         kind.labels.take(3).joinToString(" · "),
     ).joinToString(" · ")
     health is SourceHealth.Rejected -> health.reason
     health is SourceHealth.Unreachable -> stringResource(R.string.source_unreachable, health.reason)
+    kind.needsServer && !enabled -> stringResource(R.string.asi_diagnostics_off)
     kind.needsServer -> stringResource(R.string.checking)
     else -> kind.labels.take(3).joinToString(" · ")
 }
@@ -846,12 +914,12 @@ private fun SourceConfig.builtInStatusLine(health: SourceHealth?): String {
     )
     val connection = when {
         !enabled -> null
-        health is SourceHealth.Ok -> stringResource(R.string.connected)
+        health is SourceHealth.Ok -> stringResource(R.string.connection_diagnostics_ok)
         health is SourceHealth.Rejected -> health.reason
         health is SourceHealth.Unreachable -> stringResource(R.string.source_unreachable, health.reason)
         else -> stringResource(R.string.checking)
     }
-    return listOfNotNull(connection, description).joinToString(" · ")
+    return listOfNotNull(connection, description).joinToString("\n")
 }
 
 @Composable
