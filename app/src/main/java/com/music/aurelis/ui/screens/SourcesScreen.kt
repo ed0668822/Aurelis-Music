@@ -135,47 +135,45 @@ fun SourcesScreen(
     val elapsed = remember { mutableStateMapOf<String, Long>() }
     val retries = remember { mutableStateMapOf<String, Int>() }
     val targets = configs.filter {
-        it.kind.needsServer && it.isComplete && !it.awaitsLosslessOutput
+        it.enabled && it.kind.needsServer && it.isComplete && !it.awaitsLosslessOutput
     }
     val unavailable = stringResource(R.string.connection_diagnostics_unknown)
     val error = stringResource(R.string.connection_diagnostics_error)
     val budgetMs = 10_000L
     // BitChord behavior: probe only server-backed sources (addons & personal servers)
     // so built-in sources never spam "Checking..." when opening the screen.
-    val probeKey = targets.joinToString {
-        "${it.id}@${it.baseUrl}@${it.checkValidLossless}@" +
-            "${it.proxy.mode}@${it.proxy.protocol}@${it.proxy.host}@${it.proxy.port}@" +
-            "${it.proxy.username}@${it.proxy.password.isNotEmpty()}@${retries[it.id] ?: 0}"
-    } + "@${losslessOutput.capable}"
-    LaunchedEffect(probeKey) {
-        targets.forEach { config ->
-            val id = config.id
-            health.remove(id)
-            elapsed.remove(id)
-            val source = SourceRegistry.instance(id)
-            if (source == null) {
-                health[id] = SourceHealth.Unreachable(unavailable)
-                return@forEach
-            }
-            val start = android.os.SystemClock.elapsedRealtime()
-            val request = async(Dispatchers.IO) {
-                try {
-                    source.health()
-                } catch (e: CancellationException) {
-                    if (!isActive) throw e
-                    SourceHealth.Unreachable(error)
-                } catch (_: Exception) {
-                    SourceHealth.Unreachable(error)
+    targets.forEach { config ->
+        val id = config.id
+        key(id) {
+            LaunchedEffect(config, retries[id], losslessOutput.capable) {
+                health.remove(id)
+                elapsed.remove(id)
+                val source = SourceRegistry.instance(id)
+                if (source == null) {
+                    health[id] = SourceHealth.Unreachable(unavailable)
+                    return@LaunchedEffect
                 }
-            }
-            val result = withTimeoutOrNull(budgetMs) { request.await() }
-            if (result == null) request.cancel()
-            elapsed[id] = android.os.SystemClock.elapsedRealtime() - start
-            health[id] = result ?: SourceHealth.Unreachable("$unavailable (10 s)")
-            if (source is AddonSource && result is SourceHealth.Ok) {
-                val named = withContext(Dispatchers.IO) { runCatching { source.manifestName() }.getOrNull() }
-                if (!named.isNullOrBlank() && named != config.label) {
-                    SourceRegistry.config(id)?.let { SourceRegistry.update(it.copy(label = named)) }
+                val start = android.os.SystemClock.elapsedRealtime()
+                // Bound the UI wait even when a blocking network call ignores cancellation.
+                val request = async(Dispatchers.IO) {
+                    try {
+                        source.health()
+                    } catch (e: CancellationException) {
+                        if (!isActive) throw e
+                        SourceHealth.Unreachable(error)
+                    } catch (_: Exception) {
+                        SourceHealth.Unreachable(error)
+                    }
+                }
+                val result = withTimeoutOrNull(budgetMs) { request.await() }
+                if (result == null) request.cancel()
+                elapsed[id] = android.os.SystemClock.elapsedRealtime() - start
+                health[id] = result ?: SourceHealth.Unreachable("$unavailable (10 s)")
+                if (source is AddonSource && result is SourceHealth.Ok) {
+                    val named = withContext(Dispatchers.IO) { runCatching { source.manifestName() }.getOrNull() }
+                    if (!named.isNullOrBlank() && named != config.label) {
+                        SourceRegistry.config(id)?.let { SourceRegistry.update(it.copy(label = named)) }
+                    }
                 }
             }
         }
