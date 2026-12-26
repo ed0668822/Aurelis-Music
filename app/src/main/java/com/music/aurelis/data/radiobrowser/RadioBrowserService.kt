@@ -65,9 +65,9 @@ data class RadioStation(
                 VIDEO_CODECS.none { it in codec.uppercase(Locale.ROOT) }
         }
 
-    private companion object {
-        val PLAYLIST_EXTENSIONS = listOf(".pls", ".m3u", ".asx", ".xspf")
-        val VIDEO_CODECS = listOf("H.264", "H.265", "H264", "HEVC", "VP8", "VP9", "AV1")
+    companion object {
+        private val PLAYLIST_EXTENSIONS = listOf(".pls", ".m3u", ".asx", ".xspf")
+        private val VIDEO_CODECS = listOf("H.264", "H.265", "H264", "HEVC", "VP8", "VP9", "AV1")
     }
 
     val normalizedCodec: String?
