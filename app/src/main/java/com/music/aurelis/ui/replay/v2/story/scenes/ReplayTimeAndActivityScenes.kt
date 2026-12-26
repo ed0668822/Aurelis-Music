@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -77,10 +78,11 @@ internal fun TimeScene(
     val totalMinutes = totalMs / 60_000L
     val useMinutes = totalMs >= 60_000L
     val targetValue = if (useMinutes) totalMinutes else totalMs / 1_000L
+    val resources = LocalResources.current
     val finalText = if (useMinutes) {
-        context.getString(R.string.replay_v2_duration_minutes, totalMinutes.toInt())
+        resources.getString(R.string.replay_v2_duration_minutes, totalMinutes.toInt())
     } else {
-        context.getString(R.string.replay_v2_duration_seconds, targetValue.toInt())
+        resources.getString(R.string.replay_v2_duration_seconds, targetValue.toInt())
     }
     val confetti = remember(palette) { replayConfettiColors(palette) }
 
@@ -124,9 +126,9 @@ internal fun TimeScene(
                 color = palette.primaryInk,
                 format = { value ->
                     if (useMinutes) {
-                        context.getString(R.string.replay_v2_duration_minutes, value.toInt())
+                        resources.getString(R.string.replay_v2_duration_minutes, value.toInt())
                     } else {
-                        context.getString(R.string.replay_v2_duration_seconds, value.toInt())
+                        resources.getString(R.string.replay_v2_duration_seconds, value.toInt())
                     }
                 },
                 modifier = Modifier
