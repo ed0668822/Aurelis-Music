@@ -266,7 +266,7 @@ class ReplayAcceptanceAndRegressionTest {
 
             controller.handleIntent(ReplayIntent.SelectPeriod(ReplayPeriod.TODAY))
             advanceUntilIdle()
-            assertTrue(controller.state.value.error is ReplayError.LoadFailed)
+            assertTrue(controller.state.value.error is ReplayError.DataLoadFailed)
 
             controller.handleIntent(ReplayIntent.Retry)
             advanceUntilIdle()
