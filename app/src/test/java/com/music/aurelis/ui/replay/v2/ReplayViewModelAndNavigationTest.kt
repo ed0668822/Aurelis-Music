@@ -260,6 +260,15 @@ class ReplayViewModelAndNavigationTest {
         advanceUntilIdle()
         assertEquals("FINAL", controller.state.value.sceneId)
 
+        // Explicit playback starts the selected period from INTRO, without changing the period.
+        controller.handleIntent(ReplayIntent.OpenDashboard)
+        controller.handleIntent(ReplayIntent.StartStory)
+        assertEquals(ReplaySurface.STORIES, controller.state.value.surface)
+        assertEquals(ReplayPeriod.THIS_YEAR, controller.state.value.selectedPeriod)
+        assertEquals("INTRO", controller.state.value.sceneId)
+        assertEquals(0L, clock.elapsedUs)
+        assertFalse(clock.isPaused)
+
         // Back from STORIES emits NavigateBack and trims memory.
         controller.handleIntent(ReplayIntent.BackPressed)
         advanceUntilIdle()

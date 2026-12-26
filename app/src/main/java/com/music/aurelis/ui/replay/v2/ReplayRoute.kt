@@ -6,6 +6,15 @@ import com.music.aurelis.ui.replay.v2.export.ReplayExportAudioTimeline
 import com.music.aurelis.data.stats.ReplayPeriod
 import androidx.compose.runtime.saveable.rememberSaveable
 import android.widget.Toast
+import android.app.Activity
+import android.content.ContextWrapper
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.compose.ui.graphics.Color
+import com.music.aurelis.ui.replay.v2.design.ReplayContrast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -137,6 +146,13 @@ fun ReplayRoute(
         artworkUrl = snapshot?.hero?.artworkUrl,
         revision = snapshot?.revisionKey ?: "v1",
     )
+    val dashboardPalette = rememberReplayPalette(
+        artworkUrl = snapshot?.tracks?.firstOrNull()?.artworkUrl ?: snapshot?.hero?.artworkUrl,
+        revision = snapshot?.revisionKey ?: "v1",
+    )
+    val dashboardAccent = if (dashboardPalette.derivedFromArtwork) dashboardPalette.accent
+        else ReplayContrast.ensureMinContrast(Color(0xFFFF536F), dashboardPalette.background)
+    ReplayImmersiveMode(state.surface == ReplaySurface.STORIES && state.modal == ReplayModal.NONE && state.query != null)
     val perf = rememberReplayPerformanceState(
         userReducedMotion = reduceMotion,
         exporting = isExporting,
@@ -411,22 +427,16 @@ fun ReplayRoute(
                 reducedMotion = perf.reducedMotion,
                 onLandingHandled = { destination = ReplaySection.SUMMARY },
                 state = state,
-                palette = palette.copy(
-                    background = if (palette.isAmoled)
-                        palette.background else androidx.compose.ui.graphics.Color(0xFF120C0F),
-                    surface = androidx.compose.ui.graphics.Color(0xFF23181D),
-                    primaryInk = androidx.compose.ui.graphics.Color.White,
-                    secondaryInk = androidx.compose.ui.graphics.Color(0xFFD6C8CF),
-                    accent = androidx.compose.ui.graphics.Color(0xFFCF5981),
-                    accentInk = androidx.compose.ui.graphics.Color(0xFF190910),
-                    divider = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.18f),
+                palette = dashboardPalette.copy(
+                    accent = dashboardAccent,
+                    accentInk = ReplayContrast.bestInkOn(dashboardAccent),
                 ),
                 insight = insight,
                 onIntent = { intent ->
-                    if (intent == ReplayIntent.CloseDashboard) {
+                    if (intent == ReplayIntent.StartStory || intent == ReplayIntent.CloseDashboard) {
                         latestOnPauseMainPlayback()
-                        viewModel.dispatch(ReplayIntent.Resume)
                     }
+                    if (intent == ReplayIntent.CloseDashboard) viewModel.dispatch(ReplayIntent.Resume)
                     viewModel.dispatch(intent)
                 },
                 onPlaySong = onPlaySongRadio,
@@ -545,3 +555,32 @@ private fun ReplayMixedPlaylistDialog(
 }
 
 private const val PRIME_AFTER_MS = 1_200L
+
+/** Scope immersive mode to the story; restore previous bar visibility for dashboard/export/exit. */
+@Composable
+private fun ReplayImmersiveMode(enabled: Boolean) {
+    val view = LocalView.current
+    val context = LocalContext.current
+    DisposableEffect(view, context, enabled) {
+        val activity = generateSequence(context) { (it as? ContextWrapper)?.baseContext }
+            .filterIsInstance<Activity>().firstOrNull()
+        if (!enabled || activity == null) {
+            onDispose { }
+        } else {
+            val controller = WindowCompat.getInsetsController(activity.window, view)
+            val status = WindowInsetsCompat.Type.statusBars()
+            val navigation = WindowInsetsCompat.Type.navigationBars()
+            val currentInsets = ViewCompat.getRootWindowInsets(view)
+            val statusVisible = currentInsets?.isVisible(status) ?: true
+            val navigationVisible = currentInsets?.isVisible(navigation) ?: true
+            val previousBehavior = controller.systemBarsBehavior
+            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller.hide(status or navigation)
+            onDispose {
+                controller.systemBarsBehavior = previousBehavior
+                if (statusVisible) controller.show(status) else controller.hide(status)
+                if (navigationVisible) controller.show(navigation) else controller.hide(navigation)
+            }
+        }
+    }
+}
