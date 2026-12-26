@@ -827,8 +827,8 @@ fun SettingsScreen(
                 val sourceConfigs by SourceRegistry.configs.collectAsStateWithLifecycle()
                 SettingsGroup(topSpacing = 18.dp) {
                     SettingsDestination(
-                        icon = R.drawable.settings_smart_audio,
-                        tint = settingsIconColor(0xFF4DB6AC, 0xFF00796B),
+                        icon = R.drawable.settings_music_sources,
+                        tint = settingsIconColor(0xFF4389FA, 0xFF1565C0),
                         title = stringResource(R.string.source),
                         status = stringResource(
                             R.string.sources_active_count,
@@ -840,6 +840,20 @@ fun SettingsScreen(
                 SettingsCategoryList(onOpen = onOpenSection)
             } else {
                 SearchableSettingsGroup(search, topSpacing = 12.dp) {
+                    val sourcesTitle = stringResource(R.string.source)
+                    val sourcesSubtitle = stringResource(R.string.sources_subtitle)
+                    row(sourcesTitle, sourcesSubtitle, "addon", "provider", "proveedor", "jiosaavn", "fuentes") {
+                        SettingsDestination(
+                            icon = R.drawable.settings_music_sources,
+                            tint = settingsIconColor(0xFF4389FA, 0xFF1565C0),
+                            title = sourcesTitle,
+                            status = sourcesSubtitle,
+                            onClick = {
+                                settingsFocus.clearFocus()
+                                onSources()
+                            },
+                        )
+                    }
                     val lockTitle = lockCategoryTitle
                     row(lockTitle, "lock screen", "lockscreen", "keyguard", "pantalla de bloqueo") {
                         SettingsDestination(
@@ -905,18 +919,7 @@ fun SettingsScreen(
         // [SourceResolver.requestForNow][com.music.aurelis.data.sources.SourceResolver.requestForNow].
         if (shows(SettingsCategory.AUDIO_QUALITY)) SearchableSettingsGroup(search, header = stringResource(R.string.audio_quality)) {
             if (AurelisFeatures.ADVANCED_STREAMING_SETTINGS) {
-                val sourceTitle = stringResource(R.string.source)
-                val sourceSubtitle = stringResource(R.string.sources_subtitle)
-                row(sourceTitle, sourceSubtitle, "addon", "lossless", "provider", "proveedor", "jiosaavn") {
-                    SettingsRow(
-                        icon = SfIcons.Extension,
-                        title = sourceTitle,
-                        subtitle = sourceSubtitle,
-                        onClick = onSources,
-                    )
-                }
-                // One line on purpose: it qualifies the row above rather than
-                // being a setting of its own, so it reads as part of Sources.
+                // Provider management lives at the root. Direct streaming remains an audio preference.
                 val directSourceTitle = stringResource(R.string.direct_source_stream)
                 // Drawn like the animated-cover cellular line: no icon, no divider.
                 row(directSourceTitle, "addon", "direct", "prefetch", "read-ahead", divided = false) {
@@ -3899,20 +3902,20 @@ enum class SettingsCategory(
     val lightIcon: Long,
 ) {
     DOWNLOADS(R.string.downloads, R.drawable.settings_downloads, 0xFF81C784, 0xFF2E7D32),
-    PLAYBACK(R.string.playback, R.drawable.settings_playback, 0xFF7986CB, 0xFF283593),
+    PLAYBACK(R.string.playback, R.drawable.settings_playback, 0xFFFA3755, 0xFFD32145),
     INTELLIGENCE(R.string.intelligence_title, R.drawable.settings_intelligence, 0xFFB39DDB, 0xFF5E35B1),
     CONTENT_PREFERENCES(R.string.content_preferences, R.drawable.settings_content, 0xFF4DB6AC, 0xFF00695C),
-    FONTS(R.string.settings_fonts, R.drawable.settings_fonts, 0xFFFF8AA6, 0xFFB02651),
+    FONTS(R.string.settings_fonts, R.drawable.settings_fonts, 0xFF48A2EC, 0xFF1579B8),
     LOCK_SCREEN(R.string.lock_screen, R.drawable.settings_lock, 0xFF4389FA, 0xFF1752B2),
     APPEARANCE(R.string.appearance, R.drawable.settings_appearance, 0xFFBA68C8, 0xFF6A1B9A),
-    LYRICS(R.string.settings_lyrics, R.drawable.settings_lyrics, 0xFF4DD0E1, 0xFF00838F),
+    LYRICS(R.string.settings_lyrics, R.drawable.settings_lyrics, 0xFFFF568C, 0xFFC02766),
     PERFORMANCE(R.string.performance, R.drawable.settings_performance, 0xFFFF8A65, 0xFFD84315),
     LOCAL_MUSIC(R.string.local_music, R.drawable.settings_library, 0xFF64B5F6, 0xFF1565C0),
     STORAGE(R.string.storage, R.drawable.settings_storage, 0xFF90A4AE, 0xFF37474F),
     YOUR_DATA(R.string.your_data, R.drawable.settings_data, 0xFFA1887F, 0xFF4E342E),
     MISCELLANEOUS(R.string.miscellaneous, R.drawable.settings_misc, 0xFF90A4AE, 0xFF37474F),
     LANGUAGE(R.string.language, R.drawable.settings_language, 0xFF64B5F6, 0xFF1565C0),
-    AUDIO_QUALITY(R.string.audio_quality, R.drawable.settings_audio_quality, 0xFF4DB6AC, 0xFF00796B),
+    AUDIO_QUALITY(R.string.audio_quality, R.drawable.settings_audio_quality, 0xFFFF9500, 0xFFB75609),
 }
 
 /** The settings whose options are a page of their own — see [SettingsChoicePage]. */
@@ -3925,11 +3928,11 @@ enum class SettingsChoiceKind(@param:StringRes val title: Int) {
 }
 
 private val settingsCategoryGroups = listOf(
-    listOf(SettingsCategory.APPEARANCE, SettingsCategory.FONTS),
-    listOf(SettingsCategory.PLAYBACK, SettingsCategory.AUDIO_QUALITY, SettingsCategory.INTELLIGENCE, SettingsCategory.LYRICS),
+    listOf(SettingsCategory.APPEARANCE, SettingsCategory.FONTS, SettingsCategory.LANGUAGE),
+    listOf(SettingsCategory.PLAYBACK, SettingsCategory.AUDIO_QUALITY, SettingsCategory.LYRICS),
     listOf(SettingsCategory.LOCAL_MUSIC, SettingsCategory.DOWNLOADS, SettingsCategory.STORAGE),
-    listOf(SettingsCategory.CONTENT_PREFERENCES, SettingsCategory.PERFORMANCE, SettingsCategory.YOUR_DATA),
-    listOf(SettingsCategory.LANGUAGE, SettingsCategory.MISCELLANEOUS),
+    listOf(SettingsCategory.INTELLIGENCE, SettingsCategory.CONTENT_PREFERENCES, SettingsCategory.PERFORMANCE),
+    listOf(SettingsCategory.YOUR_DATA, SettingsCategory.MISCELLANEOUS),
 )
 
 @Composable

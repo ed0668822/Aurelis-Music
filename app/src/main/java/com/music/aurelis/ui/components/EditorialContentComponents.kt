@@ -48,6 +48,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
@@ -91,7 +93,7 @@ object EditorialTokens {
     @Composable
     fun chipContainerColor(selected: Boolean): Color =
         if (selected) {
-            MaterialTheme.colorScheme.onSurface
+            if (LocalCrimsonList.current != null) CrimsonAction else MaterialTheme.colorScheme.onSurface
         } else {
             MaterialTheme.colorScheme.onSurface.copy(alpha = ChipUnselectedFillAlpha)
         }
@@ -99,7 +101,7 @@ object EditorialTokens {
     @Composable
     fun chipContentColor(selected: Boolean): Color =
         if (selected) {
-            MaterialTheme.colorScheme.surface
+            if (LocalCrimsonList.current != null) Color.White else MaterialTheme.colorScheme.surface
         } else {
             MaterialTheme.colorScheme.onSurface
         }
@@ -118,7 +120,7 @@ object EditorialTokens {
 
     @Composable
     fun segmentedSelectedContainerColor(): Color =
-        if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
+        if (LocalCrimsonList.current != null) CrimsonAction else if (MaterialTheme.colorScheme.surface.luminance() > 0.5f) {
             MaterialTheme.colorScheme.surface
         } else {
             MaterialTheme.colorScheme.surfaceContainerHighest
@@ -127,7 +129,7 @@ object EditorialTokens {
     @Composable
     fun segmentedContentColor(selected: Boolean): Color =
         if (selected) {
-            MaterialTheme.colorScheme.onSurface
+            if (LocalCrimsonList.current != null) Color.White else MaterialTheme.colorScheme.onSurface
         } else {
             MaterialTheme.colorScheme.onSurfaceVariant
         }
@@ -248,7 +250,7 @@ fun EditorialFilterChip(
     Box(
         modifier = modifier
             .pressScale()
-            .clip(EditorialTokens.ChipShape)
+            .clip(if (LocalCrimsonList.current != null) RoundedCornerShape(50) else EditorialTokens.ChipShape)
             .background(containerColor)
             .clickable {
                 haptics.play(Haptic.Select)
@@ -362,10 +364,25 @@ fun <T> EditorialSegmentedControl(
                         onSelect(value)
                     }
                     .padding(horizontal = CompactSpacing.GutterSm, vertical = 7.dp)
-                    .then(tagModifier),
+                    .then(tagModifier)
+                    .semantics { this.selected = active },
                 contentAlignment = Alignment.Center,
             ) {
-                Text(
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    if (LocalCrimsonList.current != null) {
+                        androidx.compose.foundation.Canvas(Modifier.size(12.dp)) {
+                            drawCircle(
+                                color = segFg,
+                                radius = size.minDimension * 0.40f,
+                                style = if (active) androidx.compose.ui.graphics.drawscope.Fill
+                                    else androidx.compose.ui.graphics.drawscope.Stroke(1.5.dp.toPx()),
+                            )
+                        }
+                    }
+                    Text(
                     text = label,
                     style = MaterialTheme.typography.labelLarge.copy(
                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
@@ -374,6 +391,7 @@ fun <T> EditorialSegmentedControl(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                }
             }
         }
     }

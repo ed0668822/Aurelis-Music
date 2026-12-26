@@ -104,6 +104,7 @@ import com.music.aurelis.ui.components.rememberIsDeviceOnline
 import com.music.aurelis.ui.components.thumbnailBorder
 import com.music.aurelis.ui.theme.AccentRed
 import com.music.aurelis.ui.theme.rememberArtworkPalette
+import androidx.compose.ui.draw.rotate
 
 private data class FallbackCategorySpec(
     val labelRes: Int,
@@ -275,8 +276,18 @@ fun CompactSearchScreen(
         SearchSource.LIBRARY -> stringResource(R.string.compact_search_library_hint)
         SearchSource.ADDONS -> stringResource(R.string.compact_search_addons)
     }
+    val quickArtists = remember(preferredArtists, aiEnabled, searchSource, libraryResults) {
+        val local = libraryResults.asSequence().take(120).map { it.artist }
+            .filter { it.isNotBlank() }.groupingBy { it }.eachCount()
+            .entries.sortedByDescending { it.value }.map { it.key }
+        val preferred = if (aiEnabled && searchSource == SearchSource.YOUTUBE) {
+            preferredArtists.toList()
+        } else emptyList()
+        (preferred + local).filter { it.isNotBlank() }.distinctBy { it.lowercase() }.take(8)
+    }
 
-    LazyColumn(
+    com.music.aurelis.ui.components.CrimsonList(
+        artwork = if (searchSource == SearchSource.LIBRARY) localAiRecs.firstOrNull()?.thumbnailUrl else effectiveAiRecs.firstOrNull()?.thumbnailUrl,
         state = listState,
         contentPadding = contentPadding,
         modifier = modifier
@@ -337,6 +348,30 @@ fun CompactSearchScreen(
 
         // Blank query state: Recent Searches + Recommendations + Browse Categories Grid
         if (query.isBlank()) {
+            if (quickArtists.isNotEmpty() && searchSource != SearchSource.ADDONS) {
+                item(key = "search:quick_artists") {
+                    Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm)) {
+                        CompactSectionHeader(title = stringResource(R.string.compact_search_filter_artists))
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+                            horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterSm),
+                            modifier = Modifier.testTag("search_quick_artists"),
+                        ) {
+                            items(quickArtists, key = { it }) { artist ->
+                                EditorialFilterChip(
+                                    label = artist,
+                                    selected = false,
+                                    onClick = {
+                                        if (searchSource == SearchSource.LIBRARY) SearchHistory.recordLocalQuery(artist)
+                                        if (searchSource == SearchSource.YOUTUBE) onSuggestionClick(artist)
+                                        else onQueryChange(artist)
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
             if (searchSource == SearchSource.ADDONS) {
                 if (addonHistory.isNotEmpty()) {
                     item(key = "search:addon_history_header") {
@@ -1308,7 +1343,7 @@ private fun SearchCategoryTile(
     }
     Box(
         modifier = modifier
-            .height(104.dp)
+            .height(112.dp)
             .clip(shape)
             .background(Brush.linearGradient(resolvedBackground))
             .thumbnailBorder(shape)
@@ -1318,9 +1353,13 @@ private fun SearchCategoryTile(
         if (request != null) {
             AsyncImage(
                 model = request,
-                contentDescription = title,
+                contentDescription = null,
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(82.dp)
+                    .rotate(13f)
+                    .clip(CompactShapes.Large),
             )
         }
         Box(
@@ -1341,8 +1380,10 @@ private fun SearchCategoryTile(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
-                .align(Alignment.BottomStart)
-                .padding(horizontal = CompactSpacing.GutterMd, vertical = 10.dp),
+                .align(Alignment.TopStart)
+                .padding(start = 12.dp, top = 12.dp, end = 30.dp)
+                .background(Color.Black.copy(alpha = 0.52f), CompactShapes.Large)
+                .padding(horizontal = 8.dp, vertical = 4.dp),
         )
     }
 }

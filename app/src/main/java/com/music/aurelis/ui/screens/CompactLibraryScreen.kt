@@ -497,7 +497,8 @@ fun CompactLibraryScreen(
         val gridColumns = editorialAdaptiveColumns(maxWidth = maxWidth, compactColumns = 2, maxColumns = 4)
         val pinnedColumns = editorialAdaptiveColumns(maxWidth = maxWidth, compactColumns = 3, maxColumns = 6)
 
-        LazyColumn(
+        com.music.aurelis.ui.components.CrimsonList(
+            artwork = localAlbums.firstOrNull()?.thumbnailUrl ?: deviceItems.firstOrNull()?.thumbnailUrl,
             state = listState,
             contentPadding = contentPadding,
             verticalArrangement = Arrangement.Top,
@@ -516,7 +517,7 @@ fun CompactLibraryScreen(
                             EditorialTonalIconButton(
                                 icon = Icons.Rounded.Sync,
                                 contentDescription = stringResource(R.string.compact_library_scan),
-                                tint = MaterialTheme.colorScheme.onSurface,
+                                tint = AccentRed,
                                 onClick = triggerScanOrPermission,
                                 modifier = Modifier.testTag("library_scan_button"),
                             )

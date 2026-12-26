@@ -143,7 +143,7 @@ fun CompactPageHeader(
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.semantics { heading() },
+                    modifier = Modifier.crimsonHeading().semantics { heading() },
                 )
             }
             if (trailing != null) {
