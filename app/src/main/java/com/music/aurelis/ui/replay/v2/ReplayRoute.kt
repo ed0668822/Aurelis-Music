@@ -1,0 +1,388 @@
+// SPDX-FileCopyrightText: © 2026 Aurelis
+
+package com.music.aurelis.ui.replay.v2
+
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.music.aurelis.R
+import com.music.aurelis.data.model.Song
+import com.music.aurelis.ui.replay.v2.audio.ReplayAudioController
+import com.music.aurelis.ui.replay.v2.audio.SilentAmbientAssetProvider
+import com.music.aurelis.ui.replay.v2.dashboard.ReplayDashboard
+import com.music.aurelis.ui.replay.v2.data.ReplayPlaylistPartition
+import com.music.aurelis.ui.replay.v2.data.ReplayPlaylistSaveChoice
+import com.music.aurelis.ui.replay.v2.data.ReplayPlaylistSaver
+import com.music.aurelis.ui.replay.v2.data.partitionReplayPlaylistTracks
+import com.music.aurelis.ui.replay.v2.design.ArtworkPaletteResolver
+import com.music.aurelis.ui.replay.v2.design.ReplayLayoutTokens
+import com.music.aurelis.ui.replay.v2.design.ReplayTypographyTokens
+import com.music.aurelis.ui.replay.v2.design.rememberReplayPalette
+import com.music.aurelis.ui.replay.v2.export.ReplayExportEngine
+import com.music.aurelis.ui.replay.v2.export.ReplayShareScreen
+import com.music.aurelis.ui.replay.v2.intelligence.ReplayAIIntegration
+import com.music.aurelis.ui.replay.v2.motion.rememberReplayPerformanceState
+import com.music.aurelis.ui.replay.v2.navigation.ReplayActionErrorReason
+import com.music.aurelis.ui.replay.v2.navigation.ReplayEffect
+import com.music.aurelis.ui.replay.v2.navigation.ReplayIntent
+import com.music.aurelis.ui.replay.v2.navigation.ReplayModal
+import com.music.aurelis.ui.replay.v2.navigation.ReplaySurface
+import com.music.aurelis.ui.replay.v2.navigation.ReplayViewModel
+import com.music.aurelis.ui.replay.v2.story.ReplayStoryScreen
+import kotlinx.coroutines.launch
+
+/**
+ * Single unified entrypoint for `AppRoute.Replay`.
+ *
+ * Owns the [ReplayViewModel], Experimental Aurelis palette, adaptive performance policy,
+ * strictly read-only [ReplayAIIntegration], isolated [ReplayAudioController], unified
+ * [ReplayExportEngine] preview/worker UI, and provenance-preserving mixed-playlist saving.
+ */
+@Composable
+fun ReplayRoute(
+    isMainPlaybackActive: Boolean,
+    reduceMotion: Boolean,
+    onPlayTracks: (List<Song>) -> Unit,
+    onPlaySongRadio: (Song) -> Unit,
+    onOpenArtist: (id: String?, name: String) -> Unit,
+    onOpenAlbum: (id: String?, title: String, artist: String?, art: String?) -> Unit,
+    onSearchGenre: (String) -> Unit,
+    onExit: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val scope = rememberCoroutineScope()
+
+    val viewModel: ReplayViewModel = viewModel(
+        factory = remember(context) { ReplayViewModel.factory(context) },
+    )
+    val state by viewModel.state.collectAsState()
+
+    val aiIntegration = remember { ReplayAIIntegration() }
+    val ambientProvider = remember { SilentAmbientAssetProvider }
+    val audioController = remember(context, scope) {
+        ReplayAudioController(
+            context = context,
+            scope = scope,
+            ambientProvider = ambientProvider,
+        )
+    }
+    val audioState by audioController.state.collectAsState()
+    val exportEngine = remember(context) { ReplayExportEngine(context) }
+
+    var isExporting by remember { mutableStateOf(false) }
+    var pendingPartition by remember { mutableStateOf<ReplayPlaylistPartition?>(null) }
+    var pendingPlaylistTitle by remember { mutableStateOf("") }
+
+    val snapshot = state.snapshot
+    val insight = remember(snapshot) {
+        snapshot?.let { aiIntegration.resolve(it) }
+    }
+    val palette = rememberReplayPalette(
+        artworkUrl = snapshot?.hero?.artworkUrl,
+        revision = snapshot?.revisionKey ?: "v1",
+    )
+    val perf = rememberReplayPerformanceState(
+        userReducedMotion = reduceMotion,
+        exporting = isExporting,
+    )
+
+    val resources = LocalResources.current
+    val noPlayableLabel = stringResource(R.string.replay_v2_local_unavailable)
+    val playlistSaveFailedLabel = stringResource(R.string.replay_v2_playlist_save_failed)
+    val streamingSuffixLabel = stringResource(R.string.replay_v2_playlist_suffix_streaming)
+    val localSuffixLabel = stringResource(R.string.replay_v2_playlist_suffix_local)
+    val periodLabel = stringResource(
+        when (state.selectedPeriod) {
+            com.music.aurelis.data.stats.ReplayPeriod.TODAY -> R.string.replay_v2_period_today
+            com.music.aurelis.data.stats.ReplayPeriod.THIS_WEEK -> R.string.replay_v2_period_week
+            com.music.aurelis.data.stats.ReplayPeriod.THIS_MONTH -> R.string.replay_v2_period_month
+            com.music.aurelis.data.stats.ReplayPeriod.THIS_YEAR -> R.string.replay_v2_period_year
+            com.music.aurelis.data.stats.ReplayPeriod.ALL_TIME -> R.string.replay_v2_period_all_time
+        },
+    )
+    val playlistTitleTemplate = stringResource(R.string.replay_v2_playlist_title, periodLabel)
+    val savedSingleTemplate = stringResource(R.string.replay_v2_playlist_saved, playlistTitleTemplate)
+
+    fun showToast(message: String) {
+        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+    }
+
+    fun executePlaylistSave(
+        partition: ReplayPlaylistPartition,
+        title: String,
+        choice: ReplayPlaylistSaveChoice,
+    ) {
+        scope.launch {
+            val result = ReplayPlaylistSaver.save(
+                context = context,
+                baseTitle = title,
+                streamingSuffix = streamingSuffixLabel,
+                localSuffix = localSuffixLabel,
+                partition = partition,
+                choice = choice,
+            )
+            if (!result.succeeded) {
+                showToast(playlistSaveFailedLabel)
+            } else {
+                val msg = when {
+                    result.savedStreamingCount > 0 && result.savedLocalM3uCount > 0 ->
+                        resources.getString(
+                            R.string.replay_v2_playlist_saved_split,
+                            result.savedStreamingCount,
+                            result.savedLocalM3uCount,
+                        )
+                    result.savedLocalM3uCount > 0 ->
+                        resources.getString(
+                            R.string.replay_v2_playlist_saved_local,
+                            result.savedLocalM3uCount,
+                            result.localM3uName.orEmpty(),
+                        )
+                    else -> savedSingleTemplate
+                }
+                showToast(msg)
+            }
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        viewModel.dispatch(ReplayIntent.Enter)
+    }
+
+    LaunchedEffect(isMainPlaybackActive, isExporting) {
+        audioController.updateEnvironment(
+            mainPlaybackActive = isMainPlaybackActive,
+            screenVisible = true,
+            exporting = isExporting,
+        )
+    }
+
+    LaunchedEffect(viewModel) {
+        viewModel.effects.collect { effect ->
+            when (effect) {
+                is ReplayEffect.PlayTracks -> onPlayTracks(effect.songs)
+                is ReplayEffect.SavePlaylistRequested -> {
+                    val activeSnapshot = viewModel.state.value.snapshot ?: return@collect
+                    val partition = partitionReplayPlaylistTracks(activeSnapshot)
+                    if (!partition.hasAnySaveable) {
+                        showToast(noPlayableLabel)
+                    } else if (partition.isMixed) {
+                        pendingPlaylistTitle = playlistTitleTemplate
+                        pendingPartition = partition
+                    } else {
+                        val choice = if (partition.streamingSongs.isNotEmpty()) {
+                            ReplayPlaylistSaveChoice.STREAMING_ONLY
+                        } else {
+                            ReplayPlaylistSaveChoice.LOCAL_M3U_ONLY
+                        }
+                        executePlaylistSave(partition, playlistTitleTemplate, choice)
+                    }
+                }
+                is ReplayEffect.OpenExportRequested -> Unit
+                is ReplayEffect.ActionRejected -> {
+                    if (effect.reason == ReplayActionErrorReason.NO_PLAYABLE_TRACKS) {
+                        showToast(noPlayableLabel)
+                    }
+                }
+                ReplayEffect.NavigateBack -> onExit()
+            }
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, audioController) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> {
+                    viewModel.dispatch(ReplayIntent.OnAppBackgrounded)
+                    audioController.updateEnvironment(screenVisible = false)
+                    audioController.release()
+                }
+                Lifecycle.Event.ON_START -> {
+                    audioController.updateEnvironment(
+                        mainPlaybackActive = isMainPlaybackActive,
+                        screenVisible = true,
+                        exporting = isExporting,
+                    )
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            viewModel.dispatch(ReplayIntent.OnAppBackgrounded)
+            audioController.release()
+            ArtworkPaletteResolver.clearCache()
+        }
+    }
+
+    BackHandler(enabled = true) {
+        if (pendingPartition != null) {
+            pendingPartition = null
+        } else {
+            viewModel.dispatch(ReplayIntent.BackPressed)
+        }
+    }
+
+    when {
+        state.modal == ReplayModal.EXPORT_PREVIEW && snapshot != null -> {
+            ReplayShareScreen(
+                snapshot = snapshot,
+                scenes = state.scenes,
+                initialSceneId = state.sceneId,
+                palette = palette,
+                insight = insight,
+                ambientSource = ambientProvider.resolve(),
+                exportEngine = exportEngine,
+                onExportActiveChange = { active -> isExporting = active },
+                onDismiss = { viewModel.dispatch(ReplayIntent.CloseExport) },
+                modifier = modifier.fillMaxSize(),
+            )
+        }
+        state.surface == ReplaySurface.DASHBOARD -> {
+            ReplayDashboard(
+                state = state,
+                palette = palette,
+                insight = insight,
+                onIntent = { viewModel.dispatch(it) },
+                onPlaySong = onPlaySongRadio,
+                onOpenArtist = onOpenArtist,
+                onOpenAlbum = onOpenAlbum,
+                onSearchGenre = onSearchGenre,
+                modifier = modifier.fillMaxSize(),
+            )
+        }
+        else -> {
+            ReplayStoryScreen(
+                state = state,
+                palette = palette,
+                insight = insight,
+                perf = perf,
+                audioState = audioState,
+                sceneClock = viewModel.sceneClock,
+                onIntent = { viewModel.dispatch(it) },
+                onToggleMute = { audioController.toggleMute() },
+                modifier = modifier.fillMaxSize(),
+            )
+        }
+    }
+
+    val partitionToConfirm = pendingPartition
+    if (partitionToConfirm != null) {
+        ReplayMixedPlaylistDialog(
+            partition = partitionToConfirm,
+            palette = palette,
+            onChoice = { choice ->
+                val title = pendingPlaylistTitle
+                pendingPartition = null
+                executePlaylistSave(partitionToConfirm, title, choice)
+            },
+            onDismiss = { pendingPartition = null },
+        )
+    }
+}
+
+@Composable
+private fun ReplayMixedPlaylistDialog(
+    partition: ReplayPlaylistPartition,
+    palette: com.music.aurelis.ui.replay.v2.design.ReplayPalette,
+    onChoice: (ReplayPlaylistSaveChoice) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = palette.surfaceElevated,
+        titleContentColor = palette.primaryInk,
+        textContentColor = palette.secondaryInk,
+        title = {
+            Text(
+                text = stringResource(R.string.replay_v2_playlist_mixed_title),
+                fontFamily = ReplayTypographyTokens.DisplayFamily,
+                fontWeight = FontWeight.Bold,
+            )
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = stringResource(
+                        R.string.replay_v2_playlist_mixed_body,
+                        partition.streamingSongs.size,
+                        partition.localSongs.size,
+                    ),
+                    fontFamily = ReplayTypographyTokens.BodyFamily,
+                )
+                if (partition.unresolvedLocalCount > 0) {
+                    Text(
+                        text = stringResource(
+                            R.string.replay_v2_playlist_unresolved_note,
+                            partition.unresolvedLocalCount,
+                        ),
+                        fontFamily = ReplayTypographyTokens.BodyFamily,
+                        color = palette.primaryInk,
+                    )
+                }
+                Button(
+                    onClick = { onChoice(ReplayPlaylistSaveChoice.BOTH_SEPARATED) },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = palette.accent,
+                        contentColor = palette.accentInk,
+                    ),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = ReplayLayoutTokens.MinTouchTarget),
+                ) {
+                    Text(stringResource(R.string.replay_v2_playlist_save_both))
+                }
+                OutlinedButton(
+                    onClick = { onChoice(ReplayPlaylistSaveChoice.STREAMING_ONLY) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = ReplayLayoutTokens.MinTouchTarget),
+                ) {
+                    Text(stringResource(R.string.replay_v2_playlist_save_streaming), color = palette.primaryInk)
+                }
+                OutlinedButton(
+                    onClick = { onChoice(ReplayPlaylistSaveChoice.LOCAL_M3U_ONLY) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = ReplayLayoutTokens.MinTouchTarget),
+                ) {
+                    Text(stringResource(R.string.replay_v2_playlist_save_local), color = palette.primaryInk)
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(
+                onClick = onDismiss,
+                modifier = Modifier.heightIn(min = ReplayLayoutTokens.MinTouchTarget),
+            ) {
+                Text(stringResource(R.string.replay_v2_export_cancel), color = palette.primaryInk)
+            }
+        },
+    )
+}

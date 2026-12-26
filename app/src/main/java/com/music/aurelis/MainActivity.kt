@@ -230,7 +230,6 @@ import com.music.aurelis.ui.screens.CompactRadioScreen
 import com.music.aurelis.ui.screens.CompactSearchScreen
 import com.music.aurelis.ui.screens.EqualizerScreen
 import com.music.aurelis.ui.screens.HistoryScreen
-import com.music.aurelis.ui.screens.LibraryReplayEntry
 import com.music.aurelis.ui.screens.libraryDeviceItems
 import com.music.aurelis.ui.screens.SPOTIFY_BROWSE_ID
 import com.music.aurelis.ui.screens.libraryLinks
@@ -362,7 +361,6 @@ import com.music.aurelis.data.TopPicks
 import com.music.aurelis.data.stats.ListeningStats
 import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.data.stats.ReplayPeriod
-import com.music.aurelis.ui.replay.hasEnoughSongsForReplay
 import com.music.aurelis.data.model.TopPickMood
 import com.music.aurelis.ui.screens.MoodGridPage
 import com.music.aurelis.ui.player.NowPlayingScreen
@@ -419,13 +417,8 @@ import com.music.aurelis.ui.onboarding.OnboardingScreen
 import com.music.aurelis.data.settings.LocalProfile
 import com.music.aurelis.ui.festive.DiwaliGate
 import com.music.aurelis.ui.festive.DiwaliGreetingScreen
-import com.music.aurelis.ui.replay.ReplayScreen
-import com.music.aurelis.ui.replay.cards
-import com.music.aurelis.ui.replay.ReplayShareSheet
-import com.music.aurelis.ui.replay.ReplayStories
-import com.music.aurelis.ui.replay.ReplayStoryPage
-import com.music.aurelis.ui.replay.hasEnoughSongsForReplay
-import com.music.aurelis.ui.replay.rememberReplayState
+import com.music.aurelis.ui.replay.v2.ReplayRoute
+import com.music.aurelis.ui.replay.v2.rememberReplayEntrySummary
 import com.music.aurelis.ui.theme.AurelisTheme
 import com.music.aurelis.ui.theme.LocalAurelisGlassTokens
 import com.music.aurelis.ui.theme.rememberArtworkPalette
@@ -732,16 +725,6 @@ private fun AurelisApp(
      * signing in, or picking a channel in YouTube Music's own Accounts list.
      */
     var webSession by overlays.webSession
-    // Replay: the page (a route on the back stack — see [AppNavigator]), the
-    // stories over it, and the share sheet over those. Closing one has to
-    // reveal what it was opened from.
-    // Library cards use the same Replay page as every other entry point, but
-    // category cards ask it to start at their matching ranked section.
-    var replayLandingPage by rememberSaveable { mutableStateOf(ReplayStoryPage.INTRO) }
-    var replayStory by rememberSaveable { mutableStateOf<ReplayStoryPage?>(null) }
-    var showReplayShare by rememberSaveable { mutableStateOf(false) }
-    /** Which story card the share sheet is for, or null for the whole Replay. */
-    var replaySharePage by rememberSaveable { mutableStateOf<ReplayStoryPage?>(null) }
     var showSpotifyCanvasAuth by overlays.showSpotifyCanvasAuth
 
     // Hosted here rather than inside SourcesScreen so its frosted card has
@@ -930,7 +913,6 @@ private fun AurelisApp(
             navigator.openHome()
             viewModel.closeMoodGenre()
             showNowPlaying = false
-            replayStory = null
             searchFocusRequested = false
         }
     }
@@ -958,7 +940,7 @@ private fun AurelisApp(
     }
 
     SystemBarIcons(
-        dark = !darkTheme && !showNowPlaying && replayStory == null && !onboardingVisible && !showDiwali,
+        dark = !darkTheme && !showNowPlaying && route != AppRoute.Replay && !onboardingVisible && !showDiwali,
     )
 
     val homeState by viewModel.home.collectAsStateWithLifecycle()
@@ -1042,8 +1024,6 @@ private fun AurelisApp(
         val invite = incomingJamInvite ?: return@LaunchedEffect
         activeJamInviteCode = invite.code
         dismissPlayer()
-        replayStory = null
-        showReplayShare = false
         webSession = null
         navigator.reset(AppRoute.Settings, AppRoute.ListenTogether)
         JamInviteLink.handled()
@@ -1548,20 +1528,6 @@ private fun AurelisApp(
     // is hoisted because the bar lives beside that page rather than inside it,
     // and is rebuilt per page: pushing a second one must not inherit the
     // first's scroll offset.
-    // As [detailListState], for Replay: its own large heading owns the title
-    // until it is scrolled away, and the bar lives out here rather than on the
-    // page. Rebuilt per opening so reopening starts at the top, but kept while
-    // that opening is on the stack, so back from a page opened off it returns
-    // to where it was.
-    val replayEntryId = navigator.entries.lastOrNull { it.route == AppRoute.Replay }?.id
-    val replayListState = remember(replayEntryId, replayLandingPage) { LazyListState() }
-    val replayScrolled by remember(replayListState) {
-        derivedStateOf {
-            replayListState.firstVisibleItemIndex > 0 ||
-                replayListState.firstVisibleItemScrollOffset > 24
-        }
-    }
-
     // AnimatedContent keeps the outgoing page composed during its fade. A
     // single state remembered from only the *current* detail id is therefore
     // handed to both the outgoing and incoming LazyColumns for that interval.
@@ -2772,16 +2738,12 @@ private fun AurelisApp(
         keyColors = detailApple?.keyColors(),
     )
 
-    // One set of numbers for the cards, the page, the stories and the shared
-    // picture, so they cannot disagree. Read while any of them is on screen —
-    // which includes the Library tab, since the cards live at the top of it.
-    // See [rememberReplayState].
-    val replayOpen = route == AppRoute.Replay || replayStory != null || showReplayShare ||
-        ((selectedTab == TAB_LIBRARY || selectedTab == TAB_HOME) && detail == null && route == null)
-    val (replay, setReplayPeriod) = rememberReplayState(replayOpen)
-    val replayCards = remember(replay.summary) {
-        replay.summary?.takeUnless { it.isEmpty }?.cards(context).orEmpty()
-    }
+    // Lightweight entry summary for Home, Library, and Radio cards while the
+    // Replay route itself owns its own ViewModel and full period state.
+    val replayEntrySummary = rememberReplayEntrySummary(
+        active = (selectedTab == TAB_HOME || selectedTab == TAB_LIBRARY || selectedTab == TAB_RADIO) &&
+            detail == null && route == null,
+    )
 
     // ---- The track in the player ----
     // Whatever started this track knew its title and its artwork, but rarely
@@ -3124,7 +3086,6 @@ private fun AurelisApp(
                         viewModel.loadHistory()
                     }
                     PlaybackSourceType.REPLAY -> {
-                        replayLandingPage = ReplayStoryPage.INTRO
                         navigator.push(AppRoute.Replay)
                     }
                     PlaybackSourceType.EXPLORE -> selectedTab = TAB_EXPLORE
@@ -3248,13 +3209,6 @@ private fun AurelisApp(
         // and dialog further down registers its own handler as it opens, and
         // so outranks all of these while it is up.
         BackHandler(enabled = canGoBack, onBack = goBack)
-        // Replay's stories and its share sheet are drawn over everything, and
-        // unwind in the order they were opened. Only while there is a summary
-        // to draw them from — otherwise back would spend a step closing
-        // something that never appeared.
-        val replayDrawable = replay.summary?.isEmpty == false
-        BackHandler(enabled = replayDrawable && replayStory != null && !showReplayShare) { replayStory = null }
-        BackHandler(enabled = replayDrawable && showReplayShare) { showReplayShare = false }
         BackHandler(enabled = showUpdateDialog) { showUpdateDialog = false }
         BackHandler(enabled = showListenBrainzLogin) { showListenBrainzLogin = false }
         BackHandler(enabled = showLastfmLogin) { showLastfmLogin = false }
@@ -3542,19 +3496,17 @@ private fun AurelisApp(
                                 contentPadding = listPadding,
                             )
                         } else if (pageRoute == AppRoute.Replay) {
-                            ReplayScreen(
-                                state = replay,
-                                holder = account?.name.orEmpty(),
-                                onPeriodChange = setReplayPeriod,
-                                onOpenStory = { replayStory = it },
-                                // A track tapped on a chart is one the user already
-                                // knows they like, so it starts a station off itself
-                                // rather than queueing the chart it was on — the
-                                // same reading [playRadio] makes of a search hit.
-                                onPlaySong = { song ->
+                            ReplayRoute(
+                                isMainPlaybackActive = player.isPlaying,
+                                reduceMotion = reducePlayerMotion,
+                                onPlayTracks = { songs ->
+                                    if (songs.isNotEmpty()) {
+                                        playFrom(songs, 0, QueueSource(replayLabel, PlaybackSourceType.REPLAY))
+                                    }
+                                },
+                                onPlaySongRadio = { song ->
                                     playRadio(song, QueueSource(replayLabel, PlaybackSourceType.REPLAY))
                                 },
-                                // Pushed over Replay, so back returns to it.
                                 onOpenArtist = { id, name ->
                                     openByName(id, name, null, BrowseType.ARTIST)
                                 },
@@ -3566,17 +3518,7 @@ private fun AurelisApp(
                                     selectedTab = TAB_SEARCH
                                     viewModel.searchFor(genre)
                                 },
-                                onShare = {
-                                    replaySharePage = null
-                                    showReplayShare = true
-                                },
-                                contentPadding = listPadding,
-                                listState = replayListState,
-                                landingPage = replayLandingPage,
-                                onBackToHome = {
-                                    navigator.clear()
-                                    selectedTab = TAB_HOME
-                                },
+                                onExit = goBack,
                             )
                         } else if (pageRoute == AppRoute.Spotify) {
                             SpotifyLibraryScreen(
@@ -3716,7 +3658,6 @@ private fun AurelisApp(
                                 onAccountScrobbling = { navigator.push(AppRoute.AccountScrobbling) },
                                 onEqualizer = { navigator.push(AppRoute.Equalizer) },
                                 onOpenReplay = {
-                                    replayLandingPage = ReplayStoryPage.INTRO
                                     navigator.push(AppRoute.Replay)
                                 },
                                 onLyricsSources = { showLyricsSources = true },
@@ -4042,9 +3983,8 @@ private fun AurelisApp(
                                 localAlbums = discovery.localAlbumsForPicks,
                                 favorites = discovery.favoriteSongsForPicks,
                                 dailyPicksTaste = discovery.dailyPicksTaste,
-                                replaySummary = replay.summary,
+                                replaySummary = replayEntrySummary,
                                 onOpenReplay = {
-                                    replayLandingPage = ReplayStoryPage.INTRO
                                     navigator.push(AppRoute.Replay)
                                 },
                                 onOpenHistory = {
@@ -4155,11 +4095,11 @@ private fun AurelisApp(
                                 val featuredSeedSong = remember(
                                     player.song,
                                     discovery.favoriteSongsForPicks,
-                                    replay.summary,
+                                    replayEntrySummary,
                                 ) {
                                     player.song?.takeUnless { isLiveStream(it) }
                                         ?: discovery.favoriteSongsForPicks.firstOrNull()
-                                        ?: replay.summary?.songs?.firstOrNull()?.song
+                                        ?: replayEntrySummary?.songs?.firstOrNull()?.song
                                 }
                                 val radioLikedArtworks = remember(discovery.favoriteSongsForPicks) {
                                     discovery.favoriteSongsForPicks
@@ -4167,8 +4107,8 @@ private fun AurelisApp(
                                         .distinct()
                                         .take(8)
                                 }
-                                val radioReplayArtworks = remember(replay.summary) {
-                                    replay.summary?.songs.orEmpty()
+                                val radioReplayArtworks = remember(replayEntrySummary) {
+                                    replayEntrySummary?.songs.orEmpty()
                                         .mapNotNull { it.song.thumbnailUrl?.takeIf(String::isNotBlank) }
                                         .distinct()
                                         .take(8)
@@ -4396,7 +4336,7 @@ private fun AurelisApp(
                                     listState = libraryListState,
                                     librarySort = librarySort,
                                     onLibrarySortChange = AppSettings::setLibrarySort,
-                                    replaySummary = replay.summary,
+                                    replaySummary = replayEntrySummary,
                                     links = libraryLinks(),
                                     hiddenPlaylistIds = setOf(YtMusicRepository.LIKED_MUSIC, "LM"),
                                     deviceItems = libraryDeviceItems(downloadedReleases),
@@ -4418,7 +4358,6 @@ private fun AurelisApp(
                                     },
                                     onOpenLocalMusic = { navigator.push(AppRoute.LocalMusicHome) },
                                     onOpenReplay = {
-                                        replayLandingPage = ReplayStoryPage.INTRO
                                         navigator.push(AppRoute.Replay)
                                     },
                                     onShelfItemClick = onLibraryItemClick,
@@ -4505,7 +4444,8 @@ private fun AurelisApp(
                             (header * fadeRamp)).coerceIn(0f, 1f)
                     }
                 }
-                if (!settingsSheetVisible && (reduceDynamicBlur || !glassActive || !progressiveBlur)) {
+                val hideOuterChrome = settingsSheetVisible || route == AppRoute.Replay
+                if (!hideOuterChrome && (reduceDynamicBlur || !glassActive || !progressiveBlur)) {
                     BottomFadeScrim(
                         pageColor = chromePageColor,
                         modifier = Modifier
@@ -4513,7 +4453,7 @@ private fun AurelisApp(
                             .rotate(180f)
                             .graphicsLayer { alpha = topFadeAlpha },
                     )
-                } else if (!settingsSheetVisible) {
+                } else if (!hideOuterChrome) {
                     TopFadeBlur(
                         hazeState = hazeState,
                         pageColor = chromePageColor,
@@ -4523,7 +4463,7 @@ private fun AurelisApp(
                     )
                 }
 
-                if (!settingsSheetVisible) FrostedTopBar(
+                if (!hideOuterChrome) FrostedTopBar(
                     title = when (route) {
                         AppRoute.Spotify -> stringResource(R.string.spotify)
                         AppRoute.Downloads -> stringResource(R.string.downloads)
@@ -4563,7 +4503,6 @@ private fun AurelisApp(
                     trailingTitle = if (detail != null && detailActiveShelf != null) detail.title else null,
                     scrolled = {
                         when {
-                            route == AppRoute.Replay -> replayScrolled
                             route != null -> true
                             detail != null && detailActiveShelf != null -> true
                             detail != null -> detailScrolled
@@ -4580,25 +4519,6 @@ private fun AurelisApp(
                     modifier = Modifier.align(Alignment.TopCenter),
                     accessory = null,
                     actions = {
-                        if (route == AppRoute.Replay && replay.summary.hasEnoughSongsForReplay()) {
-                            IconButton(
-                                onClick = {
-                                    replaySharePage = null
-                                    showReplayShare = true
-                                },
-                                modifier = Modifier
-                                    .size(40.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f)),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.IosShare,
-                                    contentDescription = stringResource(R.string.share_my_replay),
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                        }
                         // This is intentionally scoped to Listen together: the
                         // round-trip time is meaningful while coordinating a
                         // party, but would be noise in the rest of the app.
@@ -4841,7 +4761,7 @@ private fun AurelisApp(
                 )
 
                 // Drawn before the bars so their own glass reads on top of it.
-                if (!settingsSheetVisible) BottomFadeScrim(
+                if (!hideOuterChrome) BottomFadeScrim(
                     withMiniPlayer = player.song != null,
                     // Not the wash: by the foot of the screen the page has finished
                     // easing out of it and into this, so this is what is actually
@@ -4853,7 +4773,7 @@ private fun AurelisApp(
                 // Whichever bar is drawing reports its height here, for the
                 // guard to read at layout — never in composition, see the guard.
                 val floatingBarsHeight = remember { mutableIntStateOf(0) }
-                if (!settingsSheetVisible) FloatingBarsTapGuard(
+                if (!hideOuterChrome) FloatingBarsTapGuard(
                     barsHeight = { floatingBarsHeight.intValue },
                     modifier = Modifier.align(Alignment.BottomCenter),
                 )
@@ -4879,7 +4799,7 @@ private fun AurelisApp(
                     }
                 }
 
-                if (!settingsSheetVisible && glassActive) Column(
+                if (!hideOuterChrome && glassActive) Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .widthIn(max = FLOATING_BAR_MAX_WIDTH)
@@ -4931,7 +4851,7 @@ private fun AurelisApp(
                         pull = playerSheetMotion.takeIf { !reducePlayerMotion },
                         modifier = Modifier.fillMaxWidth(),
                     )
-                } else if (!settingsSheetVisible) Column(
+                } else if (!hideOuterChrome) Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         // Capped and centred rather than run to the page's edges
@@ -5568,50 +5488,6 @@ private fun AurelisApp(
                     ) { song ->
                         songMenuBody(song)
                     }
-                }
-            }
-        }
-
-        // ---- Replay stories ----
-        // Mounted out here rather than inside the pane above, because a story
-        // covers the window: on a tablet the page is only the left half of the
-        // row, and a story laid out inside it would run alongside the player
-        // instead of over it.
-        replayStory?.let { start ->
-            replay.summary?.takeIf { it.hasEnoughSongsForReplay() }?.let { summary ->
-                ReplayStories(
-                    summary = summary,
-                    start = start,
-                    onClose = { replayStory = null },
-                    onShare = { card ->
-                        replaySharePage = card
-                        showReplayShare = true
-                    },
-                    paused = showReplayShare,
-                    reduceMotion = reducePlayerMotion,
-                )
-            }
-        }
-
-        // ---- Share the Replay ----
-        if (showReplayShare) {
-            replay.summary?.takeIf { it.hasEnoughSongsForReplay() }?.let { summary ->
-                ModalBottomSheet(
-                    onDismissRequest = { showReplayShare = false },
-                    // Straight to full height. The sheet is a picture and two
-                    // buttons, and half-open it showed the picture with both
-                    // buttons below the fold — a sheet whose only two controls
-                    // need a drag to reach.
-                    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-                    containerColor = MaterialTheme.colorScheme.background,
-                ) {
-                    ReplayShareSheet(
-                        summary = summary,
-                        holder = account?.name.orEmpty(),
-                        memberSince = replay.memberSince,
-                        page = replaySharePage,
-                        onDismiss = { showReplayShare = false },
-                    )
                 }
             }
         }
