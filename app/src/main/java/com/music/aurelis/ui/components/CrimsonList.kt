@@ -2,6 +2,9 @@
 package com.music.aurelis.ui.components
 
 import androidx.compose.animation.core.EaseInOut
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.ScrollableDefaults
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -182,6 +185,16 @@ internal fun CrimsonList(
                                 measuredHeaderPx = size.height
                             }
                         }
+                        .scrollable(
+                            state = state,
+                            orientation = Orientation.Vertical,
+                            reverseDirection = ScrollableDefaults.reverseDirection(
+                                layoutDirection = direction,
+                                orientation = Orientation.Vertical,
+                                reverseScrolling = false,
+                            ),
+                            flingBehavior = ScrollableDefaults.flingBehavior(),
+                        )
                         .windowInsetsPadding(stableStatusBarInsets()),
                 ) {
                     header()

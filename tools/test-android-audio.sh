@@ -68,7 +68,7 @@ if ! tr -d '\r' < "$diagnostic_dir/device.txt" | tail -n 1 | grep -Eq '(^|,)arm6
   exit 1
 fi
 
-classes=com.music.aurelis.LocalAutomixAudioInstrumentedTest,com.music.aurelis.NativeAutomixBindingsInstrumentedTest,com.music.aurelis.SettingsNavigationInstrumentedTest,com.music.aurelis.intelligence.UnifiedIntelligenceFacadeTest
+classes=com.music.aurelis.LocalAutomixAudioInstrumentedTest,com.music.aurelis.NativeAutomixBindingsInstrumentedTest,com.music.aurelis.SettingsNavigationInstrumentedTest,com.music.aurelis.intelligence.UnifiedIntelligenceFacadeTest,com.music.aurelis.ui.components.CrimsonListHeaderTouchInstrumentedTest
 settings_class=com.music.aurelis.SettingsNavigationInstrumentedTest
 light_case="$settings_class#navigatesCrimsonScreensInLightPalette"
 dark_case="$settings_class#navigatesCrimsonScreensInDarkPalette"
@@ -186,6 +186,7 @@ core_expected = {
     "correctsAndDeletesIndividualIntelligenceMemories",
     "forgetSelectionCanBeUndoneButNotAfterAnotherEdit",
     "showsLocalMusicInsideLibraryWithoutSecondSearch",
+    "fixedHeaderBlocksHiddenContentTouchesWithoutBreakingScrollOrHeaderButtons",
 }
 palette_expected = {
     "light": "navigatesCrimsonScreensInLightPalette",
