@@ -3,7 +3,7 @@
 package com.music.aurelis.data.stats
 
 import com.music.aurelis.data.model.Song
-import com.music.aurelis.ui.replay.normalizeForReplay
+import com.music.aurelis.ui.replay.v2.data.ReplayPeriodSpec
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -305,7 +305,7 @@ class ListeningStatsReplayPeriodsTest {
             val allTime = ListeningStats.summary(ReplayPeriod.ALL_TIME, resolveMissingArtistFacts = false)
             assertEquals(600_000L, allTime.totalMs)
 
-            // TODAY appended last to preserve legacy ordinals and guarded in legacy normalizeForReplay
+            // TODAY appended last to preserve legacy ordinals and exposed first-class in Replay v2
             assertEquals(ReplayPeriod.TODAY, ReplayPeriod.entries.last())
             assertEquals(5, ReplayPeriod.entries.size)
             val sampleDay = LocalDate.of(2027, 1, 1)
@@ -313,7 +313,17 @@ class ListeningStatsReplayPeriodsTest {
                 assertTrue(period.chip.isNotBlank())
                 assertTrue(period.label(sampleDay).isNotBlank())
             }
-            assertEquals(ReplayPeriod.THIS_MONTH, ReplayPeriod.TODAY.normalizeForReplay())
+            assertEquals(
+                listOf(
+                    ReplayPeriod.TODAY,
+                    ReplayPeriod.THIS_WEEK,
+                    ReplayPeriod.THIS_MONTH,
+                    ReplayPeriod.THIS_YEAR,
+                    ReplayPeriod.ALL_TIME,
+                ),
+                ReplayPeriodSpec.ALL_PERIODS,
+            )
+            assertTrue(ReplayPeriod.TODAY in ReplayPeriodSpec.ALL_PERIODS)
             assertEquals(sampleDay to sampleDay, ReplayPeriod.TODAY.range(sampleDay))
         } finally {
             dir.deleteRecursively()

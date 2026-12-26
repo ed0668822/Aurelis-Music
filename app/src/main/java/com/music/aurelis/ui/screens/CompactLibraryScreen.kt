@@ -932,7 +932,7 @@ private fun LibraryReplayRow(
     modifier: Modifier = Modifier,
 ) {
     val subtitle = when {
-        replaySummary == null || replaySummary.totalPlays == 0 ->
+        replaySummary == null || !replaySummary.hasRecordedListening ->
             stringResource(R.string.compact_replay_start_listening)
         replaySummary.hours >= 1L ->
             stringResource(
@@ -943,7 +943,7 @@ private fun LibraryReplayRow(
         else ->
             stringResource(
                 R.string.compact_replay_strip_minutes,
-                replaySummary.minutes.toInt().coerceAtLeast(1),
+                ((replaySummary.totalMs.takeIf { it > 0L } ?: replaySummary.recordedMs) / 60_000L).toInt().coerceAtLeast(1),
                 replaySummary.distinctArtists,
             )
     }

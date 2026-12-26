@@ -3,19 +3,18 @@
 
 package com.music.aurelis.data.stats
 
-import com.music.aurelis.ui.replay.ReplayLensKind
-import com.music.aurelis.ui.replay.availableLensKinds
-import com.music.aurelis.ui.replay.isCompactAllTimeTab
-import com.music.aurelis.ui.replay.normalizeForReplay
-import com.music.aurelis.ui.replay.resolvePeriodAnchor
-import com.music.aurelis.ui.replay.shouldStackMilestones
+import com.music.aurelis.ui.replay.v2.data.ReplayPeriodSpec
+import com.music.aurelis.ui.replay.v2.data.ReplayQuery
+import com.music.aurelis.ui.replay.v2.design.ReplayTypographyTokens
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
 import java.time.YearMonth
+import java.time.ZoneOffset
 
 class AnnualListeningDetailsTest {
     @Test
@@ -187,56 +186,56 @@ class AnnualListeningDetailsTest {
             annual = details,
             targetMonth = YearMonth.of(2026, 3),
         )
-        assertEquals(
-            listOf(ReplayLensKind.DISCOVERY, ReplayLensKind.COMEBACK),
-            summary.availableLensKinds(),
-        )
+        assertNotNull(summary.annual?.comeback)
+        assertEquals(1, summary.annual?.discoveredArtists)
     }
 
     @Test
     fun resolvesPeriodAnchorsAndAdaptiveThresholds() {
-        val months = listOf(YearMonth.of(2026, 1), YearMonth.of(2026, 3))
-        val years = listOf(2025, 2026)
+        val anchor = LocalDate.of(2026, 3, 18)
+        val zone = ZoneOffset.UTC
 
-        assertEquals(ReplayPeriod.THIS_MONTH, ReplayPeriod.THIS_WEEK.normalizeForReplay())
-
-        val weekAnchor = resolvePeriodAnchor(
-            period = ReplayPeriod.THIS_WEEK,
-            selectedMonth = YearMonth.of(2026, 2),
-            selectedYear = 2026,
-            availableMonths = months,
-            availableYears = years,
+        assertEquals(
+            listOf(
+                ReplayPeriod.TODAY,
+                ReplayPeriod.THIS_WEEK,
+                ReplayPeriod.THIS_MONTH,
+                ReplayPeriod.THIS_YEAR,
+                ReplayPeriod.ALL_TIME,
+            ),
+            ReplayPeriodSpec.ALL_PERIODS,
         )
-        assertEquals(ReplayPeriod.THIS_MONTH, weekAnchor.period)
-        assertEquals(YearMonth.of(2026, 3), weekAnchor.month)
-        assertNull(weekAnchor.year)
 
-        val yearAnchor = resolvePeriodAnchor(
-            period = ReplayPeriod.THIS_YEAR,
-            selectedMonth = YearMonth.of(2026, 1),
-            selectedYear = 2024,
-            availableMonths = months,
-            availableYears = years,
-        )
-        assertEquals(ReplayPeriod.THIS_YEAR, yearAnchor.period)
-        assertEquals(2026, yearAnchor.year)
-        assertNull(yearAnchor.month)
+        val todayQuery = ReplayQuery(ReplayPeriod.TODAY, anchor, zone)
+        assertEquals(anchor, ReplayPeriodSpec.effectiveRange(todayQuery).start)
+        assertEquals(anchor, ReplayPeriodSpec.effectiveRange(todayQuery).endInclusive)
+        assertEquals("TODAY:2026-03-18", ReplayPeriodSpec.periodKey(todayQuery))
 
-        val allTimeAnchor = resolvePeriodAnchor(
-            period = ReplayPeriod.ALL_TIME,
-            selectedMonth = YearMonth.of(2026, 1),
-            selectedYear = 2026,
-            availableMonths = months,
-            availableYears = years,
-        )
-        assertEquals(ReplayPeriod.ALL_TIME, allTimeAnchor.period)
-        assertNull(allTimeAnchor.month)
-        assertNull(allTimeAnchor.year)
+        val weekQuery = ReplayQuery(ReplayPeriod.THIS_WEEK, anchor, zone)
+        assertEquals(LocalDate.of(2026, 3, 16), ReplayPeriodSpec.effectiveRange(weekQuery).start)
+        assertEquals(anchor, ReplayPeriodSpec.effectiveRange(weekQuery).endInclusive)
+        assertEquals("THIS_WEEK:2026-03-16..2026-03-18", ReplayPeriodSpec.periodKey(weekQuery))
 
-        assertTrue(isCompactAllTimeTab(widthDp = 359f, fontScale = 1.0f))
-        assertTrue(isCompactAllTimeTab(widthDp = 412f, fontScale = 1.35f))
-        assertFalse(isCompactAllTimeTab(widthDp = 360f, fontScale = 1.0f))
-        assertTrue(shouldStackMilestones(fontScale = 1.35f))
-        assertFalse(shouldStackMilestones(fontScale = 1.2f))
+        val monthQuery = ReplayQuery(ReplayPeriod.THIS_MONTH, anchor, zone, targetMonth = YearMonth.of(2026, 2))
+        assertEquals(LocalDate.of(2026, 2, 1), ReplayPeriodSpec.effectiveRange(monthQuery).start)
+        assertEquals(LocalDate.of(2026, 2, 28), ReplayPeriodSpec.effectiveRange(monthQuery).endInclusive)
+        assertEquals("THIS_MONTH:2026-02", ReplayPeriodSpec.periodKey(monthQuery))
+
+        val yearQuery = ReplayQuery(ReplayPeriod.THIS_YEAR, anchor, zone, targetYear = 2025)
+        assertEquals(LocalDate.of(2025, 1, 1), ReplayPeriodSpec.effectiveRange(yearQuery).start)
+        assertEquals(LocalDate.of(2025, 12, 31), ReplayPeriodSpec.effectiveRange(yearQuery).endInclusive)
+        assertEquals("THIS_YEAR:2025", ReplayPeriodSpec.periodKey(yearQuery))
+
+        val allTimeQuery = ReplayQuery(ReplayPeriod.ALL_TIME, anchor, zone)
+        assertNull(ReplayPeriodSpec.effectiveRange(allTimeQuery).start)
+        assertEquals(anchor, ReplayPeriodSpec.effectiveRange(allTimeQuery).endInclusive)
+        assertEquals("ALL_TIME", ReplayPeriodSpec.periodKey(allTimeQuery))
+
+        val baseSize = ReplayTypographyTokens.heroFigureSize(textLength = 5, fontScale = 1.0f).value
+        val thresholdSize = ReplayTypographyTokens.heroFigureSize(textLength = 5, fontScale = 1.35f).value
+        val scaledSize = ReplayTypographyTokens.heroFigureSize(textLength = 5, fontScale = 2.0f).value
+        assertEquals(baseSize, thresholdSize, 0.001f)
+        assertTrue(scaledSize < baseSize)
+        assertTrue(scaledSize >= 44f)
     }
 }
