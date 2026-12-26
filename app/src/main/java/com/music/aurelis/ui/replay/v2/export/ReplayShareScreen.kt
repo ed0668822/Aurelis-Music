@@ -713,7 +713,7 @@ private fun buildRenderCopy(
         ReplaySceneKind.FINAL to context.getString(R.string.replay_v2_scene_final_title),
     )
     return ReplayRenderCopy(
-        periodLabel = ReplayFormatters.periodLabel(context, snapshot.period),
+        periodLabel = ReplayFormatters.formatPeriodLabel(context, snapshot.period),
         kickersByKind = kickers,
         totalDurationText = ReplayFormatters.formatDuration(context, totalMs),
         playsText = if (plays > 0) {
@@ -749,6 +749,6 @@ private fun buildRenderCopy(
         } else {
             null
         },
-        archetypeText = insight?.let { ReplayFormatters.archetypeLabel(context, it.archetypeKey) },
+        archetypeText = insight?.let { ReplayFormatters.formatArchetype(context, it.archetypeKey) },
     )
 }
