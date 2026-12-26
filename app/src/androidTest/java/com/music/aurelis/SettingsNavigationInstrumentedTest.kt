@@ -16,6 +16,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.music.aurelis.data.model.Song
 import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.data.settings.ThemeMode
 import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.intelligence.model.ApprovedRankingStore
 import com.music.aurelis.intelligence.model.BalancedMusicRanker
@@ -317,6 +318,61 @@ class SettingsNavigationInstrumentedTest {
             IntelligenceMemory.editRememberedTrack(first.videoId, null)
             IntelligenceMemory.editRememberedTrack(second.videoId, null)
             AppSettings.setIntelligenceEnabled(enabled)
+        }
+    }
+
+    @Test
+    fun navigatesCrimsonScreensInEachPalette() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val oldTheme = AppSettings.themeMode.value
+        val oldAmoled = AppSettings.amoledPalette.value
+        val oldOnboarding = AppSettings.onboardingComplete.value
+        val oldPresence = AppSettings.shareUsageData.value
+        try {
+            instrumentation.runOnMainSync {
+                AppSettings.onboardingComplete.value = true
+                AppSettings.shareUsageData.value = false
+            }
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                for ((palette, mode, amoled) in listOf(
+                    Triple("light", ThemeMode.LIGHT, false),
+                    Triple("dark", ThemeMode.DARK, false),
+                    Triple("amoled", ThemeMode.DARK, true),
+                )) {
+                    scenario.onActivity {
+                        AppSettings.setThemeMode(mode)
+                        AppSettings.setAmoledPalette(amoled)
+                        laterLabel = it.getString(R.string.later)
+                        searchLabel = it.getString(R.string.search)
+                    }
+                    val context = instrumentation.targetContext
+                    for ((screen, resource) in listOf(
+                        "home" to R.string.home,
+                        "explore" to R.string.explore,
+                        "radio" to R.string.radio,
+                        "library" to R.string.library,
+                        "search" to R.string.search,
+                    )) {
+                        val label = context.getString(resource)
+                        val title = if (screen == "home") "Aurelis" else label
+                        navigate(label) { hasHeading(it, title) }
+                        captureStudio("crimson-$palette-$screen")
+                    }
+                    enterSearch("calma")
+                    enterSearch("Ámbar")
+                    enterSearch("")
+                    instrumentation.uiAutomation.executeShellCommand("input keyevent KEYCODE_ESCAPE").let { descriptor ->
+                        ParcelFileDescriptor.AutoCloseInputStream(descriptor).use { it.readBytes() }
+                    }
+                }
+            }
+        } finally {
+            instrumentation.runOnMainSync {
+                AppSettings.setThemeMode(oldTheme)
+                AppSettings.setAmoledPalette(oldAmoled)
+                AppSettings.onboardingComplete.value = oldOnboarding
+                AppSettings.shareUsageData.value = oldPresence
+            }
         }
     }
 

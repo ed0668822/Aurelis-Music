@@ -313,15 +313,25 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     private val _librarySongs = MutableStateFlow<UiState<List<Song>>>(UiState.Loading)
 
     /** The local source answers directly from the library as the listener types. */
-    val libraryResults: StateFlow<UiState<List<Song>>?> =
+    internal data class LibrarySearchPage(val term: String, val results: UiState<List<Song>>?)
+
+    internal val libraryPage: StateFlow<LibrarySearchPage?> =
         combine(_librarySongs, _query, _searchSource, searchPersonalization) { state, query, source, policy ->
             val term = query.trim()
-            when {
+            val page: UiState<List<Song>>? = when {
                 source != SearchSource.LIBRARY -> null
                 term.isEmpty() -> state
                 state !is UiState.Success -> state
-                !policy.enabled -> UiState.Success(state.data.filter { it.matchesSearch(term) }).also {
+                !policy.enabled -> {
+                    val songs = if (com.music.aurelis.intelligence.SearchIntentClassifier
+                            .classify(term, forceLocal = true).matchedAcousticTags.isEmpty()
+                    ) {
+                        state.data.filter { it.matchesSearch(term) }
+                    } else {
+                        com.music.aurelis.data.LocalSearchEngine.search(term, state.data).songs
+                    }
                     AurelisUnifiedIntelligence.recordDecision(IntelligenceWorker.SEARCH, DecisionMode.RULES)
+                    UiState.Success(songs)
                 }
                 else -> {
                     val ranked = withContext(Dispatchers.IO) {
@@ -335,6 +345,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                     UiState.Success(ranked)
                 }
             }
+            LibrarySearchPage(term, page)
         }.flowOn(Dispatchers.Default)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -2820,7 +2831,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         // Reset the submission gate so typeahead pipelines fire again.
         searchSubmitted = false
         // The Library source answers from the device on every keystroke (see
-        // [libraryResults]); YouTube's completions have nothing to add to it.
+        // [libraryPage]); YouTube's completions have nothing to add to it.
         if (_searchSource.value != SearchSource.YOUTUBE) return
         // While typing, surface text completions — the pipeline already feeds
         // them through [suggestRequests] and publishes results via typeahead.

@@ -1021,7 +1021,8 @@ private fun AurelisApp(
     val libraryState by viewModel.library.collectAsStateWithLifecycle()
     val filter by viewModel.filter.collectAsStateWithLifecycle()
     val searchSource by viewModel.searchSource.collectAsStateWithLifecycle()
-    val libraryResults by viewModel.libraryResults.collectAsStateWithLifecycle()
+    val libraryPage by viewModel.libraryPage.collectAsStateWithLifecycle()
+    val libraryResults = libraryPage?.takeIf { it.term == query.trim() }?.results
     val addonResults by viewModel.addonResults.collectAsStateWithLifecycle()
     // Collected rather than read once, so addon rows in search re-dim the
     // moment the quality setting, the connection or the watch's cap moves.
@@ -4347,7 +4348,7 @@ private fun AurelisApp(
                                     onHistoryClear = viewModel::clearSearchHistory,
                                     onTypeaheadLongPress = openSongMenu,
                                     libraryResults = (libraryResults as? UiState.Success)?.data.orEmpty(),
-                                    libraryLoading = libraryResults is UiState.Loading,
+                                    libraryLoading = libraryResults == null || libraryResults is UiState.Loading,
                                     libraryError = (libraryResults as? UiState.Error)?.message,
                                     retryLibrary = { viewModel.loadLibrarySongs() },
                                     artistSample = deviceSongs.orEmpty(),

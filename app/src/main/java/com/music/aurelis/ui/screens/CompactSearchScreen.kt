@@ -196,7 +196,7 @@ fun CompactSearchScreen(
             aiRecommendedSongs.ifEmpty { publishedAiRecs }
         } else {
             // Deterministic standard algorithm: surface catalog/library picks without AI
-            aiRecommendedSongs.ifEmpty { libraryResults.distinctBy { it.videoId }.take(6) }
+            aiRecommendedSongs.ifEmpty { libraryResults.asSequence().distinctBy { it.videoId }.take(6).toList() }
         }
     }
     val localAiRecs = remember(aiEnabled, effectiveAiRecs, libraryResults) {
@@ -206,10 +206,10 @@ fun CompactSearchScreen(
                 strict
             } else {
                 val seen = strict.mapTo(HashSet()) { it.videoId }
-                (strict + libraryResults.filter { seen.add(it.videoId) }).take(6)
+                strict + libraryResults.asSequence().filter { seen.add(it.videoId) }.take(6 - strict.size).toList()
             }
         } else {
-            libraryResults.distinctBy { it.videoId }.take(6)
+            libraryResults.asSequence().distinctBy { it.videoId }.take(6).toList()
         }
     }
     val localSectioned = remember(query, libraryResults, intelligenceSnapshot, searchSource, aiEnabled) {
