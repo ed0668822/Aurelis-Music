@@ -50,7 +50,7 @@ internal class LiquidWindow(private val bounds: Rect) : Shape {
     }
 }
 
-internal fun Modifier.liquidEdge(shape: Shape): Modifier = border(
+internal fun Modifier.liquidEdge(shape: Shape): Modifier = this.border(
     0.75.dp,
     Brush.linearGradient(
         listOf(
