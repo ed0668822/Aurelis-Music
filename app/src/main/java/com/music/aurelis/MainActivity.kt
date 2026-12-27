@@ -6198,13 +6198,13 @@ private fun AurelisApp(
             if (offerWelcomeBackup && !onboardingVisible && !showDiwali) {
                 AlertDialog(
                     onDismissRequest = { offerWelcomeBackup = false },
-                    title = { Text(stringResource(R.string.welcome_drive_found)) },
+                    title = { Text(stringResource(R.string.gdrive_backup_title)) },
                     confirmButton = {
                         TextButton(onClick = {
                             offerWelcomeBackup = false
                             openWelcomeBackup = true
                             navigator.push(AppRoute.Settings)
-                        }) { Text(stringResource(R.string.welcome_drive_review)) }
+                        }) { Text(stringResource(R.string.gdrive_backup_restore)) }
                     },
                     dismissButton = {
                         TextButton(onClick = { offerWelcomeBackup = false }) {

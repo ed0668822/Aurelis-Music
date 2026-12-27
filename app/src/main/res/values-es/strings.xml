@@ -2905,6 +2905,4 @@
     <string name="destination_hint_performance">Recursos y animaciones</string>
     <string name="destination_hint_your_data">Historial, copias y restauración</string>
     <string name="destination_hint_miscellaneous">Otras opciones de la aplicación</string>
-    <string name="welcome_drive_found">Hay una copia en Google Drive</string>
-    <string name="welcome_drive_review">Revisar copia</string>
 </resources>

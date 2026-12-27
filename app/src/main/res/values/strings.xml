@@ -2813,6 +2813,4 @@
     <string name="destination_hint_performance">Resources and animations</string>
     <string name="destination_hint_your_data">History, backup and restore</string>
     <string name="destination_hint_miscellaneous">Additional app options</string>
-    <string name="welcome_drive_found">Backup found in Google Drive</string>
-    <string name="welcome_drive_review">Review backup</string>
 </resources>
