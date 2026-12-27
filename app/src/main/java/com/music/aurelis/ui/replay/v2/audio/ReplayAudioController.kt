@@ -112,7 +112,7 @@ data class ReplayAudioUiState(
 /**
  * Isolated dual-deck Replay audio controller.
  *
- * Uses two private ExoPlayer decks (one playing, one preloading) reading straight from
+ * Uses three private ExoPlayer decks (one playing, two preloading) reading straight from
  * [AudioCache.opusShareSource] or local/downloaded URIs. Never registers a MediaSession,
  * never touches the main queue, listening stats, scrobbling, AutoMix, or notification,
  * and always forces playback speed `1.0f`.
@@ -137,7 +137,7 @@ class ReplayAudioController(
     }.getOrNull()
     private val audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
 
-    // Dual-deck isolated players for scene clips (created lazily on first clip request).
+    // Three isolated players for scene clips (created lazily on first clip request).
     private var decks: Array<Deck>? = null
     private var liveDeckIndex = 0
     private var activeClip: Clip? = null
@@ -240,7 +240,7 @@ class ReplayAudioController(
         reconcile(fastStop = muted)
     }
 
-    /** Synchronizes hold-to-pause / scene-clock pause with the live clip deck without unloading. */
+    /** Synchronizes explicit pause with the live clip deck without unloading. */
     fun setHeldOrPaused(paused: Boolean) {
         if (heldOrPaused == paused) return
         heldOrPaused = paused
@@ -292,87 +292,115 @@ class ReplayAudioController(
         }
     }
 
-    /** Preloads [song]'s clip onto the waiting deck so the next scene starts without silence. */
-    fun primeSceneClip(song: Song?, startMs: Long) {
-        if (song == null || currentInputs.mainPlaybackActive || !currentInputs.screenVisible || currentInputs.exporting) {
-            return
-        }
-        val policy = ReplayAudioNetworkPolicy.currentFromSettings()
-        val downloadedUri = Downloads.saved.value[song.videoId]
-        val isLocal = ReplayAudioNetworkPolicy.isLocalOrDownloaded(song, downloadedUri)
-        val isYt = ReplayBestParts.isYouTubeId(song.videoId)
-        if (!ReplayAudioNetworkPolicy.canPreloadClip(policy, isLocalOrDownloaded = isLocal, isYouTubeId = isYt)) {
-            return
-        }
-        val clip = clipFor(song, startMs, policy) ?: return
-        val deckPair = ensureDecks()
-        if (deckPair[liveDeckIndex].key == clip.key) return
-        val waiting = deckPair[1 - liveDeckIndex]
-        if (waiting.key == clip.key) return
-        val fading = waiting.fade
-        scope.launch {
-            fading?.join()
-            val currentDecks = decks ?: return@launch
-            if (currentDecks[liveDeckIndex] !== waiting && waiting.key != clip.key) {
-                loadDeck(waiting, clip)
+    // A scene owns this suspend call. Navigation cancels preparation and the watchdog.
+    suspend fun playStory(
+        candidates: List<Pair<Song, Long>>,
+        upcoming: List<Pair<Song, Long>>,
+        elapsedMs: () -> Long,
+        frozen: () -> Boolean,
+    ) {
+        val failed = mutableSetOf<String>()
+        fun resolve(item: Pair<Song, Long>): Clip? =
+            runCatching { clipFor(item.first, item.second) }.getOrNull()
+
+        while (true) {
+            if (!canDriveClipDeck() || frozen()) {
+                delay(80L)
+                continue
             }
+            val pair = ensureDecks()
+            val current = pair[liveDeckIndex]
+            val target = candidates.firstNotNullOfOrNull { item ->
+                if (item.first.videoId in failed) null else resolve(item)
+            }
+            if (target == null) {
+                delay(2000L)
+                failed.clear()
+                continue
+            }
+            if (current.fade?.isActive == true && current.key == target.key && current.player.playWhenReady) {
+                fadeDeck(current, if (currentInputs.muted) 0f else 1f, MUTE_FADE_MS)
+            }
+            if (current.key != target.key || current.player.playbackState == Player.STATE_IDLE || !current.player.playWhenReady) {
+                val idx = pair.indices.firstOrNull { it != liveDeckIndex && pair[it].key == target.key }
+                    ?: pair.indices.firstOrNull { it != liveDeckIndex && pair[it].fade?.isActive != true }
+                    ?: (liveDeckIndex + 1) % pair.size
+                val next = pair[idx]
+                if (next.key != target.key || next.player.playbackState == Player.STATE_IDLE || next.fade?.isActive == true) loadDeck(next, target)
+                val ready = kotlinx.coroutines.withTimeoutOrNull(if (current.key == null) 1550L else 3200L) {
+                    while (next.key == target.key && next.player.playbackState != Player.STATE_READY) delay(24L)
+                    next.key == target.key
+                } == true
+                if (!ready) {
+                    failed += target.songId
+                    stopDeck(next, 0L)
+                    continue
+                }
+                while (frozen() || !canDriveClipDeck()) delay(60L)
+                if (decks !== pair || next.key != target.key) continue
+                if (!currentInputs.muted && !requestNonIntrusiveFocus()) {
+                    delay(400L)
+                    continue
+                }
+                val late = elapsedMs().coerceIn(0L, 12000L)
+                val duration = next.player.duration
+                if (late > 160L && duration > target.startMs + late + 800L) {
+                    next.player.seekTo(target.startMs + late)
+                }
+                next.player.volume = 0f
+                next.player.play()
+                val started = try { kotlinx.coroutines.withTimeoutOrNull(1800L) {
+                    while (next.key == target.key && !next.player.isPlaying) delay(20L)
+                    next.key == target.key
+                } == true } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    if (decks === pair) stopDeck(next, 0L)
+                    throw cancelled
+                }
+                if (!started || !canDriveClipDeck()) {
+                    stopDeck(next, 0L)
+                    if (!started) failed += target.songId
+                    continue
+                }
+                stopDeck(current, FADE_OUT_MS)
+                liveDeckIndex = idx
+                activeClip = target
+                currentInputs = currentInputs.copy(clipRequested = true, clipAvailable = true)
+                registerNoisyReceiver()
+                fadeDeck(next, if (currentInputs.muted) 0f else 1f, FADE_IN_MS)
+                publishState(activeTrackId = target.songId)
+            }
+            val live = pair[liveDeckIndex]
+            delay(720L)
+            val policy = ReplayAudioNetworkPolicy.currentFromSettings()
+            val free = pair.filter { it !== live }.toMutableList()
+            for (item in upcoming.distinctBy { it.first.videoId }) {
+                val song = item.first
+                val local = ReplayAudioNetworkPolicy.isLocalOrDownloaded(song, Downloads.saved.value[song.videoId])
+                if (!ReplayAudioNetworkPolicy.canPreloadClip(policy, local, ReplayBestParts.isYouTubeId(song.videoId))) continue
+                val clip = resolve(item) ?: continue
+                if (clip.key == live.key) continue
+                val slot = free.firstOrNull { it.key == clip.key } ?: free.firstOrNull() ?: break
+                free.remove(slot)
+                if (slot.key != clip.key && slot.fade?.isActive != true && canDriveClipDeck()) loadDeck(slot, clip)
+            }
+            var stalled = 0
+            while (live.key == target.key && decks === pair) {
+                delay(200L)
+                if (!canDriveClipDeck()) continue
+                if (live.player.playbackState == Player.STATE_IDLE) break
+                stalled = if (live.player.isPlaying) 0 else stalled + 1
+                if (stalled >= 12) break
+            }
+            failed += target.songId
         }
     }
 
-    /**
-     * Crossfades from the active scene clip to [song] at [startMs].
-     * Passing null (or a track with no usable source) fades silently without blocking the story.
-     */
-    fun playSceneClip(song: Song?, startMs: Long) {
-        val clip = song?.let { clipFor(it, startMs) }
-        if (clip == null) {
-            activeClip = null
-            currentInputs = currentInputs.copy(clipRequested = false, clipAvailable = false)
-            stopClipDecks(FADE_OUT_MS)
-            publishState(activeTrackId = null)
-            return
-        }
-
-        // Entering clip playback yields immediately if main playback or background/export owns audio.
-        if (currentInputs.mainPlaybackActive || !currentInputs.screenVisible || currentInputs.exporting) {
-            activeClip = clip
-            currentInputs = currentInputs.copy(clipRequested = true, clipAvailable = true)
-            stopClipDecks(INTERRUPT_FADE_MS)
-            publishState(activeTrackId = null)
-            return
-        }
-
-        stopLegacyPlayer(INTERRUPT_FADE_MS)
-        registerNoisyReceiver()
-        activeClip = clip
-        currentInputs = currentInputs.copy(
-            clipRequested = true,
-            clipAvailable = true,
-            headphonesDisconnected = false,
-            hasFocusLossOrCall = false,
-        )
-
-        val deckPair = ensureDecks()
-        val current = deckPair[liveDeckIndex]
-        if (current.key == clip.key) {
-            current.player.playbackParameters = PlaybackParameters(NORMAL_SPEED)
-            if (canDriveClipDeck()) current.player.play()
-            fadeDeck(current, if (currentInputs.muted) 0f else 1f, MUTE_FADE_MS)
-            publishState(activeTrackId = clip.songId)
-            return
-        }
-
-        stopDeck(current, FADE_OUT_MS)
-        val next = deckPair[1 - liveDeckIndex]
-        if (next.key != clip.key) {
-            loadDeck(next, clip)
-        }
-        liveDeckIndex = 1 - liveDeckIndex
-        next.player.volume = 0f
-        next.player.playbackParameters = PlaybackParameters(NORMAL_SPEED)
-        if (canDriveClipDeck()) next.player.play()
-        fadeDeck(next, if (currentInputs.muted) 0f else 1f, FADE_IN_MS)
-        publishState(activeTrackId = clip.songId)
+    fun stopStory() {
+        abandonFocus()
+        activeClip = null
+        currentInputs = currentInputs.copy(clipRequested = false, clipAvailable = false)
+        stopClipDecks(FADE_OUT_MS)
+        publishState(activeTrackId = null)
     }
 
     /**
@@ -502,7 +530,7 @@ class ReplayAudioController(
                         if (canDriveClipDeck()) deck.player.play()
                         fadeDeck(deck, if (currentInputs.muted) 0f else 1f, MUTE_FADE_MS)
                     } else {
-                        playSceneClip(null, 0L)
+                        stopStory()
                     }
                 }
                 publishState(activeTrackId = clip?.songId)
@@ -540,7 +568,7 @@ class ReplayAudioController(
 
     private fun ensureDecks(): Array<Deck> {
         decks?.let { return it }
-        return Array(2) { createDeck() }.also { decks = it }
+        return Array(3) { createDeck() }.also { decks = it }
     }
 
     private fun createDeck(): Deck {
@@ -553,7 +581,7 @@ class ReplayAudioController(
                 // Story pauses main playback itself on entry so system focus won't strand PlaybackService.
                 false,
             )
-            repeatMode = Player.REPEAT_MODE_OFF
+            repeatMode = Player.REPEAT_MODE_ONE
             playbackParameters = PlaybackParameters(NORMAL_SPEED)
             volume = 0f
             setHandleAudioBecomingNoisy(false)
@@ -769,8 +797,8 @@ class ReplayAudioController(
         const val NORMAL_FADE_MS: Long = 350L
         const val INTERRUPT_FADE_MS: Long = 100L
         const val NORMAL_SPEED: Float = 1.0f
-        private const val FADE_IN_MS: Long = 500L
-        private const val FADE_OUT_MS: Long = 420L
+        private const val FADE_IN_MS: Long = 600L
+        private const val FADE_OUT_MS: Long = 600L
         private const val MUTE_FADE_MS: Long = 200L
         private const val STEP_MS: Long = 16L
         private const val LEGACY_TARGET_VOLUME: Float = 0.45f

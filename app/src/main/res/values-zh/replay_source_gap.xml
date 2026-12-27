@@ -1,0 +1,3 @@
+<resources>
+    <string name="replay_source_gap">已识别来源占比。未计入时长 · %1$s</string>
+</resources>

@@ -40,11 +40,15 @@ import com.music.aurelis.ui.replay.v2.design.ReplayTypographyTokens
  * the list length for a ranked list, and 0 for scenes without a ranking. It is not a global
  * leaderboard position, which Aurelis has no data for.
  */
-internal fun replaySceneTopRank(kind: ReplaySceneKind, snapshot: ReplaySnapshot?): Int {
+internal fun replaySceneTopRank(
+    kind: ReplaySceneKind,
+    snapshot: ReplaySnapshot?,
+    rankedListShown: Boolean,
+): Int {
     if (snapshot == null) return 0
     return when (kind) {
-        ReplaySceneKind.TRACK -> snapshot.tracks.size.coerceAtMost(1)
-        ReplaySceneKind.ARTIST -> snapshot.artists.size.coerceAtMost(1)
+        ReplaySceneKind.TRACK -> snapshot.tracks.size.coerceAtMost(if (rankedListShown) LIST_SIZE else 1)
+        ReplaySceneKind.ARTIST -> snapshot.artists.size.coerceAtMost(if (rankedListShown) LIST_SIZE else 1)
         ReplaySceneKind.ALBUM -> snapshot.albums.size.coerceAtMost(1)
         ReplaySceneKind.GENRES -> snapshot.genres.value.orEmpty().size.coerceAtMost(LIST_SIZE)
         ReplaySceneKind.FINAL -> snapshot.tracks.size.coerceAtMost(LIST_SIZE)

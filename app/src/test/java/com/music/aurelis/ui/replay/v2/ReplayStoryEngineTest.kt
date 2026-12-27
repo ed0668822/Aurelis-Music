@@ -121,7 +121,7 @@ class ReplayStoryEngineTest {
     }
 
     @Test
-    fun recordedOnlySnapshotIncludesIntroTimeActivityAndFinalWithoutRankings() {
+    fun recordedTodaySkipsRedundantActivityWithoutRankings() {
         val snapshot = ReplaySnapshot(
             key = "TODAY:2026-12-25",
             range = ReplayRange(LocalDate.of(2026, 12, 25), LocalDate.of(2026, 12, 25)),
@@ -139,7 +139,7 @@ class ReplayStoryEngineTest {
             factCatalog = baseCatalog("intro:period", "final:summary", "metric:total_ms", "metric:active_days"),
         )
         val scenes = engine.build(snapshot)
-        assertEquals(listOf("INTRO", "TIME", "ACTIVITY", "FINAL"), scenes.map { it.id })
+        assertEquals(listOf("INTRO", "TIME", "FINAL"), scenes.map { it.id })
         assertFalse(scenes.last().autoAdvance)
     }
 

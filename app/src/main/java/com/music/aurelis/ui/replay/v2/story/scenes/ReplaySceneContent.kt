@@ -42,6 +42,8 @@ fun ReplayOrbitBackdrop(
     reducedMotion: Boolean,
     elapsedUsProvider: () -> Long,
     durationUs: Long,
+    kind: ReplaySceneKind? = null,
+    peakHour: Int? = null,
     modifier: Modifier = Modifier,
 ) {
     val reduceDynamicBlur by AppSettings.reduceDynamicBlur.collectAsStateWithLifecycle()
@@ -75,41 +77,52 @@ fun ReplayOrbitBackdrop(
                     brush = Brush.radialGradient(
                         colors = listOf(palette.orbSecondary.copy(alpha = 0.64f), Color.Transparent),
                         center = secondaryCenter,
-                        radius = size.minDimension * 0.88f,
+                        radius = size.minDimension * 0.36f,
                     ),
-                    radius = size.minDimension * 0.88f,
+                    radius = size.minDimension * 0.36f,
                     center = secondaryCenter,
                 )
             }
 
-            val ringCenter = Offset(size.width * 0.5f, size.height * 0.42f)
-            drawCircle(
-                color = palette.primaryInk.copy(alpha = 0.055f),
-                radius = size.minDimension * 0.42f,
-                center = ringCenter,
-                style = Stroke(width = 1.25.dp.toPx()),
-            )
-            if (profile.maxOrbitalLayers >= 2) {
-                drawCircle(
-                    color = palette.accent.copy(alpha = 0.08f),
-                    radius = size.minDimension * 0.56f,
-                    center = ringCenter,
-                    style = Stroke(width = 1.dp.toPx()),
-                )
+        val phase = (kind?.ordinal ?: 0) % 4
+        val tint = when (kind) {
+            ReplaySceneKind.HOURS -> when (peakHour ?: 12) {
+                in 0..5 -> Color(0xFF684DF9)
+                in 6..11 -> Color(0xFFFFBF55)
+                in 12..18 -> Color(0xFFFF673D)
+                else -> Color(0xFF993AFF)
             }
+            ReplaySceneKind.ARTIST, ReplaySceneKind.DISCOVERY -> palette.chartAccent
+            else -> palette.accent
+        }
+        val travel = if (reducedMotion || !profile.allowsBackgroundDrift) 0f else sin(angle)
+        val r = size.minDimension
+        repeat(5) { i ->
+            val delta = r * (0.12f * i + travel * 0.048f)
+            val ink = tint.copy(alpha = 0.62f - 0.085f * i)
+            when (phase) {
+                0 -> drawCircle(ink, r * 0.32f + delta, Offset(0f, size.height * 0.12f), style = Stroke(r * 0.088f))
+                1 -> drawLine(ink, Offset(-r, delta), Offset(size.width, delta - r * 0.52f), r * 0.075f)
+                2 -> drawCircle(ink, r * 0.48f + delta, Offset(size.width, size.height * 1.08f), style = Stroke(r * 0.095f))
+                else -> drawLine(ink, Offset(delta, size.height + r * 0.1f), Offset(size.width + delta, size.height - r * 0.4f), r * 0.055f)
+            }
+        }
         }
 
         drawRect(
             brush = Brush.verticalGradient(
                 colors = listOf(
-                    palette.statusScrim.copy(alpha = 0.76f),
-                    palette.statusScrim.copy(alpha = 0.34f),
-                    palette.statusScrim.copy(alpha = 0.88f),
+                    palette.statusScrim.copy(alpha = 0.30f),
+                    palette.statusScrim.copy(alpha = 0.52f),
+                    palette.statusScrim.copy(alpha = 0.36f),
                 ),
             ),
         )
     }
 }
+
+/** When the artist and track spotlights switch to their ranked list. */
+internal const val REPLAY_RANKED_LIST_US = 3_500_000L
 
 /**
  * Dispatcher routing each [ReplaySceneKind] to its modular scene-family composable.
@@ -141,7 +154,14 @@ fun ReplaySceneContent(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        when (scene.kind) {
+        val artistRank = scene.kind == ReplaySceneKind.ARTIST
+        val hasRank = (artistRank && snapshot.artists.size > 1) ||
+            (scene.kind == ReplaySceneKind.TRACK && snapshot.tracks.size > 1)
+        val showRank = androidx.compose.runtime.remember(scene, hasRank, elapsedUsProvider) {
+            androidx.compose.runtime.derivedStateOf { hasRank && elapsedUsProvider() >= REPLAY_RANKED_LIST_US }
+        }
+        if (showRank.value) ReplayFive(snapshot, artistRank, palette)
+        else when (scene.kind) {
             ReplaySceneKind.INTRO -> IntroScene(snapshot, palette, fontScale)
             ReplaySceneKind.TIME -> TimeScene(snapshot, palette, fontScale)
             ReplaySceneKind.ACTIVITY -> ActivityScene(snapshot, palette, fontScale)
@@ -157,6 +177,7 @@ fun ReplaySceneContent(
             ReplaySceneKind.SOURCE -> SourceScene(snapshot, palette)
             ReplaySceneKind.PERSONALITY -> PersonalityScene(snapshot, insight, palette)
             ReplaySceneKind.FINAL -> FinalScene(
+                insight = insight,
                 snapshot = snapshot,
                 palette = palette,
                 onPlayTop = onPlayTop,

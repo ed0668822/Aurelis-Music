@@ -52,6 +52,8 @@ fun planSceneClips(
     }
 
     // Reserve signature tracks for scenes that explicitly showcase them.
+    if (ReplaySceneKind.INTRO in sceneKinds) planned[ReplaySceneKind.INTRO] = claim(first)
+    if (ReplaySceneKind.TIME in sceneKinds) planned[ReplaySceneKind.TIME] = claim(playableSongs.getOrNull(1) ?: first)
     if (ReplaySceneKind.TRACK in sceneKinds) {
         planned[ReplaySceneKind.TRACK] = claim(first)
     }
@@ -61,8 +63,7 @@ fun planSceneClips(
     }
     if (ReplaySceneKind.ARTIST in sceneKinds) {
         val topArtist = snapshot.artists.firstOrNull()?.title
-        val artistSong = topSongByArtist(topArtist, used)
-            ?: topSongByArtist(topArtist, emptySet())
+        val artistSong = topSongByArtist(topArtist, emptySet())
             ?: first
         planned[ReplaySceneKind.ARTIST] = claim(artistSong)
     }
@@ -97,6 +98,12 @@ fun planSceneClips(
     }
 
     // Final adjacent de-duplication pass in case reserved assignments collided with neighbors.
+    if (planned[ReplaySceneKind.TIME]?.videoId == planned[ReplaySceneKind.ARTIST]?.videoId &&
+        sceneKinds.indexOf(ReplaySceneKind.ARTIST) == sceneKinds.indexOf(ReplaySceneKind.TIME) + 1 &&
+        ReplaySceneKind.TIME in sceneKinds) {
+        playableSongs.firstOrNull { it.videoId != first.videoId && it.videoId != planned[ReplaySceneKind.ARTIST]?.videoId }
+            ?.let { planned[ReplaySceneKind.TIME] = it }
+    }
     if (playableSongs.size >= 2) {
         for (idx in 1 until sceneKinds.size) {
             val prevKind = sceneKinds[idx - 1]

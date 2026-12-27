@@ -10,19 +10,18 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.runtime.derivedStateOf
 import com.music.aurelis.ui.replay.v2.design.rememberReplayPalette
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -82,7 +81,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -120,6 +118,7 @@ import com.music.aurelis.ui.replay.v2.motion.toReplayHapticPriority
 import com.music.aurelis.ui.replay.v2.navigation.ReplayError
 import com.music.aurelis.ui.replay.v2.navigation.ReplayIntent
 import com.music.aurelis.ui.replay.v2.navigation.ReplayUiState
+import com.music.aurelis.ui.replay.v2.story.scenes.REPLAY_RANKED_LIST_US
 import com.music.aurelis.ui.replay.v2.story.scenes.ReplayFormatters
 import com.music.aurelis.ui.replay.v2.story.scenes.ReplayOrbitBackdrop
 import com.music.aurelis.ui.replay.v2.story.scenes.ReplaySceneContent
@@ -153,6 +152,15 @@ fun ReplayStoryScreen(
     val elapsedUsState = remember { mutableLongStateOf(0L) }
 
     var isHolding by remember { mutableStateOf(false) }
+    var controls by remember { mutableStateOf(false) }
+    val accessibility = context.getSystemService(android.content.Context.ACCESSIBILITY_SERVICE) as? android.view.accessibility.AccessibilityManager
+    val showTools = controls || state.paused || accessibility?.isTouchExplorationEnabled == true
+    LaunchedEffect(controls, state.paused, state.activeSceneIndex, isHolding) {
+        if (controls && !state.paused && !isHolding) {
+            delay(3200L)
+            controls = false
+        }
+    }
     val latestPaused by rememberUpdatedState(state.paused)
     val latestOnIntent by rememberUpdatedState(onIntent)
     val latestOnHoldingChange by rememberUpdatedState(onHoldingChange)
@@ -228,6 +236,8 @@ fun ReplayStoryScreen(
             reducedMotion = perf.reducedMotion,
             elapsedUsProvider = { elapsedUsState.longValue },
             durationUs = activeDurationUs,
+            kind = activeScene?.kind,
+            peakHour = state.snapshot?.peakHour,
         )
         ReplayMusicBackdrop(
             artworkUrl = musicArtwork,
@@ -304,6 +314,8 @@ fun ReplayStoryScreen(
                                         coalescer.enqueue(ReplayHapticPriority.TICK, Haptic.SkipNext, perf.reducedMotion)
                                         coalescer.flushFrame(System.currentTimeMillis(), haptics)
                                         onIntent(ReplayIntent.Next)
+                                    } else {
+                                        controls = !controls
                                     }
                                 },
                             )
@@ -327,22 +339,89 @@ fun ReplayStoryScreen(
                                 onDragStart = { totalY = 0f },
                                 onVerticalDrag = { _, dragAmount -> totalY += dragAmount },
                                 onDragEnd = {
-                                    if (totalY < -touchSlopPx * 5f) {
+                                if (totalY > touchSlopPx * 5f) {
                                         onIntent(ReplayIntent.OpenDashboard)
                                     }
                                 },
                             )
                         },
                 ) {
-                    Column(
+                Box(Modifier.fillMaxSize()) {
+
+
+                        // Fade-through transitions between scenes (crossfade under reduced motion).
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize().statusBarsPadding().navigationBarsPadding().displayCutoutPadding()
+                                .padding(top = 80.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            AnimatedContent(
+                                targetState = activeScene,
+                                contentKey = { it.id to state.sceneTransitionNonce },
+                                transitionSpec = {
+                                    replaySceneTransition(targetState.kind, forward, perf.reducedMotion)
+                                },
+                                label = "replay-scene",
+                            ) { shownScene ->
+                                val isLive = shownScene.id == activeScene.id
+                                val slideClock = remember(isLive, perf.reducedMotion, beats, shownScene.durationMs) {
+                                    if (isLive) {
+                                        SlideClock({ elapsedUsState.longValue / 1_000f }, perf.reducedMotion, beats)
+                                    } else {
+                                        // Leaving scene stays landed without replaying entrances or haptics.
+                                        SlideClock({ shownScene.durationMs.toFloat() }, perf.reducedMotion, null)
+                                    }
+                                }
+                                CompositionLocalProvider(LocalSlideClock provides slideClock) {
+                                    ReplaySceneContent(
+                                        scene = shownScene,
+                                        modifier = Modifier.graphicsLayer {
+                                            if (!slideClock.reduceMotion) {
+                                                val zoom = replayZoom(shownScene.kind, slideClock.elapsed(), shownScene.durationMs)
+                                                scaleX = zoom
+                                                scaleY = zoom
+                                            }
+                                        },
+                                        snapshot = state.snapshot,
+                                        palette = palette,
+                                        insight = insight,
+                                        profile = perf.profile,
+                                        reducedMotion = perf.reducedMotion,
+                                        elapsedUsProvider = { elapsedUsState.longValue },
+                                        onPlayTop = { onIntent(ReplayIntent.PlayTop) },
+                                        onSavePlaylist = { onIntent(ReplayIntent.SavePlaylist) },
+                                        onOpenDashboard = { onIntent(ReplayIntent.OpenDashboard) },
+                                        onExport = { onIntent(ReplayIntent.Export) },
+                                    )
+                                }
+                            }
+                    }
+                    val rankedListShown by remember(activeScene.id) {
+                        derivedStateOf { elapsedUsState.longValue >= REPLAY_RANKED_LIST_US }
+                    }
+                    Row(
                         modifier = Modifier
-                            .fillMaxSize()
+                            .align(Alignment.TopEnd)
                             .statusBarsPadding()
-                            .navigationBarsPadding()
-                            .displayCutoutPadding(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                            .displayCutoutPadding()
+                            .padding(top = 26.dp, end = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        // Top progress segments reading elapsedUsState strictly inside Canvas draw.
+                        ReplayTopBadge(
+                            rank = replaySceneTopRank(activeScene.kind, state.snapshot, rankedListShown),
+                            palette = palette,
+                            reducedMotion = perf.reducedMotion,
+                        )
+                        ReplayCloseButton(palette = palette, onClick = { onIntent(ReplayIntent.Close) })
+                    }
+                    if (showTools) {
+                        Column(
+                            Modifier.align(Alignment.TopCenter).fillMaxWidth().background(Color.Black.copy(alpha = 0.54f))
+                                .statusBarsPadding().displayCutoutPadding(),
+                            horizontalAlignment = Alignment.End,
+                        ) {
                         val progressDesc = stringResource(
                             R.string.replay_v2_progress_desc,
                             state.activeSceneIndex + 1,
@@ -388,93 +467,10 @@ fun ReplayStoryScreen(
                                 }
                             }
                         }
-
-                        // Top rank and close button, pinned to the top end; period pills below.
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
-                        ) {
-                            ReplayTopBadge(
-                                rank = replaySceneTopRank(activeScene.kind, state.snapshot),
-                                palette = palette,
-                                reducedMotion = perf.reducedMotion,
-                            )
-                            ReplayCloseButton(palette = palette, onClick = { onIntent(ReplayIntent.Close) })
                         }
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clipToBounds()
-                                .horizontalScroll(rememberScrollState())
-                                .padding(horizontal = 16.dp, vertical = 4.dp),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            ReplayPeriodSpec.ALL_PERIODS.forEach { period ->
-                                val selected = period == state.selectedPeriod
-                                PeriodPill(
-                                    label = ReplayFormatters.formatPeriodLabel(context, period),
-                                    selected = selected,
-                                    palette = palette,
-                                    onClick = { onIntent(ReplayIntent.SelectPeriod(period)) },
-                                )
-                            }
-                        }
-
-                        // Fade-through transitions between scenes (crossfade under reduced motion).
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth(),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            AnimatedContent(
-                                targetState = activeScene,
-                                contentKey = { it.id to state.sceneTransitionNonce },
-                                transitionSpec = {
-                                    replaySceneTransition(targetState.kind, forward, perf.reducedMotion)
-                                },
-                                label = "replay-scene",
-                            ) { shownScene ->
-                                val isLive = shownScene.id == activeScene.id
-                                val slideClock = remember(isLive, perf.reducedMotion, beats, shownScene.durationMs) {
-                                    if (isLive) {
-                                        SlideClock({ elapsedUsState.longValue / 1_000f }, perf.reducedMotion, beats)
-                                    } else {
-                                        // Leaving scene stays landed without replaying entrances or haptics.
-                                        SlideClock({ shownScene.durationMs.toFloat() }, perf.reducedMotion, null)
-                                    }
-                                }
-                                CompositionLocalProvider(LocalSlideClock provides slideClock) {
-                                    ReplaySceneContent(
-                                        scene = shownScene,
-                                        modifier = Modifier.graphicsLayer {
-                                            if (!slideClock.reduceMotion) {
-                                                val zoom = replayZoom(shownScene.kind, slideClock.elapsed(), shownScene.durationMs)
-                                                scaleX = zoom
-                                                scaleY = zoom
-                                            }
-                                        },
-                                        snapshot = state.snapshot,
-                                        palette = palette,
-                                        insight = insight,
-                                        profile = perf.profile,
-                                        reducedMotion = perf.reducedMotion,
-                                        elapsedUsProvider = { elapsedUsState.longValue },
-                                        onPlayTop = { onIntent(ReplayIntent.PlayTop) },
-                                        onSavePlaylist = { onIntent(ReplayIntent.SavePlaylist) },
-                                        onOpenDashboard = { onIntent(ReplayIntent.OpenDashboard) },
-                                        onExport = { onIntent(ReplayIntent.Export) },
-                                    )
-                                }
-                            }
-                        }
-
-                        // Bottom accessible control bar (>= 48dp targets). Avoid duplicate CTAs on FINAL.
-                        Row(
-                            modifier = Modifier
+                            modifier = Modifier.align(Alignment.BottomCenter)
+                                .background(Color.Black.copy(alpha = 0.78f)).navigationBarsPadding()
                                 .fillMaxWidth()
                                 .widthIn(max = 560.dp)
                                 .padding(horizontal = 16.dp, vertical = 12.dp),
@@ -575,7 +571,8 @@ fun ReplayStoryScreen(
                                         )
                                     }
                                 }
-                            }
+                    }
+                    }
                         }
                     }
                 }

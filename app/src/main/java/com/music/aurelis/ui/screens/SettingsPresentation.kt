@@ -1,10 +1,16 @@
 // SPDX-FileCopyrightText: © 2026 Aurelis
-// Layout and palette based on Mornye (zarzet), LGPL-3.0-only.
+// Layout, palette and grouped rows based on Mornye (zarzet), LGPL-3.0-only.
 // SPDX-License-Identifier: LGPL-3.0-or-later
 
 package com.music.aurelis.ui.screens
 
 import androidx.annotation.DrawableRes
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.draw.alpha
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -98,7 +104,7 @@ import kotlin.math.PI
 import kotlin.math.sin
 
 internal val LocalSettingsSheetStyle = staticCompositionLocalOf { false }
-internal val SettingsCardShape = RoundedCornerShape(26.dp)
+internal val SettingsCardShape = RoundedCornerShape(28.dp)
 
 private fun sheetShape(cornerPx: Float) = GenericShape { size, _ ->
     val radius = minOf(size.width / 2, size.height, cornerPx)
@@ -145,12 +151,12 @@ internal fun SettingsPageLayout(
     val amoledPref by AppSettings.amoledPalette.collectAsStateWithLifecycle()
     val amoled = LocalAmoledTheme.current || amoledPref || (base.background == Color.Black && base.surface == Color.Black)
     val dark = amoled || base.background.luminance() < 0.5f
-    val sheet = if (amoled) Color.Black else if (dark) Color(0xFF141416) else Color(0xFFF2F2F7)
+    val sheet = if (dark) Color.Black else Color(0xFFF2F2F7)
     val card = if (amoled) Color(0xFF141416) else if (dark) Color(0xFF1C1C1E) else Color.White
     val text = if (dark) Color.White else Color.Black
     val secondary = if (dark) Color(0xFF98989F) else Color(0xFF6C6C70)
     val blue = if (dark) AurelisPalette.Accent else AurelisPalette.AccentLight
-    val outline = if (amoled) Color(0xFF262629) else if (dark) Color(0xFF2E2E32) else Color(0xFFC6C6C8)
+    val outline = if (amoled) Color(0xFF262629) else if (dark) Color(0xFF38383A) else Color(0xFFC6C6C8)
     val v3 = intelligenceV3
     // Unify Intelligence V3 strictly with the native Settings palette across Dark, AMOLED, and Light.
     val hubSheet = sheet
@@ -282,7 +288,13 @@ internal fun SettingsPageLayout(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 if (v3) IntelligenceV3Header(title, onNavigateBack)
-                else SettingsPanelHeader(title, root, onNavigateBack, wrapTitle = studioLayout)
+                else {
+                    val collapseAt = with(LocalDensity.current) { 48.dp.toPx() }
+                    val collapsed by remember(scrollState, collapseAt) {
+                        derivedStateOf { scrollState.value > collapseAt }
+                    }
+                    SettingsPanelHeader(title, root, onNavigateBack, wrapTitle = studioLayout, collapsed = collapsed)
+                }
                 if (studioLayout) {
                     val backdrop = rememberLayerBackdrop()
                     val glass = LocalLiquidGlassEnabled.current && isGlassSupported()
@@ -320,6 +332,7 @@ internal fun SettingsPageLayout(
                             .verticalScroll(scrollState)
                             .padding(bottom = 24.dp),
                     ) {
+                        if (root && !studioNavigation) SettingsLargeTitle(title)
                         key(destinationKey) { content() }
                     }
                     Box(Modifier.widthIn(max = 872.dp).fillMaxWidth()) {
@@ -332,31 +345,47 @@ internal fun SettingsPageLayout(
 }
 
 @Composable
-private fun SettingsPanelHeader(title: String, root: Boolean, onNavigateBack: () -> Unit, wrapTitle: Boolean) {
-    val titleStyle = SettingsBody.copy(
-        fontSize = if (root) 22.sp else 17.sp,
-        lineHeight = if (root) 30.sp else 23.sp,
-        letterSpacing = (-0.3).sp,
-        fontWeight = FontWeight.SemiBold,
-    )
+private fun SettingsPanelHeader(
+    title: String,
+    root: Boolean,
+    onNavigateBack: () -> Unit,
+    wrapTitle: Boolean,
+    collapsed: Boolean,
+) {
+    // At the root the large title below the bar leads; the small one only takes over once it scrolls away.
+    val titleAlpha by animateFloatAsState(if (!root || collapsed) 1f else 0f, tween(180), label = "settings title")
     Row(
         Modifier.widthIn(max = 872.dp).fillMaxWidth()
-            .padding(start = if (root) 20.dp else 16.dp, end = 16.dp, top = if (wrapTitle) 8.dp else 16.dp, bottom = if (wrapTitle) 6.dp else 12.dp)
+            .padding(horizontal = 16.dp, vertical = if (wrapTitle) 6.dp else 8.dp)
             .heightIn(min = 44.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (!root) SettingsHeaderButton(root = false, onClick = onNavigateBack)
+        else Spacer(Modifier.size(44.dp))
         Text(
             title,
-            Modifier.weight(1f).semantics { heading() },
+            Modifier.weight(1f).alpha(titleAlpha)
+                .then(if (root) Modifier.clearAndSetSemantics {} else Modifier.semantics { heading() }),
             color = MaterialTheme.colorScheme.onSurface,
-            style = titleStyle,
+            style = SettingsBody.copy(fontWeight = FontWeight.SemiBold),
+            textAlign = TextAlign.Center,
             maxLines = if (wrapTitle) Int.MAX_VALUE else 1,
             overflow = if (wrapTitle) TextOverflow.Clip else TextOverflow.Ellipsis,
         )
         if (root) SettingsHeaderButton(root = true, onClick = onNavigateBack)
+        else Spacer(Modifier.size(44.dp))
     }
+}
+
+@Composable
+private fun SettingsLargeTitle(title: String) {
+    Text(
+        title,
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 8.dp).semantics { heading() },
+        color = MaterialTheme.colorScheme.onSurface,
+        style = SettingsBody.copy(fontSize = 34.sp, lineHeight = 41.sp, letterSpacing = 0.37.sp, fontWeight = FontWeight.Bold),
+    )
 }
 
 @Composable
@@ -397,13 +426,13 @@ internal fun SettingsSearchBox(query: String, onQueryChange: (String) -> Unit) {
         decorationBox = { field ->
             Row(
                 Modifier.fillMaxWidth().settingsGlass(RoundedCornerShape(28.dp))
-                    .heightIn(min = 54.dp)
+                    .heightIn(min = 44.dp)
                     .padding(start = 12.dp, end = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                SettingsGlyph(R.drawable.settings_search, scheme.onSurfaceVariant, Modifier.size(24.dp))
-                Box(Modifier.weight(1f).padding(vertical = 12.dp)) {
+                SettingsGlyph(R.drawable.settings_search, scheme.onSurfaceVariant, Modifier.size(20.dp))
+                Box(Modifier.weight(1f).padding(vertical = 10.dp)) {
                     if (query.isEmpty()) {
                         Text(hint, color = scheme.onSurfaceVariant, style = SettingsBody, maxLines = 1)
                     }
@@ -441,7 +470,7 @@ internal fun SettingsProfileCard(
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Box(
-            Modifier.size(56.dp).clip(CircleShape).background(palette.outline),
+            Modifier.size(64.dp).clip(CircleShape).background(palette.surfaceContainerHighest),
             contentAlignment = Alignment.Center,
         ) {
             SettingsGlyph(R.drawable.settings_profile, palette.onSurfaceVariant, Modifier.size(26.dp))
@@ -464,7 +493,7 @@ internal fun SettingsProfileCard(
                 )
             }
         }
-        SettingsGlyph(R.drawable.settings_next, palette.primary, Modifier.size(24.dp))
+        SettingsGlyph(R.drawable.settings_next, palette.onSurfaceVariant, Modifier.size(18.dp))
     }
 }
 
@@ -484,15 +513,10 @@ internal fun SettingsDestination(
         Modifier.fillMaxWidth()
             .then(if (navigationTag != null) Modifier.semantics { testTagsAsResourceId = true }.testTag(navigationTag) else Modifier)
             .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 64.dp).padding(horizontal = 16.dp, vertical = 10.dp),
+            .heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            Modifier.size(40.dp).clip(CircleShape).background(tint.copy(alpha = 0.15f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            SettingsGlyph(icon, tint, Modifier.size(22.dp))
-        }
+        SettingsGlyph(icon, tint, Modifier.size(24.dp))
         Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
             Text(title, style = SettingsBody, color = palette.onSurface)
             if (status != null) {
@@ -725,12 +749,12 @@ internal fun MornyeSurfaceTheme(content: @Composable () -> Unit) {
     val amoledPref by AppSettings.amoledPalette.collectAsStateWithLifecycle()
     val amoled = LocalAmoledTheme.current || amoledPref || (base.background == Color.Black && base.surface == Color.Black)
     val dark = amoled || base.background.luminance() < 0.5f
-    val bg = if (amoled) Color.Black else if (dark) Color(0xFF141416) else Color(0xFFF2F2F7)
+    val bg = if (dark) Color.Black else Color(0xFFF2F2F7)
     val card = if (amoled) Color(0xFF141416) else if (dark) Color(0xFF1C1C1E) else Color.White
     val text = if (dark) Color.White else Color.Black
     val secondary = if (dark) Color(0xFF98989F) else Color(0xFF6C6C70)
     val accent = if (dark) AurelisPalette.Accent else AurelisPalette.AccentLight
-    val outline = if (amoled) Color(0xFF262629) else if (dark) Color(0xFF2E2E32) else Color(0xFFC6C6C8)
+    val outline = if (amoled) Color(0xFF262629) else if (dark) Color(0xFF38383A) else Color(0xFFC6C6C8)
 
     MaterialTheme(
         colorScheme = base.copy(
