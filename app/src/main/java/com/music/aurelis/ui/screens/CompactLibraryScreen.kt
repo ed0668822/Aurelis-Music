@@ -3,10 +3,14 @@
 
 package com.music.aurelis.ui.screens
 
+import java.time.format.DateTimeFormatter
+import com.music.aurelis.data.stats.ListeningStats
+import com.music.aurelis.ui.replay.cards
+import com.music.aurelis.ui.replay.ReplayStoryPage
+import com.music.aurelis.ui.replay.ReplayCardRow
 import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.Image
 import com.music.aurelis.ui.replay.v2.ReplaySection
-import com.music.aurelis.ui.replay.v2.ReplayPremiumCards
 import android.Manifest
 import android.os.Build
 import android.text.format.Formatter
@@ -621,15 +625,8 @@ fun CompactLibraryScreen(
 
             item(key = "library:replay") {
                 Spacer(Modifier.height(CompactSpacing.GutterMd))
-                Box(Modifier.padding(horizontal = CompactSpacing.PageMargin).testTag("library_replay_hero")) {
-                    ReplayPremiumCards(
-                        owner = replayOwner,
-                        compact = true,
-                        reduceMotion = replayReducedMotion,
-                        summary = replaySummary,
-                        onSelect = onOpenReplay,
-                        modifier = Modifier.testTag("library_replay_strip"),
-                    )
+                Box(Modifier.testTag("library_replay_hero")) {
+                    LibraryReplayCards(replaySummary, replayOwner, onOpenReplay)
                 }
             }
 
@@ -915,6 +912,36 @@ private fun LibraryLocalGroupRow(
             CompactHairlineDivider(startInset = CompactSpacing.TrackDividerInset)
         }
     }
+}
+
+/** BitChord's card row at the head of the Library; nothing until there is listening to show. */
+@Composable
+private fun LibraryReplayCards(summary: ReplaySummary?, owner: String?, onOpen: (ReplaySection) -> Unit) {
+    val context = LocalContext.current
+    val cards = remember(summary) { summary?.takeUnless { it.isEmpty }?.cards(context).orEmpty() }
+    if (cards.isEmpty()) return
+    val memberSince by produceState<String?>(null) {
+        value = withContext(Dispatchers.IO) {
+            ListeningStats.allMonths().firstOrNull()?.format(DateTimeFormatter.ofPattern("MM/yy"))
+        }
+    }
+    ReplayCardRow(
+        cards = cards,
+        holder = owner.orEmpty(),
+        memberSince = memberSince,
+        onCardClick = { page ->
+            onOpen(
+                when (page) {
+                    ReplayStoryPage.SONGS -> ReplaySection.TRACKS
+                    ReplayStoryPage.ARTISTS -> ReplaySection.ARTISTS
+                    ReplayStoryPage.ALBUMS -> ReplaySection.ALBUMS
+                    else -> ReplaySection.SUMMARY
+                },
+            )
+        },
+        modifier = Modifier.testTag("library_replay_strip"),
+        contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
+    )
 }
 
 @Composable
