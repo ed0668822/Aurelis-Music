@@ -224,6 +224,8 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
+    openWelcomeBackup: Boolean = false,
+    onWelcomeBackupOpened: () -> Unit = {},
     /** The window's width, for the gates that depend on it. */
     windowWidth: Dp,
     signedIn: Boolean,
@@ -442,6 +444,12 @@ fun SettingsScreen(
     var backupBusy by remember { mutableStateOf(false) }
     var requestBackupPassword by remember { mutableStateOf(false) }
     var showGoogleDriveRecovery by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(openWelcomeBackup) {
+        if (openWelcomeBackup) {
+            showGoogleDriveRecovery = true
+            onWelcomeBackupOpened()
+        }
+    }
     val driveState by GoogleDriveAuthManager.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
         GoogleDriveAuthManager.initialize(context.applicationContext)

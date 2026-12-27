@@ -1313,10 +1313,10 @@
     <string name="spotify_import_language_preference" translatable="false">Language preference</string>
     <string name="spotify_import_language_hint" translatable="false">e.g. Punjabi, Marathi, Korean…</string>
     <string name="spotify_library_subtitle">Your Spotify playlists</string>
-    <string name="onboarding_title">Millions of songs, stream on Aurelis</string>
+    <string name="onboarding_title">Welcome to Aurelis Music</string>
     <string name="onboarding_name_prompt">What should we call you?</string>
     <string name="onboarding_name_hint">Your name</string>
-    <string name="onboarding_name_footer">Friends see this when you Listen Together. You can change it later in Settings.</string>
+    <string name="onboarding_name_footer">Optional. Friends can see this name in Listen Together.</string>
     <string name="onboarding_next">Next</string>
     <string name="onboarding_connect_title">Connect your YouTube account</string>
     <string name="onboarding_connect_body">Bring your library, playlists and mixes with you, and start a Listen Together party with friends.</string>
@@ -2813,4 +2813,6 @@
     <string name="destination_hint_performance">Resources and animations</string>
     <string name="destination_hint_your_data">History, backup and restore</string>
     <string name="destination_hint_miscellaneous">Additional app options</string>
+    <string name="welcome_drive_found">Backup found in Google Drive</string>
+    <string name="welcome_drive_review">Review backup</string>
 </resources>

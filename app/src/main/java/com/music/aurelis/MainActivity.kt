@@ -892,6 +892,19 @@ private fun AurelisApp(
     val onboardingComplete by AppSettings.onboardingComplete.collectAsStateWithLifecycle()
     // Held through the slide away as well, so the glyphs don't turn dark over
     // the mesh while it is still on its way off the screen.
+    var checkWelcomeBackup by rememberSaveable { mutableStateOf(false) }
+    var offerWelcomeBackup by rememberSaveable { mutableStateOf(false) }
+    var openWelcomeBackup by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(checkWelcomeBackup, onboardingComplete) {
+        if (checkWelcomeBackup && onboardingComplete) {
+            if (GoogleDriveAuthManager.state.value.connected) {
+                val copy = com.music.aurelis.data.stats.drive.GoogleDriveBackupRepository
+                    .verifyRemoteBackup(context).getOrNull()
+                offerWelcomeBackup = copy != null && GoogleDriveAuthManager.state.value.connected
+            }
+            checkWelcomeBackup = false
+        }
+    }
     val onboardingShown = remember { MutableTransitionState(!onboardingComplete) }
     onboardingShown.targetState = !onboardingComplete
     val onboardingVisible = onboardingShown.currentState || onboardingShown.targetState
@@ -3680,6 +3693,8 @@ private fun AurelisApp(
                             // The main page and every category's page are the
                             // one screen, each showing its own share of the rows.
                             SettingsScreen(
+                                openWelcomeBackup = openWelcomeBackup && pageRoute == AppRoute.Settings,
+                                onWelcomeBackupOpened = { openWelcomeBackup = false },
                                 section = (pageRoute as? AppRoute.SettingsSection)?.category,
                                 onClose = goBack,
                                 onCustomizeHome = { showHomeLayoutDialog = true },
@@ -6066,7 +6081,10 @@ private fun AurelisApp(
                     },
                     onNameChosen = LocalProfile::setName,
                     onSignIn = { webSession = WebSessionMode.SIGN_IN },
-                    onFinish = AppSettings::setOnboardingComplete,
+                    onFinish = {
+                        checkWelcomeBackup = true
+                        AppSettings.setOnboardingComplete()
+                    },
                 )
             }
     
@@ -6177,7 +6195,25 @@ private fun AurelisApp(
             }
     
             // ---- Update available (once per launch; held until the welcome and Diwali greeting are done) ----
-            if (showUpdateDialog && onboardingComplete && !showDiwali) {
+            if (offerWelcomeBackup && !onboardingVisible && !showDiwali) {
+                AlertDialog(
+                    onDismissRequest = { offerWelcomeBackup = false },
+                    title = { Text(stringResource(R.string.welcome_drive_found)) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            offerWelcomeBackup = false
+                            openWelcomeBackup = true
+                            navigator.push(AppRoute.Settings)
+                        }) { Text(stringResource(R.string.welcome_drive_review)) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { offerWelcomeBackup = false }) {
+                            Text(stringResource(R.string.cancel))
+                        }
+                    },
+                )
+            }
+            if (showUpdateDialog && onboardingComplete && !showDiwali && !checkWelcomeBackup && !offerWelcomeBackup && !openWelcomeBackup) {
                 updateNotice?.let { update ->
                     UpdateAvailableDialog(
                         version = update.version,
