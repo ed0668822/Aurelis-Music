@@ -291,10 +291,10 @@ fun ReplayStoryScreen(
                                         coalescer.enqueue(ReplayHapticPriority.TICK, Haptic.SkipNext, perf.reducedMotion)
                                         coalescer.flushFrame(System.currentTimeMillis(), haptics)
                                         onIntent(ReplayIntent.Next)
-                                } else {
-                                    controls = !controls
-                                }
-                            },
+                                    } else {
+                                        controls = !controls
+                                    }
+                                },
                             )
                         }
                         .pointerInput(layoutDirection, touchSlopPx) {
@@ -439,9 +439,9 @@ fun ReplayStoryScreen(
                             }
                         }
                         Row(
-                        modifier = Modifier.align(Alignment.BottomCenter)
-                            .background(Color.Black.copy(alpha = 0.78f)).navigationBarsPadding()
-                            .fillMaxWidth(),
+                            modifier = Modifier.align(Alignment.BottomCenter)
+                                .background(Color.Black.copy(alpha = 0.78f)).navigationBarsPadding()
+                                .fillMaxWidth()
                                 .widthIn(max = 560.dp)
                                 .padding(horizontal = 16.dp, vertical = 12.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
