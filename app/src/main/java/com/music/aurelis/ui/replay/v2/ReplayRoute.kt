@@ -81,6 +81,7 @@ import com.music.aurelis.ui.replay.v2.navigation.ReplaySurface
 import com.music.aurelis.ui.replay.v2.navigation.ReplayViewModel
 import com.music.aurelis.ui.replay.v2.story.ReplayStoryScreen
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.sync.Semaphore
@@ -109,6 +110,8 @@ fun ReplayRoute(
     onPauseMainPlayback: () -> Unit = {},
     onRestoreMainPlayback: () -> Unit = {},
     modifier: Modifier = Modifier,
+    /** Play the animated story straight away, and leave when it closes instead of showing the dashboard. */
+    storyOnly: Boolean = false,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -139,6 +142,7 @@ fun ReplayRoute(
     val latestMainPlaybackActive by rememberUpdatedState(isMainPlaybackActive)
     val latestExporting by rememberUpdatedState(isExporting)
     val latestOnPauseMainPlayback by rememberUpdatedState(onPauseMainPlayback)
+    val latestOnExit by rememberUpdatedState(onExit)
     val restoreMain by rememberUpdatedState(onRestoreMainPlayback)
     LaunchedEffect(state.surface) {
         if (state.surface == ReplaySurface.DASHBOARD) {
@@ -244,6 +248,19 @@ fun ReplayRoute(
         if (!entered || viewModel.state.value.query == null) {
             viewModel.controller.enterDashboard(entryPeriod)
             entered = true
+            if (storyOnly) {
+                viewModel.state.first { !it.loading }
+                latestOnPauseMainPlayback()
+                viewModel.controller.handleIntent(ReplayIntent.StartStory)
+            }
+        }
+        if (storyOnly) {
+            // Every way out of the story lands on the dashboard state; here that means close.
+            viewModel.state.first {
+                !it.loading && it.surface == ReplaySurface.DASHBOARD && it.modal == ReplayModal.NONE
+            }
+            restoreMain()
+            latestOnExit()
         }
     }
     fun navigateBack() {
@@ -441,6 +458,7 @@ fun ReplayRoute(
                 modifier = modifier.fillMaxSize(),
             )
         }
+        storyOnly && state.surface == ReplaySurface.DASHBOARD && state.error == null && !state.loading -> Unit
         state.surface == ReplaySurface.DASHBOARD && state.error == null && !state.loading -> {
             ReplayDashboard(
                 owner = owner,

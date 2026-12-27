@@ -7,7 +7,7 @@ package com.music.aurelis
 import com.music.aurelis.ui.replay.rememberReplayState
 import com.music.aurelis.ui.replay.ReplayStoryPage
 import com.music.aurelis.ui.replay.ReplayShareSheet
-import com.music.aurelis.ui.replay.ReplayStories
+import com.music.aurelis.ui.replay.v2.ReplayRoute
 import com.music.aurelis.ui.replay.ReplayScreen
 import com.music.aurelis.ui.replay.v2.ReplaySection
 import android.Manifest
@@ -6547,19 +6547,6 @@ private fun AurelisApp(
 
         // ---- Replay stories and share sheet (cover the whole window) ----
         replay.summary?.takeUnless { it.isEmpty }?.let { summary ->
-            BackHandler(enabled = replayStory != null && !showReplayShare) { replayStory = null }
-            replayStory?.let { start ->
-                ReplayStories(
-                    summary = summary,
-                    start = start,
-                    onClose = { replayStory = null },
-                    onShare = { card ->
-                        replaySharePage = card
-                        showReplayShare = true
-                    },
-                    paused = showReplayShare,
-                )
-            }
             if (showReplayShare) {
                 ModalBottomSheet(
                     onDismissRequest = { showReplayShare = false },
@@ -6574,6 +6561,51 @@ private fun AurelisApp(
                         onDismiss = { showReplayShare = false },
                     )
                 }
+            }
+        }
+
+        // ---- Animated Replay (over everything, opened by "Play your Replay") ----
+        if (replayStory != null) {
+            var pausedReplayItem by remember { mutableStateOf<String?>(null) }
+            Surface(Modifier.fillMaxSize(), color = Color.Black) {
+                ReplayRoute(
+                    storyOnly = true,
+                    entryPeriod = replay.period,
+                    owner = account?.name,
+                    isMainPlaybackActive = player.isPlaying,
+                    reduceMotion = reducePlayerMotion,
+                    onPauseMainPlayback = {
+                        controller?.takeIf { it.isPlaying }?.let {
+                            pausedReplayItem = it.currentMediaItem?.mediaId
+                            it.pause()
+                        }
+                    },
+                    onRestoreMainPlayback = {
+                        val expected = pausedReplayItem
+                        pausedReplayItem = null
+                        controller?.takeIf {
+                            expected != null && it.currentMediaItem?.mediaId == expected && !it.playWhenReady
+                        }?.play()
+                    },
+                    onPlayTracks = { songs ->
+                        pausedReplayItem = null
+                        if (songs.isNotEmpty()) {
+                            playFrom(songs, 0, QueueSource(replayLabel, PlaybackSourceType.REPLAY))
+                        }
+                    },
+                    onPlaySongRadio = { song ->
+                        playRadio(song, QueueSource(replayLabel, PlaybackSourceType.REPLAY))
+                    },
+                    onOpenArtist = { id, name -> openByName(id, name, null, BrowseType.ARTIST) },
+                    onOpenAlbum = { id, title, artist, art -> openByName(id, title, artist, BrowseType.ALBUM, art) },
+                    onSearchGenre = { genre ->
+                        replayStory = null
+                        navigator.clear()
+                        selectedTab = TAB_SEARCH
+                        viewModel.searchFor(genre)
+                    },
+                    onExit = { replayStory = null },
+                )
             }
         }
 
