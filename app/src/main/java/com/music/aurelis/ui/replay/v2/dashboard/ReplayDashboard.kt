@@ -235,17 +235,6 @@ fun ReplayDashboard(
                 }
             }
 
-            item(key = "premium_cards") {
-                ReplayPremiumCards(
-                    owner = owner, reduceMotion = reducedMotion, snapshot = snapshot, initial = landing,
-                    onSelect = { section ->
-                        scope.launch {
-                            val target = indexOfSection(section)
-                            if (reducedMotion) listState.scrollToItem(target) else listState.animateScrollToItem(target)
-                        }
-                    },
-                )
-            }
             item(key = "watch_story") {
                 Button(
                     onClick = { onIntent(ReplayIntent.StartStory) },
@@ -257,6 +246,17 @@ fun ReplayDashboard(
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.premium_replay_watch), fontWeight = FontWeight.Bold)
                 }
+            }
+            item(key = "premium_cards") {
+                ReplayPremiumCards(
+                    owner = owner, reduceMotion = reducedMotion, snapshot = snapshot, initial = landing,
+                    onSelect = { section ->
+                        scope.launch {
+                            val target = indexOfSection(section)
+                            if (reducedMotion) listState.scrollToItem(target) else listState.animateScrollToItem(target)
+                        }
+                    },
+                )
             }
             if (isWide) {
                 item(key = "wide_row_primary") {

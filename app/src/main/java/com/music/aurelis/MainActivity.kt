@@ -3518,16 +3518,28 @@ private fun AurelisApp(
                                 contentPadding = listPadding,
                             )
                         } else if (pageRoute == AppRoute.Replay) {
-                            ReplayRoute(
+                        var pausedReplayItem by remember { mutableStateOf<String?>(null) }
+                        ReplayRoute(
                                 landing = replayLanding,
                                 entryPeriod = replayEntryPeriod,
                                 owner = account?.name,
                                 isMainPlaybackActive = player.isPlaying,
                                 reduceMotion = reducePlayerMotion,
                                 onPauseMainPlayback = {
-                                    controller?.takeIf { it.isPlaying }?.pause()
+                                controller?.takeIf { it.isPlaying }?.let {
+                                    pausedReplayItem = it.currentMediaItem?.mediaId
+                                    it.pause()
+                                }
+                            },
+                            onRestoreMainPlayback = {
+                                val expected = pausedReplayItem
+                                pausedReplayItem = null
+                                controller?.takeIf {
+                                    expected != null && it.currentMediaItem?.mediaId == expected && !it.playWhenReady
+                                }?.play()
                                 },
                                 onPlayTracks = { songs ->
+                                pausedReplayItem = null
                                     if (songs.isNotEmpty()) {
                                         playFrom(songs, 0, QueueSource(replayLabel, PlaybackSourceType.REPLAY))
                                     }

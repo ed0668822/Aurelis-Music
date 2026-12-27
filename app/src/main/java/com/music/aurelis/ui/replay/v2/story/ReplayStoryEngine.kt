@@ -49,7 +49,14 @@ class DefaultReplayStoryEngine : ReplayStoryEngine {
         for (kind in MIDDLE_EDITORIAL_ORDER) {
             val rawFacts = eligibleFactIdsFor(kind, snapshot) ?: continue
             val scene = buildSceneIfValid(kind, rawFacts, catalog, config) ?: continue
-            eligibleMiddle[kind] = scene
+            val ranks = when (kind) {
+                ReplaySceneKind.ARTIST -> snapshot.artists.size
+                ReplaySceneKind.TRACK -> snapshot.tracks.size
+                else -> 0
+            }
+            eligibleMiddle[kind] = if (ranks > 1) scene.copy(
+                durationMs = maxOf(scene.durationMs, 5300L + (ranks.coerceAtMost(5) - 1) * 1200L)
+            ) else scene
         }
 
         val orderedMiddle = ArrayList<SceneSpec>(eligibleMiddle.size)
@@ -72,7 +79,12 @@ class DefaultReplayStoryEngine : ReplayStoryEngine {
         val maxTotal = config.maxScenes.coerceIn(2, SceneSpec.MAX_SCENES)
         val reservedEnds = (if (intro != null) 1 else 0) + (if (finalScene != null) 1 else 0)
         val middleCap = (maxTotal - reservedEnds).coerceAtLeast(0)
-        val boundedMiddle = orderedMiddle.take(middleCap)
+        val boundedMiddle = if (snapshot.period == ReplayPeriod.TODAY) {
+            orderedMiddle.take(minOf(middleCap, 5))
+        } else if (orderedMiddle.size > middleCap && middleCap > 1 &&
+            orderedMiddle.last().kind == ReplaySceneKind.PERSONALITY) {
+            orderedMiddle.take(middleCap - 1) + orderedMiddle.last()
+        } else orderedMiddle.take(middleCap)
 
         return buildList(reservedEnds + boundedMiddle.size) {
             if (intro != null) add(intro)
@@ -94,8 +106,7 @@ class DefaultReplayStoryEngine : ReplayStoryEngine {
                 null
             } else {
                 val activeDays = snapshot.days.value?.values?.count { it > 0L } ?: 0
-                val minDays = if (snapshot.period == ReplayPeriod.TODAY) 1 else 2
-                if (activeDays >= minDays) listOf("metric:active_days") else null
+                if (snapshot.period != ReplayPeriod.TODAY && activeDays >= 2) listOf("metric:active_days") else null
             }
         }
         ReplaySceneKind.ARTIST -> {

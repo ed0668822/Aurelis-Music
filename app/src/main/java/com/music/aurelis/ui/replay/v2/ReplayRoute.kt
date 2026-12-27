@@ -80,8 +80,9 @@ import com.music.aurelis.ui.replay.v2.navigation.ReplayModal
 import com.music.aurelis.ui.replay.v2.navigation.ReplaySurface
 import com.music.aurelis.ui.replay.v2.navigation.ReplayViewModel
 import com.music.aurelis.ui.replay.v2.story.ReplayStoryScreen
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 
@@ -106,6 +107,7 @@ fun ReplayRoute(
     onSearchGenre: (String) -> Unit,
     onExit: () -> Unit,
     onPauseMainPlayback: () -> Unit = {},
+    onRestoreMainPlayback: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -137,13 +139,25 @@ fun ReplayRoute(
     val latestMainPlaybackActive by rememberUpdatedState(isMainPlaybackActive)
     val latestExporting by rememberUpdatedState(isExporting)
     val latestOnPauseMainPlayback by rememberUpdatedState(onPauseMainPlayback)
+    val restoreMain by rememberUpdatedState(onRestoreMainPlayback)
+    LaunchedEffect(state.surface) {
+        if (state.surface == ReplaySurface.DASHBOARD) {
+            isHoldingToPause = false
+            restoreMain()
+        }
+    }
 
     val snapshot = state.snapshot
     val insight = remember(snapshot) {
         snapshot?.let { aiIntegration.resolve(it) }
     }
     val palette = rememberReplayPalette(
-        artworkUrl = snapshot?.hero?.artworkUrl,
+        artworkUrl = when (state.activeScene?.kind?.name) {
+            "TRACK" -> snapshot?.tracks?.firstOrNull()?.artworkUrl
+            "ARTIST" -> snapshot?.artists?.firstOrNull()?.artworkUrl
+            "ALBUM" -> snapshot?.albums?.firstOrNull()?.artworkUrl
+            else -> null
+        } ?: snapshot?.hero?.artworkUrl,
         revision = snapshot?.revisionKey ?: "v1",
     )
     val dashboardPalette = rememberReplayPalette(
@@ -252,7 +266,7 @@ fun ReplayRoute(
     LaunchedEffect(plannedClips, state.surface, state.modal) {
         if (state.surface == ReplaySurface.DASHBOARD && state.modal == ReplayModal.NONE) return@LaunchedEffect
         if (plannedClips.isEmpty()) return@LaunchedEffect
-        val orderedSongs = plannedClips.values.filterNotNull().distinctBy { it.videoId }
+        val orderedSongs = (plannedClips.values.filterNotNull() + snapshot?.playableTracks.orEmpty().take(5).mapNotNull { it.song }).distinctBy { it.videoId }
         val gate = Semaphore(3)
         orderedSongs.forEach { song ->
             ReplayBestParts.known(song.videoId)?.let { bestPartStarts[song.videoId] = it }
@@ -265,7 +279,7 @@ fun ReplayRoute(
         }
     }
 
-    // Drive dual-deck crossfading and next-scene preloading off active scene transitions.
+    // Drive three-deck crossfading and next-scene preloading off active scene transitions.
     LaunchedEffect(
         state.activeScene?.id,
         state.sceneTransitionNonce,
@@ -281,50 +295,57 @@ fun ReplayRoute(
             activeScene == null ||
             isMainPlaybackActive
         ) {
-            audioController.playSceneClip(null, 0L)
+            audioController.stopStory()
             return@LaunchedEffect
         }
-        val song = plannedClips[activeScene.kind]
-        if (song != null) {
-            val best = bestPartStarts[song.videoId]
-                ?: ReplayBestParts.known(song.videoId)
-                ?: ReplayBestPartStart(
-                    ReplayBestPart.fallbackMs(song.durationText.durationMillis()),
-                    ReplayBestPartStart.Source.FALLBACK,
-                )
-            val seekMs = ReplayExportAudioTimeline.clampClipStartMs(
-                ReplayBestPart.clipSeekMs(best, activeScene.kind.revealAtMs),
-                activeScene.durationMs, song.durationText.durationMillis(),
+        fun clip(scene: com.music.aurelis.ui.replay.v2.story.SceneSpec, song: Song, rank: Boolean = false): Pair<Song, Long> {
+            val duration = song.durationText.durationMillis()
+            val best = bestPartStarts[song.videoId] ?: ReplayBestParts.known(song.videoId)
+                ?: ReplayBestPartStart(ReplayBestPart.fallbackMs(duration), ReplayBestPartStart.Source.FALLBACK)
+            return song to ReplayExportAudioTimeline.clampClipStartMs(
+                ReplayBestPart.clipSeekMs(best, if (rank) 240L else scene.kind.revealAtMs), if (rank) 1200L else scene.durationMs, duration,
             )
-            // On returning from a modal or the dashboard, resume at the visual clock.
-            val offsetMs = (viewModel.sceneClock.elapsedUs / 1_000L).coerceIn(0L, activeScene.durationMs)
-                .takeIf { it >= 100L } ?: 0L
-            audioController.playSceneClip(song, seekMs + offsetMs)
-        } else {
-            audioController.playSceneClip(null, 0L)
         }
-
-        val nextScene = state.scenes.getOrNull(state.activeSceneIndex + 1)
-        val nextSong = nextScene?.let { plannedClips[it.kind] }
-        if (nextScene != null && nextSong != null) {
-            delay(PRIME_AFTER_MS)
-            val nextBest = bestPartStarts[nextSong.videoId]
-                ?: ReplayBestParts.known(nextSong.videoId)
-                ?: ReplayBestPartStart(
-                    ReplayBestPart.fallbackMs(nextSong.durationText.durationMillis()),
-                    ReplayBestPartStart.Source.FALLBACK,
-                )
-            val nextSeekMs = ReplayExportAudioTimeline.clampClipStartMs(
-                ReplayBestPart.clipSeekMs(nextBest, nextScene.kind.revealAtMs),
-                nextScene.durationMs, nextSong.durationText.durationMillis(),
-            )
-            audioController.primeSceneClip(nextSong, nextSeekMs)
+        val preferred = plannedClips[activeScene.kind]
+        if (preferred != null && preferred.videoId !in bestPartStarts) {
+            kotlinx.coroutines.withTimeoutOrNull(240L) {
+                while (preferred.videoId !in bestPartStarts) delay(20L)
+            }
         }
+        val options = (listOfNotNull(preferred) + snapshot?.playableTracks.orEmpty().mapNotNull { it.song })
+            .distinctBy { it.videoId }
+        val ahead = state.scenes.drop(state.activeSceneIndex + 1).mapNotNull { scene ->
+            plannedClips[scene.kind]?.let { clip(scene, it) }
+        }.distinctBy { it.first.videoId }.take(2)
+        val rankSongs = when (activeScene.kind) {
+            com.music.aurelis.ui.replay.v2.story.ReplaySceneKind.TRACK -> snapshot?.tracks.orEmpty().take(5).map { it.song }
+            com.music.aurelis.ui.replay.v2.story.ReplaySceneKind.ARTIST -> snapshot?.artists.orEmpty().take(5).map { row ->
+                options.firstOrNull { it.artist.equals(row.title, ignoreCase = true) }
+            }
+            else -> emptyList()
+        }
+        val cues = rankSongs.reversed().takeIf { it.size > 1 }.orEmpty().mapIndexedNotNull { i, song ->
+            song?.let { (3600L + i * 1200L) to it }
+        }
+        fun elapsed() = viewModel.sceneClock.elapsedUs / 1000L
+        var playing: kotlinx.coroutines.Job? = null
+        for ((cue, song) in listOf(0L to preferred) + cues) {
+            while (elapsed() < cue || isHoldingToPause) delay(25L)
+            if (cues.any { it.first > cue && it.first <= elapsed() }) continue
+            playing?.cancelAndJoin()
+            val next = cues.filter { it.first > cue }.take(2).map { clip(activeScene, it.second, true) }
+            val choices = (listOfNotNull(song) + options).distinctBy { it.videoId }
+            playing = launch {
+                audioController.playStory(choices.map { clip(activeScene, it, cue > 0L) }, (next + ahead).take(2),
+                    elapsedMs = { (elapsed() - cue).coerceAtLeast(0L) },
+                    frozen = { isHoldingToPause })
+            }
+        }
+        playing?.join()
     }
 
-    LaunchedEffect(state.paused, isHoldingToPause, state.surface, state.modal, isExporting) {
+    LaunchedEffect(state.paused, state.surface, state.modal, isExporting) {
         val shouldHold = state.paused ||
-            isHoldingToPause ||
             state.surface != ReplaySurface.STORIES ||
             state.modal != ReplayModal.NONE ||
             isExporting
@@ -358,7 +379,7 @@ fun ReplayRoute(
                         showToast(noPlayableLabel)
                     }
                 }
-                ReplayEffect.NavigateBack -> onExit()
+                ReplayEffect.NavigateBack -> { restoreMain(); onExit() }
             }
         }
     }
@@ -554,7 +575,7 @@ private fun ReplayMixedPlaylistDialog(
     )
 }
 
-private const val PRIME_AFTER_MS = 1_200L
+
 
 /** Scope immersive mode to the story; restore previous bar visibility for dashboard/export/exit. */
 @Composable

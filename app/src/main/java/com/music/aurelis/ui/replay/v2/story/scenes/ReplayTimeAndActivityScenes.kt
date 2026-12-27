@@ -48,7 +48,6 @@ import com.music.aurelis.ui.replay.v2.motion.Burst
 import com.music.aurelis.ui.replay.v2.motion.CountUp
 import com.music.aurelis.ui.replay.v2.motion.KineticText
 import com.music.aurelis.ui.replay.v2.motion.LocalSlideClock
-import com.music.aurelis.ui.replay.v2.motion.OrbitRings
 import com.music.aurelis.ui.replay.v2.motion.ReplayHeadlineRun
 import com.music.aurelis.ui.replay.v2.motion.easeOutBack
 import com.music.aurelis.ui.replay.v2.motion.easeOutCubic
@@ -107,7 +106,14 @@ internal fun TimeScene(
             .height(240.dp),
         contentAlignment = Alignment.Center,
     ) {
-        OrbitRings(start = reveal, color = palette.accent, modifier = Modifier.size(230.dp))
+        Spacer(Modifier.matchParentSize().drawBehind {
+            repeat(4) { i ->
+                val wave = if (clock.reduceMotion) (i + 1) / 5f else
+                    ((clock.elapsed() / 2600f + i / 4f) % 1f)
+                drawCircle(palette.accent.copy(alpha = 0.38f * (1f - wave)),
+                    size.minDimension * wave * 0.78f, style = Stroke(5.dp.toPx()))
+            }
+        })
         Burst(at = landed, colors = confetti, modifier = Modifier.matchParentSize(), seed = 5)
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -445,19 +451,9 @@ internal fun HoursScene(
         )
     }
     Spacer(Modifier.height(8.dp))
-    Row(modifier = Modifier.fillMaxWidth(0.84f), horizontalArrangement = Arrangement.SpaceBetween) {
-        listOf(0, 6, 12, 18, 23).forEach { hr ->
-            Text(
-                text = ReplayFormatters.formatHourOfDay(hr),
-                color = palette.secondaryInk,
-                fontFamily = ReplayTypographyTokens.BodyFamily,
-                fontSize = 11.sp,
-            )
-        }
-    }
-    Spacer(Modifier.height(8.dp))
+
     Text(
-        text = ReplayFormatters.formatDuration(context, bins.sum()),
+        text = ReplayFormatters.formatDuration(context, peak?.let { bins.getOrNull(it) } ?: 0L),
         color = palette.secondaryInk,
         fontFamily = ReplayTypographyTokens.BodyFamily,
         fontSize = ReplayTypographyTokens.labelSize(),
@@ -480,7 +476,7 @@ private fun ReplayDayGrid(
     val clock = LocalSlideClock.current
     val grid = remember(dayMs) {
         val sortedDates = dayMs.keys.sorted()
-        val first = sortedDates.first()
+        val first = maxOf(sortedDates.first(), sortedDates.last().minusDays(365))
         val last = sortedDates.last()
         val totalSpan = ChronoUnit.DAYS.between(first, last).toInt().coerceIn(0, 365)
         val dates = List(totalSpan + 1) { offset -> first.plusDays(offset.toLong()) }
@@ -499,7 +495,7 @@ private fun ReplayDayGrid(
             val t = clock.elapsed()
             val cellW = size.width / grid.cols.toFloat()
             val cellH = size.height / grid.rows.toFloat()
-            val cell = minOf(cellW, cellH)
+            val cell = minOf(cellW, cellH, 38.dp.toPx())
             val gap = cell * 0.18f
             val box = (cell - gap).coerceAtLeast(2f)
             val offsetX = (size.width - grid.cols * cell) * 0.5f

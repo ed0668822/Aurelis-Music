@@ -1,3 +1,19 @@
+# Replay inmersivo · fix/replay-card-visual-refresh · base bf8c127
+
+P0–P1 · MainActivity → ReplayRoute → ReplayDashboard → StartStory → ReplayStoryScreen. Selector y Ver Replay en el panel. Centro muestra herramientas durante 3,2 s, laterales navegan, deslizar abajo regresa al período. TalkBack conserva controles.
+
+P2 · ReplayFactsRepository.sourceMetric calcula fuentes sobre pistas clasificadas. La escucha total puede incluir tiempo adicional. ReplayChartsAndJourneyScenes redondea por complemento y declara la diferencia. ReplayTimeAndActivityScenes usa el intervalo de hora pico. ReplayStoryEngine omite actividad diaria y reserva personalidad cuando hay evidencia.
+
+P3–P4 · ReplaySceneContent usa paleta, escena, hora y movimiento reducido. ReplaySpotlightScenes presenta hasta cinco puestos desde 3,6 s en pasos de 1,2 s. ReplayScenePrimitives ajusta URLs compatibles. Tiempo, actividad, evolución, fuentes, introducción y cierre comparten el reloj visual.
+
+P5 · ReplayRoute → planSceneClips → ReplayBestParts → ReplayBestPart.clipSeekMs → ReplayAudioController.playStory. Tres ExoPlayer aislados, dos precargas sujetas a política, espera READY e isPlaying, fundido de 600 ms y alternativas del período. Mantener solo detiene ReplaySceneClock. Pausa explícita, exportación y segundo plano detienen audio. MainActivity solo reanuda el elemento pausado por Replay si sigue seleccionado.
+
+P6 · ReplayAIIntegration mantiene arquetipos locales, ReplayIntroAndSummaryScenes muestra perfil con tres señales, listas y acciones finales durante 60 s. Exportación de vídeo independiente, sin cambiar el renderizador ni el esquema local.
+
+P7 · Android unificado, dos ABI. Verificar físicamente transiciones con red lenta, pulsación larga, auriculares, retorno, accesibilidad y títulos largos. No se garantiza sonido sin fuente autorizada y reproducible. La selección musical usa picos, letras sincronizadas o estimación, no detección de BPM en tiempo real.
+
+## Referencia histórica anterior
+
 # Replay / Biblioteca — mapa de dependencias de la rama
 
 Rama: `feat/discovery-replay-queue`. Base auditada: `3d38f42748203304b49cbad72cc0c0f6795e6e81`.

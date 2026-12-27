@@ -26,9 +26,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -71,7 +69,7 @@ internal fun GenresScene(
     KineticText(
         runs = listOf(ReplayHeadlineRun(stringResource(R.string.replay_v2_scene_genres_kicker), bold = true)),
         start = 80L,
-        style = TextStyle(fontFamily = ReplayTypographyTokens.DisplayFamily, fontSize = 24.sp),
+        style = TextStyle(fontFamily = ReplayTypographyTokens.DisplayFamily, fontSize = 32.sp, fontWeight = FontWeight.Black),
         color = palette.accent,
         center = true,
     )
@@ -158,20 +156,23 @@ internal fun EvolutionScene(
     val context = LocalContext.current
     val clock = LocalSlideClock.current
     val reveal = ReplaySceneKind.EVOLUTION.revealAtMs
-    val points = snapshot.evolution.value.orEmpty()
-    if (points.size < 2) return
+    val points = remember(snapshot.evolution) {
+        snapshot.evolution.value.orEmpty().dropWhile { it.ms <= 0L }.dropLastWhile { it.ms <= 0L }
+    }
+    if (points.isEmpty()) return
     val maxMs = points.maxOfOrNull { it.ms }?.coerceAtLeast(1L) ?: 1L
     val peakPoint = remember(points) { points.maxByOrNull { it.ms } }
 
     KineticText(
         runs = listOf(ReplayHeadlineRun(stringResource(R.string.replay_v2_scene_evolution_kicker), bold = true)),
         start = 80L,
-        style = TextStyle(fontFamily = ReplayTypographyTokens.DisplayFamily, fontSize = 24.sp),
+        style = TextStyle(fontFamily = ReplayTypographyTokens.DisplayFamily, fontSize = 32.sp, fontWeight = FontWeight.Black),
         color = palette.accent,
         center = true,
     )
     Spacer(Modifier.height(18.dp))
 
+    if (points.size > 1) {
     val a11yDesc = stringResource(R.string.replay_v2_evolution_chart_desc)
     Spacer(
         modifier = Modifier
@@ -180,28 +181,12 @@ internal fun EvolutionScene(
             .semantics { contentDescription = a11yDesc }
             .drawBehind {
                 val p = if (clock.reduceMotion) 1f else easeOutCubic(window(clock.elapsed(), reveal, 1_100L))
-                val stepX = size.width / (points.size - 1).coerceAtLeast(1)
-                val visibleLast = ((points.size - 1) * p).toInt().coerceIn(0, points.lastIndex)
-                val path = Path()
+                val step = size.width / points.size
                 points.forEachIndexed { idx, point ->
-                    val x = idx * stepX
-                    val y = size.height - ((point.ms.toFloat() / maxMs.toFloat()) * (size.height - 20.dp.toPx())) - 10.dp.toPx()
-                    if (idx == 0) path.moveTo(x, y) else if (idx <= visibleLast) path.lineTo(x, y)
-                    if (idx <= visibleLast) {
-                        val isPeak = point.ms == maxMs
-                        drawCircle(
-                            color = if (isPeak) palette.accent else palette.chartAccent,
-                            radius = (if (isPeak) 5.5.dp else 3.5.dp).toPx(),
-                            center = Offset(x, y),
-                        )
-                    }
-                }
-                if (visibleLast >= 1) {
-                    drawPath(
-                        path = path,
-                        color = palette.accent,
-                        style = Stroke(width = 3.dp.toPx(), cap = StrokeCap.Round),
-                    )
+                    val growth = (p * 1.6f - 0.6f * idx / points.size).coerceIn(0f, 1f)
+                    val h = size.height * (point.ms.toFloat() / maxMs) * growth
+                    drawRect(if (point.ms == maxMs) palette.accent else palette.chartAccent.copy(alpha = 0.64f),
+                        Offset(step * (idx + 0.1f), size.height - h), Size(step * 0.8f, h))
                 }
             },
     )
@@ -214,23 +199,24 @@ internal fun EvolutionScene(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Text(
-            text = points.first().key,
+            text = ReplayFormatters.formatShortDate(points.first().startDate),
             color = palette.secondaryInk,
             fontFamily = ReplayTypographyTokens.BodyFamily,
             fontSize = ReplayTypographyTokens.labelSize(),
         )
         Text(
-            text = points.last().key,
+            text = ReplayFormatters.formatShortDate(points.last().endDate),
             color = palette.secondaryInk,
             fontFamily = ReplayTypographyTokens.BodyFamily,
             fontSize = ReplayTypographyTokens.labelSize(),
         )
     }
 
+    }
     if (peakPoint != null) {
         Spacer(Modifier.height(18.dp))
         SurfaceNoteCard(
-            title = peakPoint.key,
+            title = ReplayFormatters.formatShortDate(peakPoint.startDate) + " – " + ReplayFormatters.formatShortDate(peakPoint.endDate),
             value = ReplayFormatters.formatDuration(context, peakPoint.ms),
             palette = palette,
             modifier = Modifier.enter(clock, start = reveal + 480L),
@@ -253,7 +239,7 @@ internal fun DiscoveryScene(
     KineticText(
         runs = listOf(ReplayHeadlineRun(stringResource(R.string.replay_v2_lens_discovery), bold = true)),
         start = 80L,
-        style = TextStyle(fontFamily = ReplayTypographyTokens.DisplayFamily, fontSize = 24.sp),
+        style = TextStyle(fontFamily = ReplayTypographyTokens.DisplayFamily, fontSize = 32.sp, fontWeight = FontWeight.Black),
         color = palette.accent,
         center = true,
     )
@@ -342,7 +328,7 @@ internal fun ComebackScene(
     KineticText(
         runs = listOf(ReplayHeadlineRun(stringResource(R.string.replay_v2_lens_comeback), bold = true)),
         start = 80L,
-        style = TextStyle(fontFamily = ReplayTypographyTokens.DisplayFamily, fontSize = 24.sp),
+        style = TextStyle(fontFamily = ReplayTypographyTokens.DisplayFamily, fontSize = 32.sp, fontWeight = FontWeight.Black),
         color = palette.accent,
         center = true,
     )
@@ -417,29 +403,44 @@ internal fun SourceScene(
     val context = LocalContext.current
     val clock = LocalSlideClock.current
     val src = snapshot.source.value ?: return
-    val total = src.totalMs.coerceAtLeast(1L).toFloat()
+    val total = src.totalMs.coerceAtLeast(1L)
+    val localPct = (100.0 * src.localMs / total + 0.5).toInt().coerceIn(0, 100)
+    val unclassified = (snapshot.totalMs.value ?: total) - total
 
     KineticText(
         runs = listOf(ReplayHeadlineRun(stringResource(R.string.replay_v2_receipt_sources_heading), bold = true)),
         start = 80L,
-        style = TextStyle(fontFamily = ReplayTypographyTokens.DisplayFamily, fontSize = 24.sp),
+        style = TextStyle(fontFamily = ReplayTypographyTokens.DisplayFamily, fontSize = 32.sp, fontWeight = FontWeight.Black),
         color = palette.accent,
         center = true,
     )
     Spacer(Modifier.height(24.dp))
+    Spacer(Modifier.fillMaxWidth().height(68.dp).drawBehind {
+        val p = if (clock.reduceMotion) 1f else easeOutCubic(window(clock.elapsed(), 160L, 760L))
+        val split = size.width * (src.localMs.toFloat() / total)
+        drawRect(palette.accent, size = Size(split * p, size.height))
+        drawRect(palette.chartAccent, Offset(size.width - (size.width - split) * p, 0f),
+            Size((size.width - split) * p, size.height))
+    })
+    Spacer(Modifier.height(16.dp))
     SurfaceNoteCard(
         title = stringResource(R.string.replay_v2_receipt_source_local),
-        value = "${ReplayFormatters.formatDuration(context, src.localMs)} · ${((src.localMs / total) * 100f).toInt()}%",
+        value = "${ReplayFormatters.formatDuration(context, src.localMs)} · ${localPct}%",
         palette = palette,
         modifier = Modifier.enter(clock, start = 280L, fromX = (-80).dp, fromY = 0.dp, haptic = Haptic.Tap),
     )
     Spacer(Modifier.height(12.dp))
     SurfaceNoteCard(
         title = stringResource(R.string.replay_v2_receipt_source_streaming),
-        value = "${ReplayFormatters.formatDuration(context, src.streamingMs)} · ${((src.streamingMs / total) * 100f).toInt()}%",
+        value = "${ReplayFormatters.formatDuration(context, src.streamingMs)} · ${100 - localPct}%",
         palette = palette,
         modifier = Modifier.enter(clock, start = 440L, fromX = 80.dp, fromY = 0.dp, haptic = Haptic.Tap),
     )
+    if (unclassified > 0L) {
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(R.string.replay_source_gap, ReplayFormatters.formatDuration(context, unclassified)),
+            color = palette.secondaryInk, textAlign = TextAlign.Center)
+    }
     if (src.hasHybridClassification) {
         Spacer(Modifier.height(14.dp))
         Text(
@@ -466,7 +467,7 @@ internal fun PersonalityScene(
     KineticText(
         runs = listOf(ReplayHeadlineRun(stringResource(R.string.replay_v2_scene_profile_kicker), bold = true)),
         start = 80L,
-        style = TextStyle(fontFamily = ReplayTypographyTokens.DisplayFamily, fontSize = 24.sp),
+        style = TextStyle(fontFamily = ReplayTypographyTokens.DisplayFamily, fontSize = 32.sp, fontWeight = FontWeight.Black),
         color = palette.accent,
         center = true,
     )
