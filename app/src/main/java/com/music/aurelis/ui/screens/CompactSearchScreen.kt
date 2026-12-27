@@ -191,12 +191,14 @@ fun CompactSearchScreen(
     val localHistory by SearchHistory.localRecent.collectAsStateWithLifecycle()
     val intelligenceSnapshot by IntelligenceMemory.snapshot.collectAsStateWithLifecycle()
     val effectiveAiRecs = remember(aiEnabled, aiRecommendedSongs, publishedAiRecs, libraryResults) {
-        if (aiEnabled) {
+        val candidates = if (aiEnabled) {
             aiRecommendedSongs.ifEmpty { publishedAiRecs }
         } else {
             // Deterministic standard algorithm: surface catalog/library picks without AI
             aiRecommendedSongs.ifEmpty { libraryResults.asSequence().distinctBy { it.videoId }.take(6).toList() }
         }
+        candidates.asSequence().filter { it.title.isNotBlank() }
+            .distinctBy { it.localUri ?: it.videoId }.take(12).toList()
     }
     val localAiRecs = remember(aiEnabled, effectiveAiRecs, libraryResults) {
         if (aiEnabled) {
@@ -608,6 +610,7 @@ fun CompactSearchScreen(
                                             val label = stringResource(spec.labelRes)
                                             SearchCategoryTile(
                                                 title = label,
+                                                illustration = FallbackBrowseCategories.indexOf(spec),
                                                 artworkUrl = null,
                                                 fallbackColors = spec.colors,
                                                 onClick = { onSuggestionClick(label) },
@@ -1326,6 +1329,7 @@ private fun SearchBrowseCategoriesGrid(
                         SearchCategoryTile(
                             title = mood.title,
                             artworkUrl = mood.thumbnailUrl,
+                            illustration = rowIndex * columns + colIndex,
                             fallbackColors = gradient,
                             stripeColor = mood.stripeColor,
                             onClick = { onCategoryClick(mood) },
@@ -1349,6 +1353,7 @@ private fun SearchCategoryTile(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     stripeColor: Long? = null,
+    illustration: Int,
 ) {
     val shape = CompactShapes.Large
     val request = rememberArtworkRequest(artworkUrl = artworkUrl, artPx = CARD_ART_PX)
@@ -1377,17 +1382,48 @@ private fun SearchCategoryTile(
             .pressScale()
             .clickable(onClick = onClick),
     ) {
+        val sleeve = Modifier.align(Alignment.BottomEnd).size(90.dp).rotate(13f).clip(CompactShapes.Medium)
+        // A local sleeve remains visible on a missing URL, offline or while Coil loads.
+        androidx.compose.foundation.Canvas(sleeve) {
+            val side = size.minDimension
+            val ink = Color.White.copy(alpha = 0.72f)
+            drawRect(Brush.linearGradient(listOf(resolvedBackground.first(), Color.Black)))
+            when (illustration % 6) {
+                0 -> repeat(9) { n ->
+                    drawOval(ink, androidx.compose.ui.geometry.Offset(side * n / 24f, side * .1f),
+                        androidx.compose.ui.geometry.Size(side * (1f - n / 12f), side * .8f),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(side * .009f))
+                }
+                1 -> repeat(15) { n ->
+                    val height = side * (.2f + .6f * kotlin.math.abs(kotlin.math.sin(n * 1.2f)))
+                    drawRect(ink, androidx.compose.ui.geometry.Offset(side * n / 15f, (side - height) / 2),
+                        androidx.compose.ui.geometry.Size(side / 25f, height))
+                }
+                2 -> {
+                    drawCircle(Color(0xFFFFC184), side * .27f)
+                    repeat(7) { n ->
+                        drawRect(resolvedBackground.first(), androidx.compose.ui.geometry.Offset(0f, side * (.5f + n * .05f)),
+                            androidx.compose.ui.geometry.Size(side, side * .024f))
+                    }
+                }
+                3 -> repeat(12) { n ->
+                    val theta = n * kotlin.math.PI / 6
+                    drawCircle(ink.copy(alpha = .36f), side * .16f,
+                        center + androidx.compose.ui.geometry.Offset(kotlin.math.cos(theta).toFloat(), kotlin.math.sin(theta).toFloat()) * (side * .24f))
+                }
+                4 -> repeat(10) { n ->
+                    val height = side * (.24f + (n * 7 % 9) * .06f)
+                    drawRect(ink, androidx.compose.ui.geometry.Offset(side * n / 10f, side - height),
+                        androidx.compose.ui.geometry.Size(side * .084f, height))
+                }
+                else -> repeat(11) { n ->
+                    drawCircle(ink, side * (.06f + n * .042f),
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(side * .009f))
+                }
+            }
+        }
         if (request != null) {
-            AsyncImage(
-                model = request,
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .size(82.dp)
-                    .rotate(13f)
-                    .clip(CompactShapes.Large),
-            )
+            AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = sleeve)
         }
         Box(
             modifier = Modifier
@@ -1424,11 +1460,12 @@ private fun CompactTopResultCard(
     onLongPress: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val cover = com.music.aurelis.ui.components.rememberRemoteArtworkUrl(song)
     val palette = rememberArtworkPalette(
-        imageUrl = song.thumbnailUrl,
+        imageUrl = cover,
         artPx = CARD_ART_PX,
     )
-    val hasArtwork = !song.thumbnailUrl.isNullOrBlank()
+    val hasArtwork = !cover.isNullOrBlank()
     val cardBg = if (hasArtwork) palette.background else MaterialTheme.colorScheme.surfaceContainerLow
     val cardElev = if (hasArtwork) palette.elevated else MaterialTheme.colorScheme.surfaceContainerHigh
     val titleColor = if (hasArtwork) palette.onBackground else MaterialTheme.colorScheme.onSurface
@@ -1460,7 +1497,7 @@ private fun CompactTopResultCard(
         horizontalArrangement = Arrangement.spacedBy(CompactSpacing.TrackTextGap),
     ) {
         CompactArtworkBox(
-            artworkUrl = song.thumbnailUrl,
+            artworkUrl = cover,
             contentDescription = song.title,
             shape = CompactShapes.Medium,
             artPx = CARD_ART_PX,

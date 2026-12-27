@@ -11,6 +11,9 @@ import androidx.compose.foundation.pager.PageSize
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.EmojiEvents
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
@@ -69,7 +72,7 @@ internal fun ReplayPremiumCards(
 ) {
     val context = LocalContext.current
     val period = snapshot?.period ?: summary?.period ?: ReplayPeriod.THIS_YEAR
-    val year = summary?.targetYear ?: java.time.LocalDate.now().year
+    val year = snapshot?.range?.start?.year ?: summary?.targetYear ?: java.time.LocalDate.now().year
     val heading = if (period == ReplayPeriod.THIS_YEAR) {
         stringResource(R.string.compact_replay_strip_title, year)
     } else {
@@ -79,10 +82,27 @@ internal fun ReplayPremiumCards(
     val count = snapshot?.distinctArtists ?: summary?.distinctArtists ?: 0
     val artists = LocalResources.current.getQuantityString(R.plurals.replay_v2_artists_count, count, ReplayFormatters.formatCount(count.toLong()))
     val empty = stringResource(R.string.compact_replay_start_listening)
+    val unavailable = stringResource(R.string.replay_v2_coverage_unavailable)
+    val topArt = snapshot?.tracks?.firstOrNull()?.artworkUrl
+        ?: summary?.songs?.firstOrNull()?.song?.thumbnailUrl
+        ?: snapshot?.hero?.artworkUrl
+        ?: summary?.artists?.firstOrNull()?.artworkUrl
+    val plays = snapshot?.plays?.value ?: summary?.totalPlays?.toLong()
+    val resources = LocalResources.current
+    val playDetail = plays?.let {
+        resources.getQuantityString(
+            R.plurals.replay_v2_plays_count, it.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+            ReplayFormatters.formatCount(it),
+        )
+    }
+    val durationLabel = if (duration == null || duration <= 0L) heading
+        else if (duration >= 60_000L) stringResource(R.string.replay_v2_duration_minutes, duration / 60_000L)
+        else ReplayFormatters.formatDuration(context, duration)
     val cards = buildList<Highlight> {
         add(Highlight(ReplaySection.SUMMARY,
-            duration?.takeIf { it > 0 }?.let { ReplayFormatters.formatDuration(context, it) } ?: heading,
-            if (count > 0) artists else if (duration != null && duration > 0) heading else empty))
+            durationLabel,
+            if (duration != null && duration > 0) listOfNotNull(playDetail, artists.takeIf { count > 0 }).joinToString(" · ") else empty,
+            topArt))
         if (snapshot != null) {
             snapshot.tracks.firstOrNull()?.let { add(Highlight(ReplaySection.TRACKS, it.title, it.subtitle.orEmpty(), it.artworkUrl)) }
             snapshot.artists.firstOrNull()?.let { add(Highlight(ReplaySection.ARTISTS, it.title, ReplayFormatters.formatDuration(context, it.ms), it.artworkUrl)) }
@@ -98,36 +118,38 @@ internal fun ReplayPremiumCards(
     key(period, cards.map { it.section }) {
         val pager = rememberPagerState(initialPage = cards.indexOfFirst { it.section == initial }.coerceAtLeast(0)) { cards.size }
         BoxWithConstraints(modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            val width = (maxWidth * (if (cards.size > 1) 0.89f else 1f)).coerceAtMost(420.dp)
+            val width = (maxWidth * (if (cards.size > 1) if (compact) 0.81f else 0.89f else 1f)).coerceAtMost(if (compact) 320.dp else 420.dp)
             val large = LocalDensity.current.fontScale > 1.25f
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 HorizontalPager(state = pager, pageSize = PageSize.Fixed(width), pageSpacing = 12.dp,
                     modifier = Modifier.fillMaxWidth(), key = { cards[it].section.name }) { index ->
                     val card = cards[index]
-                    val tint = if (card.section == ReplaySection.SUMMARY) Color(0xFFE11B43)
-                        else rememberReplayPalette(card.artwork).accent
-                    val radius = RoundedCornerShape(22.dp)
+                    val artworkPalette = rememberReplayPalette(card.artwork)
+                    val tint = if (artworkPalette.derivedFromArtwork) artworkPalette.accent else Color(0xFFFA4264)
+                    val radius = RoundedCornerShape(if (compact) 18.dp else 24.dp)
                     val page = stringResource(R.string.premium_replay_page, index + 1, cards.size)
-                    Box(Modifier.fillMaxWidth().heightIn(min = if (compact) 64.dp else width / 1.586f)
+                    Box(Modifier.fillMaxWidth().heightIn(min = if (compact) 114.dp else width / 1.7f)
                         .graphicsLayer {
                             if (!reduceMotion) {
                                 val offset = (pager.currentPage - index + pager.currentPageOffsetFraction).coerceIn(-1f, 1f)
-                                rotationY = offset * 7f
+                                rotationY = offset * 4f
+                                alpha = 1f - abs(offset) * 0.22f
+                                scaleX = 1f - abs(offset) * 0.025f
                                 scaleY = 1f - abs(offset) * 0.045f
                             }
-                        }.clip(radius).background(Brush.linearGradient(listOf(lerp(Color.Black, tint, 0.28f), tint)))
+                        }.clip(radius).background(Brush.linearGradient(listOf(lerp(Color.Black, tint, 0.24f), lerp(Color.Black, tint, 0.62f), lerp(Color.Black, tint, 0.18f))))
                         .border(1.dp, Color.White.copy(alpha = 0.22f), radius)
                         .semantics { stateDescription = page }
                         .clickable { onSelect(card.section) }, contentAlignment = Alignment.CenterStart) {
                         if (card.artwork != null) AsyncImage(model = card.artwork, contentDescription = null,
                             contentScale = ContentScale.Crop, alignment = Alignment.Center,
-                            modifier = Modifier.matchParentSize(), alpha = 0.65f)
+                            modifier = Modifier.matchParentSize(), alpha = if (card.section == ReplaySection.SUMMARY) 0.20f else 0.45f)
                         Canvas(Modifier.matchParentSize()) {
                             val w = size.width
                             val h = size.height
                             drawRect(Brush.horizontalGradient(listOf(Color.Black.copy(alpha = 0.56f), Color.Transparent)))
                             drawRect(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.24f), Color.Transparent, Color.Black.copy(alpha = 0.58f))))
-                            val shift = if (reduceMotion) 0f else pager.currentPageOffsetFraction * 0.25f
+                            val shift = if (reduceMotion) 0f else (pager.currentPage - index + pager.currentPageOffsetFraction).coerceIn(-1f, 1f) * 0.18f
                             repeat(18) { line ->
                                 val bend = line / 85f
                                 val wave = Path().apply {
@@ -141,26 +163,24 @@ internal fun ReplayPremiumCards(
                             }
                         }
                         if (compact) {
-                            // Leave room for the local shelf on short screens and before the first play.
-                            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                ReplayMark(0f, Modifier.size(34.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(labels[card.section.ordinal], color = Color.White, fontSize = 14.sp,
-                                        fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    val subtitle = if (card.value == heading) card.detail
-                                        else listOf(card.value, card.detail).filter { it.isNotBlank() }.joinToString(" · ")
-                                    Text(subtitle, color = Color.White, fontSize = 13.sp,
-                                        maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(labels[card.section.ordinal], Modifier.weight(1f), color = Color.White, fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    if (card.section == ReplaySection.SUMMARY) ProvisionalRankBadge(unavailable)
+                                    else ReplayMark(0f, Modifier.size(24.dp))
                                 }
-                                Text("›", color = Color.White, fontSize = 22.sp)
+                                Text(card.value, color = Color.White, fontSize = if (large) 18.sp else 23.sp,
+                                    fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(card.detail, color = Color.White.copy(alpha = 0.92f), fontSize = 12.sp,
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
                         } else Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(labels[card.section.ordinal], Modifier.weight(1f), color = Color.White,
                                     fontWeight = FontWeight.Bold, fontSize = 14.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                ReplayMark(0f, Modifier.size(29.dp))
+                                if (card.section == ReplaySection.SUMMARY) ProvisionalRankBadge(unavailable)
+                                else ReplayMark(0f, Modifier.size(29.dp))
                             }
                             Text(card.value, color = Color.White, fontSize = if (index == 0 && !large && card.value.length < 9) 38.sp else 24.sp,
                                 fontWeight = FontWeight.Black, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -174,12 +194,28 @@ internal fun ReplayPremiumCards(
                         }
                     }
                 }
-                if (cards.size > 1) Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (cards.size > 1) Row(Modifier.padding(top = if (compact) 6.dp else 10.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     repeat(cards.size) { i ->
                         Box(Modifier.size(6.dp).background(Color.White.copy(alpha = if (i == pager.currentPage) 1f else 0.34f), CircleShape))
                     }
                 }
             }
         }
+    }
+}
+
+/** A visible placeholder only: no global ranking request or fabricated leaderboard result. */
+@Composable
+private fun ProvisionalRankBadge(unavailable: String) {
+    Row(
+        Modifier.clip(RoundedCornerShape(12.dp))
+            .background(Color.Black.copy(alpha = 0.40f))
+            .semantics { stateDescription = unavailable }
+            .padding(horizontal = 7.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(Icons.Rounded.EmojiEvents, contentDescription = null, tint = Color(0xFFFFD391), modifier = Modifier.size(15.dp))
+        Text(stringResource(R.string.replay_rank_placeholder), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
     }
 }

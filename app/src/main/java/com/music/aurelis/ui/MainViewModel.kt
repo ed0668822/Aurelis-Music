@@ -994,7 +994,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    /** The heart: liked becomes neutral, anything else becomes liked. */
+    /** A repeated queue swipe must never remove a like. */
+    fun likeFromQueue(song: Song) {
+        if (likeStatusOf(song.videoId) != LikeStatus.LIKE) {
+            setLike(song.videoId, LikeStatus.LIKE, song)
+            IntelligenceMemory.rate(song, 1)
+        }
+    }
+
     fun toggleLike(song: Song) = setLike(
         song.videoId,
         if (likeStatusOf(song.videoId) == LikeStatus.LIKE) LikeStatus.INDIFFERENT else LikeStatus.LIKE,
@@ -2196,7 +2203,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 },
                 onFailure = { error ->
                     _radioLive.update {
-                        it.copy(liveLoading = false, error = error.friendly())
+                        it.copy(liveLoading = false, error = text(R.string.radio_live_unavailable))
                     }
                 },
             )
@@ -2220,7 +2227,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
                 },
                 onFailure = { error ->
                     _radioLive.update {
-                        it.copy(genreLoading = false, error = error.friendly())
+                        it.copy(genreLoading = false, error = text(R.string.radio_live_unavailable))
                     }
                 },
             )
@@ -3279,7 +3286,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
          * long enough that "cold" isn't four lookups, short enough that the
          * list is up by the time the thumb has left the key.
          */
-        const val SUGGEST_DEBOUNCE_MS = 180L
+        const val SUGGEST_DEBOUNCE_MS = 250L
 
         /**
          * Debounce for the parallel media-search pipeline. Slightly longer than
@@ -3287,7 +3294,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
          * full search is heavier than a suggestion request, and the UI only
          * needs a few results to fill the dropdown.
          */
-        const val TYPEAHEAD_MEDIA_DEBOUNCE_MS = 350L
+        const val TYPEAHEAD_MEDIA_DEBOUNCE_MS = 250L
 
         /**
          * Maximum number of live media results shown in the typeahead dropdown.

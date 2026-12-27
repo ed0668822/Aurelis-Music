@@ -2757,4 +2757,19 @@
     <string name="lock_screen_keep_awake_subtitle">Verhindert, dass sich der Bildschirm ausschaltet, solange der Player angezeigt wird. Verbraucht mehr Akku</string>
     <string name="settings_fonts">Schriftarten</string>
     <string name="settings_font_size">Textgröße</string>
+    <string name="radio_live_unavailable">Sender konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.</string>
+    <string name="destination_hint_appearance">Designs, Farben und Oberfläche</string>
+    <string name="destination_hint_fonts">Textstil und Schriftarten</string>
+    <string name="destination_hint_language">Sprache der App</string>
+    <string name="destination_hint_playback">Wiedergabesteuerung und AutoMix</string>
+    <string name="destination_hint_audio_quality">Streaming über WLAN und Mobilfunk</string>
+    <string name="destination_hint_lyrics">Anzeige und Timing der Liedtexte</string>
+    <string name="destination_hint_local_music">Musik auf diesem Gerät</string>
+    <string name="destination_hint_downloads">Offline hören und Audioqualität</string>
+    <string name="destination_hint_storage">Speicherplatz und Cache</string>
+    <string name="destination_hint_intelligence">Persönliche Mixe und Empfehlungen</string>
+    <string name="destination_hint_content_preferences">Inhalte der Startseite</string>
+    <string name="destination_hint_performance">Ressourcen und Animationen</string>
+    <string name="destination_hint_your_data">Verlauf, Sicherung und Wiederherstellung</string>
+    <string name="destination_hint_miscellaneous">Weitere App-Optionen</string>
 </resources>

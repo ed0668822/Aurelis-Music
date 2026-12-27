@@ -2890,4 +2890,19 @@
     <string name="lock_screen_keep_awake_subtitle">Evita que la pantalla se apague mientras se muestra el reproductor. Consume más batería</string>
     <string name="settings_fonts">Tipografía</string>
     <string name="settings_font_size">Tamaño del texto</string>
+    <string name="radio_live_unavailable">No pudimos cargar las emisoras. Comprueba tu conexión e inténtalo de nuevo.</string>
+    <string name="destination_hint_appearance">Temas, colores e interfaz</string>
+    <string name="destination_hint_fonts">Estilo de texto y tipografías</string>
+    <string name="destination_hint_language">Idioma de la aplicación</string>
+    <string name="destination_hint_playback">Controles del reproductor y AutoMix</string>
+    <string name="destination_hint_audio_quality">Reproducción por wifi y datos móviles</string>
+    <string name="destination_hint_lyrics">Visualización y sincronización</string>
+    <string name="destination_hint_local_music">Música de este dispositivo</string>
+    <string name="destination_hint_downloads">Escucha sin conexión y calidad</string>
+    <string name="destination_hint_storage">Uso del espacio y la caché</string>
+    <string name="destination_hint_intelligence">Mezclas y recomendaciones personalizadas</string>
+    <string name="destination_hint_content_preferences">Contenido que aparece en Inicio</string>
+    <string name="destination_hint_performance">Recursos y animaciones</string>
+    <string name="destination_hint_your_data">Historial, copias y restauración</string>
+    <string name="destination_hint_miscellaneous">Otras opciones de la aplicación</string>
 </resources>

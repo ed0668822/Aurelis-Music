@@ -904,6 +904,15 @@ object YtMusicRepository {
         return out.values.toList()
     }
 
+    /** Read just one horizontal page. The feed continuation adds vertical sections instead. */
+    suspend fun homeShelfPage(browseId: String, params: String?, token: String?) =
+        call("home:shelf") {
+            val response = if (token == null) Innertube.browse(browseId, params)
+                else Innertube.browseContinuation(token)
+            InnertubeParser.parseLibraryItemPage(response)
+        }
+
+
     /**
      * Every saved library card behind a feed browse id, following continuations.
      *

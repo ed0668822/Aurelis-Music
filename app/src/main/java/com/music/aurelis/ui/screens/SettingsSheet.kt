@@ -3397,7 +3397,7 @@ private fun bitPerfectSubtitle(mode: BitPerfectMode, status: BitPerfectOutput.St
 
 // ---- Building blocks --------------------------------------------------------
 
-internal val GroupShape = RoundedCornerShape(14.dp)
+internal val GroupShape = RoundedCornerShape(22.dp)
 internal val GROUP_INSET = 16.dp
 internal val ROW_INSET = 16.dp
 internal val ICON_SIZE = 22.dp
@@ -3561,7 +3561,7 @@ internal fun SettingsGroup(
         .clip(cardShape)
         .background(MaterialTheme.colorScheme.surfaceVariant)
         .then(
-            if (studio) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, cardShape) else Modifier,
+            Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (studio) 1f else 0.45f), cardShape),
         )
     Column(
         modifier = Modifier
@@ -3952,6 +3952,23 @@ private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
                         icon = category.glyph,
                         tint = settingsIconColor(category.darkIcon, category.lightIcon),
                         title = stringResource(category.title),
+                        status = stringResource(when (category) {
+                            SettingsCategory.APPEARANCE -> R.string.destination_hint_appearance
+                            SettingsCategory.FONTS -> R.string.destination_hint_fonts
+                            SettingsCategory.LANGUAGE -> R.string.destination_hint_language
+                            SettingsCategory.PLAYBACK -> R.string.destination_hint_playback
+                            SettingsCategory.AUDIO_QUALITY -> R.string.destination_hint_audio_quality
+                            SettingsCategory.LYRICS -> R.string.destination_hint_lyrics
+                            SettingsCategory.LOCAL_MUSIC -> R.string.destination_hint_local_music
+                            SettingsCategory.DOWNLOADS -> R.string.destination_hint_downloads
+                            SettingsCategory.STORAGE -> R.string.destination_hint_storage
+                            SettingsCategory.INTELLIGENCE -> R.string.destination_hint_intelligence
+                            SettingsCategory.CONTENT_PREFERENCES -> R.string.destination_hint_content_preferences
+                            SettingsCategory.PERFORMANCE -> R.string.destination_hint_performance
+                            SettingsCategory.YOUR_DATA -> R.string.destination_hint_your_data
+                            SettingsCategory.MISCELLANEOUS -> R.string.destination_hint_miscellaneous
+                            SettingsCategory.LOCK_SCREEN -> R.string.lock_screen
+                        }),
                         onClick = { onOpen(category) },
                     )
                 }

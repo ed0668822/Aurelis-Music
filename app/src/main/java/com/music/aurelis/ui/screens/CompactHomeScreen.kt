@@ -50,6 +50,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.sync.withPermit
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -231,7 +234,7 @@ fun CompactHomeScreen(
             val semantic = IntelligenceFeedRanker.normalizedTrackKey(item.title, artist)
             val key = semantic.ifEmpty { id ?: item.title.lowercase() }
             seenKeys.add(key)
-        }.take(12)
+        }.take(500)
     }
 
     val aiEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
@@ -352,12 +355,18 @@ fun CompactHomeScreen(
             includeOnline = aiOnlineEnabled,
         )
 
-        val finalQuickPicks = coordinated.quickPicks.take(if (signedIn && fromShelf.isNotEmpty()) 8 else 6)
-        val seenVideoIds = (recentItems.mapNotNull { it.videoId } + finalQuickPicks.map { it.videoId }).toMutableSet()
+        val ordered = (coordinated.quickPicks + dedupedPicks)
+            .distinctBy { it.localUri ?: it.videoId }
+            .take(500)
+        // Interleave artists in the first screen without losing any ranked candidates.
+        val artists = mutableSetOf<String>()
+        val (first, rest) = ordered.take(12).partition { artists.add(it.artist.trim().lowercase()) }
+        val finalQuickPicks = first + rest + ordered.drop(12)
+        val seenVideoIds = (recentItems.mapNotNull { it.videoId } + finalQuickPicks.take(12).map { it.videoId }).toMutableSet()
         val seenBrowseIds = recentItems.mapNotNull { it.browseId }.toMutableSet()
         val seenTrackKeys = (
             recentItems.map { IntelligenceFeedRanker.normalizedTrackKey(it.title, InnertubeParser.artistOf(it)) } +
-                finalQuickPicks.map { IntelligenceFeedRanker.normalizedTrackKey(it.title, it.artist) }
+                finalQuickPicks.take(12).map { IntelligenceFeedRanker.normalizedTrackKey(it.title, it.artist) }
             ).filter { it.isNotEmpty() }.toMutableSet()
         val seenShelfTitles = HashSet<String>(usedTitles)
 
@@ -389,7 +398,19 @@ fun CompactHomeScreen(
         )
     }
 
-    val quickPickSongs = rankedHomeFeed.quickPicks
+    // Keep a bounded number of expanded rows while the vertical list recycles its children.
+    val windows = remember(signedIn, selectedChip, shelves.firstOrNull()) {
+        object : LinkedHashMap<String, DiscoveryPage<ShelfItem>>(16, 0.75f, true) {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, DiscoveryPage<ShelfItem>>?): Boolean = size > 12
+        }
+    }
+    val picksState = rememberLazyListState()
+    val pickSource = if (!hasPersonalProfile && topMusicShelf != null) topMusicShelf else quickPicksShelf
+    val quickPickSongs = discoveryWindow(
+        rankedHomeFeed.quickPicks, pickSource, picksState, perColumn = 4,
+        identity = { it.localUri ?: it.videoId },
+        convert = { item -> if (item.isVideo) null else InnertubeParser.songFromShelfItem(item) },
+    )
     val remainingShelves = rankedHomeFeed.shelves
 
     val trendingTopArtistItems = remember(
@@ -412,7 +433,7 @@ fun CompactHomeScreen(
             preferredGenres = userPreferredGenres,
             ranker = if (aiEnabled) homeRanker else null,
         )
-        ranked.take(14)
+        ranked.take(500)
     }
 
     val ytMixItems = remember(shelves, signedIn, userPreferredArtists, userPreferredGenres, aiEnabled, homeRanker) {
@@ -435,7 +456,7 @@ fun CompactHomeScreen(
                 val shelfByKey = candidates.associate { (shelfTitle, item) ->
                     (item.browseId ?: item.videoId ?: item.title) to shelfTitle
                 }
-                rankedItems.take(4).map { item ->
+                rankedItems.take(480).map { item ->
                     val sourceTitle = shelfByKey[item.browseId ?: item.videoId ?: item.title].orEmpty()
                     sourceTitle to item
                 }
@@ -565,7 +586,7 @@ fun CompactHomeScreen(
             }
 
             // 6. Learned genre mixes
-            dailyPicksTaste.genreMixes.entries.take(2).forEach { (genre, tracks) ->
+            dailyPicksTaste.genreMixes.entries.filter { it.value.isNotEmpty() }.take(12).forEach { (genre, tracks) ->
                 add(
                     HomeHeroMixCard(
                         id = "hero:genre:$genre",
@@ -800,7 +821,7 @@ fun CompactHomeScreen(
                         item(key = "home:skeleton_shelves", contentType = "skeleton_shelf") {
                             Column(verticalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd)) {
                                 CompactSectionHeader(title = recommendationsTitle)
-                                CompactSkeletonRow(cardWidth = 156.dp, cardAspectRatio = 1f, count = 3)
+                                CompactSkeletonRow(cardWidth = 140.dp, cardAspectRatio = 1f, count = 3)
                             }
                         }
                     }
@@ -863,16 +884,17 @@ fun CompactHomeScreen(
                                                 CompactSkeletonRow(cardWidth = 152.dp, cardAspectRatio = 1f)
                                             } else {
                                                 val recentRowState = rememberLazyListState()
+                                                val recentPage = shelfWindow(recentItems, recentShelf, recentRowState, windows, "recent")
                                                 LazyRow(
                                                     state = recentRowState,
                                                     flingBehavior = rememberSnapFlingBehavior(lazyListState = recentRowState),
                                                     contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-                                                    horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+                                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                                                     modifier = Modifier.testTag("home_recent_carousel"),
                                                 ) {
                                                     items(
-                                                        items = recentItems,
-                                                        key = { "recent:${it.browseId ?: it.videoId ?: it.title}:${it.subtitle}" },
+                                                        items = recentPage,
+                                                        key = { "recent:${it.discoveryKey()}" },
                                                         contentType = { "square_card" },
                                                     ) { item ->
                                                         CompactSquareCard(
@@ -882,7 +904,7 @@ fun CompactHomeScreen(
                                                             isCircular = item.browseId?.startsWith("UC") == true,
                                                             onClick = { onItemClick(item, shelfLabel) },
                                                             onLongPress = { onItemLongPress(item) },
-                                                            modifier = Modifier.width(166.dp),
+                                                            modifier = Modifier.width(150.dp),
                                                         )
                                                     }
                                                 }
@@ -903,20 +925,31 @@ fun CompactHomeScreen(
                                                 onActionClick = { onSongClick(quickPickSongs, 0, recommendationsTitle) },
                                                 modifier = Modifier.testTag("home_quick_picks_play_all"),
                                             )
-                                            AppleMusicTopSongsList(
-                                                songs = quickPickSongs,
-                                                isCurrentRow = isCurrentRow,
-                                                isPlaying = isPlaying,
-                                                showRank = false,
-                                                showDuration = true,
-                                                onSongClick = { index ->
-                                                    quickPickSongs.getOrNull(index)?.let {
-                                                        ListeningStats.rememberRecommendationGenres(it, userPreferredGenres)
+                                            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                                                val pageWidth = maxWidth * 0.93f
+                                                LazyRow(state = picksState, flingBehavior = rememberSnapFlingBehavior(lazyListState = picksState)) {
+                                                    items((quickPickSongs.size + 3) / 4) { column ->
+                                                        val start = column * 4
+                                                        val page = quickPickSongs.subList(start, minOf(start + 4, quickPickSongs.size))
+                                                        AppleMusicTopSongsList(
+                                                            songs = page,
+                                                            modifier = Modifier.width(pageWidth),
+                                                            isCurrentRow = isCurrentRow,
+                                                            isPlaying = isPlaying,
+                                                            showRank = false,
+                                                            showDuration = true,
+                                                            onSongClick = { local ->
+                                                                val index = start + local
+                                                                quickPickSongs.getOrNull(index)?.let {
+                                                                    ListeningStats.rememberRecommendationGenres(it, userPreferredGenres)
+                                                                }
+                                                                onSongClick(quickPickSongs, index, recommendationsTitle)
+                                                            },
+                                                            onSongMoreClick = onSongLongPress,
+                                                        )
                                                     }
-                                                    onSongClick(quickPickSongs, index, recommendationsTitle)
-                                                },
-                                                onSongMoreClick = onSongLongPress,
-                                            )
+                                                }
+                                            }
                                         }
                                     }
                                 }
@@ -936,26 +969,29 @@ fun CompactHomeScreen(
                                                     )
                                                 },
                                             )
+                                            val trendingRowState = rememberLazyListState()
+                                            val window = shelfWindow(trendingTopArtistItems, topMusicShelf, trendingRowState, windows, "trending")
                                             if (isEditorialArtistShelf(trendingTopArtistItems)) {
                                                 EditorialArtistSpotlightRow(
-                                                    items = trendingTopArtistItems,
+                                                    items = window,
+                                                    rowState = trendingRowState,
+                                                    cardWidth = 112.dp,
                                                     keyPrefix = "trending_artist",
                                                     onItemClick = { item -> onItemClick(item, trendingArtistsTitle) },
                                                     onItemLongPress = onItemLongPress,
                                                     modifier = Modifier.testTag("home_trending_top_artists_carousel"),
                                                 )
                                             } else {
-                                                val trendingRowState = rememberLazyListState()
                                                 LazyRow(
                                                     state = trendingRowState,
                                                     flingBehavior = rememberSnapFlingBehavior(lazyListState = trendingRowState),
                                                     contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-                                                    horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+                                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                                                     modifier = Modifier.testTag("home_trending_top_artists_carousel"),
                                                 ) {
                                                     items(
-                                                        items = trendingTopArtistItems,
-                                                        key = { "trending_artist:${it.browseId ?: it.videoId ?: it.title}:${it.subtitle}" },
+                                                        items = window,
+                                                        key = { "trending_artist:${it.discoveryKey()}" },
                                                         contentType = { "square_card" },
                                                     ) { item ->
                                                         CompactSquareCard(
@@ -965,7 +1001,7 @@ fun CompactHomeScreen(
                                                             isCircular = item.browseId?.startsWith("UC") == true,
                                                             onClick = { onItemClick(item, trendingArtistsTitle) },
                                                             onLongPress = { onItemLongPress(item) },
-                                                            modifier = Modifier.width(156.dp),
+                                                            modifier = Modifier.width(140.dp),
                                                         )
                                                     }
                                                 }
@@ -982,24 +1018,27 @@ fun CompactHomeScreen(
                                                 showChevron = true,
                                                 onActionClick = { onShowAllShelf(shelf) },
                                             )
+                                            val shelfRowState = rememberLazyListState()
+                                            val window = shelfWindow(shelf.items, shelf, shelfRowState, windows, "shelf:" + shelf.title)
                                             if (isEditorialArtistShelf(shelf.items)) {
                                                 EditorialArtistSpotlightRow(
-                                                    items = shelf.items,
+                                                    items = window,
+                                                    rowState = shelfRowState,
+                                                    cardWidth = 112.dp,
                                                     keyPrefix = shelf.title,
                                                     onItemClick = { item -> onItemClick(item, shelf.title) },
                                                     onItemLongPress = onItemLongPress,
                                                 )
                                             } else {
-                                                val shelfRowState = rememberLazyListState()
                                                 LazyRow(
                                                     state = shelfRowState,
                                                     flingBehavior = rememberSnapFlingBehavior(lazyListState = shelfRowState),
                                                     contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-                                                    horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+                                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
                                                 ) {
                                                     items(
-                                                        items = shelf.items,
-                                                        key = { "${shelf.title}:${it.browseId ?: it.videoId ?: it.title}:${it.subtitle}" },
+                                                        items = window,
+                                                        key = { "${shelf.title}:${it.discoveryKey()}" },
                                                         contentType = { "square_card" },
                                                     ) { item ->
                                                         CompactSquareCard(
@@ -1009,7 +1048,7 @@ fun CompactHomeScreen(
                                                             isCircular = item.browseId?.startsWith("UC") == true,
                                                             onClick = { onItemClick(item, shelf.title) },
                                                             onLongPress = { onItemLongPress(item) },
-                                                            modifier = Modifier.width(156.dp),
+                                                            modifier = Modifier.width(140.dp),
                                                         )
                                                     }
                                                 }
@@ -1219,7 +1258,7 @@ private fun CompactMixesReplaySection(
             state = rowState,
             flingBehavior = rememberSnapFlingBehavior(lazyListState = rowState),
             contentPadding = PaddingValues(horizontal = CompactSpacing.PageMargin),
-            horizontalArrangement = Arrangement.spacedBy(CompactSpacing.GutterMd),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.testTag("home_mixes_carousel"),
         ) {
             items(heroCards, key = { it.id }, contentType = { "hero_card" }) { card ->
@@ -1229,7 +1268,7 @@ private fun CompactMixesReplaySection(
                     artworkUrl = card.artworkUrl,
                     badgeText = card.badge,
                     fallbackColors = card.fallbackColors,
-                    width = 242.dp,
+                    width = 218.dp,
                     onClick = card.onClick,
                     modifier = Modifier.testTag("home_hero_${card.id}"),
                 )
@@ -1431,4 +1470,74 @@ private fun resolveMoodEditorialColors(moodTitle: String): Pair<Color, Color> {
             Color(0xFF0E7490) to Color(0xFF1E4068)
         else -> Color(0xFF334155) to Color(0xFF1E293B)
     }
+}
+
+private val shelfRequests = kotlinx.coroutines.sync.Semaphore(2)
+
+private fun ShelfItem.discoveryKey() = videoId?.takeIf { it.isNotBlank() }
+    ?: browseId?.takeIf { it.isNotBlank() } ?: "$title|$subtitle"
+
+private class DiscoveryPage<T>(val seed: List<T>, val source: String?, val params: String?) {
+    var rows by mutableStateOf(seed)
+    var token by mutableStateOf<String?>(null)
+    var exhausted = source.isNullOrBlank()
+    val visited = hashSetOf<String?>()
+    var limit by mutableStateOf(12)
+}
+
+@Composable
+private fun shelfWindow(
+    seed: List<ShelfItem>,
+    shelf: HomeShelf?,
+    state: LazyListState,
+    cache: MutableMap<String, DiscoveryPage<ShelfItem>>,
+    key: String,
+): List<ShelfItem> = discoveryWindow(
+    seed, shelf, state, 1, ShelfItem::discoveryKey, { it }, cache, key,
+)
+
+@Composable
+private fun <T : Any> discoveryWindow(
+    seed: List<T>,
+    shelf: HomeShelf?,
+    state: LazyListState,
+    perColumn: Int,
+    identity: (T) -> String,
+    convert: (ShelfItem) -> T?,
+    cache: MutableMap<String, DiscoveryPage<T>>? = null,
+    key: String = "",
+): List<T> {
+    val source = shelf?.moreBrowseId
+    val params = shelf?.moreParams
+    val base = remember(seed) { seed.distinctBy(identity).take(500) }
+    val window = remember(base, source, params, cache, key) {
+        cache?.get(key)?.takeIf { it.seed == base && it.source == source && it.params == params }
+            ?: DiscoveryPage(base, source, params).also { cache?.put(key, it) }
+    }
+    val nearEnd by remember(state) {
+        derivedStateOf {
+            val info = state.layoutInfo
+            state.canScrollBackward && (info.visibleItemsInfo.lastOrNull()?.index ?: -1) >= info.totalItemsCount - (4 / perColumn)
+        }
+    }
+    LaunchedEffect(nearEnd, window, window.rows.size, window.token, window.limit) {
+        if (!nearEnd) return@LaunchedEffect
+        with(window) {
+            if (limit < rows.size) {
+                limit = minOf(500, limit + 16)
+            } else if (source != null && !exhausted && rows.size < 500 && token !in visited) {
+                val page = shelfRequests.withPermit {
+                    com.music.aurelis.data.YtMusicRepository.homeShelfPage(source, params, token)
+                }.getOrNull() ?: return@LaunchedEffect
+                visited.add(token)
+                val combined = (rows + page.items.mapNotNull(convert)).distinctBy(identity).take(500)
+                exhausted = page.continuation.isNullOrBlank() || page.continuation in visited ||
+                    (combined.size == rows.size && token != null) || visited.size >= 32
+                rows = combined
+                token = page.continuation
+                limit = minOf(500, limit + 16)
+            }
+        }
+    }
+    return window.rows.take(window.limit)
 }

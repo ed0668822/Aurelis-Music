@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -117,6 +118,7 @@ import com.music.aurelis.ui.replay.v2.navigation.ReplayUiState
 import com.music.aurelis.ui.replay.v2.story.scenes.ReplayFormatters
 import com.music.aurelis.ui.replay.v2.story.scenes.ReplayOrbitBackdrop
 import com.music.aurelis.ui.replay.v2.story.scenes.ReplaySceneContent
+import kotlinx.coroutines.delay
 
 /**
  * Fullscreen Experimental Aurelis Stories shell driven by a single monotonic [ReplaySceneClock].
@@ -146,6 +148,7 @@ fun ReplayStoryScreen(
 
     var isHolding by remember { mutableStateOf(false) }
     val latestPaused by rememberUpdatedState(state.paused)
+    val latestOnIntent by rememberUpdatedState(onIntent)
     val latestOnHoldingChange by rememberUpdatedState(onHoldingChange)
 
     val activeScene = state.activeScene
@@ -170,7 +173,7 @@ fun ReplayStoryScreen(
         }
     }
 
-    LaunchedEffect(activeScene?.id, state.sceneTransitionNonce, state.paused, isHolding, state.loading, state.empty) {
+    LaunchedEffect(activeScene?.id, state.sceneTransitionNonce, state.paused, isHolding, state.loading, state.empty, perf.targetFps) {
         elapsedUsState.longValue = sceneClock.elapsedUs
         if (activeScene == null || state.loading || state.empty || state.paused || isHolding) return@LaunchedEffect
         val minFrameStepNs = if (perf.targetFps <= 30) 32_000_000L else 0L
@@ -195,8 +198,16 @@ fun ReplayStoryScreen(
                 )
                 coalescer.flushFrame(System.currentTimeMillis(), haptics)
             }
-            if (activeScene.autoAdvance && sceneClock.isCompleted) {
-                onIntent(ReplayIntent.Next)
+            if (sceneClock.isCompleted) {
+                if (activeScene.autoAdvance) {
+                    latestOnIntent(ReplayIntent.Next)
+                } else if (activeScene.kind == ReplaySceneKind.FINAL) {
+                    // Keep the landed summary and share CTA visible, without extending the exported video.
+                    // Pause, hold, export and backgrounding cancel this countdown; on return the user
+                    // receives a fresh uninterrupted minute.
+                    delay(FINAL_SHARE_HOLD_MS)
+                    if (!latestPaused && !isHolding) latestOnIntent(ReplayIntent.OpenDashboard)
+                }
                 break
             }
         }
@@ -304,7 +315,8 @@ fun ReplayStoryScreen(
                         modifier = Modifier
                             .fillMaxSize()
                             .statusBarsPadding()
-                            .navigationBarsPadding(),
+                            .navigationBarsPadding()
+                            .displayCutoutPadding(),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         // Top progress segments reading elapsedUsState strictly inside Canvas draw.
@@ -709,3 +721,5 @@ private fun ReplayErrorState(
         }
     }
 }
+
+private const val FINAL_SHARE_HOLD_MS = 60_000L

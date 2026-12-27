@@ -51,6 +51,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.music.aurelis.R
 import com.music.aurelis.data.model.Song
+import com.music.aurelis.data.stats.ReplayPeriod
+import java.time.YearMonth
+import java.time.format.DateTimeFormatter
 import com.music.aurelis.ui.replay.v2.data.Coverage
 import com.music.aurelis.ui.replay.v2.data.ReplayPeriodSpec
 import com.music.aurelis.ui.replay.v2.design.ReplayLayoutTokens
@@ -86,6 +89,13 @@ fun ReplayDashboard(
     val context = LocalContext.current
     val snapshot = state.snapshot
     val listState = rememberLazyListState()
+    val reveal = androidx.compose.runtime.remember(snapshot?.signature) {
+        androidx.compose.animation.core.Animatable(if (reducedMotion) 1f else 0f)
+    }
+    LaunchedEffect(reveal, reducedMotion) {
+        if (reducedMotion) reveal.snapTo(1f)
+        else reveal.animateTo(1f, androidx.compose.animation.core.tween(720))
+    }
 
     if (snapshot == null || state.empty || insight == null) {
         ReplayEmptyState(
@@ -108,7 +118,7 @@ fun ReplayDashboard(
         val margin = if (isWide) ReplayLayoutTokens.WideMargin else ReplayLayoutTokens.PhoneMargin
 
         val scope = rememberCoroutineScope()
-        // Header, periods, carousel, story and summary precede the ranked modules.
+        // Header, periods, carousel and story precede the ranked modules.
         val ranked = listOfNotNull(
             ReplaySection.TRACKS.takeIf { snapshot.tracks.isNotEmpty() },
             ReplaySection.ARTISTS.takeIf { snapshot.artists.isNotEmpty() },
@@ -116,7 +126,7 @@ fun ReplayDashboard(
         )
         fun indexOfSection(section: ReplaySection): Int {
             val index = ranked.indexOf(section)
-            return if (index < 0) 0 else if (isWide) 5 else 5 + index
+            return if (index < 0) 0 else if (isWide) 4 else 4 + index
         }
         LaunchedEffect(landing, snapshot.signature, isWide) {
             if (landing != ReplaySection.SUMMARY) {
@@ -146,13 +156,20 @@ fun ReplayDashboard(
                             tint = palette.primaryInk,
                         )
                     }
-                    Text(
-                        text = stringResource(R.string.replay_v2_dashboard_title),
-                        color = palette.primaryInk,
-                        fontFamily = ReplayTypographyTokens.DisplayFamily,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp,
-                    )
+                    Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
+                        Text(
+                            text = stringResource(R.string.compact_replay_your_summary),
+                            color = palette.primaryInk,
+                            fontFamily = ReplayTypographyTokens.DisplayFamily,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontSize = 27.sp,
+                        )
+                        Text(
+                            ReplayFormatters.formatPeriodLabel(context, state.selectedPeriod),
+                            color = palette.secondaryInk,
+                            fontSize = 13.sp,
+                        )
+                    }
                     IconButton(
                         onClick = { onIntent(ReplayIntent.Export) },
                         modifier = Modifier.size(ReplayLayoutTokens.MinTouchTarget),
@@ -167,17 +184,53 @@ fun ReplayDashboard(
             }
 
             item(key = "periods") {
-                Row(
-                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    ReplayPeriodSpec.ALL_PERIODS.forEach { period ->
-                        PeriodPill(
-                            label = ReplayFormatters.formatPeriodLabel(context, period),
-                            selected = period == state.selectedPeriod,
-                            palette = palette,
-                            onClick = { onIntent(ReplayIntent.SelectPeriod(period)) },
-                        )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        ReplayPeriodSpec.ALL_PERIODS.forEach { period ->
+                            PeriodPill(
+                                label = ReplayFormatters.formatPeriodLabel(context, period),
+                                selected = period == state.selectedPeriod,
+                                palette = palette,
+                                onClick = { onIntent(ReplayIntent.SelectPeriod(period)) },
+                            )
+                        }
+                    }
+                    val query = state.query
+                    if (query != null && state.selectedPeriod == ReplayPeriod.THIS_MONTH) {
+                        val months = (snapshot.availableMonths + YearMonth.from(query.anchor))
+                            .distinct().sortedDescending()
+                        if (months.size > 1) Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            months.forEach { month ->
+                                PeriodPill(
+                                    label = month.format(DateTimeFormatter.ofPattern("LLL yyyy")),
+                                    selected = month == query.targetMonth,
+                                    palette = palette,
+                                    onClick = { onIntent(ReplayIntent.SelectPeriod(ReplayPeriod.THIS_MONTH, targetMonth = month)) },
+                                )
+                            }
+                        }
+                    } else if (query != null && state.selectedPeriod == ReplayPeriod.THIS_YEAR) {
+                        val years = (snapshot.availableMonths.map { it.year } + query.anchor.year)
+                            .distinct().sortedDescending()
+                        if (years.size > 1) Row(
+                            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            years.forEach { year ->
+                                PeriodPill(
+                                    label = year.toString(),
+                                    selected = year == query.targetYear,
+                                    palette = palette,
+                                    onClick = { onIntent(ReplayIntent.SelectPeriod(ReplayPeriod.THIS_YEAR, targetYear = year)) },
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -195,69 +248,16 @@ fun ReplayDashboard(
             }
             item(key = "watch_story") {
                 Button(
-                    onClick = { onIntent(ReplayIntent.CloseDashboard) },
-                    enabled = state.scenes.isNotEmpty(),
+                    onClick = { onIntent(ReplayIntent.StartStory) },
+                    enabled = state.scenes.isNotEmpty() && !state.loading,
                     modifier = Modifier.fillMaxWidth().heightIn(min = ReplayLayoutTokens.MinTouchTarget),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color.White, contentColor = Color.Black),
+                    colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.accentInk),
                 ) {
                     Icon(Icons.Rounded.PlayArrow, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.premium_replay_watch), fontWeight = FontWeight.Bold)
                 }
             }
-            item(key = "hero_summary") {
-                DashboardModuleCard(
-                    title = ReplayFormatters.formatPeriodLabel(context, snapshot.period),
-                    palette = palette,
-                    coverageBadge = snapshot.totalMs.coverage,
-                ) {
-                    Text(
-                        text = ReplayFormatters.formatDuration(context, snapshot.totalMs.value ?: 0L),
-                        color = palette.primaryInk,
-                        fontFamily = ReplayTypographyTokens.DisplayFamily,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 44.sp,
-                    )
-                    val plays = snapshot.plays.value ?: 0L
-                    Text(
-                        text = if (plays > 0L) {
-                            "${context.resources.getQuantityString(R.plurals.replay_v2_plays_count, plays.toInt(), ReplayFormatters.formatCount(plays))} · ${context.resources.getQuantityString(R.plurals.replay_v2_songs_count, snapshot.distinctSongs.coerceAtLeast(1), ReplayFormatters.formatCount(snapshot.distinctSongs.toLong()))}"
-                        } else {
-                            stringResource(R.string.replay_v2_recorded_only_note)
-                        },
-                        color = palette.secondaryInk,
-                        fontFamily = ReplayTypographyTokens.BodyFamily,
-                        fontSize = 14.sp,
-                    )
-                    if (snapshot.playableTracks.isNotEmpty()) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Button(
-                                onClick = { onIntent(ReplayIntent.PlayTop) },
-                                colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.accentInk),
-                                shape = RoundedCornerShape(ReplayLayoutTokens.PillRadius),
-                                modifier = Modifier.weight(1f).heightIn(min = ReplayLayoutTokens.MinTouchTarget),
-                            ) {
-                                Icon(Icons.Rounded.PlayArrow, contentDescription = null)
-                                Spacer(Modifier.size(6.dp))
-                                Text(stringResource(R.string.replay_v2_action_play_top), maxLines = 1)
-                            }
-                            OutlinedButton(
-                                onClick = { onIntent(ReplayIntent.SavePlaylist) },
-                                shape = RoundedCornerShape(ReplayLayoutTokens.PillRadius),
-                                modifier = Modifier.weight(1f).heightIn(min = ReplayLayoutTokens.MinTouchTarget),
-                            ) {
-                                Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = null, tint = palette.primaryInk)
-                                Spacer(Modifier.size(6.dp))
-                                Text(stringResource(R.string.replay_v2_save_playlist), color = palette.primaryInk, maxLines = 1)
-                            }
-                        }
-                    }
-                }
-            }
-
             if (isWide) {
                 item(key = "wide_row_primary") {
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
@@ -343,6 +343,60 @@ fun ReplayDashboard(
                 }
                 item(key = "profile") {
                     DashboardProfileModule(snapshot, insight, palette)
+                }
+            }
+
+            item(key = "hero_summary") {
+                DashboardModuleCard(
+                    title = ReplayFormatters.formatPeriodLabel(context, snapshot.period),
+                    palette = palette,
+                    coverageBadge = snapshot.totalMs.coverage,
+                ) {
+                    Text(
+                        text = ReplayFormatters.formatDuration(context,
+                            ((snapshot.totalMs.value ?: 0L) * reveal.value.toDouble()).toLong()),
+                        color = palette.primaryInk,
+                        fontFamily = ReplayTypographyTokens.DisplayFamily,
+                        fontWeight = FontWeight.Normal,
+                        fontSize = 42.sp,
+                    )
+                    val plays = snapshot.plays.value ?: 0L
+                    Text(
+                        text = if (plays > 0L) {
+                            "${context.resources.getQuantityString(R.plurals.replay_v2_plays_count, plays.toInt(), ReplayFormatters.formatCount(plays))} · ${context.resources.getQuantityString(R.plurals.replay_v2_songs_count, snapshot.distinctSongs.coerceAtLeast(1), ReplayFormatters.formatCount(snapshot.distinctSongs.toLong()))}"
+                        } else {
+                            stringResource(R.string.replay_v2_recorded_only_note)
+                        },
+                        color = palette.secondaryInk,
+                        fontFamily = ReplayTypographyTokens.BodyFamily,
+                        fontSize = 14.sp,
+                    )
+                    if (snapshot.playableTracks.isNotEmpty()) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Button(
+                                onClick = { onIntent(ReplayIntent.PlayTop) },
+                                colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.accentInk),
+                                shape = RoundedCornerShape(ReplayLayoutTokens.PillRadius),
+                                modifier = Modifier.weight(1f).heightIn(min = ReplayLayoutTokens.MinTouchTarget),
+                            ) {
+                                Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+                                Spacer(Modifier.size(6.dp))
+                                Text(stringResource(R.string.replay_v2_action_play_top), maxLines = 1)
+                            }
+                            OutlinedButton(
+                                onClick = { onIntent(ReplayIntent.SavePlaylist) },
+                                shape = RoundedCornerShape(ReplayLayoutTokens.PillRadius),
+                                modifier = Modifier.weight(1f).heightIn(min = ReplayLayoutTokens.MinTouchTarget),
+                            ) {
+                                Icon(Icons.AutoMirrored.Rounded.PlaylistAdd, contentDescription = null, tint = palette.primaryInk)
+                                Spacer(Modifier.size(6.dp))
+                                Text(stringResource(R.string.replay_v2_save_playlist), color = palette.primaryInk, maxLines = 1)
+                            }
+                        }
+                    }
                 }
             }
 

@@ -2757,4 +2757,19 @@
     <string name="lock_screen_keep_awake_subtitle">प्लेयर दिखने के दौरान स्क्रीन को बंद होने से रोकता है। ज़्यादा बैटरी इस्तेमाल करता है</string>
     <string name="settings_fonts">फ़ॉन्ट</string>
     <string name="settings_font_size">टेक्स्ट का आकार</string>
+    <string name="radio_live_unavailable">स्टेशन लोड नहीं हो सके। कनेक्शन जाँचें और फिर कोशिश करें।</string>
+    <string name="destination_hint_appearance">थीम, रंग और इंटरफ़ेस</string>
+    <string name="destination_hint_fonts">टेक्स्ट की शैली और फ़ॉन्ट</string>
+    <string name="destination_hint_language">ऐप की भाषा</string>
+    <string name="destination_hint_playback">प्लेयर के नियंत्रण और AutoMix</string>
+    <string name="destination_hint_audio_quality">वाई-फ़ाई और मोबाइल डेटा पर स्ट्रीमिंग</string>
+    <string name="destination_hint_lyrics">गीत के बोल और उनका समय</string>
+    <string name="destination_hint_local_music">इस डिवाइस पर संगीत</string>
+    <string name="destination_hint_downloads">ऑफ़लाइन प्लेबैक और गुणवत्ता</string>
+    <string name="destination_hint_storage">स्टोरेज और कैश का इस्तेमाल</string>
+    <string name="destination_hint_intelligence">आपके लिए मिक्स और सुझाव</string>
+    <string name="destination_hint_content_preferences">होम पर दिखने वाली सामग्री</string>
+    <string name="destination_hint_performance">संसाधन और ऐनिमेशन</string>
+    <string name="destination_hint_your_data">इतिहास, बैकअप और बहाली</string>
+    <string name="destination_hint_miscellaneous">ऐप के अन्य विकल्प</string>
 </resources>

@@ -2791,4 +2791,19 @@
     <string name="lock_screen_keep_awake_subtitle">מונע מהמסך לכבות בזמן שהנגן מוצג. צורך יותר סוללה</string>
     <string name="settings_fonts">גופנים</string>
     <string name="settings_font_size">גודל טקסט</string>
+    <string name="radio_live_unavailable">לא ניתן לטעון תחנות. יש לבדוק את החיבור ולנסות שוב.</string>
+    <string name="destination_hint_appearance">ערכות נושא, צבעים וממשק</string>
+    <string name="destination_hint_fonts">סגנון טקסט וגופנים</string>
+    <string name="destination_hint_language">שפת האפליקציה</string>
+    <string name="destination_hint_playback">פקדי הנגן ו־AutoMix</string>
+    <string name="destination_hint_audio_quality">הזרמה דרך Wi-Fi ורשת סלולרית</string>
+    <string name="destination_hint_lyrics">הצגה וסנכרון של מילות שירים</string>
+    <string name="destination_hint_local_music">מוזיקה במכשיר הזה</string>
+    <string name="destination_hint_downloads">האזנה ללא חיבור ואיכות שמע</string>
+    <string name="destination_hint_storage">שימוש באחסון ובמטמון</string>
+    <string name="destination_hint_intelligence">מיקסים והמלצות בהתאמה אישית</string>
+    <string name="destination_hint_content_preferences">תוכן מסך הבית</string>
+    <string name="destination_hint_performance">משאבים והנפשות</string>
+    <string name="destination_hint_your_data">היסטוריה, גיבוי ושחזור</string>
+    <string name="destination_hint_miscellaneous">אפשרויות נוספות באפליקציה</string>
 </resources>

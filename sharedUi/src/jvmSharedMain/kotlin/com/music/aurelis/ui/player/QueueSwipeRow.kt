@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,7 +28,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,9 +44,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.aurelis.sharedui.resources.*
-import com.music.aurelis.ui.AppUi
 import com.music.aurelis.ui.haptics.Haptic
 import com.music.aurelis.ui.haptics.rememberHaptics
 import kotlinx.coroutines.CancellationException
@@ -58,7 +55,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
 
-internal enum class QueueSwipeAction { REMOVE, QUEUE }
+internal enum class QueueSwipeAction { REMOVE, LIKE }
 
 /**
  * Finger motion is immediate; only release motion uses an animation. The identity
@@ -97,9 +94,8 @@ internal fun QueueSwipeRow(
     val ltr = LocalLayoutDirection.current == LayoutDirection.Ltr
     // The swipes, offered to TalkBack and Switch Access as actions: with the
     // row's remove button gone, a swipe was the only way to take a song out.
-    val swipeToPlayNext by AppUi.host.swipeToPlayNext.collectAsStateWithLifecycle()
     val removeLabel = stringResource(Res.string.remove_from_queue)
-    val queueLabel = stringResource(if (swipeToPlayNext) Res.string.play_next else Res.string.add_to_queue)
+    val likeLabel = stringResource(Res.string.like)
     fun accessibilityAction(label: String, action: QueueSwipeAction) = CustomAccessibilityAction(label) {
         val target = currentTrack
         if (!currentEnabled || !currentCanCommit(target, action)) return@CustomAccessibilityAction false
@@ -108,7 +104,7 @@ internal fun QueueSwipeRow(
     }
 
     fun actionAt(displacement: Float): QueueSwipeAction =
-        if ((displacement < 0f) == ltr) QueueSwipeAction.REMOVE else QueueSwipeAction.QUEUE
+        if (displacement < 0f) QueueSwipeAction.REMOVE else QueueSwipeAction.LIKE
 
     fun release(cancelled: Boolean) {
         if (!dragging) return
@@ -126,7 +122,11 @@ internal fun QueueSwipeRow(
         releaseJob = scope.launch {
             try {
                 motion.snapTo(offset)
-                if (commit) {
+                if (commit && action == QueueSwipeAction.LIKE) {
+                    if (currentEnabled && currentCanCommit(releasedTrack, action)) {
+                        currentCommit(releasedTrack, action)
+                    }
+                } else if (commit) {
                     height.snapTo(1f)
                     arrival.snapTo(1f)
                     motion.animateTo(destination, tween(if (currentReducedMotion) 0 else 180, easing = FastOutSlowInEasing)) {
@@ -145,17 +145,6 @@ internal fun QueueSwipeRow(
                             false
                         }
                     } else false
-                    if (accepted && action == QueueSwipeAction.QUEUE) {
-                        // A move inside the manual section retains its lazy key. Reset
-                        // that surviving row invisibly, then fade it in at its new slot.
-                        // Cross-section moves dispose this scope instead.
-                        withFrameNanos { }
-                        height.snapTo(1f)
-                        motion.snapTo(0f)
-                        offset = 0f
-                        arrival.animateTo(1f, tween(if (currentReducedMotion) 0 else 160))
-                        return@launch
-                    }
                     if (accepted) {
                         // Removal retains the existing fire-and-forget callback.
                         // Keep its old slot hidden until the snapshot disposes it;
@@ -221,7 +210,7 @@ internal fun QueueSwipeRow(
             .semantics {
                 customActions = buildList {
                     if (enabled) add(accessibilityAction(removeLabel, QueueSwipeAction.REMOVE))
-                    if (enabled) add(accessibilityAction(queueLabel, QueueSwipeAction.QUEUE))
+                    if (enabled) add(accessibilityAction(likeLabel, QueueSwipeAction.LIKE))
                 }
             }
             .pointerInput(track.key, enabled, committing, ltr) {
@@ -265,10 +254,10 @@ internal fun QueueSwipeRow(
                 }
                 .background(tint.copy(alpha = 0.22f))
                 .padding(horizontal = 20.dp),
-            contentAlignment = if (action == QueueSwipeAction.REMOVE) Alignment.CenterEnd else Alignment.CenterStart,
+            contentAlignment = if ((action == QueueSwipeAction.REMOVE) == ltr) Alignment.CenterEnd else Alignment.CenterStart,
         ) {
             Icon(
-                imageVector = if (action == QueueSwipeAction.REMOVE) Icons.Rounded.Delete else Icons.AutoMirrored.Rounded.PlaylistAdd,
+                imageVector = if (action == QueueSwipeAction.REMOVE) Icons.Rounded.Delete else Icons.Rounded.Favorite,
                 contentDescription = null,
                 tint = tint,
                 modifier = Modifier.size(24.dp),

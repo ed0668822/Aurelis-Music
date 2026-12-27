@@ -65,9 +65,9 @@ data class RadioStation(
                 VIDEO_CODECS.none { it in codec.uppercase(Locale.ROOT) }
         }
 
-    private companion object {
-        val PLAYLIST_EXTENSIONS = listOf(".pls", ".m3u", ".asx", ".xspf")
-        val VIDEO_CODECS = listOf("H.264", "H.265", "H264", "HEVC", "VP8", "VP9", "AV1")
+    companion object {
+        private val PLAYLIST_EXTENSIONS = listOf(".pls", ".m3u", ".asx", ".xspf")
+        private val VIDEO_CODECS = listOf("H.264", "H.265", "H264", "HEVC", "VP8", "VP9", "AV1")
     }
 
     val normalizedCodec: String?
@@ -302,6 +302,7 @@ object RadioBrowserService {
         buildUrl: (String) -> okhttp3.HttpUrl,
     ): Result<List<RadioStation>> {
         var lastError: Throwable? = null
+        var receivedEmpty = false
         for (mirror in orderedMirrors()) {
             val request = Request.Builder()
                 .url(buildUrl(mirror))
@@ -325,6 +326,10 @@ object RadioBrowserService {
                 TrackLog.w(TAG, "Radio Browser mirror $mirror failed: ${e.message}")
                 null
             }
+            if (parsed != null && parsed.isEmpty()) {
+                receivedEmpty = true
+                continue
+            }
             if (parsed != null) {
                 lastHealthyMirror = mirror
                 val capped = parsed.take(limit)
@@ -333,6 +338,8 @@ object RadioBrowserService {
                 return Result.success(capped)
             }
         }
+        cachedList(cacheKey)?.takeIf { it.isNotEmpty() }?.let { return Result.success(it.take(limit)) }
+        if (receivedEmpty) return Result.success(emptyList())
         return Result.failure(lastError ?: IOException("Radio Browser unreachable"))
     }
 

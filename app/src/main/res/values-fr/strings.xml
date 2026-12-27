@@ -2758,4 +2758,19 @@
     <string name="lock_screen_keep_awake_subtitle">Empêche l\'écran de se mettre en veille tant que le lecteur est affiché. Consomme plus de batterie</string>
     <string name="settings_fonts">Polices</string>
     <string name="settings_font_size">Taille du texte</string>
+    <string name="radio_live_unavailable">Impossible de charger les stations. Vérifiez votre connexion et réessayez.</string>
+    <string name="destination_hint_appearance">Thèmes, couleurs et interface</string>
+    <string name="destination_hint_fonts">Style du texte et polices</string>
+    <string name="destination_hint_language">Langue de l’application</string>
+    <string name="destination_hint_playback">Commandes de lecture et AutoMix</string>
+    <string name="destination_hint_audio_quality">Écoute en Wi-Fi et sur réseau mobile</string>
+    <string name="destination_hint_lyrics">Affichage et synchronisation des paroles</string>
+    <string name="destination_hint_local_music">Musique sur cet appareil</string>
+    <string name="destination_hint_downloads">Écoute hors connexion et qualité</string>
+    <string name="destination_hint_storage">Espace et cache utilisés</string>
+    <string name="destination_hint_intelligence">Mix et recommandations personnalisés</string>
+    <string name="destination_hint_content_preferences">Contenu de l’accueil</string>
+    <string name="destination_hint_performance">Ressources et animations</string>
+    <string name="destination_hint_your_data">Historique, sauvegarde et restauration</string>
+    <string name="destination_hint_miscellaneous">Autres options de l’application</string>
 </resources>

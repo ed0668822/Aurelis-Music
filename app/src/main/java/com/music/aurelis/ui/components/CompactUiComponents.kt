@@ -340,9 +340,13 @@ private enum class ArtworkVisualState { Loading, Ready, Fallback }
 fun rememberArtworkRequest(
     artworkUrl: String?,
     artPx: Int,
+    original: Boolean = false,
 ): ImageRequest? {
     val platformContext = LocalPlatformContext.current
-    val sizedUrl = remember(artworkUrl, artPx) { artworkUrl.artworkAt(artPx) }
+    val sizedUrl = remember(artworkUrl, artPx, original) {
+        val clean = artworkUrl?.trim()?.takeIf { it.isNotEmpty() }?.let { if (it.startsWith("//")) "https:$it" else it }
+        if (original) clean else clean.artworkAt(artPx)
+    }
     return remember(platformContext, sizedUrl, artPx) {
         sizedUrl?.let { url ->
             ImageRequest.Builder(platformContext)
@@ -374,8 +378,9 @@ fun CompactArtworkBox(
     artPx: Int = CARD_ART_PX,
 ) {
     val platformContext = LocalPlatformContext.current
-    val sizedUrl = remember(artworkUrl, artPx) { artworkUrl.artworkAt(artPx) }
-    val request = rememberArtworkRequest(artworkUrl = artworkUrl, artPx = artPx)
+    var retryOriginal by remember(artworkUrl, artPx) { mutableStateOf(false) }
+    val request = rememberArtworkRequest(artworkUrl, artPx, retryOriginal)
+    val sizedUrl = request?.data as? String
     var visualState by remember(sizedUrl) {
         val initial = when {
             sizedUrl.isNullOrBlank() -> ArtworkVisualState.Fallback
@@ -419,7 +424,11 @@ fun CompactArtworkBox(
                 onState = { state ->
                     when (state) {
                         is AsyncImagePainter.State.Success -> visualState = ArtworkVisualState.Ready
-                        is AsyncImagePainter.State.Error -> visualState = ArtworkVisualState.Fallback
+                        is AsyncImagePainter.State.Error -> {
+                            if (!retryOriginal && sizedUrl != artworkUrl?.trim() && !artworkUrl.orEmpty().startsWith("//")) {
+                                retryOriginal = true
+                            } else visualState = ArtworkVisualState.Fallback
+                        }
                         is AsyncImagePainter.State.Loading -> {
                             if (visualState != ArtworkVisualState.Ready) {
                                 visualState = ArtworkVisualState.Loading

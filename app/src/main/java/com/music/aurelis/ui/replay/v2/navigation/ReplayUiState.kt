@@ -87,6 +87,7 @@ sealed interface ReplayIntent {
     data object Resume : ReplayIntent
     data object OpenDashboard : ReplayIntent
     data object CloseDashboard : ReplayIntent
+    data object StartStory : ReplayIntent
     data object Export : ReplayIntent
     data object CloseExport : ReplayIntent
     data object SavePlaylist : ReplayIntent

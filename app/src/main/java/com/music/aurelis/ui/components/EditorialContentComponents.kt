@@ -673,8 +673,8 @@ fun EditorialArtistSpotlightRow(
     modifier: Modifier = Modifier,
     keyPrefix: String = "artist_row",
     cardWidth: Dp = 124.dp,
+    rowState: androidx.compose.foundation.lazy.LazyListState = rememberLazyListState(),
 ) {
-    val rowState = rememberLazyListState()
     LazyRow(
         state = rowState,
         flingBehavior = rememberSnapFlingBehavior(lazyListState = rowState),

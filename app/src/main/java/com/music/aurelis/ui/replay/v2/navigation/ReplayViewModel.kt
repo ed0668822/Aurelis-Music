@@ -88,6 +88,7 @@ class ReplayController(
                 ReplayIntent.Resume -> handleResumeLocked()
                 ReplayIntent.OpenDashboard -> handleOpenDashboardLocked()
                 ReplayIntent.CloseDashboard -> handleCloseDashboardLocked()
+                ReplayIntent.StartStory -> handleStartStoryLocked()
                 ReplayIntent.Export -> handleExportLocked()
                 ReplayIntent.CloseExport -> handleCloseExportLocked()
                 ReplayIntent.SavePlaylist -> handleSavePlaylistLocked()
@@ -325,6 +326,24 @@ class ReplayController(
             surface = ReplaySurface.STORIES,
             modal = ReplayModal.NONE,
         )
+    }
+
+    private fun handleStartStoryLocked() {
+        val current = _state.value
+        if (current.loading || current.empty || current.error != null ||
+            current.surface != ReplaySurface.DASHBOARD || current.modal != ReplayModal.NONE
+        ) return
+        val first = current.scenes.firstOrNull() ?: return
+        sceneClock.reset(durationUs = first.durationMs * 1_000L, startPaused = false)
+        val updated = current.copy(
+            surface = ReplaySurface.STORIES,
+            sceneId = first.id,
+            paused = false,
+            restoredElapsedMs = 0L,
+            sceneTransitionNonce = ++transitionCounter,
+        )
+        _state.value = updated
+        persistCurrentPointerLocked(updated, explicitElapsedMs = 0L)
     }
 
     private fun handleExportLocked() {

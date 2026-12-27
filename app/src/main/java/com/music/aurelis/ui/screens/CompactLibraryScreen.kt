@@ -484,7 +484,6 @@ fun CompactLibraryScreen(
                 },
             ),
     ) {
-        val compactReplay = maxHeight < 740.dp || replaySummary?.hasRecordedListening != true
         val gridColumns = editorialAdaptiveColumns(maxWidth = maxWidth, compactColumns = 2, maxColumns = 4)
         val pinnedColumns = editorialAdaptiveColumns(maxWidth = maxWidth, compactColumns = 3, maxColumns = 6)
 
@@ -627,6 +626,20 @@ fun CompactLibraryScreen(
                 }
             }
 
+            item(key = "library:replay") {
+                Spacer(Modifier.height(CompactSpacing.GutterMd))
+                Box(Modifier.padding(horizontal = CompactSpacing.PageMargin).testTag("library_replay_hero")) {
+                    ReplayPremiumCards(
+                        owner = replayOwner,
+                        compact = true,
+                        reduceMotion = replayReducedMotion,
+                        summary = replaySummary,
+                        onSelect = onOpenReplay,
+                        modifier = Modifier.testTag("library_replay_strip"),
+                    )
+                }
+            }
+
             // Pinned music elevated to the top of Library (max 6 local-only items)
             if (pinnedShelfItems.isNotEmpty()) {
                 item(key = "library:pinned") {
@@ -685,21 +698,9 @@ fun CompactLibraryScreen(
                 }
             }
 
-            // Neutral category index + discrete Replay row
             item(key = "library:summary_controls") {
                 Spacer(Modifier.height(CompactSpacing.GutterLg))
                 LibraryEditorialCategoryList(rows = categoryRows)
-                Spacer(Modifier.height(CompactSpacing.GutterMd))
-                Box(Modifier.padding(horizontal = CompactSpacing.PageMargin).testTag("library_replay_hero")) {
-                    ReplayPremiumCards(
-                        owner = replayOwner,
-                        compact = compactReplay,
-                        reduceMotion = replayReducedMotion,
-                        summary = replaySummary,
-                        onSelect = onOpenReplay,
-                        modifier = Modifier.testTag("library_replay_strip"),
-                    )
-                }
             }
 
             // Downloads shelf (only when downloads exist; max 5 items)
