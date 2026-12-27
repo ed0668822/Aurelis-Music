@@ -3,6 +3,8 @@
 
 package com.music.aurelis.ui.screens
 
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.Image
 import com.music.aurelis.ui.replay.v2.ReplaySection
 import com.music.aurelis.ui.replay.v2.ReplayPremiumCards
 import android.Manifest
@@ -13,7 +15,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -66,14 +67,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -125,8 +120,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.Locale
-import kotlin.math.cos
-import kotlin.math.sin
 
 private const val DOWNLOAD_SHELF_MAX_ITEMS = 12
 private val DOWNLOAD_CARD_WIDTH = 156.dp
@@ -925,49 +918,10 @@ private fun LibraryLocalGroupRow(
 }
 
 @Composable
-internal fun ReplayMark(spin: Float, modifier: Modifier = Modifier) {
-    Canvas(modifier) {
-        val stroke = size.minDimension * 0.075f
-        val radius = size.minDimension / 2f - stroke * 1.5f
-        rotate(-spin) {
-            drawArc(
-                color = Color.White,
-                startAngle = -55f,
-                sweepAngle = 300f,
-                useCenter = false,
-                topLeft = Offset(center.x - radius, center.y - radius),
-                size = Size(radius * 2f, radius * 2f),
-                style = Stroke(width = stroke, cap = StrokeCap.Round),
-            )
-            val angle = Math.toRadians(245.0)
-            val end = Offset(center.x + radius * cos(angle).toFloat(), center.y + radius * sin(angle).toFloat())
-            val head = stroke * 1.7f
-            val arrow = Path().apply {
-                // Points along the direction of travel at the end of the arc.
-                val tx = -sin(angle).toFloat()
-                val ty = cos(angle).toFloat()
-                val nx = cos(angle).toFloat()
-                val ny = sin(angle).toFloat()
-                moveTo(end.x + tx * head * 1.3f, end.y + ty * head * 1.3f)
-                lineTo(end.x + nx * head, end.y + ny * head)
-                lineTo(end.x - nx * head, end.y - ny * head)
-                close()
-            }
-            drawPath(arrow, Color.White)
-        }
-        listOf(0.24f, 0.40f, 0.31f).forEachIndexed { index, fraction ->
-            val x = center.x + (index - 1) * stroke * 2f
-            val half = size.minDimension * fraction / 2f
-            drawLine(
-                color = Color.White,
-                start = Offset(x, center.y - half),
-                end = Offset(x, center.y + half),
-                strokeWidth = stroke,
-                cap = StrokeCap.Round,
-            )
-        }
-    }
+internal fun ReplayMark(modifier: Modifier = Modifier) {
+    Image(painterResource(R.drawable.ic_logo), contentDescription = null, modifier = modifier)
 }
+
 @Composable
 fun CompactLibraryCategoryScreen(
     kind: LibraryCategoryKind,

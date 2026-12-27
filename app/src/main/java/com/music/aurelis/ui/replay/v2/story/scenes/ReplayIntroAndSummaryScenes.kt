@@ -122,7 +122,7 @@ internal fun IntroScene(
                 .shake(clock, reveal)
                 .padding(horizontal = 12.dp),
         ) {
-            ReplayMark(0f, Modifier.size(78.dp).enter(clock, start = 120L))
+            ReplayMark(Modifier.size(width = 112.dp, height = 72.dp).enter(clock, start = 120L))
             Spacer(Modifier.height(8.dp))
             KineticText(
                 runs = listOf(ReplayHeadlineRun(periodLabel, bold = true)),
