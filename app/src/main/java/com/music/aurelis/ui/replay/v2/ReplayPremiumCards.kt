@@ -118,7 +118,8 @@ internal fun ReplayPremiumCards(
             val width = (maxWidth * if (cards.size > 1) 0.87f else 1f)
                 .coerceAtMost(if (compact) 320.dp else 420.dp)
             val fontScale = LocalDensity.current.fontScale.coerceIn(1f, 2f)
-            val minHeight = (width / 1.60f) * fontScale
+            val compactEmpty = compact && (duration == null || duration <= 0L)
+            val minHeight = (if (compactEmpty) 114.dp else width / 1.60f) * fontScale
             HorizontalPager(
                 state = pager,
                 pageSize = PageSize.Fixed(width),
@@ -156,24 +157,32 @@ internal fun ReplayPremiumCards(
                             letterSpacing = 0.9.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         ReplayMark(0f, Modifier.size(31.dp))
                     }
-                    Column(Modifier.padding(vertical = 10.dp)) {
-                        Text(card.value, color = ink, style = sculpted,
-                            fontSize = if (card.section == ReplaySection.SUMMARY && fontScale <= 1.25f) 32.sp else 24.sp,
-                            fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Text(if (card.section == ReplaySection.SUMMARY) periodLabel else labels[card.section.ordinal],
-                            color = mutedInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 0.6.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    }
-                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Column(Modifier.weight(1f)) {
-                            Text(holder, color = ink, style = sculpted, fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 0.8.sp,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(card.detail, color = mutedInk, fontSize = 12.sp,
+                    if (compactEmpty && card.section == ReplaySection.SUMMARY) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(card.detail, Modifier.weight(1f), color = mutedInk, fontSize = 12.sp,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        }
-                        if (card.section == ReplaySection.SUMMARY) {
                             ProvisionalRankBadge(unavailable, ink, base)
+                        }
+                    } else {
+                        Column(Modifier.padding(vertical = 10.dp)) {
+                            Text(card.value, color = ink, style = sculpted,
+                                fontSize = if (card.section == ReplaySection.SUMMARY && fontScale <= 1.25f) 32.sp else 24.sp,
+                                fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            Text(if (card.section == ReplaySection.SUMMARY) periodLabel else labels[card.section.ordinal],
+                                color = mutedInk, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 0.6.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Text(holder, color = ink, style = sculpted, fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 0.8.sp,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(card.detail, color = mutedInk, fontSize = 12.sp,
+                                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            }
+                            if (card.section == ReplaySection.SUMMARY) {
+                                ProvisionalRankBadge(unavailable, ink, base)
+                            }
                         }
                     }
                 }
