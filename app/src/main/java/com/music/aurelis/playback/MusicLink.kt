@@ -3,9 +3,14 @@
 package com.music.aurelis.playback
 
 import android.app.SearchManager
+import android.content.Context
 import android.content.Intent
+import android.content.pm.verify.domain.DomainVerificationManager
+import android.content.pm.verify.domain.DomainVerificationUserState
 import android.net.Uri
+import android.os.Build
 import android.provider.MediaStore
+import android.util.Log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -70,6 +75,46 @@ object MusicLink {
 
     private val _pending = MutableStateFlow<LinkRequest?>(null)
 
+    // These hosts match the explicit web filters in AndroidManifest.xml.
+    private val webHosts = setOf(
+        "music.youtube.com", "youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be",
+    )
+    private var lastRoutingDiagnostic: String? = null
+
+    /**
+     * Read only our own package's system link association on foreground entry.
+     * No settings are changed and no URL, account, or track ID is logged.
+     * Users grant or revoke these associations in Android's Open by default settings.
+     */
+    fun reportDomainRouting(context: Context) {
+        val diagnostic = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            "Legacy Android link chooser/default settings"
+        } else {
+            val state = runCatching {
+                context.getSystemService(DomainVerificationManager::class.java)
+                    ?.getDomainVerificationUserState(context.packageName)
+            }.getOrNull()
+            if (state == null) {
+                "Domain association unavailable"
+            } else {
+                val hosts = webHosts.joinToString { host ->
+                    val status = when (state.hostToStateMap[host]) {
+                        DomainVerificationUserState.DOMAIN_STATE_SELECTED -> "selected"
+                        DomainVerificationUserState.DOMAIN_STATE_VERIFIED -> "verified"
+                        DomainVerificationUserState.DOMAIN_STATE_NONE -> "not selected"
+                        else -> "unavailable"
+                    }
+                    "$host=$status"
+                }
+                "Open supported links allowed=${state.isLinkHandlingAllowed}; $hosts"
+            }
+        }
+        if (diagnostic != lastRoutingDiagnostic) {
+            lastRoutingDiagnostic = diagnostic
+            Log.i("AurelisMusicLink", diagnostic)
+        }
+    }
+
     /** The outstanding request, or null. Cleared by [handled]. */
     val pending: StateFlow<LinkRequest?> = _pending.asStateFlow()
 
@@ -110,9 +155,9 @@ object MusicLink {
             Intent.ACTION_VIEW -> intent.data?.let { uri ->
                 if (uri.scheme == "content" || uri.scheme == "file") LinkRequest.LocalFile(uri) else parse(uri)
             }
-            Intent.ACTION_SEND -> intent.getStringExtra(Intent.EXTRA_TEXT)
-                ?.let(::firstUrl)
-                ?.let { parse(Uri.parse(it)) }
+            Intent.ACTION_SEND -> intent.getCharSequenceExtra(Intent.EXTRA_TEXT)
+                ?.toString()
+                ?.let(::parseSharedText)
             // The assistant's "play <something>". An empty query is the whole
             // point of the Resume case: "play music" names nothing, and the
             // useful answer is to carry on with what was already on.
@@ -150,13 +195,15 @@ object MusicLink {
      * as through the browser.
      */
     fun parse(uri: Uri): LinkRequest? {
-        val host = uri.host?.lowercase()?.removePrefix("www.") ?: return null
+        val scheme = uri.scheme?.lowercase()
+        if (!uri.isHierarchical || (scheme != "https" && scheme != "http")) return null
+        val host = uri.host?.lowercase() ?: return null
+        if (host !in webHosts || uri.userInfo != null) return null
+        val defaultPort = if (scheme == "https") 443 else 80
+        if (uri.port != -1 && uri.port != defaultPort) return null
         val segments = uri.pathSegments.orEmpty()
         if (host == "youtu.be") {
-            return segments.firstOrNull()?.let(::track)
-        }
-        if (host != "youtube.com" && host != "music.youtube.com" && host != "m.youtube.com") {
-            return null
+            return segments.singleOrNull()?.let(::track)
         }
         val list = uri.getQueryParameter("list")?.trim().orEmpty()
         return when (segments.firstOrNull()) {
@@ -167,12 +214,12 @@ object MusicLink {
             "watch" -> uri.getQueryParameter("v")?.let(::track) ?: playlist(list)
             "playlist" -> playlist(list)
             // A Short and an embed are both a bare id in the path.
-            "shorts", "embed", "v" -> segments.getOrNull(1)?.let(::track)
+            "shorts", "embed", "v", "live" -> segments.getOrNull(1)?.let(::track)
             // `channel/UC…` is an artist; `browse/MPREb…` is a release. Both
             // are browse ids already, so neither needs rewriting.
-            "channel" -> segments.getOrNull(1)?.takeIf { it.isNotBlank() }
+            "channel" -> segments.getOrNull(1)?.takeIf(::isCatalogueId)
                 ?.let(LinkRequest::Page)
-            "browse" -> segments.getOrNull(1)?.takeIf { it.isNotBlank() }?.let { browseId ->
+            "browse" -> segments.getOrNull(1)?.takeIf(::isCatalogueId)?.let { browseId ->
                 // YouTube Music shares album browse ids directly (MPREb…),
                 // while playlist browse ids use VL…. Both represent a
                 // collection with a playable running order.
@@ -182,17 +229,36 @@ object MusicLink {
                     LinkRequest.Page(browseId)
                 }
             }
-            "search" -> uri.getQueryParameter("q")?.trim()?.takeIf { it.isNotEmpty() }
-                ?.let { LinkRequest.Search(it, play = false) }
-            // A link to nothing in particular — music.youtube.com itself, an
-            // account page. Opening the app on its own tab is the right answer,
-            // and that has already happened by the time this is read.
-            else -> list.takeIf { it.isNotEmpty() }?.let { playlist(it) }
+            "search", "results" -> uri.getQueryParameter(
+                if (segments.firstOrNull() == "results") "search_query" else "q",
+            )?.trim()?.takeIf { it.isNotEmpty() }?.let { LinkRequest.Search(it, play = false) }
+            else -> null
         }
     }
 
+    private val videoIdPattern = Regex("[A-Za-z0-9_-]{11}")
+    private val catalogueIdPattern = Regex("[A-Za-z0-9_-]{1,256}")
+
+    private fun isCatalogueId(id: String): Boolean = catalogueIdPattern.matches(id)
+
     private fun track(videoId: String): LinkRequest.Track? =
-        videoId.trim().takeIf { it.isNotEmpty() }?.let(LinkRequest::Track)
+        videoId.trim().takeIf(videoIdPattern::matches)?.let(LinkRequest::Track)
+
+    /**
+     * The player's shared-source action stays in the existing local link relay;
+     * do not hand this app's own action back to Android's external resolver.
+     */
+    fun reopenSharedSource(sourceId: String) {
+        val uri = Uri.parse(sourceId)
+        val request = when {
+            uri.scheme == "content" || uri.scheme == "file" -> LinkRequest.LocalFile(uri)
+            videoIdPattern.matches(sourceId) -> track(sourceId)
+            sourceId.startsWith("MPREb") && isCatalogueId(sourceId) -> LinkRequest.Playlist(sourceId)
+            sourceId.startsWith("VL") -> playlist(sourceId)
+            else -> null
+        } ?: return
+        _pending.value = request
+    }
 
     /**
      * A playlist id as the browse id its page is fetched under.
@@ -202,18 +268,21 @@ object MusicLink {
      * link out of YT Music actually has.
      */
     private fun playlist(listId: String): LinkRequest.Playlist? {
-        if (listId.isEmpty()) return null
-        return LinkRequest.Playlist(if (listId.startsWith("VL")) listId else "VL$listId")
+        val unprefixed = listId.removePrefix("VL")
+        if (!isCatalogueId(unprefixed)) return null
+        return LinkRequest.Playlist("VL$unprefixed")
     }
 
     /**
-     * The first http(s) URL in shared text.
-     *
-     * Share sheets rarely send the bare link: YT Music sends the song's title
-     * and a newline before it, other apps wrap it in a sentence.
+     * The first supported link in shared text, not an unrelated URL preceding it.
+     * The sender may wrap a URL in prose, Markdown, or angle brackets.
      */
-    private fun firstUrl(text: String): String? =
-        URL_IN_TEXT.find(text)?.value?.trimEnd('.', ',', ';', ':', ')', ']', '}')
+    private fun parseSharedText(text: String): LinkRequest? =
+        URL_IN_TEXT.findAll(text)
+            .mapNotNull { match ->
+                parse(Uri.parse(match.value.trimEnd('.', ',', ';', ':', ')', ']', '}', '!', '?')))
+            }
+            .firstOrNull()
 
-    private val URL_IN_TEXT = Regex("""https?://\S+""")
+    private val URL_IN_TEXT = Regex("""https?://[^\s<>"']+""", RegexOption.IGNORE_CASE)
 }

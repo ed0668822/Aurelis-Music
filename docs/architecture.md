@@ -44,3 +44,6 @@ Aurelis-Platform/
 - `docs/asi/` no se mueve sin actualizar CI (`.github/workflows/asi-phase-a.yml`).
 - `services/vercel-control-center/operations-intelligence/` es una copia autocontenida que
   usa el despliegue de Vercel; no depende de `ml/operations-intelligence/`.
+
+## Enlaces compartidos y asociación local
+- [Mapa, autorización de Android y validación de Local Deep Links](local-deep-links.md). La asociación de dominios de terceros es una preferencia local del destinatario; no se modifica la infraestructura ni el almacenamiento.
