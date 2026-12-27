@@ -922,7 +922,7 @@ private fun LibraryReplayCards(summary: ReplaySummary?, owner: String?, onOpen: 
     if (cards.isEmpty()) return
     val memberSince by produceState<String?>(null) {
         value = withContext(Dispatchers.IO) {
-            ListeningStats.allMonths().firstOrNull()?.format(DateTimeFormatter.ofPattern("MM/yy"))
+            ListeningStats.months().minOrNull()?.format(DateTimeFormatter.ofPattern("MM/yy"))
         }
     }
     ReplayCardRow(

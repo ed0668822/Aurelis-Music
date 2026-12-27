@@ -79,7 +79,7 @@ fun rememberReplayState(active: Boolean, pageOpen: Boolean): Pair<ReplayState, (
         if (!active) return@LaunchedEffect
         // A directory listing, so off the composition's thread.
         memberSince = withContext(Dispatchers.IO) {
-            ListeningStats.allMonths().firstOrNull()?.let {
+            ListeningStats.months().minOrNull()?.let {
                 "%02d/%02d".format(Locale.ROOT, it.monthValue, it.year % 100)
             }
         }
