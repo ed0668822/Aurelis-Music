@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="replay_rank_placeholder" translatable="false">Top 0</string>
+    <string name="replay_rank_value" translatable="false">Top %1$d</string>
 </resources>

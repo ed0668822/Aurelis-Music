@@ -121,6 +121,9 @@ fun ReplayOrbitBackdrop(
     }
 }
 
+/** When the artist and track spotlights switch to their ranked list. */
+internal const val REPLAY_RANKED_LIST_US = 3_500_000L
+
 /**
  * Dispatcher routing each [ReplaySceneKind] to its modular scene-family composable.
  */
@@ -155,7 +158,7 @@ fun ReplaySceneContent(
         val hasRank = (artistRank && snapshot.artists.size > 1) ||
             (scene.kind == ReplaySceneKind.TRACK && snapshot.tracks.size > 1)
         val showRank = androidx.compose.runtime.remember(scene, hasRank, elapsedUsProvider) {
-            androidx.compose.runtime.derivedStateOf { hasRank && elapsedUsProvider() >= 3_500_000L }
+            androidx.compose.runtime.derivedStateOf { hasRank && elapsedUsProvider() >= REPLAY_RANKED_LIST_US }
         }
         if (showRank.value) ReplayFive(snapshot, artistRank, palette)
         else when (scene.kind) {
