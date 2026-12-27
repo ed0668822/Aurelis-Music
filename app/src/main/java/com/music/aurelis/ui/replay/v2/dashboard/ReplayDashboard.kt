@@ -2,6 +2,17 @@
 
 package com.music.aurelis.ui.replay.v2.dashboard
 
+import com.music.aurelis.ui.player.rememberArtworkColors
+import com.music.aurelis.ui.player.MeshGradientBackground
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.clickable
 import com.music.aurelis.ui.replay.v2.ReplayPremiumCards
 import com.music.aurelis.ui.replay.v2.ReplaySection
 import androidx.compose.runtime.LaunchedEffect
@@ -55,7 +66,6 @@ import com.music.aurelis.data.stats.ReplayPeriod
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import com.music.aurelis.ui.replay.v2.data.Coverage
-import com.music.aurelis.ui.replay.v2.data.ReplayPeriodSpec
 import com.music.aurelis.ui.replay.v2.design.ReplayLayoutTokens
 import com.music.aurelis.ui.replay.v2.design.ReplayPalette
 import com.music.aurelis.ui.replay.v2.design.ReplayTypographyTokens
@@ -110,10 +120,15 @@ fun ReplayDashboard(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(palette.background)
-            .statusBarsPadding()
-            .navigationBarsPadding(),
+            .background(palette.background),
     ) {
+        val leadArtwork = snapshot.tracks.firstOrNull()?.artworkUrl
+        if (!leadArtwork.isNullOrBlank()) {
+            MeshGradientBackground(rememberArtworkColors(leadArtwork), trackKey = leadArtwork, animated = false)
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(
+                Color.Black.copy(alpha = 0.30f), Color.Black.copy(alpha = 0.72f), Color.Black.copy(alpha = 0.88f),
+            ))))
+        }
         val isWide = maxWidth >= ReplayLayoutTokens.WideBreakpoint
         val margin = if (isWide) ReplayLayoutTokens.WideMargin else ReplayLayoutTokens.PhoneMargin
 
@@ -138,7 +153,7 @@ fun ReplayDashboard(
             state = listState,
             contentPadding = PaddingValues(horizontal = margin, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
         ) {
             item(key = "header") {
                 Row(
@@ -158,11 +173,11 @@ fun ReplayDashboard(
                     }
                     Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
                         Text(
-                            text = stringResource(R.string.compact_replay_your_summary),
+                            text = stringResource(R.string.replay),
                             color = palette.primaryInk,
                             fontFamily = ReplayTypographyTokens.DisplayFamily,
                             fontWeight = FontWeight.ExtraBold,
-                            fontSize = 27.sp,
+                            fontSize = 30.sp,
                         )
                         Text(
                             ReplayFormatters.formatPeriodLabel(context, state.selectedPeriod),
@@ -185,19 +200,7 @@ fun ReplayDashboard(
 
             item(key = "periods") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        ReplayPeriodSpec.ALL_PERIODS.forEach { period ->
-                            PeriodPill(
-                                label = ReplayFormatters.formatPeriodLabel(context, period),
-                                selected = period == state.selectedPeriod,
-                                palette = palette,
-                                onClick = { onIntent(ReplayIntent.SelectPeriod(period)) },
-                            )
-                        }
-                    }
+                    ReplayPeriodTabs(state.selectedPeriod, palette) { onIntent(ReplayIntent.SelectPeriod(it)) }
                     val query = state.query
                     if (query != null && state.selectedPeriod == ReplayPeriod.THIS_MONTH) {
                         val months = (snapshot.availableMonths + YearMonth.from(query.anchor))
@@ -247,15 +250,19 @@ fun ReplayDashboard(
                 )
             }
             item(key = "watch_story") {
-                Button(
-                    onClick = { onIntent(ReplayIntent.StartStory) },
-                    enabled = state.scenes.isNotEmpty() && !state.loading,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = ReplayLayoutTokens.MinTouchTarget),
-                    colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.accentInk),
+                val enabled = state.scenes.isNotEmpty() && !state.loading
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                        .background(palette.primaryInk.copy(alpha = 0.12f))
+                        .clickable(enabled = enabled) { onIntent(ReplayIntent.StartStory) }
+                        .heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.Rounded.PlayArrow, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.premium_replay_watch), fontWeight = FontWeight.Bold)
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, tint = palette.primaryInk)
+                    Spacer(Modifier.width(14.dp))
+                    Text(stringResource(R.string.premium_replay_watch), Modifier.weight(1f),
+                        color = palette.primaryInk, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, contentDescription = null, tint = palette.secondaryInk)
                 }
             }
             if (isWide) {
@@ -263,7 +270,7 @@ fun ReplayDashboard(
                     Row(horizontalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             if (snapshot.tracks.isNotEmpty()) {
-                                DashboardModuleCard(stringResource(R.string.replay_v2_section_top_tracks), palette) {
+                                ReplayChartSection(stringResource(R.string.top_songs), palette) {
                                     snapshot.tracks.take(15).forEachIndexed { idx, row ->
                                         RankedTrackRow(idx + 1, row, palette, onPlaySong)
                                     }
@@ -275,7 +282,7 @@ fun ReplayDashboard(
                         }
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                             if (snapshot.artists.isNotEmpty()) {
-                                DashboardModuleCard(stringResource(R.string.replay_v2_section_top_artists), palette) {
+                                ReplayChartSection(stringResource(R.string.replay_v2_section_top_artists), palette) {
                                     snapshot.artists.take(10).forEachIndexed { idx, row ->
                                         RankedEntityRow(idx + 1, row, true, palette) {
                                             onOpenArtist(row.browseId, row.title)
@@ -284,7 +291,7 @@ fun ReplayDashboard(
                                 }
                             }
                             if (snapshot.albums.isNotEmpty()) {
-                                DashboardModuleCard(stringResource(R.string.replay_v2_section_top_albums), palette) {
+                                ReplayChartSection(stringResource(R.string.replay_v2_section_top_albums), palette) {
                                     snapshot.albums.take(8).forEachIndexed { idx, row ->
                                         RankedEntityRow(idx + 1, row, false, palette) {
                                             onOpenAlbum(row.browseId, row.title, row.subtitle, row.artworkUrl)
@@ -302,7 +309,7 @@ fun ReplayDashboard(
             } else {
                 if (snapshot.tracks.isNotEmpty()) {
                     item(key = "tracks") {
-                        DashboardModuleCard(stringResource(R.string.replay_v2_section_top_tracks), palette) {
+                        ReplayChartSection(stringResource(R.string.top_songs), palette) {
                             snapshot.tracks.take(15).forEachIndexed { idx, row ->
                                 RankedTrackRow(idx + 1, row, palette, onPlaySong)
                             }
@@ -311,7 +318,7 @@ fun ReplayDashboard(
                 }
                 if (snapshot.artists.isNotEmpty()) {
                     item(key = "artists") {
-                        DashboardModuleCard(stringResource(R.string.replay_v2_section_top_artists), palette) {
+                        ReplayChartSection(stringResource(R.string.replay_v2_section_top_artists), palette) {
                             snapshot.artists.take(10).forEachIndexed { idx, row ->
                                 RankedEntityRow(idx + 1, row, true, palette) {
                                     onOpenArtist(row.browseId, row.title)
@@ -322,7 +329,7 @@ fun ReplayDashboard(
                 }
                 if (snapshot.albums.isNotEmpty()) {
                     item(key = "albums") {
-                        DashboardModuleCard(stringResource(R.string.replay_v2_section_top_albums), palette) {
+                        ReplayChartSection(stringResource(R.string.replay_v2_section_top_albums), palette) {
                             snapshot.albums.take(8).forEachIndexed { idx, row ->
                                 RankedEntityRow(idx + 1, row, false, palette) {
                                     onOpenAlbum(row.browseId, row.title, row.subtitle, row.artworkUrl)
@@ -475,6 +482,36 @@ fun ReplayDashboard(
             item(key = "bottom_spacer") {
                 Spacer(Modifier.height(24.dp))
             }
+        }
+    }
+}
+
+/** Weekly, monthly, yearly and all-time tabs in equal shares of the width. */
+@Composable
+private fun ReplayPeriodTabs(selected: ReplayPeriod, palette: ReplayPalette, onSelect: (ReplayPeriod) -> Unit) {
+    val tabs = listOf(
+        ReplayPeriod.THIS_WEEK to R.string.replay_period_weekly,
+        ReplayPeriod.THIS_MONTH to R.string.replay_period_monthly,
+        ReplayPeriod.THIS_YEAR to R.string.replay_period_yearly,
+        ReplayPeriod.ALL_TIME to R.string.replay_period_lifetime,
+    )
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+            .background(palette.primaryInk.copy(alpha = 0.10f)).padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        tabs.forEach { (period, label) ->
+            val active = period == selected
+            Text(
+                stringResource(label),
+                Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                    .background(if (active) Color.White.copy(alpha = 0.92f) else Color.Transparent)
+                    .selectable(selected = active, role = Role.Tab) { onSelect(period) }
+                    .heightIn(min = 40.dp).wrapContentHeight().padding(horizontal = 4.dp),
+                color = if (active) Color.Black else palette.primaryInk.copy(alpha = 0.75f),
+                fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

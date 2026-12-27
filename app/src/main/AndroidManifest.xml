@@ -221,25 +221,11 @@
             </intent-filter>
 
             <!--
-              YouTube Music links: a song, an album, a playlist or an artist,
-              tapped anywhere on the device.
-
-              Not autoVerify. Verification is a claim to *own* these domains,
-              which Aurelis doesn't — and on Android 12+ an app that has
-              verified them (the YouTube Music app itself) takes the link
-              without a dialog either way. Declaring the filter is what puts
-              Aurelis in the "Open with" list once the user turns YT Music's
-              "Open supported links" off; the SEND filter below is the path
-              that always works, because sharing asks rather than routing.
-
-              One host, not a family of them. Every entry here becomes a line
-              the user has to tick under "Supported web addresses", so a
-              plausible-looking host that never appears in a real link (a `www.`
-              form of this one, say) is a line to tick by mistake instead of the
-              one that matters.
-
-              Schemes and paths still multiply out: every scheme × every path
-              prefix listed here is one accepted shape.
+              Third-party YouTube domains: local web links, not verified App Links.
+              Android 12+ requires the receiving user to allow each supported host.
+              Only actual music/content routes are declared; do not claim Google
+              domain verification or intercept account/settings pages.
+              Keep the original HTTPS share URL for external previews and fallback.
             -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -248,17 +234,21 @@
                 <data android:scheme="http" />
                 <data android:scheme="https" />
                 <data android:host="music.youtube.com" />
-                <data android:pathPrefix="/watch" />
-                <data android:pathPrefix="/playlist" />
-                <data android:pathPrefix="/browse" />
-                <data android:pathPrefix="/channel" />
-                <data android:pathPrefix="/search" />
+                <data android:host="youtube.com" />
+                <data android:host="www.youtube.com" />
+                <data android:host="m.youtube.com" />
+                <data android:path="/watch" />
+                <data android:path="/playlist" />
+                <data android:pathPrefix="/browse/" />
+                <data android:pathPrefix="/channel/" />
+                <data android:pathPrefix="/shorts/" />
+                <data android:pathPrefix="/embed/" />
+                <data android:pathPrefix="/v/" />
+                <data android:pathPrefix="/live/" />
+                <data android:path="/search" />
+                <data android:path="/results" />
             </intent-filter>
-            <!--
-              youtu.be short links, which are a bare video id and nothing else.
-              Kept in their own filter because the path there *is* the id, so it
-              can't share the path prefixes above.
-            -->
+            <!-- The short-link host uses the video ID as its path. -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

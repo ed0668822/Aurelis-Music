@@ -224,6 +224,8 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
+    openWelcomeBackup: Boolean = false,
+    onWelcomeBackupOpened: () -> Unit = {},
     /** The window's width, for the gates that depend on it. */
     windowWidth: Dp,
     signedIn: Boolean,
@@ -442,6 +444,12 @@ fun SettingsScreen(
     var backupBusy by remember { mutableStateOf(false) }
     var requestBackupPassword by remember { mutableStateOf(false) }
     var showGoogleDriveRecovery by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(openWelcomeBackup) {
+        if (openWelcomeBackup) {
+            showGoogleDriveRecovery = true
+            onWelcomeBackupOpened()
+        }
+    }
     val driveState by GoogleDriveAuthManager.state.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
         GoogleDriveAuthManager.initialize(context.applicationContext)
@@ -791,7 +799,7 @@ fun SettingsScreen(
             val partySize = party.members.size.takeIf { party.inParty && it > 1 }
             val partyTint = settingsIconColor(0xFFBA68C8, 0xFF6A1B9A)
             if (!searching) {
-                SettingsGroup(topSpacing = 12.dp) {
+                SettingsGroup(topSpacing = 8.dp) {
                     SettingsProfileCard(
                         title = profileTitle.ifBlank {
                             if (signedIn) accountTitle else stringResource(R.string.local_profile_title)
@@ -802,16 +810,11 @@ fun SettingsScreen(
                     )
                 }
                 // Primary quick-access destinations unified into one Mornye-style grouped card.
-                val sourceConfigs by SourceRegistry.configs.collectAsStateWithLifecycle()
-                SettingsGroup(topSpacing = 18.dp) {
+                SettingsGroup(topSpacing = 24.dp) {
                     SettingsDestination(
                         icon = R.drawable.settings_music_sources,
                         tint = settingsIconColor(0xFF4DB6AC, 0xFF00796B),
                         title = sourcesTitle,
-                        status = stringResource(
-                            R.string.sources_active_count,
-                            SourceRegistry.enabledConfigs(sourceConfigs).size,
-                        ),
                         onClick = onSources,
                     )
                     if (AurelisFeatures.LISTEN_TOGETHER_SETTINGS) {
@@ -820,7 +823,8 @@ fun SettingsScreen(
                             icon = R.drawable.settings_listen_together,
                             tint = partyTint,
                             title = partyTitle,
-                            status = partyStatus ?: stringResource(R.string.listen_together_subtitle),
+                            // Only a live party is worth a second line here.
+                            status = partyStatus,
                             badge = partySize?.toString(),
                             onClick = onListenTogether,
                         )
@@ -830,7 +834,6 @@ fun SettingsScreen(
                         icon = SettingsCategory.LOCK_SCREEN.glyph,
                         tint = settingsIconColor(SettingsCategory.LOCK_SCREEN.darkIcon, SettingsCategory.LOCK_SCREEN.lightIcon),
                         title = stringResource(SettingsCategory.LOCK_SCREEN.title),
-                        status = stringResource(if (lockScreenPlayer) R.string.enabled else R.string.off),
                         onClick = { onOpenSection(SettingsCategory.LOCK_SCREEN) },
                     )
                 }
@@ -3543,10 +3546,12 @@ internal fun SettingsGroup(
     if (header != null) {
         Text(
             text = header,
-            style = MaterialTheme.typography.labelSmall,
+            style = if (LocalSettingsSheetStyle.current && !studio) {
+                MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)
+            } else MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(
-                start = GROUP_INSET + 4.dp,
+                start = GROUP_INSET + if (LocalSettingsSheetStyle.current && !studio) 16.dp else 4.dp,
                 end = GROUP_INSET,
                 top = if (studio) 12.dp else 26.dp,
                 bottom = if (studio) 5.dp else 8.dp,
@@ -3561,7 +3566,9 @@ internal fun SettingsGroup(
         .clip(cardShape)
         .background(MaterialTheme.colorScheme.surfaceVariant)
         .then(
-            Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (studio) 1f else 0.45f), cardShape),
+            // Mornye's cards are flat fills; only the studio and classic styles keep a rim.
+            if (sheetStyle && !studio) Modifier
+            else Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (studio) 1f else 0.45f), cardShape),
         )
     Column(
         modifier = Modifier
@@ -3590,7 +3597,7 @@ internal fun RowDivider() {
     val sheetStyle = LocalSettingsSheetStyle.current
     HorizontalDivider(
         modifier = Modifier.padding(start = TEXT_INSET, end = if (sheetStyle) 16.dp else 0.dp),
-        thickness = if (sheetStyle) 1.dp else 0.5.dp,
+        thickness = 0.5.dp,
         color = MaterialTheme.colorScheme.outline,
     )
 }
@@ -3639,8 +3646,8 @@ internal fun SettingsRow(
             .fillMaxWidth()
             .then(interaction)
             .alpha(if (enabled) 1f else 0.45f)
-            .heightIn(min = if (studio) 48.dp else 52.dp)
-            .padding(horizontal = ROW_INSET, vertical = if (studio) 8.dp else 12.dp),
+            .heightIn(min = if (studio || LocalSettingsSheetStyle.current) 48.dp else 52.dp)
+            .padding(horizontal = ROW_INSET, vertical = if (studio) 8.dp else if (LocalSettingsSheetStyle.current) 10.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (iconContent != null) {
@@ -3944,7 +3951,7 @@ private val settingsCategoryGroups = listOf(
 @Composable
 private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
     for (group in settingsCategoryGroups) {
-        SettingsGroup(topSpacing = 18.dp) {
+        SettingsGroup(topSpacing = 24.dp) {
             group.filter { it != SettingsCategory.DOWNLOADS || AurelisFeatures.DOWNLOADS_SETTINGS }
                 .forEachIndexed { index, category ->
                     if (index > 0) RowDivider()
@@ -3952,23 +3959,6 @@ private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
                         icon = category.glyph,
                         tint = settingsIconColor(category.darkIcon, category.lightIcon),
                         title = stringResource(category.title),
-                        status = stringResource(when (category) {
-                            SettingsCategory.APPEARANCE -> R.string.destination_hint_appearance
-                            SettingsCategory.FONTS -> R.string.destination_hint_fonts
-                            SettingsCategory.LANGUAGE -> R.string.destination_hint_language
-                            SettingsCategory.PLAYBACK -> R.string.destination_hint_playback
-                            SettingsCategory.AUDIO_QUALITY -> R.string.destination_hint_audio_quality
-                            SettingsCategory.LYRICS -> R.string.destination_hint_lyrics
-                            SettingsCategory.LOCAL_MUSIC -> R.string.destination_hint_local_music
-                            SettingsCategory.DOWNLOADS -> R.string.destination_hint_downloads
-                            SettingsCategory.STORAGE -> R.string.destination_hint_storage
-                            SettingsCategory.INTELLIGENCE -> R.string.destination_hint_intelligence
-                            SettingsCategory.CONTENT_PREFERENCES -> R.string.destination_hint_content_preferences
-                            SettingsCategory.PERFORMANCE -> R.string.destination_hint_performance
-                            SettingsCategory.YOUR_DATA -> R.string.destination_hint_your_data
-                            SettingsCategory.MISCELLANEOUS -> R.string.destination_hint_miscellaneous
-                            SettingsCategory.LOCK_SCREEN -> R.string.lock_screen
-                        }),
                         onClick = { onOpen(category) },
                     )
                 }

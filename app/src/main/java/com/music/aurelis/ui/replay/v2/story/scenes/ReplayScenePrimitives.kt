@@ -98,7 +98,12 @@ internal fun ReplayCoverArt(
     ) {
         if (!url.isNullOrBlank()) {
             AsyncImage(
-                model = url,
+                model = remember(url, size) {
+                    if (size >= 180.dp && (url.startsWith("https://lh3.googleusercontent.com/") ||
+                        url.startsWith("https://yt3.googleusercontent.com/"))) {
+                        url.replace(Regex("=w[0-9]+-h[0-9]+"), "=w900-h900")
+                    } else url
+                },
                 contentDescription = contentDescription,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),

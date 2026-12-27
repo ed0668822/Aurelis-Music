@@ -2,6 +2,8 @@
 
 package com.music.aurelis.ui.replay.v2.dashboard
 
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -90,6 +92,18 @@ internal fun DashboardModuleCard(
     }
 }
 
+private val ChartLeaderRed = Color(0xFFFA2D48)
+
+/** Flat chart block: a large title over its rows, with no surrounding card. */
+@Composable
+internal fun ReplayChartSection(title: String, palette: ReplayPalette, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(title, color = palette.primaryInk, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.semantics { heading() })
+        content()
+    }
+}
+
 @Composable
 internal fun RankedTrackRow(
     rank: Int,
@@ -111,14 +125,14 @@ internal fun RankedTrackRow(
     ) {
         Text(
             text = "$rank",
-            color = palette.secondaryInk,
-            fontFamily = ReplayTypographyTokens.BodyFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 14.sp,
+            color = if (rank == 1) ChartLeaderRed else palette.secondaryInk,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = if (rank == 1) 22.sp else 17.sp,
+            modifier = Modifier.width(28.dp),
         )
         Box(
             modifier = Modifier
-                .size(44.dp)
+                .size(52.dp)
                 .clip(RoundedCornerShape(10.dp))
                 .background(palette.surfaceElevated),
             contentAlignment = Alignment.Center,
@@ -128,7 +142,7 @@ internal fun RankedTrackRow(
                     model = row.artworkUrl,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier.size(52.dp),
                 )
             } else {
                 Icon(Icons.Rounded.Album, contentDescription = null, tint = palette.secondaryInk, modifier = Modifier.size(20.dp))
@@ -162,9 +176,8 @@ internal fun RankedTrackRow(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        if (enabled) {
-            Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.replay_v2_action_play_top), tint = palette.accent)
-        }
+        Text(ReplayFormatters.formatCount(row.plays.toLong()), color = palette.secondaryInk,
+            fontWeight = FontWeight.Bold, fontSize = 13.sp)
     }
 }
 
@@ -190,14 +203,14 @@ internal fun RankedEntityRow(
     ) {
         Text(
             text = "$rank",
-            color = palette.secondaryInk,
-            fontFamily = ReplayTypographyTokens.BodyFamily,
-            fontWeight = FontWeight.Bold,
-            fontSize = 14.sp,
+            color = if (rank == 1) ChartLeaderRed else palette.secondaryInk,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = if (rank == 1) 22.sp else 17.sp,
+            modifier = Modifier.width(28.dp),
         )
         Box(
             modifier = Modifier
-                .size(44.dp)
+                .size(52.dp)
                 .clip(shape)
                 .background(palette.surfaceElevated),
             contentAlignment = Alignment.Center,
@@ -207,7 +220,7 @@ internal fun RankedEntityRow(
                     model = row.artworkUrl,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier.size(52.dp),
                 )
             } else {
                 Icon(Icons.Rounded.Album, contentDescription = null, tint = palette.secondaryInk, modifier = Modifier.size(20.dp))

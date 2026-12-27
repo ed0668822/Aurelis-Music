@@ -92,7 +92,7 @@ internal fun IntroScene(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(276.dp),
+            .height(344.dp),
         contentAlignment = Alignment.Center,
     ) {
         if (mosaicArtworks.isNotEmpty()) {
@@ -122,7 +122,7 @@ internal fun IntroScene(
                 .shake(clock, reveal)
                 .padding(horizontal = 12.dp),
         ) {
-            ReplayMark(0f, Modifier.size(60.dp).enter(clock, start = 120L))
+            ReplayMark(Modifier.size(width = 112.dp, height = 72.dp).enter(clock, start = 120L))
             Spacer(Modifier.height(8.dp))
             KineticText(
                 runs = listOf(ReplayHeadlineRun(periodLabel, bold = true)),
@@ -157,6 +157,7 @@ internal fun IntroScene(
 
 @Composable
 internal fun FinalScene(
+    insight: com.music.aurelis.ui.replay.v2.intelligence.ReplayEditorialInsight,
     snapshot: ReplaySnapshot,
     palette: ReplayPalette,
     onPlayTop: () -> Unit,
@@ -209,6 +210,11 @@ internal fun FinalScene(
         }
     }
 
+    if (snapshot.personalitySignals.size >= 3) {
+        Text(ReplayFormatters.formatArchetype(context, insight.archetypeKey),
+            color = palette.accent, fontSize = 22.sp, fontWeight = FontWeight.Black,
+            modifier = Modifier.enter(clock, start = 510L))
+    }
     val topArtists = snapshot.artists.take(5).map { it.title }
     val topTracks = snapshot.tracks.take(5).map { it.title }
     if (topArtists.isNotEmpty() || topTracks.isNotEmpty()) {

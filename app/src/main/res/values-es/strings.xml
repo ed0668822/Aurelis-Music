@@ -1357,10 +1357,10 @@
     <string name="replay_period_monthly">Mensual</string>
     <string name="replay_period_yearly">Anual</string>
     <string name="replay_period_lifetime">De siempre</string>
-    <string name="onboarding_title">Millones de canciones, en streaming en Aurelis</string>
+    <string name="onboarding_title">Te damos la bienvenida a Aurelis Music</string>
     <string name="onboarding_name_prompt">¿Cómo quieres que te llamemos?</string>
     <string name="onboarding_name_hint">Tu nombre</string>
-    <string name="onboarding_name_footer">Tus amigos lo ven cuando usas Escuchar juntos. Puedes cambiarlo más tarde en Ajustes.</string>
+    <string name="onboarding_name_footer">Opcional. Tus amigos verán este nombre en Escuchar juntos.</string>
     <string name="onboarding_next">Siguiente</string>
     <string name="onboarding_connect_title">Conecta tu cuenta de YouTube</string>
     <string name="onboarding_connect_body">Trae contigo tu biblioteca, listas y mixes, y empieza una sesión de Escuchar juntos con tus amigos.</string>

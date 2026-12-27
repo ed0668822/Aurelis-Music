@@ -4,6 +4,11 @@
 
 package com.music.aurelis
 
+import com.music.aurelis.ui.replay.rememberReplayState
+import com.music.aurelis.ui.replay.ReplayStoryPage
+import com.music.aurelis.ui.replay.ReplayShareSheet
+import com.music.aurelis.ui.replay.v2.ReplayRoute
+import com.music.aurelis.ui.replay.ReplayScreen
 import com.music.aurelis.ui.replay.v2.ReplaySection
 import android.Manifest
 import android.content.Context
@@ -418,7 +423,6 @@ import com.music.aurelis.ui.onboarding.OnboardingScreen
 import com.music.aurelis.data.settings.LocalProfile
 import com.music.aurelis.ui.festive.DiwaliGate
 import com.music.aurelis.ui.festive.DiwaliGreetingScreen
-import com.music.aurelis.ui.replay.v2.ReplayRoute
 import com.music.aurelis.ui.replay.v2.rememberReplayEntrySummary
 import com.music.aurelis.ui.theme.AurelisTheme
 import com.music.aurelis.ui.theme.LocalAurelisGlassTokens
@@ -580,6 +584,11 @@ class MainActivity : AppCompatActivity() {
                 View.REQUESTED_FRAME_RATE_CATEGORY_DEFAULT
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        MusicLink.reportDomainRouting(this)
     }
 
     /**
@@ -883,6 +892,19 @@ private fun AurelisApp(
     val onboardingComplete by AppSettings.onboardingComplete.collectAsStateWithLifecycle()
     // Held through the slide away as well, so the glyphs don't turn dark over
     // the mesh while it is still on its way off the screen.
+    var checkWelcomeBackup by rememberSaveable { mutableStateOf(false) }
+    var offerWelcomeBackup by rememberSaveable { mutableStateOf(false) }
+    var openWelcomeBackup by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(checkWelcomeBackup, onboardingComplete) {
+        if (checkWelcomeBackup && onboardingComplete) {
+            if (GoogleDriveAuthManager.state.value.connected) {
+                val copy = com.music.aurelis.data.stats.drive.GoogleDriveBackupRepository
+                    .verifyRemoteBackup(context).getOrNull()
+                offerWelcomeBackup = copy != null && GoogleDriveAuthManager.state.value.connected
+            }
+            checkWelcomeBackup = false
+        }
+    }
     val onboardingShown = remember { MutableTransitionState(!onboardingComplete) }
     onboardingShown.targetState = !onboardingComplete
     val onboardingVisible = onboardingShown.currentState || onboardingShown.targetState
@@ -2743,11 +2765,24 @@ private fun AurelisApp(
     // Lightweight entry summary for Home, Library, and Radio cards while the
     // Replay route itself owns its own ViewModel and full period state.
     var replayLanding by rememberSaveable { mutableStateOf(ReplaySection.SUMMARY) }
-    var replayEntryPeriod by rememberSaveable { mutableStateOf<ReplayPeriod?>(null) }
-    fun openReplaySection(section: ReplaySection = ReplaySection.SUMMARY, period: ReplayPeriod? = null) {
+    var replayStory by rememberSaveable { mutableStateOf<ReplayStoryPage?>(null) }
+    var showReplayShare by rememberSaveable { mutableStateOf(false) }
+    var replaySharePage by rememberSaveable { mutableStateOf<ReplayStoryPage?>(null) }
+    fun openReplaySection(section: ReplaySection = ReplaySection.SUMMARY) {
         replayLanding = section
-        replayEntryPeriod = period
         navigator.push(AppRoute.Replay)
+    }
+    val replayEntryId = navigator.entries.lastOrNull { it.route == AppRoute.Replay }?.id
+    val (replay, setReplayPeriod) = rememberReplayState(
+        active = route == AppRoute.Replay || replayStory != null || showReplayShare ||
+            (selectedTab == TAB_LIBRARY && detail == null && route == null),
+        pageOpen = replayEntryId != null || replayStory != null || showReplayShare,
+    )
+    val replayListState = remember(replayEntryId, replayLanding) { LazyListState() }
+    val replayScrolled by remember(replayListState) {
+        derivedStateOf {
+            replayListState.firstVisibleItemIndex > 0 || replayListState.firstVisibleItemScrollOffset > 24
+        }
     }
     val replayEntrySummary = rememberReplayEntrySummary(
         active = (selectedTab == TAB_HOME || selectedTab == TAB_LIBRARY || selectedTab == TAB_RADIO) &&
@@ -3102,12 +3137,7 @@ private fun AurelisApp(
                     PlaybackSourceType.EXPLORE -> selectedTab = TAB_EXPLORE
                     PlaybackSourceType.SHARED_LINK -> {
                         val id = sourceId ?: return@openSource
-                        context.startActivity(
-                            Intent(
-                                Intent.ACTION_VIEW,
-                                Uri.parse("https://music.youtube.com/watch?v=$id"),
-                            ),
-                        )
+                        MusicLink.reopenSharedSource(id)
                     }
                     // Handled inside NowPlayingScreen by opening its queue.
                     PlaybackSourceType.QUEUE -> Unit
@@ -3518,35 +3548,30 @@ private fun AurelisApp(
                                 contentPadding = listPadding,
                             )
                         } else if (pageRoute == AppRoute.Replay) {
-                            ReplayRoute(
-                                landing = replayLanding,
-                                entryPeriod = replayEntryPeriod,
-                                owner = account?.name,
-                                isMainPlaybackActive = player.isPlaying,
-                                reduceMotion = reducePlayerMotion,
-                                onPauseMainPlayback = {
-                                    controller?.takeIf { it.isPlaying }?.pause()
-                                },
-                                onPlayTracks = { songs ->
-                                    if (songs.isNotEmpty()) {
-                                        playFrom(songs, 0, QueueSource(replayLabel, PlaybackSourceType.REPLAY))
-                                    }
-                                },
-                                onPlaySongRadio = { song ->
+                            ReplayScreen(
+                                state = replay,
+                                holder = account?.name.orEmpty(),
+                                onPeriodChange = setReplayPeriod,
+                                onOpenStory = { replayStory = it },
+                                onPlaySong = { song ->
                                     playRadio(song, QueueSource(replayLabel, PlaybackSourceType.REPLAY))
                                 },
-                                onOpenArtist = { id, name ->
-                                    openByName(id, name, null, BrowseType.ARTIST)
-                                },
+                                onOpenArtist = { id, name -> openByName(id, name, null, BrowseType.ARTIST) },
                                 onOpenAlbum = { id, title, artist, art ->
                                     openByName(id, title, artist, BrowseType.ALBUM, art)
                                 },
-                                onSearchGenre = { genre ->
-                                    navigator.clear()
-                                    selectedTab = TAB_SEARCH
-                                    viewModel.searchFor(genre)
+                                onShare = {
+                                    replaySharePage = null
+                                    showReplayShare = true
                                 },
-                                onExit = goBack,
+                                contentPadding = listPadding,
+                                listState = replayListState,
+                                landingPage = when (replayLanding) {
+                                    ReplaySection.SUMMARY -> ReplayStoryPage.INTRO
+                                    ReplaySection.TRACKS -> ReplayStoryPage.SONGS
+                                    ReplaySection.ARTISTS -> ReplayStoryPage.ARTISTS
+                                    ReplaySection.ALBUMS -> ReplayStoryPage.ALBUMS
+                                },
                             )
                         } else if (pageRoute == AppRoute.Spotify) {
                             SpotifyLibraryScreen(
@@ -3668,6 +3693,8 @@ private fun AurelisApp(
                             // The main page and every category's page are the
                             // one screen, each showing its own share of the rows.
                             SettingsScreen(
+                                openWelcomeBackup = openWelcomeBackup && pageRoute == AppRoute.Settings,
+                                onWelcomeBackupOpened = { openWelcomeBackup = false },
                                 section = (pageRoute as? AppRoute.SettingsSection)?.category,
                                 onClose = goBack,
                                 onCustomizeHome = { showHomeLayoutDialog = true },
@@ -4392,7 +4419,7 @@ private fun AurelisApp(
                                     replayOwner = account?.name,
                                     replayReducedMotion = reducePlayerMotion,
                                     onOpenReplay = { section ->
-                                        openReplaySection(section, replayEntrySummary?.period)
+                                        openReplaySection(section)
                                     },
                                     onShelfItemClick = onLibraryItemClick,
                                     onShelfItemLongPress = onBrowseLongPress,
@@ -4479,7 +4506,7 @@ private fun AurelisApp(
                             (header * fadeRamp)).coerceIn(0f, 1f)
                     }
                 }
-                val hideOuterChrome = settingsSheetVisible || route == AppRoute.Replay
+                val hideOuterChrome = settingsSheetVisible
                 if (!hideOuterChrome && !isDiscoveryTabRoot && (reduceDynamicBlur || !glassActive || !progressiveBlur)) {
                     BottomFadeScrim(
                         pageColor = chromePageColor,
@@ -4538,6 +4565,7 @@ private fun AurelisApp(
                     trailingTitle = if (detail != null && detailActiveShelf != null) detail.title else null,
                     scrolled = {
                         when {
+                            route == AppRoute.Replay -> replayScrolled
                             route != null -> true
                             detail != null && detailActiveShelf != null -> true
                             detail != null -> detailScrolled
@@ -6053,7 +6081,10 @@ private fun AurelisApp(
                     },
                     onNameChosen = LocalProfile::setName,
                     onSignIn = { webSession = WebSessionMode.SIGN_IN },
-                    onFinish = AppSettings::setOnboardingComplete,
+                    onFinish = {
+                        checkWelcomeBackup = true
+                        AppSettings.setOnboardingComplete()
+                    },
                 )
             }
     
@@ -6164,7 +6195,25 @@ private fun AurelisApp(
             }
     
             // ---- Update available (once per launch; held until the welcome and Diwali greeting are done) ----
-            if (showUpdateDialog && onboardingComplete && !showDiwali) {
+            if (offerWelcomeBackup && !onboardingVisible && !showDiwali) {
+                AlertDialog(
+                    onDismissRequest = { offerWelcomeBackup = false },
+                    title = { Text(stringResource(R.string.gdrive_backup_title)) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            offerWelcomeBackup = false
+                            openWelcomeBackup = true
+                            navigator.push(AppRoute.Settings)
+                        }) { Text(stringResource(R.string.gdrive_backup_restore)) }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { offerWelcomeBackup = false }) {
+                            Text(stringResource(R.string.cancel))
+                        }
+                    },
+                )
+            }
+            if (showUpdateDialog && onboardingComplete && !showDiwali && !checkWelcomeBackup && !offerWelcomeBackup && !openWelcomeBackup) {
                 updateNotice?.let { update ->
                     UpdateAvailableDialog(
                         version = update.version,
@@ -6530,6 +6579,70 @@ private fun AurelisApp(
                 onSkip = { answer(com.music.aurelis.data.webdav.WebDavUploads.Choice.SKIP) },
                 onDismiss = { answer(com.music.aurelis.data.webdav.WebDavUploads.Choice.SKIP) },
             )
+        }
+
+        // ---- Replay stories and share sheet (cover the whole window) ----
+        replay.summary?.takeUnless { it.isEmpty }?.let { summary ->
+            if (showReplayShare) {
+                ModalBottomSheet(
+                    onDismissRequest = { showReplayShare = false },
+                    sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                    containerColor = MaterialTheme.colorScheme.background,
+                ) {
+                    ReplayShareSheet(
+                        summary = summary,
+                        holder = account?.name.orEmpty(),
+                        memberSince = replay.memberSince,
+                        page = replaySharePage,
+                        onDismiss = { showReplayShare = false },
+                    )
+                }
+            }
+        }
+
+        // ---- Animated Replay (over everything, opened by "Play your Replay") ----
+        if (replayStory != null) {
+            var pausedReplayItem by remember { mutableStateOf<String?>(null) }
+            Surface(Modifier.fillMaxSize(), color = Color.Black) {
+                ReplayRoute(
+                    storyOnly = true,
+                    entryPeriod = replay.period,
+                    owner = account?.name,
+                    isMainPlaybackActive = player.isPlaying,
+                    reduceMotion = reducePlayerMotion,
+                    onPauseMainPlayback = {
+                        controller?.takeIf { it.isPlaying }?.let {
+                            pausedReplayItem = it.currentMediaItem?.mediaId
+                            it.pause()
+                        }
+                    },
+                    onRestoreMainPlayback = {
+                        val expected = pausedReplayItem
+                        pausedReplayItem = null
+                        controller?.takeIf {
+                            expected != null && it.currentMediaItem?.mediaId == expected && !it.playWhenReady
+                        }?.play()
+                    },
+                    onPlayTracks = { songs ->
+                        pausedReplayItem = null
+                        if (songs.isNotEmpty()) {
+                            playFrom(songs, 0, QueueSource(replayLabel, PlaybackSourceType.REPLAY))
+                        }
+                    },
+                    onPlaySongRadio = { song ->
+                        playRadio(song, QueueSource(replayLabel, PlaybackSourceType.REPLAY))
+                    },
+                    onOpenArtist = { id, name -> openByName(id, name, null, BrowseType.ARTIST) },
+                    onOpenAlbum = { id, title, artist, art -> openByName(id, title, artist, BrowseType.ALBUM, art) },
+                    onSearchGenre = { genre ->
+                        replayStory = null
+                        navigator.clear()
+                        selectedTab = TAB_SEARCH
+                        viewModel.searchFor(genre)
+                    },
+                    onExit = { replayStory = null },
+                )
+            }
         }
 
         // ---- Spotify sign-in (full screen WebView) ----

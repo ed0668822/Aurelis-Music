@@ -45,7 +45,6 @@ import com.music.aurelis.ui.replay.v2.design.ReplayTypographyTokens
 import com.music.aurelis.ui.replay.v2.motion.Burst
 import com.music.aurelis.ui.replay.v2.motion.KineticText
 import com.music.aurelis.ui.replay.v2.motion.LocalSlideClock
-import com.music.aurelis.ui.replay.v2.motion.OrbitRings
 import com.music.aurelis.ui.replay.v2.motion.ReplayHeadlineRun
 import com.music.aurelis.ui.replay.v2.motion.breathe
 import com.music.aurelis.ui.replay.v2.motion.easeOutCubic
@@ -68,12 +67,12 @@ internal fun ArtistSpotlightScene(
     val reveal = ReplaySceneKind.ARTIST.revealAtMs
     val top = snapshot.artists.firstOrNull() ?: return
     val confetti = remember(palette) { replayConfettiColors(palette) }
-    val runners = remember(snapshot.artists) { snapshot.artists.drop(1).take(3).reversed() }
+    val runners = remember(snapshot.artists) { snapshot.artists.drop(1).take(4).reversed() }
 
     KineticText(
         runs = listOf(ReplayHeadlineRun(stringResource(R.string.replay_v2_scene_artist_kicker), bold = true)),
         start = 80L,
-        style = TextStyle(fontFamily = ReplayTypographyTokens.DisplayFamily, fontSize = 24.sp),
+        style = TextStyle(fontFamily = ReplayTypographyTokens.DisplayFamily, fontSize = 30.sp, fontWeight = FontWeight.Black),
         color = palette.accent,
         center = true,
     )
@@ -82,7 +81,7 @@ internal fun ArtistSpotlightScene(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(276.dp)
+            .height(302.dp)
             .shake(clock, reveal),
         contentAlignment = Alignment.Center,
     ) {
@@ -110,13 +109,13 @@ internal fun ArtistSpotlightScene(
                 )
             }
         }
-        OrbitRings(start = reveal, color = palette.accent, modifier = Modifier.size(270.dp))
+
         Burst(at = reveal + 260L, colors = confetti, modifier = Modifier.size(300.dp), seed = 9)
         ReplayCoverArt(
             url = top.artworkUrl,
             contentDescription = top.title,
-            size = 204.dp,
-            shape = CircleShape,
+            size = 286.dp,
+            shape = RoundedCornerShape(28.dp),
             palette = palette,
             modifier = Modifier
                 .breathe(clock, start = reveal + 700L)
@@ -169,7 +168,7 @@ internal fun TrackSpotlightScene(
     KineticText(
         runs = listOf(ReplayHeadlineRun(stringResource(R.string.replay_v2_scene_track_kicker), bold = true)),
         start = 80L,
-        style = TextStyle(fontFamily = ReplayTypographyTokens.DisplayFamily, fontSize = 24.sp),
+        style = TextStyle(fontFamily = ReplayTypographyTokens.DisplayFamily, fontSize = 30.sp, fontWeight = FontWeight.Black),
         color = palette.accent,
         center = true,
     )
@@ -178,7 +177,7 @@ internal fun TrackSpotlightScene(
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(276.dp)
+            .height(302.dp)
             .shake(clock, reveal),
         contentAlignment = Alignment.Center,
     ) {
@@ -207,7 +206,7 @@ internal fun TrackSpotlightScene(
                 color = palette.primaryInk.copy(alpha = 0.72f),
             )
         }
-        OrbitRings(start = reveal, color = palette.accent, modifier = Modifier.size(276.dp))
+
         Burst(at = reveal + 240L, colors = confetti, modifier = Modifier.size(310.dp), seed = 11)
         // Grooves and sleeve run on the same pausable scene clock as the hook.
         Canvas(Modifier.size(202.dp).graphicsLayer {
@@ -229,7 +228,7 @@ internal fun TrackSpotlightScene(
         ReplayCoverArt(
             url = top.artworkUrl,
             contentDescription = top.title,
-            size = 220.dp,
+            size = 240.dp,
             shape = RoundedCornerShape(ReplayLayoutTokens.ArtworkRadius),
             palette = palette,
             modifier = Modifier
@@ -318,7 +317,7 @@ internal fun AlbumSpotlightScene(
     KineticText(
         runs = listOf(ReplayHeadlineRun(stringResource(R.string.replay_v2_scene_album_kicker), bold = true)),
         start = 80L,
-        style = TextStyle(fontFamily = ReplayTypographyTokens.DisplayFamily, fontSize = 24.sp),
+        style = TextStyle(fontFamily = ReplayTypographyTokens.DisplayFamily, fontSize = 30.sp, fontWeight = FontWeight.Black),
         color = palette.accent,
         center = true,
     )
@@ -331,7 +330,7 @@ internal fun AlbumSpotlightScene(
             .shake(clock, reveal),
         contentAlignment = Alignment.Center,
     ) {
-        OrbitRings(start = reveal, color = palette.accent, modifier = Modifier.size(220.dp))
+
         Burst(at = reveal + 240L, colors = confetti, modifier = Modifier.size(260.dp), seed = 13)
         ReplayCoverArt(
             url = lead.artworkUrl,
@@ -400,3 +399,27 @@ internal fun AlbumSpotlightScene(
 private const val TYPE_DELAY = 200L
 private const val TYPE_MS = 34L
 private const val TYPED_FELT = 32
+
+@Composable
+internal fun ReplayFive(snapshot: ReplaySnapshot, artists: Boolean, palette: ReplayPalette) {
+    val clock = LocalSlideClock.current
+    val rows = (if (artists) snapshot.artists else snapshot.tracks).take(5)
+    KineticText(
+        runs = listOf(ReplayHeadlineRun(stringResource(if (artists) R.string.replay_v2_scene_artist_kicker else R.string.replay_v2_scene_track_kicker), bold = true)),
+        start = 3500L, style = TextStyle(fontFamily = ReplayHeavyDisplayFamily, fontSize = 30.sp),
+        color = palette.primaryInk, center = true,
+    )
+    rows.forEachIndexed { i, row ->
+        val cue = 3600L + (rows.lastIndex - i) * 1200L
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth().enter(clock, start = cue, fromX = if (artists) (-48).dp else 48.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text((i + 1).toString(), fontFamily = ReplayHeavyDisplayFamily, fontSize = 32.sp,
+                color = if (i == 0) palette.accent else palette.primaryInk)
+            ReplayCoverArt(row.artworkUrl, null, if (i == 0) 76.dp else 56.dp,
+                if (artists) CircleShape else RoundedCornerShape(10.dp), palette)
+            Text(row.title, color = palette.primaryInk, fontWeight = FontWeight.Black,
+                fontSize = if (i == 0) 23.sp else 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}

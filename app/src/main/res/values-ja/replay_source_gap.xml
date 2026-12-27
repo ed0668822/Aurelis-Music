@@ -1,0 +1,3 @@
+<resources>
+    <string name="replay_source_gap">識別できたソースの割合。集計対象外 · %1$s</string>
+</resources>
