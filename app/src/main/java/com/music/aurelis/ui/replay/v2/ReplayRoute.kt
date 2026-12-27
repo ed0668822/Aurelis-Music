@@ -459,6 +459,7 @@ fun ReplayRoute(
                 },
                 onToggleMute = { audioController.toggleMute() },
                 onHoldingChange = { isHoldingToPause = it },
+                sceneArtworkUrl = state.activeScene?.let { plannedClips[it.kind]?.thumbnailUrl },
                 modifier = modifier.fillMaxSize(),
             )
         }

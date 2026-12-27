@@ -10,6 +10,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.ui.unit.IntOffset
+import com.music.aurelis.ui.replay.v2.design.rememberReplayPalette
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -138,6 +143,7 @@ fun ReplayStoryScreen(
     onToggleMute: () -> Unit,
     onHoldingChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
+    sceneArtworkUrl: String? = null,
 ) {
     val context = LocalContext.current
     val layoutDirection = LocalLayoutDirection.current
@@ -214,18 +220,35 @@ fun ReplayStoryScreen(
     }
 
     Box(modifier = modifier.fillMaxSize().background(palette.background)) {
+        val musicArtwork = sceneArtworkUrl ?: state.snapshot?.hero?.artworkUrl
+        val musicPalette = rememberReplayPalette(musicArtwork)
         ReplayOrbitBackdrop(
-            palette = palette,
+            palette = if (musicPalette.derivedFromArtwork) musicPalette else palette,
             profile = perf.profile,
             reducedMotion = perf.reducedMotion,
             elapsedUsProvider = { elapsedUsState.longValue },
             durationUs = activeDurationUs,
+        )
+        ReplayMusicBackdrop(
+            artworkUrl = musicArtwork,
+            scrim = palette.background,
+            reducedMotion = perf.reducedMotion,
+            elapsedUsProvider = { elapsedUsState.longValue },
         )
 
         when {
             state.loading -> {
                 Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(color = palette.accent)
+                    ReplayCloseButton(
+                        palette = palette,
+                        onClick = { onIntent(ReplayIntent.Close) },
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .statusBarsPadding()
+                            .displayCutoutPadding()
+                            .padding(16.dp),
+                    )
                 }
             }
             state.error is ReplayError.DataLoadFailed -> {
@@ -366,47 +389,41 @@ fun ReplayStoryScreen(
                             }
                         }
 
-                        // Period pills clipped with a generous gap before the 48dp Close button.
+                        // Top rank and close button, pinned to the top end; period pills below.
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                                .padding(horizontal = 16.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
                         ) {
-                            Row(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clipToBounds()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                ReplayPeriodSpec.ALL_PERIODS.forEach { period ->
-                                    val selected = period == state.selectedPeriod
-                                    PeriodPill(
-                                        label = ReplayFormatters.formatPeriodLabel(context, period),
-                                        selected = selected,
-                                        palette = palette,
-                                        onClick = { onIntent(ReplayIntent.SelectPeriod(period)) },
-                                    )
-                                }
-                            }
-                            IconButton(
-                                onClick = { onIntent(ReplayIntent.Close) },
-                                modifier = Modifier
-                                    .size(ReplayLayoutTokens.MinTouchTarget)
-                                    .clip(CircleShape)
-                                    .background(palette.surface.copy(alpha = 0.78f)),
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Close,
-                                    contentDescription = stringResource(R.string.replay_v2_receipt_close),
-                                    tint = palette.primaryInk,
+                            ReplayTopBadge(
+                                rank = replaySceneTopRank(activeScene.kind, state.snapshot),
+                                palette = palette,
+                                reducedMotion = perf.reducedMotion,
+                            )
+                            ReplayCloseButton(palette = palette, onClick = { onIntent(ReplayIntent.Close) })
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clipToBounds()
+                                .horizontalScroll(rememberScrollState())
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            ReplayPeriodSpec.ALL_PERIODS.forEach { period ->
+                                val selected = period == state.selectedPeriod
+                                PeriodPill(
+                                    label = ReplayFormatters.formatPeriodLabel(context, period),
+                                    selected = selected,
+                                    palette = palette,
+                                    onClick = { onIntent(ReplayIntent.SelectPeriod(period)) },
                                 )
                             }
                         }
 
-                        // Alternating transitions: zoom, rise, and sweep (crossfade under reduced motion).
+                        // Fade-through transitions between scenes (crossfade under reduced motion).
                         Box(
                             modifier = Modifier
                                 .weight(1f)
@@ -567,24 +584,56 @@ fun ReplayStoryScreen(
     }
 }
 
-/** Alternates between zoom, rise, and sweep cuts; falls back to crossfade under reduced motion. */
+/**
+ * Fade-through cuts: the old scene leaves first, then the new one settles in, so two sets of text
+ * are never fully visible on top of each other. Falls back to a crossfade under reduced motion.
+ */
 internal fun replaySceneTransition(
     kind: ReplaySceneKind,
     forward: Boolean,
     reducedMotion: Boolean,
 ): ContentTransform {
     if (reducedMotion) return fadeIn(tween(200)) togetherWith fadeOut(tween(160))
-    val enterMs = (kind.revealAtMs / 2L).toInt().coerceIn(260, 480)
-    val exitMs = enterMs * 3 / 4
-    return when (kind) {
-        ReplaySceneKind.FINAL, ReplaySceneKind.PERSONALITY ->
-            (fadeIn(tween(460)) + scaleIn(tween(460), initialScale = 1.06f)) togetherWith fadeOut(tween(300))
-        ReplaySceneKind.INTRO, ReplaySceneKind.TRACK, ReplaySceneKind.ARTIST, ReplaySceneKind.COMEBACK -> (scaleIn(tween(enterMs), initialScale = if (forward) 0.84f else 1.16f) + fadeIn(tween(enterMs))) togetherWith
-            (scaleOut(tween(exitMs), targetScale = if (forward) 1.16f else 0.86f) + fadeOut(tween(exitMs)))
-        ReplaySceneKind.TIME, ReplaySceneKind.ACTIVITY, ReplaySceneKind.HOURS, ReplaySceneKind.STREAK -> (slideInVertically(tween(enterMs)) { if (forward) it / 2 else -it / 2 } + fadeIn(tween(enterMs))) togetherWith
-            (slideOutVertically(tween(exitMs)) { if (forward) -it / 4 else it / 4 } + fadeOut(tween(exitMs)))
-        else -> (slideInHorizontally(tween(enterMs)) { if (forward) it else -it } + fadeIn(tween(220))) togetherWith
-            (slideOutHorizontally(tween(exitMs)) { if (forward) -it / 3 else it / 3 } + fadeOut(tween(exitMs)))
+    val enterMs = (kind.revealAtMs / 2L).toInt().coerceIn(380, 560)
+    val exitMs = 180
+    val overlapMs = 90
+    val direction = if (forward) 1 else -1
+    val fadeInSpec = tween<Float>(enterMs, delayMillis = overlapMs, easing = LinearOutSlowInEasing)
+    val scaleInSpec = tween<Float>(enterMs, delayMillis = overlapMs, easing = SceneEasing)
+    val slideInSpec = tween<IntOffset>(enterMs, delayMillis = overlapMs, easing = SceneEasing)
+    val leave = fadeOut(tween(exitMs, easing = FastOutLinearInEasing)) +
+        scaleOut(tween(exitMs), targetScale = if (forward) 1.05f else 0.95f)
+    val enter = fadeIn(fadeInSpec) + when (kind) {
+        ReplaySceneKind.TIME, ReplaySceneKind.ACTIVITY, ReplaySceneKind.HOURS, ReplaySceneKind.STREAK ->
+            slideInVertically(slideInSpec) { direction * it / 8 }
+        ReplaySceneKind.GENRES, ReplaySceneKind.EVOLUTION, ReplaySceneKind.DISCOVERY, ReplaySceneKind.SOURCE ->
+            slideInHorizontally(slideInSpec) { direction * it / 6 }
+        else -> scaleIn(scaleInSpec, initialScale = if (forward) 0.9f else 1.08f)
+    }
+    return enter togetherWith leave
+}
+
+private val SceneEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
+
+@Composable
+private fun ReplayCloseButton(
+    palette: ReplayPalette,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    IconButton(
+        onClick = onClick,
+        modifier = modifier
+            .size(ReplayLayoutTokens.MinTouchTarget)
+            .clip(CircleShape)
+            .background(Color.Black.copy(alpha = 0.55f))
+            .border(1.dp, Color.White.copy(alpha = 0.35f), CircleShape),
+    ) {
+        Icon(
+            imageVector = Icons.Rounded.Close,
+            contentDescription = stringResource(R.string.replay_v2_receipt_close),
+            tint = Color.White,
+        )
     }
 }
 
