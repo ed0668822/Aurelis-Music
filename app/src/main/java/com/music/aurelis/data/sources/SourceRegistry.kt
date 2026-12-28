@@ -54,7 +54,7 @@ data class SourceConfig(
     val activeQuality: AddonQualityOption?
         get() = qualityOptions.firstOrNull { it.value == pickedQuality } ?: qualityOptions.firstOrNull()
 
-    val awaitsLosslessOutput: Boolean
+    val lacksLosslessOutput: Boolean
         get() = checkValidLossless && !LosslessOutput.capable
 
     val needsAddonUpdate: Boolean
@@ -156,7 +156,6 @@ object SourceRegistry {
     fun active(): List<MusicSource> {
         val unverified = AddonAuth.standingRefusal() != null
         return enabledConfigs(configs.value)
-            .filterNot { it.awaitsLosslessOutput }
             .filterNot { unverified && it.kind == SourceKind.ADDON && it.aurelisAuth == true }
             .sortedBy { it.kind.rank }
             .mapNotNull { instances[it.id] }
@@ -167,7 +166,6 @@ object SourceRegistry {
 
     enum class DownloadExclusion {
         DOWNLOADS_NOT_ALLOWED,
-        NEEDS_LOSSLESS_OUTPUT,
     }
 
     fun addonsLeftOutOfDownloads(): List<Pair<SourceConfig, DownloadExclusion>> =
@@ -176,7 +174,6 @@ object SourceRegistry {
             .mapNotNull { config ->
                 when {
                     !config.allowDownloads -> config to DownloadExclusion.DOWNLOADS_NOT_ALLOWED
-                    config.awaitsLosslessOutput -> config to DownloadExclusion.NEEDS_LOSSLESS_OUTPUT
                     else -> null
                 }
             }

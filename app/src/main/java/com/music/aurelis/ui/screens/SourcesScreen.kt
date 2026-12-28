@@ -135,7 +135,7 @@ fun SourcesScreen(
     val elapsed = remember { mutableStateMapOf<String, Long>() }
     val retries = remember { mutableStateMapOf<String, Int>() }
     val targets = configs.filter {
-        it.enabled && it.kind.needsServer && it.isComplete && !it.awaitsLosslessOutput
+        it.enabled && it.kind.needsServer && it.isComplete
     }
     val unavailable = stringResource(R.string.connection_diagnostics_unknown)
     val error = stringResource(R.string.connection_diagnostics_error)
@@ -207,7 +207,7 @@ fun SourcesScreen(
                         onRetry = { retries[config.id] = (retries[config.id] ?: 0) + 1 },
                         artwork = covers[config.id].orEmpty(),
                         skippedByQuality = config.enabled && !ceiling.permits(config.kind),
-                        awaitingOutput = if (config.enabled && config.awaitsLosslessOutput) losslessOutput else null,
+                        losslessWarning = config.enabled && config.lacksLosslessOutput,
                         needsUpdate = config.needsAddonUpdate,
                         onMetered = metered == true,
                         ceiling = ceiling,
@@ -255,7 +255,7 @@ fun SourcesScreen(
                     row(addons.size + index + 1, config, null)
                 }
 
-                val waiting = configs.any { it.enabled && it.awaitsLosslessOutput }
+                val waiting = configs.any { it.enabled && it.lacksLosslessOutput }
                 if (waiting && losslessOutput.bluetoothCodecUnknown) {
                     RowDivider()
                     BluetoothCodecPermissionRow()
@@ -624,14 +624,14 @@ private fun SourceRow(
     onExplainOutdated: () -> Unit,
     onToggle: ((Boolean) -> Unit)?,
     skippedByQuality: Boolean = false,
-    awaitingOutput: LosslessOutput.State? = null,
+    losslessWarning: Boolean = false,
     needsUpdate: Boolean = false,
     onMetered: Boolean = false,
     ceiling: AudioQuality = AudioQuality.LOSSLESS,
     handle: (@Composable () -> Unit)? = null,
 ) {
     val largeText = LocalDensity.current.fontScale >= 1.3f
-    val dimmed = !config.enabled || skippedByQuality || awaitingOutput != null
+    val dimmed = !config.enabled || skippedByQuality
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -743,13 +743,6 @@ private fun SourceRow(
             }
             Text(
                 text = when {
-                    awaitingOutput != null -> when {
-                        awaitingOutput.bluetoothCodecUnknown ->
-                            stringResource(R.string.source_needs_lossless_bt_unknown)
-                        awaitingOutput.bluetoothCodec != null ->
-                            stringResource(R.string.source_needs_lossless_bt_codec, awaitingOutput.bluetoothCodec)
-                        else -> stringResource(R.string.source_needs_lossless_output)
-                    }
                     skippedByQuality -> stringResource(
                         R.string.source_skipped_by_quality,
                         stringResource(if (onMetered) R.string.mobile_data else R.string.wifi),
@@ -759,12 +752,18 @@ private fun SourceRow(
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = when {
-                    awaitingOutput != null -> MaterialTheme.colorScheme.error
                     skippedByQuality -> MaterialTheme.colorScheme.onSurfaceVariant
                     health is SourceHealth.Rejected || health is SourceHealth.Unreachable -> MaterialTheme.colorScheme.error
                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                 },
             )
+            if (losslessWarning) {
+                Text(
+                    text = stringResource(R.string.source_lossless_warning),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
             if (health != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (latencyMs != null) {
@@ -917,6 +916,7 @@ internal fun SourceEditorAlert(
     var statusIsGood by remember { mutableStateOf(false) }
 
     val connected = stringResource(R.string.connected)
+    val losslessWarning = stringResource(R.string.source_lossless_warning)
     val unreadable = stringResource(R.string.source_unrecognised)
     val alreadyAdded = stringResource(R.string.source_already_added)
 
@@ -956,6 +956,7 @@ internal fun SourceEditorAlert(
                     connected,
                     found.kind.label,
                     health.detail,
+                    losslessWarning.takeIf { found.lacksLosslessOutput },
                 ).joinToString(" · ")
                 is SourceHealth.Rejected -> health.reason
                 is SourceHealth.Unreachable -> health.reason

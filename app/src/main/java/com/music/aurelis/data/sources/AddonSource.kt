@@ -72,22 +72,7 @@ class AddonSource(
     private val live: SourceConfig get() = SourceRegistry.config(config.id) ?: config
 
     /**
-     * True while this addon asked for a lossless output (`checkValidLossless`)
-     * and none is connected. Checked before every request this class makes —
-     * [SourceRegistry.active] already leaves the addon out of the walks, but a
-     * queued track names its source directly and arrives here regardless.
-     */
-    private fun shutOut(what: String): Boolean {
-        if (!live.awaitsLosslessOutput) return false
-        TrackLog.d(TAG, "${config.displayName}: no lossless output connected; not asking it for $what")
-        return true
-    }
-
-    /**
-     * [shutOut], then the manifest's current answer, then [shutOut] again — so
-     * an addon that has just turned the switch on is stopped before the request
-     * rather than after it. The manifest is the client's shared, cached copy,
-     * which the request was about to read for its settings anyway.
+     * The manifest's current answer, then whether the addon may be asked.
      *
      * An addon that doesn't declare `aurelisAuth` is out of date but still
      * used: the sources screen flags it, and nothing is sent to it but the
@@ -97,9 +82,7 @@ class AddonSource(
      * logged once rather than once per query.
      */
     private suspend fun admitted(what: String): Boolean {
-        if (shutOut(what)) return false
         val declared = refreshPolicy()
-        if (shutOut(what)) return false
         if ((declared ?: live.aurelisAuth) != true) return true
         AddonAuth.standingRefusal()?.let { reason ->
             if (reason != loggedRefusal) {
@@ -166,9 +149,6 @@ class AddonSource(
         if (config.baseUrl.isBlank()) {
             return@withContext SourceHealth.Rejected("An addon URL is required")
         }
-        if (shutOut("a health check")) {
-            return@withContext SourceHealth.Rejected(NEEDS_LOSSLESS_OUTPUT)
-        }
         client.manifest().fold(
             onSuccess = { manifest ->
                 recordPolicy(manifest)
@@ -227,7 +207,7 @@ class AddonSource(
      * this reads what the probe already fetched.
      */
     suspend fun manifestName(): String? =
-        if (shutOut("its name")) null else client.manifest().getOrNull()?.displayName?.ifBlank { null }
+        client.manifest().getOrNull()?.displayName?.ifBlank { null }
 
     // ── Search ────────────────────────────────────────────────────────────
 
@@ -496,10 +476,6 @@ class AddonSource(
 
     private companion object {
         const val TAG = "Aurelis Music"
-
-        /** What a gated addon's health says, for the editor's Test line. The sources list draws its own. */
-        const val NEEDS_LOSSLESS_OUTPUT =
-            "This addon only works with a lossless output — use a lossless supported device"
 
         /** How many search rows to remember. A long queue's worth, several times over. */
         const val MAX_ROWS = 256

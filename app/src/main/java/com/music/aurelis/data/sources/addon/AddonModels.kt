@@ -68,9 +68,9 @@ data class AddonManifest(
      */
     @SerialName("allowDownloads") val allowDownloads: JsonElement? = null,
     /**
-     * `checkValidLossless` — whether the addon is only to be used when the
-     * phone has an output that can carry lossless audio (wired, USB, HDMI, or
-     * Bluetooth on LDAC/LHDC/aptX Lossless). Absent means no such requirement.
+     * `checkValidLossless` — whether the addon recommends that the
+     * phone have an output that can carry lossless audio (wired, USB, HDMI, or
+     * Bluetooth on LDAC/LHDC/aptX Lossless). It only drives a warning; the addon is used either way.
      * Read through [requiresLosslessOutput].
      */
     @SerialName("checkValidLossless") val checkValidLossless: JsonElement? = null,

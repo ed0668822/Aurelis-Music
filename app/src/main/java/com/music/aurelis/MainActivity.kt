@@ -6812,8 +6812,6 @@ private fun AurelisApp(
                 description = when (why) {
                     SourceRegistry.DownloadExclusion.DOWNLOADS_NOT_ALLOWED ->
                         stringResource(R.string.download_addon_not_allowed, addon)
-                    SourceRegistry.DownloadExclusion.NEEDS_LOSSLESS_OUTPUT ->
-                        stringResource(R.string.download_addon_needs_lossless_output, addon)
                 },
                 onDismiss = { addonLeftOutOfDownload = null },
                 // A download can be asked for from the player or from either
