@@ -1839,4 +1839,27 @@ object SourceResolver {
      * much smaller would start firing on differences no one can hear.
      */
     private const val UPGRADE_MIN_GAIN_KBPS = 96
+
+    /**
+     * Reversible P1 audit hook. Returns null while [V21FeatureFlags.isP1StrictMetadataIdentityEnabled]
+     * is `false` (default), keeping existing production resolution behavior untouched.
+     */
+    internal fun auditStrictCandidate(
+        target: TrackMatcher.Target,
+        candidate: Song,
+        candidateIsrc: String? = null,
+        requestedCatalogId: String? = null,
+        returnedCatalogId: String? = null,
+    ): IdentityVerdict? {
+        if (!com.music.aurelis.streamintelligence.android.V21FeatureFlags.isP1StrictMetadataIdentityEnabled()) {
+            return null
+        }
+        return MetadataIdentityAuditor.evaluate(
+            target = target,
+            candidate = candidate,
+            candidateIsrc = candidateIsrc,
+            requestedCatalogId = requestedCatalogId,
+            returnedCatalogId = returnedCatalogId,
+        )
+    }
 }
