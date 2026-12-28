@@ -51,6 +51,7 @@ class AudiusSource(
                 thumbnailUrl = track.artwork?.bestUrl,
                 durationText = durationText,
                 sourceQuality = ModuleSource.HIGH,
+                isrc = track.isrc?.trim()?.takeIf { it.isNotEmpty() },
             )
         }
     }

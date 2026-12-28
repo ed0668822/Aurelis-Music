@@ -272,6 +272,7 @@ class AddonSource(
                             ModuleSource.qualityTier("${track.audioQuality} ${track.format}")
                         },
                         sourceHiRes = !track.isDolbyAtmos && track.isHiRes,
+                        isrc = track.isrc?.trim()?.takeIf { it.isNotEmpty() },
                     )
                 }
                 .toList()
@@ -405,6 +406,7 @@ class AddonSource(
             url = url,
             format = format,
             durationSec = rows[trackId]?.durationSec,
+            returnedCatalogId = answer.returnedCatalogId,
         )
     }
 

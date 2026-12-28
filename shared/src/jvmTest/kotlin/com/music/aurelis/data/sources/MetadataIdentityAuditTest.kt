@@ -217,4 +217,120 @@ class MetadataIdentityAuditTest {
         assertEquals(0, wrongSubstitutions, "Expected zero wrong substitutions")
         assertEquals(0, legitimateRejections, "Expected zero legitimate rejections in reference matrix")
     }
+
+    @Test
+    fun insufficientMetadataIsRejectedToPreserveOriginal() {
+        val missingArtist = MetadataIdentityAuditor.evaluate(
+            target = vocalTarget,
+            candidate = song(artist = "", isExplicit = true),
+        )
+        assertEquals(
+            IdentityRejectionCode.INSUFFICIENT_METADATA,
+            assertIs<IdentityVerdict.Rejected>(missingArtist).code,
+        )
+
+        val missingDuration = MetadataIdentityAuditor.evaluate(
+            target = vocalTarget,
+            candidate = song(durationText = null, isExplicit = true),
+        )
+        assertEquals(
+            IdentityRejectionCode.INSUFFICIENT_METADATA,
+            assertIs<IdentityVerdict.Rejected>(missingDuration).code,
+        )
+
+        val underSpecifiedTarget = MetadataIdentityAuditor.evaluate(
+            target = TrackMatcher.Target(title = "Noche Serena", artist = "", durationSec = null, isrc = null),
+            candidate = song(durationText = null),
+        )
+        assertEquals(
+            IdentityRejectionCode.INSUFFICIENT_METADATA,
+            assertIs<IdentityVerdict.Rejected>(underSpecifiedTarget).code,
+        )
+
+        val missingCatalogConfirm = MetadataIdentityAuditor.evaluate(
+            target = vocalTarget,
+            candidate = song(isExplicit = true),
+            requestedCatalogId = "track-42",
+            returnedCatalogId = null,
+            requireCatalogIdConfirmation = true,
+        )
+        assertEquals(
+            IdentityRejectionCode.CATALOG_ID_UNCONFIRMED,
+            assertIs<IdentityVerdict.Rejected>(missingCatalogConfirm).code,
+        )
+
+        val blankCatalogConfirm = MetadataIdentityAuditor.evaluate(
+            target = vocalTarget,
+            candidate = song(isExplicit = true),
+            requestedCatalogId = "track-42",
+            returnedCatalogId = "   ",
+            requireCatalogIdConfirmation = true,
+        )
+        assertEquals(
+            IdentityRejectionCode.CATALOG_ID_UNCONFIRMED,
+            assertIs<IdentityVerdict.Rejected>(blankCatalogConfirm).code,
+        )
+
+        val missingRequestedId = MetadataIdentityAuditor.evaluate(
+            target = vocalTarget,
+            candidate = song(isExplicit = true),
+            requestedCatalogId = null,
+            returnedCatalogId = "track-42",
+            requireCatalogIdConfirmation = true,
+        )
+        assertEquals(
+            IdentityRejectionCode.CATALOG_ID_UNCONFIRMED,
+            assertIs<IdentityVerdict.Rejected>(missingRequestedId).code,
+        )
+
+        val blankCandidateVideoId = MetadataIdentityAuditor.evaluate(
+            target = vocalTarget,
+            candidate = song(id = "   ", isExplicit = true),
+        )
+        assertEquals(
+            IdentityRejectionCode.INSUFFICIENT_METADATA,
+            assertIs<IdentityVerdict.Rejected>(blankCandidateVideoId).code,
+        )
+    }
+
+    @Test
+    fun catalogIdCheckConfirmedMatchFailsClosedForNullBlankOrMismatch() {
+        assertTrue(CatalogIdCheck.isConfirmedMatch("src:addon::track-42", "track-42"))
+        assertTrue(CatalogIdCheck.isConfirmedMatch("track-42", " track-42 "))
+        assertEquals(false, CatalogIdCheck.isConfirmedMatch("track-42", null))
+        assertEquals(false, CatalogIdCheck.isConfirmedMatch("track-42", "   "))
+        assertEquals(false, CatalogIdCheck.isConfirmedMatch(null, "track-42"))
+        assertEquals(false, CatalogIdCheck.isConfirmedMatch("   ", "track-42"))
+        assertEquals(false, CatalogIdCheck.isConfirmedMatch("track-42", "track-99"))
+    }
+
+    @Test
+    fun expandedCjkAndStemMarkersAreVetoedForVocalTarget() {
+        val cjkKaraoke = MetadataIdentityAuditor.evaluate(
+            vocalTarget,
+            song(title = "Noche Serena (カラオケ)", isExplicit = true),
+        )
+        assertEquals(
+            IdentityRejectionCode.NO_VOCAL_UNEXPECTED,
+            assertIs<IdentityVerdict.Rejected>(cjkKaraoke).code,
+        )
+
+        val acapella = MetadataIdentityAuditor.evaluate(
+            vocalTarget,
+            song(title = "Noche Serena (Acapella)", isExplicit = true),
+        )
+        assertEquals(
+            IdentityRejectionCode.NO_VOCAL_UNEXPECTED,
+            assertIs<IdentityVerdict.Rejected>(acapella).code,
+        )
+
+        val stems = MetadataIdentityAuditor.evaluate(
+            vocalTarget,
+            song(album = "Noche Serena Stems", isExplicit = true),
+        )
+        assertEquals(
+            IdentityRejectionCode.NO_VOCAL_UNEXPECTED,
+            assertIs<IdentityVerdict.Rejected>(stems).code,
+        )
+    }
 }

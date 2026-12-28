@@ -1,6 +1,7 @@
 # P0 · Plantilla de matriz de pérdida de voz (0/20 completados)
 
-Estado actual: **PENDIENTE DE EJECUCIÓN EN TELÉFONO DEL PROPIETARIO (0/20 intentos válidos)**.
+Estado actual: **PENDIENTE DE EJECUCIÓN EN TELÉFONO DEL PROPIETARIO (0/20 intentos válidos)**.  
+Observación registrada (28 dic 2026): **el propietario informa que la pérdida de voz dejó de ocurrir después de retirar JioSaavn (`ac17de8`)**. JioSaavn permanece retirado; la validación experimental controlada sigue **pendiente**.
 
 > No registrar cookies, tokens, credenciales ni URLs temporales de streaming. No inventar resultados.
 
