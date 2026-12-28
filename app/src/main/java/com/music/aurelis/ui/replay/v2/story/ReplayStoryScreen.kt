@@ -446,14 +446,14 @@ fun ReplayStoryScreen(
                             palette = palette,
                             reducedMotion = perf.reducedMotion,
                         )
-                            if (showTools) {
-                                IconButton(
-                                    onClick = { rate = when (rate) { 1f -> 1.25f; 1.25f -> 0.75f; else -> 1f } },
-                                    modifier = Modifier.size(52.dp).background(Color.Black.copy(alpha = 0.68f), CircleShape),
-                                ) {
-                                    Text(text = "${rate}×", color = Color.White, fontSize = 12.sp, maxLines = 1)
-                                }
+                        if (showTools) {
+                            IconButton(
+                                onClick = { rate = when (rate) { 1f -> 1.25f; 1.25f -> 0.75f; else -> 1f } },
+                                modifier = Modifier.size(52.dp).background(Color.Black.copy(alpha = 0.68f), CircleShape),
+                            ) {
+                                Text(text = "${rate}×", color = Color.White, fontSize = 12.sp, maxLines = 1)
                             }
+                        }
                         ReplayCloseButton(palette = palette, onClick = { onIntent(ReplayIntent.Close) })
                     }
                         Column(
