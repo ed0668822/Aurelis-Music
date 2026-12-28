@@ -1,7 +1,25 @@
 {
-  "schema": "aurelis.si.v21.p0.budgets.v1",
-  "computed_at_utc": "2026-12-28T17:59:59Z",
-  "overall_conformity": "INCOMPLETE_PENDING_DEVICE_MEASUREMENTS",
+  "schema": "aurelis.si.v21.p0.budgets.v2",
+  "computed_at_utc": "2026-12-28T20:07:22Z",
+  "budgets_frozen": false,
+  "overall_conformity": "INCOMPLETE_NOT_FROZEN",
+  "provenance": {
+    "apk": {
+      "git_sha": "acc5921cf4b8259b8d75a31a51d1675da3cd8f8e",
+      "device_model": null,
+      "android_version": null,
+      "abi": null,
+      "version_name": "2.2",
+      "version_code": 1318,
+      "network_type": null,
+      "abis": [
+        "arm64-v8a",
+        "armeabi-v7a"
+      ]
+    },
+    "devices": [],
+    "mismatches": []
+  },
   "pending_metrics": [
     "first_audio_p50_cold",
     "first_audio_p95_cold",
@@ -21,6 +39,7 @@
       "baseline_B": null,
       "variability": null,
       "coefficient_proposed": "<= 1.05 x B",
+      "provisional_reference_limit": null,
       "frozen_limit": null,
       "source_note": null
     },
@@ -32,6 +51,7 @@
       "baseline_B": null,
       "variability": null,
       "coefficient_proposed": "<= 1.05 x B",
+      "provisional_reference_limit": null,
       "frozen_limit": null,
       "source_note": null
     },
@@ -43,6 +63,7 @@
       "baseline_B": null,
       "variability": null,
       "coefficient_proposed": "<= 1.05 x B",
+      "provisional_reference_limit": null,
       "frozen_limit": null,
       "source_note": null
     },
@@ -54,6 +75,7 @@
       "baseline_B": null,
       "variability": null,
       "coefficient_proposed": "<= 1.05 x B",
+      "provisional_reference_limit": null,
       "frozen_limit": null,
       "source_note": null
     },
@@ -65,6 +87,7 @@
       "baseline_B": null,
       "variability": null,
       "coefficient_proposed": "<= 1.05 x B",
+      "provisional_reference_limit": null,
       "frozen_limit": null,
       "source_note": null
     },
@@ -76,6 +99,7 @@
       "baseline_B": null,
       "variability": null,
       "coefficient_proposed": "<= 1.05 x B",
+      "provisional_reference_limit": null,
       "frozen_limit": null,
       "source_note": null
     },
@@ -86,7 +110,8 @@
       "rounds_required": 3,
       "baseline_B": null,
       "variability": null,
-      "coefficient_proposed": "<= B + 10.0",
+      "coefficient_proposed": "<= B + 10.0 MiB",
+      "provisional_reference_limit": null,
       "frozen_limit": null,
       "source_note": null
     },
@@ -98,27 +123,33 @@
       "baseline_B": null,
       "variability": null,
       "coefficient_proposed": "<= 1.02 x B",
+      "provisional_reference_limit": null,
       "frozen_limit": null,
       "source_note": null
     },
     "p2_observer_requests": {
-      "status": "INVARIANT_FIXED",
+      "status": "INVARIANT_PENDING_DEVICE_RECONFIRMATION",
       "unit": "requests",
-      "baseline_B": 0,
-      "frozen_limit": 0,
+      "contract_invariant": 0,
+      "baseline_B": null,
+      "provisional_reference_limit": 0,
+      "frozen_limit": null,
       "device_reconfirmation": "PENDING"
     },
     "p2_observer_bytes": {
-      "status": "INVARIANT_FIXED",
+      "status": "INVARIANT_PENDING_DEVICE_RECONFIRMATION",
       "unit": "bytes",
-      "baseline_B": 0,
-      "frozen_limit": 0,
+      "contract_invariant": 0,
+      "baseline_B": null,
+      "provisional_reference_limit": 0,
+      "frozen_limit": null,
       "device_reconfirmation": "PENDING"
     },
     "apk_arm64-v8a": {
-      "status": "COMPUTED_FROM_REAL_DATA",
+      "status": "MEASURED_NOT_FROZEN",
       "unit": "bytes",
       "rounds_measured": 1,
+      "rounds_required": 1,
       "baseline_B": 130396456.0,
       "variability": {
         "min": 130396456.0,
@@ -126,13 +157,15 @@
         "iqr": 0.0
       },
       "coefficient_proposed": "<= 1.03 x B",
-      "frozen_limit": 134308349,
-      "source_note": "github_actions_artifact_zip: Aurelis Music V2.2_arm64-v8a.apk"
+      "provisional_reference_limit": 134308349,
+      "frozen_limit": null,
+      "source_note": "verified_signed_apk_from_gh_artifact: Aurelis Music V2.2_arm64-v8a.apk (sha256=2d4172c54d1de2b68a60d5639b9bf582964d5fcb269ac354944cc7767bdd35c9)"
     },
     "apk_armeabi-v7a": {
-      "status": "COMPUTED_FROM_REAL_DATA",
+      "status": "MEASURED_NOT_FROZEN",
       "unit": "bytes",
       "rounds_measured": 1,
+      "rounds_required": 1,
       "baseline_B": 110651386.0,
       "variability": {
         "min": 110651386.0,
@@ -140,8 +173,9 @@
         "iqr": 0.0
       },
       "coefficient_proposed": "<= 1.03 x B",
-      "frozen_limit": 113970927,
-      "source_note": "github_actions_artifact_zip: Aurelis Music V2.2_armeabi-v7a.apk"
+      "provisional_reference_limit": 113970927,
+      "frozen_limit": null,
+      "source_note": "verified_signed_apk_from_gh_artifact: Aurelis Music V2.2_armeabi-v7a.apk (sha256=422bea97f71c0e9a5dad127198a6c7ff524c12f8e99bf8b9f67c462b2bf9c223)"
     }
   }
 }
