@@ -11,15 +11,11 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -48,7 +44,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -66,7 +61,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -85,8 +79,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.Font
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -96,14 +88,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.music.aurelis.R
 import com.music.aurelis.data.settings.AppSettings
-import com.music.aurelis.fusion.AndroidFusionCore
-import com.music.aurelis.intelligence.IntelligenceMemory
 import com.music.aurelis.ui.theme.AurelisPalette
 import com.music.aurelis.ui.theme.LocalAmoledTheme
 import kotlin.math.PI
 import kotlin.math.sin
 
 internal val LocalSettingsSheetStyle = staticCompositionLocalOf { false }
+internal val LocalSettingsAmoled = staticCompositionLocalOf { false }
+private val LocalSettingsEmbedded = staticCompositionLocalOf { false }
 internal val SettingsCardShape = RoundedCornerShape(28.dp)
 
 private fun sheetShape(cornerPx: Float) = GenericShape { size, _ ->
@@ -127,8 +119,6 @@ private val SettingsBody: TextStyle
 private val SettingsCaption: TextStyle @Composable get() = SettingsBody.copy(fontSize = 13.sp, lineHeight = 17.sp, letterSpacing = (-0.08).sp)
 private val SettingsProfileTitle: TextStyle @Composable get() = SettingsBody.copy(fontSize = 20.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold)
 
-internal val LocalStudioSettings = staticCompositionLocalOf { false }
-
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
 internal fun SettingsPageLayout(
@@ -140,208 +130,104 @@ internal fun SettingsPageLayout(
     footer: @Composable () -> Unit = {},
     studioLayout: Boolean = false,
     studioNavigation: Boolean = studioLayout,
-    intelligenceV3: Boolean = studioNavigation,
+    drawLargeTitle: Boolean = true,
     contentModifier: Modifier = Modifier,
     destinationKey: String? = null,
     content: @Composable () -> Unit,
 ) {
     val cornerPx = with(LocalDensity.current) { 38.dp.toPx() }
     val panelShape = remember(cornerPx) { sheetShape(cornerPx) }
-    val base = MaterialTheme.colorScheme
-    val amoledPref by AppSettings.amoledPalette.collectAsStateWithLifecycle()
-    val amoled = LocalAmoledTheme.current || amoledPref || (base.background == Color.Black && base.surface == Color.Black)
-    val dark = amoled || base.background.luminance() < 0.5f
-    val sheet = if (dark) Color.Black else Color(0xFFF2F2F7)
-    val card = if (amoled) Color(0xFF141416) else if (dark) Color(0xFF1C1C1E) else Color.White
-    val text = if (dark) Color.White else Color.Black
-    val secondary = if (dark) Color(0xFF98989F) else Color(0xFF6C6C70)
-    val blue = if (dark) AurelisPalette.Accent else AurelisPalette.AccentLight
-    val outline = if (amoled) Color(0xFF262629) else if (dark) Color(0xFF38383A) else Color(0xFFC6C6C8)
-    val v3 = intelligenceV3
-    // Unify Intelligence V3 strictly with the native Settings palette across Dark, AMOLED, and Light.
-    val hubSheet = sheet
-    val hubCardLow = if (v3) {
-        if (amoled) Color(0xFF070709) else if (dark) Color(0xFF242426) else Color(0xFFF7F7FA)
-    } else if (studioLayout) card else base.surfaceContainerLow
-    val hubCard = card
-    val hubCardHigh = if (v3) {
-        if (amoled) Color(0xFF131318) else if (dark) Color(0xFF343436) else Color(0xFFECECF1)
-    } else if (studioLayout) base.surfaceContainerHighest else base.surfaceContainerHigh
-    val hubTile = if (v3) {
-        if (amoled) Color(0xFF1A1A20) else if (dark) Color(0xFF3A3A3C) else Color(0xFFE5E5EA)
-    } else base.surfaceContainerHighest
-    val hubText = text
-    val hubMuted = secondary
-    val hubBlue = blue
-    val hubOnPrimary = Color.White
-    val hubPrimaryContainer = if (v3) {
-        blue.copy(alpha = if (dark) 0.18f else 0.12f)
-    } else if (studioLayout) blue.copy(alpha = .16f) else base.primaryContainer
-    val hubOnPrimaryContainer = if (v3) blue else base.onPrimaryContainer
-    val hubSecondary = if (v3) {
-        if (dark) AurelisPalette.AccentSoft else AurelisPalette.AccentSoftLight
-    } else base.secondary
-    val hubOnSecondary = if (v3) {
-        if (dark) Color(0xFF2B080E) else Color.White
-    } else base.onSecondary
-    val hubSecondaryContainer = if (v3) {
-        hubSecondary.copy(alpha = if (dark) 0.16f else 0.12f)
-    } else base.secondaryContainer
-    val hubOnSecondaryContainer = if (v3) hubSecondary else base.onSecondaryContainer
-    val hubOutline = outline
-    val hubOutlineVariant = outline
-    val hubError = if (v3) {
-        if (dark) Color(0xFFFF453A) else Color(0xFFD70015)
-    } else base.error
-    val hubOnError = Color.White
-    val hubErrorContainer = if (v3) {
-        hubError.copy(alpha = if (dark) 0.18f else 0.12f)
-    } else base.errorContainer
-    val hubOnErrorContainer = if (v3) hubError else base.onErrorContainer
-    val typography = if (v3) {
-        MaterialTheme.typography.copy(
-            displaySmall = SettingsBody.copy(
-                fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.25).sp,
-                fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum",
-            ),
-            headlineLarge = SettingsBody.copy(
-                fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-0.2).sp, fontWeight = FontWeight.SemiBold,
-            ),
-            headlineMedium = SettingsBody.copy(
-                fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = 0.sp, fontWeight = FontWeight.SemiBold,
-            ),
-            titleLarge = SettingsBody.copy(
-                fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = 0.sp, fontWeight = FontWeight.SemiBold,
-            ),
-            titleMedium = SettingsBody.copy(
-                fontSize = 16.sp, lineHeight = 22.sp, letterSpacing = 0.sp, fontWeight = FontWeight.SemiBold,
-            ),
-            titleSmall = SettingsBody.copy(
-                fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.sp, fontWeight = FontWeight.SemiBold,
-            ),
-            bodyLarge = SettingsBody.copy(fontSize = 15.sp, lineHeight = 21.sp, letterSpacing = 0.sp),
-            bodyMedium = SettingsBody.copy(fontSize = 14.sp, lineHeight = 20.sp, letterSpacing = 0.sp),
-            bodySmall = SettingsBody.copy(fontSize = 13.sp, lineHeight = 18.sp, letterSpacing = 0.sp),
-            labelLarge = SettingsBody.copy(
-                fontSize = 14.sp, lineHeight = 18.sp, letterSpacing = 0.1.sp, fontWeight = FontWeight.SemiBold,
-            ),
-            labelMedium = SettingsBody.copy(
-                fontSize = 12.sp, lineHeight = 16.sp, letterSpacing = 0.2.sp, fontWeight = FontWeight.Medium,
-            ),
-            labelSmall = SettingsBody.copy(
-                fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = 0.2.sp, fontWeight = FontWeight.Medium,
-            ),
-        )
-    } else {
-        MaterialTheme.typography.copy(
-            bodyLarge = SettingsBody,
-            bodyMedium = SettingsBody.copy(fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = (-0.23).sp),
-            bodySmall = SettingsCaption,
-            labelSmall = SettingsCaption.copy(fontSize = 11.sp),
-            titleLarge = SettingsProfileTitle,
-            titleMedium = SettingsBody.copy(fontSize = 17.sp, lineHeight = 23.sp, fontWeight = FontWeight.SemiBold),
-        )
-    }
-    MaterialTheme(
-        colorScheme = base.copy(
-            background = hubSheet,
-            onBackground = hubText,
-            surface = hubSheet,
-            onSurface = hubText,
-            surfaceVariant = hubCard,
-            surfaceContainerLowest = if (v3) (if (amoled) Color.Black else if (dark) Color(0xFF161618) else Color.White) else base.surfaceContainerLowest,
-            surfaceContainerLow = hubCardLow,
-            surfaceContainer = hubCard,
-            surfaceContainerHigh = hubCardHigh,
-            surfaceContainerHighest = hubTile,
-            onSurfaceVariant = hubMuted,
-            primary = hubBlue,
-            onPrimary = hubOnPrimary,
-            primaryContainer = hubPrimaryContainer,
-            onPrimaryContainer = hubOnPrimaryContainer,
-            secondary = hubSecondary,
-            onSecondary = hubOnSecondary,
-            secondaryContainer = hubSecondaryContainer,
-            onSecondaryContainer = hubOnSecondaryContainer,
-            error = hubError,
-            onError = hubOnError,
-            errorContainer = hubErrorContainer,
-            onErrorContainer = hubOnErrorContainer,
-            tertiary = base.tertiary,
-            outline = hubOutline,
-            outlineVariant = hubOutlineVariant,
-        ),
-        typography = typography,
-    ) {
-        CompositionLocalProvider(
-            LocalSettingsSheetStyle provides true,
-            LocalContentColor provides hubText,
+    MornyeSurfaceTheme {
+        val surface = MaterialTheme.colorScheme.surface
+        Column(
+            modifier.fillMaxSize()
+                .statusBarsPadding()
+                .padding(top = 10.dp)
+                .clip(panelShape)
+                .background(surface)
+                .navigationBarsPadding()
+                .imePadding(),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Column(
-                modifier.fillMaxSize()
-                    .statusBarsPadding()
-                    .padding(top = 10.dp)
-                    .clip(panelShape)
-                    .background(hubSheet)
-                    .navigationBarsPadding()
-                    .imePadding(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                if (v3) IntelligenceV3Header(title, onNavigateBack)
-                else {
-                    val collapseAt = with(LocalDensity.current) { 48.dp.toPx() }
-                    val collapsed by remember(scrollState, collapseAt) {
-                        derivedStateOf { scrollState.value > collapseAt }
-                    }
-                    SettingsPanelHeader(title, root, onNavigateBack, wrapTitle = studioLayout, collapsed = collapsed)
-                }
-                if (studioLayout) {
-                    val backdrop = rememberLayerBackdrop()
-                    val glass = LocalLiquidGlassEnabled.current && isGlassSupported()
-                    // Measure the footer as a sibling of the scrolling content.
-                    // Its glass still samples the content backdrop, without intercepting scroll gestures.
-                    Column(Modifier.weight(1f).widthIn(max = 872.dp).fillMaxWidth()) {
-                        Column(
-                            Modifier.weight(1f).fillMaxWidth()
-                                .then(if (glass) Modifier.layerBackdrop(backdrop) else Modifier)
-                                .background(hubSheet)
-                                .then(contentModifier)
-                                .semantics { testTagsAsResourceId = true }
-                                .testTag("aurelis_studio_scroll")
-                                .verticalScroll(scrollState)
-                                .padding(top = if (v3) 12.dp else 0.dp, bottom = if (v3) 24.dp else 16.dp),
-                        ) { key(destinationKey) { content() } }
-                        CompositionLocalProvider(LocalAppBackdrop provides backdrop) {
-                            Box(Modifier.fillMaxWidth()) { footer() }
-                        }
-                    }
-                } else {
+            val collapseAt = with(LocalDensity.current) { 48.dp.toPx() }
+            val collapsed by remember(scrollState, collapseAt) {
+                derivedStateOf { scrollState.value > collapseAt }
+            }
+            SettingsPanelHeader(title, root, onNavigateBack, collapsed = collapsed)
+            if (studioLayout) {
+                val backdrop = rememberLayerBackdrop()
+                val glass = LocalLiquidGlassEnabled.current && isGlassSupported()
+                Column(Modifier.weight(1f).widthIn(max = SettingsReadingWidth).fillMaxWidth()) {
                     Column(
-                        Modifier.weight(1f).widthIn(max = 872.dp).fillMaxWidth()
-                            .then(
-                                when {
-                                    studioNavigation -> Modifier
-                                        .semantics { testTagsAsResourceId = true }
-                                        .testTag("aurelis_studio_scroll")
-                                    root -> Modifier
-                                        .semantics { testTagsAsResourceId = true }
-                                        .testTag("aurelis_settings_root_scroll")
-                                    else -> Modifier
-                                }
-                            )
+                        Modifier.weight(1f).fillMaxWidth()
+                            .then(if (glass) Modifier.layerBackdrop(backdrop) else Modifier)
+                            .background(surface)
+                            .then(contentModifier)
+                            .semantics { testTagsAsResourceId = true }
+                            .testTag("aurelis_studio_scroll")
                             .verticalScroll(scrollState)
                             .padding(bottom = 24.dp),
                     ) {
-                        if (root && !studioNavigation) SettingsLargeTitle(title)
+                        if (drawLargeTitle) SettingsLargeTitle(title)
                         key(destinationKey) { content() }
                     }
-                    Box(Modifier.widthIn(max = 872.dp).fillMaxWidth()) {
-                        footer()
+                    CompositionLocalProvider(LocalAppBackdrop provides backdrop) {
+                        Box(Modifier.fillMaxWidth()) { footer() }
                     }
+                }
+            } else {
+                Column(
+                    Modifier.weight(1f).widthIn(max = SettingsReadingWidth).fillMaxWidth()
+                        .then(
+                            when {
+                                studioNavigation -> Modifier
+                                    .semantics { testTagsAsResourceId = true }
+                                    .testTag("aurelis_studio_scroll")
+                                root -> Modifier
+                                    .semantics { testTagsAsResourceId = true }
+                                    .testTag("aurelis_settings_root_scroll")
+                                else -> Modifier
+                            }
+                        )
+                        .verticalScroll(scrollState)
+                        .padding(bottom = 24.dp),
+                ) {
+                    if (drawLargeTitle) SettingsLargeTitle(title)
+                    key(destinationKey) { content() }
+                }
+                Box(Modifier.widthIn(max = SettingsReadingWidth).fillMaxWidth()) {
+                    footer()
                 }
             }
         }
     }
+}
+
+/**
+ * Settings destinations that already own a content column share exactly one
+ * scroll container with the page sheet. Direct entry points outside Settings
+ * retain their original standalone scroll, back handling and app chrome.
+ */
+@Composable
+internal fun SettingsAdjacentPage(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
+    SettingsPageLayout(
+        title = title,
+        root = false,
+        scrollState = rememberScrollState(),
+        onNavigateBack = onBack,
+        drawLargeTitle = false,
+    ) {
+        CompositionLocalProvider(LocalSettingsEmbedded provides true, content = content)
+    }
+}
+
+@Composable
+internal fun Modifier.settingsStandaloneScroll(
+    contentPadding: PaddingValues,
+    surface: Modifier = Modifier,
+): Modifier {
+    if (LocalSettingsEmbedded.current) return this
+    return verticalScroll(rememberScrollState()).then(surface).padding(contentPadding)
 }
 
 @Composable
@@ -349,14 +235,18 @@ private fun SettingsPanelHeader(
     title: String,
     root: Boolean,
     onNavigateBack: () -> Unit,
-    wrapTitle: Boolean,
     collapsed: Boolean,
 ) {
-    // At the root the large title below the bar leads; the small one only takes over once it scrolls away.
-    val titleAlpha by animateFloatAsState(if (!root || collapsed) 1f else 0f, tween(180), label = "settings title")
+    // Every page has the same large-to-small header, not only the root.
+    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
+    val titleAlpha by animateFloatAsState(
+        if (collapsed) 1f else 0f,
+        tween(if (reduceAnimation || !android.animation.ValueAnimator.areAnimatorsEnabled()) 0 else 180),
+        label = "settings title",
+    )
     Row(
-        Modifier.widthIn(max = 872.dp).fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = if (wrapTitle) 6.dp else 8.dp)
+        Modifier.widthIn(max = SettingsReadingWidth).fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp)
             .heightIn(min = 44.dp),
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -366,12 +256,12 @@ private fun SettingsPanelHeader(
         Text(
             title,
             Modifier.weight(1f).alpha(titleAlpha)
-                .then(if (root) Modifier.clearAndSetSemantics {} else Modifier.semantics { heading() }),
+                .then(if (!collapsed) Modifier.clearAndSetSemantics {} else Modifier.semantics { heading() }),
             color = MaterialTheme.colorScheme.onSurface,
             style = SettingsBody.copy(fontWeight = FontWeight.SemiBold),
             textAlign = TextAlign.Center,
-            maxLines = if (wrapTitle) Int.MAX_VALUE else 1,
-            overflow = if (wrapTitle) TextOverflow.Clip else TextOverflow.Ellipsis,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
         )
         if (root) SettingsHeaderButton(root = true, onClick = onNavigateBack)
         else Spacer(Modifier.size(44.dp))
@@ -379,10 +269,10 @@ private fun SettingsPanelHeader(
 }
 
 @Composable
-private fun SettingsLargeTitle(title: String) {
+internal fun SettingsLargeTitle(title: String) {
     Text(
         title,
-        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 8.dp).semantics { heading() },
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 8.dp).semantics { heading() },
         color = MaterialTheme.colorScheme.onSurface,
         style = SettingsBody.copy(fontSize = 34.sp, lineHeight = 41.sp, letterSpacing = 0.37.sp, fontWeight = FontWeight.Bold),
     )
@@ -488,7 +378,7 @@ internal fun SettingsProfileCard(
             )
             if (subtitle != null) {
                 Text(
-                    subtitle, style = MaterialTheme.typography.bodyMedium, color = palette.onSurfaceVariant,
+                    subtitle, style = MaterialTheme.typography.bodySmall, color = palette.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -542,25 +432,14 @@ internal fun SettingsGlyph(
 
 @Composable
 private fun Modifier.settingsGlass(shape: RoundedCornerShape, button: Boolean = false): Modifier {
-    // Keep this local: sampling the parent backdrop from within it makes a rendering cycle.
-    val amoled = LocalAmoledTheme.current || MaterialTheme.colorScheme.surface == Color.Black
-    val dark = amoled || MaterialTheme.colorScheme.surface.luminance() < 0.5f
-    val fill = when {
-        amoled && button -> listOf(Color(0xFF18181C), Color(0xFF0E0E12), Color(0xFF121216))
-        amoled -> listOf(Color(0xFF101014), Color(0xFF0A0A0D), Color(0xFF0E0E12))
-        dark && button -> listOf(Color(0xFF303032), Color(0xFF232325), Color(0xFF28282A))
-        dark -> listOf(Color(0xFF202022), Color(0xFF1D1D1F), Color(0xFF202022))
-        else -> listOf(Color.White, Color(0xFFEEEEF3), Color(0xFFF9F9FB))
-    }
-    val rim = when {
-        amoled && button -> listOf(Color(0xFF44444A), Color(0xFF101014), Color(0xFF2C2C32))
-        amoled -> listOf(Color(0xFF2C2C32), Color(0xFF0E0E12), Color(0xFF202026))
-        dark && button -> listOf(Color(0xFF656567), Color(0xFF131315), Color(0xFF505052))
-        dark -> listOf(Color(0xFF454547), Color(0xFF151517), Color(0xFF333335))
-        else -> listOf(Color.White, Color(0xFFCDCDD2), Color.White)
-    }
-    return clip(shape).background(Brush.verticalGradient(fill))
-        .border(0.5.dp, Brush.verticalGradient(rim), shape)
+    // Settings chrome rests on the sheet's opaque surface; sampling that
+    // same layer would create a rendering cycle. Keep one subtle, local fill.
+    val colors = MaterialTheme.colorScheme
+    val dark = colors.surface.luminance() < 0.5f
+    val fill = colors.onSurface.copy(alpha = if (dark) 0.10f else 0.07f)
+    val rim = colors.onSurface.copy(alpha = if (dark) 0.14f else 0.17f)
+    return clip(shape).background(if (button) fill else colors.surfaceContainer)
+        .border(0.5.dp, rim, shape)
 }
 
 @Composable
@@ -614,148 +493,54 @@ internal fun IntelligenceProcessorGlyph(
     }
 }
 
-@Composable
-private fun IntelligenceV3Header(title: String, onBack: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val intelligenceEnabled by AppSettings.intelligenceEnabled.collectAsStateWithLifecycle()
-    val reduceAnimation by AppSettings.reduceAnimation.collectAsStateWithLifecycle()
-    val isProcessing by AndroidFusionCore.isProcessing.collectAsStateWithLifecycle()
-    val isLearning by IntelligenceMemory.isLearning.collectAsStateWithLifecycle()
-    val isActiveWork = intelligenceEnabled && (isProcessing || isLearning)
-    val animateGlyph = intelligenceEnabled && !reduceAnimation
-
-    val coreScale = if (animateGlyph) {
-        rememberInfiniteTransition(label = "header processor core").animateFloat(
-            initialValue = if (isActiveWork) 0.90f else 0.96f,
-            targetValue = if (isActiveWork) 1.14f else 1.05f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(if (isActiveWork) 950 else 2200, easing = FastOutSlowInEasing),
-                repeatMode = RepeatMode.Reverse,
-            ),
-            label = "header core scale",
-        ).value
-    } else 1f
-
-    val pinPhase = if (animateGlyph) {
-        rememberInfiniteTransition(label = "header processor pins").animateFloat(
-            initialValue = 0.01f,
-            targetValue = 1.01f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(if (isActiveWork) 1400 else 3200, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart,
-            ),
-            label = "header pin phase",
-        ).value
-    } else 0f
-
-    val glyphBg = if (intelligenceEnabled) colors.primaryContainer else colors.surfaceContainer
-    val glyphTint = if (intelligenceEnabled) colors.primary else colors.onSurfaceVariant
-    val glyphBorder = if (intelligenceEnabled) {
-        colors.primary.copy(alpha = if (isActiveWork) 0.55f else 0.32f)
-    } else {
-        colors.outlineVariant
-    }
-
-    Column(Modifier.fillMaxWidth().background(colors.surface)) {
-        Row(
-            Modifier.widthIn(max = 872.dp).fillMaxWidth()
-                .align(Alignment.CenterHorizontally)
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            val backDescription = stringResource(R.string.back)
-            Box(
-                Modifier.size(48.dp)
-                    .clip(CircleShape)
-                    .clickable(role = Role.Button, onClick = onBack)
-                    .semantics { contentDescription = backDescription },
-                contentAlignment = Alignment.Center,
-            ) {
-                Box(
-                    Modifier.size(36.dp)
-                        .clip(CircleShape)
-                        .background(colors.surfaceContainer)
-                        .border(1.dp, colors.outlineVariant, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    SettingsGlyph(
-                        R.drawable.settings_back,
-                        colors.onSurface,
-                        Modifier.size(18.dp),
-                        null,
-                    )
-                }
-            }
-            Box(
-                Modifier.size(36.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(glyphBg)
-                    .border(1.dp, glyphBorder, RoundedCornerShape(12.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                IntelligenceProcessorGlyph(
-                    tint = glyphTint,
-                    modifier = Modifier.size(20.dp),
-                    coreScale = coreScale,
-                    pinPhase = pinPhase,
-                )
-            }
-            Column(Modifier.weight(1f)) {
-                Text(
-                    stringResource(R.string.intelligence_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    color = colors.onSurface,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    title,
-                    Modifier.semantics { heading() },
-                    style = MaterialTheme.typography.labelMedium,
-                    color = colors.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Box(
-                Modifier.clip(CircleShape)
-                    .background(colors.primaryContainer)
-                    .border(1.dp, colors.primary.copy(alpha = 0.28f), CircleShape)
-                    .padding(horizontal = 12.dp, vertical = 4.dp),
-            ) {
-                Text(
-                    stringResource(R.string.intelligence_beta),
-                    color = colors.primary,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Medium,
-                )
-            }
-        }
-        HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.55f))
-    }
-}
-
 /**
- * Applies Mornye's iOS-inspired grouped surface palette (AMOLED `#000000` /
- * Dark `#141416` with `#1C1C1E` cards and Aurelis Crimson accent) to secondary
- * settings-adjacent screens such as [SourcesScreen] so they match Settings
- * seamlessly without duplicating palette tokens.
+ * One settings-only Mornye/iOS material and type system, shared by the root,
+ * categories, ASI panels, standalone settings destinations and their overlays.
+ * Dark sheets use the next grouped fill; AMOLED remains truly black. Respect
+ * the chosen Aurelis font and Crimson accent; nothing leaks to the player.
+ * Reference: MornyeSettingsTheme and MornyeTheme at f302810.
  */
+private val SettingsReadingWidth = 872.dp
+
 @Composable
-internal fun MornyeSurfaceTheme(content: @Composable () -> Unit) {
+internal fun MornyeSurfaceTheme(enabled: Boolean = true, content: @Composable () -> Unit) {
+    // Some old standalone settings routes bring their own theme. Reusing the
+    // parent's instance avoids applying the dark/AMOLED detection twice.
+    if (!enabled || LocalSettingsSheetStyle.current) {
+        content()
+        return
+    }
     val base = MaterialTheme.colorScheme
     val amoledPref by AppSettings.amoledPalette.collectAsStateWithLifecycle()
-    val amoled = LocalAmoledTheme.current || amoledPref || (base.background == Color.Black && base.surface == Color.Black)
+    val amoled = LocalAmoledTheme.current || amoledPref ||
+        (base.background == Color.Black && base.surface == Color.Black)
     val dark = amoled || base.background.luminance() < 0.5f
-    val bg = if (dark) Color.Black else Color(0xFFF2F2F7)
-    val card = if (amoled) Color(0xFF141416) else if (dark) Color(0xFF1C1C1E) else Color.White
+    val bg = if (amoled) Color.Black else if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
+    val card = if (amoled) Color(0xFF141416) else if (dark) Color(0xFF2C2C2E) else Color.White
+    val high = if (amoled) Color(0xFF1C1C20) else if (dark) Color(0xFF3A3A3C) else Color(0xFFF2F2F7)
+    val highest = if (amoled) Color(0xFF262629) else if (dark) Color(0xFF48484A) else Color(0xFFE5E5EA)
     val text = if (dark) Color.White else Color.Black
-    val secondary = if (dark) Color(0xFF98989F) else Color(0xFF6C6C70)
+    val muted = if (dark) Color(0xFF98989F) else Color(0xFF6C6C70)
     val accent = if (dark) AurelisPalette.Accent else AurelisPalette.AccentLight
-    val outline = if (amoled) Color(0xFF262629) else if (dark) Color(0xFF38383A) else Color(0xFFC6C6C8)
-
+    val outline = if (amoled) Color(0xFF262629) else if (dark) Color(0xFF48484A) else Color(0xFFC6C6C8)
+    val error = if (dark) Color(0xFFFF453A) else Color(0xFFD70015)
+    val typography = MaterialTheme.typography.copy(
+        displayLarge = SettingsBody.copy(fontSize = 57.sp, lineHeight = 64.sp, fontWeight = FontWeight.Bold),
+        displayMedium = SettingsBody.copy(fontSize = 45.sp, lineHeight = 52.sp, fontWeight = FontWeight.Bold),
+        displaySmall = SettingsBody.copy(fontSize = 36.sp, lineHeight = 43.sp, fontWeight = FontWeight.Bold),
+        headlineLarge = SettingsBody.copy(fontSize = 34.sp, lineHeight = 41.sp, letterSpacing = 0.37.sp, fontWeight = FontWeight.Bold),
+        headlineMedium = SettingsBody.copy(fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = 0.36.sp, fontWeight = FontWeight.SemiBold),
+        headlineSmall = SettingsBody.copy(fontSize = 22.sp, lineHeight = 28.sp, letterSpacing = 0.35.sp, fontWeight = FontWeight.SemiBold),
+        titleLarge = SettingsProfileTitle,
+        titleMedium = SettingsBody.copy(fontWeight = FontWeight.Medium),
+        titleSmall = SettingsBody.copy(fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = (-0.23).sp, fontWeight = FontWeight.SemiBold),
+        bodyLarge = SettingsBody,
+        bodyMedium = SettingsBody.copy(fontSize = 15.sp, lineHeight = 20.sp, letterSpacing = (-0.23).sp),
+        bodySmall = SettingsCaption,
+        labelLarge = SettingsBody.copy(fontWeight = FontWeight.SemiBold),
+        labelMedium = SettingsCaption.copy(fontWeight = FontWeight.Medium),
+        labelSmall = SettingsCaption.copy(fontSize = 11.sp, lineHeight = 14.sp, letterSpacing = (-0.24).sp, fontWeight = FontWeight.Medium),
+    )
     MaterialTheme(
         colorScheme = base.copy(
             background = bg,
@@ -766,15 +551,32 @@ internal fun MornyeSurfaceTheme(content: @Composable () -> Unit) {
             surfaceContainerLowest = bg,
             surfaceContainerLow = card,
             surfaceContainer = card,
-            surfaceContainerHigh = if (amoled) Color(0xFF1C1C20) else if (dark) Color(0xFF28282C) else Color(0xFFEBEBF0),
-            onSurfaceVariant = secondary,
+            surfaceContainerHigh = high,
+            surfaceContainerHighest = highest,
+            onSurfaceVariant = muted,
             primary = accent,
-            outline = outline,
+            onPrimary = if (accent.luminance() < 0.179f) Color.White else Color.Black,
+            primaryContainer = card,
+            onPrimaryContainer = accent,
+            secondary = accent,
+            secondaryContainer = card,
+            onSecondary = if (accent.luminance() < 0.179f) Color.White else Color.Black,
+            onSecondaryContainer = text,
+            error = error,
+            onError = Color.White,
+            errorContainer = card,
+            onErrorContainer = error,
+            outline = muted,
             outlineVariant = outline,
+            surfaceTint = Color.Transparent,
         ),
+        typography = typography,
     ) {
-        CompositionLocalProvider(LocalSettingsSheetStyle provides true) {
-            content()
-        }
+        CompositionLocalProvider(
+            LocalSettingsSheetStyle provides true,
+            LocalSettingsAmoled provides amoled,
+            LocalContentColor provides text,
+            content = content,
+        )
     }
 }

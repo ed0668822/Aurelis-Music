@@ -120,13 +120,14 @@ internal fun rememberExecutivePalette(): AurelisExecutivePalette {
     val scheme = MaterialTheme.colorScheme
     val surfaceLum = scheme.surface.luminance()
     val dark = surfaceLum < 0.5f
-    val amoled = dark && surfaceLum < 0.015f
-    return remember(dark, amoled, scheme.surface, scheme.surfaceContainer) {
+    val nativeSettings = LocalSettingsSheetStyle.current
+    val amoled = if (nativeSettings) LocalSettingsAmoled.current else dark && surfaceLum < 0.015f
+    return remember(dark, amoled, nativeSettings, scheme) {
         if (dark) {
-            val cardTop = if (amoled) Color(0xFF0B0B0E) else Color(0xFF2C2C2E)
-            val cardBottom = if (amoled) Color(0xFF07070A) else Color(0xFF242426)
-            val cardInner = if (amoled) Color(0xFF141419) else Color(0xFF1C1C1E)
-            val cardBorder = if (amoled) Color(0xFF222226) else Color(0xFF38383A)
+            val cardTop = if (nativeSettings) scheme.surfaceContainer else if (amoled) Color(0xFF0B0B0E) else Color(0xFF2C2C2E)
+            val cardBottom = if (nativeSettings) cardTop else if (amoled) Color(0xFF07070A) else Color(0xFF242426)
+            val cardInner = if (nativeSettings) scheme.surfaceContainerHigh else if (amoled) Color(0xFF141419) else Color(0xFF1C1C1E)
+            val cardBorder = if (nativeSettings) scheme.outlineVariant else if (amoled) Color(0xFF222226) else Color(0xFF38383A)
             val accent = AurelisPalette.Accent
             val secondary = AurelisPalette.AccentSoft
             val ok = AurelisPalette.SuccessDark
@@ -141,7 +142,7 @@ internal fun rememberExecutivePalette(): AurelisExecutivePalette {
                 cardInner = cardInner,
                 cardBorder = cardBorder,
                 cardBorderAccent = accent.copy(alpha = 0.42f),
-                heroStart = if (amoled) AurelisPalette.HeroStartAmoled else AurelisPalette.HeroStartDark,
+                heroStart = if (nativeSettings) cardTop else if (amoled) AurelisPalette.HeroStartAmoled else AurelisPalette.HeroStartDark,
                 heroEnd = cardTop,
                 accent = accent,
                 accentContainer = accent.copy(alpha = 0.18f),
@@ -246,7 +247,8 @@ internal fun ExecutiveCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val exec = rememberExecutivePalette()
-    val shape = RoundedCornerShape(22.dp)
+    val nativeSettings = LocalSettingsSheetStyle.current
+    val shape = if (nativeSettings) SettingsCardShape else RoundedCornerShape(22.dp)
     val brush = if (heroGradient) {
         Brush.linearGradient(listOf(exec.heroStart, exec.heroEnd))
     } else {
@@ -257,8 +259,11 @@ internal fun ExecutiveCard(
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 5.dp)
             .clip(shape)
-            .background(brush)
-            .border(1.dp, if (accentBorder) exec.cardBorderAccent else exec.cardBorder, shape)
+            .then(
+                if (nativeSettings) Modifier.background(MaterialTheme.colorScheme.surfaceContainer)
+                else Modifier.background(brush)
+                    .border(1.dp, if (accentBorder) exec.cardBorderAccent else exec.cardBorder, shape),
+            )
             .padding(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(11.dp),
         content = content,

@@ -21,6 +21,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -55,6 +58,8 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.music.aurelis.data.lyrics.LyricsSource
 import com.music.aurelis.data.settings.AppSettings
+import com.music.aurelis.ui.screens.LocalSettingsSheetStyle
+import com.music.aurelis.ui.screens.SettingsCardShape
 import com.music.aurelis.ui.player.edgeScrollSpeed
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
@@ -86,7 +91,8 @@ fun LyricsSourcesDialog(
     val selected by AppSettings.lyricsSources.collectAsStateWithLifecycle()
     val savedOrder by AppSettings.lyricsSourceOrder.collectAsStateWithLifecycle()
     val prioritizeSyllableSync by AppSettings.prioritizeSyllableSync.collectAsStateWithLifecycle()
-    val shape = RoundedCornerShape(ALERT_CORNER)
+    val settingsStyle = LocalSettingsSheetStyle.current
+    val shape = if (settingsStyle) SettingsCardShape else RoundedCornerShape(ALERT_CORNER)
 
     Box(
         modifier = modifier
@@ -97,25 +103,32 @@ fun LyricsSourcesDialog(
                 interactionSource = remember { MutableInteractionSource() },
                 onClick = onDismiss,
             ),
-        contentAlignment = Alignment.Center,
+        contentAlignment = if (settingsStyle) Alignment.BottomCenter else Alignment.Center,
     ) {
         Column(
-            modifier = Modifier
-                .width(ALERT_WIDTH)
-                .liquidDialog(shape)
-                .clip(shape)
-                .then(
-                    if (reduceDynamicBlur) {
-                        Modifier.background(MaterialTheme.colorScheme.surface)
-                    } else {
-                        Modifier.optimizedHazeEffect(
-                            state = hazeState,
-                            style = HazeMaterials.regular(MaterialTheme.colorScheme.surface),
-                        )
-                    },
-                )
-                // Swallows the tap before it reaches the scrim behind, so
-                // touching the card itself never dismisses it.
+            modifier = (if (settingsStyle) {
+                Modifier.navigationBarsPadding().imePadding()
+                    .padding(start = 16.dp, end = 16.dp, bottom = 12.dp)
+                    .widthIn(max = 520.dp).fillMaxWidth()
+                    .clip(shape).background(MaterialTheme.colorScheme.surfaceContainer)
+            } else {
+                Modifier
+                    .width(ALERT_WIDTH)
+                    .liquidDialog(shape)
+                    .clip(shape)
+                    .then(
+                        if (reduceDynamicBlur) {
+                            Modifier.background(MaterialTheme.colorScheme.surface)
+                        } else {
+                            Modifier.optimizedHazeEffect(
+                                state = hazeState,
+                                style = HazeMaterials.regular(MaterialTheme.colorScheme.surface),
+                            )
+                        },
+                    )
+                    // Swallows the tap before it reaches the scrim behind, so
+                    // touching the card itself never dismisses it.
+            })
                 .clickable(
                     indication = null,
                     interactionSource = remember { MutableInteractionSource() },
@@ -130,7 +143,7 @@ fun LyricsSourcesDialog(
             ) {
                 Text(
                     text = stringResource(R.string.lyrics_sources),
-                    style = MaterialTheme.typography.bodyLarge.copy(
+                    style = if (settingsStyle) MaterialTheme.typography.titleLarge else MaterialTheme.typography.bodyLarge.copy(
                         fontSize = 17.sp,
                         fontWeight = FontWeight.W600,
                     ),
@@ -140,7 +153,7 @@ fun LyricsSourcesDialog(
                 Text(
                     text = stringResource(R.string.lyrics_sources_order),
                     modifier = Modifier.padding(top = 4.dp),
-                    style = MaterialTheme.typography.bodyMedium.copy(
+                    style = if (settingsStyle) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium.copy(
                         fontSize = 13.sp,
                         lineHeight = 17.sp,
                     ),
@@ -221,12 +234,12 @@ private fun SyllableSyncToggle(checked: Boolean, onToggle: () -> Unit) {
         Column(Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.prioritize_syllable_lyrics),
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                style = if (LocalSettingsSheetStyle.current) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
                 color = MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 text = stringResource(R.string.prioritize_syllable_lyrics_subtitle),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 15.sp),
+                style = if (LocalSettingsSheetStyle.current) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp, lineHeight = 15.sp),
                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
             )
         }
@@ -492,7 +505,7 @@ private fun ReorderableSourceList(
                         Column(Modifier.weight(1f)) {
                             Text(
                                 text = source.label,
-                                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
+                                style = if (LocalSettingsSheetStyle.current) MaterialTheme.typography.bodyLarge else MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp),
                                 color = MaterialTheme.colorScheme.onSurface
                                     .copy(alpha = if (toggleable) 1f else 0.5f),
                                 maxLines = 1,
@@ -500,7 +513,7 @@ private fun ReorderableSourceList(
                             )
                             Text(
                                 text = source.detail,
-                                style = MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
+                                style = if (LocalSettingsSheetStyle.current) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium.copy(fontSize = 12.sp),
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,

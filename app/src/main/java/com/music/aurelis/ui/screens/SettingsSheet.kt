@@ -691,7 +691,6 @@ fun SettingsScreen(
     SettingsPageLayout(
         studioLayout = studioLayout,
         studioNavigation = showIntelligenceNav,
-        intelligenceV3 = false,
         title = stringResource(pageTitle),
         destinationKey = displayedDestination?.name ?: if (showIntelligenceNav) "studio-home" else null,
         root = section == null && displayedDestination == null,
@@ -799,7 +798,7 @@ fun SettingsScreen(
                         onClick = onSources,
                     )
                     if (AurelisFeatures.LISTEN_TOGETHER_SETTINGS) {
-                        RowDivider()
+                        RowDivider(leadingIcon = true)
                         SettingsDestination(
                             icon = R.drawable.settings_listen_together,
                             tint = partyTint,
@@ -810,7 +809,7 @@ fun SettingsScreen(
                             onClick = onListenTogether,
                         )
                     }
-                    RowDivider()
+                    RowDivider(leadingIcon = true)
                     SettingsDestination(
                         icon = SettingsCategory.LOCK_SCREEN.glyph,
                         tint = settingsIconColor(SettingsCategory.LOCK_SCREEN.darkIcon, SettingsCategory.LOCK_SCREEN.lightIcon),
@@ -1101,7 +1100,6 @@ fun SettingsScreen(
         if (shows(SettingsCategory.PLAYBACK)) SearchableSettingsGroup(
             search,
             header = stringResource(R.string.playback),
-            footer = stringResource(R.string.bit_perfect_bypassed_footer).takeIf { bitPerfectReady },
         ) {
             val outputPrecisionTitle = stringResource(R.string.output_precision)
             row(outputPrecisionTitle, "pcm", "bit depth", "sample rate", "dac") {
@@ -1122,7 +1120,7 @@ fun SettingsScreen(
                     options = OutputPcmMode.entries.map(OutputPcmMode::label),
                     selectedIndex = OutputPcmMode.entries.indexOf(outputPcmMode),
                     onSelect = { AppSettings.setOutputPcmMode(OutputPcmMode.entries[it]) },
-                    modifier = Modifier.padding(start = TEXT_INSET, end = ROW_INSET, bottom = 14.dp),
+                    modifier = Modifier.padding(start = if (LocalSettingsSheetStyle.current) ROW_INSET else TEXT_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
             val preferUsbDacTitle = stringResource(R.string.prefer_usb_dac)
@@ -1203,6 +1201,13 @@ fun SettingsScreen(
                     )
                 }
             }
+        }
+        if (shows(SettingsCategory.PLAYBACK)) SearchableSettingsGroup(
+            search,
+            searchHeader = stringResource(R.string.playback),
+            topSpacing = 18.dp,
+            footer = stringResource(R.string.bit_perfect_bypassed_footer).takeIf { bitPerfectReady },
+        ) {
             val loudnessTitle = stringResource(R.string.loudness_normalization)
             row(loudnessTitle, "loudness", "volume", "normalize", "replaygain", "lufs") {
                 BypassedByBitPerfect(bitPerfectReady) {
@@ -1293,6 +1298,12 @@ fun SettingsScreen(
                     )
                 }
             }
+        }
+        if (shows(SettingsCategory.PLAYBACK)) SearchableSettingsGroup(
+            search,
+            searchHeader = stringResource(R.string.playback),
+            topSpacing = 18.dp,
+        ) {
             val hapticFeedbackTitle = stringResource(R.string.haptic_feedback)
             row(hapticFeedbackTitle, "haptic", "vibration", "feedback", "touch") {
                 SettingsRow(
@@ -1517,8 +1528,8 @@ fun SettingsScreen(
                         onClick = { AppSettings.setAppFont(font) },
                         subtitleContent = {
                             Column {
-                                Text("Aurelis Music", style = sample.bodyLarge)
-                                Text(description, style = MaterialTheme.typography.bodyMedium,
+                                Text("Aurelis Music", style = MaterialTheme.typography.titleLarge.copy(fontFamily = sample.bodyLarge.fontFamily))
+                                Text(description, style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         },
@@ -1528,6 +1539,12 @@ fun SettingsScreen(
                     )
                 }
             }
+        }
+        if (shows(SettingsCategory.FONTS)) SearchableSettingsGroup(
+            search,
+            searchHeader = stringResource(R.string.settings_fonts),
+            topSpacing = 18.dp,
+        ) {
             val sizeLabel = stringResource(R.string.settings_font_size)
             row(sizeLabel, "scale", "accessibility") {
                 val percent by AppSettings.fontPercent.collectAsStateWithLifecycle()
@@ -1752,6 +1769,12 @@ fun SettingsScreen(
                     onClick = { AppSettings.setHideStatusBar(!hideStatusBar) },
                 )
             }
+        }
+        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(
+            search,
+            searchHeader = stringResource(R.string.appearance),
+            topSpacing = 18.dp,
+        ) {
             val reduceAnimationTitle = stringResource(R.string.reduce_animation)
             row(reduceAnimationTitle, "motion") {
                 SettingsRow(
@@ -1842,6 +1865,12 @@ fun SettingsScreen(
                     )
                 }
             }
+        }
+        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(
+            search,
+            searchHeader = stringResource(R.string.appearance),
+            topSpacing = 18.dp,
+        ) {
             // Left out where the player won't honour it: a window too wide for
             // the player to fill and too narrow to stand a page beside it keeps
             // the sleeve either way. A docked pane is a phone's width, so it does
@@ -1954,6 +1983,12 @@ fun SettingsScreen(
                     modifier = Modifier.padding(start = ROW_INSET, end = ROW_INSET, bottom = 14.dp),
                 )
             }
+        }
+        if (shows(SettingsCategory.APPEARANCE)) SearchableSettingsGroup(
+            search,
+            searchHeader = stringResource(R.string.appearance),
+            topSpacing = 18.dp,
+        ) {
             val animatedCoverArtTitle = stringResource(R.string.animated_cover_art)
             // Carries the keywords of the rows that only appear once it is on,
             // so searching "spotify" with animated covers switched off turns up
@@ -2179,7 +2214,7 @@ fun SettingsScreen(
                             AppSettings.setPerformanceRefreshRate(supportedRefreshRates[index])
                         },
                         modifier = Modifier.padding(
-                            start = TEXT_INSET,
+                            start = if (LocalSettingsSheetStyle.current) ROW_INSET else TEXT_INSET,
                             end = ROW_INSET,
                             bottom = 14.dp,
                         ),
@@ -3471,9 +3506,10 @@ private inline fun SearchableSettingsGroup(
     footer: String? = null,
     topSpacing: Dp = 26.dp,
     showHeaderInPage: Boolean = false,
+    searchHeader: String? = header,
     content: @Composable SettingsGroupScope.() -> Unit,
 ) {
-    val scope = SettingsGroupScope(search, header)
+    val scope = SettingsGroupScope(search, searchHeader)
     scope.content()
     if (scope.entries.isEmpty()) return
     // A category's page is titled by its large heading; the header over its
@@ -3504,12 +3540,16 @@ private inline fun SearchableSettingsGroup(
  */
 @Composable
 internal fun SettingsPageTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.displayLarge,
-        color = MaterialTheme.colorScheme.onBackground,
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 14.dp),
-    )
+    if (LocalSettingsSheetStyle.current) {
+        SettingsLargeTitle(text)
+    } else {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.displayLarge,
+            color = MaterialTheme.colorScheme.onBackground,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 14.dp),
+        )
+    }
 }
 
 /**
@@ -3524,34 +3564,28 @@ internal fun SettingsGroup(
     topSpacing: Dp = 26.dp,
     content: @Composable () -> Unit,
 ) {
-    val studio = LocalStudioSettings.current
+    val sheetStyle = LocalSettingsSheetStyle.current
     if (header != null) {
         Text(
             text = header,
-            style = if (LocalSettingsSheetStyle.current && !studio) {
-                MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)
-            } else MaterialTheme.typography.labelSmall,
+            style = if (sheetStyle) MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold)
+                else MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(
-                start = GROUP_INSET + if (LocalSettingsSheetStyle.current && !studio) 16.dp else 4.dp,
+                start = GROUP_INSET + if (sheetStyle) ROW_INSET else 4.dp,
                 end = GROUP_INSET,
-                top = if (studio) 12.dp else 26.dp,
-                bottom = if (studio) 5.dp else 8.dp,
+                top = if (sheetStyle) 24.dp else 26.dp,
+                bottom = 8.dp,
             ),
         )
     } else {
-        Spacer(Modifier.height(if (studio) minOf(topSpacing, 12.dp) else topSpacing))
+        Spacer(Modifier.height(topSpacing))
     }
-    val sheetStyle = LocalSettingsSheetStyle.current
-    val cardShape = if (studio) RoundedCornerShape(12.dp) else if (sheetStyle) SettingsCardShape else GroupShape
-    val surface = Modifier
-        .clip(cardShape)
-        .background(MaterialTheme.colorScheme.surfaceVariant)
-        .then(
-            // Mornye's cards are flat fills; only the studio and classic styles keep a rim.
-            if (sheetStyle && !studio) Modifier
-            else Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (studio) 1f else 0.45f), cardShape),
-        )
+    val cardShape = if (sheetStyle) SettingsCardShape else GroupShape
+    val surface = Modifier.clip(cardShape)
+        .background(if (sheetStyle) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceVariant)
+        .then(if (sheetStyle) Modifier else Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f), cardShape))
+
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -3563,11 +3597,11 @@ internal fun SettingsGroup(
     if (footer != null) {
         Text(
             text = footer,
-            style = MaterialTheme.typography.bodyMedium,
+            style = if (sheetStyle) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(
-                start = GROUP_INSET + 4.dp,
-                end = GROUP_INSET + 4.dp,
+                start = GROUP_INSET + if (sheetStyle) ROW_INSET else 4.dp,
+                end = GROUP_INSET + if (sheetStyle) ROW_INSET else 4.dp,
                 top = 8.dp,
             ),
         )
@@ -3575,12 +3609,12 @@ internal fun SettingsGroup(
 }
 
 @Composable
-internal fun RowDivider() {
+internal fun RowDivider(leadingIcon: Boolean = false) {
     val sheetStyle = LocalSettingsSheetStyle.current
     HorizontalDivider(
-        modifier = Modifier.padding(start = TEXT_INSET, end = if (sheetStyle) 16.dp else 0.dp),
+        modifier = Modifier.padding(start = if (sheetStyle && !leadingIcon) ROW_INSET else TEXT_INSET, end = if (sheetStyle) ROW_INSET else 0.dp),
         thickness = 0.5.dp,
-        color = MaterialTheme.colorScheme.outline,
+        color = if (sheetStyle) MaterialTheme.colorScheme.onSurface.copy(alpha = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) 0.14f else 0.17f) else MaterialTheme.colorScheme.outline,
     )
 }
 
@@ -3613,11 +3647,14 @@ internal fun SettingsRow(
     subtitleMaxLines: Int = 5,
     checked: Boolean? = null,
     selected: Boolean? = null,
+    showIconInMornye: Boolean = false,
 ) {
-    val studio = LocalStudioSettings.current
+    val sheetStyle = LocalSettingsSheetStyle.current
+    val showIcon = !sheetStyle || showIconInMornye || iconTint != MaterialTheme.colorScheme.onBackground
+    val drawLead = iconContent != null || iconPainter != null || (showIcon && icon != null)
     val largeFont = LocalDensity.current.fontScale >= 1.25f
     val stackedValue = trailing == null && value != null &&
-        (largeFont || LocalConfiguration.current.screenWidthDp < 350)
+        (largeFont || LocalConfiguration.current.screenWidthDp < 350 || (sheetStyle && subtitle != null))
     val interaction = when {
         onClick == null -> Modifier
         selected != null -> Modifier.selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
@@ -3630,8 +3667,8 @@ internal fun SettingsRow(
             .fillMaxWidth()
             .then(interaction)
             .alpha(if (enabled) 1f else 0.45f)
-            .heightIn(min = if (studio || LocalSettingsSheetStyle.current) 48.dp else 52.dp)
-            .padding(horizontal = ROW_INSET, vertical = if (studio) 8.dp else if (LocalSettingsSheetStyle.current) 10.dp else 12.dp),
+            .heightIn(min = if (sheetStyle) 48.dp else 52.dp)
+            .padding(horizontal = ROW_INSET, vertical = if (sheetStyle && checked != null) 8.dp else if (sheetStyle) 10.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (iconContent != null) {
@@ -3643,7 +3680,7 @@ internal fun SettingsRow(
                 tint = iconTint,
                 modifier = Modifier.size(ICON_SIZE),
             )
-        } else if (icon != null) {
+        } else if (showIcon && icon != null) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
@@ -3651,7 +3688,7 @@ internal fun SettingsRow(
                 modifier = Modifier.size(ICON_SIZE),
             )
         }
-        if (!studio || iconContent != null || iconPainter != null || icon != null) {
+        if (drawLead || !sheetStyle) {
             Spacer(Modifier.width(ICON_GAP))
         }
         Column(Modifier.weight(1f)) {
@@ -3661,8 +3698,8 @@ internal fun SettingsRow(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = if (badge != null) Modifier.weight(1f, fill = false) else Modifier,
-                    maxLines = if (studio || largeFont) Int.MAX_VALUE else 1,
-                    overflow = if (studio || largeFont) TextOverflow.Clip else TextOverflow.Ellipsis,
+                    maxLines = if (sheetStyle || largeFont) Int.MAX_VALUE else 1,
+                    overflow = if (sheetStyle || largeFont) TextOverflow.Clip else TextOverflow.Ellipsis,
                 )
                 if (badge != null) {
                     Spacer(Modifier.width(8.dp))
@@ -3674,7 +3711,7 @@ internal fun SettingsRow(
             } else if (subtitle != null) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = if (sheetStyle) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = subtitleMaxLines,
                 )
@@ -3692,12 +3729,12 @@ internal fun SettingsRow(
                     text = value,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = if (studio) Modifier.widthIn(max = 132.dp) else Modifier,
-                    maxLines = if (studio) Int.MAX_VALUE else 3,
+                    modifier = if (sheetStyle) Modifier.widthIn(max = 132.dp) else Modifier,
+                    maxLines = 3,
                 )
                 Spacer(Modifier.width(4.dp))
             }
-            if (!studio || onClick != null) Chevron()
+            if (!sheetStyle || (onClick != null && selected == null && checked == null)) Chevron()
         }
     }
 }
@@ -3716,10 +3753,16 @@ internal fun SettingsSubRow(
     subtitle: String? = null,
     enabled: Boolean = true,
 ) {
+    val sheetStyle = LocalSettingsSheetStyle.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(enabled = enabled) { onCheckedChange(!checked) }
+            .then(
+                if (sheetStyle) Modifier.toggleable(
+                    value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange,
+                ).heightIn(min = 48.dp)
+                else Modifier.clickable(enabled = enabled) { onCheckedChange(!checked) },
+            )
             .alpha(if (enabled) 1f else 0.45f)
             .padding(start = ROW_INSET, end = ROW_INSET, top = 0.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -3730,8 +3773,8 @@ internal fun SettingsSubRow(
                     text = title,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onBackground,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                    maxLines = if (LocalSettingsSheetStyle.current) Int.MAX_VALUE else 1,
+                    overflow = TextOverflow.Clip,
                 )
                 if (badge != null) {
                     Spacer(Modifier.width(8.dp))
@@ -3741,7 +3784,7 @@ internal fun SettingsSubRow(
             if (subtitle != null) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = if (LocalSettingsSheetStyle.current) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 5,
                 )
@@ -3749,7 +3792,7 @@ internal fun SettingsSubRow(
         }
         IosSwitch(
             checked = checked,
-            onCheckedChange = onCheckedChange,
+            onCheckedChange = if (sheetStyle) null else onCheckedChange,
             enabled = enabled,
         )
     }
@@ -3792,6 +3835,7 @@ internal fun SliderRow(
     steps: Int,
     subtitle: String? = null,
 ) {
+    val sheetStyle = LocalSettingsSheetStyle.current
     val colors = SliderDefaults.colors(
         thumbColor = MaterialTheme.colorScheme.primary,
         activeTrackColor = MaterialTheme.colorScheme.primary,
@@ -3799,13 +3843,15 @@ internal fun SliderRow(
     )
     Column(Modifier.padding(start = ROW_INSET, end = ROW_INSET, top = 12.dp, bottom = 4.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onBackground,
-                modifier = Modifier.size(ICON_SIZE),
-            )
-            Spacer(Modifier.width(ICON_GAP))
+            if (!sheetStyle) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.size(ICON_SIZE),
+                )
+                Spacer(Modifier.width(ICON_GAP))
+            }
             Column(Modifier.weight(1f)) {
                 Text(
                     text = title,
@@ -3815,7 +3861,7 @@ internal fun SliderRow(
                 if (subtitle != null) {
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = if (sheetStyle) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -3843,7 +3889,7 @@ internal fun SliderRow(
                     drawTick = { _, _ -> },
                 )
             },
-            modifier = Modifier.padding(start = ICON_SIZE + ICON_GAP),
+            modifier = Modifier.padding(start = if (sheetStyle) 0.dp else ICON_SIZE + ICON_GAP),
         )
     }
 }
@@ -3938,7 +3984,7 @@ private fun SettingsCategoryList(onOpen: (SettingsCategory) -> Unit) {
         SettingsGroup(topSpacing = 24.dp) {
             group.filter { it != SettingsCategory.DOWNLOADS || AurelisFeatures.DOWNLOADS_SETTINGS }
                 .forEachIndexed { index, category ->
-                    if (index > 0) RowDivider()
+                    if (index > 0) RowDivider(leadingIcon = true)
                     SettingsDestination(
                         icon = category.glyph,
                         tint = settingsIconColor(category.darkIcon, category.lightIcon),
@@ -4081,7 +4127,8 @@ internal fun <T> ChoiceGroup(
     SettingsGroup(footer = footer, topSpacing = if (LocalSettingsSheetStyle.current) 12.dp else 0.dp) {
         options.forEachIndexed { index, option ->
             if (index > 0) {
-                HorizontalDivider(
+                if (LocalSettingsSheetStyle.current) RowDivider()
+                else HorizontalDivider(
                     modifier = Modifier.padding(start = ROW_INSET),
                     thickness = 0.5.dp,
                     color = MaterialTheme.colorScheme.outline,
@@ -4091,7 +4138,7 @@ internal fun <T> ChoiceGroup(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable(enabled = available) {
+                    .selectable(selected = option == selected, enabled = available, role = Role.RadioButton) {
                         if (com.music.aurelis.ui.haptics.HapticsSettings.enabled) {
                             haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         }
@@ -4111,7 +4158,7 @@ internal fun <T> ChoiceGroup(
                     detail?.let {
                         Text(
                             text = it(option),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = if (LocalSettingsSheetStyle.current) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
