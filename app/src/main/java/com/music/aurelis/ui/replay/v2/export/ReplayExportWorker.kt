@@ -2,6 +2,8 @@
 
 package com.music.aurelis.ui.replay.v2.export
 
+import com.music.aurelis.ui.replay.v2.ReplayTimeline
+import com.music.aurelis.ui.replay.v2.ReplayCurtain
 import com.music.aurelis.ui.replay.v2.replayZoom
 import com.music.aurelis.ui.replay.v2.story.ReplaySceneKind
 import android.app.ForegroundServiceStartNotAllowedException
@@ -22,6 +24,8 @@ import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.CanvasOverlay
+import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.MatrixTransformation
 import androidx.media3.effect.Presentation
 import androidx.media3.transformer.Composition
@@ -272,7 +276,7 @@ class ReplayExportWorker(
                 }
             }
 
-            val wantsSceneAudio = manifest.includeSceneAudio && plan.scenes.any { it.audioClip != null }
+            val wantsSceneAudio = manifest.includeSceneAudio && plan.scenes.any { it.audioClip != null || it.rankAudio.any { clip -> clip != null } }
             val soundtrackWav = if (wantsSceneAudio) {
                 setProgressAsync(progressData(manifest.requestId, ReplayExportManifest.STATUS_PREPARING, 10))
                 updateForegroundSafe(progress = 10, indeterminate = false)
@@ -333,7 +337,8 @@ class ReplayExportWorker(
                 soundtrackWav = soundtrackWav,
                 ambientAssetPath = ambientPath,
                 totalDurationMs = plan.totalDurationMs,
-                reduceMotion = plan.reduceMotion,
+                plan = plan,
+                renderer = renderer,
                 outputFile = tmpOut,
                 onProgress = ::reportTransformerProgress,
             )
@@ -351,7 +356,8 @@ class ReplayExportWorker(
                     soundtrackWav = soundtrackWav,
                     ambientAssetPath = ambientPath,
                     totalDurationMs = plan.totalDurationMs,
-                    reduceMotion = plan.reduceMotion,
+                    plan = plan,
+                    renderer = renderer,
                     outputFile = tmpOut,
                     onProgress = ::reportTransformerProgress,
                 )
@@ -368,7 +374,8 @@ class ReplayExportWorker(
                     soundtrackWav = null,
                     ambientAssetPath = null,
                     totalDurationMs = plan.totalDurationMs,
-                    reduceMotion = plan.reduceMotion,
+                    plan = plan,
+                    renderer = renderer,
                     outputFile = tmpOut,
                     onProgress = ::reportTransformerProgress,
                 )
@@ -420,7 +427,8 @@ class ReplayExportWorker(
         soundtrackWav: File?,
         ambientAssetPath: String?,
         totalDurationMs: Long,
-        reduceMotion: Boolean,
+        plan: ReplayRenderPlan,
+        renderer: AndroidReplayFrameRenderer,
         outputFile: File,
         onProgress: (Int) -> Unit,
     ): Boolean {
@@ -429,7 +437,44 @@ class ReplayExportWorker(
             val kind = ReplaySceneKind.fromStableId(scene.kindName) ?: ReplaySceneKind.INTRO
             val effectsList: List<Effect> = buildList {
                 add(Presentation.createForWidthAndHeight(width, height, Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP))
-                if (!reduceMotion) {
+                if (!plan.reduceMotion) {
+                    val counter = if (kind == ReplaySceneKind.TIME && !plan.hideTotals) {
+                        ReplayTimeCounter.parse(scene.headline)
+                    } else null
+                    val ranked = scene.countdownTitles.size in 2..5 &&
+                        (kind == ReplaySceneKind.ARTIST || (kind == ReplaySceneKind.TRACK && !plan.hideTopTracks))
+                    val overlay = object : CanvasOverlay(true) {
+                        private val curtain = ReplayCurtain()
+                        private val cover by lazy {
+                            if (!ranked) null else scene.stagedArtworkPath?.let { path ->
+                                android.graphics.BitmapFactory.decodeFile(path)
+                            }
+                        }
+
+                        override fun onDraw(canvas: android.graphics.Canvas, presentationTimeUs: Long) {
+                            val ms = presentationTimeUs / 1_000f
+                            canvas.drawColor(android.graphics.Color.TRANSPARENT, android.graphics.PorterDuff.Mode.CLEAR)
+                            if (counter != null) {
+                                renderer.drawDataFrame(plan, scene.copy(headline = counter.at(presentationTimeUs)), canvas)
+                            } else if (ms < 2_100f && (scene.bars.isNotEmpty() || scene.dayGridCells.isNotEmpty())) {
+                                val animated = scene.copy(
+                                    bars = scene.bars.mapIndexed { i, bar ->
+                                        bar.copy(fraction = bar.fraction * ReplayTimeline.ease(ms, 230L + i * 42L, 760L))
+                                    },
+                                    dayGridCells = scene.dayGridCells.mapIndexed { i, cell ->
+                                        val delay = i * 900L / scene.dayGridCells.size.coerceAtLeast(1)
+                                        cell.copy(intensity = cell.intensity * ReplayTimeline.ease(ms, delay, 600L))
+                                    },
+                                )
+                                renderer.drawDataFrame(plan, animated, canvas)
+                            } else if (ranked && ms >= ReplayTimeline.LIST_MS) {
+                                renderer.drawCountdown(plan, scene, canvas, ms, cover)
+                            }
+                            curtain.draw(canvas, canvas.width.toFloat(), canvas.height.toFloat(), kind, ms,
+                                durationMs, plan.palette.backgroundArgb, plan.palette.accentArgb)
+                        }
+                    }
+                    add(OverlayEffect(listOf(overlay)))
                     add(
                         MatrixTransformation { presentationTimeUs ->
                             val scale = replayZoom(kind, presentationTimeUs / 1_000f, durationMs)

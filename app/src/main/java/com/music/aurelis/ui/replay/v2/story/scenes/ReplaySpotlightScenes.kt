@@ -5,6 +5,7 @@
 
 package com.music.aurelis.ui.replay.v2.story.scenes
 
+import com.music.aurelis.ui.replay.v2.ReplayTimeline
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.foundation.background
@@ -406,19 +407,29 @@ internal fun ReplayFive(snapshot: ReplaySnapshot, artists: Boolean, palette: Rep
     val rows = (if (artists) snapshot.artists else snapshot.tracks).take(5)
     KineticText(
         runs = listOf(ReplayHeadlineRun(stringResource(if (artists) R.string.replay_v2_scene_artist_kicker else R.string.replay_v2_scene_track_kicker), bold = true)),
-        start = 3500L, style = TextStyle(fontFamily = ReplayHeavyDisplayFamily, fontSize = 30.sp),
+        start = ReplayTimeline.LIST_MS, style = TextStyle(fontFamily = ReplayHeavyDisplayFamily, fontSize = 30.sp),
         color = palette.primaryInk, center = true,
     )
     rows.forEachIndexed { i, row ->
-        val cue = 3600L + (rows.lastIndex - i) * 1200L
+        val cue = ReplayTimeline.cue(rows.lastIndex - i)
         Spacer(Modifier.height(12.dp))
-        Row(Modifier.fillMaxWidth().enter(clock, start = cue, fromX = if (artists) (-48).dp else 48.dp),
+        Row(Modifier.fillMaxWidth().then(
+            if (i == 0) Modifier else Modifier.enter(clock, start = cue, fromX = if (artists) (-48).dp else 48.dp)
+        ),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text((i + 1).toString(), fontFamily = ReplayHeavyDisplayFamily, fontSize = 32.sp,
+            val label = if (i == 0) Modifier.enter(clock, start = cue) else Modifier
+            Text((i + 1).toString(), modifier = label, fontFamily = ReplayHeavyDisplayFamily, fontSize = 32.sp,
                 color = if (i == 0) palette.accent else palette.primaryInk)
             ReplayCoverArt(row.artworkUrl, null, if (i == 0) 76.dp else 56.dp,
-                if (artists) CircleShape else RoundedCornerShape(10.dp), palette)
-            Text(row.title, color = palette.primaryInk, fontWeight = FontWeight.Black,
+                if (artists) CircleShape else RoundedCornerShape(10.dp), palette,
+                modifier = if (i != 0 || clock.reduceMotion) Modifier else Modifier.graphicsLayer {
+                    val remaining = 1f - ReplayTimeline.handoff(clock.elapsed())
+                    scaleX = 1f + 1.65f * remaining
+                    scaleY = scaleX
+                    translationX = 76.dp.toPx() * remaining
+                    translationY = (rows.size - 1) * 32.dp.toPx() * remaining
+                })
+            Text(row.title, modifier = label, color = palette.primaryInk, fontWeight = FontWeight.Black,
                 fontSize = if (i == 0) 23.sp else 18.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }

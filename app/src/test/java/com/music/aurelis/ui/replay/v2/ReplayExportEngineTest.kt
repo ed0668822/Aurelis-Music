@@ -37,6 +37,19 @@ import java.nio.file.Files
 import java.time.LocalDate
 
 class ReplayExportEngineTest {
+    @Test
+    fun exportCounterMovesInsideTimeSceneAndLandsOnFrozenLabel() {
+        val counter = requireNotNull(ReplayTimeCounter.parse("120 min"))
+        val reveal = ReplaySceneKind.TIME.revealAtMs * 1_000L
+        assertEquals("0 min", counter.at(reveal))
+        assertEquals("105 min", counter.at(reveal + 750_000L))
+        assertEquals("120 min", counter.at(reveal + 1_500_000L))
+        assertEquals("0 min", counter.at(0L))
+        assertNull(ReplayTimeCounter.parse("2 h 15 min"))
+        assertNull(ReplayTimeCounter.parse("Private"))
+        assertEquals("٥٢ ث", requireNotNull(ReplayTimeCounter.parse("٦٠ ث")).at(reveal + 750_000L))
+    }
+
 
     private fun sampleSnapshot() = ReplaySnapshot(
         key = "THIS_YEAR:2026",

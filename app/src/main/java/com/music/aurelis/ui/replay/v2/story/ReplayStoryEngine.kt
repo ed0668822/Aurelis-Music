@@ -2,6 +2,7 @@
 
 package com.music.aurelis.ui.replay.v2.story
 
+import com.music.aurelis.ui.replay.v2.ReplayTimeline
 import com.music.aurelis.data.stats.COMEBACK_MIN_GAP_DAYS
 import com.music.aurelis.data.stats.ReplayPeriod
 import com.music.aurelis.ui.replay.v2.data.Coverage
@@ -55,14 +56,14 @@ class DefaultReplayStoryEngine : ReplayStoryEngine {
                 else -> 0
             }
             eligibleMiddle[kind] = if (ranks > 1) scene.copy(
-                durationMs = maxOf(scene.durationMs, 5300L + (ranks.coerceAtMost(5) - 1) * 1200L)
+                durationMs = maxOf(scene.durationMs, ReplayTimeline.duration(ranks))
             ) else scene
         }
 
         val orderedMiddle = ArrayList<SceneSpec>(eligibleMiddle.size)
         val seenFactSets = HashSet<Set<String>>()
 
-        // Place hero immediately after INTRO when eligible.
+        // Preserve hero priority among eligible scenes after the opening pair.
         if (heroSceneKind != null) {
             eligibleMiddle.remove(heroSceneKind)?.let { heroScene ->
                 orderedMiddle += heroScene
@@ -76,6 +77,15 @@ class DefaultReplayStoryEngine : ReplayStoryEngine {
             orderedMiddle += candidate
         }
 
+        // Keep the verified hero, but lead rich stories with the listening total and artist.
+        if (orderedMiddle.any { it.kind == ReplaySceneKind.TIME } &&
+            orderedMiddle.any { it.kind == ReplaySceneKind.ARTIST }) {
+            orderedMiddle.sortBy { when (it.kind) {
+                ReplaySceneKind.TIME -> 0
+                ReplaySceneKind.ARTIST -> 1
+                else -> 2
+            } }
+        }
         val maxTotal = config.maxScenes.coerceIn(2, SceneSpec.MAX_SCENES)
         val reservedEnds = (if (intro != null) 1 else 0) + (if (finalScene != null) 1 else 0)
         val middleCap = (maxTotal - reservedEnds).coerceAtLeast(0)

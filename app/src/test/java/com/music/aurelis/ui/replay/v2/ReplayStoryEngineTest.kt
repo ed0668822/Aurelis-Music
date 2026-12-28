@@ -144,12 +144,14 @@ class ReplayStoryEngineTest {
     }
 
     @Test
-    fun all15ScenesGateCorrectlyAndCapAt14WithHeroSecondAndFinalLast() {
+    fun all15ScenesGateCorrectlyAndCapAt14WithTimeArtistThenHeroAndFinalLast() {
         val full = fullEligibleSnapshot()
         val scenes = engine.build(full)
         assertEquals(SceneSpec.MAX_SCENES, scenes.size)
         assertEquals("INTRO", scenes.first().id)
-        assertEquals("TRACK", scenes[1].id)
+        assertEquals("TIME", scenes[1].id)
+        assertEquals("ARTIST", scenes[2].id)
+        assertEquals("TRACK", scenes[3].id)
         assertEquals("FINAL", scenes.last().id)
         assertFalse(scenes.last().autoAdvance)
         scenes.forEach { scene ->

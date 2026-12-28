@@ -5,6 +5,7 @@
 
 package com.music.aurelis.ui.replay.v2.story.scenes
 
+import com.music.aurelis.ui.replay.v2.ReplayTimeline
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -72,7 +73,7 @@ internal fun TimeScene(
     val resources = LocalResources.current
     val clock = LocalSlideClock.current
     val reveal = ReplaySceneKind.TIME.revealAtMs
-    val countDuration = 1_500L
+    val countDuration = ReplayTimeline.COUNT_MS
     val landed = reveal + countDuration
     val totalMs = (snapshot.totalMs.value ?: 0L).coerceAtLeast(0L)
     val totalMinutes = totalMs / 60_000L

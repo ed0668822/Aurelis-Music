@@ -325,7 +325,7 @@ fun ReplayRoute(
             val best = bestPartStarts[song.videoId] ?: ReplayBestParts.known(song.videoId)
                 ?: ReplayBestPartStart(ReplayBestPart.fallbackMs(duration), ReplayBestPartStart.Source.FALLBACK)
             return song to ReplayExportAudioTimeline.clampClipStartMs(
-                ReplayBestPart.clipSeekMs(best, if (rank) 240L else scene.kind.revealAtMs), if (rank) 1200L else scene.durationMs, duration,
+                ReplayBestPart.clipSeekMs(best, if (rank) 240L else scene.kind.revealAtMs), if (rank) ReplayTimeline.STEP_MS else scene.durationMs, duration,
             )
         }
         val preferred = plannedClips[activeScene.kind]
@@ -347,7 +347,7 @@ fun ReplayRoute(
             else -> emptyList()
         }
         val cues = rankSongs.reversed().takeIf { it.size > 1 }.orEmpty().mapIndexedNotNull { i, song ->
-            song?.let { (3600L + i * 1200L) to it }
+            song?.let { ReplayTimeline.cue(i) to it }
         }
         fun elapsed() = viewModel.sceneClock.elapsedUs / 1000L
         var playing: kotlinx.coroutines.Job? = null
