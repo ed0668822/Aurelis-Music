@@ -5,4 +5,6 @@
     <string name="premium_replay_page">%1$d / %2$d</string>
     <string name="premium_replay_single">このシーンのみ</string>
     <string name="premium_replay_full">ストーリー全体</string>
+    <string name="replay_rank_badge_kicker">あなたの順位</string>
+    <string name="replay_rank_badge_caption">再生時間が長いリスナー</string>
 </resources>

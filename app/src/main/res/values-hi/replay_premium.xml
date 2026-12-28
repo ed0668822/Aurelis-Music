@@ -5,4 +5,6 @@
     <string name="premium_replay_page">%1$d / %2$d</string>
     <string name="premium_replay_single">सिर्फ़ यह दृश्य</string>
     <string name="premium_replay_full">पूरी कहानी</string>
+    <string name="replay_rank_badge_kicker">आप शामिल हैं</string>
+    <string name="replay_rank_badge_caption">सुनने के समय के आधार पर श्रोताओं में</string>
 </resources>
