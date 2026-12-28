@@ -3639,7 +3639,7 @@ internal fun SettingsRow(
         (largeFont || LocalConfiguration.current.screenWidthDp < 350)
     val interaction = when {
         onClick == null -> Modifier
-        selected != null -> Modifier.selectable(selected, enabled, Role.RadioButton, onClick)
+        selected != null -> Modifier.selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
         checked != null -> Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch) { onClick() }
         enabled -> Modifier.clickable(onClick = onClick)
         else -> Modifier
